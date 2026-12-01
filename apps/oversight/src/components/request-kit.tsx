@@ -2,7 +2,7 @@ import type { RequestRow, RequestStatus } from "@academorix/oversight-api";
 import { Check, CircleMinus, Clock, Eye, EyeSlash, Xmark } from "@gravity-ui/icons";
 import type { ComponentType, SVGProps } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";

@@ -29,7 +29,8 @@ import { ensureWalkInPayer } from "./walk-in";
  *   createGuestInvoice  idempotent by `externalRef` ("hire-quote:<quoteId>"): the same ref returns the same invoice and
  *                       mints a fresh link (the token is the credential: only its hash is stored, so a replay cannot
  *                       return the first one). Lines are VAT-INCLUDED when `entry` is "gross"; the invoice total must
- *                       equal `expectedTotalMinor` (what the hirer accepted) or NOTHING is created.
+ *                       equal `expectedTotalMinor` (what the hirer accepted) or NOTHING is created. The link lives
+ *                       `commerce.guestPayLinkDays`, never past `linkExpiresBy` (the end of the quote's validity).
  *   voidGuestInvoice    voids an UNPAID guest invoice (a replaced or declined quote); a paid one is refused.
  *
  * The paid status comes only from the signed provider path (pay-links.ts, `payment_intent.succeeded`): there is no
@@ -43,6 +44,7 @@ import { ensureWalkInPayer } from "./walk-in";
  */
 
 const REF = /^hire-quote:[A-Za-z0-9_.-]{4,140}$/;
+const DAY_MS = 86_400_000;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 export interface GuestInvoiceLine {
@@ -79,7 +81,19 @@ export type GuestInvoiceRequest = {
   /** The VAT-included hire total the hirer accepted; a different computed total refuses, creating nothing. */
   expectedTotalMinor: number;
   lines: GuestInvoiceLine[];
+  /**
+   * The latest the link may work (ISO time), such as the end of the quote's validity: the link lives the shorter of
+   * this and `commerce.guestPayLinkDays`. Already passed: refused (`commerce_guest_invoice_link_window_passed`) before
+   * anything is created. Absent: the setting alone.
+   */
+  linkExpiresBy?: string;
 };
+
+const linkWindowPassed = () =>
+  coded.failedPrecondition(
+    "commerce_guest_invoice_link_window_passed",
+    "the offer this link pays for has already closed",
+  );
 
 /** The whole create, for whoever acts: a signed-in manager (`userActor`) or the public hire page (`systemActor`). */
 async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<GuestInvoiceWire> {
@@ -102,6 +116,12 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
       throw invalid("a quantity is a whole number from 1 to 1000");
     if (!l.description.trim() || l.description.length > 200)
       throw invalid("a line needs a short description");
+  }
+  let capMs: number | null = null;
+  if (req.linkExpiresBy !== undefined) {
+    capMs = Date.parse(req.linkExpiresBy);
+    if (!Number.isFinite(capMs)) throw invalid("linkExpiresBy is an ISO date-time");
+    if (capMs <= Date.now()) throw linkWindowPassed();
   }
   const issuer = await resolveIssuer(actor, req.scopeId, req.currency);
   const days = await guestPayLinkDays(actor.tenantID);
@@ -187,6 +207,9 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
         { id: invoiceId as never },
         { filters: { scope: false } },
       );
+      // The link never outlives what it pays for: the shorter of the setting and `linkExpiresBy` (a part of a day).
+      const ttlDays = capMs === null ? days : Math.min(days, (capMs - tx.now.getTime()) / DAY_MS);
+      if (ttlDays <= 0) throw linkWindowPassed();
       const { token, expiresAt } = await insertPayLink(
         tx.em,
         tx.tenantID,
@@ -194,7 +217,7 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
         null,
         tx.now,
         "system",
-        days,
+        ttlDays,
       );
       minted.link = {
         token,

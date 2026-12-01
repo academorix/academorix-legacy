@@ -617,8 +617,8 @@ export const STRINGS: Record<string, string> = {
     "academorix.console.theme, academorix.console.locale и academorix.console.digits (local storage): ваша тема, язык и формат цифр.",
   "academorix.console.lastActive and academorix.scope.<workspace> (local storage): the last academy workspace and branch or team you opened.":
     "academorix.console.lastActive и academorix.scope.<workspace> (local storage): последнее открытое вами рабочее пространство академии и филиал или команда.",
-  "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map, academorix.console.focus:<page> and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.":
-    "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map, academorix.console.focus:<page> и academorix.console.filter-rail:<page> (local storage): настройки макета и сохранённые представления.",
+  "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.":
+    "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map и academorix.console.filter-rail:<page> (local storage): настройки макета и сохранённые представления.",
   "academorix.draft.<form> (local storage): unsaved form drafts, removed when you save or discard them.":
     "academorix.draft.<form> (local storage): несохранённые черновики форм, удаляются, когда вы сохраняете или отменяете их.",
   "academorix.console.lastRoute and academorix.console.assistant.thread (session storage): the last settings page and the assistant conversation in the current tab.":

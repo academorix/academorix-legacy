@@ -6,7 +6,9 @@ import {
   type ProtectedRole,
 } from "@academorix/identity";
 
+import { backupCodesNeeded } from "./backup-code-rule";
 import { withUser } from "./membership-store";
+import { resetWindowOpen } from "./staff-factor-reset-rule";
 
 /*
  * The pure factor-status rule and the grace-start stamp behind `GET /identity/me/security`.
@@ -22,14 +24,25 @@ export interface MySecurityWire {
   totp: boolean;
   /**
    * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
-   * when the account has no second factor at all.
+   * when the account has no second factor at all (or they could not be counted).
    */
   backupCodesRemaining: number | null;
+  /**
+   * ACA-2764: the account has a second factor but no unused backup codes left: make new ones. When
+   * the academy requires a second step for the caller's role, this is part of the requirement
+   * (`enrolmentDue` covers it once the grace period is over). False when the codes could not be
+   * counted.
+   */
+  backupCodesNeeded: boolean;
   /** required: the active academy's policy covers a role the caller holds there. */
   requirement: FactorRequirementWire;
   /** required and not yet enrolled: when the grace period ends (ISO). */
   graceEndsAt: string | null;
-  /** required and the grace period is over: the next sign-in asks for enrolment first. */
+  /**
+   * required and the grace period is over, or an academy's reset set-up window is open
+   * (`resetSetupUntil`): the next sign-in asks for enrolment first, and the server answers every
+   * academy request as for a member without access until they enrol (factor-enforcement.ts).
+   */
   enrolmentDue: boolean;
   /** Factors that satisfy the requirement (both when nothing is required). */
   accepted: AcceptedFactor[];
@@ -45,17 +58,38 @@ export interface MySecurityWire {
    */
   hasPassword: boolean;
   /**
+   * An owner or admin of the active academy reset the member's second step (ACA-2767,
+   * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
+   * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
+   * app sends them to set-up first and the server withholds academy access until they enrol. Null
+   * when there is no open reset window. A completed self-serve recovery (ACA-2768,
+   * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
+   */
+  resetSetupUntil: string | null;
+  /**
    * The code mailed to the caller's own address may confirm a step-up now (ACA-2901 f3; the rule
    * of the step-up endpoints, step-up-email-rule.ts `emailCodeOffered`): never for an operator,
    * never while a realm's factor is due or for an authority; for a member with a passkey or an
-   * authenticator app only while `identity.emailStepUpForEnrolled` is on. Ops lists "Code by email"
-   * only when this is true; the console always lists it. Display only; the endpoints check again.
+   * authenticator app only while `identity.emailStepUpForEnrolled` is on. A "Confirm it's you" lists
+   * "Code by email" only when this is true (CTO ruling 30 Nov). Display only; the endpoints check
+   * again.
    */
   emailCode: boolean;
+  /**
+   * The emailed code may UNLOCK the caller's locked session (the lock screen; CTO ruling 30 Nov,
+   * step-up-email-rule.ts `emailUnlockEscape`): what `emailCode` says, and also, whatever the flag,
+   * for a member whose only factor is a passkey. Never for an operator, a due realm factor or an
+   * authority. The lock screen lists "Code by email" only when this is true. Display only; the
+   * endpoints check again.
+   */
+  emailCodeUnlock: boolean;
 }
 
-/** The factor part of the status; the endpoint adds `hasPassword` and `emailCode`. */
-export type FactorStatusWire = Omit<MySecurityWire, "hasPassword" | "emailCode">;
+/** The factor part of the status; the endpoint adds `hasPassword`, `emailCode`, `emailCodeUnlock`. */
+export type FactorStatusWire = Omit<
+  MySecurityWire,
+  "hasPassword" | "emailCode" | "emailCodeUnlock"
+>;
 
 export interface PolicyValues {
   requireFor: readonly string[];
@@ -70,13 +104,41 @@ export function securityStatusFrom(input: {
   factors: { passkeys: number; totp: boolean };
   backupCodesRemaining: number | null;
   now: Date;
+  /** When the enrolment window of an academy's reset closes (ACA-2767); null / absent = none. */
+  resetEnrolUntil?: Date | null;
 }): FactorStatusWire {
+  const hasFactor = input.factors.totp || input.factors.passkeys > 0;
+  const remaining = hasFactor ? input.backupCodesRemaining : null;
+  const codesNeeded =
+    remaining !== null &&
+    backupCodesNeeded({
+      passkeys: input.factors.passkeys,
+      totp: input.factors.totp,
+      codes: remaining,
+    });
+  // An academy's reset (ACA-2767) keeps its set-up window open until a second factor is set up.
+  const resetOpen = resetWindowOpen({
+    enrolUntil: input.resetEnrolUntil ?? null,
+    enrolled: hasFactor,
+    now: input.now,
+  });
   const base = {
     passkeys: input.factors.passkeys,
     totp: input.factors.totp,
-    backupCodesRemaining:
-      input.factors.totp || input.factors.passkeys > 0 ? input.backupCodesRemaining : null,
+    backupCodesRemaining: remaining,
+    backupCodesNeeded: codesNeeded,
+    resetSetupUntil: resetOpen ? resetOpen.toISOString() : null,
   };
+  // An academy's reset (ACA-2767): set-up is due now while its window is open, whatever the policy
+  // (or its grace period) says, so the server's answer, not one client, sends the member to set-up.
+  if (resetOpen)
+    return {
+      ...base,
+      requirement: "required",
+      graceEndsAt: null,
+      enrolmentDue: true,
+      accepted: ["totp", "passkey"],
+    };
   const applies = !!input.policy && input.roles.some((r) => input.policy!.requireFor.includes(r));
   if (applies && input.graceStartedAt) {
     const started = input.graceStartedAt.toISOString();
@@ -97,7 +159,8 @@ export function securityStatusFrom(input: {
       { totp: false, passkeys: 0 },
       input.now,
     );
-    const enrolled = input.factors.totp || input.factors.passkeys > 0;
+    // ACA-2764: the requirement is a second factor AND unused backup codes.
+    const enrolled = hasFactor && !codesNeeded;
     if (gate.kind === "grace" || gate.kind === "enrol_required")
       return {
         ...base,
@@ -138,6 +201,23 @@ export async function graceStart(
           params,
         );
     const at = (rows as { at?: Date | string | null }[])[0]?.at;
+    return at ? new Date(at) : null;
+  });
+}
+
+/**
+ * When the enrolment window of an academy's reset of this member closes (ACA-2767,
+ * `memberships.factor_reset_enrol_until`, migration 49); null when there is none. Read through the
+ * member's own key of the memberships RLS policy.
+ */
+export async function resetEnrolUntilOf(userID: string, tenantID: string): Promise<Date | null> {
+  return withUser(userID, async (em) => {
+    const rows = await em.execute<{ at: Date | string | null }[]>(
+      `SELECT factor_reset_enrol_until AS at FROM memberships
+       WHERE user_id = ?::uuid AND tenant_id = ?::uuid AND status = 'active'`,
+      [fromPublicId("user", userID), fromPublicId("tenant", tenantID)],
+    );
+    const at = rows[0]?.at;
     return at ? new Date(at) : null;
   });
 }

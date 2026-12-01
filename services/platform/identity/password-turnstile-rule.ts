@@ -26,15 +26,17 @@
  * FAIL CLOSED once asked: a missing token, a token that is too long, a failed check, another form's
  * `action`, a host that is not one of ours, an unreachable Cloudflare or a missing secret all refuse.
  *
- * Never logs or returns the secret, the token or the visitor's address.
+ * Never logs or returns the secret or the token. The visitor's IP address never reaches Cloudflare
+ * (data minimisation, ACA-2952 / ACA-2981): the check takes no address at all, and the siteverify body
+ * is the shared `siteverifyBody` (turnstile-siteverify.ts), the secret and the token only.
  */
 import {
   precheck,
   verdictCodes,
-  verifyBody,
   type TurnstileRefusal,
   type TurnstileVerdict,
 } from "../../insights/assistant/public-turnstile-rule";
+import { siteverifyBody } from "./turnstile-siteverify";
 
 export type { TurnstileRefusal, TurnstileVerdict };
 
@@ -111,7 +113,8 @@ export type PasswordTurnstileDecision =
 
 /**
  * The whole check, with Cloudflare passed in (`verify` posts the siteverify form and throws when
- * Cloudflare can't be reached or answers non-2xx). Never throws.
+ * Cloudflare can't be reached or answers non-2xx). The form is `siteverifyBody({ secret, token })`:
+ * no address is taken, so none can be sent. Never throws.
  */
 export async function decidePasswordTurnstile(input: {
   enforced: boolean;
@@ -119,7 +122,6 @@ export async function decidePasswordTurnstile(input: {
   token: unknown;
   secret: string | null | undefined;
   action: PasswordTurnstileAction;
-  remoteIp: string | null;
   hostAllowed: (hostname: string) => boolean;
   verify: (body: URLSearchParams) => Promise<TurnstileVerdict>;
 }): Promise<PasswordTurnstileDecision> {
@@ -134,9 +136,7 @@ export async function decidePasswordTurnstile(input: {
     };
   let verdict: TurnstileVerdict;
   try {
-    verdict = await input.verify(
-      verifyBody({ secret: pre.secret, token: pre.token, remoteIp: input.remoteIp }),
-    );
+    verdict = await input.verify(siteverifyBody({ secret: pre.secret, token: pre.token }));
   } catch {
     return { result: "refused", refusal: "unavailable", codes: [], reason: "unreachable" };
   }

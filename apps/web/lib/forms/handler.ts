@@ -136,7 +136,6 @@ export function formHandler(kind: FormKind) {
         body && typeof body === "object"
           ? (body as Record<string, unknown>)[TURNSTILE_BODY_FIELD]
           : undefined,
-      remoteIp: req.headers.get("cf-connecting-ip"),
       env: process.env as TurnstileEnv,
     });
     if (refused) {

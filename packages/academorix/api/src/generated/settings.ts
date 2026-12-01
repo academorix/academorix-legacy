@@ -6,14 +6,17 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1vj5kam";
+export const SETTINGS_REGISTRY_FINGERPRINT = "dlkvd3";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academy.instructions"
   | "ai.academy.tools"
   | "ai.academyKey.anthropic"
   | "ai.approvals.mode"
+  | "ai.assistant.qualityMode"
+  | "ai.assistant.qualityMode.locked"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
@@ -105,6 +108,7 @@ export type SettingKey =
   | "community.posting.athletes"
   | "community.posting.guardians"
   | "community.preModeration"
+  | "community.quickReactions"
   | "community.reportThreshold"
   | "consent.photo.reaskUnversioned"
   | "console.autoClose"
@@ -133,6 +137,8 @@ export type SettingKey =
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.expenses.vendorClaimsNeedView"
+  | "finance.mileage.categoryId"
+  | "finance.mileage.ratePerKmMinor"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
   | "foundingOffer.freeMonths"
@@ -154,9 +160,11 @@ export type SettingKey =
   | "frontDesk.sharedDesk.unlock"
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
+  | "identity.operatorRecovery.waitHours"
   | "identity.stepUp.codeMinutes"
   | "identity.stepUp.resendSeconds"
   | "identity.stepUp.sendLimit"
+  | "incidents.hiddenKinds"
   | "invoicing.dueDays"
   | "invoicing.family.consolidate"
   | "invoicing.lateFee.amountMinor"
@@ -205,6 +213,7 @@ export type SettingKey =
   | "messaging.editWindowMinutes"
   | "messaging.linkPreviews"
   | "messaging.pushPreviews"
+  | "messaging.quickReactions"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
   | "minor.ownLogin.minAge"
@@ -366,6 +375,7 @@ export type SettingKey =
   | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
+  | "security.recovery.waitHours"
   | "security.session.maxAgeHours"
   | "security.signIn.absoluteHours"
   | "security.signIn.idleMinutes"
@@ -376,6 +386,8 @@ export type SettingKey =
   | "security.signIn.stepUpMinutes"
   | "security.signup.newAccountsPerHour"
   | "security.staff.requireVerifiedIdentity"
+  | "security.trustedDevice.alwaysAsk"
+  | "security.trustedDevice.days"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
   | "showcase.render.concurrency"
@@ -385,6 +397,8 @@ export type SettingKey =
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
+  | "staff.photo.noticeAcknowledged"
+  | "staff.photo.requireAcknowledgement"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -404,6 +418,9 @@ export type SettingKey =
   | "tenancy.domains.graceDays"
   | "tenancy.domains.unknownFlagDays"
   | "tenancy.domains.watchDays"
+  | "tenancy.naming.channelPrefixes"
+  | "tenancy.naming.groupPrefixes"
+  | "tenancy.naming.teamPrefixes"
   | "tours.autoplay"
   | "tours.seen"
   | "trial.sessions"
@@ -443,9 +460,12 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academy.instructions": string;
   "ai.academy.tools": unknown;
   "ai.academyKey.anthropic": string | null;
   "ai.approvals.mode": "elicitation_or_app" | "app_only" | "off";
+  "ai.assistant.qualityMode": "fast" | "balanced" | "smart";
+  "ai.assistant.qualityMode.locked": boolean;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
@@ -537,6 +557,7 @@ export interface SettingValues {
   "community.posting.athletes": boolean;
   "community.posting.guardians": boolean;
   "community.preModeration": boolean;
+  "community.quickReactions": string[];
   "community.reportThreshold": number;
   "consent.photo.reaskUnversioned": boolean;
   "console.autoClose": "off" | "5" | "10" | "20";
@@ -565,6 +586,8 @@ export interface SettingValues {
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.expenses.vendorClaimsNeedView": boolean;
+  "finance.mileage.categoryId": string;
+  "finance.mileage.ratePerKmMinor": number;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
   "foundingOffer.freeMonths": number;
@@ -586,9 +609,11 @@ export interface SettingValues {
   "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
+  "identity.operatorRecovery.waitHours": number;
   "identity.stepUp.codeMinutes": number;
   "identity.stepUp.resendSeconds": number;
   "identity.stepUp.sendLimit": number;
+  "incidents.hiddenKinds": ("behaviour" | "near_miss")[];
   "invoicing.dueDays": number;
   "invoicing.family.consolidate": boolean;
   "invoicing.lateFee.amountMinor": number;
@@ -637,6 +662,7 @@ export interface SettingValues {
   "messaging.editWindowMinutes": number;
   "messaging.linkPreviews": boolean;
   "messaging.pushPreviews": boolean;
+  "messaging.quickReactions": string[];
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
   "minor.ownLogin.minAge": number;
@@ -798,6 +824,7 @@ export interface SettingValues {
   "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
+  "security.recovery.waitHours": number;
   "security.session.maxAgeHours": number;
   "security.signIn.absoluteHours": number;
   "security.signIn.idleMinutes": number;
@@ -808,6 +835,8 @@ export interface SettingValues {
   "security.signIn.stepUpMinutes": number;
   "security.signup.newAccountsPerHour": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "security.trustedDevice.alwaysAsk": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
+  "security.trustedDevice.days": "off" | "7" | "14" | "30";
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
   "showcase.render.concurrency": number;
@@ -817,6 +846,8 @@ export interface SettingValues {
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
+  "staff.photo.noticeAcknowledged": string;
+  "staff.photo.requireAcknowledgement": boolean;
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -836,6 +867,9 @@ export interface SettingValues {
   "tenancy.domains.graceDays": number;
   "tenancy.domains.unknownFlagDays": number;
   "tenancy.domains.watchDays": number;
+  "tenancy.naming.channelPrefixes": string[];
+  "tenancy.naming.groupPrefixes": string[];
+  "tenancy.naming.teamPrefixes": string[];
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "trial.sessions": unknown;
@@ -1029,6 +1063,26 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 8,
     "customPage": "sidekick"
   }),
+  "ai.academy.instructions": /* @__PURE__ */ formMeta("ai.academy.instructions", {
+    "module": "assistant",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "academy",
+      "instructions",
+      "house style",
+      "assistant",
+      "tone"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 9,
+    "control": "textarea"
+  }),
   "ai.academy.tools": /* @__PURE__ */ formMeta("ai.academy.tools", {
     "module": "assistant",
     "type": "json",
@@ -1107,6 +1161,60 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiApprovalMode.off"
       }
     ]
+  }),
+  "ai.assistant.qualityMode": /* @__PURE__ */ formMeta("ai.assistant.qualityMode", {
+    "module": "ai",
+    "type": "enum",
+    "default": "balanced",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "assistant",
+      "quality",
+      "mode",
+      "fast",
+      "balanced",
+      "smart"
+    ],
+    "page": "ai",
+    "group": "assistant",
+    "order": 1,
+    "customPage": "ai",
+    "options": [
+      {
+        "id": "fast",
+        "i18n": "setting.option.aiQualityMode.fast"
+      },
+      {
+        "id": "balanced",
+        "i18n": "setting.option.aiQualityMode.balanced"
+      },
+      {
+        "id": "smart",
+        "i18n": "setting.option.aiQualityMode.smart"
+      }
+    ]
+  }),
+  "ai.assistant.qualityMode.locked": /* @__PURE__ */ formMeta("ai.assistant.qualityMode.locked", {
+    "module": "ai",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "assistant",
+      "quality",
+      "mode",
+      "lock"
+    ],
+    "page": "ai",
+    "group": "assistant",
+    "order": 2,
+    "customPage": "ai"
   }),
   "ai.consent.answeredAt": /* @__PURE__ */ formMeta("ai.consent.answeredAt", {
     "module": "assistant",
@@ -3194,6 +3302,28 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "community",
     "order": 5
   }),
+  "community.quickReactions": /* @__PURE__ */ formMeta("community.quickReactions", {
+    "module": "community",
+    "type": "string[]",
+    "default": [
+      "❤️",
+      "👏",
+      "🔥"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "community",
+      "reaction",
+      "emoji",
+      "quick"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 13,
+    "customPage": "quickReactions"
+  }),
   "community.reportThreshold": /* @__PURE__ */ formMeta("community.reportThreshold", {
     "module": "community",
     "type": "integer",
@@ -3478,6 +3608,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "string[]",
     "default": [],
     "scopes": [
+      "platform",
       "tenant"
     ],
     "keywords": [
@@ -3806,6 +3937,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 3,
+    "customPage": "finance",
+    "operatorOnly": true
+  }),
+  "finance.mileage.categoryId": /* @__PURE__ */ formMeta("finance.mileage.categoryId", {
+    "module": "finance",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "mileage",
+      "category",
+      "travel"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 5,
+    "customPage": "finance",
+    "operatorOnly": true
+  }),
+  "finance.mileage.ratePerKmMinor": /* @__PURE__ */ formMeta("finance.mileage.ratePerKmMinor", {
+    "module": "finance",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "mileage",
+      "rate",
+      "km",
+      "travel",
+      "claim"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 4,
     "customPage": "finance",
     "operatorOnly": true
   }),
@@ -4322,6 +4491,29 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "credits",
     "order": 2
   }),
+  "identity.operatorRecovery.waitHours": /* @__PURE__ */ formMeta("identity.operatorRecovery.waitHours", {
+    "module": "identity",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "operator",
+      "recovery",
+      "second factor",
+      "wait",
+      "lockout",
+      "security"
+    ],
+    "page": "platform",
+    "group": "security",
+    "order": 4,
+    "min": 24,
+    "max": 168,
+    "unit": "setting.unit.hours",
+    "operatorOnly": true
+  }),
   "identity.stepUp.codeMinutes": /* @__PURE__ */ formMeta("identity.stepUp.codeMinutes", {
     "module": "identity",
     "type": "integer",
@@ -4390,6 +4582,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 10,
     "unit": "setting.unit.sends",
     "operatorOnly": true
+  }),
+  "incidents.hiddenKinds": /* @__PURE__ */ formMeta("incidents.hiddenKinds", {
+    "module": "safety",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "incident",
+      "kinds",
+      "types",
+      "hide",
+      "behaviour",
+      "near miss",
+      "safeguarding"
+    ],
+    "page": "privacy",
+    "group": "incidents",
+    "order": 1,
+    "options": [
+      {
+        "id": "behaviour",
+        "i18n": "setting.option.incidentKind.behaviour"
+      },
+      {
+        "id": "near_miss",
+        "i18n": "setting.option.incidentKind.near_miss"
+      }
+    ],
+    "surfaces": [
+      "console",
+      "mobile"
+    ]
   }),
   "invoicing.dueDays": /* @__PURE__ */ formMeta("invoicing.dueDays", {
     "module": "commerce",
@@ -5477,6 +5704,29 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "messaging",
     "order": 2
+  }),
+  "messaging.quickReactions": /* @__PURE__ */ formMeta("messaging.quickReactions", {
+    "module": "messaging",
+    "type": "string[]",
+    "default": [
+      "👍",
+      "❤️",
+      "😂"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "message",
+      "chat",
+      "reaction",
+      "emoji",
+      "quick"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 4,
+    "customPage": "quickReactions"
   }),
   "minor.messaging.guardianCopy": /* @__PURE__ */ formMeta("minor.messaging.guardianCopy", {
     "module": "messaging",
@@ -8892,6 +9142,30 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 128,
     "stricterOnly": "min"
   }),
+  "security.recovery.waitHours": /* @__PURE__ */ formMeta("security.recovery.waitHours", {
+    "module": "identity",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "recovery",
+      "lost phone",
+      "passkey",
+      "second step",
+      "wait",
+      "security"
+    ],
+    "page": "security",
+    "group": "factor",
+    "order": 3,
+    "min": 72,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
   "security.session.maxAgeHours": /* @__PURE__ */ formMeta("security.session.maxAgeHours", {
     "module": "identity",
     "type": "integer",
@@ -9142,6 +9416,93 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 1,
     "stricterOnly": "true"
   }),
+  "security.trustedDevice.alwaysAsk": /* @__PURE__ */ formMeta("security.trustedDevice.alwaysAsk", {
+    "module": "identity",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "trusted device",
+      "always ask",
+      "2fa",
+      "two-factor"
+    ],
+    "page": "security",
+    "group": "trustedDevice",
+    "order": 2,
+    "options": [
+      {
+        "id": "owner",
+        "i18n": "setting.option.role.owner"
+      },
+      {
+        "id": "admin",
+        "i18n": "setting.option.role.admin"
+      },
+      {
+        "id": "branch_manager",
+        "i18n": "setting.option.role.branch_manager"
+      },
+      {
+        "id": "front_desk",
+        "i18n": "setting.option.role.front_desk"
+      },
+      {
+        "id": "finance",
+        "i18n": "setting.option.role.finance"
+      },
+      {
+        "id": "medical",
+        "i18n": "setting.option.role.medical"
+      },
+      {
+        "id": "coach",
+        "i18n": "setting.option.role.coach"
+      }
+    ],
+    "stricterOnly": "superset"
+  }),
+  "security.trustedDevice.days": /* @__PURE__ */ formMeta("security.trustedDevice.days", {
+    "module": "identity",
+    "type": "enum",
+    "default": "30",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "trusted device",
+      "remember device",
+      "don't ask again",
+      "2fa",
+      "two-factor"
+    ],
+    "page": "security",
+    "group": "trustedDevice",
+    "order": 1,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.trustedDeviceDays.off"
+      },
+      {
+        "id": "7",
+        "i18n": "setting.option.trustedDeviceDays.7"
+      },
+      {
+        "id": "14",
+        "i18n": "setting.option.trustedDeviceDays.14"
+      },
+      {
+        "id": "30",
+        "i18n": "setting.option.trustedDeviceDays.30"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
   "security.turnstile.enforce": /* @__PURE__ */ formMeta("security.turnstile.enforce", {
     "module": "identity",
     "type": "boolean",
@@ -9342,6 +9703,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.staffPhoto.block"
       }
     ]
+  }),
+  "staff.photo.noticeAcknowledged": /* @__PURE__ */ formMeta("staff.photo.noticeAcknowledged", {
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "notice",
+      "acknowledge",
+      "2026-11-26"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 3,
+    "customPage": "users-access",
+    "perTenantUser": true
+  }),
+  "staff.photo.requireAcknowledgement": /* @__PURE__ */ formMeta("staff.photo.requireAcknowledgement", {
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "official photo",
+      "notice",
+      "acknowledge",
+      "families"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 2,
+    "customPage": "users-access"
   }),
   "stories.autoPublishScoreCards": /* @__PURE__ */ formMeta("stories.autoPublishScoreCards", {
     "module": "assistant",
@@ -9777,6 +10178,62 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 30,
     "unit": "setting.unit.days",
     "operatorOnly": true
+  }),
+  "tenancy.naming.channelPrefixes": /* @__PURE__ */ formMeta("tenancy.naming.channelPrefixes", {
+    "module": "tenancy",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "naming",
+      "prefix",
+      "name",
+      "channel",
+      "announcement"
+    ],
+    "page": "general",
+    "group": "naming",
+    "order": 3,
+    "customPage": "namingRules"
+  }),
+  "tenancy.naming.groupPrefixes": /* @__PURE__ */ formMeta("tenancy.naming.groupPrefixes", {
+    "module": "tenancy",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "naming",
+      "prefix",
+      "name",
+      "group",
+      "chat"
+    ],
+    "page": "general",
+    "group": "naming",
+    "order": 2,
+    "customPage": "namingRules"
+  }),
+  "tenancy.naming.teamPrefixes": /* @__PURE__ */ formMeta("tenancy.naming.teamPrefixes", {
+    "module": "tenancy",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "naming",
+      "prefix",
+      "name",
+      "team"
+    ],
+    "page": "general",
+    "group": "naming",
+    "order": 1,
+    "customPage": "namingRules"
   }),
   "tours.autoplay": /* @__PURE__ */ formMeta("tours.autoplay", {
     "module": "identity",
@@ -10683,12 +11140,18 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academy.instructions",
+  "setting.ai.academy.instructions.description",
   "setting.ai.academy.tools",
   "setting.ai.academy.tools.description",
   "setting.ai.academyKey.anthropic",
   "setting.ai.academyKey.description",
   "setting.ai.approvals.mode",
   "setting.ai.approvals.mode.description",
+  "setting.ai.assistant.qualityMode",
+  "setting.ai.assistant.qualityMode.description",
+  "setting.ai.assistant.qualityMode.locked",
+  "setting.ai.assistant.qualityMode.locked.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
@@ -10864,6 +11327,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.community.posting.guardians.description",
   "setting.community.preModeration",
   "setting.community.preModeration.description",
+  "setting.community.quickReactions",
+  "setting.community.quickReactions.description",
   "setting.community.reportThreshold",
   "setting.community.reportThreshold.description",
   "setting.consent.photo.reaskUnversioned",
@@ -10919,6 +11384,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.expenses.receiptRequiredOverMinor.description",
   "setting.finance.expenses.vendorClaimsNeedView",
   "setting.finance.expenses.vendorClaimsNeedView.description",
+  "setting.finance.mileage.categoryId",
+  "setting.finance.mileage.categoryId.description",
+  "setting.finance.mileage.ratePerKmMinor",
+  "setting.finance.mileage.ratePerKmMinor.description",
   "setting.finance.payroll.wpsEmployerId",
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",
@@ -10961,12 +11430,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.funding.parentOverride",
   "setting.funding.parentOverride.description",
+  "setting.identity.operatorRecovery.waitHours",
+  "setting.identity.operatorRecovery.waitHours.description",
   "setting.identity.stepUp.codeMinutes",
   "setting.identity.stepUp.codeMinutes.description",
   "setting.identity.stepUp.resendSeconds",
   "setting.identity.stepUp.resendSeconds.description",
   "setting.identity.stepUp.sendLimit",
   "setting.identity.stepUp.sendLimit.description",
+  "setting.incidents.hiddenKinds",
+  "setting.incidents.hiddenKinds.description",
   "setting.invoicing.dueDays",
   "setting.invoicing.dueDays.description",
   "setting.invoicing.family.consolidate",
@@ -11039,6 +11512,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.messaging.linkPreviews.description",
   "setting.messaging.pushPreviews",
   "setting.messaging.pushPreviews.description",
+  "setting.messaging.quickReactions",
+  "setting.messaging.quickReactions.description",
   "setting.minor.messaging.guardianCopy",
   "setting.minor.messaging.guardianCopy.description",
   "setting.minor.messaging.peers",
@@ -11147,6 +11622,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.aiProvider.anthropic",
   "setting.option.aiProvider.bedrock",
   "setting.option.aiProvider.default",
+  "setting.option.aiQualityMode.balanced",
+  "setting.option.aiQualityMode.fast",
+  "setting.option.aiQualityMode.smart",
   "setting.option.aiTone.formal",
   "setting.option.aiTone.friendly",
   "setting.option.analytics.denied",
@@ -11211,6 +11689,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.foundingOffer.plan.enterprise",
   "setting.option.foundingOffer.plan.pro",
   "setting.option.foundingOffer.plan.starter",
+  "setting.option.incidentKind.behaviour",
+  "setting.option.incidentKind.near_miss",
   "setting.option.kybGate.connect_paid_plan",
   "setting.option.kybGate.first_payout",
   "setting.option.kycSubject.academy_owner",
@@ -11332,6 +11812,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
+  "setting.option.trustedDeviceDays.14",
+  "setting.option.trustedDeviceDays.30",
+  "setting.option.trustedDeviceDays.7",
+  "setting.option.trustedDeviceDays.off",
   "setting.option.units.imperial",
   "setting.option.units.metric",
   "setting.option.verificationCountry.AE",
@@ -11501,6 +11985,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",
   "setting.security.password.minLength.description",
+  "setting.security.recovery.waitHours",
+  "setting.security.recovery.waitHours.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
   "setting.security.signIn.absoluteHours",
@@ -11521,6 +12007,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.signup.newAccountsPerHour.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.security.trustedDevice.alwaysAsk",
+  "setting.security.trustedDevice.alwaysAsk.description",
+  "setting.security.trustedDevice.days",
+  "setting.security.trustedDevice.days.description",
   "setting.security.turnstile.enforce",
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",
@@ -11539,6 +12029,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.skills.leaderboard.showNames.description",
   "setting.staff.officialPhoto.missing",
   "setting.staff.officialPhoto.missing.description",
+  "setting.staff.photo.noticeAcknowledged",
+  "setting.staff.photo.noticeAcknowledged.description",
+  "setting.staff.photo.requireAcknowledgement",
+  "setting.staff.photo.requireAcknowledgement.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",
@@ -11573,6 +12067,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tenancy.domains.unknownFlagDays.description",
   "setting.tenancy.domains.watchDays",
   "setting.tenancy.domains.watchDays.description",
+  "setting.tenancy.naming.channelPrefixes",
+  "setting.tenancy.naming.channelPrefixes.description",
+  "setting.tenancy.naming.groupPrefixes",
+  "setting.tenancy.naming.groupPrefixes.description",
+  "setting.tenancy.naming.teamPrefixes",
+  "setting.tenancy.naming.teamPrefixes.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",

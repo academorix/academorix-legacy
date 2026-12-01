@@ -1,9 +1,13 @@
 import { formatMoney } from "@academorix/domain";
-import type { EmailCopy, EmailLocale } from "@academorix/emails";
+import type { EmailCopy, EmailLocale, FullCopy } from "@academorix/emails";
+
+import { FAMILY_COPY_MORE, FAMILY_WORDS_MORE, MORE_LOCALES } from "./family-copy-languages";
 
 /*
- * Backlog U3: built-in en / ar / ru wording for the family notifications (invoices, payments,
- * refunds, wallet, session credits, sessions, RSVP, attendance, fixtures), rendered per recipient.
+ * Backlog U3: built-in wording for the family notifications (invoices, payments, refunds, wallet,
+ * session units, sessions, RSVP, attendance, fixtures), rendered per recipient. en / ar / ru are
+ * written here; the other twelve of the fifteen live in `family-copy-languages.ts` (LANG-L04,
+ * ACA-1353) and are merged into the catalogue, so every entry carries all fifteen.
  *
  * Producers keep putting raw values in `data` (ISO instants, `YYYY-MM-DD` days, integer minor
  * units, document labels); everything is formatted here, at render time: dates and times in the
@@ -20,15 +24,12 @@ import type { EmailCopy, EmailLocale } from "@academorix/emails";
  */
 
 /**
- * One language's entry in a copy table, or English when the table has none for it (ACA-2072: email
- * and notification languages are the fifteen, while these tables carry en / ar / ru). Never another
- * language's copy, never empty.
+ * One language's entry in a copy table, or English when the table has none for it. The family
+ * catalogue here carries all fifteen (LANG-L04); a caller's own partial table (`EmailCopy`) still
+ * reads English for a language it lacks. Never another language's copy, never empty.
  */
 export const inLocale = <T>(table: EmailCopy<T>, locale: EmailLocale): T =>
   table[locale] ?? table.en;
-
-/** The languages this catalogue is written in; any other recipient reads English (dates and plurals too). */
-const WRITTEN: EmailCopy<EmailLocale> = { en: "en", ar: "ar", ru: "ru" };
 
 export interface FamilyContext {
   locale: EmailLocale;
@@ -41,11 +42,27 @@ export interface FamilyContext {
 /** The country default for the pilot region (tenancy `countryTimezone("AE")`), used when no zone is readable. */
 export const DEFAULT_TIME_ZONE = "Asia/Dubai";
 
-const TAG: EmailCopy<string> = {
+/** The `Intl` tag dates and money are formatted with, per language (Latin digits; `digits` re-shapes them). */
+const TAG: FullCopy<string> = {
   en: "en-GB",
   ar: "ar-u-ca-gregory-nu-latn",
+  hi: "hi-IN",
+  ur: "ur-u-nu-latn",
+  bn: "bn-u-nu-latn",
+  ml: "ml-IN",
+  fil: "fil-PH",
+  fa: "fa-u-ca-gregory-nu-latn",
   ru: "ru",
+  "zh-Hans": "zh-Hans",
+  fr: "fr-FR",
+  es: "es",
+  "pt-BR": "pt-BR",
+  de: "de-DE",
+  tr: "tr-TR",
 };
+
+/** The `Intl` tag for a language's dates and money (see `TAG`). */
+export const localeTag = (locale: EmailLocale): string => TAG[locale] ?? TAG.en;
 
 const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
 const digitsOf = (text: string, d: "latn" | "arab") =>
@@ -69,7 +86,7 @@ export function formatInstant(v: unknown, c: FamilyContext): string {
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return v;
   return digitsOf(
-    new Intl.DateTimeFormat(inLocale(TAG, c.locale), {
+    new Intl.DateTimeFormat(localeTag(c.locale), {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -91,7 +108,7 @@ export function formatDayOnly(v: unknown, c: FamilyContext): string {
   const d = new Date(instant ? v : `${v}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return v;
   return digitsOf(
-    new Intl.DateTimeFormat(inLocale(TAG, c.locale), {
+    new Intl.DateTimeFormat(localeTag(c.locale), {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -106,17 +123,19 @@ const money = (data: Record<string, unknown>, c: FamilyContext, key = "amountMin
   const currency = data.currency;
   if (typeof minor !== "number" || !Number.isFinite(minor) || typeof currency !== "string")
     return "";
-  return digitsOf(formatMoney({ amountMinor: minor, currency }, inLocale(TAG, c.locale)), c.digits);
+  return digitsOf(formatMoney({ amountMinor: minor, currency }, localeTag(c.locale)), c.digits);
 };
 
 type Plural = Intl.LDMLPluralRule;
 /** A sentence, or one per plural category of the count (`other` is required). */
-type Tpl = string | (Partial<Record<Plural, string>> & { other: string });
-interface Words {
-  title: Tpl;
-  body: Tpl;
+export type FamilyTpl = string | (Partial<Record<Plural, string>> & { other: string });
+/** One language's title and body for one catalogue entry. */
+export interface FamilyWords {
+  title: FamilyTpl;
+  body: FamilyTpl;
 }
-type Entry = EmailCopy<Words>;
+type Tpl = FamilyTpl;
+type Words = FamilyWords;
 
 const SLOT = /\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/g;
 
@@ -132,8 +151,8 @@ const render = (t: string, slots: Record<string, string>) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The catalogue: variant id → words. A kind may have several variants (see `choose`). */
-const COPY: Record<string, Entry> = {
+/** The catalogue in en / ar / ru: variant id → words. A kind may have several variants (see `choose`). */
+const BASE_COPY = {
   // Academorix AI (ACA-2723): an outside assistant's change waits for the person's approval.
   // Fixed words: never the change, the amount or a child's name.
   "account.ai_approval_waiting": {
@@ -301,8 +320,8 @@ const COPY: Record<string, Entry> = {
   "payments.session_units_expiring": {
     en: {
       title: {
-        one: "{{count}} unused session credit expires {{when}}",
-        other: "{{count}} unused session credits expire {{when}}",
+        one: "{{count}} unused session expires {{when}}",
+        other: "{{count}} unused sessions expire {{when}}",
       },
       body: {
         one: "Book a session by {{expiresOn}} to use it.",
@@ -311,18 +330,18 @@ const COPY: Record<string, Entry> = {
     },
     ar: {
       title: {
-        one: "ينتهي رصيد حصة واحدة غير مستخدمة {{when}}",
-        two: "ينتهي رصيد حصتين غير مستخدمتين {{when}}",
-        few: "ينتهي رصيد {{count}} حصص غير مستخدمة {{when}}",
-        other: "ينتهي رصيد {{count}} حصة غير مستخدمة {{when}}",
+        one: "تنتهي صلاحية حصة واحدة غير مستخدمة {{when}}",
+        two: "تنتهي صلاحية حصتين غير مستخدمتين {{when}}",
+        few: "تنتهي صلاحية {{count}} حصص غير مستخدمة {{when}}",
+        other: "تنتهي صلاحية {{count}} حصة غير مستخدمة {{when}}",
       },
-      body: "احجز حصة قبل {{expiresOn}} للاستفادة من الرصيد.",
+      body: "احجز حصة قبل {{expiresOn}} للاستفادة منها.",
     },
     ru: {
       title: {
-        one: "Истекает {{count}} неиспользованный кредит на занятие {{when}}",
-        few: "Истекают {{count}} неиспользованных кредита на занятия {{when}}",
-        other: "Истекают {{count}} неиспользованных кредитов на занятия {{when}}",
+        one: "Истекает {{count}} неиспользованное занятие {{when}}",
+        few: "Истекают {{count}} неиспользованных занятия {{when}}",
+        other: "Истекают {{count}} неиспользованных занятий {{when}}",
       },
       body: {
         one: "Запишитесь на занятие до {{expiresOn}}, чтобы использовать его.",
@@ -422,7 +441,24 @@ const COPY: Record<string, Entry> = {
       },
     },
   },
-};
+} satisfies Record<string, Pick<FullCopy<Words>, "en" | "ar" | "ru">>;
+
+/** A catalogue id (a notification key, plus `#variant` where a kind has several wordings). */
+export type FamilyCopyId = keyof typeof BASE_COPY;
+
+/** The catalogue in all fifteen: the base three plus the twelve of `family-copy-languages.ts`. */
+const COPY: Readonly<Record<string, FullCopy<Words>>> = Object.fromEntries(
+  (Object.keys(BASE_COPY) as FamilyCopyId[]).map((id) => [
+    id,
+    {
+      ...BASE_COPY[id],
+      ...Object.fromEntries(MORE_LOCALES.map((l) => [l, FAMILY_COPY_MORE[id][l]])),
+    } as FullCopy<Words>,
+  ]),
+);
+
+/** Exported for tests: the catalogue in all fifteen languages. */
+export const FAMILY_COPY: Readonly<Record<string, FullCopy<FamilyWords>>> = COPY;
 
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 const positive = (v: unknown): number => (typeof v === "number" && v > 0 ? v : 0);
@@ -431,7 +467,11 @@ const positive = (v: unknown): number => (typeof v === "number" && v > 0 ? v : 0
 function whenWords(days: number, c: FamilyContext): string {
   const n = digitsOf(String(days), c.digits);
   if (c.locale === "ru") return days === 1 ? "завтра" : `через ${n} дн.`;
-  if (c.locale !== "ar") return days === 1 ? "tomorrow" : `in ${n} days`;
+  if (c.locale === "en") return days === 1 ? "tomorrow" : `in ${n} days`;
+  if (c.locale !== "ar") {
+    const w = FAMILY_WORDS_MORE[c.locale];
+    return days === 1 ? w.tomorrow : w.inDays(n);
+  }
   if (days === 1) return "غدًا";
   if (days === 2) return "بعد يومين";
   return days >= 3 && days <= 10 ? `بعد ${n} أيام` : `بعد ${n} يومًا`;
@@ -489,7 +529,13 @@ function choose(key: string, d: Record<string, unknown>, c: FamilyContext): Chos
       if (d.approved !== false && d.destination !== "card" && d.destination !== "wallet")
         return null;
       const eta = `${digitsOf("5", c.digits)}–${digitsOf("10", c.digits)} ${
-        c.locale === "en" ? "days" : c.locale === "ru" ? "дней" : "أيام"
+        c.locale === "en"
+          ? "days"
+          : c.locale === "ru"
+            ? "дней"
+            : c.locale === "ar"
+              ? "أيام"
+              : FAMILY_WORDS_MORE[c.locale].days
       }`;
       return {
         id: `${key}#${variant}`,
@@ -544,9 +590,15 @@ function choose(key: string, d: Record<string, unknown>, c: FamilyContext): Chos
     case "schedule.fixture_moved": {
       const opponent = text(d.opponent);
       const venue = text(d.venue);
-      const vs = opponent
-        ? ` ${c.locale === "en" ? "vs" : c.locale === "ru" ? "против" : "ضد"} ${opponent}`
-        : "";
+      const vsWord =
+        c.locale === "en"
+          ? "vs"
+          : c.locale === "ru"
+            ? "против"
+            : c.locale === "ar"
+              ? "ضد"
+              : FAMILY_WORDS_MORE[c.locale].vs;
+      const vs = opponent ? ` ${vsWord} ${opponent}` : "";
       return {
         id: key,
         slots: {
@@ -600,8 +652,8 @@ export function familyCopy(
   data: unknown,
   context: FamilyContext,
 ): { title: string; body: string } | null {
-  // A language this catalogue is not written in reads English throughout (words, dates, money, plurals).
-  const ctx: FamilyContext = { ...context, locale: inLocale(WRITTEN, context.locale) };
+  // Every catalogue entry carries all fifteen (LANG-L04); a locale outside them reads English.
+  const ctx: FamilyContext = { ...context, locale: TAG[context.locale] ? context.locale : "en" };
   const key = `${category}.${kind}`;
   if (!hasFamilyCopy(category, kind) || !data || typeof data !== "object") return null;
   const chosen = choose(key, data as Record<string, unknown>, ctx);

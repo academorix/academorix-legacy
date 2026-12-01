@@ -15,7 +15,10 @@
  * holders' `dsl` facts the drawer reads to say who holds each position now.
  * ACA-2894 adds who gave each `owner` grant and when (`academyOwnership`), for the self-made owner
  * rule of the 90-day confirmation.
- * Governing contract: Linear ACA-2881, ACA-2885, ACA-2886, ACA-2894; services/platform/iam/AGENTS.md.
+ * ACA-2910: a holder is an academy-wide, unconditioned `dsl` grant in force (`dslHolders`), and every
+ * grant fact carries its node and conditions so the lead checks can tell.
+ * Governing contract: Linear ACA-2881, ACA-2885, ACA-2886, ACA-2894, ACA-2910;
+ * services/platform/iam/AGENTS.md.
  */
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -23,7 +26,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import {
   academyWide,
   DSL_ROLE,
-  inForce,
+  isDslHolderGrant,
   type ConfirmationFact,
   type ConfirmationStatus,
   type ConfirmationVia,
@@ -133,31 +136,39 @@ export async function roleGrants(em: EntityManager): Promise<GrantSqlRow[]> {
 }
 
 /**
- * Everyone holding the `dsl` role in force in the academy `em` is bound to (ACA-2886: who holds
- * the lead and deputy positions is read against this).
+ * Everyone holding the safeguarding lead role in the academy `em` is bound to (ACA-2886: who holds
+ * the lead and deputy positions is read against this): a `dsl` grant on the academy root, in force
+ * and without conditions (ACA-2910, `isDslHolderGrant`). A conditioned or branch `dsl` grant is
+ * never a holder.
  */
-export async function dslHolders(em: EntityManager, now: Date): Promise<Set<string>> {
+export async function dslHolders(
+  em: EntityManager,
+  rootPath: string,
+  now: Date,
+): Promise<Set<string>> {
   const rows = await em.execute<GrantSqlRow[]>(
     `SELECT ${GRANT_COLS} FROM grants WHERE role = ? AND revoked_at IS NULL`,
     [DSL_ROLE],
   );
-  return new Set(rows.filter((g) => inForce(grantFact(g), now)).map((g) => heldFact(g).userId));
+  return new Set(
+    rows.map(heldFact).flatMap((g) => (isDslHolderGrant(g, rootPath, now) ? [g.userId] : [])),
+  );
 }
 
-/** A stored grant as the staff checks read it. */
+/** A stored grant as the staff and lead checks read it (its node and conditions too, ACA-2910). */
 export const grantFact = (g: GrantSqlRow): GrantFact => ({
   role: g.role,
   startsAt: g.starts_at ? new Date(g.starts_at) : null,
   expiresAt: g.expires_at ? new Date(g.expires_at) : null,
   revokedAt: g.revoked_at ? new Date(g.revoked_at) : null,
+  scopePath: g.scope_path,
+  conditions: g.conditions,
 });
 
 /** A stored grant with its holder and node (public user id). */
 export const heldFact = (g: GrantSqlRow): HeldGrantFact => ({
   ...grantFact(g),
   userId: toPublicId("user", g.subject_user_id),
-  scopePath: g.scope_path,
-  conditions: g.conditions,
 });
 
 /**

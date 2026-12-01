@@ -449,6 +449,8 @@ export const MODULE_SERVER_GATES = {
       siteResultTeams: "The team website pages: the `teams` module.",
       teamSite: "The team website pages: the `teams` module.",
       saveTeamSite: "The team website pages: the `teams` module.",
+      publicScoreboardLink:
+        "The public live scoreboard (no session): it reads the academy's module itself and answers an unavailable link while it is off.",
     },
   },
   // --- health & safety --------------------------------------------------------------
@@ -541,8 +543,20 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/desk-card.ts",
       "money/commerce/shop/stock.ts",
       "money/commerce/shop/stocktake.ts",
+      "money/commerce/terminal.ts",
+      // Use and money by space and the off-peak price suggestions (ACA-1495): facilities' `moneyGate`.
+      "academy/facilities/space-money.ts",
+      // Events and parties packages (ACA-1498): the catalogue, the approval and the pay link (facilities' `moneyGate`).
+      // A package quote through createHireQuote / replaceHireQuote checks the same gate in code (requirePackageQuoteGates).
+      "academy/facilities/hire-packages.ts",
     ],
-    calls: ["paymentsCaller", "deskOrdersCaller"],
+    // requirePackageGates / requirePackageQuoteGates: facilities' events and parties packages (ACA-1498).
+    calls: [
+      "paymentsCaller",
+      "deskOrdersCaller",
+      "requirePackageGates",
+      "requirePackageQuoteGates",
+    ],
     open: commerceShared,
   },
   // Plans, memberships (staff and payer), entitlements and their exceptions, extras, packs, trials,
@@ -570,11 +584,11 @@ export const MODULE_SERVER_GATES = {
     open: commerceShared,
     core: CORE.memberships,
   },
-  // Expenses, categories, vendors and recurring expenses (the staff file is `staff`, the overview,
-  // budget list and ledger export `reports`).
+  // Expenses, categories, vendors, recurring expenses and mileage claims (the staff file is `staff`,
+  // the overview, budget list and ledger export `reports`).
   expenses: {
     gate: "server",
-    paths: ["money/finance/api.ts", "money/finance/recurring.ts"],
+    paths: ["money/finance/api.ts", "money/finance/recurring.ts", "money/finance/mileage.ts"],
     calls: ["expensesCaller"],
     open: financeShared,
   },

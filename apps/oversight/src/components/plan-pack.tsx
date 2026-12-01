@@ -13,9 +13,7 @@ import { useId, useMemo, useState } from "react";
 
 import { CountedText } from "@/components/fields";
 import { Fact, Facts, QueryState } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
-import { IconButton } from "@/components/kit-console/icon-button";
-import { LockedReason } from "@/components/kit-console/inline-help";
+import { StatusChip, IconButton, LockedReason } from "@academorix/console-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";

@@ -567,6 +567,14 @@ export namespace assistant {
          * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
          */
         attachments: boolean
+
+        /**
+         * Assistant quality as named modes (`ai.assistant.qualityModes`, ACA-1515): the composer shows
+         * the Fast / Balanced / Smart picker (`GET /ai/quality-modes` says the academy's default and
+         * lock). On only while the operator's `ai.routing.smallModel` is on too. The engine decides the
+         * mode of every question again.
+         */
+        qualityModes: boolean
     }
 
     export interface AssistantInterestWire {
@@ -749,6 +757,14 @@ export namespace assistant {
          * conversation re-sends the stored question's own ids (checked again).
          */
         attachments?: string[]
+
+        /**
+         * ask / regenerate (`ai.assistant.qualityModes` on, ACA-1515): the person's mode for this
+         * question, "fast", "balanced" or "smart" (never a model). Absent = the academy's default. The
+         * engine refuses a mode the academy locked out (`ai_quality_mode_locked`) before anything is
+         * stored or spent; while modes are off it is ignored.
+         */
+        qualityMode?: string | null
 
         /**
          * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null

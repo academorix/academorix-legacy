@@ -175,6 +175,34 @@ Owner, admin and front desk only, and only while the front-desk module is on.
   people or medical flags); session replay and the consent card are off on this route; the page behind
   the lock screen is not rendered; toasts are cleared when it locks.
 
+### Desk scanner (ACA-2792 wave h3)
+
+A screen hears the desk's keyboard-wedge QR or barcode scanner through `useDeskScanner(onScan)`
+(`src/lib/use-desk-scanner.ts`), which holds the `BarcodeScanner` port that `createPeripherals`
+(`@academorix/peripherals`, platform `web`) hands out, never a driver. The web console has this scanner and PDF
+printing (`src/lib/printing.ts`, unchanged) and no other desk hardware: no printer, drawer, terminal or display driver
+runs in a browser.
+
+- **Off by default, twice.** The academy's Ops switch `peripherals.barcodeScanner` (off in every environment until a
+  Platform Operator turns it on for one academy) and this browser's own setting must both be on. The setting is
+  `deviceConfigsSchema` JSON under `localStorage` key `academorix.console.peripherals`, for example
+  `{"barcodeScanner":{"enabled":true,"driver":"keystroke"}}`; missing, unreadable or invalid means off. There is no
+  setting screen yet: it waits for its board (ui.md, design first).
+- **Small and lazy.** The desk hardware home (`src/peripherals/`) is loaded only after the academy's switch is on, in
+  its own chunk; no new third-party dependency.
+- **One tab owns the scanner.** Every listening tab joins the device owner election (Web Locks, with a
+  BroadcastChannel heartbeat where Web Locks are missing; copied from Stackra's coordinator, see
+  `src/peripherals/NOTICE`). Only the leader acts on a scan; when it closes or navigates away the next tab takes over.
+- **What counts as a scan.** Every key within `keyGapMs` (50 ms by default) of the previous one, `minLength` to
+  `maxLength` characters, no control character, ended by Enter. A person typing, held keys, IME composition and
+  Ctrl / Meta / Alt never count. Keys are observed, never swallowed, and live in memory for one burst; nothing is
+  logged, stored or sent. A pickup code is still checked and spent once by the server.
+- **Desktop app.** Inside either desktop shell the browser scanner never runs (`wrong_platform`): the desktop's
+  scanner is the HID driver in Electron main (`apps/desktop`).
+- **The check-in station keeps its own scanner** (`src/lib/use-scanner.ts`), which is not behind the Ops switch.
+  Moving it onto the port would switch station scanning off until both switches are on, so it moves once the device
+  setting screen exists.
+
 ## Internationalization
 
 ### Supported Languages

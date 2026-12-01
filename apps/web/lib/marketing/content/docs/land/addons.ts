@@ -330,10 +330,12 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "whatsapp-number",
     name: "Own WhatsApp number",
-    fallbackStatus: "live",
+    // Coming until production has a WhatsApp number (ACA-2971); listed with its price. Its sentence is
+    // the page's search and share description too, so it says Coming, never the present tense.
+    fallbackStatus: "coming",
     headline: "Your number, your name",
     sentence:
-      "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.",
+      "Coming: messages to families will come from your academy's own number, with your academy's name at the top of the chat.",
     features: [],
     needs: {
       heading: "",
@@ -355,7 +357,7 @@ export const WORDS: readonly AddOnWords[] = [
     questions: [
       {
         q: "Is it available?",
-        a: "Yes. Book a demo and we show you the set-up on a practice academy.",
+        a: "Not yet. Press Tell me when it is ready and we tell you when it opens.",
       },
       {
         q: "What does it cost?",
@@ -1305,11 +1307,12 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "ads-connector",
     name: "Ads connector",
-    fallbackStatus: "live",
+    // Off sale (CTO 28 Nov), the same as the price book: Coming, in the future tense (ACA-2971).
+    fallbackStatus: "coming",
     headline: "Your account, your spend",
     emphasis: "your spend",
     sentence:
-      "Boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account. We help you promote.",
+      "Coming: boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account.",
     features: [],
     needs: {
       heading: "A plan, then three steps",
@@ -1363,11 +1366,11 @@ export const WORDS: readonly AddOnWords[] = [
     questions: [
       {
         q: "How do I get it?",
-        a: "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.",
+        a: "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.",
       },
       {
         q: "Who pays for the ads?",
-        a: "Your academy pays Meta directly, with the payment method on your own Meta ad account. Academorix never holds ad money.",
+        a: "Your academy will pay Meta directly, with the payment method on your own Meta ad account. Academorix will never hold ad money.",
       },
       {
         q: "Who can see a boost?",

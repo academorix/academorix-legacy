@@ -7,12 +7,16 @@ import {
   END_OF_SERVICE_FROM_KEY,
   endOfServiceFromProblem,
   LEGAL_GATE_KEYS,
+  namePrefixesError,
+  NAMING_RULE_KEYS,
   PRIVACY_LEAD_KEYS,
   privacyLeadEmailProblem,
   privacyLeadNameProblem,
   RETENTION_WINDOW_KEYS,
   RETENTION_WINDOWS,
   retentionWindowProblem,
+  STAFF_PHOTO_NOTICE_VERSION,
+  staffPhotoNoticeValueError,
   type LegalGateKey,
   type RetentionWindowKey,
   validateTrademarks,
@@ -69,6 +73,13 @@ const footerField = (
  * `units.system` (X.46, Settings → General → Units): how measured distances and speeds read
  * across the console (wearable sessions, team load). Values are stored in SI units everywhere;
  * this key only changes how they are shown, for everyone in the academy.
+ *
+ * `tenancy.naming.teamPrefixes` / `groupPrefixes` / `channelPrefixes` (L5, ACA-1841;
+ * naming-rules.ts): the academy's name prefixes for new teams, chat groups and channels, offered as
+ * a hint on create and never forced. Up to ten short prefixes per kind; a team prefix may hold
+ * `{ageGroup}`. Empty by default (no sport-specific prefix in code). Written only by
+ * PUT /tenancy/naming-rules (staff with `settings.tenant.edit` at the academy), which checks the
+ * `tenancy.namingRules` flag first.
  */
 
 /**
@@ -155,6 +166,66 @@ const days = (range: { min: number; max: number }) => (v: unknown) =>
 
 export default defineSettings("tenancy", {
   ...pageKeys,
+  [NAMING_RULE_KEYS.team]: {
+    type: "string[]",
+    default: [],
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    writtenBy: "PUT /tenancy/naming-rules",
+    validate: (v) => namePrefixesError("team", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.naming.teamPrefixes",
+      description: "setting.tenancy.naming.teamPrefixes.description",
+    },
+    keywords: ["naming", "prefix", "name", "team"],
+    page: "general",
+    group: "naming",
+    order: 1,
+    // Its own screen waits for its board; the console offers the keys only with the flag on.
+    ui: { customPage: "namingRules" },
+    surfaces: ["console"],
+  },
+  [NAMING_RULE_KEYS.group]: {
+    type: "string[]",
+    default: [],
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    writtenBy: "PUT /tenancy/naming-rules",
+    validate: (v) => namePrefixesError("group", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.naming.groupPrefixes",
+      description: "setting.tenancy.naming.groupPrefixes.description",
+    },
+    keywords: ["naming", "prefix", "name", "group", "chat"],
+    page: "general",
+    group: "naming",
+    order: 2,
+    // Its own screen waits for its board; the console offers the keys only with the flag on.
+    ui: { customPage: "namingRules" },
+    surfaces: ["console"],
+  },
+  [NAMING_RULE_KEYS.channel]: {
+    type: "string[]",
+    default: [],
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    writtenBy: "PUT /tenancy/naming-rules",
+    validate: (v) => namePrefixesError("channel", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.naming.channelPrefixes",
+      description: "setting.tenancy.naming.channelPrefixes.description",
+    },
+    keywords: ["naming", "prefix", "name", "channel", "announcement"],
+    page: "general",
+    group: "naming",
+    order: 3,
+    // Its own screen waits for its board; the console offers the keys only with the flag on.
+    ui: { customPage: "namingRules" },
+    surfaces: ["console"],
+  },
   "units.system": {
     type: "enum",
     default: "metric",
@@ -199,6 +270,48 @@ export default defineSettings("tenancy", {
         { id: "block", i18n: "setting.option.staffPhoto.block" },
       ],
     },
+    surfaces: ["console"],
+  },
+  // The staff notice line before an official photo is shown (ACA-683, SP-4; CTO decision
+  // 2026-11-26; rules in `@academorix/domain` staff-photos.ts). `staff.photo.requireAcknowledgement`
+  // (academy, on by default): a staff member's approved photo is shown to others only once they
+  // acknowledged the notice line. `staff.photo.noticeAcknowledged` (the member's own value in this
+  // academy): the notice version they acknowledged, `""` until then; its settings history is the
+  // record (who + when).
+  "staff.photo.requireAcknowledgement": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.staff.photo.requireAcknowledgement",
+      description: "setting.staff.photo.requireAcknowledgement.description",
+    },
+    keywords: ["staff", "photo", "official photo", "notice", "acknowledge", "families"],
+    page: "general",
+    group: "staffPhotos",
+    order: 2,
+    ui: { customPage: "users-access" },
+    surfaces: ["console"],
+  },
+  "staff.photo.noticeAcknowledged": {
+    type: "string",
+    default: "",
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    validate: (v) => staffPhotoNoticeValueError(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.staff.photo.noticeAcknowledged",
+      description: "setting.staff.photo.noticeAcknowledged.description",
+    },
+    keywords: ["staff", "photo", "notice", "acknowledge", STAFF_PHOTO_NOTICE_VERSION],
+    page: "general",
+    group: "staffPhotos",
+    order: 3,
+    ui: { customPage: "users-access" },
     surfaces: ["console"],
   },
   // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so

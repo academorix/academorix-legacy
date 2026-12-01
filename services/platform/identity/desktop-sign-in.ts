@@ -4,8 +4,8 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { workspaceSlugProblem } from "@academorix/domain";
 import { appMeta, currentRequest } from "encore.dev";
 import { api, type APIError } from "encore.dev/api";
-import { info } from "encore.dev/log";
-import { support, tenancy } from "~encore/clients";
+import { info, warn } from "encore.dev/log";
+import { config, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
@@ -19,6 +19,16 @@ import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { cleanHost } from "./custom-host-sign-in";
 import { db } from "./db";
+import {
+  challengeMethodAllowed,
+  DESKTOP_SIGN_IN_FLAG,
+  desktopBodyTypeAllowed,
+  desktopCallbackFor,
+  desktopFlagReadingOf,
+  desktopRedirectAllowed,
+  type DesktopSignInReading,
+  exchangeRedirectAllowed,
+} from "./desktop-sign-in-rule";
 import { activeMembershipsOf, membershipOf } from "./membership-store";
 import { runDerivedSessionCreate } from "./org-sso-sign-in";
 import { asSecondFactor } from "./second-factor";
@@ -37,9 +47,23 @@ import { DESKTOP_APP_LABEL, deviceLabel, MOBILE_APP_LABEL, sendSignInAlert } fro
  *   2. the person signs in there the normal way and presses Continue; the page calls
  *      `POST /identity/desktop/authorize` with the browser's cookie session and gets a one-time
  *      code (60 s, single use; only hashes of the code and the state are stored), then opens
- *      `academorix://auth/callback?code=…&state=…`;
+ *      this environment's callback: `academorix://auth/callback?code=…&state=…` in production,
+ *      `academorix-staging://auth/callback?…` in staging (ACA-2854, `desktop-sign-in-rule.ts`);
  *   3. the app checks the state and calls `POST /identity/desktop/exchange` with the code, the
- *      verifier and the state, and gets a session token of its own for the OS keychain.
+ *      verifier, the state and its callback address, and gets a session token of its own for the
+ *      OS keychain.
+ *
+ * ACA-2854 (the Electron app's server half): PKCE is S256 only (`codeChallengeMethod`, when sent,
+ * must be `S256`); the callback address is fixed per environment, every code is bound to it and
+ * the answer names it, and an app that names its callback at the exchange must name that one
+ * (another environment's scheme is refused at both ends); both routes take a JSON body only (any
+ * other `Content-Type` is refused by the handler, auth-read rule); and both sit behind the
+ * platform flag `identity.desktopBrowserSignIn` (a kill switch, read per request, OFF in
+ * production until signing (ACA-761) and the cutover): off or unreadable, they answer
+ * `not_found` as if they did not exist, before anything else. Ending the app's session
+ * (`/identity/desktop/sign-out`) never waits for the flag. A desktop window that posts to
+ * `/auth/*` itself is told to sign in with the browser (`desktop-window-guard.ts`), never "wrong
+ * password". The threat model is in README.md "Desktop sign-in".
  *
  * The callback link can be claimed by any program on the computer, so it carries a code, never a
  * token, and the code is useless without the verifier and the state that never left the app.
@@ -105,6 +129,50 @@ export const DESKTOP_EXCHANGE_LIMIT = {
   max: 30,
   windowMs: 60_000,
 } as const satisfies RateLimitRule;
+
+/** A successful flag read is reused for this long, so a sign-in is not one config call per request. */
+const FLAG_CACHE_MS = 5_000;
+let flagCache: { on: boolean; at: number } | null = null;
+
+/** Forgets the cached reading (tests). */
+export function resetDesktopSignInFlagCache(): void {
+  flagCache = null;
+}
+
+/**
+ * Whether desktop sign-in is switched on (platform flag `identity.desktopBrowserSignIn`): only an
+ * answer from the flag store is a reading, and only that is cached; anything else is "unknown".
+ */
+export async function readDesktopSignInFlag(): Promise<DesktopSignInReading> {
+  if (flagCache && Date.now() - flagCache.at < FLAG_CACHE_MS) return flagCache.on;
+  try {
+    const reading = desktopFlagReadingOf(
+      await config.platformCapabilityFlag({ key: DESKTOP_SIGN_IN_FLAG }),
+    );
+    if (reading === "unknown") {
+      warn("desktop sign-in: the flag store answered with its defaults; the routes stay dark");
+      return reading;
+    }
+    flagCache = { on: reading, at: Date.now() };
+    return reading;
+  } catch (e) {
+    warn("desktop sign-in: flag unreadable; the routes stay dark", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return "unknown";
+  }
+}
+
+/** Where the flag is read; a test turns the switch off in its own process by replacing `read`. */
+export const desktopSignInGate: { read: () => Promise<DesktopSignInReading> } = {
+  read: readDesktopSignInFlag,
+};
+
+/** Off or unreadable, the mint and the exchange answer as if they did not exist (value-free). */
+async function requireDesktopSignIn(): Promise<void> {
+  if ((await desktopSignInGate.read()) !== true)
+    throw coded.notFound("identity_not_found", "not found");
+}
 
 /** The marker the app's webview puts in its user agent (`src-tauri/src/shell.rs`). */
 const DESKTOP_UA = /AcademorixDesktop\//;
@@ -265,6 +333,12 @@ function requestOrigin(): string | undefined {
   return Array.isArray(h) ? h[0] : h;
 }
 
+/** The request's `Content-Type` as sent (every value), or undefined when it names none. */
+function requestContentType(): string | readonly string[] | undefined {
+  const req = currentRequest();
+  return req && req.type === "api-call" ? req.headers["content-type"] : undefined;
+}
+
 interface ChainRow {
   id: string;
   parentSessionId: string | null;
@@ -321,12 +395,23 @@ interface DesktopAuthorizeRequest {
   state: string;
   /** PKCE S256 challenge made by the app. */
   codeChallenge: string;
+  /** `S256`, the only method (absent means S256: the installed Tauri app never sends it). */
+  codeChallengeMethod?: string;
+  /**
+   * The callback the page will open: when sent, exactly this environment's
+   * (`academorix://auth/callback` in production, `academorix-staging://auth/callback` elsewhere).
+   * Every code is bound to that address whether or not it is sent; the page opens the one the
+   * answer names.
+   */
+  redirectUri?: string;
 }
 
 interface DesktopAuthorizeResponse {
-  /** One-time code for `academorix://auth/callback`; valid 60 s, once. */
+  /** One-time code for this environment's callback; valid 60 s, once. */
   code: string;
   expiresAt: string;
+  /** This environment's callback address (no query): the only place the page sends the code. */
+  redirectUri: string;
 }
 
 /**
@@ -355,19 +440,31 @@ export const authorizeDesktop = api(
         (appMeta().environment.type === "test"
           ? new URL(envConfig().consoleUrl).origin
           : undefined);
-      return authorizeDesktopFrom(caller(), req, origin);
+      return authorizeDesktopFrom(caller(), req, origin, requestContentType());
     }),
 );
 
+/** The mint's answer to a request it cannot read (value-free, the same as a malformed one). */
+const invalidRequest = () =>
+  coded.invalidArgument(
+    "identity_sign_in_request_is_not_valid_start",
+    "the sign-in request is not valid; start again from the app",
+  );
+
 /**
- * The mint itself, apart from the endpoint so tests can pass the request's `Origin`. Every
- * check is here; the endpoint only reads the header.
+ * The mint itself, apart from the endpoint so tests can pass the request's `Origin` and
+ * `Content-Type`. Every check is here; the endpoint only reads the headers. The flag comes first,
+ * so a switched-off route answers `not_found` whatever the request looks like.
  */
 export async function authorizeDesktopFrom(
   a: AuthData,
   req: DesktopAuthorizeRequest,
   origin: string | undefined,
+  contentType?: string | readonly string[],
 ): Promise<DesktopAuthorizeResponse> {
+  await requireDesktopSignIn();
+  // JSON only (auth-read rule): a form or text body is refused before anything else is read.
+  if (!desktopBodyTypeAllowed(contentType)) throw invalidRequest();
   if (a.actingFor)
     throw coded.permissionDenied(
       "identity_not_available_in_support_session",
@@ -386,11 +483,14 @@ export async function authorizeDesktopFrom(
       "not available for this account",
     ),
   );
-  if (!STATE.test(req.state ?? "") || !CHALLENGE.test(req.codeChallenge ?? ""))
-    throw coded.invalidArgument(
-      "identity_sign_in_request_is_not_valid_start",
-      "the sign-in request is not valid; start again from the app",
-    );
+  const env = envConfig().name;
+  if (
+    !STATE.test(req.state ?? "") ||
+    !CHALLENGE.test(req.codeChallenge ?? "") ||
+    !challengeMethodAllowed(req.codeChallengeMethod) ||
+    !desktopRedirectAllowed(env, req.redirectUri)
+  )
+    throw invalidRequest();
   const uid = fromPublicId("user", a.userID);
   await hit(signupAttempts, DESKTOP_AUTHORIZE_LIMIT, a.userID);
   const again = () => coded.unauthenticated("sign_in_required", "sign in again to continue");
@@ -415,12 +515,13 @@ export async function authorizeDesktopFrom(
   await db.exec`
     INSERT INTO desktop_sign_in_codes
       (code_hash, session_id, tenant_id, state_hash, code_challenge, signed_in_at,
-       custom_host, expires_at)
+       custom_host, expires_at, redirect_uri)
     VALUES (${desktopHash(code)}, ${a.sessionID}, ${a.tenantID}, ${desktopHash(req.state)},
-            ${req.codeChallenge}, ${new Date(signedInAt)}, ${self.customHost}, ${expiresAt})`;
+            ${req.codeChallenge}, ${new Date(signedInAt)}, ${self.customHost}, ${expiresAt},
+            ${desktopCallbackFor(env)})`;
   // Housekeeping: expired codes are useless; keep the table small.
   await db.exec`DELETE FROM desktop_sign_in_codes WHERE expires_at < now() - interval '1 hour'`;
-  return { code, expiresAt: expiresAt.toISOString() };
+  return { code, expiresAt: expiresAt.toISOString(), redirectUri: desktopCallbackFor(env) };
 }
 
 interface DesktopExchangeRequest {
@@ -429,6 +530,11 @@ interface DesktopExchangeRequest {
   codeVerifier: string;
   /** The state the app started with. */
   state: string;
+  /**
+   * The app's callback address (the Electron app always sends it): the one the code was bound to,
+   * which is this environment's. The installed Tauri app sends none.
+   */
+  redirectUri?: string;
 }
 
 interface DesktopExchangeResponse {
@@ -444,13 +550,17 @@ const refused = () =>
   );
 
 /**
- * The exchange itself, apart from the endpoint so tests can pass a user agent. The code is burnt
- * by the first statement, right or wrong; every refusal is the same answer.
+ * The exchange itself, apart from the endpoint so tests can pass a user agent and a
+ * `Content-Type`. The code is burnt by the first statement that reads it, right or wrong; every
+ * refusal is the same answer. A body that is not JSON is refused before the code is looked at.
  */
 export async function exchangeDesktopCode(
   req: DesktopExchangeRequest,
   userAgent: string,
+  contentType?: string | readonly string[],
 ): Promise<DesktopExchangeResponse> {
+  await requireDesktopSignIn();
+  if (!desktopBodyTypeAllowed(contentType)) throw refused();
   const code = req.code ?? "";
   const verifier = req.codeVerifier ?? "";
   const state = req.state ?? "";
@@ -462,15 +572,19 @@ export async function exchangeDesktopCode(
     code_challenge: string;
     signed_in_at: Date;
     custom_host: string | null;
+    redirect_uri: string | null;
   }>`
     UPDATE desktop_sign_in_codes SET used_at = now()
     WHERE code_hash = ${desktopHash(code)} AND used_at IS NULL AND expires_at > now()
-    RETURNING session_id, tenant_id, state_hash, code_challenge, signed_in_at, custom_host`;
+    RETURNING session_id, tenant_id, state_hash, code_challenge, signed_in_at, custom_host,
+              redirect_uri`;
   if (!used) throw refused();
-  // Both are always evaluated, so the answer's timing does not say which one was wrong.
+  // All three are always evaluated, so the answer's timing does not say which one was wrong. The
+  // code is already burnt: a wrong callback address (another environment's app) spends it too.
   const stateOk = sameSecret(desktopHash(state), used.state_hash);
   const verifierOk = desktopVerifierMatches(verifier, used.code_challenge);
-  if (!stateOk || !verifierOk) throw refused();
+  const redirectOk = exchangeRedirectAllowed(envConfig().name, used.redirect_uri, req.redirectUri);
+  if (!stateOk || !verifierOk || !redirectOk) throw refused();
   // The browser session must still be a person's live browser sign-in (it may have ended, or
   // the account may have joined the operator roster, in the 60 s).
   const from = await db.queryRow<{
@@ -478,8 +592,10 @@ export async function exchangeDesktopCode(
     name: string;
     personId: string | null;
     secondFactor: string | null;
+    signInMethod: string | null;
+    providerMfa: boolean | null;
   }>`
-    SELECT s."userId", u.name, u."personId", s."secondFactor"
+    SELECT s."userId", u.name, u."personId", s."secondFactor", s."signInMethod", s."providerMfa"
     FROM "session" s JOIN "user" u ON u.id = s."userId"
     WHERE s.id = ${used.session_id} AND s."expiresAt" > now() AND s."impersonationId" IS NULL`;
   if (!from) throw refused();
@@ -501,12 +617,14 @@ export async function exchangeDesktopCode(
   const factor = asSecondFactor(from.secondFactor);
   try {
     // Marked as the app's on the row. Its age is the browser sign-in's, so the academy's session
-    // lifetime is not restarted. The factor the browser proved travels with it; its time does
+    // lifetime is not restarted. How the browser signed in travels with it too (ACA-2778: a realm
+    // judges the app's session by that way in, on every host). The factor the browser proved travels with it; its time does
     // not, so a destructive action in the app still asks for a fresh code (lib/step-up.ts).
     await db.exec`
       UPDATE "session"
       SET "client" = 'desktop', "createdAt" = ${used.signed_in_at}, "customHost" = ${used.custom_host},
-          "activeTenantId" = ${tenantId}, "secondFactor" = ${factor}, "secondFactorAt" = NULL
+          "activeTenantId" = ${tenantId}, "secondFactor" = ${factor}, "secondFactorAt" = NULL,
+          "signInMethod" = ${from.signInMethod}, "providerMfa" = ${from.providerMfa === true}
       WHERE id = ${session.id}`;
     const a = await authDataFor(
       {
@@ -553,7 +671,7 @@ export const exchangeDesktop = api(
   async (req: DesktopExchangeRequest): Promise<DesktopExchangeResponse> =>
     guard(async () => {
       await hitIp(signupAttempts, DESKTOP_EXCHANGE_LIMIT);
-      return exchangeDesktopCode(req, requestUserAgent());
+      return exchangeDesktopCode(req, requestUserAgent(), requestContentType());
     }),
 );
 

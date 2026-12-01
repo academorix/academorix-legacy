@@ -84,6 +84,8 @@ redelivery deletes zero rows.`,
       { export: "ownerSnapshot", file: "./endpoints" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
       { export: "savedReports", file: "./endpoints" },
+      // the handler awaits the layout overview's capability flag before its permission checks (G5, ACA-1249)
+      { export: "savedReportSummary", file: "./saved-summary" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared
       { export: "saveReport", file: "./endpoints" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared

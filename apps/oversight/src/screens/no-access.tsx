@@ -1,7 +1,7 @@
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { useT } from "@/lib/i18n";
 import { homeFor } from "@/lib/nav";
 import { useSessionContext } from "@/lib/session";

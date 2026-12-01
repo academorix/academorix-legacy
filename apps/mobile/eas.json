@@ -28,6 +28,28 @@
       },
       "channel": "development-device"
     },
+    "development-printer": {
+      "extends": "development-device",
+      "channel": "development-printer",
+      "env": {
+        "ACADEMORIX_DESK_PRINTER_VENDORS": "star,sunmi",
+        "ACADEMORIX_DESK_DRAWER_VENDORS": "sunmi"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "development-card-terminal": {
+      "extends": "development-device",
+      "channel": "development-card-terminal",
+      "env": {
+        "ACADEMORIX_DESK_CARD_TERMINAL": "1",
+        "ACADEMORIX_TAP_TO_PAY": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "preview": {
       "extends": "base",
       "distribution": "internal",

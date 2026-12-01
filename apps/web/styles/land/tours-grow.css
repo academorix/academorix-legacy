@@ -86,12 +86,6 @@
     height: 20px;
     font-size: 11px;
   }
-  .tg-works-tiles .tg-tile {
-    justify-content: center;
-    width: 100%;
-    height: 48px;
-    border-radius: var(--radius-lg);
-  }
 
   /* ── split: the problem and what Academorix provides ─────────────────────────────────────── */
   .tg-split-t.has-rule {
@@ -286,14 +280,6 @@
   .tg-works-h {
     margin: 0 0 6px;
     font: 600 22px/1.25 var(--font-sans);
-  }
-  .tg-works-tiles {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   /* ── sample case rows ────────────────────────────────────────────────────────────────────── */
@@ -605,9 +591,6 @@
     .tg-hero-grid {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-    .tg-works-tiles {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
     .tg-flow {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -637,9 +620,6 @@
     }
     .tg-split-t.has-rule {
       border-inline-end: 0;
-    }
-    .tg-works-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .tg-flow {
       grid-template-columns: minmax(0, 1fr);

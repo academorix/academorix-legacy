@@ -83,6 +83,7 @@ export const forgotPassword = api(
           }),
           "identity_enter_valid_email_address",
         );
+      // The caller's address keys the rate limit only; it is never sent to Cloudflare (ACA-2981).
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.ip, ip);
       await hit(signupAttempts, RESET_LIMITS.email, email);
@@ -92,7 +93,6 @@ export const forgotPassword = api(
         action: "password-reset",
         origin: req.origin,
         opsOrigin: opsOrigin(),
-        remoteIp: ip,
         hostAllowed: isTrustedHostname,
       });
       if (req.locale) rememberLocale(email, req.locale);
@@ -160,6 +160,7 @@ export const resetPassword = api(
           }),
           "identity_use_8_to_128_characters",
         );
+      // The caller's address keys the rate limit only; it is never sent to Cloudflare (ACA-2981).
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.confirmIp, ip);
       // ACA-2952 wave 2: after the limit, before the token is looked at.
@@ -168,7 +169,6 @@ export const resetPassword = api(
         action: "password-reset-confirm",
         origin: req.origin,
         opsOrigin: opsOrigin(),
-        remoteIp: ip,
         hostAllowed: isTrustedHostname,
       });
       try {

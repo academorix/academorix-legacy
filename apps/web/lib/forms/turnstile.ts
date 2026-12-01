@@ -17,7 +17,10 @@
  * `action`, a host that is not one of the landing's, an unreachable Cloudflare or a missing secret
  * all refuse, before the message is validated or emailed. The other landing forms are not asked.
  *
- * Never logs or returns the secret, the token or the visitor's address.
+ * Never logs or returns the secret or the token. The visitor's IP address is never sent to
+ * siteverify (data minimisation, ACA-2952 / ACA-2981): the body is `siteverifyBody`, the secret and
+ * the token only, the same contract as the backend's services/platform/identity/turnstile-siteverify.ts
+ * (the landing Worker does not import service code).
  */
 import type { FormKind } from "./schemas";
 
@@ -114,6 +117,17 @@ export const TURNSTILE_ANSWERS: Record<TurnstileRefusal, { error: string; status
   unavailable: { error: "turnstile_unavailable", status: 503 },
 };
 
+/**
+ * The siteverify form body: `secret` and `response`, nothing else (no client address). The only
+ * body the landing sends to Cloudflare; mirrors the backend's `siteverifyBody`.
+ *
+ * @param input - the secret key and the widget token; neither is ever logged or returned.
+ * @returns the `application/x-www-form-urlencoded` body for `POST /turnstile/v0/siteverify`.
+ */
+export function siteverifyBody(input: { secret: string; token: string }): URLSearchParams {
+  return new URLSearchParams({ secret: input.secret, response: input.token });
+}
+
 /** Posts the siteverify form; throws when Cloudflare can't be reached or answers non-2xx. */
 export type Siteverify = (body: URLSearchParams) => Promise<TurnstileVerdict>;
 
@@ -130,12 +144,11 @@ export const cloudflareSiteverify: Siteverify = async (body) => {
 
 /**
  * The check for one submission: null when nothing was asked or it passed, else the refusal.
- * `remoteIp` is Cloudflare's `CF-Connecting-IP` (or null). Never throws.
+ * It takes no client address, so none can reach Cloudflare. Never throws.
  */
 export async function checkFormTurnstile(input: {
   kind: FormKind;
   token: unknown;
-  remoteIp: string | null;
   env: TurnstileEnv;
   verify?: Siteverify;
 }): Promise<TurnstileRefusal | null> {
@@ -145,8 +158,7 @@ export async function checkFormTurnstile(input: {
   const token = typeof input.token === "string" ? input.token.trim() : "";
   if (!token) return "required";
   if (token.length > TURNSTILE_TOKEN_MAX) return "failed";
-  const body = new URLSearchParams({ secret, response: token });
-  if (input.remoteIp) body.set("remoteip", input.remoteIp);
+  const body = siteverifyBody({ secret, token });
   let verdict: TurnstileVerdict;
   try {
     verdict = await (input.verify ?? cloudflareSiteverify)(body);

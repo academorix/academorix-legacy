@@ -41,6 +41,7 @@
   "console.desktop.attention.title": "Новое во входящих",
   "console.desktop.attention.body": "{count, plural, one {# непрочитанное уведомление ждёт вас в Academorix.} few {# непрочитанных уведомления ждут вас в Academorix.} many {# непрочитанных уведомлений ждут вас в Academorix.} other {# непрочитанного уведомления ждёт вас в Academorix.}}",
   "console.desktop.welcome.label": "Добро пожаловать в приложение Academorix для компьютера",
+  "console.desktop.welcome.announce": "Добро пожаловать в Academorix",
   "console.desktop.welcome.introSkip": "Нажмите любую клавишу, чтобы пропустить",
   "console.desktop.welcome.progress": "Шаг {current} из {total}",
   "console.desktop.welcome.skip": "Пропустить",
@@ -131,5 +132,19 @@
   "console.desktop.signIn.timedOut": "Браузер не вернулся. Попробуйте ещё раз.",
   "console.desktop.signIn.network": "Сейчас не удаётся связаться с Academorix. Проверьте подключение и попробуйте ещё раз.",
   "console.desktop.security.passkeyInBrowser": "Ключ доступа создаётся в веб-браузере. Чтобы добавить ключ, откройте консоль Academorix в браузере и перейдите в раздел «Вход и безопасность».",
-  "console.prefs.desktop.sounds": "Воспроизводить звуки"
+  "console.prefs.desktop.sounds": "Воспроизводить звуки",
+  "console.desktop.signOut.alreadyEnded": "Вы вышли. Последний сеанс на этом компьютере уже был завершён.",
+  "console.desktop.signOut.expired": "Вы вышли. Срок последнего сеанса на этом компьютере истёк.",
+  "console.desktop.signOut.revoked": "Вы вышли. Последний сеанс на этом компьютере был завершён с другого устройства или вашей академией.",
+  "console.desktop.signOut.forgotOffline": "Вы вышли на этом компьютере. Не удалось связаться с Academorix, чтобы завершить сеанс, поэтому он завершится сам, когда истечёт срок.",
+  "console.desktop.signOut.forgotServer": "Вы вышли на этом компьютере. У Academorix возникла проблема при завершении сеанса, поэтому он завершится сам, когда истечёт срок.",
+  "console.desktop.launcher.tooltip": "Лаунчер Academorix",
+  "console.desktop.launcher.open": "Открыть лаунчер",
+  "console.desktop.launcher.show": "Показать Academorix",
+  "console.desktop.launcher.sessions": "Занятия сегодня",
+  "console.desktop.launcher.noSessions": "Сегодня занятий нет",
+  "console.desktop.launcher.session": "{time} · {team}",
+  "console.desktop.launcher.waiting": "Ждёт вас",
+  "console.desktop.launcher.nothingWaiting": "Ничего не ждёт вас",
+  "console.desktop.launcher.waitingCount": "{count, plural, one {# дело ждёт вас} few {# дела ждут вас} many {# дел ждут вас} other {# дела ждут вас}}"
 }

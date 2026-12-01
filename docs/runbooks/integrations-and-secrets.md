@@ -31,6 +31,13 @@ encore secret set --type local      <Name>   # only when you want the real thing
 Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
 A new value only reaches running code after the next deploy.
 
+**Feature off: the reserved value `unset`.** A secret whose feature is off may hold the exact text `unset`; the code
+reads it as missing, exactly like empty (ACA-2736, `services/lib/secret-sentinel.ts`). Only the exact lower-case
+value counts. The assistant and OAuth secrets (`OAuthSigningKey`, `OAuthSigningKeyPrevious`,
+`AssistantApprovalLinkKey`, `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`,
+`WhatsAppAssistantAccessToken`, `AppleMessagesWebhookSecret`) stay `unset` in staging and production until their
+feature is switched on ([infisical.md](infisical.md) 3.2).
+
 Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
 (written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
 

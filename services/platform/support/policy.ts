@@ -8,6 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import {
   OPERATOR_FACTOR_REQUIRED,
   OPERATOR_FACTORS,
+  OPERATOR_ENROLMENT_INCOMPLETE,
   OPERATOR_SESSION_EXPIRED,
   OPERATOR_SESSION_LOCKED,
   operatorFactorPresent,
@@ -128,6 +129,8 @@ export function requireOperatorFlag(
     throw coded.permissionDenied("operator_session_locked", OPERATOR_SESSION_LOCKED);
   if (block === "expired")
     throw coded.permissionDenied("operator_session_expired", OPERATOR_SESSION_EXPIRED);
+  if (block === "enrol")
+    throw coded.permissionDenied("operator_enrolment_incomplete", OPERATOR_ENROLMENT_INCOMPLETE);
 }
 
 // Criterion 5.3 lives in lib/support-access.ts so settings and config apply the same rule.

@@ -8,3 +8,4 @@ export * from "./trials";
 export * from "./registrations";
 export * from "./waitlist";
 export * from "./offers";
+export * from "./guardian-attestation";

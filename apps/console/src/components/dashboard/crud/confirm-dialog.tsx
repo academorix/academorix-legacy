@@ -1,7 +1,7 @@
 import { AlertDialog, Button, Spinner } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
@@ -123,24 +123,23 @@ function ConfirmButton({
   };
   useShortcut(SHORTCUTS.primary, confirm, !busy && !waiting && !disabled);
   return (
-    <Button
-      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
-      isDisabled={waiting || disabled}
-      isPending={busy}
-      variant={variant}
-      onPress={confirm}
-    >
-      {waiting ? (
-        <>
-          <Spinner aria-hidden size="sm" />
-          {waitingLabel ?? label}
-        </>
-      ) : (
-        <>
-          {label}
-          <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
-        </>
-      )}
-    </Button>
+    <ShortcutTip label={label} shortcut={SHORTCUTS.primary}>
+      <Button
+        aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+        isDisabled={waiting || disabled}
+        isPending={busy}
+        variant={variant}
+        onPress={confirm}
+      >
+        {waiting ? (
+          <>
+            <Spinner aria-hidden size="sm" />
+            {waitingLabel ?? label}
+          </>
+        ) : (
+          label
+        )}
+      </Button>
+    </ShortcutTip>
   );
 }

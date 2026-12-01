@@ -60,6 +60,7 @@ export const ACADEMY_PAGES: readonly AcademyPage[] = [
       "languages",
       "domains",
       "member-defaults",
+      "layout",
       "forms",
     ],
     links: [],

@@ -25,7 +25,7 @@ import { erasureTombstoneSweep } from "./erasure-tombstones";
 import { erasureCertificateSweep } from "./erasure-certificate";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
-import { staffPhotoPurgeSweep } from "./staff-photos";
+import { staffPhotoLeaverCheck, staffPhotoPurgeSweep } from "./staff-photos";
 import { workflowTick } from "./events";
 import { workflows } from "./workflows";
 
@@ -97,6 +97,17 @@ export const _staffTransferSweep = new CronJob("tenancy-staff-transfer-sweep", {
   title: "Complete approved staff transfers on their effective date",
   every: "1h",
   endpoint: staffTransferSweep,
+});
+
+/**
+ * ACA-2935: a leaver's official photo comes down within 15 minutes even when the grant-changed
+ * event was lost or the grant ended by its date (staff-photos.ts `checkStaffPhotoLeavers`): only
+ * people whose grants changed since the last good run are read; a repair alerts Ops (counts only).
+ */
+export const _staffPhotoLeaverCheck = new CronJob("tenancy-staff-photo-leaver-check", {
+  title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
+  every: "15m",
+  endpoint: staffPhotoLeaverCheck,
 });
 
 /** Official photos of people with no staff role for 30 days are deleted (staff-photos.ts). */

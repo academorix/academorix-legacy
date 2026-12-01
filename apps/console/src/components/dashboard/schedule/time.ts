@@ -11,7 +11,7 @@ import {
   type MovePreview,
   type ScheduleSlot,
 } from "@academorix/domain";
-import { formatInZone } from "../datetime";
+import { formatInZone, formatZoneName } from "../datetime";
 import { type CalendarDate, CalendarDateTime } from "@internationalized/date";
 
 /*
@@ -108,6 +108,16 @@ export const formatClock = (iso: string, timeZone: string): string =>
   formatInZone(iso, timeZone, { hour: "numeric", minute: "2-digit" });
 export const formatClockRange = (a: string, b: string, tz: string) =>
   `${formatClock(a, tz)} – ${formatClock(b, tz)}`;
+
+/**
+ * The academy's zone as people read it: the city and the zone's short name ("Dubai (GMT+4)"),
+ * never the IANA id alone.
+ */
+export function zoneLabel(timeZone: string, at: Date = new Date()): string {
+  const city = (timeZone.split("/").pop() ?? timeZone).replaceAll("_", " ");
+  const short = formatZoneName(timeZone, at);
+  return short && short !== city ? `${city} (${short})` : city;
+}
 
 export const formatDay = (iso: string, timeZone: string): string =>
   formatInZone(iso, timeZone, { weekday: "short", day: "numeric", month: "short" });

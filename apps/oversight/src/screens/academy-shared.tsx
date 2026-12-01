@@ -21,7 +21,7 @@ import { Ltr } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { EntityLink } from "@/components/entity-link";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, StatusChip } from "@academorix/console-kit";
 import {
   AsOfLine,
   Fact,
@@ -40,7 +40,6 @@ import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 import { TextBlock } from "@/components/text-block";
-import { StatusChip } from "@/components/kit-console/status-chip";
 
 /*
  * The academy page's Shared tab (design canvas, board CcAcademyShared, "what it shares with the

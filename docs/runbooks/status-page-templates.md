@@ -27,7 +27,7 @@ the names for `{affected}`. For Academorix: `docs/runbooks/incident-annex-academ
 | `{affected}` | The service, as users know it, in the language of the text. The product's annex lists the names. | sign-in / تسجيل الدخول |
 | `{time}` | A time with its time zone. | 14:30 UAE time (UTC+4) / 14:30 بتوقيت الإمارات |
 | `{next_update}` | The time of the next update, with its time zone. | 15:00 UAE time / 15:00 بتوقيت الإمارات |
-| `{date}` | The day and date. | Sunday 7 December 2026 / الأحد 7 ديسمبر 2026 |
+| `{date}` | The day and date. | Monday 7 December 2026 / الاثنين 7 ديسمبر 2026 |
 | `{start}`, `{end}` | Start and end time of a maintenance window, with the time zone. | 01:00 and 03:00 UAE time / 01:00 و03:00 بتوقيت الإمارات |
 
 ## 1. Investigating

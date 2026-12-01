@@ -30,6 +30,7 @@ const {
   CONTACT_TURNSTILE_ACTION,
   isLandingHost,
   presentKey,
+  siteverifyBody,
   turnstileAsked,
   turnstileStatus,
   TURNSTILE_VERIFY_URL,
@@ -203,7 +204,7 @@ describe("the contact form, Turnstile enforced", () => {
     }
   });
 
-  it("accepts a good token: secret, token and the edge address go to Cloudflare; the schema never sees the token", async () => {
+  it("accepts a good token: only the secret and the token go to Cloudflare; the schema never sees the token", async () => {
     network(async () =>
       verdict({ success: true, action: CONTACT_TURNSTILE_ACTION, hostname: "www.academorix.com" }),
     );
@@ -215,7 +216,8 @@ describe("the contact form, Turnstile enforced", () => {
     const sent = siteverifyCalls[0];
     assert.equal(sent.get("secret"), SECRET);
     assert.equal(sent.get("response"), TOKEN);
-    assert.match(sent.get("remoteip"), /^203\.0\.113\.\d+$/);
+    assert.deepEqual([...sent.keys()].sort(), ["response", "secret"]);
+    assert.equal(sent.has("remoteip"), false);
     assert.deepEqual(withoutToken({ a: 1, turnstileToken: TOKEN }), { a: 1 });
     assert.equal(withoutToken(null), null);
   });
@@ -237,11 +239,79 @@ describe("the contact form, Turnstile enforced", () => {
   it("never asks the other landing forms", async () => {
     for (const kind of ["demo", "dpa", "beta", "enterprise", "newsletter", "oversight"]) {
       assert.equal(turnstileAsked(kind, process.env), false);
-      assert.equal(
-        await checkFormTurnstile({ kind, token: undefined, remoteIp: null, env: process.env }),
-        null,
-      );
+      assert.equal(await checkFormTurnstile({ kind, token: undefined, env: process.env }), null);
     }
+  });
+});
+
+describe("no client address to siteverify (ACA-2981)", () => {
+  const IP = "198.51.100.23";
+  const CLIENT_FIELDS = [
+    "remoteip",
+    "remoteIp",
+    "remote_ip",
+    "ip",
+    "x-forwarded-for",
+    "cf-connecting-ip",
+    "x-real-ip",
+    "user-agent",
+  ];
+  function noClientFields(body) {
+    assert.deepEqual([...body.keys()].sort(), ["response", "secret"]);
+    for (const f of CLIENT_FIELDS) assert.equal(body.has(f), false, f);
+    assert.equal(body.toString().includes(IP), false);
+  }
+
+  it("the body is the secret and the token only", () => {
+    noClientFields(siteverifyBody({ secret: SECRET, token: TOKEN }));
+    // An address handed in anyway is not copied.
+    noClientFields(siteverifyBody({ secret: SECRET, token: TOKEN, remoteIp: IP, ip: IP }));
+  });
+
+  it("the contact form sends none, whatever address headers the request carries, on pass, refusal and Cloudflare down", async () => {
+    enforce();
+    const answers = [
+      async () =>
+        verdict({ success: true, action: CONTACT_TURNSTILE_ACTION, hostname: "academorix.com" }),
+      async () => verdict({ success: false, "error-codes": ["invalid-input-response"] }),
+      async () => verdict({}, 503),
+      async () => {
+        throw new Error("unreachable");
+      },
+    ];
+    const bodies = [];
+    for (const answer of answers) {
+      network(answer);
+      await formHandler("contact")(
+        new Request("https://academorix.test/api/forms/contact", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "cf-connecting-ip": IP,
+            "x-forwarded-for": `${IP}, 10.0.0.1`,
+            "x-real-ip": IP,
+            "true-client-ip": IP,
+          },
+          body: JSON.stringify({ ...contact, turnstileToken: TOKEN, remoteip: IP }),
+        }),
+      );
+      bodies.push(...siteverifyCalls);
+    }
+    assert.equal(bodies.length, answers.length);
+    for (const body of bodies) noClientFields(body);
+  });
+
+  it("the check takes no address: one handed in is ignored", async () => {
+    enforce();
+    network(async () =>
+      verdict({ success: true, action: CONTACT_TURNSTILE_ACTION, hostname: "academorix.com" }),
+    );
+    assert.equal(
+      await checkFormTurnstile({ kind: "contact", token: TOKEN, remoteIp: IP, env: process.env }),
+      null,
+    );
+    assert.equal(siteverifyCalls.length, 1);
+    noClientFields(siteverifyCalls[0]);
   });
 });
 

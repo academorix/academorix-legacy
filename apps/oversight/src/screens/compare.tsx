@@ -7,10 +7,8 @@ import { useSearchParams } from "react-router";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
-import { EmptyState } from "@/components/kit-console/empty-state";
-import { IconButton } from "@/components/kit-console/icon-button";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { EmptyState, IconButton, PageHeader, PageShell, StatusChip } from "@academorix/console-kit";
+import { SubPageHeader } from "@/components/sub-page-header";
 import {
   AsOfLine,
   BandChip,
@@ -24,7 +22,6 @@ import {
   useFindingsText,
   usePrivacyText,
 } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { AcademyPicker } from "@/components/academy-picker";
 import { useFmt } from "@/lib/format";

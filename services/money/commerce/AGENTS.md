@@ -115,6 +115,11 @@
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that
   account, and only intents we created on it; never trust its metadata `tenant_id`.
+- The card terminal (`terminal.ts`, ACA-2792 h5) reads the tenant, the Stripe account and the reader location from
+  the session and its own rows only, checks the academy's Ops switch `peripherals.cardTerminal` before anything else
+  and refuses while Stripe does not offer Terminal in the account's country (`stripeTerminalAvailability`; not the
+  UAE or Qatar today). Never return a token through `writeOp` (its response is stored), never read card details from
+  the provider, never add a card field to a terminal wire type (`terminal.test.ts` fails).
 - Stripe payloads are untrusted until `verifyStripeSignature` passes. Never log a webhook body,
   a client secret or a card reference beyond `pm_…` / last4.
 - The ZATCA certificate / CSID and every provider key are application secrets (`secret()`), set
@@ -147,6 +152,8 @@
 | A guest hirer's email (V21: an outside hirer with no account pays a hire through a pay link; the invoice's snapshot keeps the NAME only) | `guest_invoice_contacts` (RLS ENABLE + FORCE; invoice id, tenant id, address, written time) | pii | kept only to send the receipt (kind-only text, never the hire or the space); never returned by any endpoint; deleted after the setting `commerce.guestContactRetentionDays` (default 90 days, daily job `commerce-guest-contacts-purge`) and with the tenant (erasure); the pay-link token is never stored or logged (only its SHA-256), and a guest invoice refunds to the original card only, never a wallet |
 | Business entity VAT / CR numbers (via tenancy)   | `invoices.zatca`                              | public on the invoice      | masked in settings views                                     |
 | Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                           |
+| Card terminal location (ACA-2792 wave h5): Stripe `tml_…` id, the account it is on, the desk's name and country | `terminal_locations` (RLS ENABLE + FORCE, one row per academy) | internal | the address itself is kept by Stripe only; no person; deleted with the tenant |
+| Stripe Terminal connection token and a card-present intent's client secret | never stored by `terminal.ts` (the client secret sits on `payment_intents.client_secret` like any intent's) | secret-ish | handed to the staff app's SDK once; never logged, audited or put in the idempotency store; card data never reaches us (it stays inside Stripe Terminal) |
 | Invoice payment-link tokens (row 2.59)           | `invoice_pay_links` (global, ids only)        | secret-ish                 | SHA-256 + last 4 only; the URL is returned once at creation and never stored, logged or audited here (a `payment_due` reminder's link, minted by the internal `reminderPayLink`, goes whole into the e-mail and as the target of a notifications short link for SMS / WhatsApp); dead once revoked / expired / the invoice is paid or void; the public view shows amount + academy only |
 | Stripe Customer ref per payer × Stripe account (`cus_…`) | `stripe_customers`                     | internal                   | ids only; created by `createCardSetup` on the academy's account |
 | Connect OAuth state (one-time nonce, expires 15 min, deleted on use) | `connect_oauth_states` | internal | random nonce + tenant id; the academy's return URL sits in the global `connect_oauth_returns` (nonce → URL only; Stripe redirects to one fixed `<console>/stripe/connect/return`, the Worker forwards to public `GET /commerce/connect/oauth-return`, which 302s there); "I already have a Stripe account" (`StripeConnectClientId`); only the returned `acct_…` is kept, never OAuth tokens |

@@ -37,6 +37,7 @@ import {
   namedIn,
   pieceKind,
   pieceLayout,
+  staffPhotoNoticeRefused,
   VIDEO_RENDERER,
   WEBSITE_ENABLED,
   type PieceEvaluation,
@@ -52,7 +53,7 @@ import {
   type WordsJson,
 } from "./entities";
 import { pid } from "./ids";
-import { listedItems, picturePeople, thumbnails, type ListedItem } from "./media";
+import { familyListing, listedItems, picturePeople, thumbnails, type ListedItem } from "./media";
 import { monthWire } from "./month";
 import { getOrm } from "./orm";
 import { readRoster } from "./roster";
@@ -713,7 +714,12 @@ export const addPieceSource = api(
             throw coded.failedPrecondition("showcase_piece_full", `Up to ${range.max} pictures`);
           if (sources.some((s) => s.fileId === req.fileId)) return pieceDetail(a, piece, sources);
           // The library's own answer, now: listed (consent, take-down) and of a Showcase purpose.
-          const listed = await listedItems([...sources.map((s) => s.fileId), req.fileId]);
+          // A staff photo waiting for its notice acknowledgement is never added (ACA-683 #8b).
+          const { listed, noticePending } = await familyListing([
+            ...sources.map((s) => s.fileId),
+            req.fileId,
+          ]);
+          if (noticePending.has(req.fileId)) throw staffPhotoNoticeRefused();
           const item = listed?.get(req.fileId);
           if (!item) throw coded.notFound("showcase_source_not_found", "picture not found");
           if (!isShowcaseSourcePurpose(item.purpose))

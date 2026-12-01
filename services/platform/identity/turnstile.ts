@@ -9,7 +9,6 @@ import { config, settings } from "~encore/clients";
 import { coded, withCode } from "../../lib/errors";
 import { consume, hit, type RateLimitRule } from "../../lib/rate-limit";
 import { signupAttempts } from "./cache";
-import { CLIENT_IP_HEADER } from "./auth-rate-limit";
 import {
   decidePasswordTurnstile,
   passwordEnforcementFrom,
@@ -19,6 +18,7 @@ import {
   type PasswordTurnstileAction,
 } from "./password-turnstile-rule";
 import { turnstileSecret } from "./secrets";
+import { siteverifyBody } from "./turnstile-siteverify";
 
 /*
  * Cloudflare Turnstile in front of sign-up and the web sign-in link (ACA-2430, owner decision 2026-11-26).
@@ -52,7 +52,10 @@ import { turnstileSecret } from "./secrets";
  * The decisions are pure (password-turnstile-rule.ts); this file reads the flag and the secret, asks
  * Cloudflare and answers with the same three refusal codes.
  *
- * The secret key and the token are never logged or returned.
+ * The secret key and the token are never logged or returned. The visitor's IP address is never
+ * sent to siteverify (data minimisation, ACA-2952): the body is the secret and the token only
+ * (turnstile-siteverify.ts). The same holds for the password forms: their body comes from
+ * `siteverifyBody` too, and no address is passed to the check at all.
  */
 
 export const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -147,13 +150,14 @@ export interface TurnstileVerdict {
 export type TurnstileVerifier = (input: {
   secret: string;
   token: string;
-  remoteIp: string | null;
 }) => Promise<TurnstileVerdict>;
 
-/** The real call: Cloudflare's siteverify, 5 s. Never reached under `encore test`. */
-export const cloudflareVerifier: TurnstileVerifier = async ({ secret, token, remoteIp }) => {
-  const body = new URLSearchParams({ secret, response: token });
-  if (remoteIp) body.set("remoteip", remoteIp);
+/**
+ * POST a siteverify body to Cloudflare (5 s; non-2xx throws). The only transport here, and every
+ * body it sends is built by `siteverifyBody` (the secret and the token, never an IP address).
+ * Never reached under `encore test`.
+ */
+async function postSiteverify(body: URLSearchParams): Promise<TurnstileVerdict> {
   const res = await fetch(TURNSTILE_VERIFY_URL, {
     method: "POST",
     body,
@@ -161,7 +165,11 @@ export const cloudflareVerifier: TurnstileVerifier = async ({ secret, token, rem
   });
   if (!res.ok) throw new Error(`siteverify answered ${res.status}`);
   return (await res.json()) as TurnstileVerdict;
-};
+}
+
+/** The real call: Cloudflare's siteverify, 5 s, with no IP address. Never reached under `encore test`. */
+export const cloudflareVerifier: TurnstileVerifier = async ({ secret, token }) =>
+  postSiteverify(siteverifyBody({ secret, token }));
 
 // Test seam (`encore test` only): pin the policy, the secret and the verifier.
 const testing: {
@@ -218,7 +226,6 @@ function refusal(kind: Refusal, unavailable: string = MESSAGES.unavailable): API
 export async function checkTurnstile(opts: {
   token: unknown;
   action: TurnstileAction;
-  remoteIp: string | null;
   hostAllowed: (hostname: string) => boolean;
   policy?: TurnstilePolicy;
 }): Promise<boolean> {
@@ -234,11 +241,7 @@ export async function checkTurnstile(opts: {
   }
   let verdict: TurnstileVerdict;
   try {
-    verdict = await (testing.verifier ?? cloudflareVerifier)({
-      secret,
-      token,
-      remoteIp: opts.remoteIp,
-    });
+    verdict = await (testing.verifier ?? cloudflareVerifier)({ secret, token });
   } catch (e) {
     warn("turnstile verification unavailable; refusing (fail closed)", {
       error: e instanceof Error ? e.message : String(e),
@@ -284,17 +287,6 @@ export async function passwordTurnstileEnforced(now = Date.now()): Promise<boole
   }
 }
 
-/** Cloudflare's siteverify for the pure decision (5 s; non-2xx throws). Never reached under `encore test`. */
-async function siteverify(body: URLSearchParams) {
-  const res = await fetch(TURNSTILE_VERIFY_URL, {
-    method: "POST",
-    body,
-    signal: AbortSignal.timeout(5_000),
-  });
-  if (!res.ok) throw new Error(`siteverify answered ${res.status}`);
-  return (await res.json()) as TurnstileVerdict;
-}
-
 /**
  * The gate for a password form: resolves when nothing was asked (switch off, a native or Ops
  * request) or the check passed; throws a coded refusal (`identity_turnstile_*`) otherwise.
@@ -305,7 +297,6 @@ export async function requirePasswordTurnstile(opts: {
   /** The request's `Origin` header (absent: the native apps). */
   origin: string | null | undefined;
   opsOrigin: string | null | undefined;
-  remoteIp: string | null;
   hostAllowed: (hostname: string) => boolean;
 }): Promise<void> {
   const asked = passwordFormAsked({ origin: opts.origin, opsOrigin: opts.opsOrigin });
@@ -319,16 +310,12 @@ export async function requirePasswordTurnstile(opts: {
     token: opts.token,
     secret: testing.secret !== undefined ? testing.secret : turnstileSecret(),
     action: opts.action,
-    remoteIp: opts.remoteIp,
     hostAllowed: opts.hostAllowed,
+    // The body is `siteverifyBody`'s (password-turnstile-rule.ts): the secret and the token only.
     verify: verifier
       ? async (body) =>
-          verifier({
-            secret: body.get("secret") ?? "",
-            token: body.get("response") ?? "",
-            remoteIp: body.get("remoteip"),
-          })
-      : siteverify,
+          verifier({ secret: body.get("secret") ?? "", token: body.get("response") ?? "" })
+      : postSiteverify,
   });
   if (decision.result !== "refused") return;
   warn("password form turnstile refused", {
@@ -463,7 +450,6 @@ export function turnstilePlugin(opts: {
               await checkTurnstile({
                 token: (ctx.body as Record<string, unknown> | undefined)?.[TURNSTILE_BODY_FIELD],
                 action: "magic-link",
-                remoteIp: ctx.headers.get(CLIENT_IP_HEADER),
                 hostAllowed: opts.hostAllowed,
                 policy,
               });
@@ -487,7 +473,6 @@ export function turnstilePlugin(opts: {
                 action,
                 origin: ctx.headers?.get("origin"),
                 opsOrigin: opts.opsOrigin(),
-                remoteIp: ctx.headers?.get(CLIENT_IP_HEADER) ?? null,
                 hostAllowed: opts.hostAllowed,
               });
             } catch (e) {

@@ -68,6 +68,8 @@ const PUBLIC_GET = {
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
+  "GET /health/payments-webhook": ["READ", "health check (ACA-2933)"],
+  "GET /health/pubsub": ["READ", "health check (ACA-2933)"],
   "GET /iam/invites/pending": [
     "READ",
     "whether this browser holds an opened staff invite (httpOnly cookie); spends nothing, no session: accept is a signed-in POST",

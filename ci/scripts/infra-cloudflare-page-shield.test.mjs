@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* ACA-2952 wave f4: Page Shield (infra/cloudflare/page-shield), Cloudflare client-side security on the public
-   sites: script monitoring per zone and the "new script" alerts. Pins: the zone that carries production ships
-   OFF (it goes on only through the production approval, after the privacy step), the alerts ship off, reports go
+   sites: script monitoring per zone and the "new script" alerts. Pins: the zone that carries production
+   (academorix.com) is `off` and academorix.online is `monitor`, the CTO's decision of 1 Dec 2026 after the
+   privacy review (turning academorix.com on again is a reviewed change), the alerts stay off (both zones are on
+   the Free plan; they wait for Enterprise), reports go
    to Cloudflare's endpoint and connection URLs are kept as hosts only, every landing, Help Centre and console
    host is on a configured zone, only our own notification policies are ever written, the plan makes no network
    call, each job needs its own --part (one token per job) and the token is never printed. */
@@ -61,7 +63,7 @@ function stubFetch(routes) {
   return { fetch, calls };
 }
 
-test("the config is valid; the zone that carries production and the alerts ship off", () => {
+test("the config is valid and matches the CTO's decision: academorix.com off, academorix.online monitor, alerts off", () => {
   checkConfig(config);
   const prodZones = Object.entries(config.zones).filter(([, z]) => z.environments.includes("prod"));
   assert.equal(prodZones.length, 1);
@@ -69,14 +71,40 @@ test("the config is valid; the zone that carries production and the alerts ship 
     assert.equal(
       z.mode,
       "off",
-      `${name} carries production: monitor only through the production approval and the privacy step (README). Change this test with it.`,
+      `${name} carries production and is off since the CTO's decision of 1 Dec 2026 (the DPIA addendum): turning it on is a reviewed change (README). Change this test with it.`,
     );
-  assert.equal(config.alerts.mode, "off");
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(config.zones).map(([name, z]) => [name, z.mode])),
+    { "academorix.online": "monitor", "academorix.com": "off" },
+    "academorix.online is the test bed (fake data); academorix.com is off",
+  );
+  const settings = desiredSettings(config);
+  assert.equal(settings["academorix.online"].enabled, true);
+  assert.equal(settings["academorix.com"].enabled, false);
+  assert.equal(
+    config.alerts.mode,
+    "off",
+    "both zones are on the Free plan: the Page Shield alerts wait for Enterprise (README)",
+  );
   assert.equal(
     config.alerts.advanced,
     false,
     "the advanced alerts need Client-Side Security Advanced",
   );
+  assert.match(config.$applied, /1 Dec 2026/);
+  assert.match(config.$applied, /Free plan/);
+  assert.match(config.$applied, /OFF on academorix\.com/);
+  assert.match(config.$applied, /dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01\.md/);
+});
+
+test("off writes the setting disabled (the rollback); the privacy settings stay with it", () => {
+  const off = clone();
+  for (const z of Object.values(off.zones)) z.mode = "off";
+  for (const s of Object.values(desiredSettings(off))) {
+    assert.equal(s.enabled, false);
+    assert.equal(s.use_cloudflare_reporting_endpoint, true);
+    assert.equal(s.use_connection_url_path, false);
+  }
 });
 
 test("reports go to Cloudflare's endpoint and connections are kept as hosts only", () => {
@@ -207,11 +235,12 @@ test("the plan makes no network call and needs no token", async () => {
   const text = out.join("\n");
   assert.match(text, /Dry run/);
   assert.match(text, /academorix\.com off/);
+  assert.match(text, /academorix\.online monitor/);
+  assert.match(text, /alerts off/);
 });
 
 test("--apply --part zone writes only the Page Shield setting of our zones, and never prints the token", async () => {
-  const on = clone();
-  on.zones["academorix.online"].mode = "monitor";
+  // academorix.com off as the CTO set it (unchanged); academorix.online drifted off in the dashboard.
   const { fetch, calls } = stubFetch([
     ["GET", "/zones?name=academorix.online", [{ id: "zone-online", name: "academorix.online" }]],
     ["GET", "/zones?name=academorix.com", [{ id: "zone-com", name: "academorix.com" }]],
@@ -226,10 +255,10 @@ test("--apply --part zone writes only the Page Shield setting of our zones, and 
   const out = [];
   await run(["--apply", "--part", "zone"], {
     env: { CLOUDFLARE_API_TOKEN: TOKEN },
-    config: on,
     fetch,
     say: (l) => out.push(l),
   });
+  assert.ok(out.includes("academorix.com: unchanged (enabled false)"), out.join("\n"));
   const writes = calls.filter((c) => c.method !== "GET");
   assert.deepEqual(
     writes.map((c) => `${c.method} ${c.path}`),
@@ -278,11 +307,22 @@ test("--apply --part alerts writes only our policies and refuses a missing accou
   await assert.rejects(run(["--diff", "--part", "zone"], { env: {}, fetch }), /not set/);
 });
 
-test("the README names the wave, its two tokens and the privacy step", () => {
+test("the README names the wave, its two tokens, the privacy step, the zone states and the Free plan", () => {
   const readme = read("infra/cloudflare/README.md");
   assert.match(readme, /\| f4 \| `page-shield\/`/);
   assert.match(readme, /Zone > Page Shield > Edit/);
   assert.match(readme, /Account > Notifications > Edit/);
   assert.match(readme, /## Wave f4: Page Shield/);
   assert.match(readme, /processor register/);
+  assert.match(
+    readme,
+    /`off` on `academorix\.com`, `monitor` on `academorix\.online` \(CTO, 1 Dec 2026\)/,
+  );
+  assert.match(readme, /Alerts stay off: both zones are on the Free plan/);
+  assert.match(readme, /dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01\.md/);
+  assert.doesNotMatch(
+    readme,
+    /cookie names and attributes/,
+    "cookie monitoring is not on the Free plan",
+  );
 });

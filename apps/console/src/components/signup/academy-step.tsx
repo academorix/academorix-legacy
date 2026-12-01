@@ -390,9 +390,6 @@ function SportChips({
     <div className="space-y-2">
       <p className="type-small font-medium" id={labelId}>
         {t("console.signup.academy.sports")}
-        <span aria-hidden className="ms-0.5 text-danger">
-          *
-        </span>
       </p>
       <div
         aria-describedby={error ? errorId : undefined}
@@ -449,13 +446,11 @@ function LanguageChoice({
     <div className="space-y-2">
       <p className="type-small font-medium" id={labelId}>
         {t("console.signup.academy.language")}
-        <span aria-hidden className="ms-0.5 text-danger">
-          *
-        </span>
       </p>
       <div
         aria-describedby={hintId}
         aria-labelledby={labelId}
+        aria-required
         className="flex flex-wrap gap-2"
         role="radiogroup"
       >

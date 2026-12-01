@@ -101,11 +101,27 @@ deletes zero rows.`,
       // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
       { export: "acceptStaffInvite", file: "./invites" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "endMemberAccess", file: "./member-access-end" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "syncOrganizationGrant", file: "./organization" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "rootOwners", file: "./organization" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "opsStaffRoles", file: "./organization" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "ownershipView", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "ownershipCandidates", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "offerOwnership", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "acceptOwnership", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "declineOwnership", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "cancelOwnership", file: "./ownership-transfer" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "releaseDirectOwnership", file: "./ownership-transfer" },
       // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
       { export: "importStaffInvites", file: "./staff-import" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
@@ -136,6 +152,12 @@ deletes zero rows.`,
       { export: "opsSafeguardingLeadConfirmations", file: "./dsl-ops-confirm" },
       // hand-written on the DSL stack branch (ACA-2885/2886/2894) that landed in chain-a862 after this service was declared
       { export: "opsConfirmSafeguardingLeadGrant", file: "./dsl-ops-confirm" },
+      // internal (expose: false), called by a cron: the grant-changed outbox relay (ACA-2929)
+      { export: "relayGrantOutbox", file: "./grant-outbox" },
+      // internal (expose: false), called by safety's rota check: the dsl holders in force (ACA-2929)
+      { export: "safeguardingLeadHolders", file: "./dsl-rota-source" },
+      // internal (expose: false), called by tenancy's staff-photo leaver check: who may have started or stopped being staff (ACA-2935)
+      { export: "staffStandingChanges", file: "./staff-standing-changes" },
     ],
   },
 });

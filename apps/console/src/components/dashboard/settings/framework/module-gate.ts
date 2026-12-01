@@ -15,8 +15,30 @@ const MODULE_SETTING_PREFIXES: readonly (readonly [prefix: string, module: "comm
 /** Keys still offered while their module is off (the owner fills them in first). */
 export const PREPARE_FIRST_KEYS: readonly string[] = ["community.moderationContact"];
 
-/** Whether the console offers this settings key, given which modules are on. */
-export function settingOffered(key: string, moduleOn: (module: "community") => boolean): boolean {
+/*
+ * Keys of a feature behind its own capability flag, off everywhere (ideas workflow, owner 28 Nov):
+ * offered only when the caller passes the flag's answer and it is on. Their own screen waits for
+ * its board, so no page passes one yet and the generic pages never offer them. The server refuses
+ * their writes while the flag is off either way (each key is `writtenBy` its module's endpoint).
+ */
+export const FLAG_GATED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
+  // Academy quick reactions (ACA-1839): community and messaging.
+  ["community.quickReactions", "comms.quickReactions"],
+  ["messaging.quickReactions", "comms.quickReactions"],
+  // Naming rules for teams, chat groups and channels (ACA-1841): tenancy's three keys.
+  ["tenancy.naming.teamPrefixes", "tenancy.namingRules"],
+  ["tenancy.naming.groupPrefixes", "tenancy.namingRules"],
+  ["tenancy.naming.channelPrefixes", "tenancy.namingRules"],
+]);
+
+/** Whether the console offers this settings key, given which modules (and flags) are on. */
+export function settingOffered(
+  key: string,
+  moduleOn: (module: "community") => boolean,
+  flagOn: (flag: string) => boolean = () => false,
+): boolean {
+  const flag = FLAG_GATED_SETTING_KEYS.get(key);
+  if (flag !== undefined && !flagOn(flag)) return false;
   if (PREPARE_FIRST_KEYS.includes(key)) return true;
   for (const [prefix, module] of MODULE_SETTING_PREFIXES)
     if (key.startsWith(prefix) && !moduleOn(module)) return false;

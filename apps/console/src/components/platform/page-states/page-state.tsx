@@ -2,6 +2,7 @@ import { Button, Skeleton } from "@heroui/react";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import type { PictogramName } from "@/components/dashboard/pictogram";
+import type { SpotName } from "@/components/dashboard/spot-illustration";
 import { useT } from "@/lib/i18n";
 
 import { EmptyState } from "../empty-state";
@@ -39,7 +40,14 @@ export const useOnline = (): boolean =>
 
 export interface PageStateProps extends Omit<PageStateInput, "online"> {
   /** What an empty page says: what is empty, why, and the one thing to do. */
-  empty?: { title: string; why?: ReactNode; action?: ReactNode; pictogram?: PictogramName };
+  empty?: {
+    title: string;
+    why?: ReactNode;
+    action?: ReactNode;
+    pictogram?: PictogramName;
+    /** A brand spot illustration instead of the pictogram (an empty inbox, a first run). */
+    illustration?: SpotName;
+  };
   /** The words a screen reader hears while loading (default: "Loading"). */
   label?: string;
   /** How many placeholder rows the default skeleton draws. */

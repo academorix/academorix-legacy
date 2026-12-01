@@ -20,13 +20,13 @@ import {
   publishCaller,
 } from "./authz";
 import { idempotencyStore } from "./cache";
-import { evaluatePiece, namedIn, WEBSITE_ENABLED } from "./checks";
+import { evaluatePiece, namedIn, staffPhotoNoticeRefused, WEBSITE_ENABLED } from "./checks";
 import { OutputRow, OutputSourceRow, RenderJobRow } from "./entities";
 import { pid } from "./ids";
-import { copyForCommunity, listedItems, outputUrl, postToCommunity } from "./media";
+import { copyForCommunity, familyListing, listedItems, outputUrl, postToCommunity } from "./media";
 import { getOrm } from "./orm";
 import { readRoster } from "./roster";
-import { audienceFits, outputShowable } from "./rules";
+import { audienceFits, noticeBlocks, outputShowable } from "./rules";
 import { jobWire, outputWire, type JobWire, type OutputWire } from "./wire";
 
 /*
@@ -166,6 +166,18 @@ export const publishRender = api(
             altTextMissing: alt === "",
             destinations: ["community"],
           });
+          // A staff photo waiting for its notice acknowledgement (ACA-683 promotion #8b), in the
+          // piece now or in the files of a render made before: never posted to families. The
+          // files' own pictures are asked too, so an output made from a picture since removed
+          // from the piece can't slip past (outputShowable below refuses it as unlisted anyway).
+          const carriedFiles = carried.filter((c) => c.kind === "file").map((c) => c.refId);
+          const extra = carriedFiles.filter((id) => !sources.some((s) => s.fileId === id));
+          const pending =
+            extra.length > 0
+              ? new Set([...ev.noticePending, ...(await familyListing(extra)).noticePending])
+              : ev.noticePending;
+          if (noticeBlocks([...sources.map((s) => s.fileId), ...carriedFiles], pending))
+            throw staffPhotoNoticeRefused();
           if (!ev.check.ok) {
             const n = ev.check.refusals.reduce((s, r) => s + r.count, 0);
             throw ev.check.refusals.some((r) => r.code === "alt_text_missing") && n === 1

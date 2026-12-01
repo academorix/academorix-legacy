@@ -36,6 +36,8 @@
 @import "@academorix/ui/feedback.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
+/* The shared console parts (@academorix/console-kit, ACA-1292). */
+@source "../../../packages/figentra/console-kit/src";
 /* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
 @source "../../../packages/academorix/web-ui/src";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
@@ -488,6 +490,13 @@ body {
 }
 @utility rounded-concentric {
   border-radius: max(0px, calc(var(--outer-radius, var(--radius-xl)) - var(--inset, 0.75rem)));
+}
+/* The app tile corner (ui.md "Radius roles": the one corner outside the four roles), a share of the
+   tile (`--radius-app-tile`, 22.5 %, @academorix/brand/tokens.css), so every size keeps the boards'
+   squircle. Written only by the tile component (components/dashboard/apps/app-tile.tsx), which
+   scripts/app-tile-corner.test.mjs holds. */
+@utility rounded-app-tile {
+  border-radius: var(--radius-app-tile);
 }
 
 /* Surface depth, same order in light and dark: page < card (`bg-surface`) < raised row or field

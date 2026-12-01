@@ -57,6 +57,11 @@ export interface BetterAuthIdentityOptions {
    * JSON). With it, `signInPasskey` runs through identity's `/identity/passkeys/native/sign-in/*`.
    */
   nativePasskeyGet?: NativePasskeyCeremony;
+  /**
+   * Native apps (ACA-2770): where this device's trusted-device token is kept (secure storage). A
+   * browser keeps its token in an HttpOnly cookie instead; omit it on the web.
+   */
+  trustedDevice?: TokenStore;
 }
 
 /** The platform ceremony: PublicKeyCredentialCreationOptionsJSON in, RegistrationResponseJSON out. */
@@ -112,6 +117,10 @@ export interface BetterAuthClientLike {
     listUserPasskeys(): Result<Loose[]>;
     deletePasskey(input: { id: string }): Result<Loose>;
   };
+  /** ACA-2770: identity's own Better Auth route (`/auth/trusted-device/sign-in`). */
+  trustedDevice: {
+    signIn(input: { deviceToken?: string }): Result<Loose>;
+  };
   signOut(): Result<Loose>;
   listAccounts(): Result<Loose[]>;
   linkSocial(input: {
@@ -152,6 +161,9 @@ function mapError(e: {
     });
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
+  // Identity's desktop-window guard (desktop-window-guard.ts, ACA-2854): a desktop app's own
+  // window posted a sign-in; the real cause is "use the browser", never a wrong password.
+  else if (code === "SIGN_IN_WITH_BROWSER") c = "use_browser";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
   else if (stableCodeIn(e.details) === "step_up_required") c = "second_factor_required";
   // Identity's factor-bound guard (operator-sign-in.ts, ACA-2432): this session must prove a
@@ -199,8 +211,13 @@ const str = (v: unknown): string | null =>
 /** Wraps a Better Auth client (real or fake) as an `IdentityClient`. */
 export function fromBetterAuthClient(
   ba: BetterAuthClientLike,
-  opts: Omit<BetterAuthIdentityOptions, "baseURL"> & { apiBaseURL: string },
+  opts: Omit<BetterAuthIdentityOptions, "baseURL"> & {
+    apiBaseURL: string;
+    /** The sign-in passkey challenge this client last fetched (ACA-2765: a signed-out report). */
+    passkeyChallenge?: PasskeyChallengeSeen;
+  },
 ): IdentityClient {
+  const seen: PasskeyChallengeSeen = opts.passkeyChallenge ?? { challenge: null };
   const doFetch = opts.fetch ?? fetch;
   const method: AuthMethod = opts.bearer ? "bearer" : "session_cookie";
 
@@ -258,11 +275,52 @@ export function fromBetterAuthClient(
     };
   }
 
+  /**
+   * ACA-2770: Better Auth asked for the second step. A device the account trusted skips it here
+   * (identity's `/auth/trusted-device/sign-in`: the browser's HttpOnly cookie, or the app's stored
+   * token); otherwise the challenge stands, with how many days the box may offer. Any failure of this
+   * step (an old server, the switch off, the network) is "ask", with no box: never a lost sign-in.
+   */
+  async function trustedStep(): Promise<SignInOutcome> {
+    const ask = (days: number): SignInOutcome => ({
+      status: "two_factor_required",
+      factors: ["totp", "otp", "backup_code"],
+      rememberDays: days,
+    });
+    const deviceToken = opts.trustedDevice ? await opts.trustedDevice.get() : null;
+    let answer: Loose | null;
+    try {
+      answer = await unwrap(ba.trustedDevice.signIn(deviceToken ? { deviceToken } : {}));
+    } catch {
+      return ask(0);
+    }
+    if (!answer || answer["signedIn"] !== true) {
+      const days = answer?.["offerDays"];
+      return ask(typeof days === "number" && Number.isInteger(days) && days > 0 ? days : 0);
+    }
+    const next = answer["deviceToken"];
+    if (opts.trustedDevice && typeof next === "string") await opts.trustedDevice.set(next);
+    return outcome({ token: answer["token"] });
+  }
+
+  /** ACA-2770: trust this device after a sign-in with the authenticator app (never fails it). */
+  async function rememberDevice(): Promise<void> {
+    try {
+      const r = await api<unknown>(
+        "/identity/me/trusted-devices",
+        {},
+        { "idempotency-key": idempotencyKey() },
+      );
+      const token = r !== null && typeof r === "object" ? Reflect.get(r, "deviceToken") : null;
+      if (opts.trustedDevice && typeof token === "string") await opts.trustedDevice.set(token);
+    } catch {
+      /* not offered (the policy, an operator) or not reachable: the next sign-in asks again */
+    }
+  }
+
   /** Every successful sign-in step funnels here. */
   async function outcome(data: Loose | null): Promise<SignInOutcome> {
-    if (data && data["twoFactorRedirect"] === true) {
-      return { status: "two_factor_required", factors: ["totp", "otp", "backup_code"] };
-    }
+    if (data && data["twoFactorRedirect"] === true) return trustedStep();
     // Social sign-in runs with disableRedirect, so Better Auth answers `redirect: false` plus the url.
     if (data && typeof data["url"] === "string" && typeof data["token"] !== "string") {
       return { status: "redirect", url: data["url"] };
@@ -302,6 +360,8 @@ export function fromBetterAuthClient(
         "/identity/passkeys/native/sign-in/options",
         {},
       );
+      const issued = start.options["challenge"];
+      seen.challenge = typeof issued === "string" ? issued : null;
       const response = await opts.nativePasskeyGet(start.options);
       const r = await api<{ token: string }>("/identity/passkeys/native/sign-in/verify", {
         challenge: start.challenge,
@@ -369,14 +429,27 @@ export function fromBetterAuthClient(
     },
 
     async verify2FA({ factor, code, trustDevice }) {
-      const input = { code: code.trim(), trustDevice: trustDevice ?? false };
+      // ACA-2770: Better Auth's own trust cookie is never asked for (the server clears it anyway);
+      // identity trusts the device after the sign-in, under the realm policy.
+      const input = { code: code.trim() };
       const r =
         factor === "totp"
           ? ba.twoFactor.verifyTotp(input)
           : factor === "otp"
             ? ba.twoFactor.verifyOtp(input)
             : ba.twoFactor.verifyBackupCode(input);
-      return outcome(await unwrap(r));
+      const out = await outcome(await unwrap(r));
+      // Only the authenticator app's code may trust a device (a backup code is the way in when the
+      // usual factor is lost; the server refuses it too).
+      if (out.status === "signed_in" && trustDevice === true && factor === "totp")
+        await rememberDevice();
+      return out;
+    },
+
+    trustedDeviceToken: async () => (opts.trustedDevice ? opts.trustedDevice.get() : null),
+
+    async forgetTrustedDeviceToken() {
+      await opts.trustedDevice?.clear();
     },
 
     async signOut() {
@@ -444,7 +517,10 @@ export function fromBetterAuthClient(
 
     // No Idempotency-Key: each call mints a fresh code (identity desktop-sign-in.ts).
     authorizeDesktop: (input) =>
-      api<{ code: string; expiresAt: string }>("/identity/desktop/authorize", input),
+      api<{ code: string; expiresAt: string; redirectUri?: string }>(
+        "/identity/desktop/authorize",
+        input,
+      ),
 
     async exchangeDesktopCode(input) {
       // The token is this app's credential: it has nowhere to live in a cookie client.
@@ -549,6 +625,23 @@ export function fromBetterAuthClient(
       await unwrap(ba.passkey.deletePasskey({ id }));
     },
 
+    async reportPasskeyFailure(report) {
+      // Spent with this report: a challenge admits one signed-out report and is never resent.
+      const challenge = seen.challenge;
+      seen.challenge = null;
+      try {
+        const r = await api<{ recorded?: unknown }>("/identity/passkey/client-failed", {
+          ceremony: report.ceremony,
+          name: report.name,
+          app: report.app,
+          ...(challenge && report.ceremony === "sign_in" ? { challenge } : {}),
+        });
+        return r.recorded === true;
+      } catch {
+        return false;
+      }
+    },
+
     async enrollTwoFactor({ password }) {
       const r = await unwrap(ba.twoFactor.enable(password ? { password } : {}));
       return { totpURI: r.totpURI, backupCodes: r.backupCodes };
@@ -606,8 +699,21 @@ function toPasskey(r: Loose): PasskeySummary {
  * surface this adapter uses. Better Auth's inferred client type is too large to write into a
  * declaration file (TS7056 in the tsdown dts build) and names zod internals.
  */
-export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterAuthClientLike {
+export function createBetterAuthClient(
+  opts: BetterAuthIdentityOptions,
+  seen?: PasskeyChallengeSeen,
+): BetterAuthClientLike {
   const bearer = opts.bearer;
+  /** ACA-2765: keep the challenge of the browser's sign-in passkey options (never sent on its own). */
+  const notePasskeyOptions = (ctx: { data?: unknown; request?: unknown; response: Response }) => {
+    if (!seen) return;
+    const url = passkeyOptionsURL(ctx.request) || ctx.response.url;
+    if (!url.endsWith("/passkey/generate-authenticate-options")) return;
+    const data = ctx.data;
+    const challenge =
+      data !== null && typeof data === "object" ? Reflect.get(data, "challenge") : undefined;
+    seen.challenge = typeof challenge === "string" ? challenge : null;
+  };
   const client = createAuthClient({
     baseURL: opts.baseURL,
     plugins: [
@@ -623,12 +729,17 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
         ? {
             credentials: "omit" as const,
             auth: { type: "Bearer" as const, token: async () => (await bearer.get()) ?? "" },
-            onSuccess: async (ctx: { response: Response }) => {
+            onSuccess: async (ctx: { data?: unknown; request?: unknown; response: Response }) => {
+              notePasskeyOptions(ctx);
               const t = ctx.response.headers.get("set-auth-token");
               if (t) await bearer.set(t);
             },
           }
-        : { credentials: "include" as const }),
+        : {
+            credentials: "include" as const,
+            onSuccess: (ctx: { data?: unknown; request?: unknown; response: Response }) =>
+              notePasskeyOptions(ctx),
+          }),
     },
   });
   // ACA-2199: a one-time link is never consumed by a GET. Better Auth's own `magicLink.verify` is a GET, so the
@@ -641,6 +752,13 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
   };
   return new Proxy(client as unknown as Raw, {
     get(target, prop) {
+      // ACA-2770: identity's trusted-device step, on the same transport as Better Auth's own
+      // two-factor routes (the challenge cookie, the bearer and its `set-auth-token`).
+      if (prop === "trustedDevice")
+        return {
+          signIn: async (body: { deviceToken?: string }) =>
+            target.$fetch("/trusted-device/sign-in", { method: "POST", body }),
+        };
       if (prop === "magicLink")
         return {
           ...target.magicLink,
@@ -657,8 +775,26 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
 
 /** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */
 export function createBetterAuthIdentityClient(opts: BetterAuthIdentityOptions): IdentityClient {
-  return fromBetterAuthClient(createBetterAuthClient(opts), {
+  const passkeyChallenge: PasskeyChallengeSeen = { challenge: null };
+  return fromBetterAuthClient(createBetterAuthClient(opts, passkeyChallenge), {
     ...opts,
     apiBaseURL: opts.apiBaseURL ?? new URL(opts.baseURL).origin,
+    passkeyChallenge,
   });
+}
+
+/** The sign-in passkey challenge a client last fetched, shared by its two halves (ACA-2765). */
+export interface PasskeyChallengeSeen {
+  challenge: string | null;
+}
+
+/** The URL of a better-fetch request context, when it has one. */
+function passkeyOptionsURL(request: unknown): string {
+  if (request === null || typeof request !== "object") return "";
+  const url: unknown = Reflect.get(request, "url");
+  return typeof url === "string"
+    ? (url.split("?")[0] ?? "")
+    : url instanceof URL
+      ? url.pathname
+      : "";
 }

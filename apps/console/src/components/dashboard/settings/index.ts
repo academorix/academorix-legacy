@@ -26,6 +26,7 @@ export { PlanSettingsPage } from "./plan-page";
 export { AiSettingsPage } from "./ai-page";
 export { FrameworkSettingsPage } from "./framework/framework-page";
 export { MemberDefaultsPage } from "./framework/member-defaults-page";
+export { LayoutArrangeRoute, LayoutOverviewPage } from "./layout-overview-page";
 export { SalesBillingPage } from "./sales-billing-page";
 export { PoliciesPage } from "./policies-page";
 export { BrandingSettingsPage } from "./branding-page";

@@ -6,7 +6,7 @@
  * Governing contract: notification centre spec; ACA-379 (academy wording).
  */
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailCopy, EmailLocale, EmailTemplateName } from "@academorix/emails";
+import type { EmailLocale, EmailTemplateName, FullCopy } from "@academorix/emails";
 import {
   STAFF_PUSH_COPY,
   type AnnouncementPersona,
@@ -14,6 +14,7 @@ import {
 } from "@academorix/domain";
 
 import { inLocale } from "./family-copy";
+import { STAFF_COPY_MORE } from "./staff-copy-languages";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -99,7 +100,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "schedule.booking_changed",
     category: "schedule",
     name: "Booked session cancelled by the academy",
-    description: "Family: the units are back (and a make-up credit when the policy gives one)",
+    description: "Family: the units are back (and a make-up session when the policy gives one)",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
@@ -439,6 +440,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.ownership_transfer",
+    category: "account",
+    name: "Ownership offer",
+    description: "An academy or organization offered to you; your offer declined or withdrawn",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
     key: "account.organization_break_glass",
     category: "account",
     name: "Break-glass sign-in",
@@ -586,6 +595,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "staff.member_recovery_requested",
+    category: "staff",
+    name: "Account recovery requested",
+    description:
+      "The academy's owners: a member asked to recover their sign-in (ACA-2768). The member's id only",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "schedule.private_session_update",
     category: "schedule",
     name: "Private session update",
@@ -713,11 +731,13 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
  * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
  * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
  * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
- * email carries the same words. An academy's published override (2.47) still wins.
+ * email carries the same words. An academy's published override (2.47) still wins. All fifteen
+ * languages: en / ar / ru here, the twelve others from `staff-copy-languages.ts` (LANG-L04).
  */
-export const STAFF_TEMPLATE_COPY: EmailCopy<
+export const STAFF_TEMPLATE_COPY: FullCopy<
   Partial<Record<StaffNotificationKind, { title: string; body: string }>>
 > = {
+  ...STAFF_COPY_MORE,
   en: STAFF_PUSH_COPY,
   ar: {
     approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },
@@ -740,6 +760,12 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     card_suggestion_proposed: {
       title: "اقتراح للبطاقة",
       body: "هناك اقتراح على بطاقة لاعب بانتظار المراجعة.",
+    },
+    showcase_render_ready: { title: "اكتمل إنتاج عملك", body: "افتح المعرض لمشاهدته." },
+    showcase_render_failed: { title: "تعذّر إنتاج أحد الأعمال", body: "افتح المعرض وحاول مرة أخرى." },
+    showcase_taken_down: {
+      title: "أُزيل عمل من المعرض",
+      body: "أُزيل عمل من المعرض لأن إحدى الموافقات تغيّرت.",
     },
     message_reported: {
       title: "تم الإبلاغ عن رسالة",
@@ -773,6 +799,10 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
       title: "لم تُعتمد صورتك",
       body: "لم تُعتمد صورتك الرسمية. افتح ملفك لمعرفة السبب وإضافة صورة أخرى.",
     },
+    member_recovery_requested: {
+      title: "طلب استعادة حساب",
+      body: "طلب أحد أعضاء أكاديميتك استعادة تسجيل دخوله. تُزال خطوة التحقق الثانية لديه بعد مدة الانتظار.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -801,6 +831,18 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     card_suggestion_proposed: {
       title: "Предложение по карточке",
       body: "Для карточки игрока есть предложение на проверку.",
+    },
+    showcase_render_ready: {
+      title: "Рендер готов",
+      body: "Откройте Витрину, чтобы посмотреть его.",
+    },
+    showcase_render_failed: {
+      title: "Рендер не удался",
+      body: "Откройте Витрину и повторите попытку.",
+    },
+    showcase_taken_down: {
+      title: "Работа снята с Витрины",
+      body: "Работа снята с Витрины, потому что изменилось согласие.",
     },
     message_reported: {
       title: "Жалоба на сообщение",
@@ -833,6 +875,10 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     staff_photo_rejected: {
       title: "Фото не одобрено",
       body: "Ваше официальное фото не одобрено. Откройте профиль, чтобы узнать причину и добавить другое.",
+    },
+    member_recovery_requested: {
+      title: "Запрос на восстановление",
+      body: "Участник вашей академии запросил восстановление входа. Его второй шаг будет удалён после периода ожидания.",
     },
   },
 };

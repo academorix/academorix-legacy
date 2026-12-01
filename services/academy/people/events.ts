@@ -343,3 +343,27 @@ export const trialVideoConsentChanged = new Topic<TrialVideoConsentChangedV1>(
   "trial-video-consent-changed",
   { deliveryGuarantee: "at-least-once" },
 );
+
+/**
+ * `people.athlete-handed-over` v1 (ACA-2775, `handover.ts`) — an athlete turned 18 in the academy's
+ * own day and took over: their consents and data choices are their own, and every guardian link
+ * became `former` (no default access). Messaging ends the guardian copy on the athlete's threads.
+ * Each former guardian's link also went out as `guardian-linked` `unlinked`, so every read model
+ * of guardians already forgets them; this event says why. Ids only: no name, no date of birth.
+ * Stable `dedupeKey` per athlete: a redelivery or a rerun of the job is safe.
+ */
+export interface AthleteHandedOverV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  athleteId: string;
+  /** The athlete's own login, or null when they have none yet (they are then invited). */
+  selfUserId: string | null;
+  /** The guardians whose link became `former` at the handover. */
+  formerGuardianUserIds: string[];
+  occurredAt: string;
+}
+
+export const athleteHandedOver = new Topic<AthleteHandedOverV1>("athlete-handed-over", {
+  deliveryGuarantee: "at-least-once",
+});

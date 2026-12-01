@@ -1,25 +1,37 @@
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { iam, support } from "~encore/clients";
+import { iam, support, tenancy } from "~encore/clients";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { authAs } from "../../lib/synthetic-auth";
 import { db } from "./db";
 import { idempotencyStore } from "./cache";
 import { accountDeletionRequested } from "./events";
 import { sendDeletionMail } from "./account-deletion-mail";
 import { activeMembershipsOf } from "./membership-store";
+import { revokeTokensBefore } from "./token-revocation";
 
 /** Stable message the apps match to show "Transfer ownership in the console first" (spec 054 B9). */
 export const OWNER_DELETION_REFUSED = "transfer ownership first";
 
-/** True when the user holds an `owner` grant in any academy they are an active member of. */
-export async function ownsAnAcademy(userID: string): Promise<boolean> {
+/**
+ * ACA-2774: what `userID` is the ONLY owner of. An academy counts when they are its one owner (an
+ * owner grant on its root, read by iam inside that academy); an organization when they are its one
+ * owner (tenancy). An owner with a co-owner may go: the academy or organization keeps an owner.
+ */
+export async function soleOwnerships(
+  userID: string,
+): Promise<{ academies: number; organizations: number }> {
+  let academies = 0;
   for (const m of await activeMembershipsOf(userID)) {
-    const { grants } = await iam.resolve({ userID, tenantID: m.tenantId });
-    if (grants.some((g) => g.role === "owner")) return true;
+    const { userIds } = await iam.rootOwners({
+      authData: authAs({ tenantID: String(m.tenantId), name: "Account deletion" }),
+    });
+    if (userIds.length === 1 && userIds[0] === userID) academies += 1;
   }
-  return false;
+  const { organizations } = await tenancy.soleOrganizationOwner({ userId: userID });
+  return { academies, organizations };
 }
 
 /** True when the user is on the Ops roster or invited to it; an unreadable roster counts as one. */
@@ -34,13 +46,14 @@ export async function isOperatorAccount(userID: string): Promise<boolean> {
  * What marking an account for deletion did:
  *   requested           the request is saved now (sessions deleted, event published, mail sent);
  *   already_requested   it was saved before: nothing changes (a repeat is a no-op);
- *   owner_must_transfer the user owns an academy: nothing is saved (spec 054 B9).
+ *   owner_must_transfer the user is the sole owner of an academy or an organization: nothing is
+ *                       saved (spec 054 B9, ACA-2774).
  */
 export type DeletionMark = "requested" | "already_requested" | "owner_must_transfer";
 
 /**
  * The one way an account is marked for deletion, for every door (the app and console
- * `requestDeletion`, the website's emailed link `confirmWebDeletion`): an academy owner is refused,
+ * `requestDeletion`, the website's emailed link `confirmWebDeletion`): a sole owner is refused,
  * a repeat changes nothing; otherwise `deletion_requested_at = now()`, every session of the account
  * is deleted (sign-in is refused from now on, `account-deleted-check.ts`), `account-deletion-requested`
  * is published and the member is told once by email. The account data is erased within 30 days
@@ -50,7 +63,9 @@ export type DeletionMark = "requested" | "already_requested" | "owner_must_trans
 export async function markDeletionRequested(userID: string): Promise<DeletionMark> {
   const userUuid = fromPublicId("user", userID);
 
-  if (await ownsAnAcademy(userID)) return "owner_must_transfer";
+  // ACA-2774: only the SOLE owner of an academy or an organization is refused, at every door.
+  const sole = await soleOwnerships(userID);
+  if (sole.academies > 0 || sole.organizations > 0) return "owner_must_transfer";
 
   const existing = await db.queryRow<{ deletion_requested_at: Date | null }>`
     SELECT "deletion_requested_at" FROM "user" WHERE id = ${userUuid}`;
@@ -65,6 +80,8 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
     RETURNING id`;
   if (!claimed) return "already_requested";
 
+  // ACA-2919: every token issued before the request is refused within 5 s, a JWT included.
+  await revokeTokensBefore({ userId: userID, cause: "account_deleted" });
   await db.exec`
     DELETE FROM "session"
     WHERE "userId" = ${userUuid}`;
@@ -88,9 +105,10 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
  * Marks the caller (from AuthData, never from input) for deletion through
  * {@link markDeletionRequested}: every session is deleted, `account-deletion-requested` is
  * published, sign-in is refused from now on and the account data is erased within 30 days. A
- * second call is a no-op (200). An academy owner is refused (`failed_precondition`,
- * {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the console, so no academy is
- * left without an owner.
+ * second call is a no-op (200). The SOLE owner of an academy or an organization is refused
+ * (`failed_precondition`, {@link OWNER_DELETION_REFUSED}) until they hand ownership over (ACA-2774,
+ * iam / tenancy ownership transfer), so nothing is left without an owner; an owner with a co-owner,
+ * or one who has handed it over, may delete their account.
  */
 export const requestDeletion = api(
   { expose: true, auth: true, method: "POST", path: "/identity/me/deletion" },

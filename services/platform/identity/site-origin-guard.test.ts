@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { configFor } from "../../lib/env-config";
 import { resolveAuth } from "./auth";
-import { isTrustedCallbackURL } from "./better-auth";
+import { isTrustedCallbackURL, isTrustedUrlFor, trustedOriginsFor } from "./better-auth";
 import { apiOriginRule, isSiteOrigin, queryFields, siteRefusal } from "./site-origin-guard";
 
 /*
@@ -25,12 +26,29 @@ describe("a site host is not a callback URL", () => {
       "https://a.b.sites.academorix.com/x",
     ])
       expect(isTrustedCallbackURL(url)).toBe(false);
+    // Production's own hosts are callbacks there (ACA-2766: each environment trusts its own hosts,
+    // so they are checked against production's configuration, not the test run's).
+    const prod = configFor("production", "https://api.academorix.com", "prod-aws");
+    const prodOrigins = trustedOriginsFor(prod.trustedOrigins, false, [
+      prod.consoleUrl,
+      prod.authUrl,
+      prod.opsUrl,
+    ]);
     for (const url of [
       "https://console.academorix.com/",
       "https://auth.academorix.com/reset-password",
       "https://falcons.academorix.com/teams",
+    ]) {
+      expect(isTrustedUrlFor(url, prodOrigins, prod.untrustedHosts), url).toBe(true);
+      // ...and never in another environment: the test run trusts its local hosts only.
+      expect(isTrustedCallbackURL(url), url).toBe(false);
+    }
+    // A staging host is never a production callback.
+    for (const url of [
+      "https://staging.console.academorix.com/",
+      "https://staging.ops.academorix.com/reset-password",
     ])
-      expect(isTrustedCallbackURL(url)).toBe(true);
+      expect(isTrustedUrlFor(url, prodOrigins, prod.untrustedHosts), url).toBe(false);
   });
 });
 

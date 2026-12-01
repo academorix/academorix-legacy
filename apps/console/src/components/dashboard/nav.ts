@@ -1,4 +1,5 @@
 import type { PictogramName, UiPictogramName } from "@academorix/brand/pictograms";
+import { defineCommand, type CommandDeclaration } from "@academorix/domain";
 
 /*
  * The academy console's information architecture — every module of the domain
@@ -49,6 +50,13 @@ export interface NavItem {
   keywords?: readonly string[];
   /** Create action shown in ⌘K palette (spec 051). */
   create?: { href: string; label: string };
+  /**
+   * The module's commands (ACA-2856): the desktop app's menus, the menu bar, the Dock, ⌘K and the
+   * shortcuts sheet build their items from these declarations (the command registry,
+   * `components/platform/command-center/command-registry.ts`), filtered by the person's
+   * server-given access. A module adds a menu item here; the desktop shell does not change.
+   */
+  commands?: readonly CommandDeclaration[];
 }
 
 export interface NavGroup {
@@ -171,6 +179,17 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["players", "children", "kids"],
         create: { href: `${D}/people/athletes/new`, label: "New athlete" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
+        commands: [
+          defineCommand({
+            id: "new-athlete",
+            labelKey: "console.shortcuts.create",
+            placement: ["file.new", "dock", "shortcuts"],
+            shortcut: "create",
+            permission: `${D}/people/athletes/new`,
+            flag: "athletes",
+            opens: `${D}/people/athletes/new`,
+          }),
+        ],
       },
       {
         id: "families",
@@ -311,7 +330,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "leads",
-        label: "Leads (CRM)", // i18n-ignore: English fallback, catalog key by id
+        label: "Leads", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/leads`,
         pictogram: "message",
         module: "M4",
@@ -336,6 +355,17 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["week", "agenda", "events"],
         create: { href: `${D}/schedule/calendar/new`, label: "New session" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
+        commands: [
+          defineCommand({
+            id: "today",
+            labelKey: "console.commands.today",
+            placement: ["go", "tray", "dock"],
+            shortcut: null,
+            permission: `${D}/schedule/calendar`,
+            flag: "schedule",
+            opens: `${D}/schedule/calendar`,
+          }),
+        ],
       },
       {
         id: "venue",
@@ -980,6 +1010,17 @@ export const NAV: readonly NavEntry[] = [
         module: "M9",
         status: "live",
         keywords: ["walk-in", "desk", "check-in", "arrivals", "pickup", "lookup"],
+        commands: [
+          defineCommand({
+            id: "reception",
+            labelKey: "nav.item.reception",
+            placement: ["go", "dock"],
+            shortcut: null,
+            permission: `${D}/front-desk`,
+            flag: "frontDesk",
+            opens: `${D}/front-desk`,
+          }),
+        ],
       },
       {
         id: "visitors",
@@ -1354,6 +1395,17 @@ export const NAV: readonly NavEntry[] = [
       "domains",
       "security",
       "privacy",
+    ],
+    // The app menu's Settings… stays the desktop shell's own item; this command is ⌘K's and the sheet's.
+    commands: [
+      defineCommand({
+        id: "settings",
+        labelKey: "console.shortcuts.preferences",
+        placement: ["launcher", "shortcuts"],
+        shortcut: "preferences",
+        permission: null,
+        flag: null,
+      }),
     ],
   },
 ];

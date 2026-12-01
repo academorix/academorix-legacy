@@ -125,11 +125,13 @@ export function useTodaySlot(now: number): TodaySlotValue {
 export function TodaySlot({ view, state, error, retry }: Omit<TodaySlotValue, "coveredBrief">) {
   const t = useT();
   if (view === "none") return null;
-  const title = t("console.home.today.title");
+  // "Ready for your yes" (HomeHero): what the Assistant prepared, one press away; nothing goes out
+  // until the person approves it where the run's result lives.
+  const title = t("console.home.ready.title");
   return (
     <Panel
       action={<AiMark size={16} />}
-      description={t("console.home.today.description")}
+      description={t("console.home.ready.description")}
       title={title}
     >
       <ScrollShadow
@@ -166,70 +168,94 @@ export function TodaySlot({ view, state, error, retry }: Omit<TodaySlotValue, "c
   );
 }
 
+/**
+ * The prepared runs as cards (HomeHero "Ready for your yes"): today's brief first, then each run
+ * in its area's order, each with its area tag, "n of N", its state and, once ready, the way to
+ * review and approve it (the server's link to the result, where the approval flow lives).
+ */
 function TodayRows({ brief, groups }: { brief: TodayBrief | null; groups: TodayGroup[] }) {
   const t = useT();
+  const items = groups.flatMap((g) => g.items);
+  const total = items.length + (brief ? 1 : 0);
+  const position = (i: number) => t("console.home.ready.of", { n: i + 1, total });
   return (
-    <div className="space-y-4" data-testid="home-today">
+    <ul
+      className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3"
+      data-testid="home-today"
+    >
       {brief ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-surface border border-separator p-3"
+        <li
+          className="flex min-w-0 flex-col gap-2 rounded-surface border border-separator p-3"
           data-testid="home-today-brief"
         >
-          <div className="min-w-0">
-            <p className="type-label m-0 text-muted">{t("console.home.today.brief.label")}</p>
-            <p className="type-body m-0">
-              {brief.ready
-                ? t("console.home.today.brief.ready")
-                : t("console.home.today.brief.preparing")}
-            </p>
-          </div>
+          <ReadyCardHead
+            area={t("console.home.today.brief.label")}
+            position={position(0)}
+            ready={brief.ready}
+          />
+          <p className="type-body m-0 font-semibold">
+            {brief.ready
+              ? t("console.home.today.brief.ready")
+              : t("console.home.today.brief.preparing")}
+          </p>
           {brief.ready && brief.job.link ? (
             <Link
-              className={buttonVariants({ size: "sm", variant: "secondary" })}
+              className={`${buttonVariants({ size: "sm", variant: "secondary" })} mt-auto self-start`}
               to={brief.job.link}
             >
               {t("console.home.today.brief.open")}
             </Link>
-          ) : (
-            <LifecycleChip label={t("console.home.today.status.pending")} status="pending" />
-          )}
-        </div>
+          ) : null}
+        </li>
       ) : null}
-      {groups.map((g) => (
-        <section key={g.area} aria-labelledby={`today-${g.area}`}>
-          <h3 className="type-label m-0 mb-2 text-muted" id={`today-${g.area}`}>
-            {t(`console.home.today.area.${g.area}`)}
-          </h3>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {g.items.map((i) => (
-              <li
-                key={i.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-separator px-3 py-2"
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-3">
-                  <LifecycleChip
-                    label={t(
-                      `console.home.today.status.${i.status === "sent" ? "ready" : "pending"}`,
-                    )}
-                    status={i.status === "sent" ? "published" : "pending"}
-                  />
-                  <span className="type-body">{kindLabel(t, i.kind)}</span>
-                  <span className="type-small text-muted">{formatDate(i.startedAt)}</span>
-                </div>
-                {i.link ? (
-                  <Link
-                    aria-label={`${t("console.home.today.open")}: ${kindLabel(t, i.kind)}`}
-                    className={buttonVariants({ size: "sm", variant: "secondary" })}
-                    to={i.link}
-                  >
-                    {t("console.home.today.open")}
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {items.map((i, index) => (
+        <li
+          key={i.id}
+          className="flex min-w-0 flex-col gap-2 rounded-surface border border-separator p-3"
+        >
+          <ReadyCardHead
+            area={t(`console.home.today.area.${i.area}`)}
+            position={position(index + (brief ? 1 : 0))}
+            ready={i.status === "sent"}
+          />
+          <p className="type-body m-0 font-semibold">{kindLabel(t, i.kind)}</p>
+          <p className="type-small m-0 text-muted">{formatDate(i.startedAt)}</p>
+          {i.status === "sent" && i.link ? (
+            <Link
+              aria-label={`${t("console.home.ready.review")}: ${kindLabel(t, i.kind)}`}
+              className={`${buttonVariants({ size: "sm", variant: "secondary" })} mt-auto self-start`}
+              to={i.link}
+            >
+              {t("console.home.ready.review")}
+            </Link>
+          ) : null}
+        </li>
       ))}
+    </ul>
+  );
+}
+
+/** A card's top line: the area tag, "n of N" and the state chip (icon and word, never colour alone). */
+function ReadyCardHead({
+  area,
+  position,
+  ready,
+}: {
+  area: string;
+  position: string;
+  ready: boolean;
+}) {
+  const t = useT();
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="inline-flex h-6 shrink-0 items-center rounded-control bg-default px-2 type-caption font-semibold">
+        {area}
+      </span>
+      <span className="type-small min-w-0 flex-1 truncate text-muted tabular-nums">{position}</span>
+      <LifecycleChip
+        label={t(`console.home.today.status.${ready ? "ready" : "pending"}`)}
+        status={ready ? "published" : "pending"}
+      />
     </div>
   );
 }

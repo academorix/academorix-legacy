@@ -8,6 +8,7 @@ import {
   type SettingsClient,
 } from "../../lib/settings-client";
 import { settingsChanged } from "../../platform/settings/events";
+import { QUICK_REACTIONS_KEY } from "./settings-definitions";
 
 /*
  * `messaging.*` Effective Values for the caller's academy (spec 049 Req 11): read with the
@@ -43,4 +44,14 @@ export async function linkPreviews(tenantId: string): Promise<boolean> {
 /** Minutes after sending that the sender may edit (0 = off, default 15). */
 export async function editWindowMinutes(tenantId: string): Promise<number> {
   return editWindow(await (await getClient()).value(tenantId, "messaging.editWindowMinutes"));
+}
+
+/** The academy's stored quick reactions (`messaging.quickReactions`; the domain checks them). */
+export async function quickReactionsSetting(tenantId: string): Promise<unknown> {
+  return (await getClient()).value(tenantId, QUICK_REACTIONS_KEY);
+}
+
+/** Drop one academy's cached settings (after its own write; `settings-changed` drops it too). */
+export async function forgetSettings(tenantId: string): Promise<void> {
+  (await getClient()).invalidate(tenantId);
 }

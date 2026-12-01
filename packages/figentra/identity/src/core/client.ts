@@ -1,3 +1,4 @@
+import type { PasskeyFailureReport } from "./passkey-errors";
 import type { PasswordPolicy } from "./password-policy";
 import type { PhoneChallenge } from "./phone-code";
 import type {
@@ -75,12 +76,24 @@ export interface IdentityClient {
    * request a code with `requestPhoneCode`, then this. Fails when another account has the number.
    */
   attachPhone(input: { phoneNumber: string; code: string }): Promise<void>;
-  /** Answers a `two_factor_required` outcome. */
+  /**
+   * Answers a `two_factor_required` outcome. `trustDevice` (ACA-2770): after a sign-in with the
+   * authenticator app, ask identity to trust this device ("Don't ask again on this device"), within
+   * the realm policy; a refusal never fails the sign-in. A browser keeps the token in an HttpOnly
+   * cookie; a native app in its `trustedDevice` store.
+   */
   verify2FA(input: {
     factor: SecondFactor;
     code: string;
     trustDevice?: boolean;
   }): Promise<SignInOutcome>;
+  /**
+   * ACA-2770, native apps: this device's trusted-device token (null on the web, where it lives in an
+   * HttpOnly cookie no script reads). Sent only to identity, to say which listed device is this one.
+   */
+  trustedDeviceToken(): Promise<string | null>;
+  /** ACA-2770, native apps: forget this device's token (after "Forget this device" or "Forget all"). */
+  forgetTrustedDeviceToken(): Promise<void>;
 
   signOut(): Promise<void>;
   /** The current session, or null when signed out. */
@@ -154,7 +167,20 @@ export interface IdentityClient {
   authorizeDesktop(input: {
     state: string;
     codeChallenge: string;
-  }): Promise<{ code: string; expiresAt: string }>;
+    /** `S256`, the only method the server takes (ACA-2854). */
+    codeChallengeMethod?: "S256";
+    /**
+     * The callback the page will open, if it names one: only this environment's app
+     * (`academorix://auth/callback` or `academorix-staging://auth/callback`); any other address is
+     * refused. The server binds every code to that address and names it in its answer.
+     */
+    redirectUri?: string;
+  }): Promise<{
+    code: string;
+    expiresAt: string;
+    /** The callback the server bound the code to (this environment's app); the page opens it. */
+    redirectUri?: string;
+  }>;
   /**
    * The desktop app's side: the code, the PKCE verifier and the state for a session of its
    * own, kept in the client's token store (the OS keychain). Bearer clients only.
@@ -163,6 +189,11 @@ export interface IdentityClient {
     code: string;
     codeVerifier: string;
     state: string;
+    /**
+     * The app's own callback address (ACA-2854): when named, it must be the one the code was bound
+     * to, so another environment's app is refused.
+     */
+    redirectUri?: string;
   }): Promise<SignInOutcome>;
   /**
    * The desktop app ends its own session on the server, then forgets the token. When the server
@@ -191,6 +222,13 @@ export interface IdentityClient {
   registerPasskey(input?: { name?: string }): Promise<RegisteredPasskey>;
   listPasskeys(): Promise<readonly PasskeySummary[]>;
   removePasskey(id: string): Promise<void>;
+  /**
+   * A passkey ceremony failed (ACA-2765): report it value-free (`POST /identity/passkey/client-failed`:
+   * the ceremony, the error name and the app; never a credential id, an email or a message). With
+   * a session the session admits it; signed out, the challenge of the sign-in ceremony this client
+   * last fetched does (once). Best effort: never throws; `true` when the server recorded it.
+   */
+  reportPasskeyFailure(report: PasskeyFailureReport): Promise<boolean>;
 
   /**
    * Starts TOTP enrolment; the password re-proves identity. An account with no password (it

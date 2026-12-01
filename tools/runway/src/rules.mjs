@@ -10,7 +10,8 @@
 //   A2  E  AWS dev / preview / demo / ci environment: account is one the root lists for it, never a staging or production one
 //   A3  W  account alias not defined in the root; AWS aliases with no id (one summary); an id written in a unit file;
 //       E  two aliases with one id; a confirmed AWS alias with no id; the id copies in infra configs differ from the root's `ks`
-//   A4  E  an environment's account belongs to the provider its kind implies
+//   A4  E  an environment's account belongs to the provider its kind implies; an Encore environment may instead name a
+//          gcp account (Encore Cloud deploying into that Google Cloud project) when the root's environments.<env>.gcp lists it
 //   A5  W  Encore Cloud staging / production (the legacy path); E on and from the root's `errorAfter` date
 //   A6  E  an AWS environment names no account
 //   D1  E  personal / special data only in the root's regions (or a named exception); edge / none only for data none; W region unknown
@@ -242,10 +243,21 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
           );
         }
       }
+      // Encore Cloud can deploy into a Google Cloud project the root names (production-gcp in Doha): an Encore
+      // environment may name a gcp account, but only one the root's environments.<logical>.gcp lists for it.
+      const encoreOnGcp =
+        provider === "encore" && accounts[account]?.provider === "gcp" && account !== undefined;
+      if (encoreOnGcp && !(r.environments[logical]?.gcp ?? []).includes(account))
+        error(
+          "A4",
+          u.file,
+          `${rec.where}.account "${account}" is a gcp account, but the root's environments.${logical}.gcp does not list it (${names(r.environments[logical]?.gcp ?? []) || "none"})`,
+        );
       if (
         account !== undefined &&
         accounts[account] &&
         provider &&
+        !encoreOnGcp &&
         accounts[account].provider !== provider
       )
         error(
@@ -787,6 +799,14 @@ function checkAccountsInRoot(abs, r, file, units, error, warn) {
           "A3",
           file,
           `environments.${logical}.aws names account "${alias}", which accounts does not define`,
+        );
+  for (const [logical, e] of Object.entries(r.environments))
+    for (const alias of e.gcp ?? [])
+      if (r.accounts[alias]?.provider !== "gcp")
+        error(
+          "A3",
+          file,
+          `environments.${logical}.gcp names account "${alias}", which accounts does not define as a gcp account`,
         );
   const reserved = new Set(STRICT.flatMap((l) => r.environments[l]?.aws ?? []));
   for (const [logical, e] of Object.entries(r.environments))

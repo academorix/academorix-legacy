@@ -16,9 +16,9 @@ export async function sendInviteText(
   tenantId: string,
   invite: Pick<FamilyInviteEntity, "id" | "guardianUserId" | "expiresAt">,
   joinUrl: string,
-): Promise<void> {
+): Promise<string | null> {
   try {
-    await notifications.familyInviteText(
+    const r = await notifications.familyInviteText(
       {
         inviteId: invite.id,
         guardianUserId: invite.guardianUserId as string,
@@ -27,10 +27,12 @@ export async function sendInviteText(
       },
       { authData: authAs({ tenantID: tenantId, name: "Family invites" }) },
     );
+    return r.channel;
   } catch (e) {
     warn("family invite text not queued", {
       invite: invite.id,
       error: e instanceof Error ? e.message : String(e),
     });
+    return null;
   }
 }

@@ -28,7 +28,17 @@ import { AI_APPROVE_PATH, aiApprovePending } from "./ai-approve";
 import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "./ai-brief-stop";
 import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "./oauth-authorize";
 import { CHAT_LINK_PATH, chatLinkPending } from "./chat-link";
-import { invokeShell, isDesktop } from "./desktop-env";
+import { invokeShell, isTauriShell } from "./desktop-env";
+import { desktopText } from "./desktop-i18n";
+import {
+  endElectronSession,
+  settleElectronSession,
+  signOutNotice,
+  type ElectronEnd,
+} from "./electron-session";
+import { electronShell } from "./electron-shell";
+import { reportPasskeyFailure } from "./passkey-failure";
+import { useI18n } from "./i18n";
 import {
   endDesktopSession,
   resumePendingEnd,
@@ -100,8 +110,12 @@ export type ConsoleStatus = "loading" | "signed_out" | "ready";
 export type SignInResult =
   | { ok: true }
   | { ok: false; reason: "no_console"; name: string }
-  /** The password was right; the account has two-step verification on (spec 044, 6.4). */
-  | { ok: false; reason: "two_factor" }
+  /**
+   * The password was right; the account has two-step verification on (spec 044, 6.4). A device the
+   * account trusted already skipped this (ACA-2770); `rememberDays` is how long the box "Don't ask
+   * again on this device" may offer (0: no box).
+   */
+  | { ok: false; reason: "two_factor"; rememberDays: number }
   | { ok: false; reason: "cancelled" }
   /** The passkey ceremony failed; `errorName` is the WebAuthn DOMException name. */
   | { ok: false; reason: "passkey"; errorName: PasskeyErrorName }
@@ -205,21 +219,35 @@ const desktopEnd = (): EndDeps => ({
 });
 
 /**
- * Ends the session on the server: Better Auth's sign-out on the web; in the desktop app its own
+ * Ends the session on the server: Better Auth's sign-out on the web; in the Tauri app its own
  * endpoint, tried a few times. If the server can't be reached the app's token stays in the
  * keychain, marked to be ended at the next launch or sign-in (`lib/desktop-session-end.ts`).
+ * In the Electron app main ends it under the sign-out rule (one retry, then the token is wiped:
+ * never pending) and answers why it is over (`lib/electron-session.ts`).
  */
-const endSession = async (): Promise<void> => {
-  if (!__DESKTOP__ || !isDesktop()) return identity.signOut();
+const endSession = async (): Promise<ElectronEnd | null> => {
+  const electron = __DESKTOP__ ? electronShell() : undefined;
+  if (electron) return endElectronSession(electron);
+  if (!__DESKTOP__ || !isTauriShell()) {
+    await identity.signOut();
+    return null;
+  }
   await endDesktopSession(desktopEnd());
+  return null;
 };
 
 /**
  * The desktop app, at launch and before a new sign-in: ends a session a failed sign-out left in
- * the keychain. False while that still can't be done: the app stays signed out and waits.
+ * the keychain. False while that still can't be done (the Tauri app only): the app stays signed
+ * out and waits. The Electron app always settles, so a new sign-in always goes ahead.
  */
 export async function desktopSessionSettled(): Promise<boolean> {
-  return !__DESKTOP__ || !isDesktop() || (await resumePendingEnd(desktopEnd())) !== "pending";
+  const electron = __DESKTOP__ ? electronShell() : undefined;
+  if (electron) {
+    await settleElectronSession(electron);
+    return true;
+  }
+  return !__DESKTOP__ || !isTauriShell() || (await resumePendingEnd(desktopEnd())) !== "pending";
 }
 
 /**
@@ -254,6 +282,7 @@ const SessionContext = createContext<ConsoleSession | null>(null);
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const api = useApi();
   const qc = useQueryClient();
+  const { locale } = useI18n();
   // Signed in = the identity client has a session. Not "has a token": with Better Auth's
   // cookie session the token is always null — the page never sees it.
   // undefined = not checked yet (first client render).
@@ -270,7 +299,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // The desktop app first ends a session a failed sign-out left behind; one it could not
       // end, or has just ended, is never used to sign in.
       check: async () => {
-        if (__DESKTOP__ && isDesktop() && (await resumePendingEnd(desktopEnd())) !== "none")
+        const electron = __DESKTOP__ ? electronShell() : undefined;
+        if (electron && (await settleElectronSession(electron)) !== null) return false;
+        if (__DESKTOP__ && isTauriShell() && (await resumePendingEnd(desktopEnd())) !== "none")
           return false;
         const session = await identity.session();
         // The lock store follows this session (ACA-2901): another session starts unlocked.
@@ -382,7 +413,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
   const finish = useCallback(
     async (outcome: SignInOutcome): Promise<SignInResult> => {
-      if (outcome.status === "two_factor_required") return { ok: false, reason: "two_factor" };
+      if (outcome.status === "two_factor_required")
+        return { ok: false, reason: "two_factor", rememberDays: outcome.rememberDays ?? 0 };
       if (outcome.status !== "signed_in")
         return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
       const who = await api.me();
@@ -446,6 +478,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // A closed, cancelled or timed-out passkey prompt is a cancel, not an error (ui.md 5g.8);
         // any other failed ceremony says why in plain words (spec 044, 4.3).
         if (input.method === "passkey") {
+          // Reported value-free whatever it was (ACA-2765), a closed prompt too.
+          reportPasskeyFailure(e, "sign_in");
           const errorName = passkeyErrorName(e);
           return isPasskeyCancel(errorName)
             ? { ok: false, reason: "cancelled" }
@@ -536,8 +570,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     // A Website editor preview token this tab holds ends with the session (sites-builder §10). A
     // failed end is a danger toast (ACA-2463, rule 4); sign-out goes on either way.
     await endSitePreviewIfOpen(api, (e) => notify.apiError(e));
+    let electronEnd: ElectronEnd | null = null;
     try {
-      await endSession();
+      electronEnd = await endSession();
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
@@ -550,13 +585,18 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       clearMemberCaches();
       setLiveMember(null);
     }
+    // The Electron app says why its session is over when "Signed out" is not the whole story.
+    if (__DESKTOP__) {
+      const notice = signOutNotice(electronEnd);
+      if (notice) void desktopText(notice, locale).then((text) => notify.info(text));
+    }
     // A UAE PASS session also ends at UAE PASS, which sends the browser back to sign-in.
     const uaePassOut = takeUaePassLogout(
       APP_ENV === "production",
       `${window.location.origin}/sign-in`,
     );
     if (uaePassOut) window.location.assign(uaePassOut);
-  }, [api, clear, me]);
+  }, [api, clear, me, locale]);
 
   const status: ConsoleStatus = sessionStatus({
     signedIn,

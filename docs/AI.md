@@ -449,7 +449,11 @@ API notes, which matter because the current models changed:
   (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
   `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/docs/content/docs`, the
   single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
-  system block, labelled as reference text.
+  system block, labelled as reference text. Since ACA-2879 the corpus keeps every article whole with
+  no size cut, and a question gets only the sections relevant to it, best first (BM25 over EN / AR /
+  RU words, local, no model call), each whole, within an 8 000-token budget
+  (`services/insights/assistant/help-retrieval.ts`); the same question gets the same block on every
+  step, so the cache still serves its later steps.
 
 **Built (2026-11-12, plan item 11; on in staging, production waits for the signature; web search domains seeded 26 Nov, ACA-1423):**
 

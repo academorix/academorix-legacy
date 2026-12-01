@@ -279,6 +279,8 @@ export const STRINGS: Record<string, string> = {
   "When will it be ready?": "متى ستكون جاهزة؟",
   "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.":
     "نعمل على إنجازها ولا يوجد موعد بعد. اضغط «أخبرني حين تصبح جاهزة» وسنخبرك حين تُفتح.",
+  "Not yet. Press Tell me when it is ready and we tell you when it opens.":
+    "ليس بعد. اضغط «أخبرني حين تصبح جاهزة» وسنخبرك حين تُفتح.",
   "Does everything lose the Academorix name?": "هل يفقد كل شيء اسم Academorix؟",
   "No. Security emails, legal pages, the Assistant's mark and the app in the stores keep our name, because families must know who handles their data.":
     "لا. رسائل الأمان والصفحات القانونية وعلامة المساعد والتطبيق في المتاجر تحتفظ باسمنا، لأن على العائلات أن تعرف من يتولى بياناتها.",
@@ -409,8 +411,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us you want it and we write to you when Own email sender opens. We have no date yet.":
     "أخبرنا برغبتك وسنراسلك حين يُفتح مرسل البريد الخاص. لا يوجد موعد بعد.",
   "Own WhatsApp number: Your number, your name": "رقم WhatsApp خاص بك: رقمك، واسمك",
-  "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
-    "رسائل إلى العائلات من رقم أكاديميتك. وترى العائلات اسم أكاديميتك أعلى المحادثة.",
+  "Coming: messages to families will come from your academy's own number, with your academy's name at the top of the chat.":
+    "قريباً: ستصل الرسائل إلى العائلات من رقم أكاديميتك، مع اسم أكاديميتك أعلى المحادثة.",
   "Your number, your name": "رقمك، واسمك",
   "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
     "شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية",
@@ -461,11 +463,8 @@ export const STRINGS: Record<string, string> = {
     "يصل التسويق إلى البالغين الذين وافقوا فقط، ولا يصل أبداً إلى الرياضيين دون 18 عاماً.",
   "Example message templates in three lanes: Draft, With WhatsApp for approval, and Approved. Session moved, Invoice reminder and Payment receipt are approved. Trial booked is with WhatsApp. Holiday camp offer is a draft.":
     "قوالب رسائل تجريبية في ثلاثة مسارات: مسودة، ولدى WhatsApp للاعتماد، ومعتمد. «نقل حصة» و«تذكير بفاتورة» و«إيصال دفع» معتمدة. و«حُجزت تجربة» لدى WhatsApp. و«عرض معسكر العطلة» مسودة.",
-  "Three things before you ask": "ثلاثة أمور قبل أن تطلب",
-  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan.":
-    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية. مشمولة في الأعمال والمؤسسات. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. تناسب أي خطة.",
-  "The owner switches on Own WhatsApp number. Set-up {{price:addon.whatsapp_number.starter.setup}} once.":
-    "يفعّل المالك رقم WhatsApp الخاص. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة.",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan. Nothing is charged before it opens.":
+    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية. مشمولة في الأعمال والمؤسسات. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. تناسب أي خطة. لا نحتسب أي رسوم قبل إطلاقها.",
   "Send your business details": "أرسل بيانات نشاطك",
   "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.":
     "اسمك القانوني ورخصتك التجارية وموقعك واسم العرض الذي تريد أن تراه العائلات. ويجب أن يطابق الاسم نشاطك.",
@@ -1426,7 +1425,7 @@ export const STRINGS: Record<string, string> = {
   "An address": "عنوان",
   "No home address, and no plain email or mobile number either.":
     "لا عنوان منزل، ولا بريد إلكتروني أو رقم هاتف صريح كذلك.",
-  "Lead forms land in Leads": "نماذج العملاء المحتملين تصل إلى قسم العملاء المحتملين",
+  "Lead forms will land in Leads": "ستصل نماذج العملاء المحتملين إلى قسم العملاء المحتملين",
   "A lead form you run in an ad platform becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken. Campaigns and budgets stay in each platform. Academorix is not an ads manager.":
     "نموذج عميل محتمل تديره في منصة إعلانية يصبح عميلاً محتملاً جديداً في Academorix، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً. وتبقى الحملات والميزانيات في كل منصة. Academorix ليست مدير إعلانات.",
   "What leaves: a hashed email, a hashed mobile number and a click id":
@@ -1936,8 +1935,8 @@ export const STRINGS: Record<string, string> = {
   Records: "السجلات",
   "Ads connector: Your account, your spend": "موصّل الإعلانات: حسابك، وإنفاقك أنت",
   "Your account, your spend": "حسابك، وإنفاقك أنت",
-  "Boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account. We help you promote.":
-    "روّج لعرض تجربة أو فعالية أو يوم مفتوح أو منشور على فيسبوك وإنستغرام، من حساب إعلانات Meta الخاص بأكاديميتك. نحن نساعدك على الترويج.",
+  "Coming: boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account.":
+    "قريباً: روّج لعرض تجربة أو فعالية أو يوم مفتوح أو منشور على فيسبوك وإنستغرام، من حساب إعلانات Meta الخاص بأكاديميتك.",
   "New boost": "ترويج جديد",
   "Marketing · Ads · Meta": "التسويق · الإعلانات · Meta",
   "What to promote": "ما الذي تروّج له",
@@ -1962,11 +1961,11 @@ export const STRINGS: Record<string, string> = {
     "روّج ليوم مفتوح. لا يكون من هم دون 18 عاماً خياراً أبداً، ويوافق عضو ثانٍ على الإنفاق.",
   "The New boost drawer at its audience step: the advert is shown near the Marina venue, within 8 km, and a locked row says it is never shown to people under 18. Beside it, the advert's preview for Elite Sports Academy: an open day at Marina on Saturday 13 December, with a Sign up button.":
     "نافذة الترويج الجديد عند خطوة الجمهور: يظهر الإعلان بالقرب من منشأة مارينا ضمن 8 كم، وسطر مقفل يقول إنه لا يُعرض أبداً لمن هم دون 18 عاماً. وبجانبها معاينة إعلان أكاديمية إيليت الرياضية: يوم مفتوح في مارينا يوم السبت 13 ديسمبر، مع زر للتسجيل.",
-  "How a boost works": "كيف يعمل الترويج",
+  "How a boost will work": "كيف سيعمل الترويج",
   "Four steps, then a second member approves": "أربع خطوات، ثم يوافق عضو ثانٍ",
   "Connect your own ad account": "اربط حساب إعلاناتك الخاص",
-  "You sign in on Meta's own page and choose your academy's Business ad account. Your academy pays Meta directly.":
-    "تسجّل الدخول في صفحة Meta نفسها وتختار حساب إعلانات Business الخاص بأكاديميتك. وتدفع أكاديميتك إلى Meta مباشرة.",
+  "You will sign in on Meta's own page and choose your academy's Business ad account. Your academy will pay Meta directly.":
+    "ستسجّل الدخول في صفحة Meta نفسها وتختار حساب إعلانات Business الخاص بأكاديميتك. وستدفع أكاديميتك إلى Meta مباشرة.",
   "Choose what to promote": "اختر ما تروّج له",
   "A trial offer, an event, an open day or a post from your feed, with your own words and picture.":
     "عرض تجربة أو فعالية أو يوم مفتوح أو منشور من صفحتك، بكلماتك وصورتك.",
@@ -1974,8 +1973,8 @@ export const STRINGS: Record<string, string> = {
   "A child appears in an ad only if their photo consent covers advertising. An ad never carries a child's name.":
     "لا يظهر طفل في إعلان إلا إذا كانت موافقة التصوير الخاصة به تشمل الإعلانات. ولا يحمل أي إعلان اسم طفل أبداً.",
   "Approve, then see results": "وافق، ثم شاهد النتائج",
-  "A member who did not make the boost approves its spend. Reach, clicks and sign-ups come back as totals.":
-    "يوافق على الإنفاق عضو لم ينشئ الترويج. وتعود أرقام الوصول والنقرات والتسجيلات كإجماليات.",
+  "A member who did not make the boost will approve its spend. Reach, clicks and sign-ups will come back as totals.":
+    "سيوافق على الإنفاق عضو لم ينشئ الترويج. وستعود أرقام الوصول والنقرات والتسجيلات كإجماليات.",
   "Facebook and Instagram": "فيسبوك وإنستغرام",
   "Ad account Elite Sports Academy · ending 4821":
     "حساب الإعلانات أكاديمية إيليت الرياضية · ينتهي بـ 4821",
@@ -1991,13 +1990,13 @@ export const STRINGS: Record<string, string> = {
   Reach: "الوصول",
   Clicks: "النقرات",
   "Sign-ups": "التسجيلات",
-  "Boosts on Facebook and Instagram, from your own ad account":
-    "عمليات ترويج على فيسبوك وإنستغرام، من حساب إعلاناتك الخاص",
-  "Works with Meta. Not endorsed by Meta.": "يعمل مع Meta، وغير معتمد من Meta.",
+  "Coming: boosts on Facebook and Instagram, from your own ad account":
+    "قريباً: عمليات ترويج على فيسبوك وإنستغرام، من حساب إعلاناتك الخاص",
+  "Will work with Meta. Not endorsed by Meta.": "سيعمل مع Meta، وغير معتمد من Meta.",
   "Your money": "أموالك",
   "Your ad account, your spend": "حساب إعلاناتك، وإنفاقك أنت",
-  "We help you promote. Every boost is paid to Meta by your academy, at the budget a second member approves.":
-    "نحن نساعدك على الترويج. تدفع أكاديميتك كل ترويج إلى Meta، بالميزانية التي يوافق عليها عضو ثانٍ.",
+  "Every boost will be paid to Meta by your academy, at the budget a second member approves.":
+    "ستدفع أكاديميتك كل ترويج إلى Meta، بالميزانية التي يوافق عليها عضو ثانٍ.",
   "Ad spend": "الإنفاق الإعلاني",
   "From your own Meta ad account, at the budget that is approved":
     "من حساب إعلانات Meta الخاص بك، بالميزانية الموافَق عليها",
@@ -2007,8 +2006,8 @@ export const STRINGS: Record<string, string> = {
   "Never holds ad money": "لا تحتفظ بأموال الإعلانات أبداً",
   "Your academy pays two things apart: ad spend goes from its own Meta ad account to Meta, and the add-on goes on its Academorix billing. Academorix never holds ad money.":
     "تدفع أكاديميتك أمرين منفصلين: يذهب الإنفاق الإعلاني من حساب إعلانات Meta الخاص بها إلى Meta، وتُضاف الإضافة إلى فاتورتها من Academorix. ولا تحتفظ Academorix بأموال الإعلانات أبداً.",
-  "When a family books a trial, the booking is reported to your ad account only for an adult who said yes to ads. Results come back as totals, never joined to a person.":
-    "حين تحجز عائلة تجربة، يُبلَّغ حساب إعلاناتك بالحجز فقط لبالغ وافق على الإعلانات. وتعود النتائج كإجماليات، ولا تُربط بشخص أبداً.",
+  "When a family books a trial, the booking will be reported to your ad account only for an adult who said yes to ads. Results will come back as totals, never joined to a person.":
+    "حين تحجز عائلة تجربة، سيُبلَّغ حساب إعلاناتك بالحجز فقط لبالغ وافق على الإعلانات. وستعود النتائج كإجماليات، ولا تُربط بشخص أبداً.",
   "Meta's own id for the ad click, so it can match the trial to its ad.":
     "معرّف Meta الخاص بنقرة الإعلان، لتطابق التجربة مع إعلانها.",
   fbclid: "fbclid",
@@ -2016,8 +2015,8 @@ export const STRINGS: Record<string, string> = {
     "لا تحصل Meta على أي اسم ولا على أي سجل من Academorix.",
   "Nobody under 18 is ever targeted, matched, counted or sent.":
     "لا يُستهدف أحد دون 18 عاماً أبداً، ولا يُطابَق ولا يُحتسب ولا يُرسَل.",
-  "A lead form you run on Meta becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.":
-    "نموذج عميل محتمل تديره على Meta يصبح عميلاً محتملاً جديداً في Academorix، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً.",
+  "A lead form you run on Meta will become a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.":
+    "نموذج العميل المحتمل الذي تديره على Meta سيصبح عميلاً محتملاً جديداً في Academorix، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً.",
   "What leaves: a hashed email, a hashed mobile number and Meta's click id":
     "ما يخرج: بريد إلكتروني مشفَّر ورقم هاتف محمول مشفَّر ومعرّف نقرة Meta",
   "I agree that Elite Sports Academy may share a one-way hash of my email and mobile number with Meta, so it can report my trial booking to its ads. This is separate from news and offers by email or SMS. I can take it back at any time.":
@@ -2036,8 +2035,8 @@ export const STRINGS: Record<string, string> = {
   "People under 18": "من هم دون 18 عاماً",
   "Never targeted, matched, counted or sent": "لا يُستهدفون أبداً، ولا يُطابَقون ولا يُحتسبون ولا يُرسَلون",
   "Who pays for the ads?": "من يدفع ثمن الإعلانات؟",
-  "Your academy pays Meta directly, with the payment method on your own Meta ad account. Academorix never holds ad money.":
-    "تدفع أكاديميتك إلى Meta مباشرة، بوسيلة الدفع المسجلة في حساب إعلانات Meta الخاص بك. ولا تحتفظ Academorix بأموال الإعلانات أبداً.",
+  "Your academy will pay Meta directly, with the payment method on your own Meta ad account. Academorix will never hold ad money.":
+    "ستدفع أكاديميتك إلى Meta مباشرة، بوسيلة الدفع المسجلة في حساب إعلانات Meta الخاص بك. ولن تحتفظ Academorix بأموال الإعلانات أبداً.",
   "Who can see a boost?": "من يمكنه رؤية الترويج؟",
   "Adults near your venue. People under 18 are never targeted. It isn't an option.":
     "البالغون بالقرب من منشأتك. ولا يُستهدف من هم دون 18 عاماً أبداً. وهذا ليس خياراً.",
@@ -2072,7 +2071,6 @@ export const MARKS: Record<string, string> = {
   "Your address, in every inbox.": "في كل صندوق وارد",
   "Your number, your name": "واسمك",
   "From draft to approved": "إلى الاعتماد",
-  "Three things before you ask": "قبل أن تطلب",
   "Your name at the top.": "أعلى المحادثة",
   "A name, not a number": "لا رقم",
   "Ask for the name. We track it to approved.": "ونتابعه حتى يُعتمد",

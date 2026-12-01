@@ -11,8 +11,8 @@ const DL_RU = DATA_LOCATION.ru;
 export const STRINGS: Record<string, string> = {
   "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.":
     "Отправляйте СМС через собственный аккаунт Unifonic или Twilio. Подключение бесплатное. WhatsApp появится позже.",
-  "Send texts through your own Unifonic or Twilio account. Connecting is free, and so is your own WhatsApp account.":
-    "Отправляйте СМС через собственный аккаунт Unifonic или Twilio. Подключение бесплатное, как и подключение вашего аккаунта WhatsApp.",
+  "Send texts through your own Unifonic or Twilio account. Connecting is free. Your own WhatsApp account is coming.":
+    "Отправляйте СМС через собственный аккаунт Unifonic или Twilio. Подключение бесплатное. Подключение вашего аккаунта WhatsApp скоро появится.",
   "Memberships, session packs and pay as you go on one invoice per family, paid from the phone, with the money going to your own Stripe account.":
     "Абонементы, пакеты занятий и оплата за занятие в одном счёте на семью: родитель платит с телефона, а деньги идут на ваш счёт в Stripe.",
   "Fees paid, not chased": "Взносы оплачены, а не выбиты",
@@ -542,16 +542,16 @@ export const STRINGS: Record<string, string> = {
   "A staff thread with an athlete under 18 on a phone: the guardian is copied and a notice says so":
     "Переписка сотрудника со спортсменом до 18 лет на телефоне: опекун в копии, и уведомление об этом",
   "Announcements and notices that arrive": "Объявления и уведомления, которые доходят",
-  "Tell a whole team about a pitch change and see who has read it. Push, email, text and WhatsApp follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners.":
-    "Сообщите всей команде о смене поля и посмотрите, кто прочитал. Пуши, письма, СМС и WhatsApp следуют настройкам каждого человека, с тихими часами и недельной сводкой для семей, тренеров и владельцев.",
+  "Tell a whole team about a pitch change and see who has read it. Push, email and text follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners. WhatsApp is coming.":
+    "Сообщите всей команде о смене поля и посмотрите, кто прочитал. Пуши, письма и СМС следуют настройкам каждого человека, с тихими часами и недельной сводкой для семей, тренеров и владельцев. WhatsApp скоро появится.",
   "Announcements with read receipts": "Объявления с отметками о прочтении",
   "Choose an audience, write once, and see who has read it and who has not yet.":
     "Выберите аудиторию, напишите один раз и смотрите, кто прочитал, а кто ещё нет.",
   "A new announcement to U10 Boys families with push, email and text chosen":
     "Новое объявление для семей U10 (мальчики) с выбранными пушем, письмом и СМС",
   "Your wording, in each language": "Ваши формулировки на каждом языке",
-  "Change how any notice reads for push, texts, WhatsApp and the first lines of an email.":
-    "Меняйте, как читается любое уведомление в пушах, СМС, WhatsApp и первых строках письма.",
+  "Change how any notice reads for push, texts and the first lines of an email.":
+    "Меняйте, как читается любое уведомление в пушах, СМС и первых строках письма.",
   "Notification wording settings with the session moved, session cancelled and payment notices":
     "Настройки формулировок уведомлений: перенос занятия, отмена занятия и уведомления об оплате",
   "Your own channels": "Ваши собственные каналы",
@@ -615,8 +615,7 @@ export const STRINGS: Record<string, string> = {
     "Личные, групповые, командные и рассылочные переписки",
   "Announcements to an audience with read receipts":
     "Объявления для аудитории с отметками о прочтении",
-  "Push, email, text and WhatsApp with retries":
-    "Пуши, письма, СМС и WhatsApp с повторными попытками",
+  "Push, email and text with retries": "Пуши, письма и СМС с повторными попытками",
   "Quiet hours and digest mode per person": "Тихие часы и режим сводки для каждого человека",
   "Weekly digests for families, coaches and owners":
     "Недельные сводки для семей, тренеров и владельцев",

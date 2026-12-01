@@ -66,6 +66,39 @@ describe("guest invoices", () => {
     expect(ok.totalMinor).toBe(21_000);
   });
 
+  it("a link never outlives `linkExpiresBy`; one already passed is refused and creates nothing", async () => {
+    const o = { authData: W.owner };
+    const by = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const ref = `hire-quote:x${idem()}`;
+    const capped = await commerce.createGuestInvoice(base(ref, { linkExpiresBy: by }), o);
+    expect(new Date(capped.expiresAt).getTime()).toBeLessThanOrEqual(Date.parse(by));
+    expect(new Date(capped.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    // a later bound than the setting leaves the setting's life
+    const far = await commerce.createGuestInvoice(
+      base(`hire-quote:y${idem()}`, {
+        linkExpiresBy: new Date(Date.now() + 400 * 86_400_000).toISOString(),
+      }),
+      o,
+    );
+    expect(new Date(far.expiresAt).getTime()).toBeGreaterThan(Date.parse(by));
+    const late = `hire-quote:z${idem()}`;
+    expect(
+      await code(
+        commerce.createGuestInvoice(
+          base(late, { linkExpiresBy: new Date(Date.now() - 60_000).toISOString() }),
+          o,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await code(commerce.createGuestInvoice(base(late, { linkExpiresBy: "soon" }), o))).toBe(
+      "invalid_argument",
+    );
+    // nothing was made for the refused ref: voiding it finds nothing
+    expect(
+      (await commerce.voidGuestInvoice({ externalRef: late, reason: "Quote expired" }, o)).voided,
+    ).toBe(false);
+  });
+
   it("refuses malformed input", async () => {
     const o = { authData: W.owner };
     expect(await code(commerce.createGuestInvoice(base("quote:1234"), o))).toBe("invalid_argument");

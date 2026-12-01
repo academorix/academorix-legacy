@@ -175,7 +175,9 @@ Known doc drift to fix while automating (do not trust these without checking):
    since 2026-10-10), base directory
    `apps/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.
-   Production OTA is manual: `eas update --channel production --environment production --message "..."`.
+   A production OTA is a production deploy (deploy split w3, `docs/standards/deploy-cases.md`): only through box 1,
+   `academorix-mobile-build <sha> <android|ios> production --update`, which runs the API gate against production and
+   needs the owner's approval marker `<sha>.eas-update` (runbook `box-frontends-deploy.md`). Never by hand.
 
 ## 3. Store listing
 
@@ -206,8 +208,15 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
-  or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
+  landing per session notes; `TODO(verify)` live). Target audience: **13 and over** (owner and CTO,
+  25 Nov 2026; own logins from 13, under-13 profiles refused while the L03 gate is closed); the owner
+  confirms it in Play Console after counsel's L03 determination (ACA-2566).
+- **Disclosures match the build.** Before entering either form, run `pnpm store:disclosures` (ACA-2563,
+  Legal v2.2 T17). It reads the version, permissions, age-rating advisory, production modules, AI
+  providers and Regions, the Stripe live-key guard and the under-13 rules from the code and fails when
+  `store/APP-PRIVACY.md` or `store/PLAY-CONSOLE.md` no longer matches. With the release `.aab`'s merged
+  manifest, `--manifest <AndroidManifest.xml>` compares the release build itself (`PLAY-CONSOLE.md`
+  section 5a, item 2).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand.
   Facts to answer them with (owner confirms the exact Apple wording in App Store Connect):
   in-app messaging / chat **Yes** (messaging threads are on; `store/APP-PRIVACY.md` "User Content
@@ -320,8 +329,10 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 8. **Binary or OTA.** OTA (EAS Update, `staging` channel automatic via `staging.yml`, `production`
    by hand) for JS, styling and assets only. New native module, config plugin, permission, `app.json`
    native change or SDK upgrade needs a binary. Note the runtime policy drift (section 1) when judging "same fingerprint".
-   A JS-only production fix: `eas update --channel production --environment production --message "..."`
-   (add `--rollout-percentage 10`; roll back with `eas update:republish`). Testers see it after up to two cold launches.
+   A JS-only production fix: `academorix-mobile-build <sha> <android|ios> production --update` on box 1, once per
+   platform (the API gate first, then the owner's approval marker `<sha>.eas-update`, one `/approve` per publish).
+   Roll back with `eas update:republish`, which is a production deploy too (approval). Testers see it after up to two
+   cold launches.
 
 ### 4a. Version 1.1.0: the first build with the community's native modules (2026-11-11)
 
@@ -676,6 +687,12 @@ tool exports and its own arguments (trusted input), with scripts off. Re-audit o
    and 2 again: they put the new version into its own new file beside the old one and switch the symlink. Steps 3 to
    10 that already passed need nothing new (pasting them again is harmless). Then step 11.
 
+   **Updating the tool (w2 deploy split, 30 Nov, ACA-2928).** The tool now runs the API-compatibility release gate
+   before a `production` or `staging` build (exit 5 when the API it talks to lacks or changed a call the app makes).
+   It reads the gate installed at `/usr/local/lib/academorix-deploy/api-compat-gate.mjs` (install line in
+   `docs/runbooks/box-frontends-deploy.md`, "Deploy split install"); without it the preflight names it as an owner
+   step. Paste steps 0, 1 and 2 again, then step 11.
+
 **Step 0. The reviewed files are on `development`**
 
 Nothing is installed yet. If a line prints nothing, Lukas has not landed the branch on `development`: stop here.
@@ -683,7 +700,7 @@ Nothing is installed yet. If a line prints nothing, Lukas has not landed the bra
 CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/academorix-mobile-build)" = b1a28c66807b1359946ed24b170a6f2d3bcfdcb8 && echo ok tool is on development
+cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/academorix-mobile-build)" = 077113190695be26f9f2eafe3b95ccb41655a8da && echo ok tool is on development
 ```
 
 ```bash
@@ -696,22 +713,22 @@ cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/eas-c
 
 **Step 1. The tool, root-owned, in its own versioned file**
 
-The file name carries the first 12 characters of the tool's git blob id (`b1a28c66807b`), so a changed tool is a new file and the old one stays.
+The file name carries the first 12 characters of the tool's git blob id (`077113190695`), so a changed tool is a new file and the old one stays.
 
 Paste:
 
 ```bash
-cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b && git cat-file blob b1a28c66807b1359946ed24b170a6f2d3bcfdcb8 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b >/dev/null
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 && git cat-file blob 077113190695be26f9f2eafe3b95ccb41655a8da | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 >/dev/null
 ```
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695
 ```
 
 CHECK, expect `ok root:root 755`:
 
 ```bash
-cd /work/git/academorix.git && git cat-file blob b1a28c66807b1359946ed24b170a6f2d3bcfdcb8 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b
+cd /work/git/academorix.git && git cat-file blob 077113190695be26f9f2eafe3b95ccb41655a8da | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695
 ```
 
 **Step 2. Switch the symlinks to that version**
@@ -719,14 +736,14 @@ cd /work/git/academorix.git && git cat-file blob b1a28c66807b1359946ed24b170a6f2
 Paste:
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b /usr/local/lib/academorix-deploy/academorix-mobile-build
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 /usr/local/lib/academorix-deploy/academorix-mobile-build
 ```
 
 ```bash
 cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
 ```
 
-CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b`:
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695`:
 
 ```bash
 cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build

@@ -6,3 +6,4 @@ export * from "./milestones";
 export * from "./offline-queue";
 export * from "./notices";
 export * from "./report-facts";
+export * from "./scoreboard-link";

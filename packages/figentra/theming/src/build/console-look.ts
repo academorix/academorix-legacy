@@ -282,8 +282,18 @@ const COMMAND_RULES = `/* Command center: a roomier dialog, a larger search fiel
  * pills: Pro sets white on the solid sport colour (3.0 to 4.2:1), so they take a 15 percent tint
  * with a sport-coloured start edge and `--foreground` text; unconfirmed keeps a dashed outline.
  * The today rule comes after the in-month date rule and repeats its in-month selector, so it is at least as specific (0,4,0 against 0,3,0) and wins for today's date.
+ * Today's date and the now line take the accent pair (the brand lime, or an academy's own accent), never the danger
+ * red, which reads as a fault (Calendar board, ACA-2646); the pill and the time label keep colour from being the
+ * only signal. Weekend columns and cells stay on the surface: no grey bands (ui.md 5e "Surfaces").
  */
 const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour is not the only signal: the edge and the dash stay). */
+.agenda {
+  --agenda-current-time-color: var(--accent);
+}
+.agenda__day-column[data-weekend],
+.agenda__month-cell[data-weekend] {
+  background-color: transparent;
+}
 .agenda__month-cell[data-outside-month="true"] {
   opacity: 1;
 }
@@ -296,8 +306,8 @@ const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour
 .agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date[data-today="true"],
 .agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date[data-today="true"]:hover,
 .agenda__current-time-label {
-  background-color: var(--danger-soft);
-  color: var(--danger-soft-foreground);
+  background-color: var(--accent);
+  color: var(--accent-foreground);
 }
 .agenda__all-day-event,
 .agenda__month-spanning-event {

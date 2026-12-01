@@ -59,9 +59,13 @@
   // academorix.com is attached to this Worker (owner, 2026-09-30); declared here so a deploy
   // keeps it rather than detaching a dashboard-only domain.
   // www.academorix.com is attached too; the app redirects it to the apex (next.config.mjs).
+  // ACA-2603: the Apps store (apps.academorix.com) is a route group of this Worker
+  // (lib/apps-store/hosts.mjs); as a Custom Domain, Cloudflare makes its DNS record and certificate
+  // on deploy, and the deploy's host-route step adds its exclusion from the console's catch-all.
   "routes": [
     { "pattern": "academorix.com", "custom_domain": true },
     { "pattern": "www.academorix.com", "custom_domain": true },
+    { "pattern": "apps.academorix.com", "custom_domain": true },
   ],
 
   // Staging landing: `wrangler deploy --env staging` (OpenNext: `opennextjs-cloudflare deploy -- --env staging`).
@@ -71,6 +75,8 @@
       "name": "academorix-web-staging",
       "keep_names": false,
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      // ACA-2603: the staging Apps store (apps-staging.academorix.com) is not a Custom Domain here:
+      // the staging edge owns its route and hands it to this Worker (apps/edge/src/owned.ts, WEB).
       "routes": [{ "pattern": "staging.academorix.com", "custom_domain": true }],
       "services": [
         {

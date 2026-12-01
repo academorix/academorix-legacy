@@ -18,7 +18,7 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { EntityLink } from "@/components/entity-link";
@@ -36,12 +36,10 @@ import {
   usePrivacyText,
   useSafetyText,
 } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { ALL, ScopePicker } from "@/components/map-filters";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { ActionLink } from "@/components/pressable";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";

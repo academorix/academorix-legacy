@@ -126,3 +126,64 @@ export function registerFigures(rows: readonly RegisterRow[]): RegisterFigures {
   }
   return f;
 }
+
+/** A count chip of the register: everyone, the ones not marked yet, or one mark. */
+export type RowFilter = "all" | "unmarked" | MarkStatus;
+
+/** The athletes a count chip shows, in roster order. */
+export function idsInFilter(ids: readonly string[], marks: Marks, filter: RowFilter): string[] {
+  if (filter === "all") return [...ids];
+  if (filter === "unmarked") return ids.filter((id) => !marks[id]);
+  return ids.filter((id) => marks[id] === filter);
+}
+
+/**
+ * The board's "10 more athletes · all marked present": after the first `keep` rows, athletes
+ * marked present with no note fold into one line; anything else (not marked, late, absent,
+ * excused, a note) stays a row. Roster order is kept. Folding one row saves nothing, so fewer
+ * than two never fold.
+ */
+export function foldPresent(
+  ids: readonly string[],
+  marks: Marks,
+  notes: Readonly<Record<string, string>>,
+  keep = 5,
+): { shown: string[]; folded: string[] } {
+  const shown: string[] = [];
+  const folded: string[] = [];
+  ids.forEach((id, i) => {
+    const quiet = marks[id] === "present" && !(notes[id] ?? "").trim();
+    if (i >= keep && quiet) folded.push(id);
+    else shown.push(id);
+  });
+  return folded.length >= 2 ? { shown, folded } : { shown: [...ids], folded: [] };
+}
+
+/**
+ * A coach's register list (the board's left pane): today's registers first, earliest first, then the
+ * earlier ones, newest first. `dayOf` is the academy's calendar day of an instant.
+ */
+export function registerDays<R extends { session: { event: { startsAt: string } } }>(
+  rows: readonly R[],
+  today: string,
+  dayOf: (iso: string) => string,
+): { today: R[]; earlier: R[] } {
+  const at = (r: R) => Date.parse(r.session.event.startsAt);
+  const mine = rows.filter((r) => dayOf(r.session.event.startsAt) === today);
+  const before = rows.filter((r) => dayOf(r.session.event.startsAt) < today);
+  return {
+    today: mine.sort((a, b) => at(a) - at(b)),
+    earlier: before.sort((a, b) => at(b) - at(a)),
+  };
+}
+
+/** The register the pane opens on: today's first one still to take, else today's first, else the newest. */
+export function firstRegister<R extends { status: string }>(days: {
+  today: readonly R[];
+  earlier: readonly R[];
+}): R | null {
+  const toTake = (r: R) => r.status === "open" || r.status === "late";
+  return (
+    days.today.find(toTake) ?? days.today[0] ?? days.earlier.find(toTake) ?? days.earlier[0] ?? null
+  );
+}

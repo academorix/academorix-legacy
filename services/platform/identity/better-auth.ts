@@ -31,6 +31,7 @@ import {
   signupAllowed,
   verifiedAccountExists,
 } from "./signup-gate";
+import { recordAccountChange } from "./account-change";
 import { db } from "./db";
 import { failureCode, raceToFloor } from "./equal-timing";
 import { activatePendingMemberships } from "./membership-store";
@@ -40,6 +41,7 @@ import {
   markLinkBrowser,
 } from "./one-time-link-browser";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
+import { memberRecoveryAfterSignIn } from "./member-recovery";
 import { mintAppleClientSecret } from "./apple-client-secret";
 import {
   appleSignInKey,
@@ -55,11 +57,14 @@ import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { phoneCodeLengthPlugin } from "./phone-code-length-plugin";
 import { isOperatorCached } from "./impersonation";
+import { revokeTokensBefore } from "./token-revocation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
+import { authCookieOptions } from "./auth-cookies";
 import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
+import { noteSignInCountry } from "./sign-in-country";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { workspaceHostGuardPlugin } from "./workspace-host-guard";
@@ -71,12 +76,15 @@ import {
 } from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { devSeedSignInPlugin } from "./dev-seed-sign-in";
+import { desktopWindowGuardPlugin } from "./desktop-window-guard";
 import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
+import { memberFactorGuardPlugin } from "./member-factor-guard";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
-import { FACTOR_LOCKOUT } from "./backup-code-rule";
+import { FACTOR_LOCKOUT, TOTP_POLICY } from "./backup-code-rule";
 import { backupCodesPlugin } from "./backup-codes-plugin";
+import { trustedDevicePlugin } from "./trusted-device-plugin";
 import { dropStaleTotpSetUp } from "./operator-recovery-store";
 import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
@@ -91,6 +99,9 @@ import {
   signInCodePlugin,
 } from "./sign-in-code";
 import { DISABLED_CODE_PATHS } from "./sign-in-code-rule";
+import { CHANGE_EMAIL_PATHS } from "./email-change-rule";
+import { addressHeld } from "./email-change-store";
+import { ACCESS_TOKEN_EXPIRATION } from "./refresh-token-rule";
 import {
   claimOwnVerification,
   clearOwnVerification,
@@ -308,7 +319,8 @@ function create(
     trustedOrigins: authTrustedOrigins(),
     // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
     // ACA-2246: of the email-code plugin only the sign-in route is wanted (identity/sign-in-code.ts).
-    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS, ...DISABLED_CODE_PATHS],
+    // ACA-2771: an address changes only through identity's own endpoints (email-change.ts).
+    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS, ...DISABLED_CODE_PATHS, ...CHANGE_EMAIL_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -342,6 +354,18 @@ function create(
       // Security alert: the reset link was used. The mailer swallows delivery failures, so the
       // reset itself never fails on email.
       onPasswordReset: async ({ user }) => {
+        // ACA-2919: every token issued before the reset is refused within 5 s, a JWT included. Better
+        // Auth has already deleted the session rows (`revokeSessionsOnPasswordReset`), and a JWT
+        // dies with its session in the authHandler, so a stamp that can't be written is logged
+        // rather than failing a reset whose link is already spent.
+        await revokeTokensBefore({
+          userId: toPublicId("user", user.id),
+          cause: "password_reset",
+        }).catch((e: unknown) =>
+          warn("revoked-before stamp not written after a password reset", {
+            error: e instanceof Error ? e.name : "error",
+          }),
+        );
         // A completed reset proves the mailbox (the link was mailed there), so it verifies an
         // unverified address with its own mark: the password just chosen survives the
         // unproven-access trigger. Without this an invitee who reset before their first sign-in
@@ -356,13 +380,14 @@ function create(
           // verification now, not at the hourly reconcile.
           await activatePendingMemberships(toPublicId("user", user.id));
         }
-        const at = new Date();
-        await sendAuthEmail({
-          to: user.email,
-          kind: "password_changed",
-          at,
-          firstName: user.name.trim().split(/\s+/)[0] || null,
-          dedupe: `${user.id}:${at.getTime()}`,
+        // ACA-2772: told through the one account-event table (account-change.ts): the security
+        // event, the audit lines, the security email (the change, time, device, place and "This
+        // wasn't me"), the push and the operator trail. A reset link works once: keyed by the minute.
+        await recordAccountChange({
+          event: "password.changed",
+          userUuid: user.id,
+          dedupe: `reset:${Math.floor(Date.now() / 60_000)}`,
+          details: { via: "reset-password" },
         });
       },
     },
@@ -399,6 +424,14 @@ function create(
             // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
             if (!(await signupAllowed()))
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
+            // ACA-2771: an address held for another account's undo (email-change-store.ts) is never
+            // a new account's: answered as an existing account, so sign-up mails its reminder to that
+            // address and the caller learns nothing more than for any taken address.
+            if (await addressHeld(user.email))
+              throw new AuthAPIError("UNPROCESSABLE_ENTITY", {
+                code: "USER_ALREADY_EXISTS",
+                message: "User already exists. Use another email.",
+              });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
         },
@@ -441,6 +474,8 @@ function create(
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // ACA-2772: a sign-in from a country the account was never seen in (edge country only).
+            await noteSignInCountry(session);
             // A sign-in with the typed code retires the address's links (a link sign-in retires nothing).
             await retireSibling(session.userId, ctx?.path);
             // ACA-2707 D4: the next sign-in after an approved operator recovery (and any operator's
@@ -455,6 +490,9 @@ function create(
                   error: e instanceof Error ? e.name : "error",
                 }),
               );
+            // ACA-2768: with a member recovery waiting, a sign-in that proved a factor stops it and
+            // a matching fresh UAE PASS sign-in completes it (member-recovery.ts; never throws).
+            await memberRecoveryAfterSignIn(session, ctx?.path);
             // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
             await recordSecurityEvent({
               action: "sign_in.succeeded",
@@ -488,6 +526,14 @@ function create(
         providerMfa: { type: "boolean", required: false, input: false },
         // AuthRealmStates F: a single sign-on step-up, set only by sso-step-up.ts, never input.
         ssoStepUpAt: { type: "date", required: false, input: false },
+        // Which of our apps the session is (`mobile` / `desktop`, sign-in-alert.ts and
+        // desktop-sign-in.ts), and ACA-2783: whether its token was traded for a refresh family
+        // (refresh-tokens.ts; then the token itself is refused). Never input.
+        client: { type: "string", required: false, input: false },
+        refreshBound: { type: "boolean", required: false, input: false },
+        // ACA-2769: a role changed since the token was issued; only the rotation answers the
+        // session until its token is replaced (session-rotation.ts). Never input.
+        rotateDue: { type: "boolean", required: false, input: false },
       },
     },
     user: {
@@ -518,14 +564,16 @@ function create(
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       // ADR 0014 §4: production's session cookie is `Domain=academorix.com` (Secure, HttpOnly,
       // Lax, `__Secure-`), shared by `auth.`, `app.` and `<slug>.`; elsewhere it stays host-only.
-      ...(envConfig().sessionCookieDomain
-        ? {
-            useSecureCookies: true,
-            crossSubDomainCookies: { enabled: true, domain: envConfig().sessionCookieDomain },
-          }
-        : {}),
+      // ACA-2766: every environment served over HTTPS (staging included) sets `Secure` and the
+      // `__Secure-` prefix explicitly; only a local run and `encore test` don't. Staging's cookie
+      // names carry their own prefix (`academorix-staging`), since production's domain-wide
+      // cookies reach staging's hosts too (auth-cookies.ts).
+      ...authCookieOptions(envConfig()),
     },
     plugins: [
+      // ACA-2854: a desktop app's window that posts here itself is told to sign in with the
+      // browser (403 SIGN_IN_WITH_BROWSER), before any body is read: never "wrong password".
+      desktopWindowGuardPlugin(),
       // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
       siteOriginGuardPlugin(),
       // ACA-952 (PL-2): a `<slug>.` host the wildcard admits signs in only once tenancy confirms
@@ -553,10 +601,20 @@ function create(
         limits,
         clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
       }),
+      // ACA-2437: for every member, once the account has a second factor, adding or removing a passkey and the
+      // authenticator routes need a session that proved one (SECOND_FACTOR_REQUIRED until "Confirm it's you").
+      // After the operator guard, which judges an operator's enrolment first.
+      memberFactorGuardPlugin(),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
       // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
       sessionLockPlugin(),
+      // ACA-2770: the trusted device is identity's own (trusted-device-plugin.ts): Better Auth's
+      // `trustDevice` flag is cleared before its two-factor routes run (its trust cookie is never
+      // made), and POST /auth/trusted-device/sign-in skips the second step for a device the account
+      // trusted, under the realm policy. Before the backup-code plugin, which answers one of those
+      // routes itself.
+      trustedDevicePlugin(),
       // ACA-2707: backup codes are identity's own and hashed; enrolment on an account that has a
       // factor needs a proved one; enrolment answers carry the new codes (backup-codes-plugin.ts).
       // After the operator and lock guards above, which only refuse.
@@ -569,6 +627,9 @@ function create(
       ownVerificationPlugin(),
       jwt({
         jwt: {
+          // ACA-2783: ten minutes (refresh-token-rule.ts). A bearer app with a refresh family gets a
+          // new one per refresh; an older app mints one from its session token as before.
+          expirationTime: ACCESS_TOKEN_EXPIRATION,
           definePayload: ({ user, session }) => ({
             name: user.name,
             personId: (user as { personId?: string | null }).personId ?? null,
@@ -581,6 +642,11 @@ function create(
               (session as { impersonationId?: string | null }).impersonationId ?? null,
             // The session's second factor (spec 046, 5.3) travels with the token it mints.
             secondFactor: asSecondFactor((session as { secondFactor?: unknown }).secondFactor),
+            // ACA-2769: and when it was proved, so lib/step-up.ts judges the phone app's requests
+            // as it judges a cookie's; the app mints a new JWT after a step-up.
+            secondFactorAt: isoTimeOf(Reflect.get(session, "secondFactorAt")),
+            // ACA-2783: minted for a refresh-bound session (auth.ts checks its family is live).
+            rot: "refreshBound" in session && session.refreshBound === true,
           }),
         },
       }),
@@ -592,12 +658,17 @@ function create(
       // identity.operatorSignIn is on (verdict SI-3, ON by default with a kill switch; ACA-777, ACA-1976), and then judges an
       // existing factor (a session that proved one) and a fresh session. An account that has a
       // password is still asked for it.
+      // ACA-2437: once an account has a factor, member-factor-guard.ts asks every member for a
+      // session that proved one before a passkey or authenticator change.
       // ACA-2707: Better Auth makes no backup codes of its own (it would store them encrypted, not
       // hashed): identity keeps them in its own table and answers every backup-code route itself
       // (backup-codes-plugin.ts, below). The lockout is the one backup codes share (backup-code-rule.ts).
+      // ACA-2764: the authenticator's codes are pinned (six digits, 30 s, ±1 step: TOTP_POLICY in
+      // backup-code-rule.ts; totp-window.test.ts proves the window through the real route).
       twoFactor({
         issuer: "Academorix",
         allowPasswordless: true,
+        totpOptions: { period: TOTP_POLICY.period, digits: TOTP_POLICY.digits },
         backupCodeOptions: { customBackupCodesGenerate: () => [] },
         accountLockout: {
           enabled: true,
@@ -787,4 +858,11 @@ export function createAuthForTest(opts: {
   phoneSend?: PhoneSendCapOverride;
 }): Auth {
   return create(opts);
+}
+
+/** A session row's date as an ISO time (a JWT claim), or null when absent or not a date. */
+export function isoTimeOf(v: unknown): string | null {
+  if (!(v instanceof Date) && typeof v !== "string") return null;
+  const at = new Date(v).getTime();
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
 }

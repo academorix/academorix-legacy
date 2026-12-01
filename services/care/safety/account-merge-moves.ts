@@ -7,7 +7,8 @@ import type { MoveSpec } from "../../lib/account-merge";
  *   MOVED  the person's links in safety's read model: an athlete's own-login mirror, guardian links
  *          (A's win for the same child), the directory row (A's wins: it carries A's name), a staff
  *          record's login link, a place on the DSL rota (A's wins), a guardian's own pickup row
- *          (`pickup_authorisations.guardian_user_id`, with its photo reference as it is).
+ *          (`pickup_authorisations.guardian_user_id`, with its photo reference as it is), and the
+ *          last guardian-linked seq applied per child (`guardian_link_versions`, ACA-2769).
  *   KEPT   everything that records an act: the gate log and who verified a pickup, codes issued,
  *          sessions started, the access log, incidents and safeguarding cases (who raised them),
  *          emergency roll-calls and who acknowledged them, credentials verified, consents: history,
@@ -20,4 +21,6 @@ export const SAFETY_MERGE_MOVES: readonly MoveSpec[] = [
   { table: "staff", column: "user_id" },
   { table: "dsl_rota", column: "user_id", unique: [] },
   { table: "pickup_authorisations", column: "guardian_user_id" },
+  // ACA-2769: the guardian-linked version per child follows the link (A's wins for the same child).
+  { table: "guardian_link_versions", column: "user_id", unique: ["athlete_id"] },
 ];

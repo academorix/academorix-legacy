@@ -5,31 +5,31 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3092,
-  "tools": 424,
-  "generated": 419,
+  "catalogue": 3099,
+  "tools": 425,
+  "generated": 420,
   "hand": 5,
   "byKind": {
-   "action": 265,
+   "action": 266,
    "query": 159
   },
   "byRisk": {
    "L0": 104,
    "L1": 105,
-   "L2": 215
+   "L2": 216
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 419
+   "wire": 420
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 98,
    "hand": 5,
-   "handler": 256
+   "handler": 257
   },
   "outputBySource": {
-   "derived": 419
+   "derived": 420
   },
   "outputDropped": {
    "bank": 1,
@@ -44,7 +44,7 @@
    "unkeyed_cell": 6,
    "unknown": 55
   },
-  "notToolKind": 58,
+  "notToolKind": 59,
   "refused": {
    "ai_control": 1,
    "argument_line": 27,
@@ -54,7 +54,7 @@
    "document": 8,
    "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1363,
+   "not_member_endpoint": 1368,
    "risk_never": 541,
    "risk_unread": 518,
    "secret": 5,
@@ -18132,6 +18132,65 @@
      "id",
      "kind",
      "resendCount",
+     "status"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "people.confirmGuardianReturn",
+   "kind": "action",
+   "source": "generated",
+   "module": "people",
+   "class": "confirmGuardianReturn",
+   "permission": "guardians.manage",
+   "permissions": [
+    "guardians.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Staff confirm the return of a guardian whose access to the academy ended, after seeing the earlier end's date and category.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "external_communication"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "PUT",
+    "path": "/people/invites/:id/readmission/confirm"
+   },
+   "tool": {
+    "name": "people_confirm_guardian_return",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true
+    },
+    "fields": [
+     "confirmedAt",
+     "earlierEnd.category",
+     "earlierEnd.on",
+     "guardianUserId",
+     "inviteId",
      "status"
     ],
     "outputSource": "derived"

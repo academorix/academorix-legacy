@@ -295,6 +295,33 @@ describe("LiveDocSession", () => {
     expect(s.snapshot.status).toBe("unavailable");
   });
 
+  it("signed_out (ACA-2769) is final like a sign-out: unavailable, and no reconnect", async () => {
+    const srv = fakeServer();
+    const s = new LiveDocSession(srv.opener, "/studio/sync/brd_x").start();
+    await vi.advanceTimersByTimeAsync(0);
+    const h = srv.last.h;
+    h.onMessage({ t: "hello", self: "me", canEdit: true, colour: 1 });
+    h.onMessage({ t: "error", code: "signed_out" });
+    expect(s.snapshot.status).toBe("unavailable");
+    expect(s.snapshot.error).toBe("signed_out");
+    // The server closes the socket after the frame: nothing opens again.
+    h.onClose({ final: false });
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(srv.sockets).toHaveLength(1);
+    expect(s.snapshot.status).toBe("unavailable");
+  });
+
+  it("a plain close (the 30-minute lifetime) reconnects", async () => {
+    const srv = fakeServer();
+    const s = new LiveDocSession(srv.opener, "/studio/sync/brd_x").start();
+    await vi.advanceTimersByTimeAsync(0);
+    srv.last.h.onMessage({ t: "hello", self: "me", canEdit: true, colour: 1 });
+    srv.last.h.onClose({ final: false });
+    expect(s.snapshot.status).toBe("reconnecting");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(srv.sockets).toHaveLength(2);
+  });
+
   it("shares the step and viewport to follow, keeps them with the pointer, and reads peers' views", async () => {
     const srv = fakeServer();
     const s = new LiveDocSession(srv.opener, "/studio/sync/brd_x").start();

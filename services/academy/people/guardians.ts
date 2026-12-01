@@ -176,6 +176,9 @@ export async function saveGuardianLinkAs(
       athleteId: athlete.id as never,
       userId: g.userId as never,
     });
+    // ACA-2769 b1: re-linking a guardian whose link here ended is treated as a new link: it is
+    // made effective (or not) and invited again, never silently brought back.
+    const wasEnded = prev?.status === "ended";
     const beforeInner2 = prev
       ? {
           relationship: prev.relationship,
@@ -205,7 +208,7 @@ export async function saveGuardianLinkAs(
       communication: req.communication as CommunicationPrefs | undefined,
     });
     await em.flush();
-    return { before: beforeInner2, isNew: !prev };
+    return { before: beforeInner2, isNew: !prev || wasEnded };
   });
   // The link (its photo consent, above all) is part of the athlete snapshot: publish after commit.
   await publishAthleteUpdated(a.tenantID, athlete.id);

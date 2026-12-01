@@ -508,6 +508,12 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_choose_what_happened",
   "safety_code_lives_between_15_minutes",
   "safety_code_not_found",
+  // ACA-2769: release answers the apps translate (VerifyPickupResult.reasonCode), not thrown errors
+  "safety_pickup_code_no_longer_valid",
+  "safety_pickup_check_unavailable",
+  // ACA-2769 d1b: issuePickupCode refusals (people decides at issuance)
+  "safety_pickup_code_not_allowed",
+  "safety_pickup_code_unavailable",
   "safety_consent_wording_changed",
   "safety_emergency_close_unconfirmed_undelivered",
   "safety_family_consent_unknown_channel",
@@ -951,6 +957,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_own_login_guardian_own_act",
   "people_share_area_invalid",
   "people_share_after_handover",
+  "people_return_confirmed_by_staff_themself",
   "safety_adult_decides_consents",
   // a guardian helps a minor back into their own login (people own-login-help.ts, safety
   // login-help-access.ts; ACA-2776)

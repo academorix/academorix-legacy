@@ -434,6 +434,8 @@ function ResultView({
   const released = r.outcome === "released";
   const who = r.collector;
   const state = t(released ? "mobile.safety.verify.released" : "mobile.safety.verify.blocked");
+  // ACA-2769: a catalogued answer ("code no longer valid") reads in the user's language.
+  const reason = (r.reasonCode && t.dynamic(`error.code.${r.reasonCode}`, "").trim()) || r.reason;
   return (
     <ScrollView
       {...verticalScrollProps()}
@@ -446,7 +448,7 @@ function ResultView({
         accessibilityLabel={`${t("mobile.safety.verify.resultA11y", {
           state,
           athlete: r.athleteName ?? "",
-          reason: r.reason,
+          reason,
         })}${who ? `. ${t("mobile.safety.verify.collectorA11y", { name: who.name, relation: t(RELATIONSHIP_LABEL_KEYS[who.relationship]) })}` : ""}`}
         className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
       >
@@ -462,7 +464,7 @@ function ResultView({
           {state}
         </Title>
         {r.athleteName ? <DataNum className="text-center text-xl">{r.athleteName}</DataNum> : null}
-        <Text className="text-center font-body text-base text-foreground">{r.reason}</Text>
+        <Text className="text-center font-body text-base text-foreground">{reason}</Text>
       </View>
 
       {who ? (

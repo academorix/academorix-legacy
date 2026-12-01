@@ -652,6 +652,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "guardian_link",
     "transition",
   ),
+  // ACA-2769 b1: the person's access to the academy ended; the link is kept for the record
+  // (category only, never a detail).
+  "guardian_link.ended": a("Guardian link ended", "athletes", "guardian_link", "transition"),
   "family_invite.sent": a("Family invite sent", "athletes", "family_invite", "create", "security"),
   "family_invite.accepted": a(
     "Family invite accepted",
@@ -683,6 +686,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "family_invite.paper_confirmed": a(
     "Family confirmed on paper",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2769 b1: an invite for a guardian whose access ended waits for staff; staff confirmed the
+  // return after seeing the earlier end's date and category (who confirmed; no detail).
+  "family_invite.awaiting_readmission": a(
+    "Family invite waiting for the academy",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "family_invite.readmission_confirmed": a(
+    "Guardian's return confirmed",
     "athletes",
     "family_invite",
     "transition",
@@ -1249,6 +1268,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2769: the person asked for their account to be deleted (or it was erased), so every
+  // membership they held ended with it (identity/account-deletion-access.ts). The user id only.
+  "academy_member.account_deleted": a(
+    "Left the academy: account deleted",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -1438,6 +1466,24 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "pickup_person.revoked": a(
     "Pickup person revoked",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-2769: a person suspended because the guardian who added them lost their link, confirmed
+  // again by a remaining guardian (ids only).
+  "pickup_person.reconfirmed": a(
+    "Pickup person confirmed again",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-2769: a guardian's link to a child ended (or their return hold opened): their live codes
+  // cancelled and the people they added suspended (counts only, never a name or a reason).
+  "pickup_access.guardian_ended": a(
+    "Removed guardian's pickup access ended",
     "safety",
     "pickup_person",
     "transition",

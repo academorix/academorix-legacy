@@ -19,7 +19,7 @@ import {
   type EmergencyBroadcast,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { files } from "~encore/clients";
+import { files, people as peopleService } from "~encore/clients";
 import { api, type Header, type Query } from "encore.dev/api";
 
 import { warn } from "encore.dev/log";
@@ -71,6 +71,7 @@ import {
   type Incident,
 } from "./entities";
 import { unversionedPhotoPolicy } from "./consent-policy";
+import { lockAthlete } from "./internal";
 import { getOrm } from "./orm";
 import {
   alertView,
@@ -304,7 +305,14 @@ export const savePickupPerson = api(
       const a = tenantCaller();
       await gate.requireModule("pickup", a.tenantID);
       return write(a, "savePickupPerson", req.idempotencyKey, async (em) => {
+        // ACA-2769 d1v: the athlete's lock first, as issuePickupCode and the guardian-link writers
+        // take it, so an unlink in flight finishes (and suspends the people this guardian added)
+        // before this reads the link; then people decides, not safety's copy: only a guardian who
+        // may collect the child themself names or edits who else may.
+        fromPublicId("athlete", req.athleteId);
+        await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
+        await requireCollectingInPeople(req.athleteId, a.userID);
         await rememberCaller(em, a, "guardian");
         const draft = {
           name: req.name.trim(),
@@ -335,13 +343,32 @@ export const savePickupPerson = api(
               "safety_guardians_are_managed_on_family",
               "Guardians are managed on the family record",
             );
+          // ACA-2769: a person suspended because the guardian who added them lost their link is
+          // back on the list only when a remaining guardian saves them again (this step), audited
+          // with ids only. ACA-2769 d1v: whoever saves a person takes them over (becomes the
+          // adder): the person then stands on the saver's word, which the gate checks in people
+          // (a person whose adder may no longer collect is refused there).
+          const reconfirmed = cur.suspendedAt != null;
           const before = {
             name: cur.name,
             relationship: cur.relationship,
             validUntil: cur.validUntil,
           };
           if (req.photoRef !== cur.photoRef) await attachPhoto(em, x.id, cur.id, req.photoRef);
-          Object.assign(cur, { ...draft, days: req.days, photoRef: req.photoRef });
+          Object.assign(cur, {
+            ...draft,
+            days: req.days,
+            photoRef: req.photoRef,
+            addedBy: a.userID as never,
+            ...(reconfirmed ? { suspendedAt: null } : {}),
+          });
+          if (reconfirmed)
+            await recordAudit(a, a.tenantID, {
+              action: "pickup_person.reconfirmed",
+              scopePath: x.scopePath,
+              target: { type: "pickup_person", id: cur.id, label: null, athleteId: x.id },
+              idempotencyKey: req.idempotencyKey,
+            });
           await recordAudit(a, a.tenantID, {
             action: "pickup_person.saved",
             scopePath: x.scopePath,
@@ -447,6 +474,72 @@ export const revokePickupPerson = api(
     }),
 );
 
+/** The pickup row a code is made out to, as far as issuance needs it. */
+interface PickupCollector {
+  isGuardian: boolean;
+  guardianUserId?: unknown;
+}
+
+/** Refusal when people can't be asked at issuance (ACA-2769 d1b). */
+export const PICKUP_CODE_UNAVAILABLE =
+  "Pickup codes can't be issued right now. Try again in a minute.";
+/** Refusal when the person who would collect isn't allowed to (ACA-2769 d1b); neutral. */
+export const PICKUP_CODE_NOT_ALLOWED =
+  "A pickup code can't be issued for this person. Ask the academy.";
+
+/**
+ * Whether a code may be issued (ACA-2769, CTO ruling B, d1b), from people at decision time: the
+ * issuer is a CURRENTLY linked guardian of the child (else not_found, like `requireGuardian`), and
+ * the guardian who would collect with it (the issuer for a code made out to themself, the named
+ * guardian for one made out to a guardian's row) is allowed to collect (`canPickUp`); since d1v the
+ * issuer must be allowed to collect for every code, whoever it names (a guardian with pickup off
+ * can't delegate it). A failed people call refuses.
+ *
+ * @param athleteId - the child (`ath_…`).
+ * @param issuerUserId - the caller (`usr_…`).
+ * @param named - the pickup row the code is made out to, or null for the issuer themself.
+ */
+async function requireIssuableInPeople(
+  athleteId: string,
+  issuerUserId: string,
+  named: PickupCollector | null,
+): Promise<void> {
+  const answer = await peopleService.releasingGuardiansInternal({ athleteId }).catch(() => null);
+  if (!answer || !Array.isArray(answer.userIds) || !Array.isArray(answer.collectorUserIds))
+    throw coded.failedPrecondition("safety_pickup_code_unavailable", PICKUP_CODE_UNAVAILABLE);
+  if (!answer.userIds.includes(issuerUserId))
+    throw coded.notFound("safety_athlete_not_found", "athlete not found");
+  // ACA-2769 d1v: a guardian whose pickup is off issues no code at all, not even for someone else
+  // (delegating is a path round "never released"); the same neutral refusal.
+  if (!answer.collectorUserIds.includes(issuerUserId))
+    throw coded.failedPrecondition("safety_pickup_code_not_allowed", PICKUP_CODE_NOT_ALLOWED);
+  const collector = named
+    ? named.isGuardian
+      ? ((named.guardianUserId as string | null | undefined) ?? "")
+      : null
+    : issuerUserId;
+  if (collector !== null && !answer.collectorUserIds.includes(collector))
+    throw coded.failedPrecondition("safety_pickup_code_not_allowed", PICKUP_CODE_NOT_ALLOWED);
+}
+
+/**
+ * Naming or editing a pickup person stands only while people (the source of truth) holds an
+ * ACTIVE guardian link for the caller right now AND lets them collect the child themself
+ * (`canPickUp`) (ACA-2769 d1v, the development twin of main's h1v and c2 fixes): safety's guardians
+ * table is a cache that a lost or stale-overtaken "unlinked" leaves behind, a removed guardian must
+ * not add (or re-confirm) someone who could then be released, and a guardian whose pickup is off
+ * must not delegate it. Either answers not_found, exactly like `requireGuardian` (no existence
+ * leak, no reason); a people call that fails throws, so the act is refused (fail closed).
+ *
+ * @param athleteId - the child (`ath_…`).
+ * @param userId - the caller (`usr_…`).
+ */
+async function requireCollectingInPeople(athleteId: string, userId: string): Promise<void> {
+  const answer = await peopleService.releasingGuardiansInternal({ athleteId });
+  if (!Array.isArray(answer?.collectorUserIds) || !answer.collectorUserIds.includes(userId))
+    throw coded.notFound("safety_athlete_not_found", "athlete not found");
+}
+
 /**
  * A one-time code. The 6 digits are returned once, on this response; only a keyed hash is
  * stored, so neither the database nor a later read can reveal a code.
@@ -469,8 +562,14 @@ export const issuePickupCode = api(
       const a = tenantCaller();
       await gate.requireModule("pickup", a.tenantID);
       return write(a, "issuePickupCode", req.idempotencyKey, async (em) => {
+        // ACA-2769: the athlete's lock first, as the guardian-link writers take it: an unlink in
+        // flight finishes (and its cancel scan runs) before this reads the link, so a code can't
+        // be issued past it.
+        fromPublicId("athlete", req.athleteId);
+        await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
         let forName: string | null = null;
+        let named: PickupCollector | null = null;
         if (req.authorisationId) {
           fromPublicId("pickupAuthorisation", req.authorisationId);
           const p = await em.findOne(AuthorisationRow, {
@@ -485,7 +584,13 @@ export const issuePickupCode = api(
               `${p.name}'s authorisation is ${state.replace("_", " ")} today`,
             );
           forName = p.name;
+          named = p;
         }
+        // ACA-2769 (CTO ruling B, d1b): people decides, under the athlete's lock, never safety's
+        // copy: the caller must be a CURRENTLY linked guardian, and whoever would collect with the
+        // code (the caller for a code made out to themself, or the guardian a code names) must be
+        // allowed to collect (`canPickUp`). A people call that fails refuses (fail closed).
+        await requireIssuableInPeople(req.athleteId, a.userID, named);
         const settings = await loadSettings(em, a.tenantID);
         const ttl = settings.pickupPolicy.codeTtlMinutes;
         const now = new Date();

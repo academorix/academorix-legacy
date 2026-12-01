@@ -256,6 +256,9 @@ export async function exchangeRealmHostCode(
   if (!now || now.kind !== used.realm_kind || now.id !== used.realm_id) throw refused();
   const tenantId = now.kind === "academy" ? now.tenantId : null;
   const token = randomBytes(24).toString("base64url");
+  // ACA-2769: no sign-in hook runs on this insert, so an account closed since the code was minted
+  // (deletion asked, erased, merged away; account-deleted-check.ts) gets no session, even when its
+  // parent session survived a race with the deletion's delete.
   const row = await db.queryRow<{ expiresAt: Date; userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
       "userId", "activeTenantId", "secondFactor", "customHost", "parentSessionId",
@@ -263,8 +266,9 @@ export async function exchangeRealmHostCode(
     SELECT ${uuidv7()}, p."expiresAt", ${token}, p."createdAt", now(), NULL, 'academorix-custom-host',
       p."userId", ${tenantId}, p."secondFactor", ${used.host}, p.id,
       ${now.kind}, ${now.id}, now(), p."signInMethod", p."providerMfa"
-    FROM "session" p
+    FROM "session" p JOIN "user" u ON u.id = p."userId"
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
+      AND u."deletion_requested_at" IS NULL AND u."erased_at" IS NULL AND u.merged_into IS NULL
     RETURNING "expiresAt", "userId"`;
   if (!row) throw refused();
   // Membership may have ended since authorize.

@@ -20,6 +20,7 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
+import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { ownLoginOf } from "../../lib/own-login";
@@ -38,6 +39,15 @@ import {
   type GuardianLinkedV1,
 } from "../../academy/people/events";
 import { recordSystemAudit } from "./audit-publish";
+import {
+  type PickupAccessEnded,
+  auditPickupAccessEnded,
+  cancelIssuedCodes,
+  endGuardianPickupFor,
+  linkEnded,
+  recordLinkVersion,
+  staleLinkEvent,
+} from "./pickup-access-end";
 import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
 import { VIDEO_ACCESS_MAX, VIDEO_ACCESS_RESOURCE, videoAccessLine } from "./video-access";
 import {
@@ -177,9 +187,18 @@ export async function upsertAthlete(
     const keep = new Set(req.guardians.map((g) => g.userId));
     if (!opts.addGuardiansOnly)
       for (const g of await em.find(GuardianRow, { athleteId: x.id as never }))
-        if (!keep.has(g.userId)) await unlinkGuardian(em, x.id, g.userId);
-    for (const g of req.guardians)
+        if (!keep.has(g.userId)) {
+          await unlinkGuardian(em, tenantId, x, g.userId);
+          await recordLinkVersion(em, tenantId, x.id, g.userId, undefined, false);
+        }
+    for (const g of req.guardians) {
+      // ACA-2769: an add-only snapshot (athlete-registered, possibly late or redelivered) never adds
+      // back a guardian whose link was ended; only a newer guardian-linked "linked" does.
+      if (opts.addGuardiansOnly && (await linkEnded(em, x.id, g.userId))) continue;
       await linkGuardian(em, tenantId, x, g.userId, g.isPrimary, g.name ?? null);
+      if (!opts.addGuardiansOnly)
+        await recordLinkVersion(em, tenantId, x.id, g.userId, undefined, true);
+    }
   }
   if (req.teams) {
     const keep = new Set(req.teams.map((t) => t.teamId));
@@ -272,17 +291,34 @@ async function linkGuardian(
     });
 }
 
-async function unlinkGuardian(em: Em, athleteId: string, userId: string) {
+/**
+ * The guardian's link to the child ended (removed, suspended, the people snapshot dropped them):
+ * their guardian row goes, their own pickup row is revoked, and (ACA-2769) every live code they
+ * issued for the child is cancelled and every person they added to the child's list is suspended
+ * (pickup-access-end.ts), with one audit line of ids and counts.
+ *
+ * @param actor - who acts (endGuardianPickup's caller), or null for an event (audited as the system).
+ */
+async function unlinkGuardian(
+  em: Em,
+  tenantId: string,
+  x: Pick<Athlete, "id" | "scopePath">,
+  userId: string,
+  actor: AuthData | null = null,
+): Promise<PickupAccessEnded> {
   const cur = await em.findOne(GuardianRow, {
-    athleteId: athleteId as never,
+    athleteId: x.id as never,
     userId: userId as never,
   });
   if (cur) em.remove(cur);
   const row = await em.findOne(AuthorisationRow, {
-    athleteId: athleteId as never,
+    athleteId: x.id as never,
     guardianUserId: userId as never,
   });
   if (row && !row.revokedAt) row.revokedAt = new Date();
+  const ended = await endGuardianPickupFor(em, tenantId, x.id, userId, actor);
+  await auditPickupAccessEnded(tenantId, x.scopePath, x.id, userId, ended);
+  return ended;
 }
 
 async function upsertDirectory(
@@ -309,6 +345,82 @@ async function upsertDirectory(
     });
   await renameGuardianPickupRows(em, userId, name);
 }
+
+/** `POST /internal/safety/pickup/guardian-ended` request (ACA-2769). */
+export interface EndGuardianPickupRequest {
+  /** The person whose guardian links ended in the caller's academy (`usr_…`). */
+  userId: string;
+  /** The children whose link with them just ended, each with people's `facts_seq` after the end. */
+  athletes: EndGuardianPickupAthlete[];
+}
+
+/** One child whose link ended, with the seq of the end (null when people couldn't read it). */
+export interface EndGuardianPickupAthlete {
+  athleteId: string;
+  seq: number | null;
+}
+
+/** What ended: counts only. */
+export interface EndGuardianPickupWire {
+  linksEnded: number;
+  codesCancelled: number;
+  peopleSuspended: number;
+}
+
+/**
+ * people's `endGuardianLinks` and a return hold opening call this at once, without waiting for
+ * `guardian-linked` (ACA-2769, SAFEGUARDING): for each child whose link ended the guardian row goes,
+ * their own pickup row is revoked, their live codes for the child are cancelled and the people they
+ * added are suspended; then every live code they issued anywhere in the academy is cancelled (the
+ * hold). The "unlinked" events that follow find nothing left to do. Ids and counts only;
+ * idempotent.
+ */
+export const endGuardianPickup = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/safety/pickup/guardian-ended",
+    tags: ["writes-as-caller"],
+  },
+  async (req: EndGuardianPickupRequest): Promise<EndGuardianPickupWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!tryFromPublicId("user", req.userId))
+        throw coded.invalidArgument("invalid_input", "userId must be a user id (usr_…)");
+      for (const c of req.athletes ?? []) fromPublicId("athlete", c.athleteId);
+      await rememberTenant(a.tenantID);
+      return withTenant(await getOrm(), a, async (em) => {
+        let linksEnded = 0;
+        let codesCancelled = 0;
+        let peopleSuspended = 0;
+        for (const c of [...(req.athletes ?? [])].sort((p, q) =>
+          p.athleteId.localeCompare(q.athleteId),
+        )) {
+          await lockAthlete(em, c.athleteId);
+          const seq = c.seq ?? undefined;
+          if (!(await staleLinkEvent(em, c.athleteId, req.userId, seq, "unlinked")))
+            await recordLinkVersion(em, a.tenantID, c.athleteId, req.userId, seq, false);
+          const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+          if (!x) continue;
+          const had = await em.findOne(GuardianRow, {
+            athleteId: x.id as never,
+            userId: req.userId as never,
+          });
+          const ended = await unlinkGuardian(em, a.tenantID, x, req.userId, a);
+          codesCancelled += ended.codesCancelled;
+          peopleSuspended += ended.peopleSuspended;
+          if (had) linksEnded++;
+        }
+        await em.flush();
+        // The hold: whatever child a live code of theirs was for, it no longer releases anyone.
+        // The one cancel path (ACA-2769 d1b), the same identity's endAccess calls for every end
+        // cause (endIssuedPickupCodes): one `pickup_code.cancelled` audit per code, ids only.
+        const elsewhere = await cancelIssuedCodes(em, a.tenantID, req.userId, a);
+        return { linksEnded, codesCancelled: codesCancelled + elsewhere, peopleSuspended };
+      });
+    }),
+);
 
 /** Upsert an athlete with their guardians and teams (people, the dev seed, tests). */
 export const syncAthlete = api(
@@ -1214,10 +1326,22 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
 export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await lockAthlete(em, msg.athleteId);
+    // ACA-2769: Pub/Sub has no order. An event older than (or the same as) one already applied is
+    // ignored, so a stale "linked" can't re-link a removed guardian or un-revoke their pickup row.
+    if (await staleLinkEvent(em, msg.athleteId, msg.userId, msg.seq, msg.kind)) return;
+    // Recorded even before the athlete arrives: athlete-registered (add-only) then skips them.
+    await recordLinkVersion(
+      em,
+      msg.tenantId,
+      msg.athleteId,
+      msg.userId,
+      msg.seq,
+      msg.kind === "linked",
+    );
     const x = await em.findOne(AthleteRow, { id: msg.athleteId as never });
     if (!x) return; // the athlete arrives with athlete-registered; its guardians come with it
     if (msg.kind === "linked") await linkGuardian(em, msg.tenantId, x, msg.userId, false, null);
-    else await unlinkGuardian(em, x.id, msg.userId);
+    else await unlinkGuardian(em, msg.tenantId, x, msg.userId);
   });
 }
 

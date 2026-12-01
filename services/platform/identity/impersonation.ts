@@ -23,6 +23,10 @@ import { membershipOf } from "./membership-store";
  *   - The authHandler resolves every such session through `impersonationContextCached` (≤ 3 s
  *     cache, so a revoke or expiry is refused within 5 s — criterion 2.5) and the Operator Flag
  *     through `isOperatorCached` (60 s), from the roster only — never from a tenant role (5.6).
+ *   - A long-lived socket opened in such a session (site-sync, studio-sync, the Assistant chat)
+ *     is re-judged by `identity.connectionLive` through `impersonationContextFresh` (no cache):
+ *     once the grant is revoked or expired, the next check answers "revoked" and the socket is
+ *     closed `signed_out` within 60 s (ACA-2769 g2). No end signal is pushed to the sockets.
  *   - Credential changes are refused for an impersonated session (`refuseCredentialChange`,
  *     called by the Better Auth raw route): support never changes a password, email, factor or
  *     passkey, and never deletes the account.
@@ -43,10 +47,27 @@ export interface ImpersonationContext {
   actingFor: ActingFor | null;
 }
 
-/** The Support Service's view of an impersonation id; an unreachable service fails closed. */
+/**
+ * The Support Service's view of an impersonation id, through this instance's ≤ 3 s cache (the
+ * authHandler's read on every HTTP request); an unreachable service fails closed.
+ */
 export async function impersonationContextCached(id: string): Promise<ImpersonationContext> {
   const hit = contextCache.get(id);
   if (hit && Date.now() - hit.at < CONTEXT_TTL_MS) return hit.value;
+  return impersonationContextFresh(id);
+}
+
+/**
+ * The Support Service's view of an impersonation id, read now (no cache read): the grant's status
+ * and expiry as support judges them at this moment, whichever instance ended it. An unreachable
+ * service fails closed (inactive), exactly as the cached read does. The answer refreshes this
+ * instance's cache. Used by `identity.connectionLive` for an acting-for socket (ACA-2769 g2), so
+ * an ended grant is never trusted on another read's 3 s.
+ *
+ * @param id - The Impersonation Session id (`ims_…`).
+ * @returns The context; `active: false` once the grant ended or support could not answer.
+ */
+export async function impersonationContextFresh(id: string): Promise<ImpersonationContext> {
   let value: ImpersonationContext;
   try {
     value = await support.impersonationContext({ impersonationId: id });

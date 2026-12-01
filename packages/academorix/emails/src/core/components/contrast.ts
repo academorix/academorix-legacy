@@ -8,6 +8,9 @@ export const HEX = /^#[0-9a-f]{6}$/i;
 
 type Rgb = readonly [number, number, number];
 
+/** Three channels read off a list of numbers (the lists passed here are always three long). */
+const rgb3 = (a: readonly number[]): Rgb => [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0];
+
 const parse = (hex: string): Rgb => [
   parseInt(hex.slice(1, 3), 16),
   parseInt(hex.slice(3, 5), 16),
@@ -25,10 +28,12 @@ const format = (rgb: Rgb): string =>
 
 /** WCAG relative luminance, 0 (black) to 1 (white). */
 export function luminance(hex: string): number {
-  const [r, g, b] = parse(hex).map((v) => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as unknown as Rgb;
+  const [r, g, b] = rgb3(
+    parse(hex).map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }),
+  );
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -57,7 +62,7 @@ export function textOn(ground: string, dark: string = BLACK): string {
 export function mix(hex: string, to: string, t: number): string {
   const a = parse(hex);
   const b = parse(to);
-  return format([0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as unknown as Rgb);
+  return format(rgb3([0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t)));
 }
 
 /**
@@ -79,7 +84,7 @@ export function shade(hex: string, to: string, ok: (candidate: string) => boolea
  * mid-tone button fill barely moved). It is a model, not a measured client: see apps/academorix/docs/src/internal/standards/emails.md.
  */
 export function forcedDark(hex: string): string {
-  const [r, g, b] = parse(hex).map((v) => v / 255) as unknown as Rgb;
+  const [r, g, b] = rgb3(parse(hex).map((v) => v / 255));
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;

@@ -890,8 +890,8 @@ export const updateMarketingSettings = api(
               target: { type: "settings", id: "marketing", label: "Marketing settings" },
               changes: Object.keys(patch).map((k) => ({
                 field: k,
-                before: (cur as unknown as Record<string, unknown>)[k] as never,
-                after: (next as unknown as Record<string, unknown>)[k] as never,
+                before: fieldOf(cur, k) as never,
+                after: fieldOf(next, k) as never,
                 class: "public" as const,
               })),
               idempotencyKey: req.idempotencyKey,
@@ -914,6 +914,9 @@ interface TemplateVersionSqlRow {
 }
 
 const VERSION_COLUMNS = `version, name, channels, content, updated_at, updated_by::text AS updated_by`;
+
+/** One field of a settings object by name (for the audit's before / after pairs). */
+const fieldOf = (source: object, key: string): unknown => (source as Record<string, unknown>)[key];
 
 async function versionViews(rows: TemplateVersionSqlRow[]): Promise<TemplateVersionViewWire[]> {
   const names = await namesOf(rows.map((r) => toPublicId("user", r.updated_by)));

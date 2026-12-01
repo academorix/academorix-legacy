@@ -75,13 +75,15 @@ export const WEARABLES_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "GET /wearables/sessions",
     impl: (c) => async (q) =>
       (
-        await c.enc.wearables.wearableSessions({
-          ...(q.athleteId ? { athleteId: q.athleteId } : {}),
-          ...(q.teamId ? { teamId: q.teamId } : {}),
-          ...(q.from ? { from: q.from } : {}),
-          ...(q.to ? { to: q.to } : {}),
-        })
-      ).sessions as unknown as WearableSessionRow[],
+        await wire<{ sessions: WearableSessionRow[] }>(
+          c.enc.wearables.wearableSessions({
+            ...(q.athleteId ? { athleteId: q.athleteId } : {}),
+            ...(q.teamId ? { teamId: q.teamId } : {}),
+            ...(q.from ? { from: q.from } : {}),
+            ...(q.to ? { to: q.to } : {}),
+          }),
+        )
+      ).sessions,
   },
   wearableSession: {
     service: "wearables",
@@ -118,15 +120,15 @@ export const WEARABLES_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
   fetchEpts: {
     service: "wearables",
     endpoint: "POST /wearables/epts/fetch",
-    impl: (c) => async (i) => {
-      const t = await c.enc.wearables.fetchEpts({
-        idempotencyKey: i.idempotencyKey,
-        wearableSessionId: i.wearableSessionId,
-        confirmationToken: i.confirmationToken,
-      });
-      // A fresh fetch is always queued (preparing); "failed" only appears on later reads.
-      return t as unknown as EptsTimelineView;
-    },
+    // A fresh fetch is always queued (preparing); "failed" only appears on later reads.
+    impl: (c) => (i) =>
+      wire<EptsTimelineView>(
+        c.enc.wearables.fetchEpts({
+          idempotencyKey: i.idempotencyKey,
+          wearableSessionId: i.wearableSessionId,
+          confirmationToken: i.confirmationToken,
+        }),
+      ),
   },
   eptsTimeline: {
     service: "wearables",

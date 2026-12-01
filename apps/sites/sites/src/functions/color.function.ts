@@ -8,6 +8,9 @@
 
 export type Rgb = readonly [number, number, number];
 
+/** Three channels read off a list of numbers (the lists passed here are always three long). */
+const rgb3 = (a: readonly number[]): Rgb => [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0];
+
 /** The page grounds of src/styles/site.css. Text must be readable on both grounds of a mode. */
 export const GROUNDS = {
   light: ["#ffffff", "#f5f6f8"],
@@ -26,9 +29,9 @@ function parseHex(v: string): Rgb | null {
   if (!m) return null;
   const h = m[1]!;
   if (h.length === 3 || h.length === 4)
-    return [0, 1, 2].map((i) => parseInt(h[i]! + h[i]!, 16)) as unknown as Rgb;
+    return rgb3([0, 1, 2].map((i) => parseInt(h[i]! + h[i]!, 16)));
   if (h.length === 6 || h.length === 8)
-    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as unknown as Rgb;
+    return rgb3([0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
   return null;
 }
 
@@ -52,10 +55,12 @@ function parseOklch(v: string): Rgb | null {
     -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
   ];
-  return linear.map((c) => {
-    const x = Math.min(1, Math.max(0, c));
-    return clamp255((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255);
-  }) as unknown as Rgb;
+  return rgb3(
+    linear.map((c) => {
+      const x = Math.min(1, Math.max(0, c));
+      return clamp255((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255);
+    }),
+  );
 }
 
 /** A brand colour (hex or `oklch()`, as `safeColor` accepts) as sRGB, else null. */
@@ -83,7 +88,7 @@ export function contrast(a: Rgb, b: Rgb): number {
 }
 
 const mix = (c: Rgb, towards: Rgb, t: number): Rgb =>
-  c.map((v, i) => v + (towards[i]! - v) * t) as unknown as Rgb;
+  rgb3(c.map((v, i) => v + (towards[i]! - v) * t));
 
 /** The lowest contrast of `c` against every ground of a mode. */
 const worst = (c: Rgb, mode: keyof typeof GROUNDS): number =>
@@ -97,7 +102,7 @@ const worst = (c: Rgb, mode: keyof typeof GROUNDS): number =>
 export function readableOn(brand: Rgb, mode: keyof typeof GROUNDS): Rgb {
   const towards: Rgb = mode === "dark" ? WHITE : [0, 0, 0];
   for (let step = 0; step <= 100; step++) {
-    const c = mix(brand, towards, step / 100).map(clamp255) as unknown as Rgb;
+    const c = rgb3(mix(brand, towards, step / 100).map(clamp255));
     if (worst(c, mode) >= TEXT_CONTRAST) return c;
   }
   return towards;
@@ -179,14 +184,16 @@ function fromOklab([L, a, b]: [number, number, number]): Rgb {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ].map((c) => {
-    const x = Math.min(1, Math.max(0, c));
-    return clamp255((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255);
-  }) as unknown as Rgb;
+  return rgb3(
+    [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ].map((c) => {
+      const x = Math.min(1, Math.max(0, c));
+      return clamp255((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255);
+    }),
+  );
 }
 
 /** `color-mix(in oklab, a share%, b)`: `share` of `a` over the rest of `b`. */
@@ -235,7 +242,7 @@ export const worstOnV3 = (c: Rgb, brand: Rgb, mode: keyof typeof GROUNDS): numbe
 export function readableOnV3(brand: Rgb, mode: keyof typeof GROUNDS): Rgb {
   const towards: Rgb = mode === "dark" ? WHITE : [0, 0, 0];
   for (let step = 0; step <= 100; step++) {
-    const c = mix(brand, towards, step / 100).map(clamp255) as unknown as Rgb;
+    const c = rgb3(mix(brand, towards, step / 100).map(clamp255));
     if (worstOnV3(c, brand, mode) >= TEXT_CONTRAST) return c;
   }
   return towards;
@@ -290,7 +297,7 @@ export function lightFill(brand: Rgb): Rgb {
   const ink = parseHex(V2_INK)!;
   const grounds = V2_DARK_GROUNDS.map((g) => parseHex(g)!);
   for (let step = 0; step <= 100; step++) {
-    const c = mix(brand, WHITE, step / 100).map(clamp255) as unknown as Rgb;
+    const c = rgb3(mix(brand, WHITE, step / 100).map(clamp255));
     if (
       contrast(ink, c) >= TEXT_CONTRAST &&
       Math.min(...grounds.map((g) => contrast(c, g))) >= UI_CONTRAST

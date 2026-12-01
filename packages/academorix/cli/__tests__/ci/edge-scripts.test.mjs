@@ -416,9 +416,17 @@ test("the box edge target and the CI edge job run the same route script", () => 
     ),
     "utf8",
   );
+  // CI runs it through the CLI command (Window B), whose one step is the same script
   assert.match(
     ci,
-    /node packages\/academorix\/cli\/src\/core\/scripts\/deploy\/cf-edge-routes\.script\.mjs "\$EDGE_ENV"/,
+    /node packages\/academorix\/cli\/bin\/academorix\.mjs deploy cf-edge-routes "\$EDGE_ENV"/,
+  );
+  assert.match(
+    readFileSync(
+      join(repo, "packages/academorix/cli/src/core/commands/deploy/cf-edge-routes.command.mjs"),
+      "utf8",
+    ),
+    /"@repo\/packages\/academorix\/cli\/src\/core\/scripts\/deploy\/cf-edge-routes\.script\.mjs"/,
   );
   assert.match(
     box,

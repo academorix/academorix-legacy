@@ -34,10 +34,21 @@ const clone = () => structuredClone(config);
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
 const TOKEN = "test-token-not-real-0000";
 
+/** Window B's home of each app a check names by its development name (apps/<name> on development). */
+const APP_DIR = {
+  console: "apps/academorix/console",
+  web: "apps/academorix/landing",
+  docs: "apps/academorix/docs",
+  operator: "apps/academorix/ops",
+  oversight: "apps/oversight/oversight",
+  sites: "apps/sites/sites",
+};
+const appDir = (app) => APP_DIR[app] ?? `apps/${app}`;
+
 /** A wrangler.jsonc as JSON (comments and trailing commas dropped). */
 function wrangler(app) {
   return JSON.parse(
-    read(`apps/${app}/wrangler.jsonc`)
+    read(`${appDir(app)}/wrangler.jsonc`)
       .replace(/^\s*\/\/.*$/gm, "")
       .replace(/([^:"'])\/\/.*$/gm, "$1")
       .replace(/,(\s*[}\]])/g, "$1"),

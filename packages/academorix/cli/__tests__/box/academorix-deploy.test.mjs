@@ -143,7 +143,7 @@ before(() => {
   //     ├── side                  the "backend on another line" case
   //     └── noregion              launch/prod-noregion: production-gcp is not me-central1
   const repo = paths.src;
-  mkdirSync(join(repo, "services/platform/files"), { recursive: true });
+  mkdirSync(join(repo, "services/platform/files/src/modules/files/services"), { recursive: true });
   mkdirSync(join(repo, dirname(CLIENT_FILE)), { recursive: true });
   mkdirSync(join(repo, dirname(INVENTORY_FILE)), { recursive: true });
   const commit = (msg, region = "me-central1", which = API_V1) => {

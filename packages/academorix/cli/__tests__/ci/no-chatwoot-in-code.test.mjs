@@ -48,6 +48,10 @@ const CODE_FILE = /\.(?:[cm]?[jt]sx?|json|ya?ml|sh|sql|toml)$/;
 /** The files that keep the name, and why. Every entry must still name it (no stale entries). */
 const ALLOWED = new Map([
   [
+    "packages/academorix/cli/__tests__/ci/test-ci-parity.test.mjs",
+    "the parity list of development's blocking tests names the Chatwoot sentinels' own file names",
+  ],
+  [
     "services/platform/settings/src/database/migrations/4_retire_chatwoot.up.sql",
     "the settings migration that clears the retired values",
   ],
@@ -135,10 +139,6 @@ const ALLOWED = new Map([
   [
     "packages/academorix/cli/src/config/structure/codemods/replay/m1-transplant.json",
     "the transplant record of Window B m1: it names the Chatwoot lines it removes from the carried tree",
-  ],
-  [
-    "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
-    "the test selection: it lists the test of the settings migration that retires it (retire-chatwoot.test.ts) among the own-service readers",
   ],
   [
     "packages/academorix/cli/src/core/structure/functions/stale-paths.function.mjs",

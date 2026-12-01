@@ -155,7 +155,7 @@ before(() => {
 
   // The fixture repo the hub serves: the real deploy-frontends.sh, the apps it names, and a seed-env.sh stub.
   const repo = paths.src;
-  mkdirSync(join(repo, "tools/scripts"), { recursive: true });
+  mkdirSync(join(repo, "packages/academorix/cli/src/core/scripts/deploy"), { recursive: true });
   copyFileSync(
     DEPLOY_SCRIPT,
     join(repo, "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh"),
@@ -164,12 +164,21 @@ before(() => {
     join(repo, "packages/academorix/cli/src/core/scripts/deploy/seed-env.sh"),
     `#!/usr/bin/env bash\nprintf 'seed-env.sh %s seedkey=%s url=%s token=%s encore=%s\\n' "$*" "\${SEED_KEY:+set}" "\${SEED_API_URL:-none}" "\${CLOUDFLARE_API_TOKEN:+set}" "\${ENCORE_CLIENT_SECRET:+set}" >> ${paths.calls}\n`,
   );
-  for (const app of ["console", "operator", "oversight", "web", "docs", "sites"]) {
-    mkdirSync(join(repo, "apps", app), { recursive: true });
-    writeFileSync(join(repo, "apps", app, "wrangler.jsonc"), "{}\n");
+  // the apps deploy-frontends.sh names, at their Window B homes (console, operator, oversight, web, docs, sites)
+  const APPS = {
+    console: "apps/academorix/console",
+    operator: "apps/academorix/ops",
+    oversight: "apps/oversight/oversight",
+    web: "apps/academorix/landing",
+    docs: "apps/academorix/docs",
+    sites: "apps/sites/sites",
+  };
+  for (const app of Object.values(APPS)) {
+    mkdirSync(join(repo, app), { recursive: true });
+    writeFileSync(join(repo, app, "wrangler.jsonc"), "{}\n");
   }
-  for (const app of ["web", "docs", "sites"])
-    writeFileSync(join(repo, "apps", app, "next-env.d.ts"), "// type reference\n");
+  for (const app of [APPS.web, APPS.docs, APPS.sites])
+    writeFileSync(join(repo, app, "next-env.d.ts"), "// type reference\n");
   mkdirSync(join(repo, "workers/platform/edge"), { recursive: true });
   writeFileSync(
     join(repo, "workers/platform/edge/wrangler.jsonc"),
@@ -516,7 +525,10 @@ test("the checkout follows the sha asked for, in both directions", () => {
   assert.equal(run({ sha: sha2, target: "sites", dry: true }).rc, 0);
   assert.equal(head(), sha2);
   assert.equal(
-    readFileSync(join(paths.state, "wt-frontends/apps/web/public/i18n/en.json"), "utf8"),
+    readFileSync(
+      join(paths.state, "wt-frontends/apps/academorix/landing/public/i18n/en.json"),
+      "utf8",
+    ),
     '{"second": true}\n',
   );
   assert.equal(run({ sha: sha1, target: "sites", dry: true }).rc, 0);
@@ -612,7 +624,7 @@ test("staging everything: all, sites, then the edge; Oversight before it; public
     at(/^oversight pnpm exec wrangler deploy/m) < at(/^edge pnpm exec wrangler deploy/m),
     r.calls,
   );
-  assert.match(r.calls, /cf-host-routes\.mjs academorix\.com/);
+  assert.match(r.calls, /deploy cf-host-routes academorix\.com/);
   const env = r.callEnv.split("\n").filter((l) => l && !l.startsWith("infisical "));
   assert.match(env[0], /^pnpm token= .* sentry= .* inftoken= idsecret= /, "the install has no key");
   const steps = env.slice(1);
@@ -795,7 +807,7 @@ test("the identity file's own Infisical address is used when it names one; its l
 
 test("a step that fails does not hold back the next one; the wrapper ends with its rc", () => {
   setup();
-  const r = run({ target: "all", fail: "@academorix/web build:cf$" });
+  const r = run({ target: "all", fail: "@academorix/landing build:cf$" });
   assert.equal(r.rc, 1, r.out);
   assert.deepEqual(r.lines.slice(-5), [
     "frontends[staging] deploy-frontends staging all",

@@ -50,9 +50,20 @@ function tfvarsList(file, name) {
   return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 }
 
+/** Window B's home of each app a check names by its development name (apps/<name> on development). */
+const APP_DIR = {
+  console: "apps/academorix/console",
+  web: "apps/academorix/landing",
+  docs: "apps/academorix/docs",
+  operator: "apps/academorix/ops",
+  oversight: "apps/oversight/oversight",
+  sites: "apps/sites/sites",
+};
+const appDir = (app) => APP_DIR[app] ?? `apps/${app}`;
+
 /** The custom-domain / zone route hosts of one wrangler env ("" = the top level). */
 function wranglerHosts(app, env) {
-  const text = readFileSync(join(repo, `apps/${app}/wrangler.jsonc`), "utf8");
+  const text = readFileSync(join(repo, `${appDir(app)}/wrangler.jsonc`), "utf8");
   const json = JSON.parse(
     text
       .replace(/^\s*\/\/.*$/gm, "")

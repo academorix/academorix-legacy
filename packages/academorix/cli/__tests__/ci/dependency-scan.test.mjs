@@ -43,11 +43,11 @@ test("lockfilesFrom: every tracked lockfile kind, requirement files named for th
   ]);
   assert.deepEqual(got, [
     { path: "apps/academorix/console/src-tauri/Cargo.lock", parseAs: null },
-    { path: "pnpm-lock.yaml", parseAs: null },
     {
       path: "packages/academorix/cli/src/core/scripts/box/eas-cli/package-lock.json",
       parseAs: null,
     },
+    { path: "pnpm-lock.yaml", parseAs: null },
     { path: "workers/vision/video-analysis/requirements-cpu.txt", parseAs: "requirements.txt" },
     { path: "workers/vision/video-analysis/requirements.txt", parseAs: "requirements.txt" },
   ]);

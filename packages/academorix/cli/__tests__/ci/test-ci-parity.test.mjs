@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `academorix test ci` (the blocking Repository checks step of ci.yml) runs every test development's step ran: the 88 files of development's `ci:scripts:test` (ci/scripts/*.test.mjs and eleven named tools/scripts tests, e01c3d8018), each found at its Window B path (ACA-2958 wb2, gate-files item 3).
+// Purpose: proves `academorix test ci` (the blocking Repository checks step of ci.yml) runs every test development's step ran: the 88 files of development's `ci:scripts:test` (ci/scripts/*.test.mjs and eleven named tools/scripts tests, 35ac9f5f30: its s2 fold replaced credential-body-sensitive with sensitive-credential-fields), each found at its Window B path (ACA-2958 wb2, gate-files item 3).
 // Boundary: reads the CLI's test folder and ci.yml; runs no test.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (CI tools); .github/workflows/ci.yml (Repository checks)
@@ -14,7 +14,7 @@ import { findTests } from "../../src/core/functions/run-steps.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
-/** Development's blocking set at e01c3d8018, by file name. */
+/** Development's blocking set at 35ac9f5f30 (the final development Window B carries), by file name. */
 const DEVELOPMENT = [
   "api-compat-gate.test.mjs",
   "box-green-split.test.mjs",
@@ -44,7 +44,7 @@ const DEVELOPMENT = [
   "console-hex-check.test.mjs",
   "console-no-fixtures.test.mjs",
   "content-import.test.mjs",
-  "credential-body-sensitive.test.mjs",
+  "sensitive-credential-fields.test.mjs",
   "dependency-scan.test.mjs",
   "deploy-frontends.test.mjs",
   "deploy-plan.test.mjs",

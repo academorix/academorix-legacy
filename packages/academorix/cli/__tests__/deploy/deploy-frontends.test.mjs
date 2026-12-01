@@ -160,7 +160,7 @@ test("all pass: every step reports rc=0 and the script exits 0", () => {
   for (const step of ["console", "operator", "oversight", "landing", "help centre", "host routes"])
     assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
   assert.match(out, /^== summary \(staging, [0-9a-f]+\): rc=0$/m);
-  assert.match(calls, /^web pnpm exec opennextjs-cloudflare deploy --env staging$/m);
+  assert.match(calls, /^landing pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   // `all` never carries the edge: no edge deploy and no route command (ACA-2088).
   assert.doesNotMatch(calls, /cf-edge-routes|cf-edge-bindings|^edge /m);
@@ -175,11 +175,11 @@ test("landing over its size budget: the help centre still deploys, rc is non-zer
   assert.match(out, /== landing: STOPPED — the Worker is over its size budget\./);
   // The landing stops at its own check: no smoke, no upload.
   assert.doesNotMatch(calls, /@academorix\/web smoke:cf/);
-  assert.doesNotMatch(calls, /^web pnpm exec opennextjs-cloudflare deploy/m);
+  assert.doesNotMatch(calls, /^landing pnpm exec opennextjs-cloudflare deploy/m);
   // Every other step ran to its end.
   assert.match(calls, /@academorix\/docs smoke:cf/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
-  assert.match(calls, /cf-host-routes\.mjs academorix\.com/);
+  assert.match(calls, /deploy cf-host-routes academorix\.com/);
   assert.ok(summary(out, "landing", 1), out);
   for (const step of ["console", "operator", "help centre", "host routes"])
     assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
@@ -189,7 +189,7 @@ test("landing over its size budget: the help centre still deploys, rc is non-zer
 test("the academy websites are their own step: a landing failure does not reach them", () => {
   const { rc, out, calls } = deploy(
     ["staging", "sites"],
-    "check-worker-size\\.mjs apps/academorix/landing$",
+    "check-worker-size apps/academorix/landing$",
   );
   assert.equal(rc, 0, out);
   assert.match(calls, /^sites pnpm exec opennextjs-cloudflare deploy --env staging$/m);
@@ -198,9 +198,9 @@ test("the academy websites are their own step: a landing failure does not reach 
 });
 
 test("a step stops at its own first failure: a failed landing build is never size-checked", () => {
-  const { rc, out, calls } = deploy(["staging", "all"], "@academorix/web build:cf$");
+  const { rc, out, calls } = deploy(["staging", "all"], "@academorix/landing build:cf$");
   assert.equal(rc, 1, out);
-  assert.doesNotMatch(calls, /check-worker-size\.mjs apps\/academorix\/landing/);
+  assert.doesNotMatch(calls, /check-worker-size apps\/academorix\/landing/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 0), out);
@@ -210,8 +210,8 @@ test("a failed console no longer stops the ops console, landing and help centre"
   const { rc, out, calls } = deploy(["staging", "all"], "@academorix/console build$");
   assert.equal(rc, 1, out);
   assert.doesNotMatch(calls, /^console pnpm exec wrangler deploy/m);
-  assert.match(calls, /^operator pnpm exec wrangler deploy --env staging$/m);
-  assert.match(calls, /^web pnpm exec opennextjs-cloudflare deploy --env staging$/m);
+  assert.match(calls, /^ops pnpm exec wrangler deploy --env staging$/m);
+  assert.match(calls, /^landing pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "console", 1), out);
   for (const step of ["operator", "landing", "help centre", "host routes"])
@@ -219,7 +219,10 @@ test("a failed console no longer stops the ops console, landing and help centre"
 });
 
 test("two failures: both reported, every other step still runs", () => {
-  const { rc, out } = deploy(["staging", "all"], "check-worker-size\\.mjs apps/(web|docs)$");
+  const { rc, out } = deploy(
+    ["staging", "all"],
+    "check-worker-size apps/academorix/(landing|docs)$",
+  );
   assert.equal(rc, 1, out);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 1), out);
@@ -232,13 +235,13 @@ test("a failed landing build leaves a clean tree: the next staging sites run dep
     "apps/academorix/landing/next-env.d.ts",
     "apps/academorix/landing/public/i18n/en.json",
   ];
-  const first = deploy(["staging", "web"], "@academorix/web build:cf$", {
-    STUB_DIRTY: "@academorix/web build:cf$",
+  const first = deploy(["staging", "web"], "@academorix/landing build:cf$", {
+    STUB_DIRTY: "@academorix/landing build:cf$",
     STUB_DIRTY_FILES: rewritten.map((f) => join(repo, f)).join(" "),
   });
   assert.equal(first.rc, 1, first.out);
   assert.ok(summary(first.out, "landing", 1), first.out);
-  assert.doesNotMatch(first.calls, /check-worker-size\.mjs apps\/academorix\/landing/);
+  assert.doesNotMatch(first.calls, /check-worker-size apps\/academorix\/landing/);
   // The build did rewrite the files; the failed step put them back.
   assert.equal(git("status", "--porcelain", "--untracked-files=no"), "");
   const second = deploy(["staging", "sites"]);
@@ -355,7 +358,7 @@ test("edge, staging: bindings check, deploy, route check-only, then the real rou
     `in order:\n${calls}`,
   );
   // Exactly one check-only and one apply: the apply line carries no flag.
-  assert.equal(calls.match(/cf-edge-routes\.mjs/g).length, 2);
+  assert.equal(calls.match(/cf-edge-routes\.script\.mjs/g).length, 2);
   assert.ok(summary(out, "edge", 0), out);
   // Nothing else of the frontends ran: the edge needs no build.
   assert.doesNotMatch(calls, /build|opennextjs-cloudflare/);
@@ -391,21 +394,21 @@ test("edge, staging: the route step gets the account id from workers/platform/ed
 test("edge, staging: a refused or unreadable check-only means no real route run, and the step fails", () => {
   const { rc, out, calls } = deploy(
     ["staging", "edge"],
-    "cf-edge-routes\\.mjs staging --check-only$",
+    "cf-edge-routes\\.script\\.mjs staging --check-only$",
   );
   assert.equal(rc, 1, out);
   assert.match(calls, EDGE.deploy);
   assert.match(calls, EDGE.check);
   assert.doesNotMatch(calls, EDGE.apply);
   assert.doesNotMatch(calls, /cf-host-routes/);
-  assert.equal(calls.match(/cf-edge-routes\.mjs/g).length, 1);
+  assert.equal(calls.match(/cf-edge-routes\.script\.mjs/g).length, 1);
   assert.match(out, /== edge: STOPPED — the route plan was refused/);
   assert.ok(summary(out, "edge", 1), out);
   assert.match(out, /^== summary \(staging, [0-9a-f]+\): rc=1$/m);
 });
 
 test("edge, staging: a failed real route run fails the edge target", () => {
-  const { rc, out, calls } = deploy(["staging", "edge"], "cf-edge-routes\\.mjs staging$");
+  const { rc, out, calls } = deploy(["staging", "edge"], "cf-edge-routes\\.script\\.mjs staging$");
   assert.equal(rc, 1, out);
   assert.match(calls, EDGE.check);
   assert.match(calls, EDGE.apply);
@@ -519,8 +522,8 @@ test("edge, prod: the route step is unreachable in the script: it returns before
   // The only cf-edge-routes commands name staging.
   for (const line of src
     .split("\n")
-    .filter((l) => /cf-edge-routes\.mjs /.test(l) && !l.trimStart().startsWith("#")))
-    assert.match(line, /cf-edge-routes\.mjs staging/, line);
+    .filter((l) => /cf-edge-routes\.script\.mjs /.test(l) && !l.trimStart().startsWith("#")))
+    assert.match(line, /cf-edge-routes\.script\.mjs staging/, line);
 });
 
 test("production and every other environment never run the route step from an `all` deploy", () => {

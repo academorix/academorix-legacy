@@ -35,10 +35,21 @@ const withMode = (mode) => {
   return c;
 };
 
+/** Window B's home of each app a check names by its development name (apps/<name> on development). */
+const APP_DIR = {
+  console: "apps/academorix/console",
+  web: "apps/academorix/landing",
+  docs: "apps/academorix/docs",
+  operator: "apps/academorix/ops",
+  oversight: "apps/oversight/oversight",
+  sites: "apps/sites/sites",
+};
+const appDir = (app) => APP_DIR[app] ?? `apps/${app}`;
+
 /** A wrangler.jsonc as JSON (comments and trailing commas dropped). */
 function wrangler(app) {
   return JSON.parse(
-    read(`apps/${app}/wrangler.jsonc`)
+    read(`${appDir(app)}/wrangler.jsonc`)
       .replace(/^\s*\/\/.*$/gm, "")
       .replace(/([^:"'])\/\/.*$/gm, "$1")
       .replace(/,(\s*[}\]])/g, "$1"),
@@ -109,12 +120,19 @@ test("the guarded paths are real routes and cover the server's per-address limit
   for (const [, route] of table.matchAll(/^\s*"(\/[a-z/-]+)":/gm))
     assert.ok(apiPaths.includes(`/auth${route}`), `a group guards /auth${route}`);
   // Every non-/auth path is an exposed Encore endpoint of identity or tenancy (academy sign-up).
-  const sources = ["identity", "tenancy"]
-    .flatMap((svc) =>
-      readdirSync(join(repo, `services/platform/${svc}`))
-        .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-        .map((f) => read(`services/platform/${svc}/${f}`)),
-    )
+  // the services' non-test TypeScript at any depth (Window B keeps endpoints under src/modules/<module>/)
+  const tsBelow = (dir) =>
+    readdirSync(join(repo, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? e.name === "node_modules" || e.name === "__tests__"
+          ? []
+          : tsBelow(`${dir}/${e.name}`)
+        : e.name.endsWith(".ts") && !e.name.endsWith(".test.ts")
+          ? [`${dir}/${e.name}`]
+          : [],
+    );
+  const sources = ["services/id/identity", "services/platform/tenancy"]
+    .flatMap((dir) => tsBelow(dir).map((f) => read(f)))
     .join("\n");
   for (const p of apiPaths.filter((x) => !x.startsWith("/auth/")))
     assert.ok(sources.includes(`path: "${p}"`), `${p} is an endpoint`);

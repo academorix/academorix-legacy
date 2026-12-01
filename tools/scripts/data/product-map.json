@@ -526,7 +526,7 @@
    "files": 25,
    "source": 16,
    "tests": 4,
-   "lines": 5652,
+   "lines": 5671,
    "database": null,
    "tables": []
   },
@@ -1933,10 +1933,10 @@
     "os:files"
    ],
    "shell": false,
-   "files": 145,
-   "source": 70,
-   "tests": 56,
-   "lines": 27194,
+   "files": 151,
+   "source": 72,
+   "tests": 59,
+   "lines": 28700,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -2285,7 +2285,7 @@
    "files": 409,
    "source": 200,
    "tests": 135,
-   "lines": 92368,
+   "lines": 92481,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2503,7 +2503,7 @@
     "files": 8066,
     "source": 4084,
     "tests": 1655,
-    "lines": 1209252
+    "lines": 1209365
    },
    "care": {
     "files": 496,
@@ -2554,10 +2554,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4877,
-    "source": 2572,
-    "tests": 1377,
-    "lines": 716790
+    "files": 4883,
+    "source": 2574,
+    "tests": 1380,
+    "lines": 718315
    },
    "shop": {
     "files": 69,
@@ -2613,7 +2613,7 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 169098
+    "lines": 169211
    },
    "notify": {
     "files": 458,
@@ -2637,7 +2637,7 @@
     "files": 59,
     "source": 35,
     "tests": 15,
-    "lines": 10607
+    "lines": 10626
    },
    "os:collaboration": {
     "files": 47,
@@ -2649,7 +2649,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 82340
+    "lines": 82453
    },
    "os:devices": {
     "files": 73,
@@ -2664,10 +2664,10 @@
     "lines": 71619
    },
    "os:files": {
-    "files": 145,
-    "source": 70,
-    "tests": 56,
-    "lines": 27194
+    "files": 151,
+    "source": 72,
+    "tests": 59,
+    "lines": 28700
    },
    "os:identity": {
     "files": 479,
@@ -2727,7 +2727,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 82340
+    "lines": 82453
    },
    "os:unknown": {
     "files": 14374,
@@ -2781,7 +2781,7 @@
    },
    "platform": {
     "links": 2470,
-    "sites": 3760
+    "sites": 3761
    },
    "unplaced": {
     "links": 99,
@@ -2842,8 +2842,8 @@
   },
   "platform": {
    "platform": {
-    "links": 2240,
-    "sites": 3550
+    "links": 2242,
+    "sites": 3553
    },
    "unplaced": {
     "links": 76,
@@ -38077,9 +38077,9 @@
   },
   {
    "path": "services/platform/files/staff-photo-hashes.ts",
-   "line": 288,
+   "line": 330,
    "lines": [
-    288
+    330
    ],
    "from": "services/platform/files",
    "to": "services/platform/tenancy",
@@ -135165,8 +135165,8 @@
    "line": 50,
    "lines": [
     50,
-    60,
-    74
+    61,
+    75
    ],
    "from": "services/platform/files",
    "to": "services/platform/files",
@@ -139609,5 +139609,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 701
+ "testRows": 702
 }

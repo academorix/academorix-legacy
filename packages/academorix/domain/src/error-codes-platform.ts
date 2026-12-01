@@ -1198,6 +1198,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_add_on_source_is_operator_or_contract",
   "support_add_on_end_date_invalid",
   "support_add_on_not_grantable",
+  "support_add_on_not_available",
   "support_add_on_not_an_ops_grant",
   "tenancy_hub_not_saved",
   "tenancy_video_packs_arent_sold_in_your_currency",
@@ -1244,6 +1245,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_add_on_included",
   "tenancy_add_on_not_for_trial",
   "tenancy_add_on_not_launched",
+  "tenancy_add_on_not_available",
   "tenancy_add_on_running",
   "tenancy_add_on_trial_used",
   // buying an add-on yourself (tenancy/add-on-purchase.ts, ACA-750)

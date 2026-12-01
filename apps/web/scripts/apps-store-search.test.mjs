@@ -262,6 +262,7 @@ describe("the search words are the catalogue's", () => {
     assert.ok(upToDate(r.searchText, SEARCH_OUT), "search.generated.json is stale");
     for (const a of apps)
       assert.deepEqual(Object.keys(a).sort(), [
+        "comingTagline",
         "id",
         "name",
         "processing",
@@ -768,11 +769,32 @@ describe("the index is the catalogue's, as plain data", () => {
   });
 
   it("says each app's line in the page's language", () => {
-    assert.equal(storeAppLine("own-domain", "en"), fullEntry("own-domain").tagline.en);
-    assert.equal(storeAppLine("own-domain", "ar"), fullEntry("own-domain").tagline.ar);
-    assert.equal(storeAppLine("own-domain", "ru"), fullEntry("own-domain").tagline.en);
-    assert.match(storeAppLine("odoo", "ar"), /[؀-ۿ]/u);
-    assert.equal(storeAppLine("no-such-app", "en"), "");
+    assert.equal(storeAppLine("own-domain", "en", "live"), fullEntry("own-domain").tagline.en);
+    assert.equal(storeAppLine("own-domain", "ar", "live"), fullEntry("own-domain").tagline.ar);
+    assert.equal(storeAppLine("own-domain", "ru", "live"), fullEntry("own-domain").tagline.en);
+    assert.match(storeAppLine("odoo", "ar", "coming"), /[؀-ۿ]/u);
+    assert.equal(storeAppLine("no-such-app", "en", "live"), "");
+  });
+
+  it("says a Coming app's Coming line while it is Coming, its live line where it is Live (lt6)", () => {
+    // Coming everywhere: the Coming line, in both languages.
+    assert.equal(storeAppLine("odoo", "en", "coming"), fullEntry("odoo").comingTagline.en);
+    assert.match(storeAppLine("odoo", "en", "coming"), /^Coming: /);
+    assert.match(storeAppLine("odoo", "ar", "coming"), /^قريباً: /u);
+    // Own WhatsApp number: live wording where it is Live (staging), Coming where it is Coming.
+    const own = fullEntry("whatsapp-number");
+    assert.equal(
+      storeAppLine("whatsapp-number", "en", own.availability.staging.status),
+      own.tagline.en,
+    );
+    assert.doesNotMatch(own.tagline.en, /^Coming/);
+    assert.equal(
+      storeAppLine("whatsapp-number", "en", own.availability.production.status),
+      own.comingTagline.en,
+    );
+    // An app Live everywhere has no Coming line and keeps its line.
+    assert.equal(fullEntry("own-domain").comingTagline, null);
+    assert.equal(storeAppLine("own-domain", "en", "coming"), fullEntry("own-domain").tagline.en);
   });
 
   it("holds the pause the interface standard sets", () => {
@@ -916,7 +938,11 @@ describe("a Coming app is found, but never with a price or an install action", (
   it("the result card is a name, a line and a status: no price, plan or install", () => {
     // the store's kit builds the result cards for every store page (ACA-2604)
     const home = read("components/land/sections/apps-store/kit.tsx");
-    assert.match(home, /tagline: storeAppLine\(id, locale\),\s*status: statusOf\(entry\.status\),/);
+    // lt6 (ACA-2971): the line is the one for the status the card shows (its Coming line while Coming).
+    assert.match(
+      home,
+      /tagline: storeAppLine\(id, locale, entry\.status\),\s*status: statusOf\(entry\.status\),/,
+    );
     const client = read("components/land/sections/apps-store/store-search.tsx")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");

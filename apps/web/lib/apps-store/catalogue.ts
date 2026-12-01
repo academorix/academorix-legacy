@@ -383,6 +383,7 @@ export function buildStoreEntry(source: StoreAppSource, inputs: StoreBuildInputs
       icon: source.icon,
       name,
       tagline: source.tagline,
+      comingTagline: source.comingTagline ?? null,
       searchWords: source.searchWords,
       screens,
       worksWith: works.list,

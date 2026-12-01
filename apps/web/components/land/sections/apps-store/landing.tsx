@@ -47,7 +47,7 @@ import type { PriceContext } from "@/lib/marketing/prices/resolve";
 import { priceLineText, storeEnv, storeShelves } from "@/lib/marketing/content/apps-store";
 import type { PlanRow } from "@/lib/apps-store/app-page";
 import { storePageApps } from "@/lib/apps-store/catalogue";
-import type { StoreAppEntry } from "@/lib/apps-store/catalogue-model";
+import { storeTagline, type StoreAppEntry } from "@/lib/apps-store/catalogue-model";
 import { storeListedApps } from "@/lib/apps-store/category";
 import {
   landingCounts,
@@ -409,7 +409,7 @@ function SearchFragment({
             {kit.tileOf(entry, 32)}
             <span className="flex min-w-0 flex-col">
               <span className="as-frag-strong">{kit.appName(entry)}</span>
-              <span className="as-frag-note">{entry.tagline[lang]}</span>
+              <span className="as-frag-note">{storeTagline(entry, status)[lang]}</span>
             </span>
           </span>
           {status === "live" ? null : kit.statusOf(status)}

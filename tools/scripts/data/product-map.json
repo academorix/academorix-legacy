@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21874,
+   "lines": 21876,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3008,
-   "source": 1080,
-   "tests": 154,
-   "lines": 299173,
+   "files": 3011,
+   "source": 1081,
+   "tests": 156,
+   "lines": 299660,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 695,
    "source": 398,
    "tests": 285,
-   "lines": 161624,
+   "lines": 161741,
    "database": null,
    "tables": []
   },
@@ -2247,7 +2247,7 @@
    "files": 170,
    "source": 88,
    "tests": 64,
-   "lines": 30598,
+   "lines": 30654,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2284,7 +2284,7 @@
    "files": 409,
    "source": 200,
    "tests": 135,
-   "lines": 91763,
+   "lines": 92365,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2499,16 +2499,16 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8027,
-    "source": 4062,
-    "tests": 1640,
-    "lines": 1200419
+    "files": 8030,
+    "source": 4063,
+    "tests": 1642,
+    "lines": 1201040
    },
    "care": {
     "files": 496,
     "source": 270,
     "tests": 125,
-    "lines": 80297
+    "lines": 80286
    },
    "community": {
     "files": 226,
@@ -2538,7 +2538,7 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249595
+    "lines": 249594
    },
    "pay": {
     "files": 103,
@@ -2556,7 +2556,7 @@
     "files": 4864,
     "source": 2567,
     "tests": 1371,
-    "lines": 711326
+    "lines": 711986
    },
    "shop": {
     "files": 69,
@@ -2580,7 +2580,7 @@
     "files": 313,
     "source": 199,
     "tests": 68,
-    "lines": 62722
+    "lines": 62717
    },
    "unplaced": {
     "files": 820,
@@ -2612,7 +2612,7 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 168422
+    "lines": 169024
    },
    "notify": {
     "files": 458,
@@ -2648,7 +2648,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 81735
+    "lines": 82337
    },
    "os:devices": {
     "files": 73,
@@ -2714,7 +2714,7 @@
     "files": 195,
     "source": 104,
     "tests": 69,
-    "lines": 33196
+    "lines": 33252
    },
    "os:tasks-approvals": {
     "files": 61,
@@ -2726,13 +2726,13 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 81735
+    "lines": 82337
    },
    "os:unknown": {
-    "files": 14332,
-    "source": 7452,
-    "tests": 2891,
-    "lines": 2108037
+    "files": 14335,
+    "source": 7453,
+    "tests": 2893,
+    "lines": 2108644
    },
    "os:verification": {
     "files": 58,
@@ -2762,7 +2762,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153728
+    "lines": 153727
    },
    "ui": {
     "files": 144,
@@ -2842,15 +2842,15 @@
   "platform": {
    "platform": {
     "links": 2235,
-    "sites": 3539
+    "sites": 3544
    },
    "unplaced": {
     "links": 76,
     "sites": 78
    },
    "academorix": {
-    "links": 467,
-    "sites": 532
+    "links": 470,
+    "sites": 535
    },
    "care": {
     "links": 28,
@@ -41736,6 +41736,32 @@
    ]
   },
   {
+   "path": "services/platform/support/ops-add-ons-rule.ts",
+   "line": 10,
+   "lines": [
+    10
+   ],
+   "from": "services/platform/support",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ADD_ON_NOT_AVAILABLE_MESSAGE",
+    "addOnStartBlock",
+    "AddOnEnvConfig"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts"
+   ]
+  },
+  {
    "path": "services/platform/support/ops-assistant-rule.ts",
    "line": 3,
    "lines": [
@@ -42089,9 +42115,9 @@
   },
   {
    "path": "services/platform/tenancy/add-on-sale-rule.ts",
-   "line": 7,
+   "line": 10,
    "lines": [
-    7
+    10
    ],
    "from": "services/platform/tenancy",
    "to": "packages/academorix/domain",
@@ -42107,11 +42133,15 @@
     "os:unknown"
    ],
    "names": [
-    "isAddOnComing",
-    "AvailabilityBook"
+    "ADD_ON_NOT_AVAILABLE_MESSAGE",
+    "addOnStartBlock",
+    "AddOnEnvConfig",
+    "AvailabilityBook",
+    "AddOnStoreStatus"
    ],
    "toPaths": [
-    "packages/academorix/domain/src/add-on-availability.ts"
+    "packages/academorix/domain/src/add-on-availability.ts",
+    "packages/academorix/domain/src/app-install.ts"
    ]
   },
   {
@@ -42142,6 +42172,60 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/add-on-stacking.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/add-on-trial-rule.ts",
+   "line": 8,
+   "lines": [
+    8
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AddOnEnvConfig",
+    "AddOnStoreStatus"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts",
+    "packages/academorix/domain/src/app-install.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/add-on-trials.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ADD_ON_NOT_AVAILABLE_MESSAGE"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts"
    ]
   },
   {
@@ -136195,10 +136279,10 @@
   },
   {
    "path": "services/platform/tenancy/add-on-purchase.ts",
-   "line": 23,
+   "line": 27,
    "lines": [
-    23,
-    27
+    27,
+    31
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -136226,10 +136310,10 @@
   },
   {
    "path": "services/platform/tenancy/add-on-stacking.ts",
-   "line": 22,
+   "line": 23,
    "lines": [
-    22,
-    25
+    23,
+    26
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -138306,8 +138390,8 @@
    ],
    "linksOut": 408,
    "sitesOut": 651,
-   "linksIn": 1261,
-   "sitesIn": 1453,
+   "linksIn": 1264,
+   "sitesIn": 1456,
    "shellIn": 0,
    "kernelOut": 2467,
    "worst": [
@@ -139088,8 +139172,8 @@
     "services/money/commerce",
     "services/platform/tenancy"
    ],
-   "linksOut": 303,
-   "sitesOut": 717,
+   "linksOut": 305,
+   "sitesOut": 719,
    "linksIn": 317,
    "sitesIn": 534,
    "shellIn": 0,
@@ -139223,5 +139307,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 698
+ "testRows": 700
 }

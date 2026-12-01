@@ -2,6 +2,7 @@ import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
 import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
+import { liveScreenTheme } from "@/lib/marketing/frame-theme";
 
 import { realFlags } from "./live-shot-flags";
 import { hostedHere } from "./live-shot-hosting";
@@ -55,8 +56,9 @@ export async function LiveShot({
 }: {
   /** "<area>/<name>", the target given to `land-shot.mjs grab`. */
   name: string;
-  /** Force the screen's theme; by default a screen captured on a dark band stays dark and any
-   *  other follows the page (dark when the site, or the band around it, is dark). */
+  /** Force the screen's theme (a pin needs a written reason in the content: ACA-2939); by default a
+   *  screen captured on a dark band stays dark and any other follows the page (dark when the site,
+   *  or the band around it, is dark), whatever board the capture came from. */
   theme?: "light" | "dark";
   /** What the screen shows, for assistive technology (the screen itself is hidden from it). */
   alt?: string;
@@ -69,7 +71,8 @@ export async function LiveShot({
       : undefined;
   if (!load) return null;
   const shot = (await load()).default;
-  const mode = theme ?? shot.theme;
+  // Follow the page unless pinned with a reason, or captured on a dark band (ACA-2939).
+  const mode = liveScreenTheme(theme, shot.theme);
   let html = SAFE_HTML.get(name);
   if (html === undefined) {
     html = realFlags(characterHeads(inertAnchors(hostedHere(name, shot.html))));

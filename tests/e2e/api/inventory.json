@@ -429361,7 +429361,7 @@
      "ended"
     ]
    },
-   "source": "services/platform/support/ops-add-ons.ts:224"
+   "source": "services/platform/support/ops-add-ons.ts:228"
   },
   {
    "service": "support",
@@ -429504,7 +429504,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/ops-add-ons.ts:152"
+   "source": "services/platform/support/ops-add-ons.ts:153"
   },
   {
    "service": "support",
@@ -429619,7 +429619,7 @@
     ],
     "name": "OperatorTenantAddOnsWire"
    },
-   "source": "services/platform/support/ops-add-ons.ts:136"
+   "source": "services/platform/support/ops-add-ons.ts:137"
   },
   {
    "service": "support",
@@ -443417,7 +443417,7 @@
      "ended"
     ]
    },
-   "source": "services/platform/tenancy/add-ons.ts:348"
+   "source": "services/platform/tenancy/add-ons.ts:367"
   },
   {
    "service": "tenancy",
@@ -443536,7 +443536,7 @@
     ],
     "name": "SetStackingExceptionResponse"
    },
-   "source": "services/platform/tenancy/add-on-stacking.ts:308"
+   "source": "services/platform/tenancy/add-on-stacking.ts:310"
   },
   {
    "service": "tenancy",
@@ -443727,7 +443727,7 @@
     ],
     "name": "AddOnStackingOpsWire"
    },
-   "source": "services/platform/tenancy/add-on-stacking.ts:266"
+   "source": "services/platform/tenancy/add-on-stacking.ts:268"
   },
   {
    "service": "tenancy",
@@ -443863,7 +443863,7 @@
      "addOn"
     ]
    },
-   "source": "services/platform/tenancy/add-ons.ts:211"
+   "source": "services/platform/tenancy/add-ons.ts:230"
   },
   {
    "service": "tenancy",
@@ -443966,7 +443966,7 @@
      "addOns"
     ]
    },
-   "source": "services/platform/tenancy/add-ons.ts:158"
+   "source": "services/platform/tenancy/add-ons.ts:162"
   },
   {
    "service": "tenancy",
@@ -459752,7 +459752,7 @@
     ],
     "name": "AddOnRequestWire"
    },
-   "source": "services/platform/tenancy/add-on-install.ts:584"
+   "source": "services/platform/tenancy/add-on-install.ts:598"
   },
   {
    "service": "tenancy",
@@ -459876,7 +459876,7 @@
      "requests"
     ]
    },
-   "source": "services/platform/tenancy/add-on-install.ts:558"
+   "source": "services/platform/tenancy/add-on-install.ts:572"
   },
   {
    "service": "tenancy",
@@ -460309,7 +460309,7 @@
     ],
     "name": "InstallQuoteWire"
    },
-   "source": "services/platform/tenancy/add-on-install.ts:393"
+   "source": "services/platform/tenancy/add-on-install.ts:407"
   },
   {
    "service": "tenancy",
@@ -460826,7 +460826,7 @@
     ],
     "name": "InstallAddOnResponse"
    },
-   "source": "services/platform/tenancy/add-on-install.ts:405"
+   "source": "services/platform/tenancy/add-on-install.ts:419"
   },
   {
    "service": "tenancy",
@@ -460960,7 +460960,7 @@
     ],
     "name": "AddOnRequestWire"
    },
-   "source": "services/platform/tenancy/add-on-install.ts:499"
+   "source": "services/platform/tenancy/add-on-install.ts:513"
   },
   {
    "service": "tenancy",
@@ -461076,7 +461076,7 @@
     ],
     "name": "AddOnTrialWire"
    },
-   "source": "services/platform/tenancy/add-on-trials.ts:73"
+   "source": "services/platform/tenancy/add-on-trials.ts:76"
   },
   {
    "service": "tenancy",
@@ -461203,7 +461203,7 @@
     ],
     "name": "AddOnStackingWire"
    },
-   "source": "services/platform/tenancy/add-on-stacking.ts:237"
+   "source": "services/platform/tenancy/add-on-stacking.ts:239"
   },
   {
    "service": "tenancy",
@@ -461296,7 +461296,7 @@
      "addOns"
     ]
    },
-   "source": "services/platform/tenancy/add-ons.ts:142"
+   "source": "services/platform/tenancy/add-ons.ts:146"
   },
   {
    "service": "tenancy",
@@ -463031,7 +463031,7 @@
     ],
     "name": "BillingAddOnResponse"
    },
-   "source": "services/platform/tenancy/add-on-purchase.ts:216"
+   "source": "services/platform/tenancy/add-on-purchase.ts:273"
   },
   {
    "service": "tenancy",
@@ -463283,7 +463283,7 @@
     ],
     "name": "BillingAddOnResponse"
    },
-   "source": "services/platform/tenancy/add-on-purchase.ts:307"
+   "source": "services/platform/tenancy/add-on-purchase.ts:384"
   },
   {
    "service": "tenancy",
@@ -463410,7 +463410,7 @@
     ],
     "name": "BillingAddOnsWire"
    },
-   "source": "services/platform/tenancy/add-on-purchase.ts:205"
+   "source": "services/platform/tenancy/add-on-purchase.ts:262"
   },
   {
    "service": "tenancy",

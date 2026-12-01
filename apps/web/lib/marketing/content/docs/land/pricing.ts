@@ -1242,7 +1242,6 @@ const PRICING: PageDoc = {
         src: "/shots/pricing/billing-usage.webp",
         width: 1600,
         height: 853,
-        theme: "light",
         alt: "Billing and usage in the console: athletes, AI credits, SMS, storage and WhatsApp against the plan's allowances, with alerts at 80% and 100%.",
         caption: "Every meter against its allowance, with the price above it shown in advance.",
       },
@@ -1438,7 +1437,6 @@ const PRICING_ADD_ONS: PageDoc = {
         src: "/shots/pricing/apps-add-ons.webp",
         width: 1600,
         height: 1051,
-        theme: "light",
         alt: "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.",
       },
       toast: {

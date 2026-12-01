@@ -258,6 +258,22 @@ describe("ACA-2501: granting the own domain", () => {
     expect((await ownDomain(biz.tenantId))?.active).toBe(false);
   });
 
+  it("refuses an add-on this environment can't run before the trail or tenancy (ACA-2971)", async () => {
+    // `encore test` has no WhatsApp phone number id, like production today.
+    const A = await academy("aonotcfg", "pro");
+    await expect(
+      grantIt(A.tenantId, W.operator, { addOn: "whatsapp_number" }),
+    ).rejects.toMatchObject(refused("failed_precondition", "support_add_on_not_available"));
+    await expect(
+      grantIt(A.tenantId, W.operator, { addOn: "whatsapp_number", source: "contract" }),
+    ).rejects.toMatchObject(refused("failed_precondition", "support_add_on_not_available"));
+    expect(await trailOf(A.tenantId, "add_on.grant_requested")).toEqual([]);
+    const { addOns } = await tenancy.academyAddOnsInternal({ tenantId: A.tenantId });
+    expect(addOns.find((x) => x.id === "whatsapp_number")).toMatchObject({ active: false });
+    const page = await support.operatorTenantAddOns({ id: A.tenantId }, { authData: W.operator });
+    expect(page.addOns.find((x) => x.id === "whatsapp_number")).toMatchObject({ grantable: false });
+  });
+
   it("refuses an add-on Ops does not grant, an unknown add-on, a bad source and a short reason", async () => {
     const A = await academy("aobadin", "pro");
     await expect(grantIt(A.tenantId, W.operator, { addOn: "white_label" })).rejects.toMatchObject(

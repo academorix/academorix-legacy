@@ -26,6 +26,7 @@ import { getOrm } from "./orm";
 import { payoutsCsv } from "./payouts-csv";
 import { recordAudit } from "./report-audit";
 import { me, read, readScoped, staff } from "./shared";
+import { pgArrayLiteral } from "./shop/stock";
 import {
   connectClientId,
   isProduction,
@@ -974,14 +975,16 @@ export const connectPayoutPayments = api(
         ...new Set(r.transactions.map((t) => t.paymentIntentRef).filter((x): x is string => !!x)),
       ];
       const invoices = new Map<string, { id: string; number: string }>();
+      // An empty payout (fees only, or no PaymentIntent named) skips the read. The refs go in as ONE
+      // array literal: a JS array is spread by the driver into `?, ?, …` and the query fails (ACA-683).
       if (refs.length > 0) {
         const found = await readScoped(a, (em) =>
           em.execute<{ provider_ref: string; id: string; number: string }[]>(
             `SELECT pi.provider_ref, i.id, i.number
                FROM payment_intents pi
                JOIN invoices i ON i.id = pi.invoice_id AND i.tenant_id = pi.tenant_id
-              WHERE pi.provider_ref = ANY(?)`,
-            [refs],
+              WHERE pi.provider_ref = ANY(?::text[])`,
+            [pgArrayLiteral(refs)],
           ),
         );
         for (const f of found)

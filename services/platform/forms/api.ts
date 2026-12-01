@@ -34,7 +34,7 @@ import type {
 } from "./wire";
 
 export const listForms = api(
-  { expose: true, auth: true, method: "GET", path: "/forms" },
+  { expose: true, auth: true, method: "GET", path: "/forms", sensitive: true },
   async (): Promise<{ items: FormSummaryWire[]; assignments: FormAssignmentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -46,7 +46,7 @@ export const listForms = api(
 );
 
 export const getDraft = api(
-  { expose: true, auth: true, method: "GET", path: "/forms/:key/draft" },
+  { expose: true, auth: true, method: "GET", path: "/forms/:key/draft", sensitive: true },
   async (req: { key: string }): Promise<FormVersionWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -59,7 +59,7 @@ export const getDraft = api(
 );
 
 export const saveDraft = api(
-  { expose: true, auth: true, method: "PUT", path: "/forms/:key/draft" },
+  { expose: true, auth: true, method: "PUT", path: "/forms/:key/draft", sensitive: true },
   async (req: SaveDraftRequest): Promise<FormVersionWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -90,7 +90,7 @@ export const saveDraft = api(
 );
 
 export const publishForm = api(
-  { expose: true, auth: true, method: "PUT", path: "/forms/:key/publish" },
+  { expose: true, auth: true, method: "PUT", path: "/forms/:key/publish", sensitive: true },
   async (req: PublishRequest): Promise<FormVersionWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -124,7 +124,7 @@ export const publishForm = api(
 
 /** What a renderer draws: a published version only, for any member of the academy. */
 export const getPublishedForm = api(
-  { expose: true, auth: true, method: "GET", path: "/forms/:key" },
+  { expose: true, auth: true, method: "GET", path: "/forms/:key", sensitive: true },
   async (req: GetPublishedRequest): Promise<FormVersionWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -136,7 +136,7 @@ export const getPublishedForm = api(
 
 /** Throw the open draft away; the published versions (and their submissions) stay untouched. */
 export const discardDraft = api(
-  { expose: true, auth: true, method: "DELETE", path: "/forms/:key/draft" },
+  { expose: true, auth: true, method: "DELETE", path: "/forms/:key/draft", sensitive: true },
   async (req: PublishRequest): Promise<{ key: string; version: number }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -170,7 +170,7 @@ export const discardDraft = api(
 
 /** Choose which published form a target (registration, enrolment) asks, or none. */
 export const assignForm = api(
-  { expose: true, auth: true, method: "PUT", path: "/forms/targets/:target" },
+  { expose: true, auth: true, method: "PUT", path: "/forms/targets/:target", sensitive: true },
   async (req: AssignRequest): Promise<{ target: string; formKey: string | null }> =>
     guard(async () => {
       const a = tenantCaller();

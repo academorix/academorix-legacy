@@ -96,7 +96,7 @@ interface ListRequest {
 }
 
 export const testOutbox = api(
-  { expose: true, auth: true, method: "GET", path: "/ops/test/outbox" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ops/test/outbox" },
   async (req: ListRequest): Promise<{ messages: TestOutboxMessageWire[] }> =>
     guard(async () => {
       admitEnvironment();
@@ -118,7 +118,7 @@ interface ClearRequest {
 }
 
 export const clearTestOutbox = api(
-  { expose: true, auth: true, method: "POST", path: "/ops/test/outbox/clear" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/ops/test/outbox/clear" },
   async (req: ClearRequest): Promise<{ cleared: number }> =>
     guard(async () => {
       admitEnvironment();

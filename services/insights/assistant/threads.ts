@@ -534,7 +534,7 @@ export const renameAssistantThread = api(
 
 /** DELETE /assistant/threads/:id — the owner deletes their thread and its messages. */
 export const deleteAssistantThread = api(
-  { expose: true, auth: true, method: "DELETE", path: "/assistant/threads/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/assistant/threads/:id" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

@@ -22,6 +22,7 @@ import { authAs, outcomeOf } from "../../../lib/testing";
 import { getOrm } from "../orm";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "../testing";
 import { relayTenantKitReversals, type KitReversalPorts } from "./registration-kit-outbox";
+import { syntheticName } from "../../../lib/synthetic-auth";
 
 let W: TestWorld;
 let other: TestWorld;
@@ -151,8 +152,8 @@ describe("retrying a dead-lettered kit put-back: who may", () => {
   it("refuses everyone but an academy admin, and an operator outside a session", async () => {
     const { reg, family } = await deadLettered(W, shirtW);
     for (const a of [W.frontDesk, W.coach, W.finance, family])
-      expect({ who: a.displayName, outcome: await outcomeOf(retry(reg.id, a)) }).toEqual({
-        who: a.displayName,
+      expect({ who: syntheticName(a), outcome: await outcomeOf(retry(reg.id, a)) }).toEqual({
+        who: syntheticName(a),
         outcome: "people_your_role_cannot_retry_kit_put_backs",
       });
     const operator: AuthData = {

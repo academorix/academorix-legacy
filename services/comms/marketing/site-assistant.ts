@@ -424,7 +424,13 @@ const newId = () => `sad_${randomBytes(9).toString("base64url")}`;
 
 /** `GET /marketing/site/v2/assistant/drafts` — open and placed drafts, newest first. */
 export const siteAssistantDrafts = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/assistant/drafts" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/assistant/drafts",
+  },
   async (): Promise<SiteAssistantDraftListWire> =>
     guard(async () => {
       const a = editor();
@@ -719,6 +725,7 @@ const wrongState = () =>
 export const placeSiteDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/marketing/site/v2/assistant/drafts/:id/place",
@@ -760,6 +767,7 @@ interface ApproveRequest extends Idem {
 export const approveSiteDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/marketing/site/v2/assistant/drafts/:id/approve",
@@ -790,6 +798,7 @@ export const approveSiteDraft = api(
 export const discardSiteDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/marketing/site/v2/assistant/drafts/:id/discard",

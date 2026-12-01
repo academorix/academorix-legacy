@@ -39,7 +39,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 }
 
 export const videoWorkerCallback = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/video/worker/callback" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/video/worker/callback" },
   async (req, resp) => {
     let status = 500;
     let body: Record<string, unknown> = { error: "temporarily unavailable" };

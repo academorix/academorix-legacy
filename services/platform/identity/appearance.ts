@@ -83,7 +83,7 @@ async function readAppearance(userId: string): Promise<UserAppearanceWire | null
 
 /** `GET /identity/me/appearance` */
 export const myAppearance = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/appearance" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/me/appearance" },
   async (): Promise<MyAppearanceResponse> =>
     guard(async () => ({ appearance: await readAppearance(caller().userID) })),
 );
@@ -97,7 +97,7 @@ export interface SaveAppearanceRequest {
 
 /** `PATCH /identity/me/appearance` — partial update; missing fields keep their stored value. */
 export const saveMyAppearance = api(
-  { expose: true, auth: true, method: "PATCH", path: "/identity/me/appearance" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/identity/me/appearance" },
   async (req: SaveAppearanceRequest): Promise<MyAppearanceResponse> =>
     guard(async () => {
       const a = caller();

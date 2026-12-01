@@ -517,7 +517,7 @@ export function offerWire(
 
 /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
 export const academyPlan = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/plan" },
   async (): Promise<AcademyPlanForCaller> =>
     guard(async () => {
       const a = tenantCaller();
@@ -544,6 +544,7 @@ interface ChoosePlanRequest {
 export const choosePlan = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/tenancy/plan/choose",
@@ -734,6 +735,7 @@ export const setAcademyPlan = api(
 export const devExpireTrial = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/dev/expire-trial",

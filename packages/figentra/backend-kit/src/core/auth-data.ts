@@ -5,6 +5,14 @@
  *
  * Wire-simple on purpose: Encore parses these types, so they are plain strings and arrays.
  * Pure types (ACA-385): services import them through services/lib/auth-data.ts.
+ *
+ * IDS ONLY (ACA-2952 trace leak lane 1, CTO 1 Dec 2026): Encore writes the whole AuthData into the
+ * auth span of every sampled request, sensitive endpoint or not, and into the
+ * `x-encore-meta-authdata` header of every service-to-service hop. So it carries ids and what
+ * authorization needs, never a name, an email or the session row id: the caller's display name is
+ * fetched per request from identity (services/lib/caller-name.ts), and the session travels as an
+ * opaque handle only identity can open (`sessionRef`). `AUTH_DATA_KEYS` is the exact key set; the
+ * authHandler passes its answer through `slimAuthData`, and a test pins both.
  */
 
 export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
@@ -66,13 +74,16 @@ export interface AuthData<Authority = never> {
    * authHandler.
    */
   orgSignInRequired?: string[];
-  /** Display name for audit trails ("Sara Haddad"); never used for decisions. */
-  displayName: string;
   /** Cross-academy person id (`per_…`), when linked. */
   personID: string | null;
   method: AuthMethod;
-  /** Better Auth session id, when the credential is a session (cookie / bearer). */
-  sessionID: string | null;
+  /**
+   * The Better Auth session as an opaque handle (identity/session-ref.ts), when the credential is a
+   * session (cookie, bearer, or a JWT minted from one): the row id sealed under identity's key, the
+   * same for every request of that session, so a service may use it as a stable per-session key and
+   * only identity can open it. Never the session row id itself, never the token. Null otherwise.
+   */
+  sessionRef: string | null;
   /** Active tenant (`ten_…`), set only by identity.switchTenant after a membership check. */
   tenantID: string | null;
   /** The view filter from X-Scope-Path, when it sits inside a granted path; else null. */
@@ -188,6 +199,13 @@ export interface AuthData<Authority = never> {
    */
   actingFor?: ActingFor | null;
   /**
+   * Present only on AuthData the server builds for itself (lib/synthetic-auth.ts `authAs`, a
+   * service's SYSTEM actor): the fixed name of that server actor for audit trails ("Calendar sync",
+   * "System", "Website preview"). Never a person's name, never set by the authHandler (its answer
+   * keeps AUTH_HANDLER_KEYS only). A member's name is fetched per request (lib/caller-name.ts).
+   */
+  actorLabel?: string;
+  /**
    * Present only on the write AuthData `identity.memberAuthData` issues for one approved write from
    * a linked chat (ACA-2718, purpose `ai.channel.approved_write`): the chat channel and the link it
    * came through, so services and the audit can tell it from the member's own session. Issued only
@@ -218,8 +236,6 @@ export interface OperatorSessionInfo {
 export interface ActingFor {
   /** The operator's user id (`usr_…`). */
   operatorUserID: string;
-  /** The operator's display name, for audit trails ("by <operator> on behalf of <member>"). */
-  operatorName: string;
   /** The Support Grant (`sag_…`). */
   grantID: string;
   /** `account` (the grantor's own account) or `academy` (one tenant). */
@@ -238,4 +254,94 @@ export interface SessionRealm {
   kind: string;
   /** `ten_…`, `acc_…` or `aut_…`. */
   id: string;
+}
+
+/**
+ * The exact keys an AuthData may carry (ACA-2952 trace leak lane 1): ids and authorization state,
+ * never a name, an email or the session row id. Written out; the type check below fails when it and
+ * `AuthData` drift apart in either direction, and `slimAuthData` drops anything else.
+ */
+export const AUTH_DATA_KEYS = [
+  "userID",
+  "principal",
+  "authority",
+  "realm",
+  "realmFactorDue",
+  "stepUpMinutes",
+  "realmSignInRequired",
+  "orgSignInRequired",
+  "personID",
+  "method",
+  "sessionRef",
+  "tenantID",
+  "activeScopePath",
+  "grants",
+  "grantedPaths",
+  "permissions",
+  "grantsVersion",
+  "tenantReadOnly",
+  "tenantStatus",
+  "factorEnrolmentDue",
+  "factorEnrolmentConsoleRole",
+  "apiKeyAccess",
+  "apiKeyId",
+  "operator",
+  "secondFactor",
+  "secondFactorAt",
+  "ssoStepUpAt",
+  "operatorSession",
+  "sessionLocked",
+  "sessionRotationDue",
+  "purpose",
+  "readOnly",
+  "actingFor",
+  "aiChannelWrite",
+  "actorLabel",
+] as const satisfies readonly (keyof AuthData)[];
+
+/**
+ * The keys the authHandler may answer with: AUTH_DATA_KEYS without `actorLabel` (a server actor's
+ * label, never a signed-in person's).
+ */
+export const AUTH_HANDLER_KEYS = AUTH_DATA_KEYS.filter(
+  (k): k is Exclude<(typeof AUTH_DATA_KEYS)[number], "actorLabel"> => k !== "actorLabel",
+);
+
+/** The exact keys of the Acting-For Marker: ids, the scope word, the flag and the end time. */
+export const ACTING_FOR_KEYS = [
+  "operatorUserID",
+  "grantID",
+  "grantScope",
+  "sessionID",
+  "special",
+  "expiresAt",
+] as const satisfies readonly (keyof ActingFor)[];
+
+/** Compile-time: every AuthData key is in AUTH_DATA_KEYS (the `satisfies` above is the other way). */
+type MissingAuthKey = Exclude<keyof AuthData, (typeof AUTH_DATA_KEYS)[number]>;
+type MissingActingKey = Exclude<keyof ActingFor, (typeof ACTING_FOR_KEYS)[number]>;
+const _authKeysExact: [MissingAuthKey, MissingActingKey] extends [never, never] ? true : never =
+  true;
+void _authKeysExact;
+
+/**
+ * AuthData with only the allowed keys (`keys`, AUTH_DATA_KEYS by default; ACTING_FOR_KEYS inside
+ * `actingFor`): the authHandler's last step (with AUTH_HANDLER_KEYS), so a field added to the
+ * builder but not to the list never reaches a trace. An absent key stays absent.
+ */
+export function slimAuthData<A>(
+  a: AuthData<A>,
+  keys: readonly (keyof AuthData)[] = AUTH_DATA_KEYS,
+): AuthData<A> {
+  const src = a as unknown as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (k in src) out[k] = src[k];
+  const acting = a.actingFor;
+  if (acting) {
+    const from = acting as unknown as Record<string, unknown>;
+    const marker: Record<string, unknown> = {};
+    for (const k of ACTING_FOR_KEYS) if (k in from) marker[k] = from[k];
+    out.actingFor = marker;
+  }
+  return out as unknown as AuthData<A>;
 }

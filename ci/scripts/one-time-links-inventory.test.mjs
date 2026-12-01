@@ -63,7 +63,7 @@ const PUBLIC_GET = {
   "GET /signup/availability": ["READ", "whether self-serve sign-up is open"],
   "GET /signup/slug-availability": ["READ", "whether a workspace address is free"],
   "GET /config/bootstrap": ["READ", "app bootstrap; an invite token is only a branding hint"],
-  "GET /feeds/:feedId/:file": ["READ", "calendar feed (multi-use, revocable)"],
+  "GET /feeds/:feedId/:token": ["READ", "calendar feed (multi-use, revocable)"],
   "GET /go/:code": ["READ", "short link redirect (multi-use)"],
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],

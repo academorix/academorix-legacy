@@ -732,7 +732,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 
 /** `POST /webhooks/stripe` — public (Stripe → us), signature-verified, idempotent on event id. */
 export const stripeWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/webhooks/stripe" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/webhooks/stripe" },
   async (req, resp) => {
     let result: WebhookOutcome;
     try {
@@ -766,7 +766,7 @@ export const stripeWebhook = api.raw(
  * is the owner of `event.account`.
  */
 export const stripeConnectWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/webhooks/stripe/connect" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/webhooks/stripe/connect" },
   async (req, resp) => {
     let result: WebhookOutcome;
     try {

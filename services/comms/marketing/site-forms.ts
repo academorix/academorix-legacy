@@ -1503,7 +1503,7 @@ async function programmesOf(tenantId: string, em: EntityManager): Promise<SiteFo
 }
 
 export const siteFormSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/forms" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/forms" },
   async (): Promise<SiteFormSettingsWire> =>
     guard(async () => {
       const a = await editorCaller();
@@ -1528,7 +1528,7 @@ export const siteFormSettings = api(
 );
 
 export const saveSiteFormSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/forms" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/forms" },
   async (req: { settings: SiteFormSettings }): Promise<SiteFormSettingsWire> =>
     guard(async () => {
       const a = await editorCaller();

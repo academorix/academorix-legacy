@@ -24,6 +24,19 @@ AuthData. The document key is the tenant id; a frame never names a tenant.
 **Re-admission.** On the member's own heartbeat once a minute (`READMIT_MS`): refused or
 unreachable → `error: not_found` and the stream closes.
 
+**The credential (ACA-2769).** A connection ends after 30 minutes (`MAX_LIFETIME_MS`, the same as
+`/live/changes`, `/messaging/stream` and `/community/stream`): no error frame, the client reconnects
+and the authHandler reads the credential again. Before admission, before every frame (each write
+batch) and while quiet on each expiry, `identity.connectionLive` is asked, as the member, whether the
+session or API key, the account and the membership in the academy still stand; the answer is kept
+at most 60 s (`lib/realtime/sync-socket.ts`). Revoked: the frame is not applied, `error:
+signed_out`, and the stream closes; the client stops for good, like a sign-out. Identity
+unreachable (an error or no answer in 15 s): a connection whose last answer was live keeps working
+for at most 2 minutes from that answer's question (asked again every 5 s, never past the 30-minute
+cap, never over a revocation); then, or with no live answer yet, `error: unavailable`, closed, the
+client reconnects. Behind
+`identity.socketRevocationCheck` (off in production until its verify).
+
 **Snapshot.** Every 2 s while dirty, as the member whose edit made it due, and on that member's
 leave (the last leave always persists). Marketing merges (never replaces), projects the draft, runs
 the checks of `PUT /marketing/site/v2` (safety, 256 KB, choices re-checked) and writes it under an
@@ -39,5 +52,7 @@ malformed updates `invalid`.
 
 **Fan-out.** `site-sync-fanout` + the shared-cache relay (`lib/realtime/relay.ts`).
 
-Tests: `site-sync.test.ts` (two hubs over the real cache, a fake marketing that admits and merges);
+Tests: `site-sync.test.ts` (two hubs over the real cache, a fake marketing that admits and merges;
+the credential block drives the hub through the guard); `lib/realtime/sync-socket.test.ts` and
+`platform/identity/connection-live.test.ts` cover the guard and identity's answer;
 `marketing/site-live.test.ts` covers marketing's side.

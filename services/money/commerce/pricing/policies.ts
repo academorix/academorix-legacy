@@ -129,7 +129,13 @@ export function rejectedTerms(terms: PolicyTermsInput, base: BookingPolicy): str
 
 /** `GET /commerce/admin/pricing/policies` — the versions the caller may manage, newest first, and today's settings. */
 export const listPolicyVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/pricing/policies" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/pricing/policies",
+  },
   async (): Promise<{ versions: PolicyVersionWire[]; settings: BookingPolicy }> =>
     guard(async () => {
       const a = me();
@@ -161,6 +167,7 @@ interface PublishPolicyRequest {
 export const publishPolicyVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/pricing/policies",
@@ -262,6 +269,7 @@ interface ArchivePolicyRequest {
 export const archivePolicyVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/admin/pricing/policies/:id/archive",

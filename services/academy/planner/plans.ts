@@ -190,7 +190,7 @@ export interface CanPlanWire {
  * false (a probe tells nothing about any plan); every other endpoint answers `not_found` to them.
  */
 export const canPlanNow = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/can-plan" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/can-plan" },
   async (): Promise<CanPlanWire> =>
     guard(async () => {
       return canPlan(tenantCaller());
@@ -200,7 +200,7 @@ export const canPlanNow = api(
 // --- reads -------------------------------------------------------------------------------------------
 
 export const plans = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/plans" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/plans" },
   async (req: { includeArchived?: Query<boolean> }): Promise<{ plans: PlanSummaryWire[] }> =>
     guard(async () => {
       const a = viewer();
@@ -240,7 +240,7 @@ export const plans = api(
 );
 
 export const plan = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/plans/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/plans/:id" },
   async (req: { id: string }): Promise<PlanWire> =>
     guard(async () => {
       const a = viewer();
@@ -272,7 +272,7 @@ export interface CreatePlanRequest {
 }
 
 export const createPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/planner/plans" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/planner/plans" },
   async (req: CreatePlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = planner();
@@ -350,7 +350,7 @@ export interface UpdatePlanRequest {
 const FIELDS = ["name", "venueId", "plot", "assumptions", "evidence", "options"] as const;
 
 export const updatePlan = api(
-  { expose: true, auth: true, method: "PUT", path: "/planner/plans/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/planner/plans/:id" },
   async (req: UpdatePlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = planner();
@@ -434,7 +434,7 @@ export interface ArchivePlanRequest {
 }
 
 export const archivePlan = api(
-  { expose: true, auth: true, method: "POST", path: "/planner/plans/:id/archive" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/planner/plans/:id/archive" },
   async (req: ArchivePlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = planner();

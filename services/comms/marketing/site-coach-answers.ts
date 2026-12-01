@@ -24,7 +24,13 @@ export interface SiteCoachAnswerWire {
 }
 
 export const siteCoachAnswers = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/coaches/answers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/coaches/answers",
+  },
   async (req: { refs?: Query<"refs"> }): Promise<{ answers: SiteCoachAnswerWire[] }> =>
     guard(async () => {
       const a = me();

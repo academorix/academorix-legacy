@@ -111,6 +111,7 @@ const wire = (r: AlertRow): FinanceAlertWire => ({
 export const financeAlerts = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/finance-alerts",
@@ -136,6 +137,7 @@ export const financeAlerts = api(
 export const resolveFinanceAlert = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/finance-alerts/:id/resolve",

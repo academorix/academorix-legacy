@@ -88,7 +88,7 @@ async function requirePictureFile(fileId: string, eventId: string): Promise<void
  * or completed session. Audited as `session.picture_saved` with ids only.
  */
 export const setEventPicture = api(
-  { expose: true, auth: true, method: "PUT", path: "/events/:id/picture" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/events/:id/picture" },
   async (req: SetEventPictureRequest): Promise<EventPictureResult> =>
     guard(async () => {
       const a = tenantCaller();

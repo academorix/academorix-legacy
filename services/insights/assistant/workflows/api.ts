@@ -75,7 +75,7 @@ async function listFor(a: Caller): Promise<AssistantWorkflowWire[]> {
 }
 
 export const assistantWorkflows = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/workflows" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/workflows" },
   async (): Promise<{ workflows: AssistantWorkflowWire[] }> =>
     guard(async () => ({ workflows: await listFor(tenantCaller()) })),
 );
@@ -89,7 +89,7 @@ interface SetWorkflowRequest {
 }
 
 export const setAssistantWorkflow = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/workflows/:kind" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/assistant/workflows/:kind" },
   async (req: SetWorkflowRequest): Promise<AssistantWorkflowWire> =>
     guard(async () => {
       const a = tenantCaller();

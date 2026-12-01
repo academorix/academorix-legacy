@@ -300,7 +300,6 @@ describe("a support session never gives or withdraws the consent (CTO ruling of 
     ...a,
     actingFor: {
       operatorUserID: newPublicId("user"),
-      operatorName: "Sam Support",
       grantID: newPublicId("supportGrant"),
       grantScope: "academy",
       sessionID: newPublicId("impersonationSession"),

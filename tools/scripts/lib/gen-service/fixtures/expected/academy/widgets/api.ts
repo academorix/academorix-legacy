@@ -24,7 +24,7 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 /** List the academy's widgets. */
 export const listWidgets = api(
-  { expose: true, auth: true, method: "GET", path: "/widgets" },
+  { expose: true, auth: true, method: "GET", path: "/widgets", sensitive: true },
   async (req: { includeArchived?: Query<boolean> }): Promise<{ items: WidgetWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -35,7 +35,7 @@ export const listWidgets = api(
 
 /** The totals shown on the widgets page. */
 export const widgetSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/widgets/summary" },
+  { expose: true, auth: true, method: "GET", path: "/widgets/summary", sensitive: true },
   async (): Promise<{ total: number }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -47,7 +47,7 @@ export const widgetSummary = api(
 
 /** `POST /widgets` — add a widget. */
 export const createWidget = api(
-  { expose: true, auth: true, method: "POST", path: "/widgets" },
+  { expose: true, auth: true, method: "POST", path: "/widgets", sensitive: true },
   async (req: Idem & WidgetDraftWire): Promise<WidgetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -83,7 +83,7 @@ export const createWidget = api(
  * line.
  */
 export const renameWidget = api(
-  { expose: true, auth: true, method: "PATCH", path: "/widgets/:id" },
+  { expose: true, auth: true, method: "PATCH", path: "/widgets/:id", sensitive: true },
   async (req: Idem & { id: string; name: string }): Promise<WidgetWire> =>
     guard(async () => {
       const a = tenantCaller();

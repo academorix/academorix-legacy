@@ -67,7 +67,7 @@ const termsWire = (
 
 /** The terms of every space for hire the caller may see. */
 export const hireTerms = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/hire/terms" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/hire/terms" },
   async (): Promise<{ terms: HireTermsWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -104,7 +104,13 @@ export interface SetHireTermsRequest {
 
 /** Put a space for hire on these terms, or change its terms. */
 export const setHireTerms = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/terms/:spaceId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/terms/:spaceId",
+  },
   async (req: SetHireTermsRequest): Promise<HireTermsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -224,7 +230,13 @@ export interface HireTermsOffRequest {
 
 /** Take a space off hire: its terms row is removed (no row = not for hire). */
 export const setHireTermsOff = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/terms/:spaceId/off" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/terms/:spaceId/off",
+  },
   async (req: HireTermsOffRequest): Promise<{ spaceId: string; forHire: false }> =>
     guard(async () => {
       const a = tenantCaller();

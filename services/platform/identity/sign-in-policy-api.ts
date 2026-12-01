@@ -28,7 +28,13 @@ import {
  * their values for the next time.
  */
 export const setAcademySignInPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/identity/academy/sign-in-policy" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/identity/academy/sign-in-policy",
+  },
   async (req: { on: boolean }): Promise<AcademySignIn> =>
     guard(async () => {
       const a = tenantCaller();

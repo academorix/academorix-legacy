@@ -18,7 +18,7 @@ import { operatorFor } from "./operator-console";
  */
 
 export const operatorAiSpend = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/ai/spend" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/ai/spend" },
   async (req: { months?: number }): Promise<AiSpendWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -27,7 +27,13 @@ export const operatorAiSpend = api(
 );
 
 export const operatorAiFeedback = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/ai/feedback" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/ai/feedback",
+  },
   async (req: { days?: number }): Promise<OperatorFeedbackWire> =>
     guard(async () => {
       await operatorFor(false);

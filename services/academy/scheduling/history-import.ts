@@ -100,7 +100,7 @@ function wireOf(report: SessionHistoryReport) {
 }
 
 export const importSessionHistory = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions/history" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/sessions/history" },
   async (req: ImportSessionHistoryRequest): Promise<SessionHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();

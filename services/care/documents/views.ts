@@ -32,6 +32,7 @@ import type {
   SignatureRequestWire,
   TemplateWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * What the handlers of this service share: the cross-service helpers (care context, notification
@@ -306,6 +307,6 @@ export async function signable(em: Em, a: Caller, r: Request_): Promise<Signable
         signerUserId: signer,
       }),
     ),
-    signerName: r.signerUserIds.includes(a.userID) ? splitName(a.displayName) : null,
+    signerName: r.signerUserIds.includes(a.userID) ? splitName(await callerName(a)) : null,
   };
 }

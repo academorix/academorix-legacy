@@ -160,7 +160,7 @@ async function viewFor(a: Caller): Promise<MorningBriefWire> {
 }
 
 export const morningBrief = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/brief" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/brief" },
   async (): Promise<MorningBriefWire> => guard(async () => viewFor(member())),
 );
 
@@ -203,7 +203,7 @@ export async function stopBriefFor(a: Caller, source: "settings" | "link"): Prom
 }
 
 export const setMorningBrief = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/brief" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/assistant/brief" },
   async (req: SetMorningBriefRequest): Promise<MorningBriefWire> =>
     guard(async () => {
       const a = member();
@@ -306,7 +306,7 @@ export interface StopMorningBriefResponse {
  * this academy (its SHA-256 on one of their run rows); anything else answers the same fixed words.
  */
 export const stopMorningBrief = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/brief/stop" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/assistant/brief/stop" },
   async (req: StopMorningBriefRequest): Promise<StopMorningBriefResponse> =>
     guard(async () => {
       const a = member();

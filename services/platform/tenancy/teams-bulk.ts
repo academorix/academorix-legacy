@@ -136,7 +136,7 @@ const commonPath = (paths: readonly string[]): string => {
 };
 
 export const bulkEditTeams = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/teams/bulk-edit" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/teams/bulk-edit" },
   async (req: BulkEditTeamsRequest): Promise<BulkEditTeamsResponse> =>
     guard(async () => {
       const a = tenantCaller();

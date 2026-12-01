@@ -186,7 +186,7 @@ function addressOf(req: IncomingMessage): string {
 
 /** `GET /config/bootstrap` — PUBLIC by necessity (pre-sign-in); see the file header. */
 export const bootstrap = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/config/bootstrap" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/config/bootstrap" },
   async (req, res) => {
     const url = new URL(req.url ?? "/", "http://config.local");
     write(
@@ -201,7 +201,7 @@ export const bootstrap = api.raw(
 
 /** `GET /me/config` — the caller's Member Config for the active academy (AuthData only). */
 export const myConfig = api.raw(
-  { expose: true, auth: true, method: "GET", path: "/me/config" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/me/config" },
   async (req, res) => {
     const a = getAuthData() as AuthData | null;
     if (!a) {

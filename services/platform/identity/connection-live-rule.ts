@@ -1,0 +1,85 @@
+import {
+  revokedEverywhere,
+  revokedInAcademy,
+  type RevocationStamps,
+} from "./token-revocation-rule";
+
+/*
+ * Whether a long-lived connection's credential still stands (ACA-2769, CTO 1 Dec): the rule behind
+ * `identity.connectionLive` (connection-live.ts reads the facts). A socket's AuthData was resolved
+ * once, at the handshake; the owning service (site-sync, studio-sync, the Assistant chat) asks
+ * again before each write batch, at most every 60 s (services/lib/realtime/sync-socket.ts).
+ *
+ * Refused, in this order (the first that applies names the reason; every reason refuses):
+ *
+ *   account_ended     the account is gone, marked for deletion, erased or merged into another
+ *   support_ended     an Impersonation Session whose support grant ended
+ *   key_revoked       an API key that was revoked or expired (rotation revokes the old key)
+ *   session_ended     the session the socket rides (cookie, bearer token, or the session a JWT
+ *                     was minted from) is gone or expired, or its refresh family ended (sign-out,
+ *                     "sign out everywhere", a password reset, deletion, removal all end it)
+ *   membership_ended  no active membership in the socket's academy (removed, left, deprovisioned)
+ *   revoked_before    a revoked-before stamp (token-revocation.ts) newer than the credential: every
+ *                     academy (never for an API key, which belongs to its academy) or the socket's
+ *                     own academy
+ */
+
+/** Why a connection's credential no longer stands. */
+export type ConnectionRefusal =
+  | "account_ended"
+  | "support_ended"
+  | "key_revoked"
+  | "session_ended"
+  | "membership_ended"
+  | "revoked_before";
+
+/** What identity read about one connection, now. */
+export interface ConnectionFacts {
+  /** The account exists and is not marked for deletion, erased or merged away. */
+  account: boolean;
+  /** An Impersonation Session that is still active; null = not one. */
+  support: boolean | null;
+  /** The API key is live; null = the credential is not a key. */
+  key: boolean | null;
+  /** The session the credential is (or was minted from) is live; null = none to check. */
+  session: boolean | null;
+  /** A revoked-before stamp covers the credential. */
+  stamped: boolean;
+  /** An active membership in the socket's academy. */
+  member: boolean;
+}
+
+/** The refusal, or null while the credential stands. */
+export function judgeConnection(f: ConnectionFacts): ConnectionRefusal | null {
+  if (!f.account) return "account_ended";
+  if (f.support === false) return "support_ended";
+  if (f.key === false) return "key_revoked";
+  if (f.session === false) return "session_ended";
+  if (!f.member) return "membership_ended";
+  if (f.stamped) return "revoked_before";
+  return null;
+}
+
+/**
+ * Whether a stamp covers the credential: the every-academy stamp (not for an API key) or the
+ * socket's academy's own. `issuedAt` is when the credential was issued (the session row's or the
+ * key's creation, exactly as the authHandler judges them) or, for a JWT whose `iat` is not in
+ * AuthData, when the connection opened: a stamp written after the socket opened always covers it.
+ * Null = unknown: any stamp covers it (token-revocation-rule.ts `issuedBefore`).
+ */
+export function stampedSince(
+  stamps: RevocationStamps,
+  c: { apiKey: boolean; issuedAt: number | null; tenantUuid: string | null },
+): boolean {
+  if (!c.apiKey && revokedEverywhere(stamps, c.issuedAt)) return true;
+  return revokedInAcademy(stamps, c.issuedAt, c.tenantUuid);
+}
+
+/**
+ * The time a JWT socket is judged by: when it opened, never later than now (a time in the future
+ * would let a later stamp through), and unknown when it is not a time.
+ */
+export function openedAtOf(openedAt: unknown, now: number): number | null {
+  if (typeof openedAt !== "number" || !Number.isFinite(openedAt) || openedAt <= 0) return null;
+  return Math.min(openedAt, now);
+}

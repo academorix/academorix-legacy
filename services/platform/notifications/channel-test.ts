@@ -24,7 +24,13 @@ const BODY = "This is a test message. If you can read it, this channel works.";
 
 /** `POST /notifications/admin/test-send` — one test message on one channel, to yourself. */
 export const testNotificationChannel = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/admin/test-send" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/admin/test-send",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     channel: string;

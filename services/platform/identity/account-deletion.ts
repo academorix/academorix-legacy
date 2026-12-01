@@ -121,7 +121,7 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
  * or one who has handed it over, may delete their account.
  */
 export const requestDeletion = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/deletion" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/me/deletion" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<void> =>
     guard(async () => {
       const a = caller();

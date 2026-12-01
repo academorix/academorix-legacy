@@ -38,7 +38,14 @@ const SCOPE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 /** `GET /oversight/figures` — the overview's and the wall's counts, inside the caller's reach. */
 export const getOversightFigures = api(
-  { expose: true, auth: true, method: "GET", path: "/oversight/figures", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/oversight/figures",
+    tags: ["authority"],
+  },
   async (req: FiguresRequest): Promise<FiguresResponse> =>
     guard(async () => {
       const { authority } = officialFor("getOversightFigures");

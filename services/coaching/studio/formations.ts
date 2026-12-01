@@ -146,7 +146,7 @@ interface CreateFormationRequest extends FormationFields {
 
 /** Save a new academy formation (e.g. "Save as formation" from a board). */
 export const createStudioFormation = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/formations" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/formations" },
   async (req: CreateFormationRequest): Promise<StudioFormationWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -197,7 +197,7 @@ interface UpdateFormationRequest extends FormationFields {
 
 /** Edit an academy formation: a new version; earlier versions stay for pinned lineups. */
 export const updateStudioFormation = api(
-  { expose: true, auth: true, method: "PATCH", path: "/studio/formations/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/studio/formations/:id" },
   async (req: UpdateFormationRequest): Promise<StudioFormationWire> =>
     guard(async () => {
       const a = tenantCaller();

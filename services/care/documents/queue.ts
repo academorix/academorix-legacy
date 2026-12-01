@@ -24,6 +24,7 @@ import { uploadedNotices } from "./update-notices";
 import { careAthletes, notify, queueRows, today } from "./views";
 import type { DocumentQueueWire, QueueDocumentWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The review queue. `documentQueue` is generated (prepareQueue, documentQueueHandler and finishQueue
@@ -94,7 +95,13 @@ export async function finishQueue(
 }
 
 export const rejectDocument = api(
-  { expose: true, auth: true, method: "PUT", path: "/documents/:documentId/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/documents/:documentId/reject",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     documentId: string;
@@ -136,7 +143,7 @@ export const rejectDocument = api(
             row.state = "rejected";
             row.rejection = {
               rejectedBy: a.userID,
-              rejectedByName: a.displayName,
+              rejectedByName: await callerName(a),
               rejectedAt: new Date().toISOString(),
               reason: req.reason.trim(),
             };
@@ -171,7 +178,7 @@ export const rejectDocument = api(
 );
 
 export const attachDocumentFile = api(
-  { expose: true, auth: true, method: "PUT", path: "/documents/:documentId/file" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/documents/:documentId/file" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     documentId: string;

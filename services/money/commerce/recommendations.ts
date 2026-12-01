@@ -131,7 +131,13 @@ export interface MembershipRecommendationWire {
  * membership's branch. Another family's membership is not_found.
  */
 export const membershipRecommendation = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/memberships/:id/recommendation" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/memberships/:id/recommendation",
+  },
   async (req: { id: string }): Promise<MembershipRecommendationWire> =>
     guard(async () => {
       const a = me();

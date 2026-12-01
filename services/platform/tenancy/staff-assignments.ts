@@ -389,7 +389,13 @@ async function refuseOnClash(t: StaffTransfer): Promise<void> {
 
 /** `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch. */
 export const staffAssignments = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/:staffId/assignments" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/staff/:staffId/assignments",
+  },
   async (req: { staffId: string }): Promise<StaffAssignmentsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -407,7 +413,13 @@ export const staffAssignments = api(
  * that branch). Refused while one is open: later moves are transfers.
  */
 export const assignStaff = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/staff/:staffId/assignments" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/staff/:staffId/assignments",
+  },
   async (
     req: Idem & {
       staffId: string;
@@ -477,7 +489,13 @@ export const assignStaff = api(
 
 /** `POST /tenancy/staff/:staffId/transfers` — request a move to another branch (structure.edit there). */
 export const requestStaffTransfer = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/staff/:staffId/transfers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/staff/:staffId/transfers",
+  },
   async (
     req: Idem & {
       staffId: string;
@@ -573,6 +591,7 @@ const DECISION_STATUS: Record<Decision, TransferStatus> = {
 export const decideStaffTransfer = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/tenancy/staff-transfers/:transferId/decision",
@@ -717,7 +736,13 @@ export interface StaffTransferInboxWire {
  * archived target branches still show, so a stale request can be cancelled.
  */
 export const staffTransferInbox = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff-transfers/inbox" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/staff-transfers/inbox",
+  },
   async (): Promise<StaffTransferInboxWire> =>
     guard(async () => {
       const a = tenantCaller();

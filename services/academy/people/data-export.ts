@@ -74,7 +74,13 @@ export function athleteExportOf(
 
 /** `POST /people/athletes/:id/data-export` */
 export const athleteDataExport = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/:id/data-export" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/athletes/:id/data-export",
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

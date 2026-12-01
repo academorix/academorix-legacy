@@ -165,6 +165,7 @@ async function insertCredential(
 export const listCredentials = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -192,7 +193,7 @@ export const listCredentials = api(
 
 /** Issue a band / card / QR to an athlete or staff member (status `issued`). */
 export const issueCredential = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/credentials" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/attendance/credentials" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     uid: string;
@@ -323,7 +324,13 @@ type TransitionRequest = { idempotencyKey: Header<"Idempotency-Key">; id: string
 
 /** issued → active (the holder has the band). A second call is a no-op. */
 export const activateCredential = api(
-  { expose: true, auth: true, method: "PUT", path: "/attendance/credentials/:id/activate" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/attendance/credentials/:id/activate",
+  },
   async (req: TransitionRequest): Promise<CredentialWire> =>
     guard(() => transition("activate", req)),
 );
@@ -332,6 +339,7 @@ export const activateCredential = api(
 export const reportCredentialLost = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/attendance/credentials/:id/report-lost",
@@ -346,6 +354,7 @@ export const reportCredentialLost = api(
 export const revokeCredential = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/attendance/credentials/:id/revoke",
@@ -356,7 +365,13 @@ export const revokeCredential = api(
 
 /** Replace with a new band: the old one becomes `replaced`, the new one is returned `active`. */
 export const replaceCredential = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/credentials/:id/replace" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/credentials/:id/replace",
+  },
   async (req: TransitionRequest & { uid: string }): Promise<CredentialWire> =>
     guard(() => transition("replace", req)),
 );
@@ -365,7 +380,14 @@ export const replaceCredential = api(
 
 /** Gates the caller can check in at. */
 export const listGates = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/gates" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/gates",
+  },
   async (): Promise<{ gates: GateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -390,7 +412,7 @@ export const listGates = api(
 
 /** Add a gate on a branch (a node inside the caller's `reception.checkin` grant). */
 export const createGate = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/gates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/attendance/gates" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     scopeId: string;
@@ -453,6 +475,7 @@ export interface CheckInResultWire {
 export const checkIn = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/attendance/check-in",

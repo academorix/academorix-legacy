@@ -57,7 +57,13 @@ async function publicHelpOn(): Promise<boolean> {
  * while the Turnstile check is asked, the public site key its widget renders with (ACA-2952).
  */
 export const publicHelpStatus = api(
-  { expose: true, auth: false, method: "GET", path: "/assistant/public/help/status" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "GET",
+    path: "/assistant/public/help/status",
+  },
   async (): Promise<{ enabled: boolean; turnstileSiteKey?: string }> =>
     guard(async () => publicAiStatus(await publicHelpOn())),
 );

@@ -121,7 +121,7 @@ async function notifyFinished(tenantId: string, row: BackgroundJobE, now: Date):
 }
 
 export const backgroundJobs = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/jobs" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/notifications/jobs" },
   async (): Promise<{ items: BackgroundJob[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -467,7 +467,13 @@ interface RetryJobRequest {
  * retried (`retryable` false on the wire) or another job now holds its key.
  */
 export const retryBackgroundJob = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/jobs/:id/retry" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/jobs/:id/retry",
+  },
   async (req: RetryJobRequest): Promise<BackgroundJob> =>
     guard(async () => {
       const a = tenantCaller();
@@ -562,7 +568,13 @@ interface DiscardJobRequest {
  * (each producer already subscribes); the audit line carries the job id only.
  */
 export const discardBackgroundJob = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/jobs/:id/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/jobs/:id/discard",
+  },
   async (req: DiscardJobRequest): Promise<BackgroundJob> =>
     guard(async () => {
       const a = tenantCaller();
@@ -752,6 +764,7 @@ interface WorkflowRunsRequest {
 export const workflowRuns = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/notifications/workflow-runs",
@@ -777,6 +790,7 @@ interface WorkflowRunRequest {
 export const workflowRun = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/notifications/workflow-runs/:id",
@@ -798,6 +812,7 @@ interface CancelWorkflowRunRequest {
 export const cancelWorkflowRun = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/notifications/workflow-runs/:id/cancel",

@@ -122,6 +122,7 @@ import type {
   VerifyPickupResultWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
@@ -337,6 +338,7 @@ async function sessionView(
 export const sessionSafety = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -397,6 +399,7 @@ export const sessionRosters = api(
 export const safetyAthleteName = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -446,6 +449,7 @@ export const safetyAthleteName = api(
 export const pickupPersonPhoto = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -485,7 +489,7 @@ export const pickupPersonPhoto = api(
           throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
-          { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+          { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
           a.tenantID,
           await athleteOr404(em, authorisation.athleteId),
           "photos",
@@ -544,6 +548,7 @@ async function markStage(
 export const advanceSession = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/sessions/:eventId/stage",
@@ -861,7 +866,7 @@ export const verifyPickup = api(
           authorisationId: (decision.authorisation?.id ?? null) as never,
           codeHint: hash && presented.kind === "code" ? presented.code.slice(-2) : null,
           verifiedBy: a.userID as never,
-          verifiedByName: a.displayName,
+          verifiedByName: await callerName(a),
           at,
           reason: decision.reason,
         });
@@ -976,7 +981,14 @@ interface ReportIncidentRequest {
 }
 
 export const reportIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/incidents", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/incidents",
+    tags: ["safety-always"],
+  },
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1030,7 +1042,7 @@ export const reportIncident = api(
           suspectedConcussion: req.suspectedConcussion,
           outcome: req.outcome.trim(),
           reportedBy: a.userID as never,
-          reportedByName: a.displayName,
+          reportedByName: await callerName(a),
           reportedAt: new Date(),
           status: "awaiting_sign_off",
           signOff: null,
@@ -1139,6 +1151,7 @@ function withDetail(e: APIError, d: { field: string; message: string }): APIErro
 export const advanceRtp = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/rtp",
@@ -1228,7 +1241,14 @@ export const advanceRtp = api(
  * the athlete's guardians and the athlete themself may raise one.
  */
 export const raiseConcern = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/concerns", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/concerns",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -1285,7 +1305,7 @@ export const raiseConcern = api(
           severity: req.severity,
           summary: req.summary.trim(),
           raisedBy: a.userID as never,
-          raisedByName: a.displayName,
+          raisedByName: await callerName(a),
           raisedAt: new Date(),
           status: "new",
           assignedTo: null,
@@ -1457,6 +1477,7 @@ export const raiseCommunityConcern = api(
 export const emergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",

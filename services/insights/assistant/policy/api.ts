@@ -126,7 +126,7 @@ async function viewFor(a: Caller): Promise<AiPolicyView> {
 }
 
 export const aiPolicy = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/ai/policy" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/ai/policy" },
   async (): Promise<AiPolicyView> =>
     guard(async () => {
       const a = manager();
@@ -162,7 +162,7 @@ const auditChanges = (changes: AiPolicyChange[]): AuditChange[] =>
   changes.map((c) => ({ field: c.field, before: c.before, after: c.after, class: "internal" }));
 
 export const setAiPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/ai/policy" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/assistant/ai/policy" },
   async (req: SetAiPolicyRequest): Promise<AiPolicyView> =>
     guard(async () => {
       const a = manager();
@@ -276,6 +276,7 @@ async function ceilingView(accountId: string, academies: string[]): Promise<AiPo
 export const aiPolicyCeiling = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/assistant/ai/organizations/:accountId/ceiling",
@@ -299,6 +300,7 @@ interface SetAiPolicyCeilingRequest {
 export const setAiPolicyCeiling = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/assistant/ai/organizations/:accountId/ceiling",

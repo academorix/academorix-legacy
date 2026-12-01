@@ -42,6 +42,7 @@ import {
 } from "./src/modules/wearables/events/wearable-events.event";
 import { clientFor } from "./src/modules/wearables/services/footbar-client.service";
 import { getOrm } from "./orm";
+import { callerName } from "./caller-name";
 
 /*
  * EPTS (paid match timelines). Coach-triggered, per session, behind a cost confirmation:
@@ -73,7 +74,7 @@ export interface EptsQuoteWire {
 
 /** Price a timeline fetch and hand out a short-lived confirmation token. */
 export const quoteEpts = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/epts/quote" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/wearables/epts/quote" },
   async (req: { wearableSessionId: string }): Promise<EptsQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -94,7 +95,7 @@ export const quoteEpts = api(
           tenantId: a.tenantID as never,
           wearableSessionId: s.id as never,
           requestedBy: a.userID as never,
-          requestedByName: a.displayName,
+          requestedByName: await callerName(a),
           status: "quoted",
           tokenHash: sha256Hex(token),
           quoteExpiresAt: new Date(now.getTime() + QUOTE_TTL_MS),

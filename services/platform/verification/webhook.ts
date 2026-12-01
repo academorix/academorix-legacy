@@ -422,7 +422,13 @@ export async function handleVerificationWebhook(
 
 /** `POST /verification/webhooks/didit` — PUBLIC (Didit → us): signature-verified; 401 otherwise. */
 export const diditWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/verification/webhooks/didit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/verification/webhooks/didit",
+  },
   async (req, resp) => {
     let result: WebhookResult;
     try {

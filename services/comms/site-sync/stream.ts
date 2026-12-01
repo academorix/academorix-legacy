@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 
 import { parseDocClientMessage, type CursorWire } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
+import { identity } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
+import { ConnectionGuard, serveGuarded } from "../../lib/realtime/sync-socket";
 import { hub } from "./fanout";
 import type { SiteOutFrame } from "./hub";
+import { callerName } from "./caller-name";
 
 /** Inbound frame (flat; narrowed by `parseDocClientMessage`). */
 interface SiteInFrame {
@@ -23,16 +26,27 @@ interface SiteInFrame {
  * Admission and the minute-by-minute re-admission are marketing's, called as the member; a member
  * who is not admitted (no `site.content.edit`, `sites.builder` or `sites.coedit` off) gets
  * `not_found` and the stream closes.
+ *
+ * ACA-2769: the connection ends after 30 minutes (the client reconnects, the authHandler reads the
+ * credential again), and identity is asked before admission, before each frame (every write
+ * batch) and while quiet on each expiry, at most every 60 s, whether the credential still stands
+ * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
  */
 export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
-  { expose: true, auth: true, path: "/website/sync" },
+  { expose: true, sensitive: true, auth: true, path: "/website/sync" },
   async (stream) => {
     const a = tenantCaller();
+    const openedAt = Date.now();
+    // Asked as the member (the stream's AuthData rides along); the open time only narrows it.
+    const guard = new ConnectionGuard(async () => {
+      const r = await identity.connectionLive({ openedAt });
+      return r.verdict;
+    });
     const conn = {
       key: randomUUID(),
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m: SiteOutFrame) => {
         safeSend(() => stream.send(m));
       },
@@ -40,15 +54,30 @@ export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
         safeSend(() => stream.close());
       },
     };
+    // A credential that ended between the handshake and now is never admitted.
+    const refused = await guard.verify();
+    if (refused) {
+      conn.send({ t: "error", code: refused });
+      conn.close();
+      return;
+    }
     if (!(await hub.open(conn))) {
       safeSend(() => stream.close());
       return;
     }
     try {
-      for await (const frame of stream) {
-        const m = parseDocClientMessage(frame);
-        if (m) await hub.handle(conn, m);
-      }
+      await serveGuarded(
+        {
+          frames: stream,
+          refuse: (code) => conn.send({ t: "error", code }),
+          close: conn.close,
+        },
+        guard,
+        async (frame) => {
+          const m = parseDocClientMessage(frame);
+          if (m) await hub.handle(conn, m);
+        },
+      );
     } catch {
       // dropped connection
     } finally {

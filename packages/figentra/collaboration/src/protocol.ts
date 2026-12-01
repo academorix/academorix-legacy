@@ -258,13 +258,20 @@ export type DocServerMessage =
   | { t: "refused"; code: string; problem: string | null }
   | { t: "error"; code: DocErrorCode };
 
+/**
+ * Why the server refused a document frame or the connection. `signed_out` (ACA-2769): the
+ * credential the socket opened with no longer stands (account deleted, key revoked, signed out,
+ * removed from the academy); the server closes the socket and the client treats it as a sign-out:
+ * it does not reconnect. `unavailable` with a close: reconnect after the usual backoff.
+ */
 export type DocErrorCode =
   | "not_found"
   | "read_only"
   | "rate_limited"
   | "too_large"
   | "invalid"
-  | "unavailable";
+  | "unavailable"
+  | "signed_out";
 
 const B64 = /^[A-Za-z0-9+/]*={0,2}$/;
 

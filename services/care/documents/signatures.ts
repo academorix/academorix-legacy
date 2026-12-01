@@ -32,6 +32,7 @@ import {
 } from "./views";
 import type { SignableDocumentWire, SignatureRequestWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * E-signature requests. `signatureRequests` and `signatureRequest` are generated. The four writes
@@ -80,7 +81,13 @@ export async function signatureRequestHandler(
 }
 
 export const sendForSignature = api(
-  { expose: true, auth: true, method: "POST", path: "/documents/signature-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/documents/signature-requests",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     templateId: string;
@@ -153,7 +160,7 @@ export const sendForSignature = api(
                 signerUserIds: signers,
                 status: "pending",
                 requestedBy: a.userID as never,
-                requestedByName: a.displayName,
+                requestedByName: await callerName(a),
                 requestedAt: new Date(),
                 dueOn: req.dueOn ?? null,
                 declineReason: null,
@@ -206,6 +213,7 @@ export const sendForSignature = api(
 export const signDocument = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/documents/signature-requests/:requestId/sign",
@@ -273,7 +281,7 @@ export const signDocument = api(
               requestId: r.id as never,
               tenantId: a.tenantID as never,
               signerUserId: a.userID as never,
-              signerName: a.displayName,
+              signerName: await callerName(a),
               typedName: req.typedName.trim(),
               drawnSvgPath: req.drawnSvgPath.trim(),
               signedAt,
@@ -332,6 +340,7 @@ export const signDocument = api(
 export const declineSignature = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/documents/signature-requests/:requestId/decline",
@@ -401,6 +410,7 @@ export const declineSignature = api(
 export const cancelSignatureRequest = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/documents/signature-requests/:requestId/cancel",

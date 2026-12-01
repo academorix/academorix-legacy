@@ -65,7 +65,7 @@ export interface FinanceOverviewWire {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const financeOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/overview" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/overview" },
   async (req: {
     from: Query<"from">;
     to: Query<"to">;

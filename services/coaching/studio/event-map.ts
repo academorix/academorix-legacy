@@ -226,7 +226,7 @@ export async function finishTagMapEvent(
  * layer. Idempotent: setting the state it already has is a no-op.
  */
 export const voidMapEvent = api(
-  { expose: true, auth: true, method: "PUT", path: "/studio/map-events/:id/void" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/studio/map-events/:id/void" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -259,7 +259,13 @@ export const voidMapEvent = api(
 
 /** A team's map (optionally one session) — coaches and console staff. */
 export const teamEventMap = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/teams/:teamId/event-map" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/studio/teams/:teamId/event-map",
+  },
   async (q: {
     teamId: string;
     sessionId?: Query<"sessionId">;
@@ -293,7 +299,13 @@ export function readableRows(
 
 /** One athlete's maps across their teams — their coaches, console staff, the athlete, guardians. */
 export const athleteEventMap = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/athletes/:athleteId/event-map" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/studio/athletes/:athleteId/event-map",
+  },
   async (q: { athleteId: string }): Promise<{ maps: EventMapWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

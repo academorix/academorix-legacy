@@ -133,6 +133,52 @@ access can read. `sensitive` only redacts traces: the endpoint, its clients and 
 same. This covers what a link-creating endpoint returns too (a pay link, a live scoreboard link, a share
 token): the link is the credential.
 
+### Sensitive by default (ACA-2952 trace leak lane 1, CTO 1 Dec 2026)
+
+**Every exposed endpoint says `sensitive: true`.** Encore's TypeScript runtime records every request
+header of an endpoint that is not sensitive, raw, so the `Authorization` bearer and the session `Cookie`
+of every sampled request sat in traces, with every `Set-Cookie` response header and the payload. Browsers
+send the session cookie to every endpoint on the API host, `auth: false` ones too. So:
+
+- **Hand-written endpoints** carry `sensitive: true` in their `api()` / `api.raw()` / stream options.
+- **Declared services** get it from the generator: `tools/scripts/gen-service.mjs` writes `sensitive: true`
+  on every exposed endpoint (always `auth: true`); an internal one only when it declares
+  `http.sensitive`.
+- **The allow-list** `ci/scripts/sensitive-by-default.json` `public` names the few exposed endpoints that
+  stay recorded, each with its reason: machine probes and static metadata that take no credential, receive
+  no cookie or `Authorization` and return no personal data (`/health`, `/health/deep`, `/health/pubsub`,
+  `/health/payments-webhook`, `/oauth/jwks`, `/oauth/metadata`, `/.well-known/oauth-protected-resource`
+  and its `/mcp`). An `auth: true` endpoint is never listed: the check refuses it, and one with a
+  credential-shaped field or a token in its path.
+- **The check** (T1): `node ci/scripts/check-sensitive-credential-fields.mjs --only exposed` fails on any
+  exposed endpoint (typed, raw or streaming) of the inventory that is neither sensitive nor listed, and
+  cross-checks the inventory against the source with the TypeScript parser: a file that declares more
+  `expose: true` endpoints than the inventory holds from it (an alias of `api`) fails.
+- **Tools**: `sensitive` no longer says anything about an endpoint's data, so the action catalogue reads
+  the endpoints that are never an AI or MCP tool for their data from
+  `tools/scripts/data/tool-sensitive-endpoints.json` (the set that was sensitive before the switch; a
+  declared endpoint can say `meta.sensitive: true`). An endpoint whose data keeps it off tools is added
+  there by hand.
+
+**AuthData carries ids only.** Encore writes the authHandler's answer whole into the auth span of every
+sampled request, sensitive or not, and into the `x-encore-meta-authdata` header of every
+service-to-service hop. So AuthData holds ids and authorization state (`AUTH_DATA_KEYS` in
+`packages/figentra/backend-kit/src/core/auth-data.ts`, pinned by its test; the authHandler passes its
+answer through `slimAuthData`): no display name, no email, no session row id. A service that names
+the person who acted fetches the name per request from identity (`services/lib/caller-name.ts`, each
+service's `caller-name.ts`; identity's internal `callerNames` is sensitive). The session travels as
+`sessionRef`, an opaque per-session handle only identity opens (`identity/session-ref.ts`). AuthData
+the server builds for itself names its actor in `actorLabel` ("Calendar sync"), never a person.
+
+`sensitive` keeps the URL path in the trace. **A token in a path is recorded anyway**, so (T2)
+`--only token-paths` fails on any path parameter, exposed or internal, named like a token: one word is
+`token`, `secret`, `signature`, `sig`, `otp`, `password`, `passcode`, `credential`, `jwt`, `bearer`,
+`nonce`, `cookie` or `authorization`, or the last word is `code`, `key`, `pin` or `ticket` (`:codeId`,
+`:keyId` and any name ending in `Id` do not fire). `tokenPaths.baseline` holds the paths known on 1 Dec
+2026, each "removed by trace-leak lane 2 (F3)"; the list only shrinks (the script caps it). A `:key` or
+`:code` that names a thing (a setting, a form, a sport) is `tokenPaths.reviewed` with its reason; a
+`:token`, `:secret` or `:signature` never is.
+
 ### The check
 
 `node ci/scripts/check-sensitive-credential-fields.mjs` (also `pnpm sensitive-credentials:check`) reads
@@ -151,8 +197,9 @@ such a field, is not `sensitive`, and is not covered by
 When the check fails:
 
 - **It is a credential**: add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`
-  (and `pnpm api:catalogue`). Never list it. A `sensitive` row is never an AI or MCP tool (the
-  assistant's safety lines refuse it), so regenerate `pnpm api:mcp-manifest` and `pnpm ai:tool-table`.
+  (and `pnpm api:catalogue`). Never list it. A credential keeps the endpoint off AI and MCP tools: add
+  its key to `tools/scripts/data/tool-sensitive-endpoints.json` (the assistant's safety lines refuse a
+  catalogue row marked `sensitive`), then regenerate `pnpm api:mcp-manifest` and `pnpm ai:tool-table`.
 - **It is not a credential**: add the field to the allow-list with its reason. `fields` holds a name or
   path suffix that is never a credential anywhere in the API (`idempotencyKey`, `sportKey`,
   `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`
@@ -187,8 +234,9 @@ pins it: a `base64` field is not name-shaped).
 ### Reviewed, not sensitive
 
 The allow-list's `reviewed` list names an endpoint read by hand and left non-sensitive because
-nothing on its wire is a credential, with the reason: the step-up code sender (the code goes by email
-only), the OAuth write step-up rule and the operator step-up trail. An entry goes stale when its
+nothing on its wire is a credential, with the reason: the OAuth write step-up rule and the operator
+step-up trail (both internal; the exposed step-up code sender is sensitive by default since trace leak
+lane 1). An entry goes stale when its
 endpoint is gone or turns sensitive. The step-up starts that hand out a one-time state (single
 sign-on) or a WebAuthn challenge (passkey) are sensitive.
 

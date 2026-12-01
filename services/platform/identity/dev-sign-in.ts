@@ -140,7 +140,7 @@ interface DemoAccountsResponse {
 export const demoAccounts = api(
   // Public on purpose: the sign-in screen reads it before anyone is signed in. Behind Access
   // outside local; production and anything without a valid Access token get a 404.
-  { expose: true, auth: false, method: "GET", path: "/dev/demo-accounts" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/dev/demo-accounts" },
   async (): Promise<DemoAccountsResponse> => {
     const access = await testEnvOnly(appMeta().environment, requestAccessJwt());
     if (!access) throw coded.notFound("identity_not_found", "not found");

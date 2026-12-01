@@ -110,7 +110,7 @@ async function present(a: Caller, rows: Recurring[]): Promise<RecurringExpenseVi
 
 /** `GET /finance/recurring` — the templates under the caller's scopes (expenses.view). */
 export const recurringExpenses = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/recurring" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/recurring" },
   async (): Promise<{ items: RecurringExpenseViewWire[] }> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -141,7 +141,7 @@ interface SaveRecurringRequest extends Idem {
 
 /** `POST /finance/recurring` — create / edit a template (expenses.manage); raises what is due. */
 export const saveRecurringExpense = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/recurring" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/finance/recurring" },
   async (req: SaveRecurringRequest): Promise<RecurringExpenseViewWire> =>
     guard(async () => {
       const a = await expensesCaller();

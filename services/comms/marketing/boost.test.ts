@@ -1297,7 +1297,6 @@ describe("approval round 2: your own boost after a step-up", () => {
       ...stepped(A.owner),
       actingFor: {
         operatorUserID: newPublicId("user"),
-        operatorName: "Support",
         grantID: "sag_boostround2",
         grantScope: "academy",
         sessionID: "ims_boostround2",

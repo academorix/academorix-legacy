@@ -37,7 +37,13 @@ import { gate } from "./gate";
 
 /** `GET /commerce/admin/zatca/preview` — the stored ZATCA data for an invoice, or a fresh build. */
 export const zatcaPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/zatca/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/zatca/preview",
+  },
   async (req: {
     invoiceId?: Query<"invoiceId">;
     orderId?: Query<"orderId">;
@@ -114,7 +120,13 @@ interface ZatcaProfileRequest {
 
 /** `PUT /commerce/admin/zatca/profiles/:entityId` — tax.manage. The counter + hash chain are server-owned. */
 export const updateZatcaProfile = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/zatca/profiles/:entityId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/zatca/profiles/:entityId",
+  },
   async (
     req: ZatcaProfileRequest,
   ): Promise<{ entityId: string; profile: ZatcaProfileJson; nextIcv: number; missing: string[] }> =>
@@ -249,7 +261,7 @@ export interface InvoicingSettingsViewWire {
  * `finance.manage`; `can.edit` = `tax.manage`.
  */
 export const invoicingSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoicing" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/invoicing" },
   async (): Promise<InvoicingSettingsViewWire> =>
     guard(async () => {
       const a = me();
@@ -461,7 +473,13 @@ export interface ZatcaSubmissionWire {
 
 /** `GET /commerce/admin/zatca/submissions` — finance.manage: the clearance / reporting queue (newest first). */
 export const zatcaSubmissions = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/zatca/submissions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/zatca/submissions",
+  },
   async (req: { status?: Query<"status"> }): Promise<{ submissions: ZatcaSubmissionWire[] }> =>
     guard(async () => {
       const a = me();
@@ -517,7 +535,13 @@ export const zatcaSubmissions = api(
  * offline fake locally). Nothing is queued, numbered or chained.
  */
 export const zatcaSandboxCheck = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/zatca/sandbox/:entityId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/zatca/sandbox/:entityId",
+  },
   async (req: {
     entityId: string;
   }): Promise<{ status: string; httpStatus: number; messages: string[] }> =>

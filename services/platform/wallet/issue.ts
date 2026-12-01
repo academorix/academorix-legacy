@@ -23,6 +23,7 @@ import { getOrm } from "./orm";
 import { wire } from "./passes";
 import { appleWalletConfig, googleWalletConfig } from "./secrets";
 import type { IssuedPassWire } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * `POST /wallet/passes` and `POST /wallet/passes/own`, written by hand (not generated), moved here
@@ -191,7 +192,7 @@ export const issueOwnPass = api(
         async () => {
           const { tenants } = await tenancy.tenantSummaries({ ids: [a.tenantID] });
           // The session's display name; only its first word reaches the pass face.
-          const displayName = a.displayName ?? null;
+          const displayName = (await callerName(a)) ?? null;
 
           const token = newPassToken();
           const now = new Date();

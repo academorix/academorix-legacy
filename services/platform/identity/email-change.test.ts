@@ -330,7 +330,6 @@ describe("the person's own change: nothing changes until the new address's code"
       ...a,
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Op",
         grantID: "grt_x",
         grantScope: "root",
         sessionID: "ses_x",

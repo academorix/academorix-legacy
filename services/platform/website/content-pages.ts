@@ -96,7 +96,7 @@ const parseLocales = (v: string | undefined): ContentLocale[] =>
 // --- list ----------------------------------------------------------------------------------------
 
 export const websitePages = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/pages" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/pages" },
   async (req: {
     /** Title or address contains. */
     q?: Query<string>;
@@ -296,7 +296,13 @@ async function historyOf(store: ContentStore, g: PageGroup): Promise<WebsitePage
 }
 
 export const websitePage = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/pages/:docType/:slug" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/pages/:docType/:slug",
+  },
   async (req: { docType: string; slug: string }): Promise<WebsitePageDetail> =>
     contentGuard(async () => {
       const o = await operatorToRead();
@@ -329,6 +335,7 @@ export const websitePage = api(
 export const websitePagePublishPreview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/website/operator/pages/:docType/:slug/publish-preview",
@@ -444,6 +451,7 @@ export async function publishPage(
 export const publishWebsitePage = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/pages/:docType/:slug/publish",
@@ -496,6 +504,7 @@ export const publishWebsitePage = api(
 export const restoreWebsitePageVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/pages/:docType/:slug/restore",
@@ -577,6 +586,7 @@ const MAX_AHEAD_MS = 366 * 24 * 3_600_000;
 export const scheduleWebsitePage = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/pages/:docType/:slug/schedule",
@@ -664,6 +674,7 @@ export const scheduleWebsitePage = api(
 export const unscheduleWebsitePage = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/pages/:docType/:slug/unschedule",

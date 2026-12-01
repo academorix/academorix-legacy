@@ -146,6 +146,12 @@ export async function connectOptionsFor(a: Caller): Promise<AiConnectOptionsWire
 }
 
 export const aiConnectOptions = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/ai/connect-options" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/ai/connect-options",
+  },
   async (): Promise<AiConnectOptionsWire> => guard(async () => connectOptionsFor(tenantCaller())),
 );

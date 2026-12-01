@@ -54,6 +54,18 @@ export function requestIdOf(e: unknown): string | undefined {
   return typeof id === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(id) ? id : undefined;
 }
 
+/**
+ * The next step a refusal points to (`nextStep` in the error's details), for a link beside the
+ * message: `name_safeguarding_lead` when a give was refused because only the safeguarding lead role
+ * confers the permission (ACA-2926, code `iam_you_cannot_give`). The server decides it; a screen
+ * only shows the matching action. Undefined when the error carries none (fixture errors included).
+ */
+export function nextStepOf(e: unknown): "name_safeguarding_lead" | undefined {
+  if (!(e instanceof ApiError)) return undefined;
+  const step = (e as ApiError & { extra?: { nextStep?: unknown } | null }).extra?.nextStep;
+  return step === "name_safeguarding_lead" ? step : undefined;
+}
+
 /** Why a switched-off service is off, in words a member can act on (keyed by Encore service). */
 export const SERVICE_OFF_REASONS: Readonly<Record<string, string>> = {
   "person-registry": "Global ID links are switched off in this region.",

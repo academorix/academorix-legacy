@@ -21,7 +21,12 @@
 import { academorixIam, roleCan, type AcademorixPermission } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
-import { DSL_ROLE, unheldConferred } from "../actions/dsl-nominations-rules";
+import {
+  DSL_ROLE,
+  NAME_LEAD_NEXT_STEP,
+  unheldConferred,
+  unheldGiveRefusal,
+} from "../actions/dsl-nominations-rules";
 
 const CASE_READ: AcademorixPermission = "safeguarding.cases.read";
 
@@ -52,5 +57,33 @@ describe("a direct dsl grant: no escalation answers before the 90-day step (r10)
 
   it("a grant conferring no restricted permission is never refused here", () => {
     expect(unheldConferred([], () => false)).toBeNull();
+  });
+});
+
+describe("an owner giving the lead role directly is pointed to Name the safeguarding lead (ACA-2926)", () => {
+  it("keys on the permission only the dsl role confers, not on the role name given", () => {
+    const unheld = unheldConferred([CASE_READ], holdsAs("owner"));
+    expect(unheld).toBe(CASE_READ);
+    const refusal = unheldGiveRefusal(unheld!, academorixIam.rolesWith(CASE_READ));
+    expect(refusal.nextStep).toBe(NAME_LEAD_NEXT_STEP);
+    expect(refusal.message).toContain("Name the safeguarding lead");
+  });
+
+  it("an admin is pointed the same way (the refusal is about the permission, not the rank)", () => {
+    const unheld = unheldConferred([CASE_READ], holdsAs("admin"));
+    expect(unheldGiveRefusal(unheld!, academorixIam.rolesWith(CASE_READ)).nextStep).toBe(
+      NAME_LEAD_NEXT_STEP,
+    );
+  });
+
+  it("a permission other roles also confer keeps the plain refusal and no pointer", () => {
+    const refusal = unheldGiveRefusal("athletes.create", ["admin", "owner"]);
+    expect(refusal).toEqual({ message: "you can't give athletes.create", nextStep: null });
+    expect(unheldGiveRefusal("x", [])).toEqual({ message: "you can't give x", nextStep: null });
+  });
+
+  it("the decision is unchanged: only a refusal (iam_you_cannot_give) is answered, a lead is not", () => {
+    // `unheldConferred` still decides; the helper only words it, so a holder is never refused here.
+    expect(unheldConferred([CASE_READ], holdsAs(DSL_ROLE))).toBeNull();
   });
 });

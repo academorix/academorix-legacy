@@ -1,6 +1,7 @@
 import {
   isApiError,
   newIdempotencyKey,
+  nextStepOf,
   type AccessGrantView,
   type AcademySignIn,
   type StaffInviteView,
@@ -64,6 +65,7 @@ import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { grantChangeInput, grantEnd, grantEndDay } from "./grant-change-model";
+import { leadDrawerHref } from "../setup/requirements-centre-model";
 import { InvitesCard } from "./invites-card";
 import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
@@ -888,6 +890,9 @@ function GrantDrawer({
   const [errors, setErrors] = useState<string[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
   const [planLimited, setPlanLimited] = useState(false);
+  // ACA-2926: the server says the refusal is one only the safeguarding lead role confers.
+  const [namesLead, setNamesLead] = useState(false);
+  const navigate = useNavigate();
   const give = useGiveAccessGrant();
   const change = useChangeAccessGrant();
   const revoke = useRevokeAccessGrant();
@@ -1031,6 +1036,7 @@ function GrantDrawer({
             // in the drawer so the form isn't lost. A plan cap gets the upgrade prompt.
             setRefused(isApiError(e) ? e.message : t("console.settings.users.saveFailed"));
             if (isPlanLimitFailure(e)) setPlanLimited(true);
+            setNamesLead(nextStepOf(e) === "name_safeguarding_lead");
             return;
           }
           notify.success(
@@ -1066,7 +1072,21 @@ function GrantDrawer({
             </ul>
           ) : null}
           {refused ? (
-            planLimited ? (
+            namesLead ? (
+              <div className="grid gap-2" role="alert">
+                <p className="type-small text-danger">
+                  {t("console.settings.users.nameLead.refused")}
+                </p>
+                <Button
+                  className="justify-self-start"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void navigate(leadDrawerHref())}
+                >
+                  {t("console.settings.users.nameLead.action")}
+                </Button>
+              </div>
+            ) : planLimited ? (
               <UpgradePrompt message={refused} />
             ) : (
               <p className="type-small text-danger" role="alert">

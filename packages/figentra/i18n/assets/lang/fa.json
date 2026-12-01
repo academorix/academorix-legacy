@@ -2088,6 +2088,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "این آکادمی بیش از یک مالک دارد، پس این را مالک دیگری از آن تأیید می‌کند، نه تیم عملیات Academorix.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "شما مالک این آکادمی یا یکی از افراد این اعطا هستید، پس نمی‌توانید آن را تأیید کنید.",
   "error.code.iam_grant_more_time_refused": "این دسترسی را لغو کنید و آن را با تاریخ پایان جدید دوباره اعطا کنید.",
+  "console.settings.users.nameLead.refused": "فقط مسئول حفاظت می‌تواند این دسترسی را بدهد و مالک آن را ندارد. به‌جای آن از «تعیین مسئول حفاظت» استفاده کنید: کسی را تعیین می‌کنید، او می‌پذیرد و وقتی آکادمی یک مالک دارد، Academorix Ops آن را تأیید می‌کند.",
+  "console.settings.users.nameLead.action": "تعیین مسئول حفاظت",
   "error.code.idempotency_key_invalid": "کلید ایمنی درخواست معتبر نیست. صفحه را دوباره بارگذاری کنید و دوباره تلاش کنید.",
   "error.code.idempotency_key_required": "کلید ایمنی درخواست وجود ندارد. صفحه را دوباره بارگذاری کنید و دوباره تلاش کنید.",
   "error.code.invalid_cursor": "ارجاع صفحه دیگر معتبر نیست. فهرست را دوباره بارگذاری کنید.",

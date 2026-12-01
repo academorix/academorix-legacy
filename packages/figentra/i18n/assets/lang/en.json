@@ -37703,6 +37703,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "This academy has more than one owner, so another of its owners confirms this, not Academorix Ops.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "You are an owner of this academy or one of the people in this grant, so you can't confirm it.",
   "error.code.iam_grant_more_time_refused": "Revoke this access and grant it again with the new end date.",
+  "console.settings.users.nameLead.refused": "Only a safeguarding lead can give this access, and an owner doesn't hold it. Use “Name the safeguarding lead” instead: you name someone, they accept, and Academorix Ops confirms when the academy has one owner.",
+  "console.settings.users.nameLead.action": "Name the safeguarding lead",
   "console.setup.requirements.lead.changeTitle": "Change the safeguarding lead",
   "console.setup.requirements.lead.trainingValidTo": "Training valid to {date}",
   "console.setup.requirements.lead.nowTitle": "Now",

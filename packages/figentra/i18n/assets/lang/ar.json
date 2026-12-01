@@ -37703,6 +37703,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "لهذه الأكاديمية أكثر من مالك، لذا يؤكّد هذا مالكٌ آخر من مالكيها، لا فريق عمليات Academorix.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "أنت مالك لهذه الأكاديمية أو أحد أطراف هذا المنح، لذا لا يمكنك تأكيده.",
   "error.code.iam_grant_more_time_refused": "ألغِ هذا الوصول ثم امنحه مرة أخرى بتاريخ الانتهاء الجديد.",
+  "console.settings.users.nameLead.refused": "لا يمنح هذا الوصول إلا مسؤول الحماية، والمالك لا يملكه. استخدم «سمِّ مسؤول الحماية» بدلًا من ذلك: تسمّي شخصًا، فيوافق، ثم تؤكّد عمليات أكاديموريكس ذلك حين يكون للأكاديمية مالك واحد.",
+  "console.settings.users.nameLead.action": "سمِّ مسؤول الحماية",
   "console.setup.requirements.lead.changeTitle": "غيّر مسؤول الحماية",
   "console.setup.requirements.lead.trainingValidTo": "التدريب ساري حتى {date}",
   "console.setup.requirements.lead.nowTitle": "الآن",

@@ -2088,6 +2088,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "Bu akademinin birden fazla sahibi var; bunu Academorix Ops değil, diğer sahiplerinden biri onaylar.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "Bu akademinin sahibisiniz ya da bu yetkilendirmedeki kişilerden birisiniz; bu yüzden onaylayamazsınız.",
   "error.code.iam_grant_more_time_refused": "Bu erişimi iptal edin ve yeni bitiş tarihiyle yeniden verin.",
+  "console.settings.users.nameLead.refused": "Bu erişimi yalnızca koruma sorumlusu verebilir, sahip ise buna sahip değildir. Bunun yerine “Koruma sorumlusunu belirle” seçeneğini kullanın: birini belirlersiniz, o kabul eder ve akademinin tek sahibi varsa Academorix Ops onaylar.",
+  "console.settings.users.nameLead.action": "Koruma sorumlusunu belirle",
   "error.code.idempotency_key_invalid": "İsteğin güvenlik anahtarı geçerli değil. Sayfayı yenileyip yeniden deneyin.",
   "error.code.idempotency_key_required": "İsteğin güvenlik anahtarı eksik. Sayfayı yenileyip yeniden deneyin.",
   "error.code.invalid_cursor": "Sayfa başvurusu artık geçerli değil. Listeyi yeniden yükleyin.",

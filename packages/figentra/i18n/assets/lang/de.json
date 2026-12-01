@@ -2088,6 +2088,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "Diese Akademie hat mehr als einen Inhaber. Bestätigen muss das ein anderer ihrer Inhaber, nicht Academorix Ops.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "Sie sind Inhaber dieser Akademie oder an dieser Vergabe beteiligt und können sie daher nicht bestätigen.",
   "error.code.iam_grant_more_time_refused": "Entziehen Sie diesen Zugriff und vergeben Sie ihn mit dem neuen Enddatum erneut.",
+  "console.settings.users.nameLead.refused": "Diesen Zugriff kann nur eine Kinderschutzbeauftragte oder ein Kinderschutzbeauftragter vergeben, und ein Inhaber hat ihn nicht. Nutzen Sie stattdessen „Kinderschutzbeauftragte benennen“: Sie benennen eine Person, sie nimmt an, und Academorix Ops bestätigt, wenn die Akademie nur einen Inhaber hat.",
+  "console.settings.users.nameLead.action": "Kinderschutzbeauftragte benennen",
   "error.code.idempotency_key_invalid": "Der Sicherheitsschlüssel der Anfrage ist ungültig. Laden Sie die Seite neu und versuchen Sie es erneut.",
   "error.code.idempotency_key_required": "Der Anfrage fehlt ihr Sicherheitsschlüssel. Laden Sie die Seite neu und versuchen Sie es erneut.",
   "error.code.invalid_cursor": "Der Seitenverweis ist nicht mehr gültig. Laden Sie die Liste neu.",

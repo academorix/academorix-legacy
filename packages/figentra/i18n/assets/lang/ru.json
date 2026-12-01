@@ -37100,6 +37100,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "У этой академии больше одного владельца, поэтому это подтверждает другой её владелец, а не Academorix Ops.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "Вы владелец этой академии или участник этой выдачи, поэтому не можете её подтвердить.",
   "error.code.iam_grant_more_time_refused": "Отзовите этот доступ и выдайте его снова с новой датой окончания.",
+  "console.settings.users.nameLead.refused": "Этот доступ может выдать только ответственный за защиту детей, а у владельца его нет. Воспользуйтесь действием «Назначить ответственного за защиту детей»: вы назначаете сотрудника, он принимает запрос, а Academorix Ops подтверждает, если у академии один владелец.",
+  "console.settings.users.nameLead.action": "Назначить ответственного за защиту детей",
   "console.setup.requirements.lead.changeTitle": "Смените ответственного за защиту детей",
   "console.setup.requirements.lead.trainingValidTo": "Обучение действует до {date}",
   "console.setup.requirements.lead.nowTitle": "Сейчас",

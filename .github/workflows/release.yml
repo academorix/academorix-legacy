@@ -99,6 +99,8 @@ jobs:
       # expects a shape, the production API lacks. One GET of https://api.academorix.com/health (no credential) names
       # the commit production serves; that commit's apps/e2e/src/__tests__/api/inventory.json and this commit's generated client
       # and inventory come from git (one shallow fetch of the served commit). Refused or undecidable: no build.
+      # A served commit from before Window B keeps its inventory at tests/e2e/api/inventory.json: the gate reads it there
+      # (only when the new path is absent), so mobile builds are not refused until production runs a Window B commit.
       - if: steps.guard.outputs.ok == 'true'
         name: API compatibility gate (production)
         run: node packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs live --env production --release "$GITHUB_SHA" --git-dir .

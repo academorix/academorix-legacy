@@ -36,6 +36,7 @@ import {
   gate,
   indexInventory,
   liveRevision,
+  LEGACY_INVENTORY_PATH,
   main,
   report,
   routeOf,
@@ -791,4 +792,47 @@ test("versions compare numerically; the support floor needs both mobile platform
     new Response(JSON.stringify({ releases: [{ platform: "ios", forceUpdateBelow: "1.0.0" }] }));
   await assert.rejects(supportFloor("https://api.example.test", one), GateInputError);
   await assert.rejects(supportFloor("http://api.example.test", one), GateInputError);
+});
+
+test("live: a production commit from before Window B is read at the old inventory path; a Window B one at the new", async () => {
+  // before Window B: only tests/e2e/api/inventory.json exists at the served commit
+  const old = {
+    [REL]: { [CLIENT_PATH]: CALLS, [INVENTORY_PATH]: JSON.stringify(base()) },
+    [REV]: { [LEGACY_INVENTORY_PATH]: JSON.stringify(base()) },
+  };
+  const calls = [];
+  const r = await cli(["live", "--env", "production", "--release", REL, "--fetch", "no"], {
+    fetchImpl: health({ revision: REV }).impl,
+    runGit: fakeGit(old, calls),
+  });
+  assert.equal(r.rc, 0, r.err.join("\n"));
+  assert.ok(calls.includes(`show ${REV}:${LEGACY_INVENTORY_PATH}`), "fell back to the old path");
+  // the old path's content is really compared: an endpoint missing there refuses
+  const older = base();
+  older.endpoints = older.endpoints.filter((e) => e.endpoint !== "updateAthlete");
+  old[REV][LEGACY_INVENTORY_PATH] = JSON.stringify(older);
+  const refused = await cli(["live", "--env", "production", "--release", REL, "--fetch", "no"], {
+    fetchImpl: health({ revision: REV }).impl,
+    runGit: fakeGit(old, []),
+  });
+  assert.equal(refused.rc, 1);
+  // a Window B commit: the new path is read, and the old one is never asked for
+  const wb = {
+    [REL]: { [CLIENT_PATH]: CALLS, [INVENTORY_PATH]: JSON.stringify(base()) },
+    [REV]: { [INVENTORY_PATH]: JSON.stringify(base()), [LEGACY_INVENTORY_PATH]: "not json" },
+  };
+  const wbCalls = [];
+  const ok = await cli(["live", "--env", "production", "--release", REL, "--fetch", "no"], {
+    fetchImpl: health({ revision: REV }).impl,
+    runGit: fakeGit(wb, wbCalls),
+  });
+  assert.equal(ok.rc, 0, ok.err.join("\n"));
+  assert.ok(!wbCalls.some((c) => c.includes(LEGACY_INVENTORY_PATH)));
+  // neither path: refused (fail closed), naming both
+  const none = await cli(["live", "--env", "production", "--release", REL, "--fetch", "no"], {
+    fetchImpl: health({ revision: REV }).impl,
+    runGit: fakeGit({ [REL]: wb[REL], [REV]: {} }, []),
+  });
+  assert.equal(none.rc, 2);
+  assert.match(none.err.join("\n"), /neither .* nor tests\/e2e\/api\/inventory\.json is in/);
 });

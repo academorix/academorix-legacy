@@ -73,6 +73,11 @@ export const LIVE_BASES = Object.freeze({
 export const CLIENT_PATH = "packages/academorix/api/src/core/generated/academorix-client.ts";
 /** The release's (and every deployed backend's) API inventory. */
 export const INVENTORY_PATH = "apps/e2e/src/__tests__/api/inventory.json";
+/**
+ * Where a commit from before Window B keeps the inventory (development's layout). The deployed side only: until production
+ * runs a Window B commit, its inventory is there, and the mobile production build must not be refused for the move.
+ */
+export const LEGACY_INVENTORY_PATH = "tests/e2e/api/inventory.json";
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
@@ -683,6 +688,22 @@ export function fileAt(gitDir, sha, path, runGit = defaultGit(gitDir), { fetch =
     throw new GateInputError(`${path} is not in ${sha}`);
   }
 }
+/**
+ * A deployed commit's inventory: at INVENTORY_PATH, or, when that commit predates Window B and has no such file, at
+ * LEGACY_INVENTORY_PATH. Any other failure (no commit, no fetch) refuses as before; neither file refuses naming both.
+ * @param {string} gitDir @param {string} sha @param {(args: string[]) => string} runGit @param {{ fetch?: boolean }} opts
+ * @returns {{ path: string, text: string }}
+ */
+export function deployedInventoryAt(gitDir, sha, runGit, opts) {
+  for (const path of [INVENTORY_PATH, LEGACY_INVENTORY_PATH]) {
+    try {
+      return { path, text: fileAt(gitDir, sha, path, runGit, opts) };
+    } catch (e) {
+      if (!(e instanceof GateInputError) || e.message !== `${path} is not in ${sha}`) throw e;
+    }
+  }
+  throw new GateInputError(`neither ${INVENTORY_PATH} nor ${LEGACY_INVENTORY_PATH} is in ${sha}`);
+}
 function defaultGit(gitDir) {
   return (args) =>
     execFileSync("git", ["-C", gitDir, ...args], {
@@ -849,16 +870,14 @@ export async function main(argv, io = {}) {
           throw new GateInputError(`${what} is not JSON`);
         }
       };
+      const deployed = deployedInventoryAt(gitDir, revision, runGit, fetchOpt);
       const result = gate({
         clientText: fileAt(gitDir, release, CLIENT_PATH, runGit, fetchOpt),
         clientInventory: parse(
           fileAt(gitDir, release, INVENTORY_PATH, runGit, fetchOpt),
           `${INVENTORY_PATH} at ${release}`,
         ),
-        deployedInventory: parse(
-          fileAt(gitDir, revision, INVENTORY_PATH, runGit, fetchOpt),
-          `${INVENTORY_PATH} at ${revision}`,
-        ),
+        deployedInventory: parse(deployed.text, `${deployed.path} at ${revision}`),
       });
       for (const l of report(
         result,

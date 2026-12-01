@@ -299,6 +299,10 @@ export const companyFacts = defineSection(
           ],
           { description: "Layout place: the working week drawn as seven days." },
         ),
+        str("illustration", {
+          description:
+            "Layout grid: the card's thumbnail, a drawing of @academorix/brand/illustrations (decorative; the title says the fact).",
+        }),
         text("note", {
           rows: 2,
           description: "Layout flight: a quieter line under the body (the local options).",

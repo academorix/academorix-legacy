@@ -11986,6 +11986,7 @@ export type CompanyFacts = {
       | "download";
     link?: LinkRef;
     week?: CompanyFactWeek;
+    illustration?: string;
     note?: string;
     _type: "companyFact";
     _key: string;

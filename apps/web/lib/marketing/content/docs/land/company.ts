@@ -445,19 +445,25 @@ const ABOUT: PageDoc = {
       eyebrow: "What we have built so far",
       title: "Where Academorix stands today",
       titleMark: "today",
-      lede: "Building with our first academies in the Gulf.",
+      // ACA-2945 (boards LandAboutToday*): a thumbnail per fact from the brand illustration set, and the
+      // worldwide line: the lede, the languages card (the landing's own count, `LOCALES`) and the
+      // place card, which names the company by its registered name (`LEGAL_ENTITY`).
+      lede: "Built in the UAE, for academies everywhere.",
       items: [
         {
           title: `${REGISTRY_SPORT_COUNT} sports`,
           body: "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.",
+          illustration: "sports",
         },
         {
-          title: "English · العربية · Русский",
+          title: `${LOCALES.length} languages`,
           body: "The app, the console and this site, right to left in Arabic.",
+          illustration: "language",
         },
         {
           title: "Web, desktop, phone",
           body: "Web console, Mac and Windows, iPhone and Android",
+          illustration: "sample-data",
         },
         {
           // Kept as written (lt6, ACA-2971): the product bills academies in USD today. A billing
@@ -468,19 +474,22 @@ const ABOUT: PageDoc = {
           // services/platform/tenancy/billing.ts:456-463 (the Stripe price in quote.currency).
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
+          illustration: "fees",
         },
         {
           title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
+          illustration: "security",
         },
         {
-          // ACA-2946 worldwide line (lt6, ACA-2971): no Gulf-only claim; the card names where the
-          // first academies train, not where Academorix serves.
-          title: "Built in the UAE, for academies everywhere",
-          body: "Our first academies train in the United Arab Emirates and Saudi Arabia.",
-          flags: ["AE", "SA"],
+          // The approved board card (ACA-2945, ACA-2946): worldwide, the registered name and its
+          // country. Never a country where academies train: nothing live shows academies there,
+          // and the brand check allows KSA only as a local option (the live-claims guard).
+          title: "Academies anywhere in the world",
+          body: `${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
+          illustration: "venue",
         },
       ],
     },

@@ -39097,5 +39097,10 @@
   "status.banner.open": "حالة النظام",
   "status.banner.close": "أغلق شريط الحالة",
   "status.banner.postedOn": "على صفحة الحالة",
-  "status.banner.details": "تفاصيل في صفحة الحالة"
+  "status.banner.details": "تفاصيل في صفحة الحالة",
+  "console.settings.webhooks.api.title": "مرجع واجهة البرمجة",
+  "console.settings.webhooks.api.helper": "ابنِ على واجهة البرمجة العامة. في المرجع طلب جاهز للنسخ لكل استدعاء؛ استخدم مفتاح API.",
+  "console.settings.webhooks.api.open": "افتح مرجع واجهة البرمجة",
+  "console.settings.webhooks.api.events": "أحداث الويب هوك",
+  "console.settings.webhooks.api.base": "عنوان واجهة البرمجة الأساسي"
 }

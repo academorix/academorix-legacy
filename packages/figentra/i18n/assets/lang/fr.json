@@ -38682,5 +38682,10 @@
   "status.banner.open": "État du système",
   "status.banner.close": "Fermer la bannière d'état",
   "status.banner.postedOn": "Sur la page d'état",
-  "status.banner.details": "Détails sur la page d'état"
+  "status.banner.details": "Détails sur la page d'état",
+  "console.settings.webhooks.api.title": "Référence de l’API",
+  "console.settings.webhooks.api.helper": "Développez avec l’API publique. La référence propose une requête prête à copier pour chaque appel ; utilisez une clé d’API.",
+  "console.settings.webhooks.api.open": "Ouvrir la référence de l’API",
+  "console.settings.webhooks.api.events": "Événements webhook",
+  "console.settings.webhooks.api.base": "Adresse de base de l’API"
 }

@@ -35411,5 +35411,10 @@
   "status.banner.open": "وضعیت سامانه",
   "status.banner.close": "بستن نوار وضعیت",
   "status.banner.postedOn": "در صفحه وضعیت",
-  "status.banner.details": "جزئیات در صفحه وضعیت"
+  "status.banner.details": "جزئیات در صفحه وضعیت",
+  "console.settings.webhooks.api.title": "مرجع API",
+  "console.settings.webhooks.api.helper": "با API عمومی توسعه دهید. مرجع برای هر فراخوانی یک درخواست آمادهٔ کپی دارد؛ از یک کلید API استفاده کنید.",
+  "console.settings.webhooks.api.open": "باز کردن مرجع API",
+  "console.settings.webhooks.api.events": "رویدادهای وب‌هوک",
+  "console.settings.webhooks.api.base": "نشانی پایهٔ API"
 }

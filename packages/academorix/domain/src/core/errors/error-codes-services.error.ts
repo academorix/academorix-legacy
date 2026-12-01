@@ -1287,6 +1287,11 @@ export const SERVICE_ERROR_CODES = [
   "marketing_staff_cannot_record_opt_in",
   // video analysis: a session's recording is being filed as the match's video (Cameras 2, ACA-2831)
   "video_match_session_copy_under_way",
+  // video allowance: the Video Analytics packs carved out of tenancy (ACA-2796)
+  "video_allowance_carve_off",
+  "video_allowance_count_must_be_1_100",
+  "video_allowance_invalid_source_ref",
+  "video_allowance_refid_is_required_1_64_letters_digits",
   // showcase (the academy's studio: services/comms/showcase, spec 059)
   "showcase_module_off",
   "showcase_missing_permission",

@@ -44,6 +44,7 @@ export const ERASURE_SERVICES = [
   "support",
   "tenancy",
   "verification",
+  "video-allowance",
   "video-analysis",
   "wallet",
   "wearables",

@@ -42,7 +42,7 @@ import {
 } from "../../tenancy/actions/ai-top-ups.action";
 import { packOffer } from "../../tenancy/functions/pack-offer.function";
 import {
-  grantVideoTopUp,
+  grantVideoTopUpFor,
   videoTopUpAudit,
   videoTopUpsView,
   type VideoTopUpsWire,
@@ -1021,7 +1021,8 @@ async function applyVideoTopUpSession(
   const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const row = await subscriptionRow(em);
     if (!row || !obj.customer || row.customer_ref !== obj.customer) return null;
-    if (!(await grantVideoTopUp(em, { ...g, purchasedBy }))) return null;
+    // In video-allowance with `carve.video_allowance.enabled` on (ACA-2796), here otherwise.
+    if (!(await grantVideoTopUpFor(em, tenantId, { ...g, purchasedBy }))) return null;
     const r = await em.execute<{ path: string }[]>(
       `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
       [fromPublicId("tenant", tenantId)],

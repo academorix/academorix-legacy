@@ -1088,6 +1088,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "credit packs stay off until pack sales are decided",
   },
+  "carve.video_allowance.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables",
+  },
   "ai.credits.contractAllowance": {
     owner: "billing",
     permanent: true,

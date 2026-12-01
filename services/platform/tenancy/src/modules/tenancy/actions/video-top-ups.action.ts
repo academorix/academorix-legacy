@@ -10,8 +10,10 @@ import {
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
+import { video_allowance } from "~encore/clients";
 
 import type { AuditInput } from "#lib/audit";
+import { authAs } from "#lib/synthetic-auth";
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { guard, coded } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
@@ -23,6 +25,10 @@ import { packOffer, type PackOffer } from "../functions/pack-offer.function";
 import { pricingQuoteOf } from "./plans.action";
 import { checkUrl } from "../functions/return-url.function";
 import { subscriptionRow } from "../functions/subscription-row.function";
+import {
+  logDeprecatedAlias,
+  videoAllowanceCarved,
+} from "../functions/video-allowance-carve.function";
 
 /*
  * Video Analytics packs (owner decision 2026-11-12, AI-OWNER-DECISIONS item 7) on the platform
@@ -40,6 +46,12 @@ import { subscriptionRow } from "../functions/subscription-row.function";
  * provider, by the signed `checkout.session.completed` webhook on Stripe (billing.ts, kind
  * `video_top_up`). Spends are recorded per job (`video_top_up_spends`), so a refund goes back to
  * the packs that paid, once.
+ *
+ * Carve (ACA-2796): the packs move to services/vision/video-allowance behind
+ * `carve.video_allowance.enabled` (global, off everywhere). Off: everything below runs on
+ * tenancy's tables as before. On: the grant and the balance go to video-allowance, the three
+ * internal endpoints are one-release aliases of `video-allowance.*` (deprecation log), and
+ * `POST /internal/tenancy/video-top-up/export` hands an academy's rows over for the copy.
  */
 
 export interface VideoTopUpPackOffer {
@@ -92,7 +104,10 @@ export async function videoTopUpsView(
         });
     }
   }
-  return { ...(await videoTopUpBalance(em)), packs };
+  const balance = (await videoAllowanceCarved())
+    ? await video_allowance.videoAllowanceBalance()
+    : await videoTopUpBalance(em);
+  return { remaining: balance.remaining, nextExpiresAt: balance.nextExpiresAt, packs };
 }
 
 /** Record a paid video pack under the current tenant. Idempotent on `sourceRef`. */
@@ -130,6 +145,36 @@ export async function grantVideoTopUp(
     ],
   );
   return rows.length > 0;
+}
+
+/**
+ * Record a paid video pack for `tenantId`: in video-allowance with the carve on (as the academy,
+ * synthetic AuthData the server builds from the tenant it already checked), else here under `em`
+ * (which must be that tenant's). Idempotent on `sourceRef` either way.
+ */
+export async function grantVideoTopUpFor(
+  em: EntityManager,
+  tenantId: string,
+  g: {
+    pack: VideoPackId | string;
+    sourceRef: string;
+    amountMinor: number;
+    currency: string;
+    purchasedBy: string | null;
+  },
+): Promise<boolean> {
+  if (!(await videoAllowanceCarved())) return grantVideoTopUp(em, g);
+  const out = await video_allowance.grantVideoAllowance(
+    {
+      pack: g.pack,
+      sourceRef: g.sourceRef,
+      amountMinor: g.amountMinor,
+      currency: g.currency,
+      purchasedBy: g.purchasedBy,
+    },
+    { authData: authAs({ tenantID: tenantId, name: "Video Analytics billing" }) },
+  );
+  return out.granted;
 }
 
 /** The audit of a granted video pack: ids, videos and amount only. */
@@ -237,7 +282,7 @@ export const buyVideoTopUp = api(
           const granted =
             out.paid &&
             (await withTenant(orm, a, (em) =>
-              grantVideoTopUp(em, { ...g, purchasedBy: a.userID }),
+              grantVideoTopUpFor(em, a.tenantID, { ...g, purchasedBy: a.userID }),
             ));
           if (granted)
             await recordAudit(a, a.tenantID, {
@@ -266,12 +311,22 @@ function refOf(ref: unknown): string {
   return r;
 }
 
-/** Internal (ai): purchased videos left for the caller's academy. */
+/**
+ * Internal (ai): purchased videos left for the caller's academy. With the carve on, a deprecated
+ * alias of `video-allowance.videoAllowanceBalance` (ACA-2796).
+ */
 export const videoTopUpBalanceOf = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/video-top-up/balance" },
   async (): Promise<{ remaining: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      if (await videoAllowanceCarved()) {
+        logDeprecatedAlias({
+          alias: "tenancy.videoTopUpBalanceOf",
+          target: "video-allowance.videoAllowanceBalance",
+        });
+        return { remaining: (await video_allowance.videoAllowanceBalance()).remaining };
+      }
       const b = await withTenant(await getOrm(), a, (em) => videoTopUpBalance(em));
       return { remaining: b.remaining };
     }),
@@ -281,7 +336,8 @@ export const videoTopUpBalanceOf = api(
  * Internal (ai): spend `count` purchased videos (1–100) for one video job, from the packs that
  * expire first, each under a row lock. Idempotent per job: a job that already spent answers what
  * it spent and spends nothing more. `spent` < `count` when a race used the last ones (the pool
- * then gives the job back and refuses it).
+ * then gives the job back and refuses it). With the carve on, a deprecated alias of
+ * `video-allowance.spendVideoAllowance` (ACA-2796).
  */
 export const spendVideoTopUp = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/video-top-up/spend" },
@@ -292,6 +348,13 @@ export const spendVideoTopUp = api(
       const count = Math.trunc(req.count);
       if (!Number.isInteger(count) || count < 1 || count > 100)
         throw coded.invalidArgument("tenancy_count_must_be_1_100", "count must be 1–100");
+      if (await videoAllowanceCarved()) {
+        logDeprecatedAlias({
+          alias: "tenancy.spendVideoTopUp",
+          target: "video-allowance.spendVideoAllowance",
+        });
+        return video_allowance.spendVideoAllowance({ refId, count });
+      }
       const spent = await withTenant(await getOrm(), a, async (em) => {
         const prior = await em.execute<{ n: string | number | null }[]>(
           `SELECT COALESCE(SUM(videos), 0) AS n FROM video_top_up_spends
@@ -331,7 +394,8 @@ export const spendVideoTopUp = api(
 /**
  * Internal (ai): give back the videos one job spent (it failed, was cancelled, or a race left it
  * unpaid), to the packs that paid them, once. A pack that expired meanwhile keeps them expired.
- * Idempotent: a second call gives back nothing.
+ * Idempotent: a second call gives back nothing. With the carve on, a deprecated alias of
+ * `video-allowance.refundVideoAllowance` (ACA-2796).
  */
 export const refundVideoTopUp = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/video-top-up/refund" },
@@ -339,6 +403,13 @@ export const refundVideoTopUp = api(
     guard(async () => {
       const a = tenantCaller();
       const refId = refOf(req.refId);
+      if (await videoAllowanceCarved()) {
+        logDeprecatedAlias({
+          alias: "tenancy.refundVideoTopUp",
+          target: "video-allowance.refundVideoAllowance",
+        });
+        return video_allowance.refundVideoAllowance({ refId });
+      }
       const refunded = await withTenant(await getOrm(), a, async (em) => {
         const rows = await em.execute<{ top_up_id: string; videos: number | string }[]>(
           `UPDATE video_top_up_spends SET refunded_at = now()
@@ -358,5 +429,112 @@ export const refundVideoTopUp = api(
         return n;
       });
       return { refunded };
+    }),
+);
+
+/** One pack as tenancy holds it, for the carve's copy (ids, counts, money only). */
+export interface VideoTopUpExportRow {
+  id: string;
+  pack: string;
+  videos: number;
+  used: number;
+  /** Integer minor units of `currency`. */
+  amountMinor: number;
+  currency: string;
+  sourceRef: string;
+  purchasedBy: string | null;
+  purchasedAt: string;
+  expiresAt: string;
+}
+
+/** One job's spend from one pack, for the carve's copy. */
+export interface VideoTopUpSpendExportRow {
+  id: string;
+  refId: string;
+  topUpId: string;
+  videos: number;
+  createdAt: string;
+  refundedAt: string | null;
+}
+
+export interface VideoTopUpExport {
+  topUps: VideoTopUpExportRow[];
+  spends: VideoTopUpSpendExportRow[];
+}
+
+const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOString());
+
+/**
+ * Internal (video-allowance, ACA-2796): the caller's academy's packs and spends, for the carve's
+ * one-time copy. Read as the caller under tenancy's RLS (no other academy's row can come back);
+ * stamps `carved_at` (migration 78) on what it hands over. Refused with the carve off, so nothing
+ * is handed over (or stamped) before the switch.
+ */
+export const exportVideoTopUps = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/video-top-up/export" },
+  async (): Promise<VideoTopUpExport> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!(await videoAllowanceCarved()))
+        throw coded.failedPrecondition(
+          "tenancy_video_allowance_not_carved",
+          "the video allowance still runs in tenancy",
+        );
+      return withTenant(await getOrm(), a, async (em) => {
+        const packs = await em.execute<
+          {
+            id: string;
+            pack: string;
+            videos: number | string;
+            used: number | string;
+            amount_minor: number | string;
+            currency: string;
+            source_ref: string;
+            purchased_by: string | null;
+            purchased_at: Date | string;
+            expires_at: Date | string;
+          }[]
+        >(
+          `UPDATE video_top_ups SET carved_at = COALESCE(carved_at, now())
+           RETURNING id::text AS id, pack, videos, used, amount_minor, currency, source_ref,
+                     purchased_by, purchased_at, expires_at`,
+        );
+        const spends = await em.execute<
+          {
+            id: string;
+            ref_id: string;
+            top_up_id: string;
+            videos: number | string;
+            created_at: Date | string;
+            refunded_at: Date | string | null;
+          }[]
+        >(
+          `UPDATE video_top_up_spends SET carved_at = COALESCE(carved_at, now())
+           RETURNING id::text AS id, ref_id, top_up_id::text AS top_up_id, videos, created_at,
+                     refunded_at`,
+        );
+        return {
+          topUps: packs.map((p) => ({
+            id: p.id,
+            pack: p.pack,
+            videos: Number(p.videos),
+            used: Number(p.used),
+            amountMinor: Number(p.amount_minor),
+            currency: p.currency,
+            sourceRef: p.source_ref,
+            purchasedBy: p.purchased_by,
+            purchasedAt: iso(p.purchased_at) ?? "",
+            expiresAt: iso(p.expires_at) ?? "",
+          })),
+          spends: spends.map((r) => ({
+            id: r.id,
+            refId: r.ref_id,
+            topUpId: r.top_up_id,
+            videos: Number(r.videos),
+            createdAt: iso(r.created_at) ?? "",
+            refundedAt: iso(r.refunded_at),
+          })),
+        };
+      });
     }),
 );

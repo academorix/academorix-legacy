@@ -1012,6 +1012,23 @@ export const CAPABILITY_FLAGS = {
    * rate-limited, always told; "This wasn't me" in the notice only while this flag is on). Global
    * only.
    */
+  /**
+   * Cloudflare Turnstile on password sign-in and password reset (ACA-2952 wave 2;
+   * `services/platform/identity/password-turnstile-rule.ts`): while on, a browser's password
+   * sign-in (`/auth/sign-in/email`), reset request (`POST /identity/password/forgot`, Better Auth's
+   * `/request-password-reset` and `/forget-password`) and reset confirm (`POST /identity/password/reset`,
+   * `/reset-password`) need a Turnstile token (actions `password-sign-in`, `password-reset`,
+   * `password-reset-confirm`). FAIL CLOSED once asked: no token, a failed check, another form or
+   * host, an unreachable Cloudflare or an unset `TurnstileSecretKey` refuse. Asked only of a request
+   * with an `Origin` that is not the Ops origin (the native apps send none and are bounded by the
+   * per-address and per-network limits, as for the sign-in link). An unreadable flag keeps the last
+   * reading, else off, so a config outage never stops sign-in. Off in every environment (inert)
+   * until the CTO has applied infra/cloudflare and the owner has placed the keys. Global only.
+   */
+  "identity.turnstile.passwordForms": offEverywhere(
+    "Cloudflare Turnstile on password sign-in and password reset",
+    false,
+  ),
   "identity.emailStepUpForEnrolled": {
     label: "Code by email for members with a passkey or app",
     kind: "capability",
@@ -1032,6 +1049,24 @@ export const CAPABILITY_FLAGS = {
    * (`identity.emailStepUpForEnrolled`) and ACA-2773 (`identity.academyRemoval`) go on in production only after this
    * one is on. Global only: no academy or user can switch it.
    */
+  /**
+   * ACA-2952 (CTO 1 Dec, no code, token or secret in a URL path or query): the links the PHONE APP opens
+   * carry their credential in the fragment (the app's magic link `https://<site>/auth/magic#token=…`, the
+   * family invite `https://<site>/join#token=…`). An app build from before
+   * ACA-2952 reads only the query, so this stays OFF in production until the app release that reads the
+   * fragment is live; then a Platform Operator turns it ON. Off: the magic link keeps `?token=`, the
+   * invite `/join/<token>`.
+   * Console and website links are not behind it (their old links redirect once to the fragment form).
+   * Global only.
+   */
+  "identity.appLinksInFragment": {
+    label: "App links carry their code in the fragment",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   "identity.tokenRevocationCheck": {
     label: "Ended sessions stop working at once (revoked-before check)",
     kind: "capability",

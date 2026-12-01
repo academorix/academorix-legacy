@@ -38484,5 +38484,6 @@
   "status.banner.affected.app": "Приложение Academorix",
   "status.banner.open": "Состояние системы",
   "status.banner.close": "Закрыть баннер состояния",
-  "status.banner.postedOn": "На странице состояния"
+  "status.banner.postedOn": "На странице состояния",
+  "status.banner.details": "Подробности на странице состояния"
 }

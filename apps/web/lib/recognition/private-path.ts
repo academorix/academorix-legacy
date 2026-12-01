@@ -24,7 +24,15 @@ const PRIVATE = new RegExp(
   `^(\\/(?:[a-z]{2,3}(?:-[a-z]{2,4})?))??\\/(${Object.keys(ROUTES).join("|")})\\/[^/?#]+`,
   "i",
 );
-const MAGIC = /^((?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)??\/auth\/magic)\/?(?=[?#]|$)/i;
+/**
+ * The pages whose credential is in the query or the FRAGMENT, not the path: the magic link
+ * (`/auth/magic?token=` or `#token=`) and, since ACA-2952, the fragment forms of the family invite
+ * (`/join#token=…`) and the account deletion link (`/delete-account#token=…`). The page itself is
+ * private: a destination library reads `location.href`, fragment included, before the page's own
+ * script takes the token out of the address bar (ACA-2952 v1).
+ */
+const MAGIC =
+  /^((?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)??\/(?:auth\/magic|join|delete-account))\/?(?=[?#]|$)/i;
 const dropQueryAndHash = (rest: string) => rest.replace(/[?#][\s\S]*$/, "");
 
 /**

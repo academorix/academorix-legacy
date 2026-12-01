@@ -97207,7 +97207,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/config/api.ts:186"
+   "source": "services/platform/config/api.ts:188"
   },
   {
    "service": "config",
@@ -98819,7 +98819,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/config/api.ts:201"
+   "source": "services/platform/config/api.ts:203"
   },
   {
    "service": "development",
@@ -164820,7 +164820,7 @@
     ],
     "name": "StaffInviteWire"
    },
-   "source": "services/platform/iam/invites.ts:479"
+   "source": "services/platform/iam/invites.ts:484"
   },
   {
    "service": "iam",
@@ -164876,7 +164876,7 @@
      "active"
     ]
    },
-   "source": "services/platform/iam/invites.ts:776"
+   "source": "services/platform/iam/invites.ts:781"
   },
   {
    "service": "iam",
@@ -164947,7 +164947,7 @@
      "academy"
     ]
    },
-   "source": "services/platform/iam/invites.ts:673"
+   "source": "services/platform/iam/invites.ts:678"
   },
   {
    "service": "iam",
@@ -165168,7 +165168,7 @@
      "academy"
     ]
    },
-   "source": "services/platform/iam/invites.ts:757"
+   "source": "services/platform/iam/invites.ts:762"
   },
   {
    "service": "iam",
@@ -165395,7 +165395,7 @@
     ],
     "name": "StaffInviteWire"
    },
-   "source": "services/platform/iam/invites.ts:255"
+   "source": "services/platform/iam/invites.ts:260"
   },
   {
    "service": "iam",
@@ -167611,7 +167611,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/iam/invites.ts:536"
+   "source": "services/platform/iam/invites.ts:541"
   },
   {
    "service": "iam",
@@ -168613,7 +168613,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/identity/api.ts:122"
+   "source": "services/platform/identity/api.ts:129"
   },
   {
    "service": "identity",
@@ -170676,7 +170676,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:552"
+   "source": "services/platform/identity/signup.ts:564"
   },
   {
    "service": "identity",
@@ -173265,7 +173265,7 @@
     ],
     "name": "EmailChangeUndoneWire"
    },
-   "source": "services/platform/identity/email-change.ts:653"
+   "source": "services/platform/identity/email-change.ts:654"
   },
   {
    "service": "identity",
@@ -173373,7 +173373,7 @@
     ],
     "name": "LookupResult"
    },
-   "source": "services/platform/identity/api.ts:159"
+   "source": "services/platform/identity/api.ts:166"
   },
   {
    "service": "identity",
@@ -174307,7 +174307,7 @@
      "cancelled"
     ]
    },
-   "source": "services/platform/identity/email-change.ts:544"
+   "source": "services/platform/identity/email-change.ts:545"
   },
   {
    "service": "identity",
@@ -174377,7 +174377,7 @@
     ],
     "name": "MyEmailChangeWire"
    },
-   "source": "services/platform/identity/email-change.ts:258"
+   "source": "services/platform/identity/email-change.ts:259"
   },
   {
    "service": "identity",
@@ -174429,7 +174429,7 @@
     ],
     "name": "EmailChangeStartedWire"
    },
-   "source": "services/platform/identity/email-change.ts:304"
+   "source": "services/platform/identity/email-change.ts:305"
   },
   {
    "service": "identity",
@@ -174489,7 +174489,7 @@
     ],
     "name": "EmailChangedWire"
    },
-   "source": "services/platform/identity/email-change.ts:502"
+   "source": "services/platform/identity/email-change.ts:503"
   },
   {
    "service": "identity",
@@ -177726,6 +177726,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -177743,7 +177752,7 @@
     ],
     "name": "ForgotPasswordResponse"
    },
-   "source": "services/platform/identity/password-reset.ts:61"
+   "source": "services/platform/identity/password-reset.ts:73"
   },
   {
    "service": "identity",
@@ -177826,6 +177835,24 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "origin",
+     "wireName": "Origin",
+     "in": "header",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -177843,7 +177870,7 @@
     ],
     "name": "ResetPasswordResponse"
    },
-   "source": "services/platform/identity/password-reset.ts:108"
+   "source": "services/platform/identity/password-reset.ts:136"
   },
   {
    "service": "identity",
@@ -178816,7 +178843,7 @@
     ],
     "name": "SwitchTenantResponse"
    },
-   "source": "services/platform/identity/api.ts:200"
+   "source": "services/platform/identity/api.ts:207"
   },
   {
    "service": "identity",
@@ -179802,7 +179829,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:584"
+   "source": "services/platform/identity/signup.ts:596"
   },
   {
    "service": "identity",
@@ -181678,7 +181705,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/platform/identity/api.ts:394"
+   "source": "services/platform/identity/api.ts:401"
   },
   {
    "service": "identity",
@@ -181773,7 +181800,7 @@
     ],
     "name": "AddMembershipResponse"
    },
-   "source": "services/platform/identity/api.ts:329"
+   "source": "services/platform/identity/api.ts:336"
   },
   {
    "service": "identity",
@@ -181907,7 +181934,7 @@
      "memberships"
     ]
    },
-   "source": "services/platform/identity/api.ts:271"
+   "source": "services/platform/identity/api.ts:278"
   },
   {
    "service": "identity",
@@ -184580,7 +184607,7 @@
      "personId"
     ]
    },
-   "source": "services/platform/identity/api.ts:444"
+   "source": "services/platform/identity/api.ts:451"
   },
   {
    "service": "identity",
@@ -186588,7 +186615,7 @@
     ],
     "name": "RegisterAccountResponse"
    },
-   "source": "services/platform/identity/signup.ts:305"
+   "source": "services/platform/identity/signup.ts:317"
   },
   {
    "service": "identity",
@@ -186613,15 +186640,19 @@
      },
      "captcha": {
       "type": "boolean"
+     },
+     "passwordCaptcha": {
+      "type": "boolean"
      }
     },
     "required": [
      "open",
-     "captcha"
+     "captcha",
+     "passwordCaptcha"
     ],
     "name": "SignupAvailabilityResponse"
    },
-   "source": "services/platform/identity/signup.ts:239"
+   "source": "services/platform/identity/signup.ts:250"
   },
   {
    "service": "identity",
@@ -186671,7 +186702,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:509"
+   "source": "services/platform/identity/signup.ts:521"
   },
   {
    "service": "identity",
@@ -186711,7 +186742,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:492"
+   "source": "services/platform/identity/signup.ts:504"
   },
   {
    "service": "live",
@@ -187590,7 +187621,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:750"
+   "source": "services/comms/marketing/site-widget-connect.ts:751"
   },
   {
    "service": "marketing",
@@ -222886,7 +222917,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/imports.ts:619"
+   "source": "services/comms/marketing/imports.ts:612"
   },
   {
    "service": "marketing",
@@ -223456,7 +223487,7 @@
      "items"
     ]
    },
-   "source": "services/comms/marketing/imports.ts:121"
+   "source": "services/comms/marketing/imports.ts:122"
   },
   {
    "service": "marketing",
@@ -223581,7 +223612,7 @@
     ],
     "name": "ContactImportWire"
    },
-   "source": "services/comms/marketing/imports.ts:206"
+   "source": "services/comms/marketing/imports.ts:207"
   },
   {
    "service": "marketing",
@@ -270300,7 +270331,7 @@
     ],
     "name": "WidgetConnectionWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:452"
+   "source": "services/comms/marketing/site-widget-connect.ts:453"
   },
   {
    "service": "marketing",
@@ -270347,7 +270378,7 @@
      "declined"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:564"
+   "source": "services/comms/marketing/site-widget-connect.ts:565"
   },
   {
    "service": "marketing",
@@ -270438,7 +270469,7 @@
     ],
     "name": "WidgetConnectPreviewWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:398"
+   "source": "services/comms/marketing/site-widget-connect.ts:399"
   },
   {
    "service": "marketing",
@@ -270725,7 +270756,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:615"
+   "source": "services/comms/marketing/site-widget-connect.ts:616"
   },
   {
    "service": "marketing",
@@ -282587,7 +282618,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:690"
+   "source": "services/comms/marketing/site-widget-connect.ts:691"
   },
   {
    "service": "marketing",
@@ -282670,7 +282701,7 @@
     ],
     "name": "WidgetConnectPollWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:299"
+   "source": "services/comms/marketing/site-widget-connect.ts:300"
   },
   {
    "service": "marketing",
@@ -326923,7 +326954,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1703"
+   "source": "services/academy/people/invites.ts:1711"
   },
   {
    "service": "people",
@@ -326991,7 +327022,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1691"
+   "source": "services/academy/people/invites.ts:1699"
   },
   {
    "service": "people",
@@ -327501,7 +327532,7 @@
      "guardians"
     ]
    },
-   "source": "services/academy/people/invites.ts:1088"
+   "source": "services/academy/people/invites.ts:1096"
   },
   {
    "service": "people",
@@ -337156,7 +337187,7 @@
     ],
     "name": "InviteAcceptedWire"
    },
-   "source": "services/academy/people/invites.ts:730"
+   "source": "services/academy/people/invites.ts:738"
   },
   {
    "service": "people",
@@ -337205,7 +337236,7 @@
      "declined"
     ]
    },
-   "source": "services/academy/people/invites.ts:976"
+   "source": "services/academy/people/invites.ts:984"
   },
   {
    "service": "people",
@@ -337342,7 +337373,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1411"
+   "source": "services/academy/people/invites.ts:1419"
   },
   {
    "service": "people",
@@ -337461,7 +337492,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1533"
+   "source": "services/academy/people/invites.ts:1541"
   },
   {
    "service": "people",
@@ -337571,7 +337602,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1178"
+   "source": "services/academy/people/invites.ts:1186"
   },
   {
    "service": "people",
@@ -337681,7 +337712,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1353"
+   "source": "services/academy/people/invites.ts:1361"
   },
   {
    "service": "people",
@@ -337787,7 +337818,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:675"
+   "source": "services/academy/people/invites.ts:683"
   },
   {
    "service": "people",
@@ -337849,7 +337880,7 @@
     ],
     "name": "InvitePreviewWire"
    },
-   "source": "services/academy/people/invites.ts:635"
+   "source": "services/academy/people/invites.ts:643"
   },
   {
    "service": "people",
@@ -337904,7 +337935,7 @@
     ],
     "name": "SendHeldInvitesResultWire"
    },
-   "source": "services/academy/people/invites.ts:1258"
+   "source": "services/academy/people/invites.ts:1266"
   },
   {
    "service": "people",
@@ -338004,7 +338035,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:1139"
+   "source": "services/academy/people/invites.ts:1147"
   },
   {
    "service": "people",

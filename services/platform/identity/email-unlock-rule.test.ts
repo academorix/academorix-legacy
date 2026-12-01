@@ -115,7 +115,7 @@ describe("the This wasn't me token", () => {
 
   it("the link opens the console's This wasn't me page with the token", () => {
     const token = signWasntMeToken(claims, KEY);
-    expect(wasntMePath(token)).toBe(`/security/wasnt-me?token=${token}`);
+    expect(wasntMePath(token)).toBe(`/security/wasnt-me#token=${token}`);
   });
 });
 

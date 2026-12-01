@@ -18,8 +18,10 @@ import {
   STATUS_MIN_INTERVAL_MS,
   STATUS_STALE_MS,
   startStatusPoller,
+  statusBannerWords,
   statusView,
   type StatusFetch,
+  type StatusWordsDeps,
 } from "./status-file";
 
 const NOW = Date.parse("2026-11-30T22:00:00Z");
@@ -80,6 +82,7 @@ describe("readStatusFile + statusView: each state", () => {
       state: "incident",
       tone: "warning",
       title: "Academorix: We are investigating a problem with sign-in",
+      line: { stage: "investigating", affected: "all", start: iso(NOW - 600_000), end: null },
       url: `${STATUS_URL}/incident/123`,
       dismissKey: "incident:-:incident/123",
     });
@@ -469,5 +472,85 @@ describe("holdStatusFile: maintenance under way rides out up to two failed reads
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("statusBannerWords: the localised line first, the posted title only in its language (bb3)", () => {
+  // a stand-in translator: the key and its values, so the test reads which line was chosen
+  const t: StatusWordsDeps["t"] = (key, values) =>
+    values
+      ? `${key}(${Object.entries(values)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(",")})`
+      : key;
+  const deps = (language: string): StatusWordsDeps => ({
+    language,
+    t,
+    date: (v) => `date:${v}`,
+    time: (v) => `time:${v}`,
+  });
+  const AR_TITLE = "أكاديموريكس: نتحقق من مشكلة في تسجيل الدخول";
+  const banner = async (over: Record<string, unknown> = {}) => {
+    const view = statusView(await read(ok({ ...INCIDENT, ...over })), null);
+    if (view.kind !== "banner") throw new Error("expected a banner");
+    return view;
+  };
+
+  it("the first line is always the localised line, never the posted title", async () => {
+    for (const language of ["en", "ar", "fr"]) {
+      const words = statusBannerWords(await banner(), deps(language));
+      expect(words.line).toBe(
+        "status.banner.line.investigating(affected=status.banner.affected.all)",
+      );
+    }
+  });
+
+  it("maintenance to come: the window in the person's formats, or the state word without it", async () => {
+    const view = statusView(await read(ok(PLANNED)), null);
+    if (view.kind !== "banner") throw new Error("expected a banner");
+    const start = iso(NOW + 86_400_000);
+    const end = iso(NOW + 3_600_000);
+    expect(statusBannerWords(view, deps("en")).line).toBe(
+      `status.banner.line.maintenanceSoon(date=date:${start},start=time:${start},end=time:${end},affected=status.banner.affected.all)`,
+    );
+    const open = statusView(await read(ok({ ...PLANNED, end: null })), null);
+    if (open.kind !== "banner") throw new Error("expected a banner");
+    expect(statusBannerWords(open, deps("en")).line).toBe(
+      "status.banner.impact.maintenanceScheduled",
+    );
+  });
+
+  it("an English post on an English screen: the title is the muted second line", async () => {
+    expect(statusBannerWords(await banner(), deps("en")).secondary).toEqual({
+      kind: "title",
+      title: "Academorix: We are investigating a problem with sign-in",
+      lang: "en",
+    });
+  });
+
+  it("an English post on an Arabic or French screen: no title, Details links to the post", async () => {
+    for (const language of ["ar", "fr", "ur"])
+      expect(statusBannerWords(await banner(), deps(language)).secondary).toEqual({
+        kind: "details",
+        url: `${STATUS_URL}/incident/123`,
+      });
+  });
+
+  it("an Arabic post on an Arabic screen: the Arabic title, the product written أكاديموريكس", async () => {
+    const words = statusBannerWords(
+      await banner({ title: "Academorix: نتحقق من مشكلة في تسجيل الدخول" }),
+      deps("ar"),
+    );
+    expect(words.secondary).toEqual({ kind: "title", title: AR_TITLE, lang: "ar" });
+    expect(statusBannerWords(await banner({ title: AR_TITLE }), deps("en")).secondary.kind).toBe(
+      "details",
+    );
+  });
+
+  it("no posted title: Details links to the post on every screen", async () => {
+    expect(statusBannerWords(await banner({ title: null }), deps("en")).secondary).toEqual({
+      kind: "details",
+      url: `${STATUS_URL}/incident/123`,
+    });
   });
 });

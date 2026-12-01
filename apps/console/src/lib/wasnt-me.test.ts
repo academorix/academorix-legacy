@@ -20,8 +20,8 @@ describe("the link's token", () => {
       assert.equal(wasntMeTokenFrom(q), null, q);
   });
 
-  it("sign-in comes back to this exact page", () => {
-    assert.equal(wasntMePagePath(TOKEN), `/security/wasnt-me?token=${TOKEN}`);
+  it("sign-in comes back to this exact page, never with the token (ACA-2952)", () => {
+    assert.equal(wasntMePagePath(TOKEN), "/security/wasnt-me");
   });
 });
 

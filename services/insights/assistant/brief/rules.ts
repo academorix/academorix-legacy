@@ -592,7 +592,8 @@ export function briefStopUrl(base: string, token: string): string | null {
   if ((origin.protocol !== "https:" && !local) || origin.username || origin.password) return null;
   if (!isBriefStopToken(token)) return null;
   const url = new URL(BRIEF_STOP_PATH, origin.origin);
-  url.searchParams.set("t", token);
+  // ACA-2952: the token rides in the fragment, never the query.
+  url.hash = new URLSearchParams({ t: token }).toString();
   return url.toString();
 }
 

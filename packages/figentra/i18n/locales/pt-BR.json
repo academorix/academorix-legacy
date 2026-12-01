@@ -38420,5 +38420,6 @@
   "status.banner.affected.app": "App da Academorix",
   "status.banner.open": "Status do sistema",
   "status.banner.close": "Fechar o aviso de status",
-  "status.banner.postedOn": "Na página de status"
+  "status.banner.postedOn": "Na página de status",
+  "status.banner.details": "Detalhes na página de status"
 }

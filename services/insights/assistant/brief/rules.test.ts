@@ -431,7 +431,7 @@ describe("the opt-out link", () => {
   it("opens the signed-in page on an https origin (or localhost) only", () => {
     const t = newBriefStopToken();
     expect(briefStopUrl("https://app.academorix.com", t)).toBe(
-      `https://app.academorix.com/ai/brief/stop?t=${encodeURIComponent(t)}`,
+      `https://app.academorix.com/ai/brief/stop#t=${encodeURIComponent(t)}`,
     );
     expect(briefStopUrl("http://localhost:5173", t)).toContain(
       "http://localhost:5173/ai/brief/stop",

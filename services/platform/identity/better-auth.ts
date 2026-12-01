@@ -1,3 +1,4 @@
+import { fragmentLink } from "@academorix/domain";
 import type * as BetterAuthInfra from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
@@ -61,6 +62,7 @@ import { revokeTokensBefore } from "./token-revocation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
+import { readAppLinksInFragment } from "./app-link-flag";
 import { authCookieOptions } from "./auth-cookies";
 import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
@@ -134,11 +136,16 @@ export const APP_MAGIC_LINK_CALLBACK = "academorix://magic-link";
 
 /**
  * The link a magic-link email carries. A request from the app (its callbackURL) gets the
- * universal / app link `https://<site>/auth/magic?token=…`: the phone opens the app, which
+ * universal / app link `https://<site>/auth/magic#token=…` (ACA-2952): the phone opens the app, which
  * completes the sign-in with its bearer (`GET /auth/magic-link/verify`, no browser cookie).
  * Without the app installed the site's page explains it. Everyone else keeps Better Auth's link.
  */
-export function magicLinkURL(input: { url: string; token: string }, siteUrl: string): string {
+export function magicLinkURL(
+  input: { url: string; token: string },
+  siteUrl: string,
+  /** `identity.appLinksInFragment` (app-link-flag.ts): off keeps `?token=` for app builds before ACA-2952. */
+  inFragment = true,
+): string {
   let callback: string | null = null;
   try {
     callback = new URL(input.url).searchParams.get("callbackURL");
@@ -146,6 +153,9 @@ export function magicLinkURL(input: { url: string; token: string }, siteUrl: str
     return input.url;
   }
   if (callback !== APP_MAGIC_LINK_CALLBACK) return input.url;
+  // ACA-2952: the token in the fragment; the site page and the app read it from there. Behind
+  // `identity.appLinksInFragment` (an older app build reads only the query).
+  if (inFragment) return fragmentLink(siteUrl, "/auth/magic", { token: input.token });
   const link = new URL("/auth/magic", siteUrl);
   link.searchParams.set("token", input.token);
   return link.toString();
@@ -347,9 +357,9 @@ function create(
         // sign-in host's page even when the request asked for ops.
         const onOps =
           requestedOrigin !== null && (await isOperatorCached(toPublicId("user", user.id)));
-        const url = new URL(resetPageURLFor(onOps ? requestedOrigin : null));
-        url.searchParams.set("token", token);
-        await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
+        // ACA-2952: the token rides in the fragment (`#token=`), never the path or query.
+        const url = fragmentLink(resetPageURLFor(onOps ? requestedOrigin : null), "", { token });
+        await sendAuthEmail({ to: user.email, kind: "reset_password", url });
       },
       // Security alert: the reset link was used. The mailer swallows delivery failures, so the
       // reset itself never fails on email.
@@ -619,8 +629,10 @@ function create(
       // factor needs a proved one; enrolment answers carry the new codes (backup-codes-plugin.ts).
       // After the operator and lock guards above, which only refuse.
       backupCodesPlugin(),
-      // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
-      turnstilePlugin({ hostAllowed: isTrustedHostname }),
+      // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts), and
+      // ACA-2952 wave 2: on password sign-in and Better Auth's own reset routes, from a browser
+      // that is not the Ops origin, while `identity.turnstile.passwordForms` is on.
+      turnstilePlugin({ hostAllowed: isTrustedHostname, opsOrigin }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
       ownVerificationPlugin(),
       jwt({
@@ -739,7 +751,11 @@ function create(
             await sendAuthEmail({
               to: email,
               kind: "magic_link",
-              url: magicLinkURL({ url, token }, envConfig().siteUrl),
+              url: magicLinkURL(
+                { url, token },
+                envConfig().siteUrl,
+                await readAppLinksInFragment(),
+              ),
               ...(code ? { code } : {}),
             });
           })().catch((e: unknown) => {

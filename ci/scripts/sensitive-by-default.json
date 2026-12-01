@@ -211,8 +211,9 @@
         "window": "invitePreview",
         "removeAfter": "2026-12-15",
         "replacedBy": "POST /people/invites/preview",
-        "answers": "hint",
-        "reason": "only the redirect hint (PREVIEW_MOVED) once identity.appLinksInFragment is on, and after 2026-12-15 whatever the flag; while the flag is OFF in production the released app still reads the preview here (the flag's own window, ACA-2952 u5 R1)"
+        "answers": "serve",
+        "reason": "SERVES the invite preview data until 2026-12-15 while identity.appLinksInFragment is OFF in production: the released app reads the preview only here (ACA-2952 u5 R1), so its trace sampling is 0% for the window (docs/runbooks/trace-leak-legacy-rows.md). The flag goes ON in production the day the fragment app release is live; from then, and after 2026-12-15 whatever the flag, it answers only the redirect hint (PREVIEW_MOVED). If that release slips past 2026-12-15 the row goes back to the CTO",
+        "ruling": "CTO 1 Dec 2026 ~11:50Z (ACA-3002): serves until 2026-12-15 while identity.appLinksInFragment is OFF in production, at 0% trace sampling; the flag goes ON the day the fragment app release is live; a slip past 2026-12-15 goes back to the CTO"
       },
       {
         "endpoint": "* /people/leads/unsubscribe/:token",

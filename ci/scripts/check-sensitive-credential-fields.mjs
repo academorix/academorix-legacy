@@ -653,7 +653,7 @@ export function readPolicy(path) {
  *                naming the new form, never the data), "gone" (410), "action" (it still does its one
  *                write, with no data in the answer: a push revoke, an unsubscribe, a webhook ack) or
  *                "serve" (it still answers its data: only with the CTO's `ruling`, the calendar feed's
- *                compatibility window);
+ *                compatibility window and the invite preview while its flag is OFF in production);
  *   window       the row's key in services/lib/legacy-window.ts LEGACY_WINDOWS (the runtime gate,
  *                whose date services/lib/legacy-window.test.ts pins to `removeAfter`).
  */

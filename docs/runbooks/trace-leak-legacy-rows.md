@@ -24,7 +24,7 @@ the root of their trace.
 | notifications | `unregisterPushDeviceByPath` | `DELETE /notifications/push-devices/:token` | 2026-12-15 |
 | notifications | `revokeShortLink` | `PUT /notifications/short-links/:code/revoke` | 2026-12-15 |
 | notifications | `goRedirect` (secure codes only) | `GET /go/:code` | 2026-12-31 for secure codes; public codes stay (a name) |
-| people | `previewFamilyInviteByPath` | `GET /people/invites/preview/:token` | 2026-12-15 |
+| people | `previewFamilyInviteByPath` (SERVES the preview data while `identity.appLinksInFragment` is OFF in production; the hint only once it is ON) | `GET /people/invites/preview/:token` | 2026-12-15 (CTO: the flag goes ON the day the fragment app release is live; a slip past 12-15 goes back to the CTO) |
 | people | `unsubscribeLeadLink` | `GET\|POST /people/leads/unsubscribe/:token` | 2027-01-31 |
 | marketing | `unsubscribe` | `GET\|POST /marketing/unsubscribe/:token` | 2027-01-31 |
 | marketing | `confirmMarketingConsent` | `GET\|POST /marketing/confirm/:token` | 2027-01-31 |

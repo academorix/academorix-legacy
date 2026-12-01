@@ -272,9 +272,17 @@ describe("prices come from the price book, for the chosen plan", () => {
       categoryItem({ entry: sender, status: "live", source: sourceOf(sender) }, "x").price.business,
       "free",
     );
-    // Own WhatsApp number: Coming, so no price on any plan (ACA-2971).
+    // Own WhatsApp number: Coming in production (no WhatsApp number there), so no price on any
+    // plan; priced from the price book where the environment has one (staging, development: their
+    // own configuration, ACA-2971 lt5).
     const wa = apps.find((a) => a.id === "whatsapp-number");
-    for (const plan of ACADEMY_PLAN_IDS) assert.equal(storeFact(sourceOf(wa), plan), null, plan);
+    for (const plan of ACADEMY_PLAN_IDS)
+      assert.equal(storeFact(sourceOf(wa, "production"), plan), null, plan);
+    for (const env of ["staging", "development"]) {
+      const fact = storeFact(sourceOf(wa, env), "starter");
+      assert.equal(fact?.kind, "price", env);
+      assert.equal(fact.parts.price, "addon.whatsapp_number.starter", env);
+    }
   });
 
   it("the plan can be changed at every width: below lg the filter row carries the picker", () => {
@@ -354,11 +362,21 @@ describe("the works-with filter", () => {
       const paid = items.filter((i) => matchesFilter(i, { partner: "all", price: "paid" }, plan));
       for (const i of free) assert.equal(i.price[plan], "free");
       for (const i of paid) assert.equal(i.price[plan], "paid");
-      // Coming apps (the WhatsApp connection, and Own WhatsApp number while production has no
-      // WhatsApp number, ACA-2971) are under neither.
-      for (const id of ["whatsapp", "whatsapp-number"])
+      // Coming apps (the WhatsApp connection) are under neither.
+      for (const id of ["whatsapp"])
         assert.ok(!free.some((i) => i.id === id) && !paid.some((i) => i.id === id), id);
     }
+    // Own WhatsApp number is Coming in production (no WhatsApp number there, ACA-2971 lt5): under
+    // neither there, whatever the plan.
+    const prod = itemsOf(categoryApps(build(null, "production").listed, "reach"));
+    for (const plan of ACADEMY_PLAN_IDS)
+      for (const price of ["free", "paid"])
+        assert.ok(
+          !prod
+            .filter((i) => matchesFilter(i, { partner: "all", price }, plan))
+            .some((i) => i.id === "whatsapp-number"),
+          `${plan} ${price}`,
+        );
     // Paid on Pro, included on Business: Own email sender (Your brand).
     const brand = itemsOf(categoryApps(listed, "brand"));
     const proPaid = brand.filter((i) => matchesFilter(i, { partner: "all", price: "paid" }, "pro"));
@@ -396,8 +414,11 @@ describe("the order and the banner", () => {
     const services = categoryServices(worksWithOptions(reach));
     assert.ok(!services.includes(""));
     assert.ok(services.includes("Twilio") && services.includes("Resend"));
-    // Every reach app with a price is free on Pro while Own WhatsApp number is Coming (ACA-2971).
-    assert.equal(priceMix(items, "pro"), "free");
+    // In production every reach app with a price is free on Pro while Own WhatsApp number is
+    // Coming there (ACA-2971); where it is Live (development, staging) it is paid on Pro.
+    const prodReach = itemsOf(categoryApps(build(null, "production").listed, "reach"));
+    assert.equal(priceMix(prodReach, "pro"), "free");
+    assert.equal(priceMix(items, "pro"), "mixed");
     assert.equal(priceMix([], "pro"), null);
     const onlyFree = items.filter((i) => i.price.pro === "free");
     assert.equal(priceMix(onlyFree, "pro"), "free");

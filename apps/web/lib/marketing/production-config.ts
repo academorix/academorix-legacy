@@ -16,11 +16,19 @@
  */
 
 /**
- * The add-on list is the domain's (`@academorix/domain` add-on-availability.ts), so the landing, the
- * Apps store and the console's server (`addOnStoreStatus`) read one list. Own WhatsApp number:
+ * The add-on list is the domain's (`@academorix/domain` add-on-availability.ts), read from the same
+ * per-environment values `services/lib/env-config.ts` selects. The landing reads PRODUCTION's list
+ * (`NOT_CONFIGURED_ADD_ONS`, `PRODUCTION_ADD_ON_CONFIG`) in every environment; the Apps store and the
+ * console's server (`addOnStoreStatus`) read their own environment's (`addOnEnvConfig`, ACA-2971
+ * lt5), so staging can install Own WhatsApp number for testing. Own WhatsApp number:
  * `WHATSAPP_PHONE_NUMBER_ID.production` is empty.
  */
-export { NOT_CONFIGURED_ADD_ONS, isAddOnNotConfigured } from "@academorix/domain";
+export {
+  NOT_CONFIGURED_ADD_ONS,
+  PRODUCTION_ADD_ON_CONFIG,
+  isAddOnNotConfigured,
+  type AddOnEnvConfig,
+} from "@academorix/domain";
 
 /**
  * Message channels production cannot send on yet. WhatsApp: no production phone number id. Every

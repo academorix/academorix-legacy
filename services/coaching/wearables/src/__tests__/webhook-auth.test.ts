@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { FootbarWebhookEvent } from "@academorix/footbar";
 
 import {
+  canonicalIdempotencyKey,
   eventTimeVerdict,
   matchWebhookToken,
   runIntake,
@@ -13,6 +14,7 @@ import {
   WEBHOOK_MISS_RULE,
   WEBHOOK_RATE_RULE,
   WEBHOOK_TOKEN_MIN_LENGTH,
+  webhookPathToken,
   type IntakeEffects,
 } from "../modules/wearables/functions/webhook-auth.function";
 
@@ -225,5 +227,147 @@ describe("rate rules", () => {
       expect(2 * rule.windowMs).toBeLessThan(2 * 60 * 60 * 1000);
     }
     expect(WEBHOOK_MISS_RULE.bucket).not.toBe(WEBHOOK_RATE_RULE.bucket);
+  });
+});
+
+/*
+ * Adversarial verify (ACA-2952 wave f2): try to forge a delivery, replay one and get around the
+ * checks. Each case names the attack; all of them must be refused, dropped or deduped.
+ */
+describe("adversarial: forge", () => {
+  it("cannot forge without the token: near misses, case, padding, encoding and the filler all 404", async () => {
+    const w = world();
+    const pair = `${NEW},${OLD}`;
+    for (const presented of [
+      NEW.toUpperCase(),
+      ` ${NEW}`,
+      `${NEW} `,
+      `${NEW}\u0000`,
+      encodeURIComponent(NEW + "/"),
+      `${NEW},`,
+      `,${OLD}`,
+      NEW.slice(1),
+      "\u0000unset-footbar-webhook-token\u0000",
+      "undefined",
+      "null",
+    ])
+      expect((await runIntake(presented, pair, body(), v2, w)).status).toBe(404);
+    expect(w.queued).toHaveLength(0);
+  });
+
+  it("an unset previous slot (`<new>,`) or a placeholder old half never opens a second door", async () => {
+    for (const configured of [`${NEW},`, `${NEW}, `, `${NEW},changeme`]) {
+      const w = world();
+      expect((await runIntake("", configured, body(), v2, w)).status).toBe(404);
+      expect((await runIntake("changeme", configured, body(), v2, w)).status).toBe(404);
+      expect((await runIntake(NEW, configured, body(), v2, w)).status).toBe(200);
+    }
+  });
+
+  it("a forged body with the right token is only a hint: nothing beyond the parsed event is queued", async () => {
+    const w = world();
+    const r = await runIntake(
+      NEW,
+      NEW,
+      body({ tenant_id: "ten_other", connection_id: "con_x", is_admin: true }),
+      v2,
+      w,
+    );
+    expect(r.outcome).toBe("queued");
+    expect(Object.keys(w.queued[0] ?? {}).sort()).toEqual(
+      ["aspect", "eventTime", "idempotencyKey", "kind", "sessionId", "userId"].sort(),
+    );
+  });
+});
+
+describe("adversarial: replay", () => {
+  it("one instant written another way is still the same delivery (dedupe can't be dodged)", async () => {
+    const w = world();
+    const forms = [
+      "2026-12-01T09:58:00Z",
+      "2026-12-01T09:58:00.000Z",
+      "2026-12-01T09:58:00.0Z",
+      "2026-12-01T09:58:00.0004Z",
+      "2026-12-01T09:58:00+00:00",
+      "2026-12-01T10:58:00+01:00",
+      "2026-12-01T05:28:00-04:30",
+    ];
+    const outcomes = [];
+    for (const event_time of forms)
+      outcomes.push((await runIntake(NEW, NEW, body({ event_time }), v2, w)).outcome);
+    expect(outcomes[0]).toBe("queued");
+    expect(outcomes.slice(1).every((o) => o === "duplicate")).toBe(true);
+    expect(w.queued).toHaveLength(1);
+  });
+
+  it("a rolled-over date or 24:00 is the same instant as its plain form", () => {
+    const k = (t: string) => canonicalIdempotencyKey(`footbar:1:create:${t}`, t);
+    expect(k("2026-12-01T24:00:00Z")).toBe(k("2026-12-02T00:00:00Z"));
+    expect(k("2026-12-02T00:00:00Z")).toBe("footbar:1:create:2026-12-02T00:00:00Z");
+  });
+
+  it("keeps Footbar's documented form byte for byte (keys from before the flag still match)", () => {
+    const key = "footbar:90377:create:2026-12-01T09:58:00Z";
+    expect(canonicalIdempotencyKey(key, "2026-12-01T09:58:00Z")).toBe(key);
+    expect(canonicalIdempotencyKey("footbar:1:update:x", "2026-12-01T09:58:00Z")).toBe(
+      "footbar:1:update:x",
+    );
+  });
+
+  it("queues the canonical key, the one the worker marks done", async () => {
+    const w = world();
+    await runIntake(NEW, NEW, body({ event_time: "2026-12-01T09:58:00.000+00:00" }), v2, w);
+    expect(w.queued[0]?.idempotencyKey).toBe("footbar:90377:create:2026-12-01T09:58:00Z");
+  });
+
+  it("a same-key replay on the old rotation token is still a duplicate", async () => {
+    const w = world();
+    const pair = `${NEW},${OLD}`;
+    expect((await runIntake(NEW, pair, body(), v2, w)).outcome).toBe("queued");
+    expect((await runIntake(OLD, pair, body(), v2, w)).outcome).toBe("duplicate");
+    expect(w.queued).toHaveLength(1);
+  });
+
+  it("an old captured event re-sent later is dropped by the window, not re-imported", async () => {
+    const w = world();
+    expect((await runIntake(NEW, NEW, body(), v2, w)).outcome).toBe("queued");
+    const later = { authV2: true, now: NOW + WEBHOOK_MAX_EVENT_AGE_MS + 60_000 };
+    expect((await runIntake(NEW, NEW, body(), later, w)).outcome).toBe("stale");
+    expect(w.queued).toHaveLength(1);
+  });
+});
+
+describe("adversarial: get around the check", () => {
+  it("a token segment that does not decode is no token (404 + a miss), not a 200", async () => {
+    expect(webhookPathToken("/integrations/footbar/webhook/%E0%A4%A", true)).toBe("");
+    expect(() => webhookPathToken("/integrations/footbar/webhook/%E0%A4%A", false)).toThrow();
+    expect((await runIntake("", NEW, body(), v2, world())).status).toBe(404);
+  });
+
+  it("reads the last segment only: query, fragment and a trailing slash can't smuggle a token", () => {
+    const base = "/integrations/footbar/webhook/";
+    expect(webhookPathToken(`${base}${NEW}`, true)).toBe(NEW);
+    expect(webhookPathToken(`${base}${encodeURIComponent(NEW)}?t=${OLD}`, true)).toBe(NEW);
+    expect(webhookPathToken(`${base}wrong?token=${NEW}`, true)).toBe("wrong");
+    expect(webhookPathToken(`${base}${NEW}/`, true)).toBe("");
+    expect(webhookPathToken(undefined, true)).toBe("");
+  });
+
+  it("an unreadable (oversized) body is checked as empty after the token: 404 without it, 200 ignored with it", async () => {
+    expect((await runIntake("guess", NEW, "", v2, world())).status).toBe(404);
+    expect(await runIntake(NEW, NEW, "", v2, world())).toMatchObject({
+      status: 200,
+      outcome: "ignored",
+    });
+  });
+
+  it("an event time with no zone, a bare date or a far-future year can't skip the window", () => {
+    for (const t of [
+      "2026-12-01T09:58:00",
+      "2026-12-01",
+      "+012026-12-01T09:58:00Z",
+      "9999-12-31T23:59:59Z",
+    ])
+      expect(eventTimeVerdict(t, NOW)).not.toBe("fresh");
   });
 });

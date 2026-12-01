@@ -42,6 +42,7 @@ import {
 } from "../functions/webhook-fanout.function";
 import {
   runIntake,
+  webhookPathToken,
   WEBHOOK_DEDUPE_TTL_DAYS,
   WEBHOOK_MISS_RULE,
   WEBHOOK_RATE_RULE,
@@ -174,11 +175,12 @@ export const footbarWebhook = api.raw(
       }
     }
     try {
-      const url = new URL(req.url ?? "/", "http://webhook.local");
-      const token = decodeURIComponent(url.pathname.split("/").pop() ?? "");
-      r = await acceptFootbarWebhook(token, footbarWebhookToken(), await readBody(req), {
-        authV2,
-      });
+      const token = webhookPathToken(req.url, authV2);
+      // Flag on: a body we can't read (too large) is checked as an empty one AFTER the token, so
+      // a wrong token still answers 404 (and counts as a miss) whatever the body; flag off, the
+      // read error answers 200 as before.
+      const body = authV2 ? await readBody(req).catch(() => "") : await readBody(req);
+      r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2 });
     } catch (e) {
       error("footbar webhook intake failed", {
         error: e instanceof Error ? e.name : "unknown",

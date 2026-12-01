@@ -29,7 +29,8 @@ import type { RateLimitRule } from "../../../../../../lib/rate-limit";
  *   3. Replay window: an event whose `event_time` is older than `WEBHOOK_MAX_EVENT_AGE_MS`, more
  *      than `WEBHOOK_MAX_CLOCK_SKEW_MS` in the future, or unreadable is acked (200, so Footbar does
  *      not retry it) and dropped. Inside the window the dedupe store (`webhook_deliveries`, keyed
- *      `(object_id, aspect_type, event_time)`) answers a replay as a duplicate; it keeps keys for
+ *      `(object_id, aspect_type, event_time)`, the time re-written one way by
+ *      `canonicalIdempotencyKey`) answers a replay as a duplicate; it keeps keys for
  *      `WEBHOOK_DEDUPE_TTL_DAYS`, longer than the window, so a replay can never fall between the two.
  *   4. Rate limits per client network: `WEBHOOK_RATE_RULE` on every request and the miss-only
  *      `WEBHOOK_MISS_RULE` on wrong tokens (429 once spent).
@@ -128,6 +129,40 @@ export function eventTimeVerdict(eventTime: string, nowMs: number): EventTimeVer
   return "fresh";
 }
 
+/**
+ * The dedupe key with its `event_time` written one way (flag on; ACA-2952 adversarial verify).
+ * `@academorix/footbar` keys a delivery on the raw `event_time` text, so one instant written
+ * another way (`…:00Z`, `…:00.000Z`, `…:00+00:00`, `T24:00:00Z`, a rolled-over day) would be a
+ * new key, and a captured delivery could be replayed inside the window as "new". The time is
+ * re-written in UTC to the millisecond, with `.000` dropped so Footbar's own documented form
+ * (`YYYY-MM-DDTHH:mm:ssZ`) keeps the key it had before the flag. `eventTime` is the key's suffix
+ * (`footbar:<object_id>:<aspect>:<event_time>`); a key that does not end with it, or a time
+ * that does not parse, is returned unchanged.
+ */
+export function canonicalIdempotencyKey(idempotencyKey: string, eventTime: string): string {
+  const at = Date.parse(eventTime);
+  if (!Number.isFinite(at) || !eventTime || !idempotencyKey.endsWith(`:${eventTime}`))
+    return idempotencyKey;
+  const canonical = new Date(at).toISOString().replace(/\.000Z$/, "Z");
+  return `${idempotencyKey.slice(0, -eventTime.length)}${canonical}`;
+}
+
+/**
+ * The path token of a webhook request URL (the last path segment, percent-decoded). With
+ * `strict` (flag on) a segment that does not decode is no token (404, counted as a miss) instead
+ * of an error the handler would answer 200, which told a stranger the endpoint exists and skipped
+ * the miss count. Flag off it throws as before.
+ */
+export function webhookPathToken(url: string | undefined, strict: boolean): string {
+  const segment = new URL(url ?? "/", "http://webhook.local").pathname.split("/").pop() ?? "";
+  if (!strict) return decodeURIComponent(segment);
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return "";
+  }
+}
+
 /** What the intake answered; the handler logs `outcome` (and the token slot) only. */
 export interface IntakeResult {
   status: 200 | 404;
@@ -188,10 +223,12 @@ export async function runIntake(
   const parsed = parseWebhook(body);
   if (!parsed.ok)
     return { status: 200, outcome: "ignored", token, reason: reasonOf(parsed.reason) };
-  const e = parsed.event;
+  let e = parsed.event;
   if (mode.authV2) {
     const verdict = eventTimeVerdict(e.eventTime, mode.now);
     if (verdict !== "fresh") return { status: 200, outcome: "stale", token, reason: verdict };
+    // One instant, one key: the queued message carries the same key the worker marks done.
+    e = { ...e, idempotencyKey: canonicalIdempotencyKey(e.idempotencyKey, e.eventTime) };
   }
   if (!(await effects.remember(e.idempotencyKey)))
     return { status: 200, outcome: "duplicate", token };

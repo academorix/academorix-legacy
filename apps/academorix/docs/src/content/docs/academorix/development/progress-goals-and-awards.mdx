@@ -1,0 +1,98 @@
+---
+title: Progress, goals and awards
+description: "Record assessments, set goals, give awards and certificates, and run pathways and gradings."
+product: academorix
+section: development
+status: goals
+appliesTo: [console, app]
+updated: 2026-11-20
+sources:
+  - "apps/academorix/console/src/components/dashboard/development/goal-create-flow.tsx"
+  - "apps/academorix/console/src/components/dashboard/development/awards-view.tsx"
+  - "services/academorix/development/src/modules/development/actions/api-goals.action.ts"
+  - "services/academorix/development/src/modules/development/actions/api-awards.action.ts"
+  - "services/academorix/development/src/modules/development/actions/api-pathways.action.ts"
+permission: goals.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+Development is in the **console** and in the coach app. Families see an athlete's progress in the
+family app.
+
+## Progress and skill cards
+
+**Progress** shows each athlete's skills in four categories: technical, tactical, physical and
+mental. Each category shows the current level, the previous one, the trend and the history. The
+numbers come from the ratings coaches save on the athlete's skill card. A category with no value
+yet hasn't been rated by any assessment.
+
+1. Pick an athlete from the list.
+2. Read the trend per category.
+3. Open the skill card to record a new assessment.
+
+## Assessments
+
+**Assessments** lists every rating a coach saved for an athlete, newest first. Each one shows who
+assessed, when, and the change against the previous assessment. Compare each with the one before.
+
+Notes are for staff only: families see the ratings, not the notes. An old assessment isn't edited:
+record a new one, and the history stays as it was.
+
+The **Development overview** shows how skills are moving across the teams you cover, how many
+athletes were assessed in the last 90 days, and the latest assessments. Use **Customise** to
+reorder or hide its widgets.
+
+## Goals
+
+**Goals** lets coaches set targets for an athlete or team, track progress and review them with
+families. Each goal has a measure, a deadline and updates.
+
+<Steps>
+  <Step title="Create the goal">Pick an athlete or team.</Step>
+  <Step title="Set the measure and the date">Both are part of every goal.</Step>
+  <Step title="Add updates">Keep adding updates until it is achieved or closed.</Step>
+</Steps>
+
+An athlete sees their goals, and so do their guardians. At the deadline the goal is flagged for
+review: you decide whether to close or extend it.
+
+## Awards and certificates
+
+**Awards** recognises achievement with badges and certificates, which you can print or send. Each
+award records who gave it and when.
+
+1. Create an award type.
+2. Give it to an athlete with a short reason.
+3. Download or send the certificate.
+
+Families see awards on the athlete's profile. You can revoke an award: it stays in the history,
+marked as revoked.
+
+## Pathways and scouting
+
+**Pathways** defines the stages an athlete can move through and tracks who is ready for the next
+one. Scouting notes help you decide who to promote. Coaches and staff with access see the notes;
+families don't. A stage is a plan: moving a stage doesn't change the team, so change teams
+separately.
+
+## Gradings
+
+**Gradings** records promotion tests for sports with ordered grades, such as belts, and shows which
+athletes of a team are ready for their next grade.
+
+1. Plan a grading for a team: the date, the place and the grade being tested.
+2. Enter the athletes who are ready; the list shows where each one stands.
+3. Record each result, then complete the grading. Certificates are issued for every pass.
+
+A pass moves the athlete to the next grade, clears their stripes and issues a certificate. A pass is
+final, so the console asks before recording it; if one was recorded in error, contact the academy
+owner.
+
+<Callout kind="note" title="Why can't I grade this team?">
+  Only sports whose card has an ordered grade can be graded, and running a grading needs the right
+  permission for that team.
+</Callout>

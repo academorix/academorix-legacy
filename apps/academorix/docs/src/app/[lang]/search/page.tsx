@@ -1,8 +1,9 @@
-import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { SearchPage } from "@/src/components/search-page/search-page";
+import { searchTags } from "@/src/constants/catalog.constant";
 import { COPY } from "@/src/constants/copy.constant";
 import { isLang, LANGS } from "@/src/functions/i18n.function";
 import { pageMetadata } from "@/src/functions/seo.function";
@@ -36,9 +37,9 @@ export default async function Search({ params }: Props) {
         copy={{
           searchPlaceholder: copy.searchPlaceholder,
           searchEmpty: copy.searchEmpty,
-          searchNoResults: copy.searchNoResults,
         }}
         lang={lang}
+        tags={searchTags(lang)}
       />
     </DocsPage>
   );

@@ -1,0 +1,47 @@
+---
+title: انقل حصة أو ألغِها
+description: انقل حصة واحدة أو سلسلة كاملة إلى وقت آخر، أو ألغِها مع سبب تراه العائلات.
+product: academorix
+section: schedule
+status: schedule
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/schedule/session-panel.tsx"
+  - "apps/academorix/console/src/components/dashboard/schedule/move-dialog.tsx"
+  - "packages/academorix/iam/src/core/permissions/permissions.ts"
+permission: events.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "coach"]} />
+
+يمكنك نقل حصة واحدة أو إلغاؤها، أو حصص سلسلة ابتداءً من تاريخ معيّن. وتبقى الحصص التي جرت كما هي،
+ويُحتفظ بحضورها. قد تستخدم أكاديميتك كلمات أخرى.
+
+## انقل حصة
+
+1. افتح **الجدول** ثم **التقويم**، وابحث عن الحصة.
+2. اسحبها إلى الوقت الجديد. واسحب حافتها السفلية لتغيير مدتها.
+3. تحت **تطبيق التغيير على**، اختر **هذه الجلسة** أو **هذه والتالية** أو **كل الجلسات**.
+4. راجع **التعارضات**. فالمكان أو المدرب المحجوب لا يمكن استخدامه، أما التحذير فيمكن تجاوزه.
+5. اختر **نقل**، أو **انقل رغم ذلك** حين لا توجد إلا تحذيرات. ويترك **إبقاء كما هي** الحصة مكانها.
+
+## ألغِ حصة
+
+1. افتح الحصة في التقويم.
+2. اختر **إلغاء الجلسة**.
+3. تحت **تطبيق التغيير على**، اختر الحصص التي تريد إلغاءها.
+4. أدخل **السبب للعائلات**.
+5. أكّد.
+
+## ماذا يحدث بعد ذلك
+
+تُبلَّغ العائلات بالإلغاء، مع سببك. وتبقى الحصة الملغاة في التقويم بالحالة **ملغى**.
+
+## ذو صلة
+
+- [أنشئ الحصص](/academorix/schedule/create-sessions)
+- [جدولة الحصص](/academorix/schedule/sessions)

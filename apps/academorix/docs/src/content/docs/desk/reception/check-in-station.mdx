@@ -1,0 +1,67 @@
+---
+title: Set up the check-in station
+description: Turn a front desk screen into a self check-in station that families use, locked with a PIN.
+product: desk
+section: reception
+status: frontDesk
+appliesTo: [station, console, desktop]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/front-desk/kiosk/kiosk-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/front-desk/kiosk/kiosk-station.tsx"
+  - "apps/academorix/console/src/components/dashboard/front-desk/kiosk/pin-setup.tsx"
+  - "apps/academorix/console/src/components/dashboard/front-desk/kiosk/settings-dialog.tsx"
+  - "apps/academorix/console/src/functions/kiosk-lock.function.ts"
+  - "services/desk/front-desk/src/modules/reception/actions/station.action.ts"
+  - "apps/academorix/console/src-tauri/README.md"
+permission: reception.use
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk"]} />
+
+The **Check-in station** is a screen families stand in front of. It shows today's sessions as
+counts, never names, photos or balances. Athletes scan their card or QR code to check in.
+Your academy may use other words.
+
+## Before you start
+
+- A screen signed in as a member of staff who can use reception.
+- A barcode scanner, if you use one: set it to keyboard mode, ending each code with Enter, with no
+  extra characters before or after.
+
+## Open the station
+
+1. Open **Front desk → Reception** and choose **Check-in station**.
+2. Under **Choose a PIN**, enter 4 to 8 digits. A repeated digit or a run like 1234 is refused.
+3. Enter it again to confirm.
+4. In a browser, choose **Fullscreen**. The desktop app opens the station in its own full-screen
+   window.
+
+The PIN and the idle time stay on this device only. The station locks itself after 2 minutes
+without use, unless you change it.
+
+## How families check in
+
+- Scanning a code checks the athlete in at once.
+- Searching by name finds a child by first name and last initial. Choosing **I've arrived**
+  marks them arrived only. Reception sees **Arrived at station, not seen by staff** and checks them
+  in.
+- A member of staff can check a child in from the search by entering the PIN.
+- Releasing a child at pickup always needs the PIN.
+
+## Lock, change or leave
+
+- **Lock now** locks the station straight away.
+- **Lock settings** lets you **Change PIN** or **Change idle timeout**: 1, 2, 5, 10 or 15 minutes.
+- **Exit station** asks for the PIN, then returns to reception.
+
+Five wrong PINs lock the station for 5 minutes. The tenth wrong PIN signs the station out. If you
+forget the PIN, choose **Forgot the PIN? Sign out**, sign in again and set a new one.
+
+## Related
+
+- [Check athletes in at reception](/desk/reception/check-in-at-reception)
+- [Use the desktop app](/desk/reception/desktop-app)

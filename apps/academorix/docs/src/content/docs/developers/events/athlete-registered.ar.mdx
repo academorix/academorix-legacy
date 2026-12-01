@@ -1,0 +1,93 @@
+---
+title: "athlete.registered"
+description: "يُرسل عند تسجيل رياضي. يحمل المعرّفات والقيد، ولا يحمل اسمًا أبدًا."
+product: developers
+section: events
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/academorix/docs/src/internal/api/events.json"
+  - "services/platform/webhooks/src/modules/webhooks/functions/domain.function.ts"
+  - "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.listener.ts"
+  - "services/academorix/people/src/infra/topics.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<EventDetails event="athlete.registered" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="example" />
+
+<Tabs items={["Body","Headers"]}>
+<Tab value="Body">
+
+```json
+{
+  "id": "string",
+  "type": "athlete.registered",
+  "version": 1,
+  "occurredAt": "2026-11-27T18:04:12Z",
+  "data": {
+    "athleteId": "string",
+    "scopeId": "string",
+    "source": "string",
+    "enrollment": null
+  }
+}
+```
+
+</Tab>
+<Tab value="Headers">
+
+```http
+webhook-id: string
+webhook-timestamp: 1795802652
+webhook-signature: v1,<base64>
+```
+
+</Tab>
+</Tabs>
+
+<ApiSampleLabel kind="verify" />
+
+<Tabs items={["Node.js","Python"]}>
+<Tab value="Node.js">
+
+```js
+import { createHmac } from "node:crypto";
+
+export function isFromAcademorix(secret, headers, body) {
+  const id = headers["webhook-id"];
+  const ts = headers["webhook-timestamp"];
+  const key = Buffer.from(secret.replace("whsec_", ""), "base64");
+  const mac = createHmac("sha256", key).update(`${id}.${ts}.${body}`).digest("base64");
+  return headers["webhook-signature"].split(" ").includes(`v1,${mac}`);
+}
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+import base64, hashlib, hmac
+
+def is_from_academorix(secret, headers, body):
+    key = base64.b64decode(secret.removeprefix("whsec_"))
+    signed = f"{headers['webhook-id']}.{headers['webhook-timestamp']}.{body}".encode()
+    mac = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
+    return f"v1,{mac}" in headers["webhook-signature"].split(" ")
+```
+
+</Tab>
+</Tabs>
+
+</ApiSample>
+<SectionFeedback section="athlete-registered" />
+</ApiColumns>

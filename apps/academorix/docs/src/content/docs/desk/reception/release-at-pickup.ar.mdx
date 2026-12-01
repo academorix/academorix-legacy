@@ -1,0 +1,54 @@
+---
+title: سلّم طفلًا عند الاستلام
+description: تحقّق في المكتب ممن يستلم الطفل، برمز استلام أو بقائمة الاستلام أو بتنبيه.
+product: desk
+section: reception
+status: pickup
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/front-desk/pickup-sheet.tsx"
+  - "apps/academorix/console/src/components/dashboard/front-desk/pickup-scan.tsx"
+  - "apps/academorix/console/src/components/dashboard/front-desk/reception-view.tsx"
+  - "services/desk/front-desk/src/modules/front_desk/actions/reception.action.ts"
+permission: reception.checkin
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "coach"]} />
+
+تحقّق ممن يستلم الطفل قبل أن يغادر أي طفل. وتسرد صفحة الاستقبال الأطفال تحت **ينتظر من يستلمه** لكل
+حصة، وعدد الأشخاص في قائمة الاستلام لكل طفل.
+قد تستخدم أكاديميتك كلمات أخرى.
+
+## سلّم طفلًا
+
+1. افتح صفحة **الاستقبال** من قسم **الاستقبال**، واعثر على الحصة.
+2. اختر **الاستلام** في سطر الطفل.
+3. تحت **كيف سيتم الاستلام؟**، اختر واحدًا:
+   - **رمز الاستلام**: اكتب الرمز المكوّن من 6 أرقام الذي يعرضه المستلم، أو اختر **المسح بالكاميرا**.
+   - **من القائمة**: اختر **المستلِم**، ثم طابق وثيقة هويته المصوّرة مع الاسم.
+   - **ليس في القائمة**: صِف الشخص.
+4. اختر **تحقق**.
+
+للتحقق من رمز قبل فتح سطر الطفل، اختر **التحقق من رمز الاستلام** في الحصة.
+
+## ماذا يحدث بعد ذلك
+
+- **تم التسليم**: يمكن للطفل المغادرة. ويُسجَّل التسليم.
+- **تم منع الاستلام**: لا تسلّم الطفل. أبقِه مع الطاقم. ويُنبَّه مسؤول الحماية وأولياء الأمور.
+- **ليس في القائمة** لا يسلّم الطفل أبدًا. ويُنبَّه مسؤول الاستلام وأولياء الأمور، ليقرروا ما يحدث.
+
+يصلح رمز الاستلام مرة واحدة، ويتوقف عن العمل بعد المدة التي تحددها أكاديميتك.
+
+<Callout type="warn" title="إذا لم تكن متأكدًا">
+  أبقِ الطفل مع الطاقم واسأل مسؤول الحماية.
+</Callout>
+
+## ذو صلة
+
+- [سجّل حضور الرياضيين في الاستقبال](/desk/reception/check-in-at-reception)
+- [اختر من يحق له استلام طفلك](/app/family/pickup-people)
+- [تسجيل الحضور والاستلام والنسب](/desk/reception/check-in-and-pickup)

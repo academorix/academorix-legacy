@@ -549,7 +549,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "schedule-and-attendance/sessions",
+    help: "academorix/schedule/sessions",
     brief: "Timetables and registers",
   },
   {
@@ -604,7 +604,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "schedule-and-attendance/check-in-and-pickup",
+    help: "desk/reception/check-in-and-pickup",
     brief: "Check-in, visitors and till",
   },
   {
@@ -659,7 +659,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "people-and-families/registrations",
+    help: "academorix/enrolment/registrations",
     brief: "Leads, trials, registration",
   },
   {
@@ -718,7 +718,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "safety/who-can-see-what",
+    help: "care/overview/who-can-see-what",
     brief: "Pickup codes, medical cards",
   },
   {
@@ -781,7 +781,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "people-and-families/staff-and-credentials",
+    help: "academorix/people/staff-and-credentials",
     brief: "Roles, credentials, photos",
   },
   {
@@ -845,7 +845,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "payments-and-invoices/taking-payments",
+    help: "pay/taking-payments/taking-payments",
     brief: "Memberships and invoices",
   },
   {
@@ -1325,7 +1325,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "mobile-app/getting-the-app",
+    help: "app/get-the-app/getting-the-app",
     brief: "Families, coaches, staff",
   },
   {
@@ -1408,7 +1408,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "privacy-and-data/ai",
+    help: "start/privacy/ai",
     brief: "Answers with their sources",
   },
   {
@@ -1468,7 +1468,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "academy-setup/structure",
+    help: "academorix/set-up/structure",
     brief: "Every site side by side",
   },
   {
@@ -1656,7 +1656,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "academy-setup/settings",
+    help: "academorix/settings-and-roles/settings",
     brief: "Your crest, colours, domain",
     topicsProposed: true,
   },
@@ -1716,7 +1716,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    help: "getting-started/owners",
+    help: "start/choose-your-role/owner",
     brief: "Import, practise, go live",
     topicsProposed: true,
   },

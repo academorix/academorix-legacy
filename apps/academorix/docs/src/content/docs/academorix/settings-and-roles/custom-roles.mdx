@@ -1,0 +1,49 @@
+---
+title: Create a custom role
+description: Build a role from permission groups when the built-in roles don't fit, and change it for everyone who holds it.
+product: academorix
+section: settings-and-roles
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/settings/custom-roles-card.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/users-access-page.tsx"
+permission: iam.grants.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+A custom role gives someone a mix of access the built-in roles don't offer. You build it from
+permission groups, then give it like any other role.
+
+## Create a role
+
+1. Open **Settings → Roles and permissions**.
+2. Under **Custom roles**, choose **Create role**.
+3. Enter the **Role name** and **What it is for**.
+4. For each area, choose what the role can do: **None**, **Read** or **Full**.
+5. Choose **Save role**.
+
+Then give the role to people with a grant. See
+[Give, change and remove access](/academorix/settings-and-roles/give-access).
+
+## Limits
+
+- A role can't give more than you hold yourself.
+- A custom role never includes medical, safeguarding, audit-reveal or message-oversight access, or
+  managing access itself.
+
+## Change or delete a role
+
+- **Edit**: changes reach everyone holding the role at once.
+- **Delete**: only when nobody holds the role. Take it away from them first. Deleting can't be
+  undone.
+
+## Related
+
+- [Roles and what each can do](/academorix/settings-and-roles/roles)
+- [Check what someone can do](/academorix/settings-and-roles/explain-access)

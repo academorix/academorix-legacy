@@ -1,0 +1,13 @@
+{
+  "title": "People",
+  "pages": [
+    "athletes",
+    "register-an-athlete",
+    "import-athletes",
+    "change-athlete-status",
+    "families",
+    "link-a-guardian",
+    "staff-and-credentials",
+    "invite-staff"
+  ]
+}

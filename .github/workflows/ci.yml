@@ -235,6 +235,28 @@ jobs:
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
+  docs-line:
+    # The "Docs:" line of a pull request (docs plan section 8, ACA-2687; packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs): a pull request that
+    # changes the console, the app or an interface catalogue says "Docs: needed <product>/<section>/<page>" or
+    # "Docs: none (reason)" in its description. REPORT ONLY until Phase 1 of the docs plan ends (owner decision 11): it
+    # prints a warning and never fails; blocking later means adding --strict. The body reaches the script through an
+    # environment variable, never the shell text. Reads the merge commit and its base only: no token, no secret.
+    name: docs line (report only)
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Docs line (report only, never fails the run)
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs --base HEAD^1 --head HEAD
+
   hosted-production-path:
     # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (packages/academorix/cli/src/core/scripts/ci/prod-jobs-hosted.script.mjs).
     # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages

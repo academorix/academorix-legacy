@@ -2,6 +2,15 @@
 
 ## 0.0.1
 
+- ACA-2997: source links are titled in the language of the page they point at. `published:pages`
+  now also writes each Help Centre article's title (from its own language file) and the landing
+  pages' titles per language (from the landing's dictionaries), and `localizeSources` uses them,
+  so a French link no longer carries an English title. The article list keeps the articles with
+  `assistant: false` (they are on the site, so a visitor's own-language article is linked); the
+  Russian articles are listed now that the Help Centre has them. The "no model passes" and "only
+  model" pick reasons name a prefixed run as "<model> + prefixes". Stale paths after the
+  structure move are fixed (the ts-resolve hook, the landing and assistant sources, the special
+  terms and ids modules).
 - ACA-2942 e4b (ADR 0083 A2 corpus rule, 1 Dec 2026): the corpus is English and Arabic only, by
   design. `CORPUS_LOCALES = ["en", "ar"]` (pinned by a test); a page in any other locale is
   refused as `locale_not_in_corpus`, and retrieval drops a chunk from any other locale. Source

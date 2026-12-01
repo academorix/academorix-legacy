@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { specialTerms } from "../../../../services/lib/special-terms.ts";
+import { specialTerms } from "../../../../services/platform/service-kit/special-terms.ts";
 import { fakeEmbed, fakeVector } from "../eval/fake-embed.ts";
 import { EVAL_INTENTS, evalQueries, missingExpectedKeys } from "../eval/queries.ts";
 import {
@@ -234,6 +234,22 @@ test("several passing: the higher mean recall@5 is picked; none passing: nothing
   assert.equal(none.model, null);
   assert.match(none.reason, /nothing is switched on/);
   assert.match(none.reason, /ar, ur, ml, zh-Hans/);
+  // A run with task prefixes is named as such, with and without a pass (ACA-2997).
+  const lowPrefixed = scoreModel(
+    EMBEDDING_MODELS["embeddinggemma-2"],
+    run(() => 7),
+    embedded,
+    true,
+  );
+  assert.match(pickModel([low, lowPrefixed]).reason, /embeddinggemma-2 \+ prefixes under on/);
+  const goodPrefixed = scoreModel(
+    EMBEDDING_MODELS["embeddinggemma-2"],
+    run(() => 9),
+    embedded,
+    true,
+  );
+  assert.match(pickModel([goodPrefixed]).reason, /^embeddinggemma-2 \+ prefixes is the only model/);
+  assert.equal(pickModel([goodPrefixed]).model, "embeddinggemma-2");
 });
 
 test("a model run embeds in batches and scores each query against its expected pages", async () => {

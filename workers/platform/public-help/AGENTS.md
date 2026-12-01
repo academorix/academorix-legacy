@@ -17,7 +17,8 @@ Read `README.md` and ADR 0083 section 6 with the S4 addendum first.
    native reader and an eval re-run (ACA-2994). Legal and privacy pages are link-only; a page with
    an email, phone or prefixed id is refused. Source links go to the visitor's locale from static
    lists only (`src/published-pages.ts` is generated: run `published:pages` after a Help Centre
-   article is added or removed).
+   article is added, retitled or removed, or a landing dictionary changes a page title). The link's
+   title comes from the same module, in the language of the page the link points at.
 5. **Nothing on GCP at request time.** Flags from KV, counters in the Durable Object.
 6. **Tests use fakes.** Never call Cloudflare or Claude from a test.
 7. **No cloud writes by agents.** The KV namespace ids and AI Gateway names in `wrangler.jsonc` are

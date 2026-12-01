@@ -22,7 +22,7 @@
  * logged: errors answer with a value-free code.
  */
 
-import { specialTerms } from "../../../../services/lib/special-terms.ts";
+import { specialTerms } from "../../../../services/platform/service-kit/special-terms.ts";
 import { askClaude, creditsFor, gatewayHeaders, messagesBody } from "./answer.ts";
 import type { Env } from "./env.ts";
 import { publicAnswersOn, readFlags } from "./flags.ts";

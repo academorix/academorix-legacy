@@ -10,7 +10,9 @@
 import { isPublicLocale, PUBLIC_LOCALES, type PublicLocale } from "./locales.ts";
 import {
   HELP_ARTICLE_PATHS,
+  HELP_ARTICLE_TITLES,
   HELP_CENTRE_LOCALES,
+  LANDING_PAGE_TITLES,
   type HelpCentreLocale,
 } from "./published-pages.ts";
 
@@ -90,7 +92,7 @@ export function titleOfUrl(raw: string): string {
 
 /**
  * The landing's URL prefix for a locale: none for English, else the lowercase tag (`/ar/pricing`,
- * `/zh-hans/pricing`, `/pt-br/pricing`), as apps/web/lib/i18n/locale.ts serves it. Every
+ * `/zh-hans/pricing`, `/pt-br/pricing`), as apps/academorix/landing/src/functions/i18n/locale.function.ts serves it. Every
  * published landing page is served in all fifteen (one route tree); `__tests__/sources.test.ts`
  * keeps this in step with the landing's locale list.
  */
@@ -147,7 +149,34 @@ export function localizedSourceUrl(raw: string, visitor: PublicLocale): string {
 }
 
 /**
- * The source links in the visitor's language (`localizedSourceUrl`), each URL once, best first.
+ * The title of a page a source link points at, in the language of that page (ACA-2997): a Help
+ * Centre article's own title from its language file, a landing page's title from the landing's
+ * dictionary for the URL's language (English where the dictionary has none, as the page itself
+ * reads). The words come from the generated `published-pages.ts`, never from here. A page the
+ * lists do not know keeps `fallback` (the retrieved chunk's title).
+ *
+ * @param raw - the link's URL, already in the visitor's language (`localizedSourceUrl`).
+ * @param fallback - the title to keep when the page is not in the lists.
+ * @returns the title to show.
+ */
+export function localizedSourceTitle(raw: string, fallback: string): string {
+  const url = allowedUrl(raw);
+  if (!url) return fallback;
+  const [, first = "", ...rest] = url.pathname.split("/");
+  if (url.hostname === HELP_HOST) {
+    if (!isHelpCentreLocale(first)) return fallback;
+    const path = rest.length ? `/${rest.join("/")}` : "/";
+    return HELP_ARTICLE_TITLES[first][path] ?? fallback;
+  }
+  const locale = LANDING_PREFIXES.get(first) ?? "en";
+  const stripped = LANDING_PREFIXES.has(first) ? `/${rest.join("/")}` : url.pathname;
+  const path = stripped.replace(/\/+$/, "") || "/";
+  return LANDING_PAGE_TITLES[locale][path] ?? LANDING_PAGE_TITLES.en[path] ?? fallback;
+}
+
+/**
+ * The source links in the visitor's language (`localizedSourceUrl`), each URL once, best first,
+ * each titled in the language of the page it points at (`localizedSourceTitle`).
  *
  * @param sources - the retrieved source links.
  * @param visitor - the request's locale.
@@ -163,7 +192,7 @@ export function localizeSources(
     const url = localizedSourceUrl(s.url, visitor);
     if (seen.has(url)) continue;
     seen.add(url);
-    out.push({ url, title: s.title });
+    out.push({ url, title: localizedSourceTitle(url, s.title) });
   }
   return out;
 }

@@ -7,7 +7,7 @@
  * refuses a page that carries one. Pure.
  */
 
-import { ID_PREFIX } from "../../../../packages/academorix/domain/src/ids.ts";
+import { ID_PREFIX } from "../../../../packages/academorix/domain/src/core/ids.ts";
 
 /** What kind of personal data a text holds. */
 export type PersonalDataKind = "email" | "phone" | "id";

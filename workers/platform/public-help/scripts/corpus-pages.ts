@@ -18,16 +18,19 @@
  *
  * Needs no secret and no network.
  */
-import type { PageDoc } from "../../../../apps/web/lib/marketing/content/schema";
-import { LAND_DOCS } from "../../../../apps/web/lib/marketing/content/docs/land/index";
-import { CHILD_SAFETY, LEGAL } from "../../../../apps/web/lib/marketing/content/docs/legal";
+import type { PageDoc } from "../../../../apps/academorix/landing/src/constants/marketing/content/schema";
+import { LAND_DOCS } from "../../../../apps/academorix/landing/src/constants/marketing/content/docs/land/index";
+import {
+  CHILD_SAFETY,
+  LEGAL,
+} from "../../../../apps/academorix/landing/src/constants/marketing/content/docs/legal.constant";
 import {
   HELP_LOCALES,
   helpArticleLines,
   helpArticlePath,
-} from "../../../../services/insights/assistant/help-corpus-build";
-import { buildPublicHelpCorpus } from "../../../../services/insights/assistant/public-help-build";
-import { specialTerms } from "../../../../services/lib/special-terms";
+} from "../../../../services/academorix/assistant/src/modules/help/functions/help-corpus-build.function";
+import { buildPublicHelpCorpus } from "../../../../services/academorix/assistant/src/modules/help/functions/public-help-build.function";
+import { specialTerms } from "../../../../services/platform/service-kit/special-terms";
 import { assistantOptOuts, readHelpArticles } from "../../../../services/scripts/help-articles";
 import type { CorpusPage } from "../src/corpus";
 import { findPersonalData } from "../src/scrub";

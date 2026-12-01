@@ -53,7 +53,11 @@ visitor's own locale when that page is published there, otherwise to the English
 one for an Arabic visitor): every landing page is served in all fifteen locales (the legal pages
 in English and Arabic), and the Help Centre's articles per language are a generated static list
 (`src/published-pages.ts`, from `pnpm --filter @academorix/public-help-worker published:pages`;
-a test fails when it is stale). No network call.
+a test fails when it is stale). The list holds every published article, the ones the assistant
+leaves out (`assistant: false`) included, and a link is titled in the language of the page it
+points at: a Help Centre article by its own frontmatter title, a landing page by the landing's
+dictionary (`apps/academorix/landing/public/i18n`; English where the dictionary has none). No
+network call, and no word in the module is written by hand.
 
 ```bash
 pnpm --filter @academorix/public-help-worker corpus:build -- --out <empty folder>

@@ -390,7 +390,7 @@ export function pickModel(reports: readonly ModelReport[]): Pick {
     .sort((a, b) => b.meanRecall - a.meanRecall || (a.model < b.model ? -1 : 1));
   const first = passing[0];
   if (!first) {
-    const why = reports.map((r) => `${r.model} under on ${r.failing.join(", ")}`).join("; ");
+    const why = reports.map((r) => `${modelLabel(r)} under on ${r.failing.join(", ")}`).join("; ");
     return {
       model: null,
       reason: `no model passes (${why || "no run"}): nothing is switched on, the revival trigger applies`,
@@ -400,8 +400,8 @@ export function pickModel(reports: readonly ModelReport[]): Pick {
     model: first.model,
     reason:
       passing.length > 1
-        ? `${passing.length} pass; ${first.model} has the higher mean recall@5 (${first.meanRecall.toFixed(3)})`
-        : `${first.model} is the only model that passes (mean recall@5 ${first.meanRecall.toFixed(3)})`,
+        ? `${passing.length} pass; ${modelLabel(first)} has the higher mean recall@5 (${first.meanRecall.toFixed(3)})`
+        : `${modelLabel(first)} is the only model that passes (mean recall@5 ${first.meanRecall.toFixed(3)})`,
   };
 }
 

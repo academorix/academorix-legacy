@@ -10,9 +10,9 @@
     "lint": "oxlint -c ../../../.oxlintrc.jsonc .",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
-    "corpus:build": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/build-corpus.ts",
-    "published:pages": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/published-pages.ts",
-    "eval:retrieval": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/eval-retrieval.ts",
+    "corpus:build": "node --no-warnings --experimental-transform-types --import ../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/build-corpus.ts",
+    "published:pages": "node --no-warnings --experimental-transform-types --import ../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/published-pages.ts",
+    "eval:retrieval": "node --no-warnings --experimental-transform-types --import ../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/eval-retrieval.ts",
     "check:deploy": "wrangler deploy --dry-run --outdir .wrangler/dry-run && wrangler deploy --dry-run --env staging --outdir .wrangler/dry-run-staging"
   },
   "devDependencies": {

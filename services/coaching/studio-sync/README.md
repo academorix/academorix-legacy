@@ -21,7 +21,7 @@ and the tenant all come from that AuthData. Studio merges what it is sent, re-pr
 **The credential (ACA-2769).** A connection ends after 30 minutes (`MAX_LIFETIME_MS`, the same as
 `/live/changes`, `/messaging/stream` and `/community/stream`): no error frame, the client reconnects
 and the authHandler reads the credential again. Before admission, before every frame (each write
-batch) and once a minute while quiet, `identity.connectionLive` is asked, as the Member, whether the
+batch) and while quiet on each expiry, `identity.connectionLive` is asked, as the Member, whether the
 session or API key, the account and the membership in the academy still stand; the answer is kept
 at most 60 s (`lib/realtime/sync-socket.ts`). Revoked: the frame is not applied, `error:
 signed_out`, and the stream closes; the client stops for good, like a sign-out. Identity

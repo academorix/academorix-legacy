@@ -1,14 +1,16 @@
 /**
  * The sync sockets' lifetime cap and revocation check (ACA-2769), on fake time: a live answer is
  * trusted for at most 60 s, the next frame after a revocation is refused with `signed_out` and the
- * socket closes, an unanswered check fails closed (`unavailable`), a quiet socket is still asked
- * once a minute, a valid caller's frames keep flowing across the window, and every socket closes
- * at 30 minutes with no error frame. Pure: no Encore runtime.
+ * socket closes, an unanswered (or too slow) check fails closed (`unavailable`), a quiet socket is
+ * asked again the moment its last answer runs out (w1v), a valid caller's frames keep flowing
+ * across the window, and every socket closes at 30 minutes with no error frame. Pure: no Encore
+ * runtime.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ASK_TIMEOUT_MS,
   ConnectionGuard,
   MAX_LIFETIME_MS,
   REVALIDATE_MS,
@@ -120,10 +122,10 @@ describe("ConnectionGuard", () => {
       return new Promise<ConnectionVerdict>((r) => (release = r));
     });
     const first = g.verify();
-    vi.advanceTimersByTime(20_000);
+    vi.advanceTimersByTime(10_000);
     release("live");
     expect(await first).toBeNull();
-    vi.advanceTimersByTime(REVALIDATE_MS - 20_000);
+    vi.advanceTimersByTime(REVALIDATE_MS - 10_000);
     void g.verify();
     expect(asked).toBe(2);
   });
@@ -145,6 +147,20 @@ describe("ConnectionGuard", () => {
     expect(await g.verify()).toBe("signed_out");
     expect(id.asked()).toBe(1);
     expect(g.decided).toBe("signed_out");
+  });
+
+  it("an answer slower than ASK_TIMEOUT_MS is unavailable, whatever it says later (w1v)", async () => {
+    let release: (v: ConnectionVerdict) => void = () => undefined;
+    const g = new ConnectionGuard(() => new Promise<ConnectionVerdict>((r) => (release = r)));
+    const pending = g.verify();
+    vi.advanceTimersByTime(ASK_TIMEOUT_MS - 1);
+    await settle();
+    expect(g.decided).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(await pending).toBe("unavailable");
+    release("live");
+    await settle();
+    expect(await g.verify()).toBe("unavailable");
   });
 
   it("fails closed when identity cannot answer", async () => {
@@ -235,6 +251,60 @@ describe("serveGuarded", () => {
     expect(sock.refusals).toEqual(["signed_out"]);
     expect(sock.closes()).toBe(1);
     expect(await done).toBe("signed_out");
+  });
+
+  it("closes a quiet socket within 60 s of a revocation when its last answer came mid-minute (w1v)", async () => {
+    // The out-of-phase case: the last live answer was asked at 30 s (a frame), the revocation is
+    // at 31 s. A fixed once-a-minute timer (60 s, 120 s) found the answer still trusted at 60 s and
+    // closed only at 120 s: an Assistant agent turn writing as the member, with no new frame, ran
+    // 89 s past the revocation. The quiet check now follows the answer's window: closed at 90 s.
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f));
+    vi.advanceTimersByTime(30_000);
+    sock.push("starts a long turn");
+    await settle();
+    expect(handled).toEqual(["starts a long turn"]);
+    vi.advanceTimersByTime(1_000);
+    id.set("revoked");
+    // The old fixed tick at 60 s: the 30 s answer is still trusted, nothing happens.
+    vi.advanceTimersByTime(29_000);
+    await settle();
+    expect(sock.closes()).toBe(0);
+    vi.advanceTimersByTime(30_000 - 1);
+    await settle();
+    expect(sock.closes()).toBe(0);
+    vi.advanceTimersByTime(1);
+    await settle();
+    expect(sock.refusals).toEqual(["signed_out"]);
+    expect(sock.closes()).toBe(1);
+    expect(await done).toBe("signed_out");
+  });
+
+  it("a frame held behind a slow question is not applied (w1v)", async () => {
+    let release: (v: ConnectionVerdict) => void = () => undefined;
+    let asked = 0;
+    const g = new ConnectionGuard(() => {
+      asked++;
+      return new Promise<ConnectionVerdict>((r) => (release = r));
+    });
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f), {
+      quietCheckMs: MAX_LIFETIME_MS,
+    });
+    sock.push("write");
+    await settle();
+    expect(asked).toBe(1);
+    vi.advanceTimersByTime(ASK_TIMEOUT_MS);
+    await settle();
+    release("live");
+    await settle();
+    expect(handled).toEqual([]);
+    expect(sock.refusals).toEqual(["unavailable"]);
+    expect(await done).toBe("unavailable");
   });
 
   it("fails closed with unavailable when identity cannot answer", async () => {

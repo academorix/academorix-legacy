@@ -39,7 +39,7 @@ interface DocInFrame {
  *
  * ACA-2769: the connection ends after 30 minutes (the client reconnects, the authHandler reads the
  * credential again), and identity is asked before admission, before each frame (every write
- * batch) and once a minute while quiet, at most every 60 s, whether the credential still stands
+ * batch) and while quiet on each expiry, at most every 60 s, whether the credential still stands
  * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
  */
 export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame>(

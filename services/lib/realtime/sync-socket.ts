@@ -8,12 +8,18 @@
  *               stream with no error frame and the client reconnects after its usual backoff, so
  *               the credential, the membership and the grants are read afresh by the authHandler.
  *   revocation  before the connection is admitted, before every inbound frame (so before each
- *               write batch: a `sync2` / `update` frame is one batch) and once a minute while the
- *               socket is quiet, the owning service asks identity (`identity.connectionLive`, as
- *               the connection's member) whether the credential still stands: the session or API
- *               key is live, the account is not marked for deletion or erased, the membership in
- *               the socket's academy is active. A "live" answer is kept for at most
- *               REVALIDATE_MS (60 s) from the moment it was asked; a refusal is final.
+ *               write batch: a `sync2` / `update` frame is one batch) and, while the socket is
+ *               quiet, the moment the last answer runs out, the owning service asks identity
+ *               (`identity.connectionLive`, as the connection's member) whether the credential
+ *               still stands: the session or API key is live, the account is not marked for
+ *               deletion or erased, the membership in the socket's academy is active. A "live"
+ *               answer is kept for at most REVALIDATE_MS (60 s) from the moment it was asked; a
+ *               refusal is final. An answer slower than ASK_TIMEOUT_MS counts as `unavailable`, so
+ *               a frame held behind a slow question is never applied on facts read long before.
+ *               The quiet check follows the answer's window rather than a fixed minute, so work a
+ *               frame started without sending more frames (an Assistant agent turn writing as the
+ *               member) is stopped within 60 s of a revocation, not up to two minutes after
+ *               (ACA-2769 w1v).
  *   refusal     the frame is not applied. The client is sent `error` with the code `signed_out`
  *               (the credential was revoked: the client treats it as a sign-out and does not
  *               reconnect) or `unavailable` (identity could not answer: fails closed; the client
@@ -28,6 +34,12 @@ export const MAX_LIFETIME_MS = 30 * 60_000;
 
 /** How long identity's "still live" answer is trusted for one connection, at most. */
 export const REVALIDATE_MS = 60_000;
+
+/** An answer from identity slower than this counts as `unavailable` (fails closed). */
+export const ASK_TIMEOUT_MS = 15_000;
+
+/** The quiet check never re-arms with no delay (a guard against a tight timer loop). */
+const QUIET_FLOOR_MS = 1_000;
 
 /** identity's answer about the connection's credential (`unavailable`: it could not be asked). */
 export type ConnectionVerdict = "live" | "revoked" | "unavailable";
@@ -67,14 +79,32 @@ export class ConnectionGuard {
     return this.refused;
   }
 
+  /**
+   * Milliseconds until the live answer stops being trusted: 0 once it has (or once refused), null
+   * before the first answer (the handshake's own check is the only one so far).
+   */
+  recheckInMs(): number | null {
+    if (this.refused) return 0;
+    if (this.liveUntil === Number.NEGATIVE_INFINITY) return null;
+    return Math.max(0, this.liveUntil - this.now());
+  }
+
   private async run(): Promise<SocketRefusal | null> {
     // The window counts from the question, never from the answer: a slow answer shortens it.
     const askedAt = this.now();
     let verdict: ConnectionVerdict;
+    // A frame waiting on this question is applied on the facts identity read after `askedAt`; an
+    // answer that takes too long is not trusted (fails closed), so that gap stays small.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<ConnectionVerdict>((resolve) => {
+      timer = setTimeout(() => resolve("unavailable"), ASK_TIMEOUT_MS);
+    });
     try {
-      verdict = await this.ask();
+      verdict = await Promise.race([this.ask(), late]);
     } catch {
       verdict = "unavailable";
+    } finally {
+      clearTimeout(timer);
     }
     if (this.refused) return this.refused;
     if (verdict === "live") {
@@ -99,7 +129,10 @@ export interface GuardedSocket<In> {
 export interface GuardOptions {
   /** Tests only: the lifetime cap (default MAX_LIFETIME_MS). */
   lifetimeMs?: number;
-  /** Tests only: how often a quiet socket is re-checked (default REVALIDATE_MS). */
+  /**
+   * Tests only: re-check a quiet socket on this fixed period instead of the moment the guard's
+   * live answer runs out (the default).
+   */
   quietCheckMs?: number;
 }
 
@@ -127,10 +160,12 @@ export function guardFrames<In>(
     wake = () => resolve({ done: true, value: undefined });
   });
   let lifetime: ReturnType<typeof setTimeout> | null = null;
-  let quiet: ReturnType<typeof setInterval> | null = null;
+  let quiet: ReturnType<typeof setTimeout> | null = null;
+  let halted = false;
   const stop = () => {
+    halted = true;
     if (lifetime) clearTimeout(lifetime);
-    if (quiet) clearInterval(quiet);
+    if (quiet) clearTimeout(quiet);
     lifetime = null;
     quiet = null;
   };
@@ -143,12 +178,23 @@ export function guardFrames<In>(
     wake();
   };
   lifetime = setTimeout(() => finish("lifetime"), opts.lifetimeMs ?? MAX_LIFETIME_MS);
-  // A socket that sends nothing (or only reads) is still asked about once a minute.
-  quiet = setInterval(() => {
-    void guard.verify().then((why) => {
-      if (why) finish(why);
-    });
-  }, opts.quietCheckMs ?? REVALIDATE_MS);
+  // A socket that sends nothing (or only reads, or runs work a frame started) is asked about again
+  // the moment its last live answer runs out (ACA-2769 w1v: a fixed once-a-minute timer out of
+  // phase with the answer's window let such a socket run up to two minutes past a revocation).
+  // Before any answer, a minute after the handshake (whose authHandler was the first check).
+  const armQuiet = () => {
+    if (halted || end) return;
+    const due = opts.quietCheckMs ?? guard.recheckInMs() ?? REVALIDATE_MS;
+    const delay = due > 0 ? due : QUIET_FLOOR_MS;
+    quiet = setTimeout(() => {
+      quiet = null;
+      void guard.verify().then((why) => {
+        if (why) finish(why);
+        else armQuiet();
+      });
+    }, delay);
+  };
+  armQuiet();
 
   async function* frames(): AsyncGenerator<In, void, undefined> {
     const it = socket.frames[Symbol.asyncIterator]();

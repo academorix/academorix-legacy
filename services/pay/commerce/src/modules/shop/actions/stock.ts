@@ -26,7 +26,6 @@ import {
   toPublicId,
   tryFromPublicId,
   pgArrayLiteral,
-  pgIntArrayLiteral,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";

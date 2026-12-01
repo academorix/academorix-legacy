@@ -58,8 +58,6 @@ export const STRINGS: Record<string, string> = {
     "يبني لوحة التحكم والتطبيقات وفحوصات السلامة التي تقف وراءها.",
   "Imports your families and sets up your first branch with you.":
     "يستورد عائلاتك ويجهّز معك فرعك الأول.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج. والبيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر.",
   Russian: "Русский",
   Places: "المناطق",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -118,8 +116,8 @@ export const STRINGS: Record<string, string> = {
   'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.':
     "محادثة المساعدة «أسئلة عن Academorix» وهي تجيب عن سؤال «هل تدفع العائلات مقابل التطبيق؟»: لا، الأكاديميات هي التي تشترك، وأولياء الأمور والرياضيون يستخدمون التطبيق مجاناً بالإنجليزية أو العربية أو الروسية. والإجابة موسومة بأنها كتبها ذكاء Academorix الاصطناعي من صفحاتنا العامة.",
   "Where we work": "أين نعمل",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
+  "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
+    "خيارات محلية للإمارات والسعودية: الفوترة بالدرهم الإماراتي أو الريال السعودي، مع إضافة ضريبة القيمة المضافة حيث يفرضها القانون.",
   [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_AR.long} ${DL_AR.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
@@ -490,8 +488,6 @@ export const STRINGS: Record<string, string> = {
   "From the Emirates to academies everywhere": "من الإمارات إلى أكاديميات العالم",
   "Academies anywhere in the world, with the apps and this site in 15 languages.":
     "أكاديميات في أي مكان في العالم، والتطبيقات وهذا الموقع بـ 15 لغة.",
-  "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
-    "خيارات محلية للإمارات والسعودية: الفوترة بعملة AED أو SAR، وتُضاف ضريبة القيمة المضافة حيث يقتضي القانون ذلك.",
   "Where we are: a flight map to our office in Dubai": "أين نحن: خريطة رحلة إلى مكتبنا في دبي",
   "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
     "خريطة الخليج: مكتبنا في دبي، وبيانات الأكاديميات المخزّنة في الدوحة بقطر.",

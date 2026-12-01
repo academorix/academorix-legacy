@@ -228,8 +228,9 @@ describe("the section's words (landing truth)", () => {
       for (const w of words) assert.ok(dict.strings[w], `${lang}: no entry for "${w}"`);
       assert.ok(dict.strings[facts.title].includes(dict.marks[facts.title]), `${lang}: mark`);
     }
-    // Arabic keeps the Latin currency codes and adds VAT only where the law requires it
-    assert.match(AR.strings[LOCAL_OPTIONS], /AED/);
-    assert.match(AR.strings[LOCAL_OPTIONS], /SAR/);
+    // Arabic names both currencies (development's lt5 wording, ACA-2946: the dirham and the riyal
+    // spelled out, or their Latin codes) and adds VAT only where the law requires it
+    assert.match(AR.strings[LOCAL_OPTIONS], /AED|الدرهم/);
+    assert.match(AR.strings[LOCAL_OPTIONS], /SAR|الريال/);
   });
 });

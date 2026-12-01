@@ -35,6 +35,17 @@
  *      /pricing/add-ons (built from what production runs: no Coming add-on, no add-on or meter of a
  *      gate production cannot run), and the search and share description of a gate's Coming page
  *      (it is read out of context, so it says Coming itself);
+ *   4c. per environment (lt5, ACA-2971): the landing reads PRODUCTION's configuration in every
+ *      environment, while the Apps store and the console's server read their own environment's
+ *      (`addOnEnvConfig` in `@academorix/domain`, the values env-config.ts selects; staging has
+ *      Meta's test WhatsApp number, so its store offers Own WhatsApp number). The search index
+ *      draws no Coming chip, so a Coming app of a gate says Coming in its own tagline;
+ *   4d. tiles (lt5): a works-with tile a gate names (Google Analytics on the Marketing tour: no
+ *      academy can enter its own GA4 measurement id, and the platform's id is empty in production)
+ *      carries the Coming chip;
+ *   4e. invoices (lt5, ACA-2946): while the company facts say Figentra is not VAT-registered
+ *      (`VAT_REGISTERED`), no served string outside the legal texts says "VAT invoice", "tax
+ *      invoice" or "فواتير ضريبة", in English, Arabic, Russian or the twelve;
  *   5. the guard fails on planted claims, and passes once production is configured or the owner
  *      allows a gate.
  *
@@ -75,9 +86,22 @@ const STORE_SEARCH = JSON.parse(
   readFileSync(resolve(WEB, "lib/apps-store/search.generated.json"), "utf8"),
 );
 const { EXAMPLE_USAGE } = await import("../lib/marketing/prices/example.ts");
+const { storeAddOnConfig } = await import("../lib/marketing/content/apps-store.ts");
+const { PROVIDER_ENVS, addOnEnvConfig, notConfiguredAddOns, providerEnvOf } =
+  await import("../../../packages/academorix/domain/src/add-on-availability.ts");
+const { VAT_REGISTERED } = await import("../../../packages/academorix/domain/src/company-facts.ts");
 
 const TWELVE = ["hi", "ur", "bn", "ml", "fil", "fa", "zh-hans", "fr", "es", "pt-br", "de", "tr"];
-const ENV_CONFIG = readFileSync(resolve(ROOT, "services/lib/env-config.ts"), "utf8");
+/**
+ * The non-secret configuration per environment: `services/lib/env-config.ts`, and the provider
+ * values it imports from the domain (`add-on-availability.ts`, lt5), read as one text.
+ */
+const ENV_CONFIG_TS = readFileSync(resolve(ROOT, "services/lib/env-config.ts"), "utf8");
+const DOMAIN_CONFIG_TS = readFileSync(
+  resolve(ROOT, "packages/academorix/domain/src/add-on-availability.ts"),
+  "utf8",
+);
+const ENV_CONFIG = `${ENV_CONFIG_TS}\n${DOMAIN_CONFIG_TS}`;
 const ALLOWLIST = JSON.parse(
   readFileSync(resolve(WEB, "scripts/live-claims-allowlist.json"), "utf8"),
 );
@@ -104,20 +128,52 @@ const GATES = [
     addOns: ["ads_connector"],
     providers: ["meta", "tiktok"],
   },
+  {
+    // lt5 (ACA-2971): no academy can enter its own GA4 measurement id (no such setting anywhere in
+    // the console, the academy sites or the settings service); the only GA4 path is Academorix's
+    // own sign-up conversions on the platform id (services/comms/marketing/ad-conversions.ts), which
+    // is empty in production. So the Marketing tour's Google Analytics tile is Coming.
+    key: "google-analytics",
+    what: "Google Analytics beside an academy's campaigns (the Marketing tour's works-with tile)",
+    config: ["AD_CONVERSIONS.ga4MeasurementId"],
+    addOns: [],
+    providers: [],
+    tiles: ["Google Analytics"],
+  },
 ];
 
-/** The production value of a constant of `env-config.ts`: a plain string, or an object's `production`. */
-function productionValue(name, source = ENV_CONFIG) {
+/**
+ * The value in one environment (`staging` | `production`) of a constant of the configuration:
+ * `NAME` (a plain string, or an object of environments) or `NAME.field` (an object of fields, or an
+ * object of environments whose value is such an object by name: `AD_CONVERSIONS.ga4MeasurementId`).
+ */
+function configValue(spec, env = "production", source = ENV_CONFIG) {
+  const [name, field] = spec.split(".");
   const m = new RegExp(`\\bconst ${name}\\b[^=]*=\\s*`).exec(source);
-  assert.ok(m, `${name} is not a constant of services/lib/env-config.ts`);
+  assert.ok(m, `${name} is not a constant of services/lib/env-config.ts or the domain's values`);
   const rest = source.slice(m.index + m[0].length);
   if (rest.startsWith('"')) return /^"([^"]*)"/.exec(rest)[1];
-  assert.ok(rest.startsWith("{"), `${name}: neither a string nor an object of environments`);
+  assert.ok(rest.startsWith("{"), `${name}: neither a string nor an object`);
   const body = rest.slice(0, rest.indexOf("}") + 1);
-  const p = /\bproduction:\s*"([^"]*)"/.exec(body);
-  assert.ok(p, `${name} has no production value`);
-  return p[1];
+  if (field && !/\b(?:staging|production):/.test(body)) {
+    const f = new RegExp(`\\b${field}:\\s*"([^"]*)"`).exec(body);
+    assert.ok(f, `${name} has no ${field}`);
+    return f[1];
+  }
+  const p = new RegExp(`\\b${env}:\\s*(?:"([^"]*)"|([A-Z][A-Z0-9_]*)|\\{([^}]*)\\})`).exec(body);
+  assert.ok(p, `${name} has no ${env} value`);
+  if (p[1] !== undefined) return p[1];
+  if (p[3] !== undefined) {
+    // An object written in place: its field.
+    const f = new RegExp(`\\b${field}:\\s*"([^"]*)"`).exec(p[3]);
+    assert.ok(field && f, `${name}.${env} has no ${field}`);
+    return f[1];
+  }
+  return configValue(field ? `${p[2]}.${field}` : p[2], env, source);
 }
+
+/** The production value of a constant of the configuration (`configValue`). */
+const productionValue = (spec, source = ENV_CONFIG) => configValue(spec, "production", source);
 
 /** True when production can run the gate: every value set, or the owner allowed it. */
 const isLive = (gate, source = ENV_CONFIG, allow = ALLOWLIST) =>
@@ -525,7 +581,21 @@ function catalogueClaims(
   }
   for (const e of catalogue.entries ?? [])
     check("store catalogue", e.id, e, e.availability?.production?.status === "coming");
-  for (const e of search.apps ?? []) check("store search", e.id, e, store.apps.has(e.id));
+  for (const e of search.apps ?? []) {
+    const coming = store.apps.has(e.id);
+    check("store search", e.id, e, coming);
+    // The search index draws no Coming chip (lt5): a Coming app of the gate (its own add-on or
+    // provider, or one whose words name it) says Coming in its own tagline.
+    const ofGate =
+      gate.addOns.some((id) => storeAppId({ kind: "addOn", id }) === e.id) ||
+      gate.providers.includes(e.id) ||
+      appWords(e).some((w) => gate.names.test(w.text));
+    const tagline = e.tagline?.en;
+    if (coming && ofGate && typeof tagline === "string" && !SAYS_COMING.test(tagline))
+      out.push(
+        `store search ${e.id} tagline.en: Coming, but the tagline does not say so: ${tagline}`,
+      );
+  }
   return out;
 }
 
@@ -588,6 +658,64 @@ function shareClaims(gate, roots = ROOTS) {
   return out;
 }
 
+/* ─── tiles, invoices ─────────────────────────────────────────────────────────────────────── */
+
+/**
+ * A works-with tile the gate names (`gate.tiles`) that is not Coming: the tile itself, or a section
+ * or list around it, carries no Coming mark (lt5: Google Analytics on the Marketing tour).
+ */
+function tileClaims(gate, roots = ROOTS) {
+  const out = [];
+  if (!gate.tiles) return out;
+  for (const doc of roots)
+    (function walk(v, coming) {
+      if (Array.isArray(v)) v.forEach((x) => walk(x, coming));
+      else if (v && typeof v === "object") {
+        const here =
+          coming || v.coming === true || v.status === "coming" || v.status?.kind === "coming";
+        if (typeof v.name === "string" && gate.tiles.includes(v.name) && !here)
+          out.push(`${doc?._id ?? doc?.path ?? "?"}: the ${v.name} tile is not Coming`);
+        for (const x of Object.values(v)) walk(x, here);
+      }
+    })(doc, false);
+  return out;
+}
+
+/** VAT or tax invoices, in English and in Arabic (ACA-2946: never while not VAT-registered). */
+const VAT_INVOICE = /\b(?:VAT|tax)[ -]invoices?\b|(?:فواتير|فاتورة) (?:ال)?ضريب/i;
+
+/**
+ * Every served string of a document (keys that are not words left out), Coming or not: an invoice
+ * claim is false whatever its status.
+ */
+function wordsOf(v, path = "", out = []) {
+  if (typeof v === "string") out.push({ path, text: v });
+  else if (Array.isArray(v)) v.forEach((x, i) => wordsOf(x, `${path}[${i}]`, out));
+  else if (v && typeof v === "object")
+    for (const [k, x] of Object.entries(v))
+      if (!NOT_WORDS.has(k)) wordsOf(x, path ? `${path}.${k}` : k, out);
+  return out;
+}
+
+/**
+ * Strings that promise VAT or tax invoices while the company facts say Figentra is not
+ * VAT-registered (`VAT_REGISTERED`). The legal texts (`_type: "legal"`, the owner-approved Legal
+ * Framework) are left out: they say what happens IF Figentra registers, and what the academy, as
+ * the merchant, issues.
+ */
+function vatInvoiceClaims(roots, dict, lang, registered = VAT_REGISTERED) {
+  if (registered) return [];
+  const out = [];
+  for (const doc of roots) {
+    if (doc?._type === "legal") continue;
+    const shown = dict ? translate(doc, dict).value : doc;
+    for (const { path, text } of wordsOf(shown))
+      if (VAT_INVOICE.test(text))
+        out.push(`${lang} ${doc?._id ?? doc?.path ?? "?"} ${path}: ${text}`);
+  }
+  return out;
+}
+
 /* ─── tests ───────────────────────────────────────────────────────────────────────────────── */
 
 test("each gate's production values are read from env-config.ts; the allow-list is the owner's", () => {
@@ -630,6 +758,72 @@ test("the landing's not-configured list matches production: every unrun add-on o
     if (gate.channel)
       assert.equal(NOT_CONFIGURED_CHANNELS.includes(gate.channel), !live, `${gate.key}: channel`);
   }
+});
+
+test("per environment: the landing reads production's list, the store and the server their own environment's", () => {
+  // One source: env-config.ts imports the WhatsApp ids from the domain, never a copy.
+  assert.match(
+    ENV_CONFIG_TS,
+    /import \{[^}]*\bWHATSAPP_PHONE_NUMBER_ID\b[^}]*\} from "@academorix\/domain"/,
+  );
+  assert.doesNotMatch(ENV_CONFIG_TS, /\bconst WHATSAPP_PHONE_NUMBER_ID\b/);
+  for (const env of PROVIDER_ENVS)
+    assert.equal(
+      addOnEnvConfig(env).whatsapp.phoneNumberId,
+      configValue("WHATSAPP_PHONE_NUMBER_ID", env),
+      env,
+    );
+  for (const appEnv of ["development", "staging", "production"]) {
+    const own = notConfiguredAddOns(storeAddOnConfig(appEnv));
+    for (const gate of GATES)
+      for (const id of gate.addOns) {
+        if (ADD_ONS[id].launchState !== "live") continue;
+        const configured = gate.config.every((c) => configValue(c, providerEnvOf(appEnv)) !== "");
+        // The store's list is its environment's configuration, and so is its status.
+        assert.equal(own.includes(id), !configured, `${appEnv}: ${id}`);
+        const ref = { kind: "addOn", id };
+        for (const record of [null, ALL_LIVE_RECORD]) {
+          const status = storeAppStatus(ref, appEnv, { record });
+          if (configured) assert.notEqual(status, "coming", `${appEnv}: ${id} is configured`);
+          else assert.equal(status, "coming", `${appEnv}: ${id} is not configured`);
+        }
+        // The landing: production's answer whatever the environment it is served from.
+        for (const record of [null, "live"])
+          assert.equal(
+            statusOf(slugOf(id), "live", record) === "coming",
+            !isLive(gate),
+            `landing ${id} (${appEnv})`,
+          );
+      }
+  }
+  // Today: staging installs Own WhatsApp number for testing; production shows it Coming.
+  assert.equal(storeAppStatus({ kind: "addOn", id: "whatsapp_number" }, "staging"), "live");
+  assert.equal(storeAppStatus({ kind: "addOn", id: "whatsapp_number" }, "production"), "coming");
+});
+
+test("tiles: a works-with tile production cannot run is Coming (Google Analytics)", () => {
+  for (const gate of GATES.filter((g) => g.tiles && !isLive(g))) {
+    assert.deepEqual(tileClaims(gate), [], gate.key);
+    // It is on the site (the check reads something), and no store app sells it as Live.
+    assert.ok(
+      ROOTS.some((d) => JSON.stringify(d).includes(`"name":"${gate.tiles[0]}"`)),
+      `${gate.key}: no tile on the site any more`,
+    );
+    for (const e of STORE_SEARCH.apps)
+      assert.ok(!gate.tiles.includes(e.name?.en) || STORE.apps.has(e.id), `store ${e.id}`);
+  }
+});
+
+test("invoices: no VAT or tax invoices on the landing while Figentra is not VAT-registered", () => {
+  assert.equal(VAT_REGISTERED, false, "the company facts: not VAT-registered");
+  assert.deepEqual(vatInvoiceClaims(ROOTS, null, "en"), []);
+  for (const [lang, dict] of [
+    ["ar", AR],
+    ["ru", RU],
+  ])
+    assert.deepEqual(vatInvoiceClaims(ROOTS, dict, lang), [], lang);
+  for (const lang of TWELVE)
+    assert.deepEqual(vatInvoiceClaims(ROOTS, dictionaryOf(lang), lang), [], lang);
 });
 
 test("words, English: nothing names a gate production cannot run outside Coming", () => {
@@ -699,7 +893,7 @@ test("the reviewed mentions each say why, and each is still on the site", () => 
 });
 
 test("the guard fails on planted claims and passes Coming, a configured production or the owner's yes", () => {
-  const [whatsapp, ads] = GATES;
+  const [whatsapp, ads, analytics] = GATES;
   const page = (sections, extra = {}) => ({
     _id: "plant",
     _type: "page",
@@ -953,13 +1147,95 @@ test("the guard fails on planted claims and passes Coming, a configured producti
   assert.equal(adsPresentTense(adsPage("Your academy pays Meta directly.")).length, 1);
   assert.equal(adsPresentTense(adsPage("Your academy will pay Meta directly.")).length, 0);
 
+  // lt5: the search index draws no Coming chip, so a Coming app's present-tense tagline fails
+  // there; "Coming: ..." passes.
+  const searched = (tagline) => ({
+    sources: [],
+    catalogue: { entries: [] },
+    search: {
+      apps: [
+        { id: "whatsapp-number", name: { en: "Own WhatsApp number" }, tagline: { en: tagline } },
+      ],
+    },
+  });
+  const coming = { apps: new Set(["whatsapp-number"]), hubApps: new Set() };
+  assert.equal(
+    catalogueClaims(
+      whatsapp,
+      searched("Message families on WhatsApp from your own number."),
+      coming,
+    ).length,
+    1,
+    "a Coming app's present tense in the search index",
+  );
+  assert.equal(
+    catalogueClaims(whatsapp, searched("Coming: messages to families on WhatsApp."), coming).length,
+    0,
+  );
+
+  // lt5: the Google Analytics tile without its Coming chip; with it (or a Coming list) it passes.
+  const works = (items) => [page([{ _type: "growWorks", tiles: items }])];
+  assert.equal(tileClaims(analytics, works([{ name: "Google Analytics" }])).length, 1);
+  assert.equal(
+    tileClaims(analytics, works([{ name: "Google Analytics", coming: true }])).length,
+    0,
+  );
+  assert.equal(
+    tileClaims(analytics, [
+      page([{ _type: "growWorks", status: "coming", tiles: [{ name: "Google Analytics" }] }]),
+    ]).length,
+    0,
+  );
+
+  // lt5 (ACA-2946): VAT or tax invoices, in English or Arabic, fail while not VAT-registered; the
+  // legal texts are left out; a registration lets them be.
+  const invoices = (text) => [list([{ text }])];
+  assert.equal(vatInvoiceClaims(invoices("VAT invoices for every family"), null, "en").length, 1);
+  assert.equal(vatInvoiceClaims(invoices("A tax invoice for every order"), null, "en").length, 1);
+  assert.equal(
+    vatInvoiceClaims(invoices("E-invoices for Saudi Arabia (ZATCA)"), null, "en").length,
+    0,
+    "only the named phrases",
+  );
+  const arInvoice = { strings: { "Invoices for families": "فواتير ضريبة للعائلات" }, marks: {} };
+  assert.equal(vatInvoiceClaims(invoices("Invoices for families"), arInvoice, "ar").length, 1);
+  assert.equal(
+    vatInvoiceClaims(
+      [{ _id: "legal-x", _type: "legal", body: "we will issue tax invoices" }],
+      null,
+      "en",
+    ).length,
+    0,
+  );
+  assert.equal(vatInvoiceClaims(invoices("VAT invoices"), null, "en", true).length, 0);
+  // The ACA-2946 sentence itself passes.
+  assert.equal(
+    vatInvoiceClaims(
+      invoices(
+        "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
+      ),
+      null,
+      "en",
+    ).length,
+    0,
+  );
+
   // Production configured, or the owner's yes: the gate is live and the guard lets it be.
   const configured = ENV_CONFIG.replace(
-    /(const WHATSAPP_PHONE_NUMBER_ID = \{[^}]*production: )""/,
+    /(const WHATSAPP_PHONE_NUMBER_ID\b[^=]*=\s*\{[^}]*production: )""/,
     '$1"123456789"',
   );
   assert.notEqual(configured, ENV_CONFIG, "the plant found the constant");
   assert.equal(isLive(whatsapp, configured), true);
   assert.equal(isLive(whatsapp), false, "production has no WhatsApp number today");
+  assert.equal(configValue("WHATSAPP_PHONE_NUMBER_ID", "staging") !== "", true, "staging has one");
   assert.equal(isLive(ads, ENV_CONFIG, { live: [{ gate: "ads-connector" }] }), true);
+  // Google Analytics: the platform's production GA4 id, read through AD_CONVERSIONS.
+  const withGa = ENV_CONFIG.replace(
+    /(const AD_CONVERSIONS = \{[^}]*production: )AD_CONVERSIONS_OFF/,
+    '$1{ ga4MeasurementId: "G-PLANT" }',
+  );
+  assert.notEqual(withGa, ENV_CONFIG, "the plant found AD_CONVERSIONS");
+  assert.equal(isLive(analytics), false, "no GA4 id in production today");
+  assert.equal(isLive(analytics, withGa), true);
 });

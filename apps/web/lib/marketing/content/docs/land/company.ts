@@ -555,7 +555,9 @@ const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.",
+        // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly (the data location
+        // stays in the details below).
+        body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
         languages: ["English", "Arabic", "Russian"],
         details: [
@@ -848,7 +850,9 @@ const CONTACT: PageDoc = {
         {
           title: "Where we work",
           body: `Academies anywhere in the world, with the apps and this site in ${LOCALES.length} languages.`,
-          // Exactly this sentence (CTO, 1 Dec 2026): never "VAT invoices" or "tax invoices".
+          // ACA-2946 (CTO 1 Dec 2026, lt5) + ACA-2941: the local-options sentence, exactly, under
+          // "Where we work". Never VAT, tax or e-invoices here: Figentra is not VAT-registered and
+          // ZATCA e-invoicing is Coming. No country flags: no country is shown as where academies are.
           note: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
           icon: "globe",
         },

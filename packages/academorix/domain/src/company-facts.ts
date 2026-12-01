@@ -56,6 +56,14 @@ export const COMPANY_FACTS: CompanyFacts = Object.freeze({
 });
 
 /**
+ * Whether the company is registered for VAT: no (owner, 15 Nov 2026: "No VAT charged"; the pricing
+ * page's VAT line reads the same fact). While false, nothing on the landing may promise VAT or tax
+ * invoices (ACA-2946, CTO 1 Dec 2026; the guard is apps/web `scripts/live-claims.test.mjs`). Set it
+ * only when the registration is issued.
+ */
+export const VAT_REGISTERED: boolean = false;
+
+/**
  * The address the legal texts give for legal and privacy requests (Legal Framework v2.2; the legal
  * pages read it here, never as a literal). It stays the legal mailbox: the dedicated privacy@
  * mailbox belongs to the owner and is not activated, and is substituted here only once the owner

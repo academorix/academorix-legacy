@@ -819,7 +819,7 @@ export default function DesktopWelcome() {
   }, [opening]);
 
   const auto = AUTO.includes(page) && !reduced;
-  const copy: Record<Page, { chip: string; title: string; body: string }> = {
+  const copy: Record<Page, { chip: ReactNode; title: ReactNode; body: ReactNode }> = {
     hello: {
       chip: dt("console.desktop.welcome.hello.chip", {
         platform: platform === "mac" ? "Mac" : platform === "windows" ? "Windows" : "Linux",
@@ -837,10 +837,11 @@ export default function DesktopWelcome() {
       title: dt("console.desktop.welcome.notifications.title"),
       body: dt("console.desktop.welcome.notifications.body"),
     },
+    // ACA-3020: the consent words in the approved English are marked lang="en" dir="ltr".
     privacy: {
-      chip: dt("console.desktop.welcome.privacy.chip"),
-      title: dt("console.desktop.welcome.privacy.title"),
-      body: dt("console.desktop.welcome.privacy.body"),
+      chip: dt.node("console.desktop.welcome.privacy.chip"),
+      title: dt.node("console.desktop.welcome.privacy.title"),
+      body: dt.node("console.desktop.welcome.privacy.body"),
     },
     login: {
       chip: dt("console.desktop.welcome.login.chip"),
@@ -1017,14 +1018,14 @@ export default function DesktopWelcome() {
                       <Radio.Control>
                         <Radio.Indicator />
                       </Radio.Control>
-                      <span className="type-body font-semibold">{dt(c.title)}</span>
+                      <span className="type-body font-semibold">{dt.node(c.title)}</span>
                     </span>
-                    <span className="type-small text-pretty text-muted">{dt(c.body)}</span>
+                    <span className="type-small text-pretty text-muted">{dt.node(c.body)}</span>
                     <span className="flex flex-wrap gap-x-4 gap-y-1">
                       {c.includes.map((key) => (
                         <span key={key} className="flex items-center gap-1.5 type-small">
                           <Check aria-hidden className="size-3.5 shrink-0 text-success" />
-                          {dt(key)}
+                          {dt.node(key)}
                         </span>
                       ))}
                     </span>
@@ -1036,7 +1037,7 @@ export default function DesktopWelcome() {
         </RadioGroup>
         <Enter order={4}>
           <p className="px-1 type-small text-pretty text-muted">
-            {dt("console.desktop.welcome.privacy.ai")}
+            {dt.node("console.desktop.welcome.privacy.ai")}
           </p>
           {privacyPending ? (
             <p

@@ -1016,6 +1016,8 @@ export namespace iam {
         /**
          * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. A restricted grant
          * is never widened by dropping a condition (B1) nor given more time (B2): revoke it and give a new one.
+         * Its conditions change only for someone who could give it, and never by removing or swapping one
+         * (ACA-2910, `conditionChangeRefusal`).
          */
         public async updateGrant(id: string, params: UpdateGrantRequest): Promise<GrantWire> {
             // Convert our params into the objects we need for the request

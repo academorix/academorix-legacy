@@ -6,7 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import type { TrialVideoConsent } from "@academorix/domain";
+import type { GuardianAttestationEvidence, TrialVideoConsent } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -169,6 +169,12 @@ export const FamilyInviteRow = defineEntity({
     /** The guardian who said yes to a minor's own-login invite, and when (ACA-2775). */
     approvedBy: publicIdRef("user").nullable(),
     approvedAt: p.datetime().columnType("timestamptz").nullable(),
+    /**
+     * ACA-2550 (migration 30): the invitee's 18+ and authority attestation, set when they accepted
+     * a guardian invite (who, when, text version); null before that, for an own-login invite, or
+     * when none was given while `people.guardianAttestation` was off.
+     */
+    guardianAttestation: p.json<GuardianAttestationEvidence>().nullable(),
   },
 });
 
@@ -540,6 +546,12 @@ export const RegistrationRow = defineEntity({
      * under the row lock, never from this property.
      */
     kitState: p.text().nullable(),
+    /**
+     * ACA-2550 (migration 30): the requesting guardian's 18+ and authority attestation (who, when,
+     * text version), written with the request; null for the front desk, older rows, or none given
+     * while `people.guardianAttestation` was off.
+     */
+    guardianAttestation: p.json<GuardianAttestationEvidence>().nullable(),
   },
 });
 

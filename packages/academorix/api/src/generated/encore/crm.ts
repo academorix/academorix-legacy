@@ -240,6 +240,13 @@ export namespace crm {
             version: number
             answers: { [key: string]: any }
         } | null
+
+        /**
+         * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+         * both ticked, and the text version shown). Required while `people.guardianAttestation` is on;
+         * stored as evidence whenever valid.
+         */
+        guardianAttestation?: people.GuardianAttestationWire | null
     }
 
     export interface UpdateLeadRequest {

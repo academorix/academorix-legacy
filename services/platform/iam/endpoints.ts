@@ -1,7 +1,7 @@
 /**
  * @file endpoints.ts
  * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
- * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts). Owner rank (the owner role, an owner-only permission, a custom role holding one) is given only by an owner over that node in their own session, never an admin, and a refusal is audited (ACA-2894, owner-rank.ts, flag `iam.ownerRank`); a restricted grant's end is never moved later, its refusal in plain catalogue words (`iam_grant_more_time_refused`).
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts). Owner rank (the owner role, an owner-only permission, a custom role holding one) is given only by an owner over that node in their own session, never an admin, and a refusal is audited (ACA-2894, owner-rank.ts, flag `iam.ownerRank`); a restricted grant's end is never moved later, its refusal in plain catalogue words (`iam_grant_more_time_refused`). A restricted grant's conditions change only for someone who holds what it gives at its node, and never by removing or swapping a condition, holder or not (ACA-2910, `conditionChangeRefusal`, `iam_you_cannot_give`, nothing written).
  * Runtime: Encore service (iam); listed in service.declaration.ts handWritten (api.ts is generated).
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
@@ -58,7 +58,7 @@ import {
   spendConfirmation,
   type GuardResult,
 } from "./dsl-confirmations";
-import { isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
+import { conditionChangeRefusal, isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
 import { dslFacts, lockAcademy } from "./dsl-store";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
@@ -549,6 +549,8 @@ interface UpdateGrantRequest {
 /**
  * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. A restricted grant
  * is never widened by dropping a condition (B1) nor given more time (B2): revoke it and give a new one.
+ * Its conditions change only for someone who could give it, and never by removing or swapping one
+ * (ACA-2910, `conditionChangeRefusal`).
  */
 export const updateGrant = api(
   { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
@@ -590,6 +592,25 @@ export const updateGrant = api(
             const gInner2 = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
             if (!gInner2) throw coded.notFound("iam_grant_not_found", "grant not found");
             const beforeInner = grantWire(gInner2);
+            // ACA-2910: changing a restricted grant's conditions needs the right to give it (a
+            // non-holder can't swap `own-records` for `own-teams` on a dsl grant), and never
+            // widens it, for a holder either (removing a condition; revoke and give a new grant).
+            // Answered before anything is changed or validated; nothing is written.
+            if (req.conditions !== undefined) {
+              const refusal = conditionChangeRefusal({
+                conferred: restrictedConferred(beforeInner),
+                before: beforeInner.conditions,
+                after: req.conditions,
+                giverHolds: (p) => can(a, p as AcademorixPermission, beforeInner.scopePath),
+              });
+              if (refusal)
+                throw coded.permissionDenied(
+                  "iam_you_cannot_give",
+                  refusal.kind === "unheld"
+                    ? "Only someone who holds this access can change its conditions."
+                    : "Removing or swapping a condition would widen this access. Revoke the grant and give a new one instead.",
+                );
+            }
             if (req.expiresAt !== undefined)
               gInner2.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
             if (req.note !== undefined) gInner2.note = req.note;

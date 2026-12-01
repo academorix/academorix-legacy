@@ -1099,6 +1099,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Guardian attestation (ACA-2550, Legal v2.2 T04; `services/academy/people/guardian-attestation.ts`):
+   * a guardian states they are 18 or older and the child's parent or legal guardian, or act with
+   * that person's authority (`GUARDIAN_ATTESTATION_TEXT`, `@academorix/domain`), before asking for a
+   * place in the family app or on the public link, and before accepting a family invite. On, a
+   * request without it is refused; off, nothing is refused. A valid attestation is stored as
+   * evidence (who, when, text version) whatever this says. OFF everywhere until the apps show the
+   * attestation step (owner law, FIG-88 30 Nov: HIGH items ship with their flag off; turning it on
+   * before the apps send it would refuse every registration), then on in staging, then production by
+   * a Platform Operator. Read per request by people; a read that fails keeps the last value read,
+   * else off. Global only.
+   */
+  "people.guardianAttestation": {
+    label: "Guardians confirm they are 18+ and can act for the child",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

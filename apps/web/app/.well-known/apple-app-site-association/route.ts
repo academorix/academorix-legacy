@@ -25,6 +25,8 @@ export function GET(): Response {
               // The mobile app's magic-link emails (apps/mobile lib/magic-link.ts).
               { "/": "/auth/magic*" },
               // Family invites and academy join links (components/join/join-route.tsx).
+              // ACA-2952: the fragment form (`/join#token=…`) opens the app too.
+              { "/": "/join" },
               { "/": "/join/*" },
               { "/": "/ar/join/*" },
               { "/": "/ru/join/*" },

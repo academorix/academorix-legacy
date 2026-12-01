@@ -222,7 +222,7 @@ describe("family invites", () => {
         { id: inv.inviteId, idempotencyKey: idem() },
         { authData: A.frontDesk },
       );
-      const sent = mail.sent().filter((m) => m.text.includes("/join/"));
+      const sent = mail.sent().filter((m) => m.text.includes("/join"));
       expect(sent).toHaveLength(1);
       // Dropping `sender` would send it from the root domain like a sign-in email.
       expect(sent[0]!.sender).toBe("academy");
@@ -244,7 +244,7 @@ describe("family invites", () => {
         { id: inv.inviteId, idempotencyKey: idem() },
         { authData: A.frontDesk },
       );
-      const sent = mail.sent().filter((m) => m.text.includes("/join/"));
+      const sent = mail.sent().filter((m) => m.text.includes("/join"));
       expect(sent).toHaveLength(1);
       expect(sent[0]!.replyTo).toBe("office@lions.example");
       expect(replyToFor(sent[0]!)).toBe("office@lions.example");

@@ -17,8 +17,17 @@ export const TURNSTILE_SITE_KEY = (
 export const TURNSTILE_SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-/** The two forms the server asks for a token on; the string is the widget `action` it checks. */
-export type TurnstileAction = "signup" | "magic-link";
+/**
+ * The forms the server asks for a token on; the string is the widget `action` it checks. Sign-up
+ * and the sign-in link follow `captcha` (ACA-2430); the password forms follow `passwordCaptcha`
+ * (ACA-2952 wave 2, flag `identity.turnstile.passwordForms`).
+ */
+export type TurnstileAction =
+  | "signup"
+  | "magic-link"
+  | "password-sign-in"
+  | "password-reset"
+  | "password-reset-confirm";
 
 /**
  * `off`: the server does not ask (or has not answered yet) — nothing is rendered or loaded.

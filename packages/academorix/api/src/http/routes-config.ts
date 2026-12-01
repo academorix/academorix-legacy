@@ -43,9 +43,9 @@ function conditional<T, A>(
 
 function bootstrapQuery(i: BootstrapInput): Record<string, string> {
   const q: Record<string, string> = { platform: i.platform, version: i.version };
-  // One hint at most; the server prefers an invite anyway.
-  if (i.hint?.invite) q["invite"] = i.hint.invite;
-  else if (i.hint?.workspace) q["workspace"] = i.hint.workspace;
+  // One hint at most. ACA-2952 (gap G3): an invite token is never put in this public, cacheable
+  // URL's query (the server ignores it too); the console exchanges its invite for a cookie instead.
+  if (i.hint?.workspace) q["workspace"] = i.hint.workspace;
   else if (i.hint?.host) q["host"] = i.hint.host;
   return q;
 }

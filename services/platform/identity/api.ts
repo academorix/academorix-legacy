@@ -19,7 +19,12 @@ import {
 } from "./legacy-session-cookie";
 import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
-import { enabledSocialProviders, getAuth, isTrustedCallbackURL } from "./better-auth";
+import {
+  enabledSocialProviders,
+  getAuth,
+  isTrustedCallbackURL,
+  resetPageURLFor,
+} from "./better-auth";
 import { handleOneTimeLink } from "./one-time-links";
 import { answerTranslated } from "./auth-translate";
 import { translatedSessionOf } from "./refresh-token-store";
@@ -57,6 +62,8 @@ export async function serveAuthMount(req: IncomingMessage, resp: ServerResponse)
     await handleOneTimeLink(req, resp, {
       isTrustedOrigin: isTrustedCallbackURL,
       links: linkChecks,
+      // ACA-2952: Better Auth's built-in reset redirect goes to the sign-in host's page, token in the fragment.
+      resetPage: () => resetPageURLFor(null),
     })
   )
     return;

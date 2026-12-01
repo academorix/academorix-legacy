@@ -29,6 +29,7 @@ import {
   type ApprovalView,
 } from "./connect-model";
 import { useWidgetT } from "./strings";
+import { credentialSearch } from "@/lib/link-credentials";
 
 /*
  * Routes: /connect/wordpress and /connect/shopify (canvas EmbedWordPress and EmbedShopify,
@@ -58,12 +59,13 @@ export function ConnectApprovalRoute() {
 function ConnectApproval() {
   const w = useWidgetT();
   const { platform: param } = useParams();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { status, me } = useConsoleSession();
   const platform = connectPlatformFrom(param);
   // The address as it was opened: kept, so the sign-in's return trip can't change what is read.
-  const [code] = useState(() => connectCodeFrom(search));
+  // ACA-2952: the code was taken out of the fragment at boot and is held for this page.
+  const [code] = useState(() => connectCodeFrom(credentialSearch(pathname, search)));
   const signedIn = status === "ready" && !!me;
   const preview = useWidgetConnectPreview(platform ? code : null, signedIn);
 

@@ -23851,6 +23851,8 @@
   "error.code.safety_consent_wording_changed": "इस सहमति की शब्दावली बदल गई है। ऐप अपडेट करें, नई शब्दावली पढ़ें, फिर से जवाब दें।",
   "error.code.safety_adult_decides_consent": "अब यह निर्णय खिलाड़ी का अपना है।",
   "error.code.people_adult_decides_consent": "अब यह निर्णय खिलाड़ी का अपना है।",
+  "error.code.wearables_adult_decides_consent": "अब यह निर्णय खिलाड़ी का अपना है।",
+  "error.code.wearables_consent_age_unreadable": "अभी यह जाँच नहीं हो सकी कि इस सहमति का निर्णय कौन करता है। थोड़ी देर में फिर कोशिश करें।",
   "error.code.safety_rtp_already_moved": "किसी और कोच ने इस बच्चे को पहले ही दूसरे चरण पर ले जाया है; नवीनतम देखने के लिए रीफ़्रेश करें।",
   "error.code.safety_rtp_unknown_stage": "खेल में वापसी का वह चरण ज्ञात नहीं है। रीफ़्रेश करके फिर से कोशिश करें।",
   "error.code.invalid_scope_path": "वह दायरा मान्य नहीं है।",

@@ -23851,6 +23851,8 @@
   "error.code.safety_consent_wording_changed": "اس رضامندی کی عبارت بدل گئی ہے۔ ایپ اپ ڈیٹ کریں، نئی عبارت پڑھیں، پھر دوبارہ جواب دیں۔",
   "error.code.safety_adult_decides_consent": "اب یہ فیصلہ کھلاڑی کا اپنا ہے۔",
   "error.code.people_adult_decides_consent": "اب یہ فیصلہ کھلاڑی کا اپنا ہے۔",
+  "error.code.wearables_adult_decides_consent": "اب یہ فیصلہ کھلاڑی کا اپنا ہے۔",
+  "error.code.wearables_consent_age_unreadable": "ابھی یہ جانچا نہیں جا سکا کہ اس رضامندی کا فیصلہ کون کرتا ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   "error.code.safety_rtp_already_moved": "کسی اور کوچ نے اس بچے کو پہلے ہی دوسرے مرحلے پر منتقل کر دیا ہے؛ تازہ ترین دیکھنے کے لیے ریفریش کریں۔",
   "error.code.safety_rtp_unknown_stage": "کھیل میں واپسی کا وہ مرحلہ معلوم نہیں۔ ریفریش کر کے دوبارہ کوشش کریں۔",
   "error.code.invalid_scope_path": "یہ دائرہ کار درست نہیں ہے۔",

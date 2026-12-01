@@ -60,7 +60,11 @@
     "SITES_WIDGETS": "on",
     "SITES_EMBED_FRAMING": "keys",
   },
-  "observability": { "enabled": true },
+  // ACA-2952 R2 (CTO 1 Dec): Workers Logs keep this Worker's own log lines, but no invocation log:
+  // that per-request record holds the full request URL, which an older credential link or a
+  // capability address (/pay, /s, /c, /~preview) carries. ci/scripts/workers-invocation-logs.test.mjs
+  // pins it. Old records age out; nothing is deleted.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "env": {
     "staging": {
       "name": "academorix-sites-staging",

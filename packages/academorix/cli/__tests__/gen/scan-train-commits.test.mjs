@@ -643,10 +643,15 @@ test("D1: a train that edits both scanners to pass and adds a token still fails 
   assert.match(
     r.out,
     new RegExp(
-      `REVIEW   ${scanner}  changes tools/scripts/scan-train-commits\\.sh .*owner review needed`,
+      `REVIEW   ${scanner}  changes packages/academorix/cli/src/core/scripts/deploy/scan-train-commits\\.sh .*owner review needed`,
     ),
   );
-  assert.match(r.out, new RegExp(`REVIEW   ${history}  changes ci/scripts/secret-scan\\.sh`));
+  assert.match(
+    r.out,
+    new RegExp(
+      `REVIEW   ${history}  changes packages/academorix/cli/src/core/scripts/ci/secret-scan\\.sh`,
+    ),
+  );
   assert.match(r.out, /FAIL  gitleaks per train commit \(canary first; the base's scanner\)/);
   assert.match(r.out, /FAIL  gitleaks \(the train's own history and tree; the base's scanner\)/);
   assert.match(r.out, /src\/config\.txt/, "the history scan names the file");

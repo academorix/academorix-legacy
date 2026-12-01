@@ -69,7 +69,7 @@ const NAMES_A_THIRD_PARTY_MODEL: readonly RegExp[] = NAMES_A_MODEL.filter(
 const readCatalogue = (lang: string): Record<string, unknown> => {
   const parsed: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, `${lang}.json`), "utf8"));
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-    throw new TypeError(`locales/${lang}.json is not an object`);
+    throw new TypeError(`assets/lang/${lang}.json is not an object`);
   return Object.fromEntries(Object.entries(parsed));
 };
 

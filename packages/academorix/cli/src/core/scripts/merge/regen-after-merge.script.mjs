@@ -36,7 +36,15 @@ export const STEPS = [
   { id: "service-declarations", pkg: null, gen: "gen:service", check: "gen:service:check" },
   // The API pipeline (packages/academorix/cli/src/core/scripts/deploy/gen.mjs): the Encore client, then the contract client, then hooks + the
   // console's Refine map, in that order.
-  { id: "api", pkg: null, gen: "gen", check: "gen:check" },
+  // `stages`: the per-stage checks `gen:check` runs (gen.mjs --check: client, contract, hooks). On Window B each is
+  // also a CLI command (`academorix gen client --check` ...), so a merge's regen covers them through this one step.
+  {
+    id: "api",
+    pkg: null,
+    gen: "gen",
+    check: "gen:check",
+    stages: ["gen:client:check", "gen:contract:check", "gen:hooks:check"],
+  },
   { id: "contract-parts", pkg: null, gen: "gen:contract-part", check: "gen:contract-part:check" },
   { id: "api-inventory", pkg: null, gen: "api:inventory", check: ["api:inventory", "--check"] },
   { id: "api-catalogue", pkg: null, gen: "api:catalogue", check: "api:catalogue:check" },

@@ -44,7 +44,7 @@ const catalog = (rel: string): Record<string, string> => {
 const config: CheckConfig = JSON.parse(readFileSync(join(PKG, "check.config.json"), "utf8"));
 const legal = config.legalTexts;
 const en = catalog(config.source);
-const fileOf = (code: string) => `locales/${code}.json`;
+const fileOf = (code: string) => `assets/lang/${code}.json`;
 
 describe("legal and consent texts stay in the approved language in machine-translated catalogues", () => {
   it("covers exactly the catalogues with no native review recorded", () => {

@@ -11,6 +11,7 @@ import {
   scriptsOf,
   STEPS,
 } from "../../src/core/scripts/merge/regen-after-merge.script.mjs";
+import { legacyScripts } from "../../src/config/legacy-scripts.config.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
@@ -30,6 +31,22 @@ test("the steps cover the generators named in the goal 1 order, in dependency or
   before("api-catalogue", "addon-facts");
 });
 
+/**
+ * The root steps whose generator is a root package.json script, not a CLI command (Window B: gen.mjs, mcp-manifest.mjs,
+ * ai-tool-table.mjs, product-map.script.mjs). Every other root step is a command of the legacy table.
+ */
+const ROOT_PACKAGE_SCRIPTS = ["api", "mcp-manifest", "ai-tool-table", "product-map"];
+
+test("the root steps that are no CLI command are exactly ROOT_PACKAGE_SCRIPTS", () => {
+  const name = (x) => (Array.isArray(x) ? x[0] : x);
+  assert.deepEqual(
+    STEPS.filter(
+      (s) => s.pkg === null && s.id !== "contract-parts" && !legacyScripts[name(s.gen)],
+    ).map((s) => s.id),
+    ROOT_PACKAGE_SCRIPTS,
+  );
+});
+
 test("a step runs only when its generator and its check exist on the branch", () => {
   const dir = mkdtempSync(join(tmpdir(), "regen-"));
   try {
@@ -44,13 +61,25 @@ test("a step runs only when its generator and its check exist on the branch", ()
       join(dir, "packages/oversight/api/package.json"),
       JSON.stringify({ scripts: { "gen:spec": "x", "gen:spec:check": "x" } }),
     );
+    // Every root generator but ROOT_PACKAGE_SCRIPTS is a CLI command (always there); those four are root
+    // package.json scripts on Window B, so like a package step they need their scripts on the branch.
+    const rootCommand = (s) =>
+      s.pkg === null && s.id !== "contract-parts" && !ROOT_PACKAGE_SCRIPTS.includes(s.id);
     assert.deepEqual(
       availableSteps(dir).map((s) => s.id),
-      // every root generator is a CLI command now (always there); a package step needs its package script
-      STEPS.filter(
-        (s) => (s.pkg === null && s.id !== "contract-parts") || s.id === "oversight-spec",
-      ).map((s) => s.id),
+      STEPS.filter((s) => rootCommand(s) || s.id === "oversight-spec").map((s) => s.id),
       "a package step without its scripts is skipped",
+    );
+    const scripts = { "settings:gen": "x", "settings:gen:check": "x" };
+    for (const s of STEPS.filter((x) => ROOT_PACKAGE_SCRIPTS.includes(x.id)))
+      for (const name of [s.gen, s.check]) scripts[Array.isArray(name) ? name[0] : name] = "x";
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts }));
+    assert.deepEqual(
+      availableSteps(dir).map((s) => s.id),
+      STEPS.filter(
+        (s) => rootCommand(s) || ROOT_PACKAGE_SCRIPTS.includes(s.id) || s.id === "oversight-spec",
+      ).map((s) => s.id),
+      "with their root scripts, the four run too",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -95,7 +124,10 @@ const FULL_CHECKS_OTHER = [
 ];
 
 test("every generated-file check full-checks runs has a regen step (the list cannot drift)", () => {
-  const stepChecks = new Set(STEPS.map((s) => (Array.isArray(s.check) ? s.check[0] : s.check)));
+  // a step's check, and the stage checks the API pipeline's check runs (gen.mjs --check: client, contract, hooks)
+  const stepChecks = new Set(
+    STEPS.flatMap((s) => [Array.isArray(s.check) ? s.check[0] : s.check, ...(s.stages ?? [])]),
+  );
   // A root generator found by its scripts alone: `<check>` runs exactly `<gen>` plus ` --check`.
   const scripts = scriptsOf(root, null);
   const byCommand = new Map(Object.entries(scripts).map(([name, cmd]) => [cmd, name]));

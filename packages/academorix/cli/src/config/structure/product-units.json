@@ -1443,9 +1443,9 @@
     },
     {
       "unit": "apps/academorix/console",
-      "match": "^src/lib/(i18n|theme|theme-defs|theme-reset|theme-sync|tenancy|console-session|session-check|session-status|access|config|remote-config|identity|error-reporting|sentry-sdk|analytics|network-error|stale-chunk|ui-state|ui-state-model|workspace-[a-z-]+|support-session|chat-routes|intercom|intercom-policy|signed-in-hint|return-origin|uae-pass-session|locale-sync-model|web-push|install-prompt|branding-health|logo-handover|logo-slot|auth-branding|brand-import|live|no-shiki|save-file|console-handoff)(\\.test)?(\\.|$)",
+      "match": "^src/(lib|functions)/(__tests__/)?(i18n|theme|theme-defs|theme-reset|theme-sync|tenancy|console-session|session-check|session-status|access|config|remote-config|identity|error-reporting|sentry-sdk|analytics|network-error|stale-chunk|ui-state|ui-state-model|workspace-[a-z-]+|support-session|chat-routes|intercom|intercom-policy|signed-in-hint|return-origin|uae-pass-session|locale-sync-model|web-push|install-prompt|branding-health|logo-handover|logo-slot|auth-branding|brand-import|live|no-shiki|save-file|console-handoff)(\\.function)?(\\.test)?(\\.|$)",
       "product": "platform",
-      "note": "session, tenancy, theme, i18n, support chat, error reporting, realtime client"
+      "note": "session, tenancy, theme, i18n, support chat, error reporting, realtime client (Window B: src/functions/<name>.function.ts and their __tests__)"
     },
     {
       "unit": "apps/academorix/console",
@@ -1461,9 +1461,9 @@
     },
     {
       "unit": "apps/academorix/console",
-      "match": "^scripts/(check-[a-z-]+|aria-locales|auth-[a-z-]+|boot-splash|catalog-[a-z-]+|command-[a-z-]+|context-menus|density-tokens|custom-host|hosts|same-origin-api|session-[a-z-]+|settings-[a-z-]+|stale-chunk|theme-[a-z-]+|ui-[a-z-]+|web-push|workspace-hint|locale-sync|logo-[a-z-]+|intercom-policy|chat-routes|error-[a-z-]+|errors|polish-baseline|typography-ratchet|radius-codemod|run-node-tests|sub-page-header|success-state|notice-layout|choice-previews|table-[a-z-]+|virtualize|value-diff|record-pager|route-[a-z-]+|palette-grouping|filter-commands|shortcuts|flow-draft|guide-player|walkthroughs|welcome-tour|nav-[a-z-]+|sidebar-auto|scope-combobox|row-actions-visibility|jobs-centre|announcement-translations|encore-binds|brand-[a-z-]+|product-logo|app-icon-card|invite-emails|invite-flow|install-prompt|preferences|return-origin|module-routes|legacy-routes|access-map|sidekick)(\\.test)?\\.",
+      "match": "^scripts/(__tests__/)?(check-[a-z-]+|aria-locales|auth-[a-z-]+|boot-splash|catalog-[a-z-]+|command-[a-z-]+|context-menus|density-tokens|custom-host|hosts|same-origin-api|session-[a-z-]+|settings-[a-z-]+|stale-chunk|theme-[a-z-]+|ui-[a-z-]+|web-push|workspace-hint|locale-sync|logo-[a-z-]+|intercom-policy|chat-routes|error-[a-z-]+|errors|polish-baseline|typography-ratchet|radius-codemod|run-node-tests|sub-page-header|success-state|notice-layout|choice-previews|table-[a-z-]+|virtualize|value-diff|record-pager|route-[a-z-]+|palette-grouping|filter-commands|shortcuts|flow-draft|guide-player|walkthroughs|welcome-tour|nav-[a-z-]+|sidebar-auto|scope-combobox|row-actions-visibility|jobs-centre|announcement-translations|encore-binds|brand-[a-z-]+|product-logo|app-icon-card|invite-emails|invite-flow|install-prompt|preferences|return-origin|module-routes|legacy-routes|access-map|sidekick)(\\.test)?\\.",
       "product": "platform",
-      "note": "kernel tests and checks (sign-in, theme, settings, layout, help, tours)"
+      "note": "kernel tests and checks (sign-in, theme, settings, layout, help, tours) (Window B: scripts/__tests__/)"
     },
     {
       "unit": "apps/academorix/console",

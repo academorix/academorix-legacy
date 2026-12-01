@@ -88,8 +88,8 @@ describe("compareCatalogs", () => {
       const v: unknown = Object.getOwnPropertyDescriptor(en, k)?.value;
       return legal.has(k) || hosting.has(k) || (typeof v === "string" && doha.test(v));
     };
-    expect(config.legalTexts.targets).toContain("locales/ru.json");
-    expect(config.fallbackToEnglish.targets).toContain("locales/ru.json");
+    expect(config.legalTexts.targets).toContain("assets/lang/ru.json");
+    expect(config.fallbackToEnglish.targets).toContain("assets/lang/ru.json");
     expect(r.missing.filter((k) => !english(k))).toEqual([]);
     expect(r.missing.length).toBeGreaterThan(200);
     expect(r.extra).toEqual([]);

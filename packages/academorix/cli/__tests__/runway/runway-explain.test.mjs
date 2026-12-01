@@ -398,11 +398,11 @@ test("real tree: backend staging is the test selection and the rollout backend.y
   const x = encore.explain({ unit: "backend", doc, env: "staging", root: repo, options: {} });
   assert.ok(
     x.commands.includes(
-      'node packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs --github-output --full "push to main"',
+      'node packages/academorix/cli/bin/academorix.mjs ci encore-affected --github-output --full "push to main"',
     ),
   );
   assert.ok(x.commands.some((c) => c.includes("/envs/staging/rollouts")));
-  assert.ok(x.commands.some((c) => c.includes("provider-smoke.mjs")));
+  assert.ok(x.commands.some((c) => c.includes("academorix.mjs deploy provider-smoke")));
   for (const env of ["production", "production-aws", "staging-aws", "dev", "preview"])
     assert.deepEqual(
       encore.verifyEquivalence({ root: repo, unit: "backend", doc, env }).problems,

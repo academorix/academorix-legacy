@@ -710,7 +710,7 @@ test("guard-hub refuses in a normal clone and changes nothing there", () => {
 // --- the real lefthook on a throwaway hub -----------------------------------------------------------------------
 
 const WORKSPACE_LEFTHOOK = fileURLToPath(
-  new URL("../../node_modules/lefthook/bin/index.js", import.meta.url),
+  new URL("../../../../../node_modules/lefthook/bin/index.js", import.meta.url),
 );
 
 /** The environment a fixture commit runs its hooks in: the workspace lefthook, no inherited lefthook switches. */

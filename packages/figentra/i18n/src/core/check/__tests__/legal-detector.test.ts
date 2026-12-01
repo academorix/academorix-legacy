@@ -62,7 +62,12 @@ describe("the legal-text detector finds legal and consent text without the legal
 
   for (const code of machine)
     it(`${code}: no key that looks legal differs from English unless the review clears it`, () => {
-      const missed = unclearedLegalTranslations(en, catalog(`locales/${code}.json`), code, review);
+      const missed = unclearedLegalTranslations(
+        en,
+        catalog(`assets/lang/${code}.json`),
+        code,
+        review,
+      );
       // Fails by name: each missed key on its own line, with what to do about it.
       expect(missed, missedMessage(code, missed)).toEqual([]);
     });

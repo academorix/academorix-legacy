@@ -3,9 +3,10 @@
 // switch or the academy's Ops switch off, `recordingUploaded` refuses, nothing is stored, the file is quarantined
 // (row `discarded`, reason `switched_off`, file id kept, slot never completed) and the recorder retention deletes it
 // on its next run; a switch flipped off between the links and the finish is refused the same way; switched on, the
-// finish stores exactly as before. The audit carries ids only.
-// Boundary: no network, no camera, no box: the box's calls are made here with its credential header; uploads go to
-// the local fake video storage (zero bytes of real footage).
+// finish goes past the switches to the files completion exactly as before. The audit carries ids only.
+// Boundary: no network, no camera, no box: the box's calls are made here with its credential header; no bytes are
+// sent (the switches are read before the files completion, so the refusal never depends on them; the full
+// switched-on store with bytes is recorder.test.ts).
 // Runtime: encore test (facilities, with scheduling, attendance, safety, files, config)
 // Governing contract: apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md
 
@@ -20,7 +21,6 @@ import {
   giveFamilyConsent,
   syncU10IntoSafety,
 } from "../../../../care/safety/src/__tests__/test-world";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   opsWorld,
   soonSession,
@@ -153,18 +153,6 @@ describe("venue recorder: the finish respects the camera switches", () => {
       sizeBytes: 4096,
       sha256: SHA,
     });
-  const put = async (parts: { url: string; sizeBytes: number }[]) => {
-    for (const part of parts)
-      expect(
-        (
-          await storeUpload(
-            part.url.split("/").pop() ?? "",
-            "video/mp4",
-            Buffer.alloc(part.sizeBytes),
-          )
-        ).status,
-      ).toBe(200);
-  };
   const recording = async (id: string) =>
     withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => em.findOne(RecordingRow, { id }));
   const slots = async (ownerId: string) =>
@@ -173,21 +161,20 @@ describe("venue recorder: the finish respects the camera switches", () => {
     );
   const finish = (recordingId: string) => facilities.recordingUploaded({ credential, recordingId });
 
-  it("switched on: a finished upload is stored exactly as before", async () => {
+  it("switched on: the finish goes past the switches to the files completion, as before", async () => {
     const a = await announce(30);
     expect(a.decision).toBe("upload");
-    await put(a.upload?.parts ?? []);
-    const done = await finish(a.recordingId ?? "");
-    expect(done).toEqual({ recordingId: a.recordingId, stored: true });
-    expect((await recording(a.recordingId ?? ""))?.status).toBe("stored");
-    expect(audited().some((e) => e.action === "camera.recording_stored")).toBe(true);
+    const id = a.recordingId ?? "";
+    // No bytes were sent, so files refuses to complete; what matters is that the switches let it through.
+    expect(await stable(finish(id))).not.toBe("facilities_cameras_not_available");
+    expect(await recording(id)).toMatchObject({ status: "uploading", discardReason: null });
+    expect(audited().some((e) => e.action === "camera.recording_discarded")).toBe(false);
   });
 
   it("the platform kill switch off at the finish: refused, nothing stored, quarantined, deleted by retention", async () => {
     const a = await announce(40);
     expect(a.decision).toBe("upload");
     const id = a.recordingId ?? "";
-    await put(a.upload?.parts ?? []);
     await setGlobalFlag("venue.cameras.available", false);
     try {
       expect(await stable(finish(id))).toBe("facilities_cameras_not_available");
@@ -270,12 +257,10 @@ describe("venue recorder: the finish respects the camera switches", () => {
     const a = await announce(60);
     expect(a.decision).toBe("upload");
     const id = a.recordingId ?? "";
-    const parts = a.upload?.parts ?? [];
-    const half = Math.ceil(parts.length / 2);
-    await put(parts.slice(0, half));
+    // The box holds its links and is sending parts when the academy's Ops switch goes off.
+    expect(a.upload?.parts.length ?? 0).toBeGreaterThan(0);
     await setTenantFlag(w.tenantId, "venue.cameras", false);
     try {
-      await put(parts.slice(half));
       expect(await stable(finish(id))).toBe("facilities_cameras_not_available");
       expect(await recording(id)).toMatchObject({
         status: "discarded",
@@ -285,6 +270,8 @@ describe("venue recorder: the finish respects the camera switches", () => {
     } finally {
       await setTenantFlag(w.tenantId, "venue.cameras", true);
     }
+    // Back on, the finish stays refused: a quarantined file is never revived.
+    expect(await stable(finish(id))).toBe("facilities_recording_not_uploading");
     await purgeOldRecordings(w.tenantId);
     expect(await slots(id)).toEqual([]);
   });

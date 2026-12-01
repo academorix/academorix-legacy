@@ -1366,7 +1366,7 @@
    "files": 67,
    "source": 47,
    "tests": 14,
-   "lines": 9753,
+   "lines": 9854,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1573,7 +1573,7 @@
    "files": 416,
    "source": 217,
    "tests": 146,
-   "lines": 90676,
+   "lines": 90681,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -1978,7 +1978,7 @@
    "files": 110,
    "source": 56,
    "tests": 39,
-   "lines": 20330,
+   "lines": 20331,
    "database": "iam",
    "tables": [
     "custom_roles",
@@ -2006,7 +2006,7 @@
    "files": 437,
    "source": 218,
    "tests": 159,
-   "lines": 90713,
+   "lines": 90791,
    "database": "identity",
    "tables": [
     "account",
@@ -2503,7 +2503,7 @@
     "files": 8066,
     "source": 4084,
     "tests": 1655,
-    "lines": 1209146
+    "lines": 1209252
    },
    "care": {
     "files": 496,
@@ -2557,7 +2557,7 @@
     "files": 4877,
     "source": 2572,
     "tests": 1377,
-    "lines": 716711
+    "lines": 716790
    },
    "shop": {
     "files": 69,
@@ -2625,7 +2625,7 @@
     "files": 128,
     "source": 67,
     "tests": 41,
-    "lines": 21778
+    "lines": 21779
    },
    "os:analytics-reports": {
     "files": 62,
@@ -2673,13 +2673,13 @@
     "files": 479,
     "source": 241,
     "tests": 172,
-    "lines": 95512
+    "lines": 95590
    },
    "os:integrations": {
     "files": 67,
     "source": 47,
     "tests": 14,
-    "lines": 9753
+    "lines": 9854
    },
    "os:marketing": {
     "files": 233,
@@ -2703,7 +2703,7 @@
     "files": 437,
     "source": 218,
     "tests": 159,
-    "lines": 90713
+    "lines": 90791
    },
    "os:settings": {
     "files": 143,
@@ -2733,7 +2733,7 @@
     "files": 14374,
     "source": 7477,
     "tests": 2907,
-    "lines": 2117175
+    "lines": 2117180
    },
    "os:verification": {
     "files": 58,
@@ -2763,7 +2763,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153758
+    "lines": 153763
    },
    "ui": {
     "files": 144,

@@ -19,6 +19,7 @@
 import type { GoLiveRequirements } from "@academorix/api";
 import { useGoLiveRequirements, useSafeguardingLead } from "@academorix/api/react";
 import { pendingReviewLine } from "@academorix/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 import type { RequirementKey } from "@academorix/domain";
 import {
   ArrowRight,
@@ -94,6 +95,7 @@ export function RequirementsCentre() {
 
 function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: () => void }) {
   const { t } = useI18n();
+  const mark = useMarkFallback();
   const nameOf = useRequirementName();
   // Who may ask for a safeguarding lead, and the open request: the server's answer. A reader who
   // may not see it (or while it loads) gets no action on that row, never a guess.
@@ -219,14 +221,20 @@ function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: ()
                   done: c.done,
                   total: c.total,
                 })}
-                title={t.dynamic(`console.setup.requirements.centre.group.${g}`, g)}
+                title={mark(
+                  `console.setup.requirements.centre.group.${g}`,
+                  t.dynamic(`console.setup.requirements.centre.group.${g}`, g),
+                )}
               >
                 <p
                   className="type-caption flex items-center gap-2 border-b border-separator px-4 py-2 text-muted"
                   id={`requirements-group-${g}`}
                 >
                   <GroupIcon aria-hidden className="size-3.5 shrink-0" />
-                  {t.dynamic(`console.setup.requirements.centre.groupWho.${g}`, "")}
+                  {mark(
+                    `console.setup.requirements.centre.groupWho.${g}`,
+                    t.dynamic(`console.setup.requirements.centre.groupWho.${g}`, ""),
+                  )}
                 </p>
                 {pending ? (
                   <p className="type-caption border-b border-separator px-4 py-2 text-muted">
@@ -274,6 +282,7 @@ function CentreRowView({
 }) {
   const { t } = useI18n();
   const tn = useTn();
+  const mark = useMarkFallback();
   const navigate = useNavigate();
   const nameOf = useRequirementName();
   const style = STATE_STYLE[row.state];
@@ -301,7 +310,9 @@ function CentreRowView({
       <style.icon aria-hidden className="mt-0.5 size-[18px] shrink-0 text-muted" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="type-small font-semibold">{name}</span>
+          <span className="type-small font-semibold">
+            {mark(`console.setup.requirements.centre.key.${row.key}`, name)}
+          </span>
           {row.gates && row.state !== "done" ? (
             <span className="type-caption rounded-full border border-separator px-2 py-0.5 text-muted">
               {t("console.setup.requirements.centre.requiredToGoLive")}
@@ -350,7 +361,7 @@ function CentreRowView({
             <span className="font-semibold">
               {t("console.setup.requirements.centre.unlocksLabel")}
             </span>{" "}
-            {unlocks}
+            {mark(`console.setup.requirements.centre.unlocks.${row.key}`, unlocks)}
           </p>
         ) : null}
       </div>

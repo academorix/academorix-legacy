@@ -1,5 +1,6 @@
 import type { FamilyConsentReportRow } from "@academorix/api";
 import { useFamilyConsentReport } from "@academorix/api/react";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { CircleCheck, CircleExclamation, CircleXmark, Lock, LockOpen } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
@@ -28,6 +29,7 @@ type Row = FamilyConsentReportRow;
 
 function StateMark({ row, when }: { row: Row; when: (iso: string) => string }) {
   const t = useT();
+  const mark = useMarkFallback();
   const { word, tone } = familyConsentReportWord(row.state);
   const Icon =
     tone === "success" ? CircleCheck : tone === "warning" ? CircleExclamation : CircleXmark;
@@ -45,7 +47,15 @@ function StateMark({ row, when }: { row: Row; when: (iso: string) => string }) {
             date: when(row.given.at),
             version: row.given.version,
           })}
-          {row.given.channel ? ` · ${t(`familyConsent.given.channel.${row.given.channel}`)}` : ""}
+          {row.given.channel ? (
+            <>
+              {" · "}
+              {mark(
+                `familyConsent.given.channel.${row.given.channel}`,
+                t(`familyConsent.given.channel.${row.given.channel}`),
+              )}
+            </>
+          ) : null}
         </span>
       ) : null}
     </span>

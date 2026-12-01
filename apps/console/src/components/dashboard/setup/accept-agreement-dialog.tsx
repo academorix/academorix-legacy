@@ -14,6 +14,7 @@
 import { isApiError, type GoLiveAgreement } from "@academorix/api";
 import { useAcceptAgreement } from "@academorix/api/react";
 import { pendingReviewLine } from "@academorix/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowsRotateRight, Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Tooltip } from "@heroui/react";
@@ -155,6 +156,7 @@ function AgreementPanel({
 }) {
   const { t, locale } = useI18n();
   const tn = useTn();
+  const mark = useMarkFallback();
   const name = useRequirementName()(agreement.kind);
   const version = agreement.version ?? "";
   const doc = documentFor(agreement, locale);
@@ -197,7 +199,10 @@ function AgreementPanel({
       submitHint={<ShortcutKbd shortcut={SHORTCUTS.primary} />}
       words={{
         unlocksTitle: tn("console.setup.requirements.centre.accept.unlocksTitle"),
-        unlocks: t.dynamic(`console.setup.requirements.centre.unlocks.${agreement.kind}`, ""),
+        unlocks: mark(
+          `console.setup.requirements.centre.unlocks.${agreement.kind}`,
+          t.dynamic(`console.setup.requirements.centre.unlocks.${agreement.kind}`, ""),
+        ),
         readFull: tn("console.setup.requirements.centre.accept.readFull", { version }),
         newTab: t("console.setup.requirements.centre.newTab"),
         tick: tn("console.setup.requirements.centre.accept.tick", {

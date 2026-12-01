@@ -48,7 +48,7 @@ function sourceFiles(folder: string): string[] {
 }
 
 describe("the translator never injects isolate characters (every listed key, every catalogue)", () => {
-  const en = ACADEMORIX_CATALOGS.en ?? {};
+  const en: Readonly<Record<string, string>> = ACADEMORIX_CATALOGS.en ?? {};
   const english = createTranslator({ locale: "en", messages: en });
   const unapproved = ACADEMORIX_LOCALES.list()
     .filter((l) => !l.pseudo && !legal.approved.includes(l.catalog))

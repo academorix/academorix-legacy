@@ -36,6 +36,8 @@ const legal = parseLegalFallbackKeys(read("legal-fallback.keys"));
 const listed: ReadonlySet<string> = new Set(legal.keys);
 const inventory = parseFallbackIsolation(JSON.parse(read("fallback-isolation.json")));
 const en: Catalog = ACADEMORIX_CATALOGS.en ?? {};
+/** The catalogues by locale code, indexable by any code (the generated type names each one). */
+const CATALOGS: Readonly<Record<string, Catalog>> = ACADEMORIX_CATALOGS;
 const english = createTranslator({ locale: "en", messages: en });
 const RTL_UNAPPROVED = ["ur", "fa"] as const;
 const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
@@ -51,7 +53,11 @@ const escapeHtml = (s: string): string =>
     .replaceAll("'", "&#x27;");
 
 /** Draws each key as one `<p>` in `locale`, through T, useTn and useMarkFallback. */
-function page(locale: string, keys: readonly string[], catalogs = ACADEMORIX_CATALOGS): string[][] {
+function page(
+  locale: string,
+  keys: readonly string[],
+  catalogs: Readonly<Record<string, Catalog>> = CATALOGS,
+): string[][] {
   function Rows() {
     const { t } = useI18n();
     const tn = useTn();
@@ -102,7 +108,7 @@ function family(files: readonly string[]) {
 
 /** A key the language translates, as plain text the renderer will not escape differently. */
 function translatedIn(locale: string, candidates: readonly string[]): string {
-  const cat = ACADEMORIX_CATALOGS[locale] ?? {};
+  const cat = CATALOGS[locale] ?? {};
   return (
     candidates.find(
       (k) => cat[k] !== undefined && cat[k] !== en[k] && !/[{}&<>"']/.test(cat[k] ?? ""),
@@ -198,14 +204,75 @@ describe.each(Object.entries(FAMILIES))("screen family: %s (web)", (_name, files
       }
       const own = translatedIn(code, ["common.cancel", "common.save", "consent.cookies"]);
       const [cells] = page(code, [own]);
-      for (const cell of cells ?? []) expect(cell).toBe(ACADEMORIX_CATALOGS[code]?.[own]);
+      for (const cell of cells ?? []) expect(cell).toBe(CATALOGS[code]?.[own]);
     },
   );
 });
 
+/**
+ * Keys a screen builds at run time (`<prefix>${kind}`), which the plain-call scan cannot see: each
+ * screen draws them through `useMarkFallback` (`mark(\`<prefix>${...}\`, text)`), so every listed key
+ * under the prefix is marked in Urdu and Persian.
+ */
+const DYNAMIC: Record<string, { prefixes: readonly string[]; files: readonly string[] }> = {
+  "console safety consents (consent names)": {
+    prefixes: ["console.care.safety.kit.consentKind."],
+    files: [
+      "apps/console/src/components/dashboard/athletes/profile-guardians.tsx",
+      "apps/console/src/components/dashboard/safety/consent-report-view.tsx",
+    ],
+  },
+  "console agreements (names, what they unlock, the acceptance group)": {
+    prefixes: [
+      "console.setup.requirements.centre.key.",
+      "console.setup.requirements.centre.unlocks.",
+      "console.setup.requirements.centre.group.",
+      "console.setup.requirements.centre.groupWho.",
+    ],
+    files: ["apps/console/src/components/dashboard/setup/requirements-centre.tsx"],
+  },
+  "console agreement dialog (what it unlocks)": {
+    prefixes: ["console.setup.requirements.centre.unlocks."],
+    files: ["apps/console/src/components/dashboard/setup/accept-agreement-dialog.tsx"],
+  },
+  "console settings groups (Legal)": {
+    prefixes: ["settingGroup."],
+    files: ["apps/console/src/components/dashboard/settings/framework/framework-page.tsx"],
+  },
+  "console family consent report (where it was given)": {
+    prefixes: ["familyConsent.given.channel."],
+    files: ["apps/console/src/components/dashboard/safety/family-consent-report.tsx"],
+  },
+};
+
+describe.each(Object.entries(DYNAMIC))("run-time keys: %s (web)", (_name, { prefixes, files }) => {
+  const keys = legal.keys.filter(
+    (k) => prefixes.some((p) => k.startsWith(p)) && en[k] !== undefined,
+  );
+
+  it("the list names keys under the prefix, and each screen marks the prefix where it draws it", () => {
+    expect(keys.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const src = readFileSync(join(ROOT, file), "utf8");
+      const marked = prefixes.filter((p) =>
+        new RegExp(`mark\\(\\s*\`${p.replaceAll(".", "\\.")}\\$\\{`).test(src),
+      );
+      expect(marked.length, file).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(RTL_UNAPPROVED)("%s: each listed key under the prefix gets lang=en dir=ltr", (code) => {
+    for (const [i, cells] of page(code, keys).entries()) {
+      const key = keys[i] ?? "";
+      for (const cell of cells)
+        expect(cell, `${code} ${key}`).toBe(`${OPEN}${escapeHtml(english(key))}</bdi>`);
+    }
+  });
+});
+
 describe("a key the list gains is marked with no code change", () => {
   // A string Urdu translates today, drawn by the same component a screen uses.
-  const urdu = ACADEMORIX_CATALOGS.ur ?? {};
+  const urdu: Catalog = CATALOGS.ur ?? {};
   const fresh =
     Object.keys(urdu).find(
       (k) => !listed.has(k) && urdu[k] !== en[k] && !/[{}&<>"']/.test(`${urdu[k]}${en[k] ?? ""}`),
@@ -220,7 +287,7 @@ describe("a key the list gains is marked with no code change", () => {
   it("after listing it (the gate drops it from every unapproved catalogue): drawn <bdi lang=en dir=ltr>", () => {
     const relisted = new Set([...listed, fresh]);
     const dropped = Object.fromEntries(
-      Object.entries(ACADEMORIX_CATALOGS).map(([code, cat]) => [
+      Object.entries(CATALOGS).map(([code, cat]) => [
         code,
         legal.approved.includes(code)
           ? cat

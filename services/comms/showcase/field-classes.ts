@@ -86,6 +86,7 @@ export const FIELD_CLASSES = defineFieldClasses({
     takenDownAt: "internal",
     reviewHeldAt: "internal",
     reviewClosedAt: "internal",
+    noticeHiddenAt: "internal",
     createdAt: "internal",
     updatedAt: "internal",
     version: "internal",

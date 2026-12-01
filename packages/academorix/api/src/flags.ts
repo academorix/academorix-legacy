@@ -1099,6 +1099,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The Footbar webhook's hardened intake (ACA-2952, HIGH; `services/coaching/wearables/src/modules/
+   * wearables/functions/webhook-auth.function.ts`). Footbar offers no signed webhooks and publishes
+   * no source IP ranges (developer guide, checked 1 Dec 2026), so with it on: the path token
+   * `FootbarWebhookPathToken` may hold a rotation pair `<new>,<old>` (both accepted, compared in
+   * constant time) and a value under 32 characters counts as unset; an event outside the replay
+   * window (older than 24 h, or 5 min ahead) is acked and dropped; dedupe keys expire after 8 days;
+   * each client network is rate limited (every request, and wrong tokens on their own). Off, the
+   * intake is as before: one token compared whole, no window, no limit. A flag store that can't
+   * be read keeps the last answer. On in development and staging; OFF in production until it is
+   * verified there, then a Platform Operator turns it on. Global only.
+   */
+  "wearables.webhookAuthV2": {
+    label: "Footbar webhook: token rotation, replay window and rate limits",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Guardian attestation (ACA-2550, Legal v2.2 T04; `services/academy/people/guardian-attestation.ts`):
    * a guardian states they are 18 or older and the child's parent or legal guardian, or act with
    * that person's authority (`GUARDIAN_ATTESTATION_TEXT`, `@academorix/domain`), before asking for a
@@ -2459,6 +2479,21 @@ export const CAPABILITY_FLAGS = {
    * with `workforce_status_off` while this flag is off, whatever a client shows.
    */
   "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
+  /**
+   * Staff photo notice, the two remaining leaks (ACA-683 promotion #8c, ACA-2964 / ACA-2965): while
+   * a staff member has not acknowledged the photo notice line (`staff.photo.requireAcknowledgement`,
+   * on by default), (a) a published Showcase output carrying their photo is hidden from families
+   * (its community copy is signed for nobody; never deleted) and comes back by itself once they
+   * acknowledge, and (b) the media library refuses to copy their photo into a slot families see
+   * (a community post), while posts already copied are hidden the same way. Hide and restore are
+   * audited with ids only. OFF everywhere, platform only (crons read it, no member behind them):
+   * HIGH risk, it stays off until the adversarial verify passes. Off releases every hold within
+   * one sweep (5 minutes).
+   */
+  "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
+    "Staff photos: hide published family-visible copies until the notice is acknowledged",
+    false,
+  ),
   /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.

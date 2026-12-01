@@ -19,7 +19,10 @@ import { pid } from "./ids";
 import {
   hideOutputFiles,
   holdOutputFiles,
+  libraryListing,
   listedItems,
+  noticeHideOn,
+  noticeHoldOutputFiles,
   notify,
   postsUnderReview,
   publishers,
@@ -28,7 +31,13 @@ import {
 } from "./media";
 import { getOrm } from "./orm";
 import { readRoster } from "./roster";
-import { jobTakenDown, reviewHoldChange, takedownReason } from "./rules";
+import {
+  jobTakenDown,
+  noticeHideChange,
+  noticeHideWanted,
+  reviewHoldChange,
+  takedownReason,
+} from "./rules";
 
 /*
  * Take-down reaches every rendered output (spec 059 requirement 6), within 5 minutes:
@@ -71,6 +80,7 @@ const HANDOFF_RETRY_MS = 15 * 60_000;
 export async function sweepTenant(tenantId: string): Promise<SweepResult> {
   const out = await takeDownTenant(tenantId);
   await reviewHolds(tenantId);
+  await noticeHides(tenantId);
   return out;
 }
 
@@ -271,6 +281,99 @@ export async function reviewHolds(tenantId: string): Promise<number> {
   });
   if (changed > 0) await runHandoffs(tenantId);
   return changed;
+}
+
+/**
+ * Staff photo notice (ACA-683 promotion #8c, ACA-2964; platform flag
+ * `staffPhoto.hideUnacknowledgedPublished`, off everywhere): hide every published output that
+ * carries a staff photo whose staff member has not acknowledged the notice line (or a copy held
+ * for one) from families, and restore it by itself once nothing it carries waits (or the flag is
+ * off). Hide = files holds its community copies (signed for nobody); never a take-down, nothing is
+ * deleted, the post stays. Files first: a hold that didn't land changes nothing here, so the next
+ * sweep tries again. No answer (flag or library), no change. Audited with output ids only.
+ * Returns how many outputs changed.
+ */
+export async function noticeHides(tenantId: string, flag?: boolean | null): Promise<number> {
+  const orm = await getOrm();
+  const as = { authData: systemAuth(tenantId) };
+  const t = { tenantID: tenantId };
+  const { outputs, carried } = await withTenant(orm, t, async (em) => {
+    const os = await em.find(OutputRow, { state: "published" });
+    const cs = os.length
+      ? await em.find(OutputSourceRow, { outputId: { $in: os.map((o) => o.id) }, kind: "file" })
+      : [];
+    return { outputs: os, carried: cs };
+  });
+  if (outputs.length === 0) return 0;
+  const flagOn = flag === undefined ? await noticeHideOn() : flag;
+  let pending: ReadonlySet<string> | null = new Set();
+  if (flagOn) {
+    const l = await libraryListing(
+      carried.map((c) => c.refId),
+      as,
+    );
+    pending = l.listed ? l.noticePending : null;
+  }
+  const hide: string[] = [];
+  const restore: string[] = [];
+  for (const o of outputs) {
+    const mine = carried.filter((c) => c.outputId === o.id).map((c) => c.refId);
+    const c = noticeHideChange(!!o.noticeHiddenAt, noticeHideWanted(o, mine, pending, flagOn));
+    if (c === "hide") hide.push(o.id);
+    else if (c === "restore") restore.push(o.id);
+  }
+  if (hide.length === 0 && restore.length === 0) return 0;
+  const landed: { id: string; change: "hide" | "restore" }[] = [];
+  for (const [ids, change] of [
+    [hide, "hide"],
+    [restore, "restore"],
+  ] as const) {
+    if (ids.length === 0) continue;
+    try {
+      await noticeHoldOutputFiles(ids, change === "hide", as);
+      for (const id of ids) landed.push({ id, change });
+    } catch (e) {
+      warn("showcase: a staff photo notice hold did not land; tried again next sweep", {
+        change,
+        error: e instanceof Error ? e.name : "unknown",
+      });
+    }
+  }
+  if (landed.length === 0) return 0;
+  const now = new Date();
+  const changed = await withTenant(orm, t, async (em) => {
+    const by = new Map(landed.map((l) => [l.id, l.change]));
+    const rows = await em.find(OutputRow, {
+      id: { $in: [...by.keys()].map((id) => pid("showcaseOutput", id)) },
+    });
+    const done: OutputEntity[] = [];
+    for (const o of rows) {
+      const c = by.get(o.id);
+      if (c === "hide" && !o.noticeHiddenAt) o.noticeHiddenAt = now;
+      else if (c === "restore" && o.noticeHiddenAt) o.noticeHiddenAt = null;
+      else continue;
+      o.updatedAt = now;
+      o.version += 1;
+      done.push(o);
+    }
+    await em.flush();
+    return done;
+  });
+  for (const o of changed) {
+    const hidden = o.noticeHiddenAt !== null && o.noticeHiddenAt !== undefined;
+    const action = hidden ? "showcase_output.notice_hidden" : "showcase_output.notice_restored";
+    await recordSystemAudit(tenantId, ACTOR, {
+      action,
+      scopePath: "",
+      target: { type: "showcase_output", id: o.id, label: o.format },
+      changes: [
+        { field: "noticeHidden", after: hidden, class: "internal" },
+        { field: "communityPost", after: o.communityPostId ?? "", class: "internal" },
+      ],
+      dedupeKey: `${action}:${o.id}:${now.getTime()}`,
+    });
+  }
+  return changed.length;
 }
 
 /**

@@ -3,7 +3,7 @@ import { newPublicId } from "@academorix/db";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
-import { actorNames } from "../../../../../../community/community/src/modules/feed/services/caller-name";
+import { actorNames } from "../actions/caller-name";
 
 /** Publish `audit.recorded` v1 for one of this service's writes (or sensitive reads). */
 export async function recordAudit(a: AuthData, tenantId: string, input: AuditInput): Promise<void> {

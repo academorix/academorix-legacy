@@ -1,4 +1,4 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed 2026-12-01)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed twice 2026-12-01)
 
 The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
 phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
@@ -46,23 +46,46 @@ states. Screen boards carry no notes: what each one shows, and every caption lin
    approve-in-app handoff is redrawn on a signed-in host, the Help Centre on the academy host (`Help*` boards), and
    StatesWeb 5 shows it there (its chip names "Help Centre · AI credits").
 
+## Second fix of 1 Dec 2026 (brand re-check on 59ab3b6168: BLOCK)
+
+1. **Arabic chat text on the phone is 17 on 1.8.** States 4, 5 and 7 of `StatesPhone{Paper,Night}Ar` set their
+   bubbles and answers to 16 px inline, so `body-ar` never reached them. The inline sizes are gone and the phone
+   itself carries `body-ar` in Arabic (`.scr:lang(ar) .phone`), so every Arabic line in a phone inherits 17 on 1.8,
+   as state 6 already did. The logs grow; nothing shrinks.
+2. **AI credit packs last 12 months.** The Help Centre article (both languages) tied a pack to the current month.
+   The truth (`packages/academorix/domain/src/ai-top-ups.ts`, owner decision 2026-11-12): pack credits last 12 months
+   from purchase and are spent after the plan's monthly credits, the pack that expires first going first. The
+   article now says that; the widget question on `Help*` and StatesWeb 5 is "Buy 2,000 more AI credits" with no
+   month. The Arabic stays a draft for the native read (list below).
+3. **Real weekdays.** 29 Nov 2026 is a Sunday. The boards' Saturday is now 28 Nov 2026 ("Sat 28 Nov 2026", "Saturday
+   28 November", «السبت 28 نوفمبر»), and the console's "last four Saturdays" are 28, 21, 14 and 7 Nov. Every
+   weekday and date pair on the boards was checked against the 2026 calendar.
+4. **One mirroring rule for illustrations** (below, under Arabic).
+5. **The Arabic landing lead** is `body-lg-ar`, 19 on 1.8 (`packages/academorix/brand/tokens.css`; English keeps
+   `body-lg` at 18), through one `.lead` rule instead of an inline size.
+6. **The Ops tooltip covers nothing.** It sits below the top-bar launcher, 6 px away and centred on it (ui.md 5g.5:
+   below when there is no room above), and the academies page's search field follows the page title, so nothing
+   sits under the tooltip in either language.
+
 ## The boards
 
 | Row | Boards | What it shows |
 | --- | --- | --- |
 | Landing, desktop | `Landing{Paper,Night}{En,Ar}` | The AI page of `apps/web`, signed out, header language · Sign in · Book a demo (the page's one lime action). The floating launcher pressed at the bottom end corner and the panel above it (400 x 700, no scrim, no "Conversations"). Paper: "Looking at" the page, a finished answer with its two public sources, "Written by Academorix AI from our public pages", the privacy line. Night: a question about the person's academy ("Buy 2,000 more AI credits for my academy"): the public answer (it can't see or change an academy here; a pack of 2,000 credits costs AED 169.00 with its pricing source) and the plain "Sign in to continue" link to the sign-in host; the launcher with the marketing-only lime glow. |
-| Help Centre, signed in | `Help{Paper,Night}{En,Ar}` | The Help Centre on the academy host (`<slug>.academorix.com`), signed in, on the "AI credits" article (the pack and its price, where bought credits go, who approves). The panel (with "Conversations") shows the approve-in-app handoff: the server-built purchase, `AiStatus` "Needs your approval", academy and charge, the amount, the expiry, "Approve in the console" with the new-tab mark, never an Approve button. The launcher never glows on an academy host. |
+| Help Centre, signed in | `Help{Paper,Night}{En,Ar}` | The Help Centre on the academy host (`<slug>.academorix.com`), signed in, on the "AI credits" article (the pack and its price, that pack credits last 12 months and are spent after the plan's monthly credits, oldest-expiring first, who approves). The panel (with "Conversations") shows the approve-in-app handoff: the server-built purchase, `AiStatus` "Needs your approval", academy and charge, the amount, the expiry, "Approve in the console" with the new-tab mark, never an Approve button. The launcher never glows on an academy host. |
 | Console | `Console{Paper,Night}{En,Ar}` | The docked slot (460 px, pushes the page) opened from the top bar's `AssistantPill` (pressed). Paper: a session page, streaming (the mark streaks, "Reading attendance…", the caret, Stop in place of Send) after an earlier answer. Night: the invoices list, the stopped answer (the kept text, the danger notice with the reason and Try again). |
-| Ops | `Ops{Paper,Night}{En,Ar}` | Paper: the academies list (plans Starter, Pro, Business), the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J. Night: an academy page (plan Business; history Starter to Pro, Pro to Business), offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
+| Ops | `Ops{Paper,Night}{En,Ar}` | Paper: the academies list (plans Starter, Pro, Business), the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J below it, centred, over nothing (the search field follows the page title). Night: an academy page (plan Business; history Starter to Pro, Pro to Business), offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
 | Phone app | `Phone{Paper,Night}{En,Ar}` | The coach's Today screen (390 x 844). Paper: the native form sheet at the 60 % detent over the system dimming: the page chip, the `ai-sidekick` illustration, the lead line and two suggestions, focus in the composer. Night: closed, the header's AI button (44 px, the mark in its edge). Tab labels 11 px (Arabic 12 px). |
 | Landing, 390 px | `Landing390{Paper,Night}{En,Ar}` | Paper: closed, the launcher as the mark alone (48 px) at the bottom end corner. Night: the full-height sheet (a modal dialog over the dimmed page) over the hourly limit: the fixed line with Contact us, the composer's placeholder saying when to try again, the privacy line. |
-| States, web | `StatesWeb{Paper,Night}{En,Ar}` | Every state of the web panel at its true size (400 x 700): 1 closed, the launcher in each host's place (the floating launcher from 1024 px and below, the top-bar pill from 1024 px and below); 2 open, signed out, public pages only; 3 page context, the chip with Remove focused; 4 streaming, the mark streaks, Stop; 5 approve in the app, on the Help Centre signed in, never an Approve button there; 6 error before any text (the `error` illustration); 7 offline, the question kept, Send disabled; 8 not for this role, the server's `ai.notForRole` line in place of the launcher (medical or safeguarding staff only, an athlete under 18). |
+| States, web | `StatesWeb{Paper,Night}{En,Ar}` | Every state of the web panel at its true size (400 x 700): 1 closed, the launcher in each host's place (the landing and academy sites' floating launcher, and the console and Ops top-bar pill, each from 1024 px with its words and below 1024 px as the mark alone); 2 open, signed out, public pages only; 3 page context, the chip with Remove focused; 4 streaming, the mark streaks, Stop; 5 approve in the app, on the Help Centre signed in, never an Approve button there; 6 error before any text (the `error` illustration); 7 offline, the question kept, Send disabled; 8 not for this role, the server's `ai.notForRole` line in place of the launcher (medical or safeguarding staff only, an athlete under 18). |
 | States, phone | `StatesPhone{Paper,Night}{En,Ar}` | The seven states in the native form sheet (the same states and words), each a true phone cut by the card's bottom edge: 1 closed, the header's AI button; 2 open at the 60 % detent with suggestions; 3 page context, the chip names the session; 4 streaming, Stop replaces Send; 5 approve in the app (inside the app the `ApprovalCard` stays: Approve with an impact haptic, Cancel); 6 error, the stopped answer keeps its text; 7 offline, earlier answers stay readable. |
 
 ## Facts on the boards
 
 - **Price.** The AI credit pack is the price book's `sidekick_2000` (`packages/academorix/domain/src/ai-top-ups.ts`,
-  `SIDEKICK_PACKS`): 2,000 credits, AED 169.00 (16,900 minor units).
+  `SIDEKICK_PACKS`): 2,000 credits, AED 169.00 (16,900 minor units). Pack credits last 12 months and are spent after
+  the plan's monthly credits, oldest-expiring first (the same file, owner decision 2026-11-12).
+- **Dates.** The boards' day is Saturday 28 November 2026; every weekday and date pair matches the 2026 calendar.
 - **Plans.** Plan names come from `packages/academorix/domain/src/academy-plans.ts`: Starter, Pro, Business,
   Enterprise. They stay Latin inside Arabic text, isolated (`<bdi>`), as the catalogue writes them (خطة Pro).
 - **Money** sits in an isolated left-to-right run and never breaks across lines.
@@ -77,7 +100,7 @@ Every value comes from code or is declared here as board-local.
   (grass-volt 60 % into `oklch(0.87 0.008 120)`), Night `--ai-ink: var(--volt)` and `--ai-edge` (volt 60 % into
   `oklch(0.34 0.006 125)`). `--grass-volt` (`oklch(0.5 0.14 136)`) and `--volt` (`oklch(0.92 0.209 130)`) are the
   brand values of `packages/academorix/brand/tokens.css`.
-- Type: `body-ar` 17 / 1.8, `small-ar` 15 / 1.7 (`packages/academorix/brand/tokens.css`).
+- Type: `body-ar` 17 / 1.8, `small-ar` 15 / 1.7, the lead `body-lg-ar` 19 / 1.8 (`packages/academorix/brand/tokens.css`).
 - Board-local (no token in code yet; each is a candidate for the theme): `--overlay-shadow` on Paper (theme.css
   defines it for dark only), `--scrim` (the background at 55 %), `--glass` (the surface at 72 % Paper, 70 % Night),
   `--launch-shadow` (the floating launcher's soft shadow), and the clip-poster ground `--pitch`, `--pitch-deep`,
@@ -88,12 +111,20 @@ Every value comes from code or is declared here as board-local.
 - The phone matrix's form sheet is "لوحة سفلية من نظام الهاتف" (never "ورقة أصلية").
 - Seconds follow the plural rules: "استغرق ثانيتين", "استغرق 3 ثوانٍ".
 - Credits: "2,000 رصيد" (the catalogue's `other` form), "شراء 2,000 رصيد للذكاء الاصطناعي", "وكم رصيدًا…".
+- The credits word: the boards write «رصيد»; the glossary and the native reader settle «رصيد» against «نقاط» (not
+  changed on these boards).
+- The Help Centre article's new lines: «حزمة رصيد إضافية»، «يبقى رصيد الحزمة صالحًا 12 شهرًا من يوم الشراء. ويُستخدم
+  بعد رصيد خطتك الشهري، بدءًا بالحزمة الأقرب انتهاءً.» and the question «اشترِ 2,000 رصيد إضافي.».
 - Time ranges read from start to end in reading order: "09:00 إلى 10:30", each time isolated.
 - Avatar tiles carry an Arabic initial (ن، ر، ك، خ، ه), never Latin initials.
 - The session is "تدريب تحت 10 يوم السبت" everywhere (list, chip, change card); a stopped answer ends on a whole word.
 - Mirroring, one rule on every board: right to left mirrors the AI mark, chevrons and arrows, the new-tab mark, the
   list icon and the message icon; it never mirrors clocks, refresh, search, the send arrow (up), the shield or
   hardware (the status bar, the Dynamic Island, key caps).
+- Illustrations mirror right to left, every one of them, as the brand package says (`ILLUSTRATION_MIRROR` and the
+  `mirrored` option in `packages/academorix/brand/illustrations.ts`; ui.md, Illustrations rule 2): `ai-sidekick`
+  (the open state and the phone's 60 % detent), `error` (StatesWeb 6) and the landing's `attendance`, `fees` and
+  `news-feed` cards. The words beside them never mirror.
 
 ## From a board to code
 

@@ -31,6 +31,7 @@ import { SafeAreaView } from "@/components/ui/styled";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { markFamilyConsentReadOnlySeen } from "@/lib/family-consent";
+import { formatDateIn } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { T, useI18n, useTn } from "@/lib/i18n";
 import { useMarkFallback } from "@academorix/i18n/native";
@@ -203,7 +204,10 @@ export default function FamilyConsentScreen() {
               {mark(
                 "familyConsent.given.on",
                 `${t("familyConsent.given.on", {
-                  date: format.date(s.given.at, "long"),
+                  // The date in the sentence's own language: English inside the English line.
+                  date: formatDateIn(s.given.at, t.langOf("familyConsent.given.on"), (v) =>
+                    format.date(v, "long"),
+                  ),
                   version: s.given.version,
                 })}${s.given.channel ? ` · ${t(`familyConsent.given.channel.${s.given.channel}`)}` : ""}`,
               )}

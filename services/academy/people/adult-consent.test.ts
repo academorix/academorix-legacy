@@ -1,8 +1,10 @@
+import { newPublicId } from "@academorix/db";
 import { stableCodeIn } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import { ADULT_DECIDES_CONSENT } from "../../lib/adult-consent";
+import { authAs, grant } from "../../lib/testing";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
 
 /*
@@ -180,5 +182,77 @@ describe("guardian consent ticks on a link from 18 (R6)", () => {
       { transport: true },
     );
     expect(childLink.consents).toMatchObject({ transport: true });
+  });
+});
+
+/*
+ * h5 (CTO, 1 Dec): a staff grant never lets a child decide their own consent. An athlete under 18
+ * whose own login also holds a staff grant (`guardians.manage`, e.g. a 16-year-old front-desk
+ * helper) can't record a guardian's consent on their own record, nor tick consents when linking a
+ * guardian to it; other staff and the guardian still record for the child (unchanged).
+ */
+describe("an athlete who is also staff, under 18 (h5)", () => {
+  it("can't record a guardian's consent on their own record, or tick it on a new link", async () => {
+    const x = await athleteBorn(`${new Date().getUTCFullYear() - 16}-03-20`);
+    const deskSelf = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("front_desk", W.rootPath)],
+      name: "Sara Desk",
+      userID: newPublicId("user"),
+    });
+    await people.linkAthleteLogin(
+      { athleteId: x.athleteId, userId: deskSelf.userID },
+      { authData: W.owner },
+    );
+    const before = await people.athleteProfile({ id: x.athleteId }, { authData: W.owner });
+    for (const granted of [true, false])
+      expect(
+        await refusal(
+          people.setConsents(
+            {
+              idempotencyKey: idem(),
+              athleteId: x.athleteId,
+              consents: { photo: granted },
+              guardianUserId: x.guardianId,
+            },
+            { authData: deskSelf },
+          ),
+        ),
+      ).toMatch(/^permission_denied:people_only_athlete_s_guardians:/);
+    const link = await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: x.athleteId,
+        guardian: { firstName: "Omar", lastName: "Haddad", email: `omar.${letters()}@example.com` },
+        relationship: "father",
+        consents: { photo: true, transport: true },
+      } as never,
+      { authData: deskSelf },
+    );
+    expect(link.consents).toMatchObject({ photo: false, transport: false });
+    const after = await people.athleteProfile({ id: x.athleteId }, { authData: W.owner });
+    expect(after.consents).toEqual(before.consents);
+    // Other staff and the guardian still record for the child (unchanged).
+    expect(
+      await refusal(
+        people.setConsents(
+          {
+            idempotencyKey: idem(),
+            athleteId: x.athleteId,
+            consents: { transport: true },
+            guardianUserId: x.guardianId,
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("ok");
+    expect(
+      await refusal(
+        people.setConsents(
+          { idempotencyKey: idem(), athleteId: x.athleteId, consents: { photo: false } },
+          { authData: x.guardian },
+        ),
+      ),
+    ).toBe("ok");
   });
 });

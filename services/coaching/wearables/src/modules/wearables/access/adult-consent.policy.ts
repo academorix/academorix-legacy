@@ -13,7 +13,7 @@ import { coded } from "../../../../../../lib/errors";
 import { isTest } from "../services/footbar-config.service";
 import {
   allowedForAthlete,
-  relationsOf,
+  relationsOrThrow,
   requireForAthlete,
   type AthleteAccess,
 } from "./athlete-access.policy";
@@ -28,8 +28,11 @@ import {
  *                        the athlete is under 18 by a readable birth date. From the 18th birthday,
  *                        or with no readable birth date, refused: `wearables_adult_decides_consent`
  *                        ("This is now the athlete's own decision."). No consent row is written.
- *   the athlete          from their own login, records it from 18 (their own decision); under 18
- *                        as before (the athlete role holds no `wearables.connect`: refused).
+ *   the athlete          from their own login, records it ONLY from 18 by a readable birth date
+ *                        (their own decision). Under 18 refused (`wearables_missing_permission`:
+ *                        only a guardian decides), even when the athlete also holds
+ *                        `wearables.connect` through a staff grant (h5); no readable birth date:
+ *                        `wearables_consent_age_unreadable`. No consent row is written.
  *   staff                holding `wearables.connect` unconditionally (owner, admin, a branch grant):
  *                        the same as a guardian (CTO ruling, h4): only for a child by a readable
  *                        birth date; for an athlete aged 18 or over, or with no readable birth
@@ -38,7 +41,8 @@ import {
  *                        (fails closed; never falls back to the permission alone).
  *
  * Who the caller is comes from people's `relationships` feed (only to tell the athlete themself
- * apart), the age from `consentDecider`; neither is ever taken from the request.
+ * apart; read strictly, so people not answering refuses instead of reading the athlete as staff),
+ * the age from `consentDecider`; neither is ever taken from the request.
  */
 
 /** Words for a refusal because people did not answer (a transient failure, not a decision). */
@@ -69,25 +73,50 @@ async function decider(athleteId: string) {
 }
 
 /**
+ * The caller's relationships, read strictly (h5): when people does not answer, the caller can't be
+ * told apart from the athlete themself, so the consent is refused rather than read as staff's.
+ */
+async function callerRelations(a: AuthData) {
+  try {
+    return await relationsOrThrow(a);
+  } catch (e) {
+    warn("footbar consent: relationships unreadable; the consent is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    throw coded.failedPrecondition("wearables_consent_age_unreadable", AGE_UNREADABLE);
+  }
+}
+
+/**
  * Refuses a caller whose "Share Footbar data" consent may not be taken for this athlete now; run
  * before the consent row is written. Assumes nothing about the caller's reach: an outsider still
  * gets not_found, a coach still `wearables_missing_permission`.
  *
  * @throws `wearables_athlete_not_found` (not_found); `wearables_missing_permission` /
  *   `wearables_adult_decides_consent` (permission_denied); `wearables_consent_age_unreadable`
- *   (failed_precondition) when people does not answer.
+ *   (failed_precondition) when people does not answer, or for the athlete's own login with no
+ *   readable birth date.
  */
 export async function requireFootbarConsentDecider(
   a: AuthData,
   access: AthleteAccess,
 ): Promise<void> {
-  const rel = await relationsOf(a);
-  // The athlete themself, from their own login: their own decision from 18.
+  const rel = await callerRelations(a);
+  // The athlete themself, from their own login: their own decision from 18, and only then (h5). A
+  // staff grant (`wearables.connect` held unconditionally, e.g. a 17-year-old assistant coach)
+  // never stands in for it: under 18 only a guardian decides.
   if (rel.athleteId && rel.athleteId === access.athleteId) {
     if (!(await allowedForAthlete(a, "wearables.view", access)))
       throw coded.notFound("wearables_athlete_not_found", "athlete not found");
-    if ((await decider(access.athleteId)).selfDecides) return;
-    return requireForAthlete(a, "wearables.connect", access);
+    const own = await decider(access.athleteId);
+    if (own.selfDecides) return;
+    if (own.guardianDecides)
+      throw coded.permissionDenied(
+        "wearables_missing_permission",
+        "only a guardian records this consent for an athlete under 18",
+      );
+    // No readable birth date: nobody's decision is taken (fails closed).
+    throw coded.failedPrecondition("wearables_consent_age_unreadable", AGE_UNREADABLE);
   }
   await requireForAthlete(a, "wearables.connect", access);
   // Anyone else recording it (a guardian through `own-children`, or staff holding the permission

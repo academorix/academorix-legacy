@@ -25,8 +25,11 @@ booleans, never the birth date), on UTC calendar days (`services/lib/adult-conse
   "Share Footbar data" consent only while the athlete is under 18 by a readable birth date; from
   the 18th birthday, or with no readable birth date, they get `wearables_adult_decides_consent`
   ("This is now the athlete's own decision.") and no consent row is written;
-- the athlete, from their own login, records it from 18; under 18 their login still can't;
-- people not answering refuses with `wearables_consent_age_unreadable` (fails closed).
+- the athlete, from their own login, records it only from 18 by a readable birth date; under 18
+  their login can't (`wearables_missing_permission`), even when it also holds a staff grant
+  (h5), and with no readable birth date it gets `wearables_consent_age_unreadable`;
+- people not answering (the age, or who the caller is) refuses with
+  `wearables_consent_age_unreadable` (fails closed).
 
 The rule is `src/modules/wearables/access/adult-consent.policy.ts`.
 

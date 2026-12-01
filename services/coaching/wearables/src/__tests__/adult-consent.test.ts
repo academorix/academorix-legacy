@@ -18,7 +18,8 @@ import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/t
  * A guardian's or staff's consent is taken only for a child by a readable birth date (people's
  * `consentDecider`, read at connect time); the adult athlete connects for themself; people not answering refuses (fails closed). A
  * refused connect writes no consent row. People's answer is stubbed here (`consentDecider` itself
- * runs the shared rule tested in lib/adult-consent.test.ts).
+ * runs the shared rule tested in lib/adult-consent.test.ts). h5: the athlete's own login records it
+ * only from 18 by a readable birth date, whatever staff grant it also holds.
  */
 
 const failure = async (p: Promise<unknown>) => {
@@ -34,6 +35,10 @@ const failure = async (p: Promise<unknown>) => {
 let w: WearablesWorld;
 let guardian: AuthData;
 let athlete: AuthData;
+/** The athlete's own login that also holds a staff grant (`wearables.connect` unconditionally). */
+let athleteStaff: AuthData;
+/** People's `relationships` feed not answering (h5: the self check fails closed). */
+let relationsDown = false;
 
 const CHILD = { guardianDecides: true, selfDecides: false };
 const ADULT = { guardianDecides: false, selfDecides: true };
@@ -61,16 +66,25 @@ beforeAll(async () => {
   const root = w.teamPath.slice(0, w.teamPath.lastIndexOf("."));
   guardian = authAs({ tenantID: w.tenantId, grants: [grant("guardian", root)], name: "Gina" });
   athlete = authAs({ tenantID: w.tenantId, grants: [grant("athlete", root)], name: "Adam" });
-  setRelationsForTests((a) =>
-    a.userID === guardian.userID
+  athleteStaff = authAs({
+    tenantID: w.tenantId,
+    grants: [grant("athlete", root), grant("admin", root)],
+    name: "Asma",
+  });
+  setRelationsForTests((a) => {
+    if (relationsDown) throw new Error("people unreachable");
+    return a.userID === guardian.userID
       ? { childIds: [w.athleteId], athleteId: null }
-      : a.userID === athlete.userID
+      : a.userID === athlete.userID || a.userID === athleteStaff.userID
         ? { childIds: [], athleteId: w.athleteId }
-        : {},
-  );
+        : {};
+  });
   setFootbarFetchForTests(fakeFootbar().fetch);
 });
-afterEach(() => setConsentDeciderForTests(null));
+afterEach(() => {
+  setConsentDeciderForTests(null);
+  relationsDown = false;
+});
 afterAll(() => {
   setRelationsForTests(null);
   setFootbarFetchForTests(null);
@@ -87,11 +101,17 @@ describe("Footbar consent from 18 (R6)", () => {
     expect((await consentRows()).length).toBe(before);
   });
 
-  it("no readable birth date: the guardian is refused (fails closed), no row", async () => {
+  it("no readable birth date: the guardian and the athlete themself are refused (fails closed), no row", async () => {
     setConsentDeciderForTests(async () => NO_BIRTH_DATE);
     const before = (await consentRows()).length;
     expect((await failure(connect(guardian))).code).toBe("permission_denied");
-    expect((await failure(connect(athlete))).code).toBe("permission_denied");
+    // h5: the athlete's own login with no readable birth date answers age-unreadable.
+    const self = await failure(connect(athlete));
+    expect(self.code).toBe("failed_precondition");
+    expect(self.detail ?? "wearables_consent_age_unreadable").toBe(
+      "wearables_consent_age_unreadable",
+    );
+    expect((await failure(connect(athleteStaff))).code).toBe("failed_precondition");
     expect((await consentRows()).length).toBe(before);
   });
 
@@ -149,6 +169,41 @@ describe("Footbar consent from 18 (R6)", () => {
     expect(r.authorizeUrl).toBeTruthy();
     const rows = await consentRows();
     expect(rows.some((c) => c.grantedBy === w.owner.userID)).toBe(true);
+  });
+
+  it("h5: a minor holding a staff grant can't record their own consent, and no row is written", async () => {
+    setConsentDeciderForTests(async () => CHILD);
+    const before = (await consentRows()).length;
+    const r = await failure(connect(athleteStaff));
+    expect(r.code).toBe("permission_denied");
+    expect(r.detail ?? "wearables_missing_permission").toBe("wearables_missing_permission");
+    expect((await consentRows()).length).toBe(before);
+  });
+
+  it("h5: a minor without a grant can't record their own consent, and no row is written", async () => {
+    setConsentDeciderForTests(async () => CHILD);
+    const before = (await consentRows()).length;
+    expect((await failure(connect(athlete))).code).toBe("permission_denied");
+    expect((await consentRows()).length).toBe(before);
+  });
+
+  it("h5: the adult athlete holding a staff grant records their own consent", async () => {
+    setConsentDeciderForTests(async () => ADULT);
+    const r = await connect(athleteStaff);
+    expect(r.authorizeUrl).toBeTruthy();
+    const rows = await consentRows();
+    expect(rows.some((c) => c.grantedBy === athleteStaff.userID)).toBe(true);
+  });
+
+  it("h5: relationships unreadable: refused (fails closed, never read as staff), no row", async () => {
+    setConsentDeciderForTests(async () => CHILD);
+    relationsDown = true;
+    const before = (await consentRows()).length;
+    const r = await failure(connect(athleteStaff));
+    expect(r.code).toBe("failed_precondition");
+    expect(r.detail ?? "wearables_consent_age_unreadable").toBe("wearables_consent_age_unreadable");
+    expect((await failure(connect(w.owner))).code).toBe("failed_precondition");
+    expect((await consentRows()).length).toBe(before);
   });
 
   it("an outsider still learns nothing (not_found before any age read)", async () => {

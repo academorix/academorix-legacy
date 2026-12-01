@@ -64,11 +64,20 @@ export function setRelationsForTests(f: ((a: AuthData) => Relations) | null) {
 export async function relationsOf(a: AuthData): Promise<Relations> {
   if (relationsOverride) return relationsOverride(a);
   try {
-    const r = await people.relationships();
-    return { childIds: r.childIds, athleteId: r.athleteId };
+    return await relationsOrThrow(a);
   } catch {
     return {};
   }
+}
+
+/**
+ * The caller's relationships, or a throw when people does not answer: for a check that must fail
+ * closed when it can't tell whether the caller is the athlete themself (the Footbar consent, h5).
+ */
+export async function relationsOrThrow(a: AuthData): Promise<Relations> {
+  if (relationsOverride) return relationsOverride(a);
+  const r = await people.relationships();
+  return { childIds: r.childIds, athleteId: r.athleteId };
 }
 
 /** The paths a permission is checked on: the active placements', else every placement's. */

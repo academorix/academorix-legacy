@@ -52,6 +52,7 @@ import { FamilyConsentGuard } from "@/src/components/family-consent/family-conse
 import { useAssistantToolbar } from "@/src/components/header-toolbar/header-toolbar";
 import { FONT } from "@/src/components/tab-stack/tab-stack";
 import { MessageScreen } from "@/src/components/ui/message-screen";
+import { SessionUnreachable } from "@/src/components/session/session-unreachable";
 import { AppActivityPing } from "@/src/components/activity-ping/activity-ping";
 import { AppAnalytics } from "@/src/components/analytics/analytics";
 import { BiometricLock } from "@/src/components/biometrics/biometrics";
@@ -196,6 +197,9 @@ function RootStack() {
     );
 
   if (!ready) return null;
+  // The cold-start session read got no answer (ACA-2949): can't-reach with Try again, never the
+  // sign-in screen. Only a real refusal signs the member out (session.tsx).
+  if (status === "unreachable") return <SessionUnreachable />;
   // A build below the force-update version renders no signed-in screen (Requirement 1.4).
   if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;

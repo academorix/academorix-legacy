@@ -3,12 +3,20 @@
 # environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
 # shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
-#   pull_request           → NOT RUN (CI trim, owner 1 Dec, FIG-88): box-green runs every suite on a pull
-#                          request's head on our machines before it merges, so a hosted run per PR push
-#                          paid twice. The `pull_request` / `merge_group` branches of the `changes` job's
-#                          Plan step stay for a manual re-enable; nothing triggers them now. "encore tests"
-#                          was a required check of main's ruleset: the owner drops it there (or re-adds
-#                          the trigger) — apps/academorix/docs/src/internal/runbooks/ci.md §0.
+#   pull_request into main → the FULL suite, 9 shards → "encore tests"  (a promotion; nothing only when every
+#                          changed file is a note, *.md). Never deploys: the deploy job's `if` admits a push
+#                          or a manual run only.
+#   pull_request into any other branch (development, staging, integrate/**, launch/**) → NOT RUN (CI trim,
+#                          owner 1 Dec, FIG-88; CTO option b): box-green runs every suite on a pull request's
+#                          head on our machines before it merges, so a hosted run per PR push paid twice. The
+#                          affected-tests and `merge_group` branches of the `changes` job's Plan step stay for
+#                          a manual re-enable; nothing triggers them now.
+#   Ruleset facts (apps/academorix/docs/src/internal/runbooks/ci.md §0): the ruleset named "main" (id 27145495)
+#                          targets ~DEFAULT_BRANCH, which is DEVELOPMENT, and requires "verify" + "encore tests"
+#                          there. The owner added a Repository-admin bypass (pull requests only) on 1 Dec. A
+#                          pull request into development never gets "encore tests" now, so it lands only
+#                          through that admin bypass, after the box gates (the agreed path). Agents never
+#                          edit the ruleset.
 #   push to development    → the FULL suite → "encore tests"   (every merge; no deploy: the deploy job
 #                          runs only for main and integrate/launch)
 #   push to integrate/**   → the FULL suite → "encore tests"   (every commit that lands; never cancelled)
@@ -51,10 +59,15 @@
 name: backend
 
 on:
-  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): no `pull_request` and no
-  # `merge_group` any more. box-green runs every suite on a pull request's head before Mergify merges it into
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): pull requests into main
+  # only, and no `merge_group`. box-green runs every suite on a pull request's head before Mergify merges it into
   # development; this workflow runs on the push that follows (development, main, integrate/**) and by hand.
   # packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs pins it.
+  # main (CTO 1 Dec, option b): a promotion into main runs "encore tests" (the full suite: the `changes` job's
+  # Plan step) before it merges. No `paths`, as before the trim: the check must always report, so the `changes`
+  # job decides instead. PRs into development stay trimmed.
+  pull_request:
+    branches: [main]
   push:
     # development too (CI trim): every merge into it runs the full suite once, after box-green. No deploy:
     # the deploy job's `if` admits only main and integrate/launch.

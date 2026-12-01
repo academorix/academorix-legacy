@@ -3,7 +3,9 @@
 // machines before Mergify merges it, so a pull request runs only ci, deploy-plan and security-scans, plus the
 // workflows path-filtered to their own folders; the heavy suites run once on the push that lands a change, and each
 // keeps a run by hand. Before the trim (CTO, 25 Nov, ACA-2356) this file pinned backend's and e2e's pull_request
-// branches; those triggers are gone.
+// branches. CTO 1 Dec (option b): backend keeps `pull_request` into main only, so a promotion runs "encore tests"
+// (required by the ruleset "main", id 27145495, which targets the default branch, development: a pull request into
+// development lands through the owner's admin bypass after the box gates). Never on a pull request into development.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -31,6 +33,7 @@ const events = (file) => Object.keys(wf(file).on ?? {});
 
 /** Every workflow a pull request may start, each with whether it must carry a `paths` filter. */
 const ON_PULL_REQUESTS = {
+  "backend.yml": false,
   "ci.yml": false,
   "deploy-plan.yml": false,
   "security-scans.yml": true,
@@ -64,10 +67,46 @@ test("a pull request starts only ci, deploy-plan, security-scans and the workflo
   }
 });
 
-test("backend, e2e, backend memory, desktop-e2e, secrets-doctor and infra-platform run on the push, never on a pull request", () => {
+test("backend runs on pull requests into main only, never on a pull request into development", () => {
+  const on = wf("backend.yml").on;
+  assert.deepEqual(
+    on.pull_request,
+    { branches: ["main"] },
+    "backend: pull requests into main, no paths",
+  );
+  assert.ok(
+    !on.pull_request.branches.includes("development"),
+    "backend: never on a PR into development",
+  );
+  assert.equal("pull_request_target" in on, false, "backend: no pull_request_target");
+  // A pull request into main always plans the full suite (notes only: nothing).
+  assert.match(
+    text("backend.yml"),
+    /elif \[ "\$BASE_REF" = main \]; then plan --full-unless-notes "pull request into main"/,
+  );
+});
+
+test("no backend deploy can start from a pull request", () => {
+  const jobs = wf("backend.yml").jobs;
+  assert.match(
+    jobs.deploy.if,
+    /\(github\.event_name == 'workflow_dispatch' \|\|\s*\(github\.event_name == 'push' &&/,
+  );
+  assert.doesNotMatch(jobs.deploy.if, /pull_request/);
+  assert.match(jobs["approve-production"].if, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(jobs["prod-region-guard"].if, /inputs\.env == 'prod'/);
+});
+
+test("backend, e2e, backend memory, desktop-e2e, secrets-doctor and infra-platform run on the push; only backend also on a PR into main", () => {
   for (const [file, branches] of Object.entries(MOVED_TO_PUSH)) {
     const on = wf(file).on;
-    assert.equal(on.pull_request, undefined, `${file}: no pull_request`);
+    if (file === "backend.yml")
+      assert.deepEqual(
+        on.pull_request?.branches,
+        ["main"],
+        `${file}: pull requests into main only`,
+      );
+    else assert.equal(on.pull_request, undefined, `${file}: no pull_request`);
     assert.equal("merge_group" in on, false, `${file}: no merge_group`);
     assert.deepEqual(on.push.branches, branches, `${file}: push branches`);
     assert.ok("workflow_dispatch" in on, `${file}: keeps a run by hand`);

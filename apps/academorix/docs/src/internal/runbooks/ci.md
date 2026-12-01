@@ -15,7 +15,8 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 
 GitHub Actions minutes are billed, and box-green already runs every suite on a pull request's head on our own
 machines before Mergify merges it (`.mergify.yml`). So a pull request runs only **ci**, **deploy-plan** and
-**security-scans**, plus the few workflows whose paths are their own folder. The heavy suites run once, on the push
+**security-scans**, plus the few workflows whose paths are their own folder, and a pull request into `main` (a
+promotion) also runs **backend** (**encore tests**, CTO 1 Dec, option b). The heavy suites run once, on the push
 that lands a change, and every trimmed workflow keeps a run by hand (`workflow_dispatch`). The deploy guards
 (`approve-production`, `environment-gate-check`, the deploy jobs' `if`s) are unchanged.
 `packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs` pins this table's triggers.
@@ -29,7 +30,7 @@ that lands a change, and every trimmed workflow keeps a run by hand (`workflow_d
 | `seed coverage` | pull request into `main` touching `services/platform/service-kit/seed/**`, `services/**/src/database/seeders/**`, `services/**/src/database/migrations/**` or a seed-named file under `services/` (else skipped); by hand | the demo world fills every tenant-owned table |
 | `plumbing-tests` | pull request touching `.github/actions/**`, `backend.yml`, the CLI's shell tests, `ci-*.sh`, `cost-gate.sh`, `encore-test-db-reset.sh` (else skipped); by hand | the CI plumbing's stub tests; not required |
 | `video-worker-tests` | pull request / push into `main` touching `workers/vision/video-analysis/**` (else skipped); by hand | the worker's CPU pytest |
-| `backend` (**encore tests**) | push to `main`, `development`, `integrate/**` (not `integrate/train-*`) touching what an Encore test reads; by hand. **Not on pull requests** | the full Encore suite once per landing; `main` → staging deploy, `integrate/launch` → dev deploy, prod by hand after `/approve` (unchanged) |
+| `backend` (**encore tests**) | pull request into `main` (the full suite; never deploys); push to `main`, `development`, `integrate/**` (not `integrate/train-*`) touching what an Encore test reads; by hand. **Not on pull requests into `development`** or any other branch | the full Encore suite before a promotion and once per landing; `main` → staging deploy, `integrate/launch` → dev deploy, prod by hand after `/approve` (unchanged) |
 | `e2e` | push to `main`, `development`; by hand. **Not on pull requests** | the Playwright suites once per landing |
 | `api-e2e` | by hand (unchanged; never was on pull requests) | the ~45-minute API sweep |
 | `backend memory` | push to `main`, `development` touching `services/**`, `packages/**`, the lockfile or its scripts; by hand. **Not on pull requests** | the backend's memory budget |
@@ -50,26 +51,34 @@ that lands a change, and every trimmed workflow keeps a run by hand (`workflow_d
 | `content-import`, `seed-staging`, `update snapshots`, `mobile-e2e` | by hand | one-off operations |
 | `desktop-release` | tag `desktop-v*`; by hand | the desktop app release |
 
-**Required checks after the trim.** `main`'s ruleset lists **verify** and **encore tests**. **verify** still runs
-on every pull request. **encore tests** no longer runs on pull requests, so a pull request into `main` can never
-show it: once GitHub enforces the ruleset (GitHub Team), the owner removes **encore tests** from `main`'s required
-checks, or `backend.yml` gets its `pull_request` trigger back. Mergify's only condition, `box-green`, is a commit
-status the build box posts, so the queue into `development` is unaffected. Agents never change branch protection.
+**Required checks after the trim (the ruleset facts).** The repository ruleset named **"main"** (id `27145495`)
+targets `~DEFAULT_BRANCH`, and the default branch is **`development`**, not `main`. It requires **verify** and
+**encore tests** on `development`. On 1 Dec the owner added a **Repository admin bypass (pull requests only)** to
+it. After the trim:
+
+- **Pull requests into `development` never get encore tests.** They land only through the admin bypass, after the
+  box gates (box-green on the head, Mergify's queue). That is the agreed path. **verify** still runs on them.
+- **Pull requests into `main` run encore tests again** (the full suite, 9 shards; nothing only when every changed
+  file is a note) together with **verify**. No deploy can start from a pull request: `backend.yml`'s deploy job
+  admits only a push to `main` or `integrate/launch`, or a run by hand.
+
+Mergify's only condition, `box-green`, is a commit status the build box posts, so the queue into `development` is
+unaffected. No agent edits the ruleset or branch protection: any change to it is the owner's.
 
 ## 1. The gates
 
 | Event | encore tests (backend.yml) | verify (ci.yml) |
 | --- | --- | --- |
 | Pull request into `development`, `staging`, `integrate/**` or `launch/**` | not run (CI trim, §0): box-green runs every suite on the head before it merges | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
-| Pull request into `main` | not run (CI trim, §0); the push to `main` after the merge runs the full suite before the staging deploy | everything |
+| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`); kept by the CI trim (CTO 1 Dec, option b, §0); never deploys | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
 | Push to `development` (every merge) | the **full** suite (CI trim, §0); no deploy | everything, every commit, never cancelled (ACA-2356 step 3) |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
 | Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
 
-A pull request gets **verify** and box-green; everything that lands is still tested in full on the push that follows
-the merge (§0). Pushes run
+A pull request gets **verify** and box-green, and a pull request into `main` also gets the full **encore tests**;
+everything that lands is still tested in full on the push that follows the merge (§0). Pushes run
 backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
 `tests/`, `tools/ci/`, the root manifests and the backend CI.
 
@@ -89,8 +98,9 @@ only when they touch the seed or a migration (§0).
 
 ## 2. Which Encore tests a pull request into integrate runs
 
-**Dormant since the CI trim (§0):** `backend.yml` has no `pull_request` trigger, so this selection runs only if the
-owner puts it back. The planner and its tests stay.
+**Dormant since the CI trim (§0):** `backend.yml`'s `pull_request` trigger covers pull requests into `main` only,
+which always plan the full suite, so this selection runs only if the owner widens the trigger again. The planner and
+its tests stay.
 
 The `changes` job runs `pnpm academorix ci encore-affected --github-output` on GitHub's merge commit, so the change
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
@@ -214,8 +224,8 @@ status and the first error lines into the verdict.
 
 The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full
 suite (9 shards).**
-Since the CI trim (§0) no pull request runs `backend.yml`, so no `encore-proof` is written and the reuse mode below
-has nothing to prove from: every push to `main` runs the full suite, whatever `ENCORE_REUSE_PROOF` says.
+Since the CI trim (§0) only a pull request into `main` runs `backend.yml`. Its green run still writes the
+`encore-proof` the reuse mode below reads, so that mode works as before for a promotion into `main`.
 
 **The reuse mode is off.** It is behind the repository variable **`ENCORE_REUSE_PROOF`**: only the exact value
 `true` turns it on; unset, empty or anything else keeps the full suite on every push to `main`. The owner turns it

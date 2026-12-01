@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config } from "~encore/clients";
+import { config, support } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -29,12 +29,14 @@ import { recordLockEvent } from "./session-lock-events";
 import { lockReasonOf } from "./session-lock-rule";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
+import { rotateCallerSession, type RotatedCredential } from "./session-rotation";
 import { noteEmailUnlock } from "./email-unlock";
-import { emailUnlockNoticeDue, emailUnlockSurfaceOf } from "./email-unlock-rule";
+import { emailUnlockNoticeDue, emailUnlockSurfaceOf, wasntMeLinkDue } from "./email-unlock-rule";
 import {
   EMAIL_STEP_UP_FOR_ENROLLED_FLAG,
   emailStepUpAllowed,
   emailStepUpFlagOn,
+  emailUnlockEscape,
 } from "./step-up-email-rule";
 
 /*
@@ -75,13 +77,28 @@ import {
  * emailed code is also refused (send and confirm, `step_up_authenticator_required`) while a realm's
  * second factor is due (`AuthData.realmFactorDue`) and to an authority principal (an Oversight
  * official): their requirement is met only by an authenticator app, a backup code, a passkey or the
- * provider's own MFA. Audited (ids only) in the active academy's log. With the flag on, every
- * emailed-code confirmation by a member who has a passkey or an app also writes its own audit line
- * (hashed IP / UA) and tells the member by email and in the inbox, with a signed, single-use "This
- * wasn't me" link that ends every session (email-unlock.ts, wasnt-me.ts; ACA-2901 f4).
+ * provider's own MFA. With the flag on, every emailed-code confirmation by a member who has a
+ * passkey or an app also writes its own audit line (hashed IP / UA) and tells the member by email
+ * and in the inbox, with a signed, single-use "This wasn't me" link that ends every session
+ * (email-unlock.ts, wasnt-me.ts; ACA-2901 f4).
  *
- * shortcut: the mobile app's JWT carries no secondFactorAt (auth.ts), so a step-up only helps
- * cookie / bearer sessions; add a claim when a mobile flow needs it.
+ * The lock screen's escape (CTO ruling 30 Nov, ACA-2901 vs ACA-2765): a member whose only factor
+ * is a passkey may UNLOCK their own locked session (`AuthData.sessionLocked`) with the emailed code
+ * whatever the flag (step-up-email-rule.ts `emailUnlockEscape`), so an idle lock never leaves them
+ * with nothing but a passkey prompt. Never an operator, never while a realm's factor is due or for
+ * an authority; a step-up for a sensitive action (an unlocked session) stays under the flag. It is
+ * rate-limited like every emailed code (send limit, 5 guesses, `STEP_UP_LIMIT`), audited
+ * (`step_up.confirmed` and `step_up.email_code_used`) and always told to the member (the f4
+ * notice; "This wasn't me" in it only while the flag is on).
+ *
+ * ACA-2769:
+ *   - Audited with the way it was proved, ids only: in the active academy's log, and for an
+ *     operator (an Ops session, which has no academy) in the operator trail (support's
+ *     `recordOperatorStepUp`). A member with neither keeps the `step_up.succeeded` security event.
+ *   - Every success replaces the session's token (session-rotation.ts): a token captured before
+ *     the step-up never carries it. The answer brings the new one (a cookie, or `set-auth-token`).
+ *   - The phone app's access JWT carries `secondFactorAt` (better-auth.ts); the app mints a new JWT
+ *     after a step-up, so the proof reaches its requests too (lib/step-up.ts `requireFresh`).
  */
 
 export const STEP_UP_LIMIT = {
@@ -164,6 +181,31 @@ async function audit(
   }).catch(() => undefined);
 }
 
+/**
+ * A confirmed step-up, audited with the way it was proved (ACA-2769): the active academy's log
+ * when there is one, AND the operator trail for an operator's own Ops session (which has no
+ * academy: before ACA-2769 an operator's step-up left no audit row). A trail failure is logged,
+ * never thrown: the factor was proved and the session already stamped.
+ */
+export async function auditStepUp(
+  a: ReturnType<typeof caller>,
+  factor: "totp" | "backup_code" | "email_code" | "passkey",
+  confirmedAt: string,
+): Promise<void> {
+  await audit(a, "step_up.confirmed", factor, `${a.userID}:${confirmedAt}`);
+  if (a.operator !== true || a.actingFor || factor === "email_code") return;
+  await support.recordOperatorStepUp({ factor }).catch((e: unknown) =>
+    warn("operator step-up not in the operator trail", {
+      error: e instanceof Error ? e.name : "error",
+    }),
+  );
+}
+
+/** The step-up's answer: when it was proved, and the session's new token (session-rotation.ts). */
+export interface StepUpResponse extends RotatedCredential {
+  confirmedAt: string;
+}
+
 interface StepUpRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   /** A code from the authenticator app, or one of the member's backup codes. */
@@ -178,7 +220,7 @@ export const stepUp = api(
     path: "/identity/me/step-up",
     tags: ["personal", "lock-open"],
   },
-  async (req: StepUpRequest): Promise<{ confirmedAt: string }> =>
+  async (req: StepUpRequest): Promise<StepUpResponse> =>
     guard(async () => {
       const a = caller();
       if (a.actingFor)
@@ -186,7 +228,8 @@ export const stepUp = api(
           "identity_not_available_in_support_session",
           "not available in a support session",
         );
-      if (!a.sessionID)
+      const sessionId = a.sessionID;
+      if (!sessionId)
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_confirm",
           "sign in again to confirm",
@@ -194,7 +237,7 @@ export const stepUp = api(
       const code = req.code.trim();
       if (!code || code.length > 64)
         throw coded.invalidArgument("identity_step_up_bad_code", STEP_UP_BAD_CODE);
-      return idempotent(
+      const proved = await idempotent(
         idempotencyStore,
         {
           tenant: null,
@@ -241,6 +284,12 @@ export const stepUp = api(
               "step_up_authenticator_required",
               STEP_UP_AUTHENTICATOR_REQUIRED,
             );
+          // The lock screen's escape (CTO ruling 30 Nov): a passkey-only member unlocking their own
+          // locked session, whatever the flag.
+          const lockEscape = emailUnlockEscape({
+            passkeyOnly: row.passkeys > 0 && row.totp !== true,
+            unlocking: a.sessionLocked === true,
+          });
           // The flag, read only when it can change the answer (an enrolled member's six digits).
           const forEnrolled =
             TOTP.test(code) &&
@@ -255,6 +304,8 @@ export const stepUp = api(
               barred: emailBarred,
               enrolled,
               forEnrolled,
+              passkeyOnly: row.passkeys > 0 && row.totp !== true,
+              unlocking: a.sessionLocked === true,
             });
           const pending = emailAllowed ? await stepUpCodes.get({ user: a.userID }) : null;
           if (pending) {
@@ -268,10 +319,10 @@ export const stepUp = api(
             const mine = pending.session === a.sessionID;
             if (expired) await stepUpCodes.delete({ user: a.userID });
             else if (mine) {
-              if (sameHash(pending.codeHash, codeHash(a.userID, a.sessionID!, code))) {
+              if (sameHash(pending.codeHash, codeHash(a.userID, sessionId, code))) {
                 await stepUpCodes.delete({ user: a.userID });
-                const at = await stampSecondFactor(a.sessionID!, uid, "email_code");
-                await audit(a, "step_up.confirmed", "email_code", `${a.userID}:${at}`);
+                const at = await stampSecondFactor(sessionId, uid, "email_code");
+                await auditStepUp(a, "email_code", at);
                 await recordSecurityEvent({
                   action: "step_up.succeeded",
                   actorId: a.userID,
@@ -281,10 +332,17 @@ export const stepUp = api(
                 if (a.sessionLocked)
                   await recordLockEvent(a, "session.unlocked", "email_code", Date.parse(at));
                 // ACA-2901 f4: a member with a passkey or an app who used the mailbox instead is
-                // told (email + inbox, with "This wasn't me"), and it is audited. Only possible
-                // with identity.emailStepUpForEnrolled on; best effort, never fails the unlock.
-                if (emailUnlockNoticeDue({ factor: "email_code", enrolled, forEnrolled }))
-                  await noteEmailUnlock(a, { at, surface: emailUnlockSurfaceOf(a.sessionLocked) });
+                // told (email + inbox) and it is audited: with identity.emailStepUpForEnrolled on,
+                // and always for the lock screen's escape (CTO ruling 30 Nov). "This wasn't me"
+                // only while the flag is on. Best effort, never fails the unlock.
+                if (
+                  emailUnlockNoticeDue({ factor: "email_code", enrolled, forEnrolled, lockEscape })
+                )
+                  await noteEmailUnlock(a, {
+                    at,
+                    surface: emailUnlockSurfaceOf(a.sessionLocked),
+                    wasntMe: wasntMeLinkDue({ forEnrolled }),
+                  });
                 return { confirmedAt: at };
               }
               const attempts = pending.attempts + 1;
@@ -335,7 +393,8 @@ export const stepUp = api(
               realm: a.realm ?? null,
               details: { via: "step_up" },
             });
-          const confirmedAt = await stampSecondFactor(a.sessionID!, uid, factor);
+          const confirmedAt = await stampSecondFactor(sessionId, uid, factor);
+          await auditStepUp(a, factor, confirmedAt);
           await recordSecurityEvent({
             action: "step_up.succeeded",
             actorId: a.userID,
@@ -348,6 +407,8 @@ export const stepUp = api(
           return { confirmedAt };
         },
       );
+      // A new token for the proved session, outside the replay store (a token is never kept there).
+      return { ...proved, ...(await rotateCallerSession(a, "step_up")) };
     }),
 );
 
@@ -452,7 +513,8 @@ export const sendStepUpCode = api(
           "step_up_authenticator_required",
           STEP_UP_AUTHENTICATOR_REQUIRED,
         );
-      if (!a.sessionID)
+      const sessionId = a.sessionID;
+      if (!sessionId)
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_confirm",
           "sign in again to confirm",
@@ -483,12 +545,20 @@ export const sendStepUpCode = api(
               "the session has ended; sign in again",
             );
           const enrolled = user.totp === true || user.passkeys > 0;
+          const passkeyOnly = user.passkeys > 0 && user.totp !== true;
+          const unlocking = a.sessionLocked === true;
           if (
             !emailStepUpAllowed({
               operator: false,
               barred: false,
               enrolled,
-              forEnrolled: enrolled && (await emailStepUpGate.read()),
+              // The flag is not read for the lock screen's escape (CTO ruling 30 Nov).
+              forEnrolled:
+                enrolled &&
+                !emailUnlockEscape({ passkeyOnly, unlocking }) &&
+                (await emailStepUpGate.read()),
+              passkeyOnly,
+              unlocking,
             })
           )
             throw coded.permissionDenied(
@@ -533,10 +603,10 @@ export const sendStepUpCode = api(
           await stepUpCodes.set(
             { user: a.userID },
             {
-              codeHash: codeHash(a.userID, a.sessionID!, code),
+              codeHash: codeHash(a.userID, sessionId, code),
               attempts: 0,
               sentAt,
-              session: a.sessionID!,
+              session: sessionId,
               ttlMinutes,
             },
           );

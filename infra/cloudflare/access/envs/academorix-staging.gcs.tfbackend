@@ -1,0 +1,2 @@
+bucket = "academorix-staging-tfstate"
+prefix = "cloudflare-access"

@@ -3,7 +3,9 @@ import type { Locale } from "@/lib/i18n/locale";
 /*
  * The site assistant's two calls to `app/api/help/route.ts` (used as it is; it proxies the backend's
  * `GET /assistant/public/help/status` and `POST /assistant/public/help`, flag `ai.publicHelp`).
- * Nothing is kept: no storage, no cookie, and the question never goes to analytics.
+ * Nothing is kept: no storage, no cookie, and the question never goes to analytics. While the
+ * backend asks for a Cloudflare Turnstile check (ACA-2952), the status carries its public site key
+ * and each question its single-use token (turnstile.ts).
  */
 
 /** The window event "Ask a question" buttons dispatch (sections/company/ask-button.tsx, same string). */
@@ -27,23 +29,50 @@ export type HelpResult =
   /** Unavailable or the network failed (503, or anything unexpected). */
   | { kind: "error" };
 
-/** Whether the launcher shows at all (board state 6: switched off, no button). */
-export async function helpEnabled(signal?: AbortSignal): Promise<boolean> {
+/** A Turnstile site key as the route hands it on: Cloudflare's shape, else null. */
+export function readSiteKey(v: unknown): string | null {
+  return typeof v === "string" && /^[0-9A-Za-z_-]{8,128}$/.test(v) ? v : null;
+}
+
+/** What the launcher needs: whether it shows, and the Turnstile site key while the check is asked. */
+export interface HelpStatus {
+  enabled: boolean;
+  siteKey: string | null;
+}
+
+/** The assistant's status (board state 6: switched off, no button). Never throws. */
+export async function helpStatus(signal?: AbortSignal): Promise<HelpStatus> {
   try {
     const r = await fetch("/api/help", { cache: "no-store", signal });
-    const body = (await r.json().catch(() => ({}))) as { enabled?: unknown };
-    return r.ok && body.enabled === true;
+    const body = (await r.json().catch(() => ({}))) as {
+      enabled?: unknown;
+      turnstileSiteKey?: unknown;
+    };
+    const enabled = r.ok && body.enabled === true;
+    return { enabled, siteKey: enabled ? readSiteKey(body.turnstileSiteKey) : null };
   } catch {
-    return false;
+    return { enabled: false, siteKey: null };
   }
 }
 
-export async function askHelp(question: string, locale: Locale): Promise<HelpResult> {
+/** Whether the launcher shows at all (board state 6: switched off, no button). */
+export async function helpEnabled(signal?: AbortSignal): Promise<boolean> {
+  return (await helpStatus(signal)).enabled;
+}
+
+/** Ask one question; `turnstileToken` only while the backend asks for the check. */
+export async function askHelp(
+  question: string,
+  locale: Locale,
+  turnstileToken?: string,
+): Promise<HelpResult> {
   try {
     const r = await fetch("/api/help", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question, locale }),
+      body: JSON.stringify(
+        turnstileToken ? { question, locale, turnstileToken } : { question, locale },
+      ),
       cache: "no-store",
     });
     const body = (await r.json().catch(() => ({}))) as Partial<HelpAnswer> & { code?: unknown };

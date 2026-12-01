@@ -8,8 +8,8 @@ import { ApplicationStatusChip, ApplicationTimeline } from "@/components/applica
 import { DecideApplicationSheet, RequestInformationSheet } from "@/components/application-sheets";
 import { Ltr } from "@/components/case-kit";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { PageShell } from "@academorix/console-kit";
+import { SubPageHeader } from "@/components/sub-page-header";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { canRequestInformation, decisionsFor, lastRequest, pollMs } from "@/lib/applications";

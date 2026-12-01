@@ -1,5 +1,5 @@
 import { useRegisterPushDevice, useSupportSession } from "@academorix/api/react";
-import { avatarRoleFor, CHANGELOG_PATH, fullName } from "@academorix/domain";
+import { avatarRoleFor, CHANGELOG_PATH, fullName, STATUS_URL } from "@academorix/domain";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import {
   ArrowDownToSquare,
@@ -11,6 +11,7 @@ import {
   Lock,
   Megaphone,
   Person,
+  Pulse,
   ShieldKeyhole,
   Smartphone,
 } from "@gravity-ui/icons";
@@ -82,7 +83,8 @@ function Row({
  * The account menu (R1-06), opened from the account button at the foot of the rail. It holds what the
  * account drawer held, minus the pages that are now "Your settings": identity, Your settings, Academy
  * settings (only when the settings shell's own rule offers any section: `useSettingsAccess`), the theme
- * segment, language (`LanguageMenu`), Help, Keyboard shortcuts, What's new, Get the apps and Sign out.
+ * segment, language (`LanguageMenu`), Help, Keyboard shortcuts, What's new, System status (ACA-2938),
+ * Get the apps and Sign out.
  * It is a popover rather than an action list because a segment and a language menu are controls, and a
  * menu may hold only actions. It loads on first open (the registry it reads is not part of the shell).
  */
@@ -233,6 +235,13 @@ export default function AccountMenuBody({ onClose }: { onClose: () => void }) {
           label={t("whatsNew.title")}
           testId="account-row-whats-new"
           onPress={() => leave(() => void window.open(changelog, "_blank", "noopener"))}
+        />
+        {/* ACA-2938: the public status page (one shared address, STATUS_URL). */}
+        <Row
+          icon={Pulse}
+          label={t("support.help.systemStatus")}
+          testId="account-row-system-status"
+          onPress={() => leave(() => void window.open(STATUS_URL, "_blank", "noopener"))}
         />
         <Row
           icon={Smartphone}

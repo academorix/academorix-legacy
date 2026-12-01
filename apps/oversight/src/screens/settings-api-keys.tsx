@@ -10,8 +10,7 @@ import { Button, Chip, Dropdown, Label } from "@heroui/react";
 import { useState } from "react";
 
 import { QueryState } from "@/components/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { EmptyState, IconButton } from "@academorix/console-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";

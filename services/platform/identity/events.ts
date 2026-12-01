@@ -39,6 +39,31 @@ export const accountErased = new Topic<AccountErasedV1>("account-erased", {
 });
 
 /**
+ * `identity.account-merged` v1 (ACA-2777) — account B (`mergedUserId`) was merged into account A
+ * (`keptUserId`) and closed: it can't sign in, its address is renamed, and A holds its memberships,
+ * guardian links, passkeys and linked identities. The same fan-out as `account-erased`: every
+ * service that keys rows on a user id moves B's to A (services/lib/account-merge.ts), academy by
+ * academy. `tenantIds`: every academy B was a member of (any state), so a service with no read of
+ * its own across academies knows where to look. Ids only; published inside the merge's transaction.
+ */
+export interface AccountMergedV1 {
+  version: 1;
+  /** The merge's id (identity `account_merges.id`): a subscriber's audit dedupe key. */
+  mergeId: string;
+  /** A, kept (`usr_…`). */
+  keptUserId: string;
+  /** B, merged and closed (`usr_…`). */
+  mergedUserId: string;
+  /** The academies B was a member of (`tnt_…`), in any state. */
+  tenantIds: string[];
+  mergedAt: string;
+}
+
+export const accountMerged = new Topic<AccountMergedV1>("account-merged", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
  * `identity.email-verified` v1 — an invitee proved their address; one message per academy whose
  * `pending` membership just became active. People then grants the guardian access it held back.
  */

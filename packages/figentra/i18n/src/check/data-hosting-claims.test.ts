@@ -9,8 +9,14 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { ACADEMORIX_LOCALES } from "../../definitions/locales";
+import {
+  ACADEMORIX_LOCALES,
+  hostingFallbackLocales,
+  hostingReviewProblems,
+  NEWER_LOCALES,
+} from "../../definitions/locales";
 import { legalTextWords } from "../core/define-locales";
+import { icuArguments } from "./check.ts";
 
 /*
  * ACA-2125: academy data, backups included, is hosted on Google Cloud in Doha, Qatar
@@ -22,7 +28,8 @@ import { legalTextWords } from "../core/define-locales";
  * other catalogue (a hosting text there must fall back to English until a native reader
  * translates the new words), the Help Centre articles (apps/docs, the MDX behind
  * help.academorix.com) and the assistant's generated help corpora. Which catalogue falls back is
- * read from its review mark (definitions/locales.ts) and from CLAIMS, never from a list here.
+ * read from its review mark (definitions/locales.ts) and from CLAIMS, never from a list here;
+ * a newer catalogue also needs its hosting wording review recorded (ACA-2624) before it lifts.
  */
 
 const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -339,13 +346,66 @@ const ownWords = (code: (typeof TRANSLATIONS)[number]) =>
  */
 const FALLS_BACK = TRANSLATIONS.filter((c) => !(isClaimsLanguage(c) && ownWords(c)));
 
-describe("the newer catalogues fall back to English for hosting texts (ACA-2125)", () => {
+/**
+ * Every hosting text a lifted catalogue must take from a native reader: the ACA-2125 keys and any
+ * text whose English names Doha, except the two family consent keys ruled into every language.
+ */
+const hostingTexts = (): string[] => [
+  ...new Set([
+    ...HOSTING_KEYS,
+    ...Object.keys(en).filter((k) => namesDoha(k) && !RULED_IN_EVERY_LANGUAGE.has(k)),
+  ]),
+];
+
+/**
+ * What a lifted catalogue still lacks ([] = nothing, ACA-2624): a hosting text that is missing,
+ * still the English words, or that takes other arguments than the English (a `{region}` lost
+ * would drop the place).
+ */
+const liftGaps = (catalog: Record<string, unknown>): string[] =>
+  hostingTexts().filter((k) => {
+    const source = en[k];
+    const v = catalog[k];
+    if (typeof v !== "string" || v.trim() === "" || v === source) return true;
+    return (
+      typeof source === "string" && icuArguments(v).join(",") !== icuArguments(source).join(",")
+    );
+  });
+
+describe("the newer catalogues fall back to English for hosting texts until reviewed (ACA-2125, ACA-2624)", () => {
+  const FALLING_BACK: readonly string[] = hostingFallbackLocales();
+  /** Newer catalogues whose fallback is lifted (both review marks recorded); none today. */
+  const LIFTED = NEWER_LOCALES.filter((lang) => !FALLING_BACK.includes(lang));
+
   it("every catalogue is either read for claims here or falls back, by its review mark", () => {
     expect(TRANSLATIONS.length).toBe(14);
     const read = TRANSLATIONS.filter((c) => !FALLS_BACK.includes(c));
     expect(read.every((c) => isClaimsLanguage(c) && ownWords(c))).toBe(true);
     // A machine-translated catalogue always falls back, whatever CLAIMS can read.
     expect(TRANSLATIONS.filter((c) => !ownWords(c) && !FALLS_BACK.includes(c))).toEqual([]);
+  });
+
+  it("the shared fallback list (hostingFallbackLocales) agrees with the review marks", () => {
+    expect([...FALLING_BACK].sort()).toEqual([...FALLS_BACK].sort());
+  });
+
+  it("finds the twelve newer catalogues", () => {
+    const newer: readonly string[] = NEWER_LOCALES;
+    expect(TRANSLATIONS.filter((c) => newer.includes(c)).length).toBe(12);
+    expect(NEWER_LOCALES).toEqual([
+      "bn",
+      "de",
+      "es",
+      "fa",
+      "fil",
+      "fr",
+      "hi",
+      "ml",
+      "pt-BR",
+      "tr",
+      "ur",
+      "zh-Hans",
+    ]);
   });
 
   it("the exemption names exactly the two family consent keys the drift test pins", () => {
@@ -377,6 +437,70 @@ describe("the newer catalogues fall back to English for hosting texts (ACA-2125)
         `${code} (review ${ACADEMORIX_LOCALES.get(code).review ?? "not recorded"}) must show English for: ${unread.join(", ")}`,
       ).toEqual([]);
     });
+
+  for (const lang of LIFTED)
+    it(`${lang}.json: carries the reviewed translation of every hosting text (fallback lifted)`, () => {
+      expect(liftGaps(catalogue(lang))).toEqual([]);
+    });
+});
+
+describe("lifting the English fallback for one reviewed language (ACA-2624)", () => {
+  const REVIEW = { reader: "A native reader", reviewed: "2026-12-01" };
+
+  it("the review record is well formed", () => {
+    expect(hostingReviewProblems()).toEqual([]);
+  });
+
+  it("the check lets only a language that still falls back lack its hosting texts", () => {
+    const config = JSON.parse(
+      readFileSync(join(ROOT, "packages/figentra/i18n/check.config.json"), "utf8"),
+    ) as { fallbackToEnglish: { targets: string[] } };
+    const falling: readonly string[] = hostingFallbackLocales();
+    const stale = config.fallbackToEnglish.targets.filter(
+      (t) => !falling.includes(t.replace(/^locales\//, "").replace(/\.json$/, "")),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it("no review lifts none, and a hosting review alone never lifts a machine-translated catalogue", () => {
+    // Every catalogue without a native review mark falls back (CTO ruling 29 Nov 2026), Russian too.
+    const machine = TRANSLATIONS.filter((c) => !ownWords(c));
+    expect(machine).toEqual(expect.arrayContaining([...NEWER_LOCALES, "ru"]));
+    expect(hostingFallbackLocales({})).toEqual(machine);
+    // The stricter rule wins: fr's hosting review is recorded, but its review mark is "machine".
+    expect(ownWords("fr")).toBe(false);
+    expect(hostingFallbackLocales({ fr: REVIEW })).toEqual(machine);
+    expect(hostingFallbackLocales({ fr: REVIEW })).toContain("fr");
+  });
+
+  it("refuses a review with no reader, no day, or a language outside the newer twelve", () => {
+    expect(hostingReviewProblems({ de: REVIEW })).toEqual([]);
+    expect(
+      hostingReviewProblems({
+        ar: REVIEW,
+        fr: { reader: " ", reviewed: "1 Dec 2026" },
+      }),
+    ).toEqual([
+      "ar is not one of the newer catalogues",
+      "fr names no reader",
+      "fr has no review day (YYYY-MM-DD)",
+    ]);
+  });
+
+  it("a lifted catalogue must carry every hosting text, translated, with the English arguments", () => {
+    const all = hostingTexts();
+    expect(all).toEqual(expect.arrayContaining([...HOSTING_KEYS]));
+    expect(all.length).toBeGreaterThan(HOSTING_KEYS.length);
+    // Nothing yet: every hosting text is a gap.
+    expect(liftGaps({})).toEqual(all);
+    // The Arabic catalogue is a natively reviewed one: as a stand-in it fills every gap.
+    const ar = CATALOGS.ar;
+    expect(liftGaps(ar)).toEqual([]);
+    // English left in place, or a lost `{region}`, is still a gap.
+    const key = "console.website.widgets.usage.how.hosting";
+    expect(liftGaps({ ...ar, [key]: en[key] })).toEqual([key]);
+    expect(liftGaps({ ...ar, [key]: "محفوظة في الدوحة" })).toEqual([key]);
+  });
 });
 
 describe("the Help Centre and the assistant's help corpora say Doha, not the UAE (ACA-2125)", () => {

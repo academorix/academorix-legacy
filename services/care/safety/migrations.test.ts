@@ -22,6 +22,7 @@ const TENANT_TABLES = [
   "safeguarding_cases",
   "case_counters",
   "credentials",
+  "credential_training",
   "safety_settings",
   "incidents",
   "emergency_broadcasts",

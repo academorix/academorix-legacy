@@ -1,6 +1,8 @@
+import { passkeyFailureCopyKey, passkeyFailureRole } from "@academorix/api";
 import type { AcademorixLocale, AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { createI18nHooks } from "@academorix/i18n/react";
 import { Envelope, Fingerprint, Key, Smartphone } from "@gravity-ui/icons";
+import { clsx } from "clsx";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -20,15 +22,18 @@ import {
  *
  *   - It never opens a passkey prompt by itself: no effect here calls the flow. A passkey starts
  *     from a press (the primary button in passkey mode, or "Passkey" in the choice).
- *   - "Use another way" is always there. It opens the choice, which NAMES each way ("Passkey",
- *     "Authenticator app", "Backup code", "Code by email"), each with its own icon and its name in
- *     words, never a count. The console always offers the emailed code and the server answers
- *     whether it may confirm (its refusal is shown in its own words); Ops offers it only when the
- *     server's factor answer says so (`factors.emailCode`, never for an operator: ACA-2901 f3).
- *   - With no way but the passkey (an operator with no authenticator and no backup codes), the
- *     app's `noOtherWay` line says who can help, never an empty choice.
- *   - A passkey prompt that ends without a passkey returns to the choice with one muted line; a
- *     browser failure that is not a cancel says why in plain words (passkey-failure.ts, ACA-2707).
+ *   - The choice lists exactly the ways the account HAS and the server WILL ACCEPT for this action
+ *     (CTO ruling 30 Nov, ACA-2901 vs ACA-2765). It NAMES each way ("Passkey", "Authenticator
+ *     app", "Backup code", "Code by email"), each with its own icon and its name in words, never a
+ *     count. "Code by email" is drawn only when the server's answer for this action says so
+ *     (`factors.emailCode`, factors.ts: never for an operator). "Use another way" is drawn only
+ *     when there is another way; with no way but the passkey, the app's `noOtherWay` line says who
+ *     can help, never an empty choice.
+ *   - A failed passkey is one plain line from the shared map (`passkeyFailureCopyKey`, ACA-2765): a
+ *     cancel is the muted line announced politely (`role="status"`), every other failure the
+ *     danger line announced at once (`role="alert"`); either way the choice is on screen. "…or use
+ *     another way" is said only when the account has another way (`hasFallback`). The line styles
+ *     are today's until the error-line set is drawn (ACA-2786 item 5).
  *   - `onCantUse` adds "Can't use any of these?" under the choice (Ops: operator recovery, ACA-2707).
  *
  * The rules live in unlock-flow.ts and are tested there; this file only draws them.
@@ -80,8 +85,8 @@ export interface SecondFactorPanelProps {
   /** "Can't use any of these?": shown under the choice when given (Ops operator recovery). */
   onCantUse?: () => void;
   /**
-   * Shown when no way but the passkey is left (Ops: "ask another operator", ACA-2901 f3). The
-   * console always lists the emailed code, so it never needs one.
+   * Shown when no way but the passkey is left (Ops: "ask another operator", ACA-2901 f3; the
+   * console's lock screen always has the emailed code for a passkey-only member, from the server).
    */
   noOtherWay?: string;
 }
@@ -134,7 +139,7 @@ export function SecondFactorPanel({
             {t("lock.passkeyNotHere")}
           </p>
         ) : null}
-        <Notice notice={s.notice} />
+        <UnlockNoticeLine hasOtherWay={hasFallback(factors)} notice={s.notice} />
         {ways.length > 0 ? (
           <div aria-labelledby={choiceId} className="flex flex-col gap-2" role="group">
             {ways.map((way, i) => (
@@ -242,7 +247,7 @@ export function SecondFactorPanel({
         </Button>
       ) : null}
 
-      <Notice notice={s.notice} />
+      <UnlockNoticeLine hasOtherWay={hasFallback(factors)} notice={s.notice} />
 
       <Button
         // Focus starts here in passkey mode (ui.md): the press, never the page, starts a prompt.
@@ -279,30 +284,44 @@ export function SecondFactorPanel({
   );
 }
 
-function Notice({ notice }: { notice: UnlockNotice | null }) {
+/**
+ * The one line under the second step. `hasOtherWay`: the account has another way here (the
+ * server's list; `hasFallback`); without one no line says "use another way".
+ */
+export function UnlockNoticeLine({
+  notice,
+  hasOtherWay,
+}: {
+  notice: UnlockNotice | null;
+  hasOtherWay: boolean;
+}) {
   const { t } = useI18n();
   if (!notice || notice.kind === "bad_code") return null;
-  if (notice.kind === "passkey_not_used" || notice.kind === "email_sent")
+  if (notice.kind === "email_sent")
     return (
       <p className="text-center text-sm text-muted" role="status">
-        {notice.kind === "email_sent"
-          ? t("lock.emailCodeSent", { address: notice.address })
-          : t("lock.passkeyNotUsedChoose")}
+        {t("lock.emailCodeSent", { address: notice.address })}
       </p>
     );
+  if (notice.kind === "passkey_not_used" || notice.kind === "passkey_failed") {
+    const line = notice.kind === "passkey_not_used" ? "not_used" : notice.failure;
+    const role = passkeyFailureRole(line);
+    return (
+      <p
+        className={clsx("text-center text-sm", role === "status" ? "text-muted" : "text-danger")}
+        role={role}
+      >
+        {t(passkeyFailureCopyKey(line, { otherWay: hasOtherWay }))}
+      </p>
+    );
+  }
   return (
     <p className="text-center text-sm text-danger" role="alert">
-      {notice.kind === "passkey_failed"
-        ? notice.failure === "other_address"
-          ? t("factor.passkey.otherAddress")
-          : notice.failure === "none_here"
-            ? t("factor.passkey.noneHere")
-            : t("factor.passkey.failedOther")
-        : notice.kind === "rate_limited"
-          ? t("lock.rateLimited")
-          : notice.kind === "network"
-            ? t("lock.network")
-            : notice.message}
+      {notice.kind === "rate_limited"
+        ? t("lock.rateLimited")
+        : notice.kind === "network"
+          ? t("lock.network")
+          : notice.message}
     </p>
   );
 }

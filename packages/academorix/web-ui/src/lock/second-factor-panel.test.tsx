@@ -8,7 +8,8 @@ import type { UnlockFactors } from "./unlock-flow";
 
 /*
  * The second step drawn once for the lock screen and every "Confirm it's you" (ACA-2901 rules,
- * ACA-2707 fallbacks on top). "Use another way" is always there and names the ways, never a count;
+ * ACA-2707 fallbacks on top). "Use another way" is there whenever the server's answer gives another
+ * way (CTO ruling 30 Nov) and names the ways, never a count;
  * backup codes are a way beside a passkey too; "Can't use any of these?" shows under the choice
  * only where the page offers recovery (Ops). Nothing is called while it renders.
  */
@@ -42,11 +43,13 @@ function render(
   return { html, actions };
 }
 
+/** A passkey-only member on the lock screen: the server's unlock answer gives the emailed code. */
 const PASSKEY_ONLY: UnlockFactors = {
   passkey: true,
   totp: false,
   backupCodes: false,
   passkeyUsable: true,
+  emailCode: true,
 };
 
 describe("second-factor panel", () => {
@@ -58,6 +61,13 @@ describe("second-factor panel", () => {
     expect(r.actions.passkey).not.toHaveBeenCalled();
     expect(r.actions.sendEmailCode).not.toHaveBeenCalled();
     expect(r.actions.reportPasskeyFailure).not.toHaveBeenCalled();
+  });
+
+  it("a passkey alone where the server gives no emailed code: no Use another way (CTO ruling)", () => {
+    const r = render({ ...PASSKEY_ONLY, emailCode: false });
+    expect(r.html).not.toContain("Use another way");
+    expect(r.html).not.toContain("Code by email");
+    expect(r.actions.passkey).not.toHaveBeenCalled();
   });
 
   it("the choice names a passkey account's backup codes and the emailed code (ACA-2707)", () => {

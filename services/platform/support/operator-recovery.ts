@@ -10,6 +10,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { operatorWith } from "./authority";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterRow } from "./entities";
+import { reopenEnrolment } from "./internal";
 import { logOperatorAction } from "./operator-console";
 import { getOrm } from "./orm";
 import { operatorReason } from "./settings-read";
@@ -26,15 +27,17 @@ import { operatorReason } from "./settings-read";
  *
  * Identity checks again (the roster capability, the deciding session's fresh factor, never one's
  * own request, the waiting period) and records every step; this side also writes the operator
- * trail (the requester's name and the reason, never an address or a factor). An approval only lets
- * the requester's next sign-in enrol a new factor: it grants no operator authority.
+ * trail (the requester's name and the reason, never an address or a factor). An approval clears the
+ * requester's factors (identity, in the approving transaction) and reopens their enrolment window
+ * here until the approval's usable time ends (`reopenEnrolment`), so their next sign-in can enrol a
+ * new factor even though the account had one (ACA-2707 wave 0); it grants no operator authority.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 export interface RecoveryRequestView {
   id: string;
-  status: "pending" | "approved" | "declined" | "used" | "lapsed";
+  status: "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed";
   requesterId: string;
   requesterName: string;
   createdAt: string;
@@ -115,6 +118,14 @@ export const decideOperatorRecovery = api(
             approverSecondFactorAt: a.secondFactorAt ?? null,
             approverActingFor: !!a.actingFor,
           });
+          // The factors are cleared; the window to set up a new one opens until the approval's usable
+          // time ends. Identity's own recovery check still covers enrolment if this write fails.
+          if (r.status === "approved" && r.usableUntil)
+            await reopenEnrolment(r.requesterId, new Date(r.usableUntil)).catch((e: unknown) =>
+              warn("support: enrolment window not reopened after a recovery approval", {
+                error: e instanceof Error ? e.name : "error",
+              }),
+            );
           const { requests } = await identity.listOperatorRecovery();
           const name = requests.find((x) => x.id === req.id)?.requesterName ?? "";
           await logOperatorAction(
@@ -123,7 +134,9 @@ export const decideOperatorRecovery = api(
             req.decision === "approve"
               ? "operator.recovery_approved"
               : "operator.recovery_declined",
-            `${name || "an operator"}: second-factor recovery ${req.decision === "approve" ? "approved" : "declined"} — ${reason}`,
+            req.decision === "approve"
+              ? `${name || "an operator"}: second-factor recovery approved, their passkeys, authenticator and backup codes cleared — ${reason}`
+              : `${name || "an operator"}: second-factor recovery declined — ${reason}`,
           );
           return { status: r.status };
         },
@@ -146,6 +159,51 @@ export function approverNotice(locale: string | null): { subject: string; body: 
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Roster members holding any of `caps`, minus `except` (user ids). */
+export async function operatorsHolding(
+  caps: readonly string[],
+  except: readonly string[],
+): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) => em.find(OperatorRosterRow, {}));
+  return rows
+    .filter((r) => r.capabilities.some((c) => caps.includes(c)))
+    .map((r) => String(r.userId))
+    .filter((id) => !except.includes(id));
+}
+
+/**
+ * Email each operator a notice in their language (words only: no link that signs in, no code, no
+ * one else's address). Best effort: a failure is logged (the kind only) and never fails the caller.
+ * `key` makes the idempotency key per request and recipient.
+ */
+export async function emailOperators(
+  userIds: readonly string[],
+  noticeFor: (locale: string | null) => { subject: string; body: string },
+  key: string,
+): Promise<number> {
+  if (userIds.length === 0) return 0;
+  const { contacts } = await identity.supportContacts({ userIds: [...userIds] });
+  let notified = 0;
+  for (const c of contacts) {
+    const n = noticeFor(c.locale);
+    try {
+      await notifications.sendTransactionalEmail({
+        to: c.email,
+        subject: n.subject,
+        html: `<p>${escapeHtml(n.body)}</p>`,
+        text: n.body,
+        idempotencyKey: createHash("sha256").update(`${key}:${c.userId}`).digest("hex"),
+      });
+      notified++;
+    } catch (e) {
+      warn("support: operator notice not sent", {
+        error: e instanceof Error ? e.name : "error",
+      });
+    }
+  }
+  return notified;
+}
+
 /**
  * Internal (identity, when a request is made): email every operator holding `platform_config`,
  * except the requester. Best effort: a failure is logged (no address) and never fails the request.
@@ -153,34 +211,11 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 export const notifyRecoveryApprovers = api(
   { expose: false, method: "POST", path: "/internal/support/operator-recovery/notify" },
   async (req: { requestId: string; requesterId: string }): Promise<{ notified: number }> =>
-    guard(async () => {
-      const rows = await withGlobal(await getOrm(), (em) => em.find(OperatorRosterRow, {}));
-      const approvers = rows
-        .filter((r) => r.capabilities.includes("platform_config"))
-        .map((r) => String(r.userId))
-        .filter((id) => id !== req.requesterId);
-      if (approvers.length === 0) return { notified: 0 };
-      const { contacts } = await identity.supportContacts({ userIds: approvers });
-      let notified = 0;
-      for (const c of contacts) {
-        const n = approverNotice(c.locale);
-        try {
-          await notifications.sendTransactionalEmail({
-            to: c.email,
-            subject: n.subject,
-            html: `<p>${escapeHtml(n.body)}</p>`,
-            text: n.body,
-            idempotencyKey: createHash("sha256")
-              .update(`operator-recovery:${req.requestId}:approver:${c.userId}`)
-              .digest("hex"),
-          });
-          notified++;
-        } catch (e) {
-          warn("support: recovery approver email not sent", {
-            error: e instanceof Error ? e.name : "error",
-          });
-        }
-      }
-      return { notified };
-    }),
+    guard(async () => ({
+      notified: await emailOperators(
+        await operatorsHolding(["platform_config"], [req.requesterId]),
+        approverNotice,
+        `operator-recovery:${req.requestId}:approver`,
+      ),
+    })),
 );

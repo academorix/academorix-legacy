@@ -11,7 +11,7 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
-import { commerce, safety, settings } from "~encore/clients";
+import { commerce, safety, settings, verification } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
@@ -24,8 +24,10 @@ import {
   type FoundingAgreementDoc,
   type ItemRecord,
   type PayFactsLite,
+  type RegisterRowLite,
   type RequirementsInput,
   type SafetyFactsLite,
+  registerRecords,
   signerNameProblem,
 } from "./requirements-view";
 
@@ -78,35 +80,9 @@ export function toItemRecord(r: ItemDbRow): ItemRecord {
   };
 }
 
-/** A Postgres uuid[] literal of public file ids. */
-export const fileUuids = (ids: readonly string[]): string =>
-  `{${ids.map((id) => fromPublicId("file", id)).join(",")}}`;
-
 /** The academy's root scope path (the audit's scope), or "root" when it has none yet. */
 export async function rootPathOf(em: EntityManager): Promise<string> {
   return (await em.findOne(ScopeRow, { parentId: null }))?.path ?? "root";
-}
-
-/**
- * The item row for (academy, key), created as `todo` on first use. Returns its uuid. Two racing
- * calls both end with the one row (`ON CONFLICT DO NOTHING`, then a read).
- */
-export async function ensureItem(
-  em: EntityManager,
-  tenantUuid: string,
-  key: ReviewKey,
-): Promise<string> {
-  const id = fromPublicId("requirementItem", newPublicId("requirementItem"));
-  await em.execute(
-    `INSERT INTO requirement_items (id, tenant_id, key) VALUES (?::uuid, ?::uuid, ?)
-     ON CONFLICT (tenant_id, key) DO NOTHING`,
-    [id, tenantUuid, key],
-  );
-  const [row] = await em.execute<{ id: string }[]>(
-    `SELECT id::text AS id FROM requirement_items WHERE tenant_id = ?::uuid AND key = ?`,
-    [tenantUuid, key],
-  );
-  return row!.id;
 }
 
 /** The founding agreement as the three platform settings say it; null while any is missing (fails closed). */
@@ -122,6 +98,37 @@ export async function foundingAgreementOf(tenantId: string): Promise<FoundingAgr
   } catch {
     return null;
   }
+}
+
+/**
+ * The academy's current rows of the one requirements register (ACA-2586), as the caller; null when the
+ * register can't answer. Null keeps the gate shut: no rows read means nothing is approved.
+ */
+export async function registerOf(): Promise<RegisterRowLite[] | null> {
+  try {
+    return (await verification.registerItems()).items;
+  } catch (e) {
+    warn("tenancy: the requirements register is not available", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+    return null;
+  }
+}
+
+/**
+ * How many of the academy's old ACA-2165 items are still here, waiting to be handed to the register
+ * (requirements-adopt.ts). While there are any, the register does not hold everything the academy sent:
+ * a read of it must not decide "verified", or a verified academy would lose its badge for hours.
+ */
+export async function legacyItemCount(a: AuthData & { tenantID: string }): Promise<number> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const [r] = await withTenant(await getOrm(), a, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM requirement_items WHERE tenant_id = ?::uuid`,
+      [tenantUuid],
+    ),
+  );
+  return Number(r?.n ?? 0);
 }
 
 /** Stripe's account state as the caller's academy has it; null when commerce can't answer. */
@@ -275,13 +282,16 @@ export async function acceptanceOf(
 
 /**
  * Everything the requirements page and the go-live gate need for the caller's academy, gathered once:
- * the stored items and acceptances (under the tenant's RLS), the plan's founding offer, the academy
- * kind, and the facts other services answer as the caller. `pay` may be passed by a caller that has
- * it already (readiness): `undefined` asks commerce, `null` is "commerce could not answer".
+ * the recorded acceptances (under the tenant's RLS), the plan's founding offer, the academy kind, the
+ * register's current rows (one read of the one register, ACA-2586) and the facts other services answer
+ * as the caller. `pay` may be passed by a caller that has it already (readiness): `undefined` asks
+ * commerce, `null` is "commerce could not answer". `light` reads only what "verified" needs (the kind,
+ * the card-payments fact and the register): the verified badge is recomputed from it after a decision.
  */
 export async function loadRequirementsInput(
   a: AuthData & { tenantID: string },
   pay?: PayFactsLite | null,
+  light = false,
 ): Promise<RequirementsInput> {
   const orm = await getOrm();
   const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -292,23 +302,26 @@ export async function loadRequirementsInput(
   });
   const local = await withTenant(orm, a, async (em) => ({
     offer: (await planOf(em))?.offer ?? null,
-    items: await em.execute<ItemDbRow[]>(
-      `SELECT ${ITEM_COLUMNS} FROM requirement_items WHERE tenant_id = ?::uuid ORDER BY key`,
-      [tenantUuid],
-    ),
     acceptances: await acceptancesOf(em, tenantUuid),
   }));
-  const [payFacts, safetyFacts, founding] = await Promise.all([
-    pay === undefined ? payFactsOf() : Promise.resolve(pay),
-    safetyFactsOf(),
-    foundingAgreementOf(a.tenantID),
+  const [register, legacyLeft, payFacts, safetyFacts, founding] = await Promise.all([
+    registerOf(),
+    legacyItemCount(a),
+    light ? Promise.resolve(null) : pay === undefined ? payFactsOf() : Promise.resolve(pay),
+    light ? Promise.resolve(null) : safetyFactsOf(),
+    light ? Promise.resolve(null) : foundingAgreementOf(a.tenantID),
   ]);
+  const records = registerRecords(register ?? []);
   return {
     businessType: tenant.businessType,
     // Only an explicit false (set when an academy is founded) switches card payments off (readiness.ts).
     cardPayments: tenant.flags?.onlinePayments !== false,
     foundingOffer: local.offer != null,
-    items: local.items.map(toItemRecord),
+    items: records.items,
+    requests: records.requests,
+    business: records.business,
+    // Unknown while the academy still has old items: the register is not whole yet.
+    registerKnown: register !== null && legacyLeft === 0,
     acceptances: local.acceptances,
     founding,
     pay: payFacts,

@@ -2,7 +2,12 @@ import { stepUpFetch } from "@academorix/api/http";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { stepUpOptions } from "./backend";
-import type { MaintenanceView } from "./maintenance-switch";
+import {
+  BREAK_GLASS_PATH,
+  BREAK_GLASS_SIGN_IN_NEEDED,
+  type MaintenanceView,
+  tryBreakGlass,
+} from "./maintenance-switch";
 
 /*
  * Ops > Maintenance (ACA-2928), the page's calls. The switch is written by this app's own Worker
@@ -10,6 +15,11 @@ import type { MaintenanceView } from "./maintenance-switch";
  * Worker's `/ops-maintenance` on this origin instead of `/api/*` (AGENTS.md rule 3, exception). The
  * same step-up transport as every write (`stepUpOptions`): a refusal for want of a fresh second
  * factor opens "Confirm it's you", then the SAME request (same Idempotency-Key) is sent once more.
+ *
+ * Break-glass (w2c): an ON refused because the API cannot be reached is sent once more to the Worker's
+ * break-glass path, its own Cloudflare Access application. Without a sign-in there yet, Access answers
+ * with a redirect to its sign-in page; the page then shows `maintenance_break_glass_sign_in_needed`
+ * (docs/runbooks/incident.md section 5: open the path once, sign in, press again).
  */
 
 const PATH = "/ops-maintenance";
@@ -56,7 +66,21 @@ export function useSetMaintenance() {
         },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw await failure(res);
+      if (!res.ok) {
+        const refused = await failure(res);
+        if (!tryBreakGlass(body, refused.message)) throw refused;
+        const glass = await fetch(BREAK_GLASS_PATH, {
+          method: "POST",
+          credentials: "same-origin",
+          redirect: "manual",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (glass.type === "opaqueredirect" || (glass.status >= 300 && glass.status < 400))
+          throw new Error(BREAK_GLASS_SIGN_IN_NEEDED);
+        if (!glass.ok) throw await failure(glass);
+        return (await glass.json()) as MaintenanceView;
+      }
       return (await res.json()) as MaintenanceView;
     },
     onSuccess: (view) => qc.setQueryData(KEY, view),

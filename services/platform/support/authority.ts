@@ -33,7 +33,9 @@ import { STEP_UP_OPTIONAL_CAPABILITY, type StepUpOptionalAction } from "./step-u
  *   billing           plan, trial, credit, founding offer, unpaid-subscription hold,
  *                     billing-country review (later: prices)
  *   releases          minimum / force-update versions
- *   roster            the roster, another operator's factor reset, the operator trail
+ *   roster            the roster, asking for another operator's factor reset, the operator trail;
+ *                     approving or declining someone else's reset takes `roster` OR
+ *                     `platform_config` (`operatorWithAny`), and never the asker or the target
  *   verification_review  identity-verification decisions (verification service)
  *   website_content   the academy websites' words catalogue, starter and policy templates and the native
  *                     readers' records: marketing serves them under `/marketing/ops/*` and asks
@@ -70,5 +72,21 @@ export async function operatorWith(
 export async function operatorWithStepUpPolicy(action: StepUpOptionalAction): Promise<AuthData> {
   const a = await operatorWith(STEP_UP_OPTIONAL_CAPABILITY[action]);
   if (await operatorStepUpAsks(action)) requireOperatorStepUp(a);
+  return a;
+}
+
+/**
+ * `operatorWith` for a route any one of several capabilities opens (the second approver of a factor
+ * reset: `roster` or `platform_config`). Anyone holding none of them gets `not_found`.
+ */
+export async function operatorWithAny(
+  caps: readonly OperatorCapability[],
+  opts: { stepUp?: boolean } = {},
+): Promise<AuthData> {
+  const a = caller();
+  requireOperatorFlag(a);
+  const held = await capabilitiesOf(a.userID);
+  if (!caps.some((c) => held.includes(c))) throw coded.notFound("support_not_found", "not found");
+  if (opts.stepUp) requireOperatorStepUp(a);
   return a;
 }

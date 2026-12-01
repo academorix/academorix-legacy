@@ -23,6 +23,8 @@ import {
   type DocsHelpWire,
 } from "./docs-help-rule";
 import { DOCS_HELP_CORPUS } from "./generated/docs-help-corpus";
+import { publicAiStatus, requirePublicTurnstile } from "./public-turnstile";
+import { PUBLIC_TURNSTILE_ACTIONS } from "./public-turnstile-rule";
 import {
   asPublicLocale,
   cleanQuestion,
@@ -41,7 +43,9 @@ import {
  * more short call that turns it into English search words. Rate limited per visitor address (hashed in the counter key,
  * kept for the hour only); a question with health or safeguarding words, an email address or a
  * phone number is answered here with no model call; an answer that cites none of the pages it was
- * given is never shown.
+ * given is never shown. While `ai.publicHelp.turnstile` is on, every question carries a Cloudflare
+ * Turnstile token (action `docs-help`, public-turnstile.ts), checked before the per-visitor limit;
+ * fail closed (ACA-2952).
  */
 
 /** The visitor has no session: flags and the engine are asked as the platform (no academy, no member). */
@@ -61,15 +65,24 @@ async function docsHelpOn(): Promise<boolean> {
   return publicHelp && docs;
 }
 
-/** `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no sign-in). */
+/**
+ * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no
+ * sign-in), and, while the Turnstile check is asked, the public site key its widget renders with.
+ */
 export const docsHelpStatus = api(
   { expose: true, auth: false, method: "GET", path: "/assistant/public/docs-help/status" },
-  async (): Promise<{ enabled: boolean }> => guard(async () => ({ enabled: await docsHelpOn() })),
+  async (): Promise<{ enabled: boolean; turnstileSiteKey?: string }> =>
+    guard(async () => publicAiStatus(await docsHelpOn())),
 );
 
 export const docsHelp = api(
   { expose: true, auth: false, method: "POST", path: "/assistant/public/docs-help" },
-  async (req: { question: string; locale?: string }): Promise<DocsHelpWire> =>
+  async (req: {
+    question: string;
+    locale?: string;
+    /** The Cloudflare Turnstile token (action `docs-help`), while `ai.publicHelp.turnstile` is on. */
+    turnstileToken?: string;
+  }): Promise<DocsHelpWire> =>
     guard(async () => {
       if (!(await docsHelpOn())) throw coded.notFound("assistant_not_found", "not found");
       const locale = asPublicLocale(req.locale);
@@ -79,6 +92,8 @@ export const docsHelp = api(
           "assistant_ask_question_under_characters",
           `Ask a question under ${PUBLIC_QUESTION_MAX} characters`,
         );
+      // ACA-2952: a person, not a script, before any limit is spent or any model is asked.
+      await requirePublicTurnstile(req.turnstileToken, PUBLIC_TURNSTILE_ACTIONS.docsHelp);
       // Per visitor address: the counter key is a hash of it, kept for the window only. Behind our
       // Workers without the edge proof every visitor shares the Workers' address, which the limiter
       // gives its larger shared allowance (lib/rate-limit.ts WORKER_EGRESS_FACTOR).

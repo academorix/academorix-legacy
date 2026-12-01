@@ -6,7 +6,7 @@ import { useState } from "react";
 import { OverlaySheet, usePhone } from "@/components/overlay";
 import { useT } from "@/lib/i18n";
 
-import { IconButton } from "./icon-button";
+import { IconButton } from "@academorix/console-kit";
 
 /** One column as the customizer sees it, in the table's order. */
 export interface CustomizableColumn {

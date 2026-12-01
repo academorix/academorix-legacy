@@ -5,8 +5,9 @@
  *
  *   - on needs an end time in the future, at most 8 hours away (the switch then ends by itself);
  *   - off needs no end time (one sent is ignored);
- *   - a journal entry (a switch the trail could not take at once: the edge cron's, or one made in
- *     Ops while the API was down) is trimmed to known fields before it is recorded.
+ *   - a journal entry (a switch the trail could not take at once: the edge cron's, or a break-glass
+ *     ON made in Ops while the API was down, through the break-glass Access application:
+ *     apps/operator/worker/break-glass.ts) is trimmed to known fields before it is recorded.
  */
 
 /** The longest a manual switch may stay on. */
@@ -105,7 +106,8 @@ export const switchAction = (on: boolean): string =>
 export function journalAction(e: MaintenanceJournalEntry): string {
   if (e.kind === "expired") return "maintenance.manual_expired";
   if (e.kind === "auto") return e.on ? "maintenance.auto_on" : "maintenance.auto_off";
-  return e.on ? "maintenance.switched_on_offline" : "maintenance.switched_off_offline";
+  // ACA-2928 w2: with the API away only break-glass ON is accepted; an older "off" entry keeps its name.
+  return e.on ? "maintenance.break_glass_on" : "maintenance.switched_off_offline";
 }
 
 /** The trail line of a journal entry: what, when, who (as Access named them), why. Never a member. */
@@ -114,6 +116,8 @@ export function journalBody(e: MaintenanceJournalEntry): string {
   if (e.until) parts.push(`until ${e.until}`);
   if (e.streak !== undefined) parts.push(`after ${e.streak} failed checks`);
   if (e.by) parts.push(`by ${e.by}`);
+  // ACA-2928 w2c: a manual ON in the journal was made through break-glass (the only offline switch).
+  if (e.kind === "manual" && e.on) parts.push("(break-glass)");
   if (e.reason) parts.push(`— ${e.reason}`);
   return parts.join(" ");
 }

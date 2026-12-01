@@ -18,7 +18,6 @@ import { describe, expect, it } from "vitest";
  * Reserved keys: unused at 2026-10-13 — review.
  */
 const RESERVED: Record<string, string> = {
-  "settings.ownership.transfer": "unused at 2026-10-13 — review",
   "documents.upload": "unused at 2026-10-13 — review",
   "offers.respond": "unused at 2026-10-13 — review",
   "messages.reply": "unused at 2026-10-13 — review",

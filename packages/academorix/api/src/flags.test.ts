@@ -122,6 +122,9 @@ const STAGING_ONLY = new Set([
   // Live Board participant that renders only in it.
   "studio.layout.v2",
   "ai.studio.liveParticipant",
+  // Unheld ideas (owner 28 Nov late): every new feature is off by default per academy in production.
+  "palette.actions",
+  "desktop.launcher",
 ]);
 /**
  * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
@@ -313,6 +316,19 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
       "not_overridable",
     );
     expect(AI_DAY1_ON).not.toContain("ai.publicHelp.docs");
+  });
+
+  it("keeps the public AI's Turnstile check off (inert) in every environment, global only (ACA-2952)", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["ai.publicHelp.turnstile"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(AI_DAY1_ON).not.toContain("ai.publicHelp.turnstile");
   });
 });
 
@@ -617,6 +633,10 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.video.ask": "tenant",
     "video.highlights": "tenant",
     "video.trialDay": "tenant",
+    // K1 (ACA-703): an operator turns it on per academy.
+    "palette.actions": "tenant",
+    // K2 (ACA-1201): the desktop launcher, per academy.
+    "desktop.launcher": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<
@@ -875,6 +895,20 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     for (const env of ENVS) expect(at(env, "branding.svgLogo")).toBe(false);
   });
 
+  it("desk hardware switches stay off everywhere until an operator turns one on for one academy (ACA-2792)", () => {
+    for (const key of [
+      "peripherals.barcodeScanner",
+      "peripherals.receiptPrinter",
+      "peripherals.cashDrawer",
+      "peripherals.labelPrinter",
+      "peripherals.cardTerminal",
+    ]) {
+      for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+
   it("walkthroughs and early access are not part of the launch scope change", () => {
     expect(ENVS.map((e) => at(e, "walkthroughs"))).toEqual([true, false, false]);
     for (const env of ENVS) expect(at(env, "earlyAccess")).toBe(false);
@@ -1124,5 +1158,21 @@ describe("support.ai.redaction (ACA-2896, HIGH)", () => {
       tenantOverridable: false,
       userOverridable: false,
     });
+  });
+});
+
+describe("pass map and spoken note flags (ACA-1430)", () => {
+  const KEYS = ["video.passMap", "video.matchNote"] as const;
+  const valueAt = (env: AppEnv, key: string) =>
+    Object.fromEntries(Object.entries(defaultFlags(env)))[key];
+
+  it("are off in every environment, in no all-on list, set per academy by an operator only", () => {
+    for (const key of KEYS) {
+      for (const env of APP_ENVS) expect([key, env, valueAt(env, key)]).toEqual([key, env, false]);
+      expect(STAGING_ONLY.has(key)).toBe(false);
+      expect(new Set<string>(AI_DAY1_ON).has(key)).toBe(false);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
   });
 });

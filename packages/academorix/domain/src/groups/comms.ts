@@ -37,3 +37,5 @@ export * from "../community-reactions";
 export * from "../boost";
 export * from "../boost-approval";
 export * from "../showcase";
+export * from "../quick-reactions";
+export * from "../crest-reaction";

@@ -9,7 +9,7 @@ import { Outlet, useLocation, useNavigate } from "react-router";
 import { AuthorityMark } from "@/components/authority-mark";
 import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { PersonAvatar, Loading, LoadError } from "@/components/kit";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";

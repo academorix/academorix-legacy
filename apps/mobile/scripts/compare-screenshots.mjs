@@ -6,7 +6,8 @@
  * pixels differ. Diff images go to `--diffs` (uploaded as a CI artefact).
  *
  *   node scripts/compare-screenshots.mjs --device phone-s --locale en --theme light \
- *     [--text-size default|largest] [--shots .maestro/screenshots] [--diffs .maestro/diffs] [--update]
+ *     [--text-size default|largest] [--shots .maestro/screenshots] [--diffs .maestro/diffs]
+ *     [--baselines .maestro/baselines] [--update]
  *
  * `--text-size largest` (the device QA pass, ACA-75) compares shots taken at the largest
  * accessibility text size against `<device>/<locale>/<theme>/largest/` (scripts/lib/baseline-dir.mjs).
@@ -43,6 +44,7 @@ const { values } = parseArgs({
     "text-size": { type: "string", default: "default" },
     shots: { type: "string", default: join(root, ".maestro/screenshots") },
     diffs: { type: "string", default: join(root, ".maestro/diffs") },
+    baselines: { type: "string", default: join(root, ".maestro/baselines") },
     update: { type: "boolean", default: false },
   },
 });
@@ -59,13 +61,13 @@ if (!TEXT_SIZES.includes(textSize)) fail(`--text-size must be one of ${TEXT_SIZE
 if (values.update && process.env.CI) fail("--update is for a human reviewing the run, never CI");
 if (!existsSync(values.shots)) fail(`no screenshots at ${values.shots}`);
 
-const baselines = baselineDir(join(root, ".maestro/baselines"), {
+const baselines = baselineDir(values.baselines, {
   device: values.device,
   locale: values.locale,
   theme: values.theme,
   textSize,
 });
-const masksFile = join(root, ".maestro/baselines/masks.json");
+const masksFile = join(values.baselines, "masks.json");
 const masks = existsSync(masksFile) ? JSON.parse(readFileSync(masksFile, "utf8")) : {};
 const shots = readdirSync(values.shots)
   .filter((f) => f.endsWith(".png"))

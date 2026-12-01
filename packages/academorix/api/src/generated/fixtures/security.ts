@@ -27,23 +27,73 @@ export const academySignInsFixture: Res<identity.ServiceClient, "academySignIns"
   nextCursor: null,
 };
 
+/** `DELETE /identity/me/email/change` (identity.cancelMyEmailChange) */
+export const cancelMyEmailChangeFixture: Res<identity.ServiceClient, "cancelMyEmailChange"> = {
+  cancelled: false,
+};
+
+/** `POST /identity/me/email/change` (identity.changeMyEmail) */
+export const changeMyEmailFixture: Res<identity.ServiceClient, "changeMyEmail"> = {
+  sentTo: "sentTo",
+  expiresAt: "expiresAt",
+};
+
+/** `POST /identity/me/password` (identity.changeMyPassword) */
+export const changeMyPasswordFixture: Res<identity.ServiceClient, "changeMyPassword"> = {
+  signedOutOthers: 1,
+  firstPassword: false,
+};
+
+/** `POST /identity/me/email/confirm` (identity.confirmMyEmail) */
+export const confirmMyEmailFixture: Res<identity.ServiceClient, "confirmMyEmail"> = {
+  email: "email",
+  undoUntil: "undoUntil",
+  setCookie: "setCookie",
+  sessionToken: "sessionToken",
+};
+
+/** `DELETE /identity/me/trusted-devices/:id` (identity.forgetMyTrustedDevice) */
+export const forgetMyTrustedDeviceFixture: Res<identity.ServiceClient, "forgetMyTrustedDevice"> = {
+  forgotten: false,
+  setCookie: "setCookie",
+};
+
+/** `DELETE /identity/me/trusted-devices` (identity.forgetMyTrustedDevices) */
+export const forgetMyTrustedDevicesFixture: Res<identity.ServiceClient, "forgetMyTrustedDevices"> = {
+  forgotten: 1,
+  setCookie: "setCookie",
+};
+
+/** `GET /identity/me/email/change` (identity.myEmailChange) */
+export const myEmailChangeFixture: Res<identity.ServiceClient, "myEmailChange"> = {
+  pending: null,
+  undoUntil: null,
+  managedBySso: false,
+};
+
 /** `GET /identity/me/security` (identity.mySecurity) */
 export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   passkeys: 1,
   totp: false,
   backupCodesRemaining: null,
+  backupCodesNeeded: false,
   requirement: "none",
   graceEndsAt: null,
   enrolmentDue: false,
   accepted: ["totp"],
   hasPassword: false,
+  resetSetupUntil: null,
   emailCode: false,
+  emailCodeUnlock: false,
 };
 
 /** `GET /identity/me/security/history` (identity.mySignInHistory) */
 export const mySignInHistoryFixture: Res<identity.ServiceClient, "mySignInHistory"> = {
   items: [
     {
+      method: null,
+      country: null,
+      outcome: "succeeded",
       at: "at",
       browser: null,
       os: null,
@@ -53,9 +103,76 @@ export const mySignInHistoryFixture: Res<identity.ServiceClient, "mySignInHistor
   nextCursor: null,
 };
 
+/** `GET /identity/me/trusted-devices` (identity.myTrustedDevices) */
+export const myTrustedDevicesFixture: Res<identity.ServiceClient, "myTrustedDevices"> = {
+  devices: [
+    {
+      id: "id",
+      browser: "browser",
+      os: null,
+      client: "web",
+      createdAt: "createdAt",
+      lastUsedAt: null,
+      expiresAt: "expiresAt",
+      current: false,
+    },
+  ],
+  offerDays: 1,
+};
+
+/** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail) */
+export const proposeStaffEmailFixture: Res<identity.ServiceClient, "proposeStaffEmail"> = {
+  userId: "userId",
+  expiresAt: "expiresAt",
+};
+
+/** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep) */
+export const resetStaffSecondStepFixture: Res<identity.ServiceClient, "resetStaffSecondStep"> = {
+  userId: "userId",
+  enrolUntil: "enrolUntil",
+};
+
+/** `GET /identity/staff/:userId/email/proposal` (identity.staffEmailProposal) */
+export const staffEmailProposalFixture: Res<identity.ServiceClient, "staffEmailProposal"> = {
+  pending: null,
+};
+
+/** `POST /identity/me/trusted-devices` (identity.trustThisDevice) */
+export const trustThisDeviceFixture: Res<identity.ServiceClient, "trustThisDevice"> = {
+  expiresAt: "expiresAt",
+  days: 1,
+  setCookie: "setCookie",
+  deviceToken: "deviceToken",
+};
+
+/** `POST /identity/email/undo` (identity.undoEmailChange) */
+export const undoEmailChangeFixture: Res<identity.ServiceClient, "undoEmailChange"> = {
+  restored: true,
+  recovery: "reset_link_sent",
+};
+
+/** `DELETE /identity/staff/:userId/email/proposal` (identity.withdrawStaffEmailProposal) */
+export const withdrawStaffEmailProposalFixture: Res<identity.ServiceClient, "withdrawStaffEmailProposal"> = {
+  withdrawn: false,
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const securityFixtures = {
   "identity.academySignIns": { method: "GET", path: "/identity/security/sign-ins", response: academySignInsFixture },
+  "identity.cancelMyEmailChange": { method: "DELETE", path: "/identity/me/email/change", response: cancelMyEmailChangeFixture },
+  "identity.changeMyEmail": { method: "POST", path: "/identity/me/email/change", response: changeMyEmailFixture },
+  "identity.changeMyPassword": { method: "POST", path: "/identity/me/password", response: changeMyPasswordFixture },
+  "identity.confirmMyEmail": { method: "POST", path: "/identity/me/email/confirm", response: confirmMyEmailFixture },
+  "identity.forgetMyTrustedDevice": { method: "DELETE", path: "/identity/me/trusted-devices/:id", response: forgetMyTrustedDeviceFixture },
+  "identity.forgetMyTrustedDevices": { method: "DELETE", path: "/identity/me/trusted-devices", response: forgetMyTrustedDevicesFixture },
+  "identity.myEmailChange": { method: "GET", path: "/identity/me/email/change", response: myEmailChangeFixture },
   "identity.mySecurity": { method: "GET", path: "/identity/me/security", response: mySecurityFixture },
   "identity.mySignInHistory": { method: "GET", path: "/identity/me/security/history", response: mySignInHistoryFixture },
+  "identity.myTrustedDevices": { method: "GET", path: "/identity/me/trusted-devices", response: myTrustedDevicesFixture },
+  "identity.proposeStaffEmail": { method: "POST", path: "/identity/staff/:userId/email/propose", response: proposeStaffEmailFixture },
+  "identity.resetStaffSecondStep": { method: "POST", path: "/identity/staff/:userId/second-step/reset", response: resetStaffSecondStepFixture },
+  "identity.staffEmailProposal": { method: "GET", path: "/identity/staff/:userId/email/proposal", response: staffEmailProposalFixture },
+  "identity.trustThisDevice": { method: "POST", path: "/identity/me/trusted-devices", response: trustThisDeviceFixture },
+  "identity.undoEmailChange": { method: "POST", path: "/identity/email/undo", response: undoEmailChangeFixture },
+  "identity.withdrawStaffEmailProposal": { method: "DELETE", path: "/identity/staff/:userId/email/proposal", response: withdrawStaffEmailProposalFixture },
 } as const;

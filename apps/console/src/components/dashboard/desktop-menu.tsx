@@ -3,9 +3,10 @@ import { useTenant } from "@academorix/tenancy";
 import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
 
+import { desktopCommandList } from "@/components/platform/command-center/command-registry";
 import { clearRecents } from "@/components/platform/command-center/recents";
+import { useCommandRegistry } from "@/components/platform/command-center/use-command-registry";
 import { notify } from "@/components/platform/notify";
-import { useCanOpen } from "@/lib/access";
 import { APP_ENV } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import {
@@ -16,6 +17,7 @@ import {
   MENU_ROUTES,
   notifyDesktop,
   setDesktopAttention,
+  setDesktopCommands,
   setDesktopMenuState,
   setDesktopMenuText,
   SIGNED_OUT_MENU,
@@ -23,14 +25,19 @@ import {
   type MenuContext,
 } from "@/lib/desktop";
 import { useDesktopT } from "@/lib/desktop-i18n";
+import { welcomeLinkArrived } from "@/lib/desktop-welcome";
 import { useI18n } from "@/lib/i18n";
 import { markWorkspaceActive } from "@/lib/workspace-directory";
 
 /*
  * The desktop app's native menus (window menu, tray, macOS Dock menu) follow the console:
  * its language, whether someone is signed in, and what the server says this person may open.
- * Rust builds the menus (src-tauri/src/native.rs); the page only tells it these three things
- * and runs the items it is handed back. Everything here is inert in a browser.
+ * The shell builds the menus (Tauri: src-tauri/src/native.rs; Electron: apps/desktop
+ * functions/app-menu.function.ts, the window menu); the page only tells it these three things
+ * and runs the items it is handed back. In the Electron app the module items (File's "new"
+ * part, Go, the menu bar, the Dock) come from the command registry (ACA-2856): the modules'
+ * declarations this person may use, in their words, sent with `menu.set_commands`; a click
+ * comes back as the id alone. Everything here is inert in a browser.
  */
 
 /** The product name the person sees; the staging build installs beside production. */
@@ -126,7 +133,11 @@ export function DesktopBridge() {
   useEffect(
     () =>
       listenShell({
-        onNavigate: (path) => void latest.current.navigate(path),
+        onNavigate: (path) => {
+          // A link the shell held while loading wins over the first-run welcome (ACA-2835).
+          welcomeLinkArrived();
+          void latest.current.navigate(path);
+        },
         onUpdate: (version) =>
           notify.info(latest.current.dt("console.desktop.update.ready", { version }), {
             action: {
@@ -158,20 +169,23 @@ export function DesktopBridge() {
 export function DesktopMenuSync({ actions }: { actions: Readonly<Record<string, () => void>> }) {
   const dt = useDesktopT();
   const navigate = useNavigate();
-  const canOpen = useCanOpen();
   const { me, signOut } = useConsoleSession();
   const { switchTenant } = useTenant();
   const desktop = isDesktop();
+  // The commands this person may use (the server's grants and the academy's flags), in their words.
+  const commands = useCommandRegistry();
 
-  // What the server lets this person open (resolved permissions + the academy's modules);
-  // an id missing here is an item the menus do not build.
+  // The Tauri shell's optional items: the registry's commands that open a route, and the
+  // schedule's own window beside today's schedule; an id missing here is an item it does not build.
   const enabled = useMemo(() => {
-    const ids = Object.entries(MENU_ROUTES)
-      .filter(([id, path]) => id !== "sign-in" && canOpen(path))
-      .map(([id]) => id);
-    if (canOpen(MENU_ROUTES.today!)) ids.push("schedule-window");
+    const ids = commands
+      .filter((c) => Object.hasOwn(MENU_ROUTES, c.declaration.id))
+      .map((c) => c.declaration.id);
+    if (ids.includes("today")) ids.push("schedule-window");
     return ids;
-  }, [canOpen]);
+  }, [commands]);
+  // The Electron shell's module items: the native part of the same list (checked with the contract's schema).
+  const nativeList = useMemo(() => desktopCommandList(commands), [commands]);
   const memberships = me?.memberships;
   const activeTenantId = me?.activeTenantId ?? null;
   const academies = useMemo(
@@ -187,6 +201,9 @@ export function DesktopMenuSync({ actions }: { actions: Readonly<Record<string, 
   useEffect(() => {
     if (desktop) setDesktopMenuState({ signedIn: true, enabled, academies });
   }, [desktop, enabled, academies]);
+  useEffect(() => {
+    if (desktop && nativeList) setDesktopCommands(nativeList);
+  }, [desktop, nativeList]);
   // Leaving the shell (sign-out, a full-screen journey) takes the session's items away.
   useEffect(() => () => setDesktopMenuState(SIGNED_OUT_MENU), []);
 

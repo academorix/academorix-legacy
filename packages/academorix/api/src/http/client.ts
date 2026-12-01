@@ -8,9 +8,47 @@ import type { ClientOptions } from "../generated/encore/base";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
 import { retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
-import { stepUpFetch, type StepUpOptions } from "./step-up";
+import { refusalCode, stepUpFetch, type StepUpOptions } from "./step-up";
+
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes, type RouteContext } from "./routes";
 import { lazyEncoreClient } from "./service-client";
+
+/** ACA-2769: a role changed since this session's token was issued (lib/principal-guard.ts). */
+export const SESSION_ROTATION_DUE_CODE = "session_rotation_due";
+
+/** The path of a request URL, or null when it is not one. */
+function pathOf(url: string): string | null {
+  try {
+    return new URL(url, "http://local.invalid").pathname;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a request URL is one of the step-up endpoints that stamp the session (ACA-2769). */
+export function isStepUpUrl(url: string): boolean {
+  return /\/identity\/me\/step-up(\/passkey\/verify)?$/.test(pathOf(url) ?? "");
+}
+
+/** Whether a request URL is one whose answer may carry the session's new token (ACA-2769). */
+export function isRotatingUrl(url: string): boolean {
+  return (
+    isStepUpUrl(url) || /\/identity\/(switch-tenant|me\/session\/rotate)$/.test(pathOf(url) ?? "")
+  );
+}
+
+/** A bearer app's new session token in a successful answer's body (`sessionToken`), if any. */
+export async function rotatedTokenIn(res: Response): Promise<string | null> {
+  if (!res.ok) return null;
+  try {
+    const body: unknown = await res.clone().json();
+    const token =
+      body !== null && typeof body === "object" ? Reflect.get(body, "sessionToken") : null;
+    return typeof token === "string" && token.length > 0 ? token : null;
+  } catch {
+    return null;
+  }
+}
 
 /*
  * `createHttpClient` — `AcademorixClient` over the Encore API, and nothing else:
@@ -176,12 +214,51 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   const bearerToken = async (): Promise<string | null> =>
     auth.kind === "bearer" ? (staticToken ?? (await auth.token())) : null;
 
+  /**
+   * ACA-2769: a request refused with `session_rotation_due` (a role changed since this session's
+   * token was issued): swap the token (`POST /identity/me/session/rotate`, the one endpoint such a
+   * session may call; a cookie session gets a new cookie, a bearer app the `set-auth-token` header),
+   * then send the request once more with the new credential. Nothing ran the first time.
+   */
+  const rotateAndRetry: UrlFetch = async (input, init) => {
+    const res = await baseFetch(input, init);
+    if ((await refusalCode(res)) !== SESSION_ROTATION_DUE_CODE) return res;
+    const sent = new Headers(init?.headers);
+    const rotate = await baseFetch(
+      `${opts.baseURL.replace(/\/$/, "")}/identity/me/session/rotate`,
+      {
+        method: "POST",
+        credentials: init?.credentials,
+        headers: {
+          "content-type": "application/json",
+          ...(sent.get("authorization") ? { authorization: sent.get("authorization") ?? "" } : {}),
+        },
+        body: "{}",
+      },
+    ).catch(() => null);
+    if (!rotate?.ok) return res;
+    await res.body?.cancel().catch(() => undefined);
+    const token = await rotatedTokenIn(rotate);
+    if (auth.kind === "bearer" && token) {
+      await auth.onToken?.(token);
+      sent.set("authorization", `Bearer ${(await auth.token()) ?? token}`);
+    }
+    return baseFetch(input, { ...init, headers: Object.fromEntries(sent) });
+  };
+
   /** 401 → refresh once (bearer), then retry with the new token; captures rotated tokens. */
   const authFetch: UrlFetch = async (input, init) => {
-    let res = await baseFetch(input, init);
+    let res = await rotateAndRetry(input, init);
     if (auth.kind !== "bearer") return res;
-    const rotated = res.headers.get("set-auth-token");
+    // Better Auth's own rotation (a header), or ACA-2769's: a step-up, an academy switch or a
+    // rotation answers a bearer app with its session's new token in the body.
+    const rotated =
+      res.headers.get("set-auth-token") ??
+      (isRotatingUrl(input) ? await rotatedTokenIn(res) : null);
     if (rotated) await auth.onToken?.(rotated);
+    // A step-up stamped the session; the app's access JWT carries the proof only once it is minted
+    // again (its `secondFactorAt` claim), so the cached one is dropped now.
+    else if (res.ok && isStepUpUrl(input)) auth.invalidate?.();
     if (res.status === 401 && auth.refresh && !staticToken) {
       const fresh = await auth.refresh().catch(() => null);
       if (fresh) {

@@ -9,6 +9,7 @@ import {
   authorizePath,
   authorizeRefusal,
   authorizeView,
+  callbackScheme,
   createPkce,
   desktopCallbackUrl,
   parseAuthorizeRequest,
@@ -60,6 +61,24 @@ test("sign-in returns to the page only with the request's exact shape", () => {
     `${path}#x`,
   ])
     assert.doesNotMatch(bad, DESKTOP_AUTHORIZE_NEXT, bad);
+});
+
+test("the page opens the callback the server bound the code to, and only an app's (ACA-2854)", () => {
+  assert.equal(callbackScheme("academorix://auth/callback"), "academorix");
+  assert.equal(callbackScheme("academorix-staging://auth/callback"), "academorix-staging");
+  for (const bad of [
+    undefined,
+    null,
+    "",
+    "academorix://auth/callback/",
+    "academorix://auth/callback?code=x",
+    "ACADEMORIX://auth/callback",
+    "https://evil.example/auth/callback",
+    "javascript:alert(1)",
+    "evil://auth/callback",
+    42,
+  ])
+    assert.equal(callbackScheme(bad), null, String(bad));
 });
 
 test("the only place a code is sent is the app's own callback", () => {

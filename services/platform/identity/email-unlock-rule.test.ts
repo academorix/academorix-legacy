@@ -10,6 +10,7 @@ import {
   readWasntMeToken,
   signWasntMeToken,
   WASNT_ME_TTL_SECONDS,
+  wasntMeLinkDue,
   wasntMePath,
 } from "./email-unlock-rule";
 
@@ -151,5 +152,34 @@ describe("the inbox words", () => {
   it("never carry a placeholder (no name, child, academy or device can be put in)", () => {
     for (const c of Object.values(EMAIL_UNLOCK_INBOX_COPY))
       expect(`${c.title} ${c.body}`).not.toMatch(/[{}$]/);
+  });
+});
+
+describe("the lock screen's escape is always told (CTO ruling 30 Nov)", () => {
+  it("the notice is due with the flag off when the escape was used", () => {
+    expect(
+      emailUnlockNoticeDue({
+        factor: "email_code",
+        enrolled: true,
+        forEnrolled: false,
+        lockEscape: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("but never for another factor", () => {
+    expect(
+      emailUnlockNoticeDue({
+        factor: "passkey",
+        enrolled: true,
+        forEnrolled: false,
+        lockEscape: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("carries This wasn't me only while the flag is on", () => {
+    expect(wasntMeLinkDue({ forEnrolled: false })).toBe(false);
+    expect(wasntMeLinkDue({ forEnrolled: true })).toBe(true);
   });
 });

@@ -9,7 +9,7 @@ import {
 import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
 import type { ReactNode } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { ActionLink } from "@/components/pressable";
 import { useDuration } from "@/components/visit-mode/visit-timeline";
 import { useFmt } from "@/lib/format";

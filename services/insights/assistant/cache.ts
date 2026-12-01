@@ -5,7 +5,7 @@ import {
   expireInMinutes,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../lib/cache-cluster";
+import { cluster, strictCluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 import type { AiLimitKey } from "./policy/limits-rule";
@@ -23,6 +23,10 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
  * A write the assistant previewed (MCP billing tools, spec 058 E.42; the chat agent's approval
  * card), waiting for the person's yes (confirmations.ts). Single use (deleted when used), the
  * person's own (keyed by tenant + user), bound to its channel, tool and arguments, and it expires.
+ *
+ * On the no-eviction `strictCluster` (ACA-2893): a token the person was shown is never evicted
+ * between the preview and their yes. A full cluster refuses the new token instead, and the write
+ * answers a retryable error with no preview (confirmations.ts).
  */
 export interface ConfirmKey {
   tenant: string;
@@ -48,7 +52,7 @@ export interface Confirmation {
    */
   pressedBy?: string | null;
 }
-export const confirmations = new StructKeyspace<ConfirmKey, Confirmation>(cluster, {
+export const confirmations = new StructKeyspace<ConfirmKey, Confirmation>(strictCluster, {
   keyPattern: "assistant/confirm/:tenant/:user/:token",
   defaultExpiry: expireInMinutes(15),
 });

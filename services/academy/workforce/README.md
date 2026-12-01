@@ -1,8 +1,9 @@
 # workforce (`services/academy/workforce`)
 
 The duty rota and what hangs off it: shifts and who is on them, shift swaps and cover offers,
-staff availability and leave with entitlement balances, and clock-in / clock-out with a place
-check. Behind the `workforce` module flag (off for the pilot: every endpoint answers
+staff availability and leave with entitlement balances, clock-in / clock-out with a place
+check, and the staff status word (ACA-1837, below; server only, no console or mobile screens yet).
+Behind the `workforce` module flag (off for the pilot: every endpoint answers
 `failed_precondition` `workforce_module_off` until an operator turns it on for an academy). The
 console's Workforce pages (`/workforce`: overview with hours to pay, duty rota, tasks today, opening
 and closing, task templates) sit under People on the rail, listed only while the module is on for
@@ -21,7 +22,8 @@ Service, database and client name: `workforce`. Tenant and caller always come fr
 | ------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `workforce.view`   | owner, admin, branch manager                | read everything in the academy (rota, swaps, leave, balances, clock events)                  |
 | `workforce.manage` | owner, admin, branch manager                | create / assign / cancel shifts, approve swaps and leave, set balances, manual clock entries |
-| `workforce.self`   | every staff role (also owner / admin)       | own rota, availability, leave, swaps, clock; the staff id is the caller's, never a request field |
+| `workforce.self`   | every staff role (also owner / admin)       | own rota, availability, leave, swaps, clock, status; the staff id is the caller's, never a request field |
+| `workforce.status.view` | staff roles, the front desk, guardians, adult athletes | who is reachable: a staff member's status WORD only (see Staff status); a family member is narrowed by the server to the coaches of their own children's teams |
 
 The check is `can(a, key, null)` ("held anywhere in the academy"). By default
 (`workforce.rota.branchManagersSeeAll` on) a branch manager's `workforce.manage` reaches the whole
@@ -92,6 +94,17 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 |                                  | POST   | `/workforce/presence/proof`             | self               | the phone's signature over that text: a yes / no proof with the device id and the server's time; the signature is never kept; a challenge is answered once |
 |                                  | POST   | `/workforce/presence/manual`            | manage             | a manager's entry for someone else's inspection visit (reason 10 to 500 characters, audited); never a yes, never one's own |
 | `usePresenceProof` (api-presence) | POST  | `/internal/workforce/presence/use`      | internal           | the contract's spend: the caller's own proof for a purpose and subject, once, inside five minutes; `ref` names what spent it (the inspection handshake's confirm step, which asks with no subject) |
+| handover (api-handover)          | GET    | `/workforce/handover-draft`             | self               | ACA-1507 (flag `workforce.handover`): the caller's shift to hand over now (or `shiftId`) and the venue's next people, the first suggested |
+|                                  | POST   | `/workforce/handovers`                  | self               | the four checks and a note (1,000 characters, never a child's health); one per person per shift; from 30 min before the start to 12 h after the end |
+|                                  | GET    | `/workforce/handovers`                  | self / view        | `box` inbox (to me, and the venue's handovers to the next shift I take over) / sent (by me) / all (view, in venue reach); `from`, `to`, cursor; never one past its 90 days |
+|                                  | POST   | `/workforce/handovers/:id/read`         | self (recipient)   | marks it read once (for one to the next shift: the first person who takes over); anyone else `not_found` |
+
+| status (api-status)              | GET    | `/workforce/status/mine`                | self               | my word (while live), my automatic choice and what is shown for me |
+|                                  | PUT    | `/workforce/status/mine`                | self               | set my word: `word`, optional `until` |
+|                                  | POST   | `/workforce/status/mine/clear`          | self               | clear my word now |
+|                                  | PUT    | `/workforce/status/mine/auto`           | self               | choose a status worked out from the schedule and the clock-in (default off) |
+|                                  | GET    | `/workforce/status`                     | view               | every staff member's shown status with its source and clearing time |
+|                                  | GET    | `/workforce/status/reachable`           | status.view        | who is reachable: person and WORD only |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid
@@ -100,12 +113,51 @@ booleans and dates only). When safety does not answer the board still comes with
 and the cover answers null. A branch manager's venue reach applies; the console's Staff today widget
 reads `/insight/today` and resolves names only from the staff list the viewer may already read.
 
+## Staff status (ACA-1837)
+
+A coach or staff member shows one of four words: `on_the_pitch`, `in_a_session`, `off_today`,
+`at_a_tournament` (a closed list in `@academorix/domain` `staff-status.ts`; a client turns each into
+its own wording, so no sport and no place is named). Families and the front desk see WHO is
+reachable as the word only: `/workforce/status/reachable` answers `{ staffId, word }` and nothing
+else (no source, no time, no venue, no session, no shift, no coordinate, no leave kind or reason).
+
+- **Clears itself.** Every word is stored with the instant it clears (`clears_at`, always set): a
+  session word at the end of the session it follows (the one running now, or one that starts within
+  the hour; with neither the person says `until`, within 12 hours), `off_today` at the end of the
+  academy's local day, a tournament at the `until` given (a week at most) or the end of the day. Every
+  read ignores a word past that instant, and a cron (`status-sweep.ts`, every ten minutes,
+  `workforce_status_expired_tenants` then one academy at a time under its own RLS) removes it. Pure
+  rules: `rules-status.ts`.
+- **From the schedule and the clock-in (optional, the person's own choice, default off).** A running
+  session the person coaches is `in_a_session`; a clock-in at the venue for a training or a match
+  turns it into `on_the_pitch`; approved leave today is `off_today` (the word only). Worked out on
+  each read from scheduling's internal `staffSessionWindows` (times and a kind, never a team or a
+  venue), the clock events and the leave; nothing worked out is stored. A word the person set wins
+  while it is live. Scheduling not answering means no automatic words, never a guess.
+- **Who reads what.** `workforce.view` holders: the list with source and clearing time. Everyone with
+  `workforce.status.view`: `reachable`. Staff and the front desk (anyone with `workforce.self`,
+  `workforce.view` or `workforce.manage`) see every staff member with a status; a family member
+  (guardian, adult athlete) only the coaches of their own children's / own teams, which scheduling's
+  internal `familyCoaches` works out from the CALLER's person links (the server decides it; the
+  request has no staff or family field). A person who no longer holds a staff role is not shown
+  (`iam.activeStaff`).
+- **Gates.** Every endpoint needs the `workforce` module AND the `workforce.staffStatus` capability
+  (`authz.ts` `assertStatusOn`, refusal `workforce_status_off`, a failed flag read counts as off). The
+  flag is off in every environment and is not in any all-on list; an operator turns it on for one
+  academy from the operator console's flag list (a tenant override). The screens (console, mobile,
+  family views) wait for a board.
+- **Data.** `workforce_staff_status` (migration 9, one row per staff member and academy, RLS ENABLE +
+  FORCE): the word, when it was set and when it clears, and the automatic choice. Deleted on account
+  erasure. Audit: `workforce_status.set | cleared | auto_changed`, ids and words only.
+
 ## Files
 
 | File                                 | What it is |
 | ------------------------------------ | ---------- |
 | `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `support-recorder.ts`, `audit-publish.ts` | the service wiring, as every tenant-data service |
 | `entities.ts`, `migrations/1_workforce.up.sql` | seven tenant-owned tables, RLS ENABLE + FORCE, indexes on (tenant), (tenant, staff), (tenant, shift), (tenant, starts_at) |
+| `migrations/9_workforce_status.up.sql` | the staff status table (RLS ENABLE + FORCE), the sweep's tenant lookup and the extended erasure lookup |
+| `api-status.ts`, `rules-status.ts`, `status-sweep.ts` | staff status: the endpoints, the pure clearing and automatic-status rules, the cron that removes a word past its end |
 | `authz.ts`                           | `selfCaller`, `viewerCaller`, `managerCaller`, `readerCaller`, `venueReach` / `loadVenueReach` / `assertVenueReach`, `assertModuleOn`, ids and paging; signatures in its header comment |
 | `rules.ts`, `rules-eligibility.ts`   | pure rules: overlap, haversine, minute windows, date counting, availability semantics |
 | `rules-reach.ts`, `rules-clock.ts` | pure venue reach (`workforce.rota.branchManagersSeeAll`) and the clock rules |
@@ -122,6 +174,7 @@ reads `/insight/today` and resolves names only from the staff list the viewer ma
 | `settings-definitions.ts`, `settings-read.ts` | the thirteen `workforce.*` settings and their bounded reader |
 | `erasure.ts`, `member-erasure.ts`    | tenant erasure; account erasure (see AGENTS.md) |
 | `field-classes.ts`                   | the data class of every field |
+| `api-handover.ts`, `rules-handover.ts`, `handover-retention.ts`, `migrations/7_handovers.up.sql`, `migrations/8_handover_to_next_shift.up.sql` | ACA-1507 shift handover: endpoints, pure rules (note cleaning, the health word list, the window, the next people), the daily 90-day purge, the table |
 
 ## Venue pin for the clock
 

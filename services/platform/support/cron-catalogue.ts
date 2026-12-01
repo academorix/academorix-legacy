@@ -223,6 +223,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/config",
   },
   {
+    name: "config-pubsub-canary",
+    title: "Pub/Sub canary: publish one test event (a time only) for the delivery health check",
+    schedule: "every 5m",
+    service: "platform/config",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",
@@ -322,6 +328,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/iam",
   },
   {
+    name: "iam-grant-outbox-relay",
+    title: "Relay iam's grant-changed events left in the outbox",
+    schedule: "every 1m",
+    service: "platform/iam",
+  },
+  {
     name: "iam-invite-reminder-sweep",
     title: "Remind inviters and invitees once before a staff invite expires",
     schedule: "every 1h",
@@ -332,6 +344,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
     service: "platform/iam",
+  },
+  {
+    name: "identity-account-merge-sweep",
+    title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
+    schedule: "every 15m",
+    service: "platform/identity",
   },
   {
     name: "identity-breach-recheck",
@@ -629,6 +647,20 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-dsl-rota-check",
+    title:
+      "Safeguarding lead rota: repair it from iam's dsl grants and alert Ops on any drift (counts only)",
+    schedule: "every 15m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-dsl-rota-delivery-check",
+    title:
+      "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
+    schedule: "every 1m",
+    service: "care/safety",
+  },
+  {
     name: "safety-emergency-betterstack-heartbeat",
     title:
       "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
@@ -722,6 +754,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "support-app-request-mail",
+    title: "Mail app requests from the Apps store that the support mailbox does not have yet",
+    schedule: "every 15m",
+    service: "platform/support",
+  },
+  {
+    name: "support-app-request-retention",
+    title: "Delete app requests older than 90 days",
+    schedule: "40 3 * * *",
+    service: "platform/support",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
@@ -803,6 +847,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-realm-host-sweep",
     title: "Re-check organization and authority sign-in hosts",
     schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-staff-photo-leaver-check",
+    title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
+    schedule: "every 15m",
     service: "platform/tenancy",
   },
   {
@@ -888,5 +938,11 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Publish the website pages that were scheduled",
     schedule: "every 1m",
     service: "platform/website",
+  },
+  {
+    name: "workforce-status-sweep",
+    title: "Workforce: clear staff status words past their end",
+    schedule: "every 10m",
+    service: "academy/workforce",
   },
 ];

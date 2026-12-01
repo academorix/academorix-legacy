@@ -7,9 +7,11 @@
 # env (from your shell or CI; never write a value here):
 #   EMAIL    a dev-seed account's address
 #   API_URL  the local Encore API origin, e.g. http://localhost:4000
+# `dev-only` (ACA-74): the link is read from the local-only dev outbox (`GET /dev/signup-outbox`,
+# not_found on staging), so the staging runs leave it out.
 appId: app.academorix.mobile
 name: auth — sign in with a magic link
-tags: [journey, auth]
+tags: [journey, auth, dev-only]
 ---
 - runFlow: ../subflows/launch-live.yaml
 - tapOn:

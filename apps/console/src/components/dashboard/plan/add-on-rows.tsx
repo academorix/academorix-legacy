@@ -16,6 +16,7 @@ import { StatusChip } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
+import { formatDate } from "../format";
 import { SettingsRow, SettingsRows } from "../settings/kit";
 
 /*
@@ -54,13 +55,13 @@ export function AddOnRows() {
 }
 
 function AddOnList({ list, subscribed }: { list: readonly BillingAddOn[]; subscribed: boolean }) {
-  const { t, locale, format } = useI18n();
+  const { t, locale } = useI18n();
   const buy = useBuyAddOn();
   const cancel = useCancelAddOn();
   const [asking, setAsking] = useState<BillingAddOn | null>(null);
   const busy = buy.isPending || cancel.isPending;
   const name = (a: BillingAddOn) => t.dynamic(`console.billing.addOns.name.${a.id}`, a.id);
-  const date = (iso: string) => format.date(iso, "long");
+  const date = formatDate;
   const price = (a: BillingAddOn) =>
     a.amountMinor !== null && a.currency
       ? t(

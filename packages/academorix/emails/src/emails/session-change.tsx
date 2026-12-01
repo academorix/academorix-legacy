@@ -27,7 +27,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Cancelled", moved: "Schedule change" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `There's no session for ${p.athleteName} at this time. Any make-up credit will appear in the app.`
+        ? `There's no session for ${p.athleteName} at this time. Any make-up session will appear in the app.`
         : `Please check the new details for ${p.athleteName}.`,
     athlete: "Athlete",
     newTime: "New time",
@@ -44,7 +44,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "ملغاة", moved: "تغيير في الجدول" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `لا توجد حصة لـ ${p.athleteName} في هذا الموعد. سيظهر أي رصيد تعويضي في التطبيق.`
+        ? `لا توجد حصة لـ ${p.athleteName} في هذا الموعد. ستظهر أي حصة تعويضية في التطبيق.`
         : `يُرجى مراجعة التفاصيل الجديدة الخاصة بـ ${p.athleteName}.`,
     athlete: "الرياضي",
     newTime: "الموعد الجديد",
@@ -61,7 +61,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Отменено", moved: "Изменение расписания" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `В это время нет занятия для ${p.athleteName}. Любой зачётный балл появится в приложении.`
+        ? `В это время нет занятия для ${p.athleteName}. Любое занятие-отработка появится в приложении.`
         : `Пожалуйста, проверьте новые данные для ${p.athleteName}.`,
     athlete: "Спортсмен",
     newTime: "Новое время",
@@ -80,7 +80,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "रद्द", moved: "शेड्यूल में बदलाव" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `इस समय ${p.athleteName} का कोई सत्र नहीं है। कोई भी मेक-अप क्रेडिट ऐप में दिखेगा।`
+        ? `इस समय ${p.athleteName} का कोई सत्र नहीं है। कोई भी मेक-अप सत्र ऐप में दिखेगा।`
         : `कृपया ${p.athleteName} के लिए नया विवरण देखें।`,
     athlete: "खिलाड़ी",
     newTime: "नया समय",
@@ -99,7 +99,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "منسوخ", moved: "شیڈول میں تبدیلی" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `اس وقت ${p.athleteName} کا کوئی سیشن نہیں ہے۔ کوئی بھی متبادل کریڈٹ ایپ میں نظر آئے گا۔`
+        ? `اس وقت ${p.athleteName} کا کوئی سیشن نہیں ہے۔ کوئی بھی متبادل سیشن ایپ میں نظر آئے گا۔`
         : `براہ کرم ${p.athleteName} کے لیے نئی تفصیلات دیکھیں۔`,
     athlete: "کھلاڑی",
     newTime: "نیا وقت",
@@ -118,7 +118,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "বাতিল", moved: "সময়সূচিতে পরিবর্তন" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `এই সময়ে ${p.athleteName}-এর কোনো সেশন নেই। কোনো মেক-আপ ক্রেডিট থাকলে তা অ্যাপে দেখা যাবে।`
+        ? `এই সময়ে ${p.athleteName}-এর কোনো সেশন নেই। কোনো মেক-আপ সেশন থাকলে তা অ্যাপে দেখা যাবে।`
         : `অনুগ্রহ করে ${p.athleteName}-এর জন্য নতুন বিবরণ দেখুন।`,
     athlete: "খেলোয়াড়",
     newTime: "নতুন সময়",
@@ -135,7 +135,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "റദ്ദാക്കി", moved: "ഷെഡ്യൂൾ മാറ്റം" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `ഈ സമയത്ത് ${p.athleteName}-ന് സെഷൻ ഇല്ല. മേക്ക്-അപ്പ് ക്രെഡിറ്റ് ഉണ്ടെങ്കിൽ ആപ്പിൽ കാണാം.`
+        ? `ഈ സമയത്ത് ${p.athleteName}-ന് സെഷൻ ഇല്ല. മേക്ക്-അപ്പ് സെഷൻ ഉണ്ടെങ്കിൽ ആപ്പിൽ കാണാം.`
         : `${p.athleteName}-നുള്ള പുതിയ വിശദാംശങ്ങൾ ദയവായി പരിശോധിക്കുക.`,
     athlete: "കായികതാരം",
     newTime: "പുതിയ സമയം",
@@ -154,7 +154,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Kinansela", moved: "Pagbabago sa iskedyul" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `Walang session si ${p.athleteName} sa oras na ito. Lalabas sa app ang anumang make-up credit.`
+        ? `Walang session si ${p.athleteName} sa oras na ito. Lalabas sa app ang anumang make-up na session.`
         : `Pakitingnan ang mga bagong detalye para kay ${p.athleteName}.`,
     athlete: "Atleta",
     newTime: "Bagong oras",
@@ -171,7 +171,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "لغو شد", moved: "تغییر برنامه" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `در این زمان جلسه‌ای برای ${p.athleteName} برگزار نمی‌شود. هر اعتبار جبرانی در اپ نمایش داده می‌شود.`
+        ? `در این زمان جلسه‌ای برای ${p.athleteName} برگزار نمی‌شود. هر جلسه جبرانی در اپ نمایش داده می‌شود.`
         : `لطفاً جزئیات تازه را برای ${p.athleteName} بررسی کنید.`,
     athlete: "ورزشکار",
     newTime: "زمان تازه",
@@ -188,7 +188,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "已取消", moved: "日程变更" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `${p.athleteName} 在此时间没有课程。任何补课额度都会显示在应用中。`
+        ? `${p.athleteName} 在此时间没有课程。任何补课都会显示在应用中。`
         : `请查看 ${p.athleteName} 的新安排。`,
     athlete: "运动员",
     newTime: "新时间",
@@ -207,7 +207,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Annulée", moved: "Changement de planning" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `Pas de séance pour ${p.athleteName} à cet horaire. Tout crédit de rattrapage apparaîtra dans l’app.`
+        ? `Pas de séance pour ${p.athleteName} à cet horaire. Toute séance de rattrapage apparaîtra dans l’app.`
         : `Consultez les nouvelles informations pour ${p.athleteName}.`,
     athlete: "Athlète",
     newTime: "Nouvel horaire",
@@ -226,7 +226,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Cancelada", moved: "Cambio de horario" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `No hay sesión para ${p.athleteName} en este horario. Cualquier crédito de recuperación aparecerá en la app.`
+        ? `No hay sesión para ${p.athleteName} en este horario. Cualquier sesión de recuperación aparecerá en la app.`
         : `Revisa los nuevos detalles para ${p.athleteName}.`,
     athlete: "Deportista",
     newTime: "Nuevo horario",
@@ -245,7 +245,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Cancelada", moved: "Mudança de horário" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `Não há sessão para ${p.athleteName} neste horário. Qualquer crédito de reposição vai aparecer no app.`
+        ? `Não há sessão para ${p.athleteName} neste horário. Qualquer sessão de reposição vai aparecer no app.`
         : `Confira os novos detalhes para ${p.athleteName}.`,
     athlete: "Atleta",
     newTime: "Novo horário",
@@ -264,7 +264,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "Abgesagt", moved: "Terminänderung" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `Zu dieser Zeit findet für ${p.athleteName} keine Einheit statt. Ein mögliches Nachholguthaben erscheint in der App.`
+        ? `Zu dieser Zeit findet für ${p.athleteName} keine Einheit statt. Eine mögliche Nachholeinheit erscheint in der App.`
         : `Bitte prüfen Sie die neuen Details für ${p.athleteName}.`,
     athlete: "Athlet",
     newTime: "Neue Zeit",
@@ -281,7 +281,7 @@ const copy = bilingual({
     eyebrow: { cancelled: "İptal edildi", moved: "Program değişikliği" },
     body: (p: SessionChangeEmailProps) =>
       p.change === "cancelled"
-        ? `Bu saatte ${p.athleteName} için seans yok. Telafi hakkı varsa uygulamada görünür.`
+        ? `Bu saatte ${p.athleteName} için seans yok. Telafi seansı varsa uygulamada görünür.`
         : `Lütfen ${p.athleteName} için yeni ayrıntıları kontrol edin.`,
     athlete: "Sporcu",
     newTime: "Yeni saat",

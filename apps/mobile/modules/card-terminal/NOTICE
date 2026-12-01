@@ -1,0 +1,55 @@
+Academorix desk card terminal module (apps/mobile/modules/card-terminal)
+
+Parts of this folder are copied from Stackra under ADR 0052 (copy, don't depend): nothing here depends on any
+@stackra/* package, so no Stackra runtime (@stackra/platform, @stackra/payments, container, peripherals) reaches the
+mobile app.
+
+- Source: Stackra (stackra-inc/stackra), packages/experience/native-card-terminal (ios/, android/, plugin/,
+  src/contracts, src/native); the StripeTerminalBridge, StripeBridgeError and StripeBridgeIntent types of
+  packages/commerce/payments/src/contracts and the SystemPermissions shape of packages/experience/platform, re-stated.
+- Commit: a652bc60add3977c9db968eab387df4c03cb3b79 (27 Nov 2026)
+- Licence: MIT (below)
+- Copied (adapted): the StackraCardTerminal Expo module in Swift and Kotlin (the module, ConnectionTokenRelay,
+  ReaderEvents, SdkNames), the podspec, the Gradle build and the config plugin (Bluetooth and location usage
+  strings, the bluetooth-central background mode, the Tap to Pay entitlement, the Android permissions and features);
+  the TypeScript module type, NativeReader, ConnectionTokenRequest, STRIPE_TERMINAL, sdkName, sdkRefusal,
+  prepareCardTerminal, StripeTerminalCardTerminalDriver and the logic of NativeStripeTerminalBridgeDriver; the SDK
+  answer fixture, the stand-in server, the no-secret-key test and the plugin tests.
+- Changes: ported from Expo 57.0.30 to Expo 58 (no package.json pin; the module is looked up once with Expo's
+  requireOptionalNativeModule in apps/mobile/peripherals and injected into the drivers instead of read from
+  globalThis.expo.modules); renamed StackraCardTerminal to DeskCardTerminal and com.figentra.stackra.cardterminal to
+  app.academorix.cardterminal; the drivers 'implements' the @academorix/peripherals CardTerminal and CardPayment ports
+  with the h1 zod config (cardTerminalConfigSchema) instead of extending Driver(CardTerminal) and Driver(
+  StripeTerminalBridge), and refuse on the h1 card_terminal capability; the server port (DeskTerminalServer) adds
+  startPayment so the card-present intent and its client secret come from our server and never cross a port; a
+  collect refuses to touch a card when the server's amount differs from the one shown; the permission shape is
+  DevicePermissions (Android runtime prompts in the app; iOS lets the SDK ask); initialize answers instead of
+  returning nothing; each platform has an off half (every call answers module_unavailable, no vendor SDK) and the
+  Stripe half compiles and links Stripe Terminal only when the config plugin sets academorix.cardTerminal.stripeTerminal
+  (the card terminal's dev build), with the SDK pinned exactly (iOS StripeTerminal 4.7.1, Android
+  com.stripe:stripeterminal and stripeterminal-taptopay 4.7.1); the config plugin is plain CommonJS and takes the
+  usage strings in English, Arabic and Russian; the no-secret-key test also refuses publishable keys and account ids.
+- Not certified: Stackra's STA-739 certifies nothing for Academorix; no device has run this code.
+- Rule: ADR 0052 decisions 2 and 3; ACA-2792 wave h5.
+
+MIT License
+
+Copyright (c) 2026 Figentra Technologies L.L.C.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

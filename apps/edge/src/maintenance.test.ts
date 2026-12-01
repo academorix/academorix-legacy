@@ -87,10 +87,13 @@ const never = async () => {
   throw new Error("lookup must not run");
 };
 
-/** An env with every binding the wrangler block declares, and the switch on (manual). */
+/**
+ * An env with every binding the wrangler block declares, and the switch on (manual). `handle` reads
+ * the real clock, so this record ends an hour after the real now (a fixed NOW expired at 21:00Z).
+ */
 function envOn(
   e: EdgeEnv,
-  kv: MaintenanceKv = memoryKv({ [MAINTENANCE_KEYS.manual]: manualOn() }),
+  kv: MaintenanceKv = memoryKv({ [MAINTENANCE_KEYS.manual]: manualOn(Date.now() + 3600_000) }),
 ): Env {
   const block = e === "production" ? wrangler("edge") : wrangler("edge").env[e];
   const stubs = Object.fromEntries(
@@ -195,6 +198,7 @@ test("Ops keeps sign-in, the switch, the API proxy and its files while maintenan
   for (const [path, status] of [
     ["/maintenance", 200],
     ["/ops-maintenance", 200],
+    ["/ops-maintenance/break-glass", 200],
     ["/api/support/session", 200],
     ["/sign-in", 200],
     ["/sign-in/link", 200],

@@ -56,6 +56,8 @@
 @import "./land/company.css";
 @import "./land/demo.css";
 @import "./land/apps.css";
+/* The Apps store at apps.academorix.com (ACA-2603): app tiles, store cards, spotlights, partners. */
+@import "./land/apps-store.css";
 @import "./land/library.css";
 /* The template previews on their trays: unlayered, over the live shot's own rules (ACA-2343). */
 @import "./land/library-templates.css";

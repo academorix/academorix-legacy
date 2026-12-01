@@ -29,6 +29,7 @@ import { formatDate, formatDateTime } from "../format";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { StaffPhotoNotice } from "./photo-notice";
 import { ReusePhotoStep } from "./reuse-photo-step";
 import { STATUS_KEY } from "./staff-photo";
 
@@ -71,7 +72,8 @@ export function useCheckingPoll(
  * Approved <date>" → the waiting one, "Sent <when>", Withdraw), and the drop zone last. The
  * approved photo can be removed by its owner at any time, with no reviewer step (SP-8): a danger
  * confirm, the file is deleted at once and the character shows. Only for people with a staff role
- * here (`eligible`, the server's answer). Families and athletes never get this panel.
+ * here (`eligible`, the server's answer). Families and athletes never get this panel. The staff
+ * notice line (ACA-683) sits on top, acknowledged before others see the approved photo.
  */
 export function OfficialPhotoPanel({
   name,
@@ -188,6 +190,8 @@ export function OfficialPhotoPanel({
       title={title}
     >
       <div className="space-y-4" data-testid="official-photo-panel">
+        {/* ACA-683: the notice line, acknowledged before others see the approved photo. */}
+        <StaffPhotoNotice />
         {pending?.state === "failed" ? (
           <Notice kind="danger">{t("console.staffPhoto.failed")}</Notice>
         ) : null}

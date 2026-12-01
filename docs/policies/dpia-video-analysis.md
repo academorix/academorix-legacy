@@ -508,6 +508,22 @@ the coach; the family sees "Coach checking" rather than a number that counts.
 6. Whether a short video from a skills attempt costs the same allowance unit as a match clip [one
    short video per attempt].
 
+## 16a. Pass map and the coach's spoken note (DRAFT, ACA-1430, flags `video.passMap` and `video.matchNote`)
+
+Status: **draft for the owner.** Built server side only (screens wait for a board), behind two tenant
+flags that are off in every environment. They need `video.analysis`.
+
+| | |
+| --- | --- |
+| Pass map (`video.passMap`) | Computed on every read from the match's stored `pass` events (kind, time, our player's track, pitch position, confidence): the spots passes were played from, the next player of ours to play the ball (inferred, never measured), pair counts, length bands, along / across, an origin grid, and a quadrant chart of players by passes against mean linked length. Nothing new is stored, nothing new is asked of the worker, and no model is involved |
+| Who is named | The coach of the fixture's team only. A track carries a shirt number and a short label only when a coach confirmed it and its athlete still has a video consent (re-read on every call); every other track of ours is a track id, and an opponent's pass is only counted. No athlete id, no frame, no face |
+| Spoken note (`video.matchNote`) | A short voice recording (up to 5 minutes and 5 MB, the voice-note types of messages) a coach keeps with one match. It is a **private `match_note` file slot** in `platform/files` (scanned like any upload, never signed by the generic download, not even for its recorder), referenced by `video_match_notes` (file id, length, recorder, time; RLS ENABLE + FORCE). The recording is the coach's voice and **may name a child**, so it is treated as personal data about children |
+| Who hears it | The team's coaches and the staff who may open the match (the academy's logged owner / admin policy `video.teamAccess.ownerAdminView` applies, and "coaches and families only" closes it to owners and admins). **Never families, athletes or another team**: no family read exists, and none may be added without a new review |
+| Never | Transcription, analysis or summary of the audio, any model or provider, a notification or an analytics event carrying its content, a public or generic link, a file name in the audit log |
+| Retention | Kept with its match; replaced when the coach records again (the earlier file is removed); deleted with the match (the file first) and with the academy (erasure: the row by the tenant erasure, the file by the files service) |
+| Access record | Each opening of the recording signs a five-minute link through the owner service and is audited (`video_note.played`, once per five minutes and person: ids and length only); keeping and removing are audited too (`video_note.recorded`, `video_note.removed`) |
+| Open decisions for the owner | (1) Whether a spoken note may ever reach a family (it would turn the feature HIGH and needs the coach's review of what was said) [no]. (2) A retention shorter than the match's [no: with the match]. (3) Whether owners and admins may hear it [yes under the existing logged policy, closed by "coaches and families only"] |
+
 ## 17. Consolidated register for reviewers (26 Nov 2026, ACA-866)
 
 **DRAFT — for owner and counsel.** Redrafted 27 Nov 2026 for ADR 0073: the target design is a CPU
@@ -577,6 +593,7 @@ weights, the worker image and the job logs stay in me-central1 (Doha). Only the 
 | Venue calibrations | `video_venue_calibrations` | until re-marked or the academy is closed | academy erasure |
 | Highlight reels and clips | `video_highlight_*`, `highlight_clip` / `highlight_reel` slots | season end (or a year after kick-off) | rejection (files at once); withdrawal by anyone featured or visible; match deleted |
 | Trial-day video, tracks, metrics, clips | `video_trial_*`, `trial_clip` slots | raw video 30 days; clips and stats: trial closed without joining + the academy's setting (default 30, 1 to 90); undecided: 90 days + setting; joined: a year | consent refused or withdrawn (at once) |
+| Spoken note on a match (a coach's voice) | `video_match_notes` + `platform/files` `match_note` slot, private bucket, UAE | with its match | the coach records again; the match is deleted; the academy is erased |
 | Skills clips | `skill_clip` slot | `skills.clips.retentionDays` after scoring (1 to 30, default 30) | attempt deleted; `skills_challenges` or a child's `video` withdrawal |
 | Skills results | `skill_attempts`, development `skills.*` readings | with the development record | as above |
 | AI text about a match | `ai_drafts` | 90 days (unapproved drafts) | the child's AI consent withdrawn |

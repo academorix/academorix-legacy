@@ -11,15 +11,15 @@
  "summary": {
   "services": 46,
   "servicesWithClasses": 10,
-  "entities": 433,
-  "fields": 5112,
-  "classed": 1116,
+  "entities": 446,
+  "fields": 5299,
+  "classed": 1245,
   "missing": 0,
   "unknown": 0,
   "byClass": {
-   "public": 6,
-   "internal": 1020,
-   "personal": 55,
+   "public": 15,
+   "internal": 1138,
+   "personal": 57,
    "special": 29,
    "secret": 6
   }
@@ -167,8 +167,8 @@
   },
   "academy/competition": {
    "file": null,
-   "entities": 11,
-   "fields": 128
+   "entities": 13,
+   "fields": 143
   },
   "academy/facilities": {
    "file": "services/academy/facilities/field-classes.ts",
@@ -278,6 +278,59 @@
       "unit": "public",
       "updatedAt": "internal",
       "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HirePackageRow": {
+     "table": "hire_packages",
+     "fields": {
+      "active": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "public",
+      "depositMinor": "public",
+      "durationMinutes": "public",
+      "id": "internal",
+      "included": "internal",
+      "kind": "public",
+      "maxGuests": "public",
+      "name": "public",
+      "priceMinor": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceIds": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HirePackageSaleRow": {
+     "table": "hire_package_sales",
+     "fields": {
+      "approvedAt": "internal",
+      "approvedBy": "internal",
+      "bookingId": "internal",
+      "createdAt": "internal",
+      "guests": "internal",
+      "invoiceId": "internal",
+      "linkCount": "internal",
+      "linkIssuedAt": "internal",
+      "packageId": "internal",
+      "packageVersion": "internal",
+      "paidAt": "internal",
+      "paidMinor": "internal",
+      "quoteCreatedBy": "internal",
+      "quoteId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
       "version": "internal"
      },
      "missing": [],
@@ -422,6 +475,66 @@
       "tenantId": "internal",
       "usedAt": "internal",
       "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PlannedCameraRow": {
+     "table": "venue_planned_cameras",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "feed": "internal",
+      "headingDeg": "internal",
+      "heightM": "internal",
+      "id": "internal",
+      "lensDeg": "internal",
+      "mountedOn": "internal",
+      "name": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "tenantId": "internal",
+      "tiltDeg": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal",
+      "version": "internal",
+      "xM": "internal",
+      "yM": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PriceSuggestionRow": {
+     "table": "space_price_suggestions",
+     "fields": {
+      "aiGenerated": "internal",
+      "appliedProfileVersion": "internal",
+      "basis": "internal",
+      "changeBps": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "internal",
+      "currentMinor": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "direction": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "note": "internal",
+      "profileVersion": "internal",
+      "proposedAt": "internal",
+      "proposedBy": "internal",
+      "proposedMinor": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "status": "internal",
+      "suggestedMinor": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
      },
      "missing": [],
      "unknown": []
@@ -675,6 +788,23 @@
      "missing": [],
      "unknown": []
     },
+    "VenueTourRow": {
+     "table": "venue_tours",
+     "fields": {
+      "published": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "showLocation": "public",
+      "spaceIds": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "VenueVersionRow": {
      "table": "venue_versions",
      "fields": {
@@ -702,8 +832,8 @@
   },
   "academy/people": {
    "file": null,
-   "entities": 24,
-   "fields": 341
+   "entities": 25,
+   "fields": 354
   },
   "academy/planner": {
    "file": null,
@@ -796,6 +926,30 @@
       "status": "internal",
       "tenantId": "internal",
       "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HandoverRow": {
+     "table": "workforce_handovers",
+     "fields": {
+      "clockEventId": "internal",
+      "createdAt": "internal",
+      "equipmentBack": "internal",
+      "expiresAt": "internal",
+      "fromStaffId": "internal",
+      "id": "internal",
+      "issueReported": "internal",
+      "keysReturned": "internal",
+      "note": "personal",
+      "pickupsDone": "internal",
+      "readAt": "internal",
+      "readBy": "internal",
+      "shiftId": "internal",
+      "tenantId": "internal",
+      "toNextShift": "internal",
+      "toStaffId": "internal",
+      "venueId": "internal"
      },
      "missing": [],
      "unknown": []
@@ -897,6 +1051,23 @@
       "updatedAt": "internal",
       "venueId": "internal",
       "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StatusRow": {
+     "table": "workforce_staff_status",
+     "fields": {
+      "autoFromSchedule": "internal",
+      "clearsAt": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "setAt": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal",
+      "word": "internal"
      },
      "missing": [],
      "unknown": []
@@ -1140,8 +1311,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 20,
-   "fields": 227
+   "entities": 21,
+   "fields": 238
   },
   "coaching/development": {
    "file": null,
@@ -1266,6 +1437,20 @@
       "status": "internal",
       "tenantId": "internal",
       "workerSpec": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoMatchNoteRow": {
+     "table": "video_match_notes",
+     "fields": {
+      "durationS": "internal",
+      "fileId": "personal",
+      "id": "internal",
+      "matchId": "internal",
+      "recordedAt": "internal",
+      "recordedBy": "internal",
+      "tenantId": "internal"
      },
      "missing": [],
      "unknown": []
@@ -1717,8 +1902,8 @@
   },
   "money/finance": {
    "file": null,
-   "entities": 11,
-   "fields": 144
+   "entities": 12,
+   "fields": 155
   },
   "oversight/handshake": {
    "file": "services/oversight/handshake/field-classes.ts",
@@ -1922,7 +2107,7 @@
   "platform/ai": {
    "file": null,
    "entities": 13,
-   "fields": 123
+   "fields": 124
   },
   "platform/audit": {
    "file": null,
@@ -1952,7 +2137,7 @@
   "platform/identity": {
    "file": null,
    "entities": 2,
-   "fields": 12
+   "fields": 16
   },
   "platform/notifications": {
    "file": null,
@@ -1987,7 +2172,7 @@
   "platform/verification": {
    "file": null,
    "entities": 9,
-   "fields": 100
+   "fields": 103
   },
   "platform/wallet": {
    "file": null,

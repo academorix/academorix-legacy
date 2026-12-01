@@ -27,13 +27,15 @@ import {
   tourStepKey,
   tourSteps,
   TOUR_DONE_KEY,
+  TOUR_SEEN_ON_OPEN,
   type TourStep,
 } from "./welcome-tour-model";
 
 /*
  * The console welcome tour: after the personal journey, a short, skippable walk past the three
  * header controls a new member would miss. Resumes at the first step not seen, is shown once per
- * member and never opens over another dialog. It is the personal journey's `tour` step: for a
+ * member (opening it records it on their settings, so a reload never shows it again) and never opens
+ * over another dialog. It is the personal journey's `tour` step: for a
  * member who has not met it inside the journey (their run finished before the step existed, or
  * the app finished the run) it records the step through `useJourney`, so the server's run, not
  * this browser, says it is done. Step-by-step resume uses the member's server-side dismissals.
@@ -97,14 +99,18 @@ export function WelcomeTour() {
     done: progress.done || legacyDone || tourDone(journey.run) || override?.enabled === false,
   });
 
-  // Open a moment after the page settles, and only if nothing else is on top.
+  // Open a moment after the page settles, and only if nothing else is on top. Opening it is seeing
+  // it: the member's dismissals (settings, user scope) record it at once, so it shows once per member.
+  const { dismiss } = dismissals;
   useEffect(() => {
     if (!allowed || index !== null) return;
     const id = window.setTimeout(() => {
-      if (!modalOpen()) setIndex(progress.index);
+      if (modalOpen()) return;
+      setIndex(progress.index);
+      void dismiss(TOUR_SEEN_ON_OPEN);
     }, 1200);
     return () => window.clearTimeout(id);
-  }, [allowed, index, progress.index]);
+  }, [allowed, index, progress.index, dismiss]);
 
   if (index === null || steps.length === 0) return null;
 
@@ -135,13 +141,17 @@ export function WelcomeTour() {
     <GuidePlayer
       extra={(i) => {
         const s = steps[i];
-        // New shell: one set of controls (Back, Skip, Next). The shortcut stays as a hint; the
-        // "Try it" buttons were a second set and are gone.
-        if (v2) return s === "search" ? <ShortcutKbd shortcut={SHORTCUTS.palette} /> : null;
+        // New shell: one set of controls (Back, Skip, Next). The search step's words end "Open it
+        // with:", so its key caps always show and are read out (ACA-2627); the "Try it" buttons
+        // were a second set and are gone.
+        if (v2)
+          return s === "search" ? (
+            <ShortcutKbd always decorative={false} shortcut={SHORTCUTS.palette} />
+          ) : null;
         if (s === "search")
           return (
             <>
-              <ShortcutKbd decorative={false} shortcut={SHORTCUTS.palette} />
+              <ShortcutKbd always decorative={false} shortcut={SHORTCUTS.palette} />
               <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_PALETTE_EVENT)}>
                 {t("console.welcome.search.try")}
               </Button>

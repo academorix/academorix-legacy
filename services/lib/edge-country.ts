@@ -21,12 +21,22 @@ const NAMES =
     ? new Intl.DisplayNames(["en"], { type: "region", fallback: "none" })
     : null;
 
-/** The English country name for the headers' country code, or null. Pure; exported for tests. */
-export function countryNameFrom(headers: HeaderBag): string | null {
+/**
+ * The headers' ISO 3166 alpha-2 country code, by the same trust rule, or null (ACA-2772: identity's
+ * "new country" alert and the coarse place in a security email). Pure; exported for tests.
+ */
+export function countryCodeFrom(headers: HeaderBag): string | null {
   if (!edgeVisitorHeadersTrusted(headers)) return null;
   const raw = headers["cf-ipcountry"] ?? headers["CF-IPCountry"];
   const code = (Array.isArray(raw) ? raw[0] : raw)?.trim().toUpperCase();
   if (!code || !/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1") return null;
+  return code;
+}
+
+/** The English country name for the headers' country code, or null. Pure; exported for tests. */
+export function countryNameFrom(headers: HeaderBag): string | null {
+  const code = countryCodeFrom(headers);
+  if (!code) return null;
   try {
     const name = NAMES?.of(code);
     return name && name !== code ? name.slice(0, 80) : null;
@@ -39,4 +49,10 @@ export function countryNameFrom(headers: HeaderBag): string | null {
 export function edgeCountryName(): string | null {
   const req = currentRequest();
   return countryNameFrom(req && req.type === "api-call" ? req.headers : {});
+}
+
+/** The calling request's country code (see `countryCodeFrom`), or null. */
+export function edgeCountryCode(): string | null {
+  const req = currentRequest();
+  return countryCodeFrom(req && req.type === "api-call" ? req.headers : {});
 }

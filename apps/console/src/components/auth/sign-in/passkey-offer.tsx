@@ -1,10 +1,13 @@
-import { isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
+import { passkeyFailure } from "@academorix/identity";
 import { Fingerprint } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
+import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
+import { offerFailure } from "@/components/dashboard/security/confirm-then-retry-model";
 import { useT } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { reportPasskeyFailure } from "@/lib/passkey-failure";
 
 /** "No thanks" on the one-time passkey offer is remembered on this browser for good. */
 const OFFER_DISMISSED_KEY = "academorix.console.passkeyOffer.dismissed";
@@ -29,23 +32,33 @@ export async function passkeyOfferDue(): Promise<boolean> {
   }
 }
 
-/** First-time second-step set-up: the one-time offer after a password sign-in, a passkey or never. */
+/**
+ * First-time second-step set-up: the one-time offer after a password sign-in, a passkey or never.
+ * A first passkey needs a fresh "Confirm it's you" (ACA-2769 D1: for an account with no factor,
+ * the code emailed to its own address), so identity's refusal opens it and the passkey is asked
+ * for once more.
+ */
 export function PasskeyOffer({ onDone }: { onDone: () => void }) {
   const t = useT();
+  const retry = useConfirmThenRetry();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function create() {
     setBusy(true);
     setError(null);
     try {
-      await identity.registerPasskey();
+      await retry.run(t("auth.passkeyOffer.create"), () => identity.registerPasskey());
       onDone();
     } catch (e) {
-      const name = passkeyErrorName(e);
+      reportPasskeyFailure(e, "register");
+      const failure = passkeyFailure(e, { ceremony: "register", otherWay: false });
       // Declining the system prompt declines the offer: carry on into the console, quietly (ui.md 5g.8).
-      if (isPasskeyCancel(name)) return onDone();
-      // A real failure: one plain sentence, no error name.
-      setError(t(`auth.passkey.error.${name}`));
+      if (failure.cancelled) return onDone();
+      // So does closing "Confirm it's you"; identity's refusal is its own line, not a passkey error.
+      const offer = offerFailure(retry.message(e));
+      if (offer.kind === "carry_on") return onDone();
+      // A real failure: one plain sentence from the one shared map, no error name (ACA-2765).
+      setError(t(offer.kind === "refusal" ? offer.key : failure.copyKey));
       setBusy(false);
     }
   }
@@ -85,6 +98,7 @@ export function PasskeyOffer({ onDone }: { onDone: () => void }) {
           {t("auth.passkeyOffer.never")}
         </Button>
       </div>
+      {retry.dialog}
     </Card>
   );
 }

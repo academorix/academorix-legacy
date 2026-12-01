@@ -11,6 +11,7 @@
  * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
  * instead), `/sports/other` (its anchor on /sports is linked).
  */
+import { STORE_HOME_HREF } from "../../apps-store/hosts.mjs";
 import {
   CONSOLE_HOME_HREF,
   DEMO_HREF,
@@ -170,6 +171,15 @@ const PLATFORM_AND_SCALE: NavItem[] = [
     title: "Apps and integrations",
     description: "Connect the tools you use",
     href: "/product/apps",
+    glyph: "layers",
+  },
+  // ACA-2608: the store itself (apps.academorix.com). A `store:` link is resolved with the build's
+  // store origin and left out wherever the store does not serve (production until the owner opens
+  // it): `lib/apps-store/hosts.mjs` `resolveStoreLink`, `withoutClosedStore` in `./index.ts`.
+  {
+    title: "Apps store",
+    description: "Every app with its price",
+    href: STORE_HOME_HREF,
     glyph: "layers",
   },
   {

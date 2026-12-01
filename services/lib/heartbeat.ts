@@ -11,7 +11,22 @@
  *   - The URL is never logged or returned. A failure logs a value-free code and `{ beat, status }`.
  */
 
-export type HeartbeatBeat = "notifications" | "emergency" | "scheduler";
+/**
+ * Every heartbeat the backend pings. The first three watch a whole path; the rest (ACA-2933) are
+ * the critical crons, each pinged by `runThenBeat` after a run that finished, and the Pub/Sub
+ * canary's delivery (platform/config/pubsub-canary.ts).
+ */
+export type HeartbeatBeat =
+  | "notifications"
+  | "emergency"
+  | "scheduler"
+  | "late-pickups"
+  | "commerce-relay"
+  | "reconcile"
+  | "account-erase"
+  | "medical-flags"
+  | "messaging-retention"
+  | "pubsub-canary";
 export type HeartbeatFailure = number | "timeout" | "network";
 export type HeartbeatResult = "skipped" | "ok" | "failed";
 export type HeartbeatLog = (
@@ -90,4 +105,22 @@ export async function pingHeartbeat(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A critical cron's heartbeat (ACA-2933): run the cron's work, then ping only when the work
+ * finished without throwing. A throw is passed on untouched (Encore records the failed run) and
+ * nothing is pinged, so Better Stack sees the pings stop. The ping never throws and its result does
+ * not change the cron's answer. Unset URL: the work runs, nothing is pinged.
+ */
+export async function runThenBeat<T>(
+  beat: HeartbeatBeat,
+  url: string | undefined,
+  log: HeartbeatLog,
+  work: () => Promise<T>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<T> {
+  const out = await work();
+  await pingHeartbeat(beat, url, log, fetchImpl);
+  return out;
 }

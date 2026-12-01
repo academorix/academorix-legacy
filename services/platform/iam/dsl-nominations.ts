@@ -39,6 +39,10 @@
  * holder stays until the new person accepts, and that acceptance takes back the grant the holder's
  * own request gave (`grant.revoked`, `iam.grant-changed`) and tells them (`replaced`).
  *
+ * ACA-2910: who holds a position, who is "already a lead" and whether an acceptance gives a grant
+ * are read from academy-wide, unconditioned `dsl` grants in force only (`holdsDslRole`,
+ * `dslHolders`); a conditioned or branch `dsl` grant never counts as the lead.
+ *
  * Every write takes an idempotency key, is audited with ids and the outcome only (never a case or
  * a child), and tells the academy-wide owners and admins in-app
  * (`account.safeguarding_lead_nomination`), plus the person asked when it is offered or cancelled.
@@ -49,8 +53,8 @@
  * Boundary: never through createGrant; never a self path; the asker never gains a safeguarding
  * permission; tenant and member only from AuthData; ids and outcomes only in audit and notices.
  * Runtime: Encore service (iam).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c), ACA-2885, ACA-2886;
- * services/platform/iam/AGENTS.md.
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c), ACA-2885, ACA-2886,
+ * ACA-2910; services/platform/iam/AGENTS.md.
  */
 import {
   safeguardingLeadNominationIntents,
@@ -124,7 +128,7 @@ import {
   type GrantSqlRow,
   type NominationRow,
 } from "./dsl-store";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { assertStaffLoginRoom } from "./founder";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
@@ -425,7 +429,7 @@ export const safeguardingLead = api(
           staff: canNominate ? await roleGrants(em) : [],
           dslGrants: await dslGrantEdges(em),
           confirmations: await openConfirmations(em, a, root.path, now, selfMadeRule),
-          holders: await dslHolders(em, now),
+          holders: await dslHolders(em, root.path, now),
         }),
       );
       const facts = rows.map(factOf);
@@ -456,6 +460,7 @@ export const safeguardingLead = api(
         activeMembers: new Set(memberNames.keys()),
         nominations: facts,
         dslGrants,
+        rootPath: root.path,
         now,
       });
       // ACA-2886: only in-date safeguarding training is offered; the rest are shown with why.
@@ -543,14 +548,14 @@ export const nominateSafeguardingLead = api(
             await withTenant(await getOrm(), a, (em) => grantsOf(em, req.nomineeUserId))
           ).map(grantFact);
           if (!isActiveStaff(before, now)) throw notStaff();
-          if (holdsDslRole(before, now)) throw alreadyLead();
+          if (holdsDslRole(before, root.path, now)) throw alreadyLead();
           await requireTraining(req.nomineeUserId);
           const { row, admins } = await withTenant(await getOrm(), a, async (em) => {
             await lockAcademy(em, tenantUuid);
             await closeExpired(em);
             const grants = (await grantsOf(em, req.nomineeUserId)).map(grantFact);
             if (!isActiveStaff(grants, now)) throw notStaff();
-            if (holdsDslRole(grants, now)) throw alreadyLead();
+            if (holdsDslRole(grants, root.path, now)) throw alreadyLead();
             const refusal = nominationRefusal({
               nominator: a.userID,
               nominee: req.nomineeUserId,
@@ -794,11 +799,13 @@ export const acceptSafeguardingLead = api(
             )
               refuse("round_trip");
             // Change (ACA-2886): who holds this position until now; read before anything is given.
-            const holders = await dslHolders(em, now);
+            const holders = await dslHolders(em, root.path, now);
             const holder = currentHolder(f.position, others, (u) => holders.has(u));
             const replacing = replacedGrant(holder, a.userID);
             let given: string | null = null;
-            if (!holdsDslRole(own, now)) {
+            // ACA-2910: only an academy-wide, unconditioned dsl grant already makes them a lead; a
+            // conditioned or branch one does not, so the acceptance gives the full grant.
+            if (!holdsDslRole(own, root.path, now)) {
               // ACA-2885: asked or cancelled in the last 90 days: another owner confirms first. A
               // refusal stores (or reuses) the request and commits it; the caller then refuses.
               const check = await guardDslGrant(em, {
@@ -877,6 +884,22 @@ export const acceptSafeguardingLead = api(
               ],
             );
             if (!done) closed("accepted");
+            // ACA-2929: safety's rota (and every other grant-changed subscriber) learns both changes
+            // from events that commit with them (iam's outbox), published right after the commit.
+            if (given)
+              await stageGrantChange(em, a.tenantID, "given", {
+                id: given,
+                subjectUserId: a.userID,
+                role: DSL_ROLE,
+                scopePath: root.path,
+              });
+            if (replaced)
+              await stageGrantChange(em, a.tenantID, "revoked", {
+                id: replaced.grantId,
+                subjectUserId: replaced.userId,
+                role: DSL_ROLE,
+                scopePath: replaced.scopePath,
+              });
             return {
               kind: "done",
               row: done,
@@ -898,6 +921,7 @@ export const acceptSafeguardingLead = api(
               req.idempotencyKey,
             );
           const { row, grantId, admins, replaced } = out;
+          if (grantId || replaced) await publishGrantChangesSoon(a.tenantID);
           const f = factOf(row);
           const names = await namesOf([
             f.nomineeUserId,
@@ -922,12 +946,6 @@ export const acceptSafeguardingLead = api(
               reason: `Accepted the safeguarding lead request ${f.id}`,
               idempotencyKey: req.idempotencyKey,
             });
-            await publishGrant(a.tenantID, "given", {
-              id: grantId,
-              subjectUserId: a.userID,
-              role: DSL_ROLE,
-              scopePath: root.path,
-            });
           }
           if (replaced) {
             // Ids, the role and the reason only: never a case or a child.
@@ -941,12 +959,6 @@ export const acceptSafeguardingLead = api(
               ],
               reason: `Replaced as ${f.position === "deputy" ? "deputy safeguarding lead" : "safeguarding lead"} by the request ${f.id}`,
               dedupeKey: `grant.revoked:${replaced.grantId}`,
-            });
-            await publishGrant(a.tenantID, "revoked", {
-              id: replaced.grantId,
-              subjectUserId: replaced.userId,
-              role: DSL_ROLE,
-              scopePath: replaced.scopePath,
             });
             await sendIntents(
               (r, o) => notifications.emitIntents(r, o),

@@ -3,7 +3,7 @@ import { warn } from "encore.dev/log";
 import { community, development, files, iam, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { inChunks } from "./rules";
+import { inChunks, withoutNoticePending } from "./rules";
 
 /*
  * Every call Showcase makes to another service, in one place. No bytes are kept here and no URL
@@ -35,26 +35,59 @@ export interface ListedItem {
   ownerId: string;
 }
 
+/** The library's answer for some file ids (see `libraryListing`). */
+export interface Listing {
+  /** The listed items by file id; `null` when the library couldn't be read. */
+  listed: Map<string, ListedItem> | null;
+  /**
+   * Listed staff photos whose staff member has not acknowledged the notice line yet (ACA-683
+   * promotion #8b, `staff.photo.requireAcknowledgement`): never added, rendered or published.
+   */
+  noticePending: Set<string>;
+}
+
 /**
  * The library items among `fileIds` that the library lists right now (clean, attached, not taken
- * down, its owner's consent check passing). A failed call answers `null`: the caller decides
- * whether that means "refuse" (a check) or "try again later" (the take-down sweep).
+ * down, its owner's consent check passing), and which of them wait for a staff notice
+ * acknowledgement. A failed call answers `listed: null`: the caller decides whether that means
+ * "refuse" (a check) or "try again later" (the take-down sweep).
+ */
+export async function libraryListing(fileIds: readonly string[], as?: As): Promise<Listing> {
+  if (fileIds.length === 0) return { listed: new Map(), noticePending: new Set() };
+  try {
+    const answers = await inChunks(fileIds, async (chunk) => {
+      const r = await files.libraryMediaShown({ fileIds: chunk }, as);
+      return [r];
+    });
+    return {
+      listed: new Map(answers.flatMap((r) => r.items).map((i) => [i.fileId, i])),
+      noticePending: new Set(answers.flatMap((r) => r.noticePending)),
+    };
+  } catch (e) {
+    warn("showcase: the media library check failed", { error: errName(e) });
+    return { listed: null, noticePending: new Set() };
+  }
+}
+
+/**
+ * The listed items as staff may see them (a staff photo waiting for its notice acknowledgement
+ * included): the take-down sweep, which must never read that wait as a take-down, and the staff
+ * reads of outputs and pieces.
  */
 export async function listedItems(
   fileIds: readonly string[],
   as?: As,
 ): Promise<Map<string, ListedItem> | null> {
-  if (fileIds.length === 0) return new Map();
-  try {
-    const items = await inChunks(fileIds, async (chunk) => {
-      const r = await files.libraryMediaShown({ fileIds: chunk }, as);
-      return r.items;
-    });
-    return new Map(items.map((i) => [i.fileId, i]));
-  } catch (e) {
-    warn("showcase: the media library check failed", { error: errName(e) });
-    return null;
-  }
+  return (await libraryListing(fileIds, as)).listed;
+}
+
+/**
+ * The listing for a moment whose result reaches families (adding a picture, queueing, the worker's
+ * start, publishing): a staff photo waiting for its notice acknowledgement counts as not listed,
+ * and is named in `noticePending` so the refusal can say why (ACA-683 promotion #8b).
+ */
+export async function familyListing(fileIds: readonly string[], as?: As): Promise<Listing> {
+  return withoutNoticePending(await libraryListing(fileIds, as));
 }
 
 /** The athletes each picture carries (a post's tags, a goal photo's athlete) and its audience. */

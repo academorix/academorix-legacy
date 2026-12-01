@@ -75,7 +75,7 @@ export const _accountNotices = new Subscription(accountNotice, "notifications-ac
 });
 
 /** Owners and admins of the academy, resolved inside the tenant. */
-async function ownersAndAdmins(tenantId: string): Promise<string[]> {
+export async function ownersAndAdmins(tenantId: string): Promise<string[]> {
   const authData = authAs({ tenantID: tenantId, name: "Closure notices" });
   const ids = new Set<string>();
   for (const permission of ["settings.ownership.transfer", "iam.grants.manage"]) {

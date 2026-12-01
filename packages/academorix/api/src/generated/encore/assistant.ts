@@ -567,6 +567,14 @@ export namespace assistant {
          * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
          */
         attachments: boolean
+
+        /**
+         * Assistant quality as named modes (`ai.assistant.qualityModes`, ACA-1515): the composer shows
+         * the Fast / Balanced / Smart picker (`GET /ai/quality-modes` says the academy's default and
+         * lock). On only while the operator's `ai.routing.smallModel` is on too. The engine decides the
+         * mode of every question again.
+         */
+        qualityModes: boolean
     }
 
     export interface AssistantInterestWire {
@@ -749,6 +757,14 @@ export namespace assistant {
          * conversation re-sends the stored question's own ids (checked again).
          */
         attachments?: string[]
+
+        /**
+         * ask / regenerate (`ai.assistant.qualityModes` on, ACA-1515): the person's mode for this
+         * question, "fast", "balanced" or "smart" (never a model). Absent = the academy's default. The
+         * engine refuses a mode the academy locked out (`ai_quality_mode_locked`) before anything is
+         * stored or spent; while modes are off it is ignored.
+         */
+        qualityMode?: string | null
 
         /**
          * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
@@ -2005,6 +2021,10 @@ export namespace assistant {
         public async docsHelp(params: {
     question: string
     locale?: string
+    /**
+     * The Cloudflare Turnstile token (action `docs-help`), while `ai.publicHelp.turnstile` is on.
+     */
+    turnstileToken?: string
 }): Promise<DocsHelpWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/docs-help`, JSON.stringify(params))
@@ -2012,15 +2032,18 @@ export namespace assistant {
         }
 
         /**
-         * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no sign-in).
+         * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no
+         * sign-in), and, while the Turnstile check is asked, the public site key its widget renders with.
          */
         public async docsHelpStatus(): Promise<{
     enabled: boolean
+    turnstileSiteKey?: string
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/docs-help/status`)
             return await resp.json() as {
     enabled: boolean
+    turnstileSiteKey?: string
 }
         }
 
@@ -2215,6 +2238,10 @@ export namespace assistant {
         public async publicHelp(params: {
     question: string
     locale?: string
+    /**
+     * The Cloudflare Turnstile token (action `public-help`), while `ai.publicHelp.turnstile` is on.
+     */
+    turnstileToken?: string
 }): Promise<PublicHelpWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/help`, JSON.stringify(params))
@@ -2222,15 +2249,18 @@ export namespace assistant {
         }
 
         /**
-         * `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in).
+         * `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in), and,
+         * while the Turnstile check is asked, the public site key its widget renders with (ACA-2952).
          */
         public async publicHelpStatus(): Promise<{
     enabled: boolean
+    turnstileSiteKey?: string
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/help/status`)
             return await resp.json() as {
     enabled: boolean
+    turnstileSiteKey?: string
 }
         }
 

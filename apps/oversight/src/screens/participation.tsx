@@ -24,7 +24,7 @@ import { ChartFigure } from "@/components/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { PageHeader, PageShell } from "@academorix/console-kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import {
   AsOfLine,

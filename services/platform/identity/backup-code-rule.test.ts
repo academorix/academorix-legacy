@@ -3,16 +3,23 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BACKUP_CODE_ALPHABET,
   BACKUP_CODE_COUNT,
+  BACKUP_CODES_LOW,
   backupCodeHash,
+  backupCodesLow,
+  backupCodesNeeded,
   enrolAllowed,
   FACTOR_LOCKOUT,
+  firstEnrolmentProved,
   factorLocked,
   formatBackupCode,
   generateBackupCodes,
   matchBackupCode,
+  factorCount,
   normalizeBackupCode,
+  operatorEnrolmentComplete,
   regenerateAllowed,
   strongFactorLabel,
+  TOTP_POLICY,
 } from "./backup-code-rule";
 import { passkeyClientErrorOf, PASSKEY_CLIENT_ERRORS } from "./session-lock-rule";
 
@@ -120,7 +127,9 @@ describe("who may enrol or make new codes", () => {
     });
     const allowed = (hasFactor: boolean, s: ReturnType<typeof session>, recovery = false) =>
       enrolAllowed({ hasFactor, session: s, recovery, now });
-    expect(allowed(false, session(null))).toBe(true);
+    // A first factor needs a fresh standard proof (ACA-2769 D1): the session alone is not enough.
+    expect(allowed(false, session(null))).toBe(false);
+    expect(allowed(false, session("email_code"))).toBe(true);
     expect(allowed(true, session(null))).toBe(false);
     // The inbox alone (a link, the emailed code) is never enough.
     expect(allowed(true, session("email_code"))).toBe(false);
@@ -165,7 +174,8 @@ describe("who may enrol or make new codes", () => {
         now,
       }),
     ).toBe(false);
-    // The first enrolment (no factor yet) and an approved recovery do not ask for one.
+    // The first enrolment (no factor yet) asks for a FRESH proof too (ACA-2769 D1); an approved
+    // recovery asks for none.
     expect(
       enrolAllowed({
         hasFactor: false,
@@ -173,7 +183,7 @@ describe("who may enrol or make new codes", () => {
         recovery: false,
         now,
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       enrolAllowed({
         hasFactor: true,
@@ -182,6 +192,58 @@ describe("who may enrol or make new codes", () => {
         now,
       }),
     ).toBe(true);
+  });
+
+  it("an account with no factor adds its first one only after a fresh standard proof (ACA-2769 D1)", () => {
+    const first = (
+      session: {
+        secondFactor: string | null;
+        secondFactorAt: Date | null;
+        impersonationId: string | null;
+      },
+      more: { recovery?: boolean; invited?: boolean } = {},
+    ) => enrolAllowed({ hasFactor: false, session, recovery: false, ...more, now });
+    const nobody = { secondFactor: null, secondFactorAt: null, impersonationId: null };
+    // Refused: a stolen session alone (a link, a password, a trusted device) proves nothing now.
+    expect(first(nobody)).toBe(false);
+    // Refused: a proof past the fresh window, a stamp with no known label, an unknown label.
+    expect(first({ ...nobody, secondFactor: "email_code", secondFactorAt: ago(11 * 60_000) })).toBe(
+      false,
+    );
+    expect(first({ ...nobody, secondFactorAt: ago(60_000) })).toBe(false);
+    expect(first({ ...nobody, secondFactor: "magic_link", secondFactorAt: ago(60_000) })).toBe(
+      false,
+    );
+    // Refused: never in a support session, whatever it carries (an invite or a recovery included).
+    const support = {
+      secondFactor: "email_code",
+      secondFactorAt: ago(60_000),
+      impersonationId: "ims_x",
+    };
+    expect(first(support)).toBe(false);
+    expect(first(support, { invited: true })).toBe(false);
+    expect(first(support, { recovery: true })).toBe(false);
+    // Allowed: the code emailed to the member's own address, confirmed in the last few minutes.
+    expect(first({ ...nobody, secondFactor: "email_code", secondFactorAt: ago(60_000) })).toBe(
+      true,
+    );
+    // Allowed: a strong factor proved in the window (one removed a moment ago) is a standard proof too.
+    expect(first({ ...nobody, secondFactor: "passkey", secondFactorAt: ago(60_000) })).toBe(true);
+    // Allowed: the next sign-in after an approved recovery, and an operator inside its invite window
+    // (an operator never gets the emailed code; operator-sign-in.ts judged the roster first).
+    expect(first(nobody, { recovery: true })).toBe(true);
+    expect(first(nobody, { invited: true })).toBe(true);
+  });
+
+  it("firstEnrolmentProved reads the stored time as a date or an ISO string, strictly", () => {
+    const at = (secondFactorAt: Date | string | null, secondFactor: string | null = "email_code") =>
+      firstEnrolmentProved({ secondFactor, secondFactorAt, impersonationId: null, now });
+    expect(at(ago(60_000))).toBe(true);
+    expect(at(ago(60_000).toISOString())).toBe(true);
+    expect(at("not a date")).toBe(false);
+    expect(at(null)).toBe(false);
+    // More than a minute in the future is not trusted.
+    expect(at(new Date(now + 5 * 60_000))).toBe(false);
   });
 
   it("new backup codes need a real factor proved in the last few minutes, never in a support session", () => {
@@ -221,5 +283,58 @@ describe("the passkey ceremony report (names only)", () => {
     for (const name of PASSKEY_CLIENT_ERRORS) expect(passkeyClientErrorOf(name)).toBe(name);
     for (const junk of ["", "nope", 42, null, undefined, "NotAllowedError: the user cancelled"])
       expect(passkeyClientErrorOf(junk)).toBe("other");
+  });
+});
+
+/* ACA-2764: backup codes for every account, the operator floor and the pinned TOTP window. */
+
+describe("an operator's enrolment is complete only with two factors and codes", () => {
+  it("one factor of any kind is never enough, whatever the codes", () => {
+    for (const f of [
+      { passkeys: 1, totp: false, codes: 10 },
+      { passkeys: 0, totp: true, codes: 10 },
+      { passkeys: 0, totp: false, codes: 10 },
+    ])
+      expect(operatorEnrolmentComplete(f)).toBe(false);
+  });
+
+  it("two factors without an unused code are not enough", () => {
+    expect(operatorEnrolmentComplete({ passkeys: 1, totp: true, codes: 0 })).toBe(false);
+    expect(operatorEnrolmentComplete({ passkeys: 2, totp: false, codes: 0 })).toBe(false);
+  });
+
+  it("a passkey and the app, or two passkeys, plus codes open Ops", () => {
+    expect(operatorEnrolmentComplete({ passkeys: 1, totp: true, codes: 1 })).toBe(true);
+    expect(operatorEnrolmentComplete({ passkeys: 2, totp: false, codes: 10 })).toBe(true);
+    expect(operatorEnrolmentComplete({ passkeys: 3, totp: true, codes: 4 })).toBe(true);
+  });
+
+  it("a nonsense count reads as nothing (fails closed)", () => {
+    expect(factorCount({ passkeys: -3, totp: false })).toBe(0);
+    expect(operatorEnrolmentComplete({ passkeys: -1, totp: true, codes: 10 })).toBe(false);
+    expect(operatorEnrolmentComplete({ passkeys: 1, totp: true, codes: -2 })).toBe(false);
+  });
+});
+
+describe("codes needed and running low", () => {
+  it("an account with a factor and no unused codes needs codes; one with no factor does not", () => {
+    expect(backupCodesNeeded({ passkeys: 1, totp: false, codes: 0 })).toBe(true);
+    expect(backupCodesNeeded({ passkeys: 0, totp: true, codes: 0 })).toBe(true);
+    expect(backupCodesNeeded({ passkeys: 1, totp: false, codes: 1 })).toBe(false);
+    expect(backupCodesNeeded({ passkeys: 0, totp: false, codes: 0 })).toBe(false);
+  });
+
+  it("the nudge starts at two left", () => {
+    expect(BACKUP_CODES_LOW).toBe(2);
+    expect(backupCodesLow({ passkeys: 1, totp: false, codes: 3 })).toBe(false);
+    expect(backupCodesLow({ passkeys: 1, totp: false, codes: 2 })).toBe(true);
+    expect(backupCodesLow({ passkeys: 0, totp: true, codes: 0 })).toBe(true);
+    expect(backupCodesLow({ passkeys: 0, totp: false, codes: 0 })).toBe(false);
+  });
+});
+
+describe("the authenticator window", () => {
+  it("is pinned to six digits, thirty seconds and one step either way", () => {
+    expect(TOTP_POLICY).toEqual({ period: 30, digits: 6, window: 1 });
   });
 });

@@ -1,0 +1,325 @@
+#!/usr/bin/env bash
+# box1-ro-shell — the FORCED COMMAND of the read-only SSH key to box 1 (ACA-2955, CTO 30 Nov 2026).
+# Installed as /home/build/bin/box1-ro-shell; box 1's ~/.ssh/authorized_keys holds one line for the box1-ro key:
+#
+#   restrict,command="/home/build/bin/box1-ro-shell",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA… box1-ro
+#
+# sshd runs this script for every login with that key and puts what the client asked for in $SSH_ORIGINAL_COMMAND.
+# The script never hands that text to a shell (no eval, no bash -c): it checks it against a strict allow-list, splits
+# it on spaces into words and runs the words as one argv (or two, joined by one pipe). Allowed:
+#
+#   git --git-dir=/work/git/academorix.git <sub> …     git -C /work/worktrees/<name> <sub> …
+#       <sub>: log show diff rev-parse merge-base branch(--list) for-each-ref ls-tree cat-file status worktree(list)
+#              cherry describe shortlog blame grep
+#   cat | ls | tail | head | wc | grep  <options> <paths…>
+#       every path, resolved with realpath (symlinks followed), must stay under /work/state/idris-box/reports, be a
+#       *.jsonl or *.txt file directly in /work/state/idris-box, or stay under /work/tmp
+#   df -i /work
+#   any one of the above | ONE of head tail wc grep sort uniq cut (read-only filters, options only, no file operands)
+#
+# Everything else is refused with exit 126 and one line on stderr: any other command (sudo, rm, mv, cp, tee, sh …),
+# any shell metacharacter (; & ( ) < > $ ` \ ' " * ? [ ] { } ! # tab newline), a second pipe, an environment
+# assignment, a git write subcommand (commit push fetch merge merge-tree checkout reset worktree add/remove gc
+# update-ref config …), any git global option but the one above (-c above all), an option that writes a file or runs
+# a program (--output, --ext-diff, grep -O, sort -o, sort --compress-program …), an option that reads a file outside
+# the roots (--no-index, --contents, --pathspec-from-file, git grep -f / --untracked, wc --files0-from …), an
+# absolute git path or a `..` path segment, and any path outside the roots.
+#
+# Tests: tools/box/box1-ro-shell.test.mjs. They run the script locally with SSH_ORIGINAL_COMMAND set and the roots
+# moved under a scratch folder: BOX1_RO_TEST_ROOTS=1 plus BOX1_RO_WORK=<folder> stands in for /work, and is honoured
+# ONLY when SSH_CONNECTION is unset (sshd always sets it, and a client cannot unset it), so over SSH the roots are
+# always /work's. Runbook: docs/runbooks/box.md.
+set -uo pipefail
+umask 077
+export LC_ALL=C
+export PATH=/usr/local/bin:/usr/bin:/bin
+# Read-only git: no optional index refresh, no pager, no prompt, no external diff from the caller's environment.
+export GIT_OPTIONAL_LOCKS=0 GIT_PAGER=cat PAGER=cat GIT_TERMINAL_PROMPT=0
+unset GIT_EXTERNAL_DIFF GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT GIT_NAMESPACE \
+  GIT_IMPLICIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_CEILING_DIRECTORIES GIT_EXEC_PATH 2>/dev/null || true
+
+refuse() {
+  printf 'box1-ro: refused: %s\n' "$1" >&2
+  exit 126
+}
+
+WORK=/work
+if [ "${BOX1_RO_TEST_ROOTS:-}" = 1 ] && [ -z "${SSH_CONNECTION:-}" ] && [ -n "${BOX1_RO_WORK:-}" ]; then
+  WORK="$BOX1_RO_WORK"
+fi
+HUB="$WORK/git/academorix.git"
+WORKTREES="$WORK/worktrees"
+STATE="$WORK/state/idris-box"
+REPORTS="$STATE/reports"
+TMPROOT="$WORK/tmp"
+
+# ---- 1. the raw text ---------------------------------------------------------------------------------------------
+cmd="${SSH_ORIGINAL_COMMAND-}"
+[ -n "$cmd" ] || refuse "no command (box1-ro has no interactive shell)"
+[ "${#cmd}" -le 4096 ] || refuse "command longer than 4096 characters"
+# Strict character allow-list: anything else (every shell metacharacter, quotes, globs, tabs, newlines, control and
+# non-ASCII bytes) is refused before any word is looked at. `|` is checked for count below.
+case "$cmd" in
+  *[!A-Za-z0-9\ ._/:@=,+%^~\|-]*)
+    refuse "shell metacharacter or unsupported character in the command" ;;
+esac
+
+# ---- 2. one pipe at most -----------------------------------------------------------------------------------------
+pipes="${cmd//[!|]/}"
+[ "${#pipes}" -le 1 ] || refuse "more than one pipe"
+left="$cmd"
+right=""
+if [ "${#pipes}" -eq 1 ]; then
+  left="${cmd%%|*}"
+  right="${cmd#*|}"
+fi
+
+# Split on spaces only (no globbing: read -a never expands, and the words are never re-parsed).
+split() {
+  local IFS=' '
+  read -r -a WORDS <<<"$1"
+}
+
+# ---- path helpers ------------------------------------------------------------------------------------------------
+root_real() {
+  realpath -e -- "$1" 2>/dev/null || printf '%s\n' "/nonexistent-box1-ro-root"
+}
+R_REPORTS="$(root_real "$REPORTS")"
+R_STATE="$(root_real "$STATE")"
+R_TMP="$(root_real "$TMPROOT")"
+
+# Resolves one path operand (symlinks followed, must exist) and prints the resolved path when it is inside a root.
+allowed_path() {
+  local p="$1" r
+  case "$p" in -*) return 1 ;; esac
+  r="$(realpath -e -- "$p" 2>/dev/null)" || return 1
+  case "$r" in
+    "$R_REPORTS" | "$R_REPORTS"/*) printf '%s\n' "$r"; return 0 ;;
+    "$R_TMP" | "$R_TMP"/*) printf '%s\n' "$r"; return 0 ;;
+  esac
+  if [ "${r%/*}" = "$R_STATE" ] && [ -f "$r" ]; then
+    case "${r##*/}" in *.jsonl | *.txt) printf '%s\n' "$r"; return 0 ;; esac
+  fi
+  return 1
+}
+
+is_num() { case "$1" in '' | *[!0-9]*) return 1 ;; *) return 0 ;; esac; }
+is_signed_num() { local n="${1#[+-]}"; is_num "$n"; }
+
+# ---- file commands (cat ls tail head wc grep) as the main command ------------------------------------------------
+# Fills OUT with the checked argv (path operands replaced by their resolved form).
+check_file_cmd() {
+  local name="${WORDS[0]}" i=1 w n=${#WORDS[@]} paths=0 pattern_seen=0 r
+  OUT=("$name")
+  while [ "$i" -lt "$n" ]; do
+    w="${WORDS[$i]}"
+    case "$name:$w" in
+      cat:-n | cat:-b | cat:-s | cat:-A | cat:-v | cat:-E | cat:-T) OUT+=("$w") ;;
+      ls:-[lahtr1dSRAi]*)
+        case "$w" in -*[!lahtr1dSRAi]*) refuse "ls option $w is not allowed" ;; esac
+        OUT+=("$w") ;;
+      head:-n | head:-c | tail:-n | tail:-c)
+        i=$((i + 1)); is_signed_num "${WORDS[$i]:-}" || refuse "$name $w needs a number"
+        OUT+=("$w" "${WORDS[$i]}") ;;
+      head:-n* | head:-c* | tail:-n* | tail:-c*)
+        is_signed_num "${w:2}" || refuse "$name option $w is not allowed"; OUT+=("$w") ;;
+      head:-q | head:-v | tail:-q | tail:-v) OUT+=("$w") ;;
+      head:-[0-9]* | tail:-[0-9]*) is_num "${w:1}" || refuse "$name option $w is not allowed"; OUT+=("$w") ;;
+      wc:-[lwcmL]*)
+        case "$w" in -*[!lwcmL]*) refuse "wc option $w is not allowed" ;; esac
+        OUT+=("$w") ;;
+      grep:-e)
+        i=$((i + 1)); [ -n "${WORDS[$i]:-}" ] || refuse "grep -e needs a pattern"
+        OUT+=("$w" "${WORDS[$i]}"); pattern_seen=1 ;;
+      grep:-m | grep:-A | grep:-B | grep:-C)
+        i=$((i + 1)); is_num "${WORDS[$i]:-}" || refuse "grep $w needs a number"
+        OUT+=("$w" "${WORDS[$i]}") ;;
+      grep:-m[0-9]* | grep:-A[0-9]* | grep:-B[0-9]* | grep:-C[0-9]*)
+        is_num "${w:2}" || refuse "grep option $w is not allowed"; OUT+=("$w") ;;
+      grep:--color=never | grep:--no-color) OUT+=("$w") ;;
+      grep:-[EFinvclLrhHowxqsP]*)
+        case "$w" in -*[!EFinvclLrhHowxqsP]*) refuse "grep option $w is not allowed" ;; esac
+        OUT+=("$w") ;;
+      *:--) refuse "-- is not allowed" ;;
+      *:-*) refuse "$name option $w is not allowed" ;;
+      *)
+        if [ "$name" = grep ] && [ "$pattern_seen" = 0 ]; then
+          OUT+=("$w"); pattern_seen=1
+        else
+          r="$(allowed_path "$w")" || refuse "path outside the read-only roots: $w"
+          OUT+=("$r"); paths=$((paths + 1))
+        fi ;;
+    esac
+    i=$((i + 1))
+  done
+  [ "$paths" -ge 1 ] || refuse "$name needs at least one path under the read-only roots"
+}
+
+# ---- git -------------------------------------------------------------------------------------------------------
+GIT_SUBS=" log show diff rev-parse merge-base branch for-each-ref ls-tree cat-file status worktree cherry describe shortlog blame grep "
+
+check_git() {
+  local n=${#WORDS[@]} i sub w have_list=0 wt name rwt
+  [ "$n" -ge 3 ] || refuse "git needs --git-dir=$HUB or -C $WORKTREES/<name> and a subcommand"
+  OUT=(git)
+  case "${WORDS[1]}" in
+    "--git-dir=$HUB")
+      [ -d "$HUB" ] || refuse "the hub is missing"
+      OUT+=("--git-dir=$HUB"); i=2; GIT_CWD="$HUB"
+      # The hub form never has a work tree, even if the hub's core.bare were flipped to false (it happened once,
+      # 29 Nov): without this git would take the current folder as the work tree, and status or diff against the
+      # work tree would read the files in the hub folder. GIT_IMPLICIT_WORK_TREE=0 is what `git --bare` sets; git
+      # then fails "must be run in a work tree" instead.
+      export GIT_IMPLICIT_WORK_TREE=0 ;;
+    -C)
+      wt="${WORDS[2]:-}"
+      name="${wt#"$WORKTREES"/}"
+      [ "$name" != "$wt" ] || refuse "git -C must name $WORKTREES/<name>"
+      case "$name" in '' | . | .. | */* | *[!A-Za-z0-9._-]*) refuse "git -C must name $WORKTREES/<name>" ;; esac
+      rwt="$(realpath -e -- "$wt" 2>/dev/null)" || refuse "no such worktree: $wt"
+      [ "$rwt" = "$(root_real "$WORKTREES")/$name" ] && [ -d "$rwt" ] || refuse "worktree path escapes $WORKTREES: $wt"
+      OUT+=(-C "$rwt"); i=3; GIT_CWD="$rwt" ;;
+    *) refuse "git must start with --git-dir=$HUB or -C $WORKTREES/<name> (no other global option)" ;;
+  esac
+  sub="${WORDS[$i]:-}"
+  case "$GIT_SUBS" in *" $sub "*) ;; *) refuse "git subcommand not allowed: ${sub:-none}" ;; esac
+  OUT+=("$sub"); i=$((i + 1))
+  if [ "$sub" = worktree ]; then
+    [ "${WORDS[$i]:-}" = list ] || refuse "git worktree: only 'list' is allowed"
+    OUT+=(list); i=$((i + 1))
+  fi
+  while [ "$i" -lt "$n" ]; do
+    w="${WORDS[$i]}"
+    # Options that write a file, run a program, read a file outside the repository or change git's setup.
+    case "$w" in
+      -c | -c?* | --config-env* | --git-dir* | --work-tree* | --namespace* | --exec-path* | --super-prefix* | -C | \
+        --output* | --ext-diff | --no-index | --open-files-in-pager* | -O* | --contents* | --pathspec-from-file* | \
+        --ignore-revs-file* | --upload-pack* | --receive-pack* | --textconv | --filters | --batch* | --paginate | \
+        --file* | --stdin* | --path=* | --path)
+        refuse "git option not allowed: $w" ;;
+    esac
+    case "$sub:$w" in
+      # grep --untracked searches the current folder even with no work tree (in the hub form: the hub's own files).
+      grep:-f | grep:-f?* | grep:--untracked | grep:--no-exclude-standard | grep:--exclude-standard | blame:-S | \
+        blame:-S?*) refuse "git $sub option not allowed: $w" ;;
+      worktree:*)
+        case "$w" in --porcelain | -v | --verbose | -z) ;; *) refuse "git worktree list option not allowed: $w" ;; esac ;;
+      branch:--list) have_list=1 ;;
+      branch:-a | branch:-r | branch:-v | branch:-vv | branch:--all | branch:--remotes | branch:--verbose | \
+        branch:--contains | branch:--no-contains | branch:--merged | branch:--no-merged | branch:--points-at | \
+        branch:--sort=* | branch:--no-color | branch:--color=never | branch:--no-column | branch:--abbrev=* | \
+        branch:--ignore-case | branch:-i) ;;
+      branch:-*) refuse "git branch option not allowed: $w (only --list and its read-only filters)" ;;
+    esac
+    # No absolute path and no `..` segment: git reads only the repository and the worktree it was pointed at.
+    case "$w" in
+      /* | *=/*) refuse "absolute path not allowed in a git command: $w" ;;
+    esac
+    case "/$w/" in
+      */../* | *=../* | *:../*) refuse "'..' path segment not allowed in a git command: $w" ;;
+    esac
+    OUT+=("$w")
+    i=$((i + 1))
+  done
+  if [ "$sub" = branch ] && [ "$have_list" = 0 ]; then
+    refuse "git branch needs --list (without it, git branch writes)"
+  fi
+}
+
+# ---- df ----------------------------------------------------------------------------------------------------------
+check_df() {
+  [ "${#WORDS[@]}" -eq 3 ] && [ "${WORDS[1]}" = -i ] && [ "${WORDS[2]}" = "$WORK" ] || refuse "only 'df -i $WORK' is allowed"
+  OUT=(df -i "$WORK")
+}
+
+# ---- the filter after the pipe -----------------------------------------------------------------------------------
+check_filter() {
+  local name="${WORDS[0]}" i=1 w n=${#WORDS[@]} pattern_seen=0
+  FILTER=("$name")
+  while [ "$i" -lt "$n" ]; do
+    w="${WORDS[$i]}"
+    case "$name:$w" in
+      head:-n | head:-c | tail:-n | tail:-c)
+        i=$((i + 1)); is_signed_num "${WORDS[$i]:-}" || refuse "$name $w needs a number"
+        FILTER+=("$w" "${WORDS[$i]}") ;;
+      head:-n* | head:-c* | tail:-n* | tail:-c*)
+        is_signed_num "${w:2}" || refuse "$name option $w is not allowed"; FILTER+=("$w") ;;
+      head:-[0-9]* | tail:-[0-9]*) is_num "${w:1}" || refuse "$name option $w is not allowed"; FILTER+=("$w") ;;
+      wc:-[lwcmL]*)
+        case "$w" in -*[!lwcmL]*) refuse "wc option $w is not allowed" ;; esac
+        FILTER+=("$w") ;;
+      grep:-e)
+        i=$((i + 1)); [ -n "${WORDS[$i]:-}" ] || refuse "grep -e needs a pattern"
+        FILTER+=("$w" "${WORDS[$i]}"); pattern_seen=1 ;;
+      grep:-m | grep:-A | grep:-B | grep:-C)
+        i=$((i + 1)); is_num "${WORDS[$i]:-}" || refuse "grep $w needs a number"
+        FILTER+=("$w" "${WORDS[$i]}") ;;
+      grep:-m[0-9]* | grep:-A[0-9]* | grep:-B[0-9]* | grep:-C[0-9]*)
+        is_num "${w:2}" || refuse "grep option $w is not allowed"; FILTER+=("$w") ;;
+      grep:-[EFinvcowxqsP]*)
+        case "$w" in -*[!EFinvcowxqsP]*) refuse "grep option $w is not allowed after a pipe" ;; esac
+        FILTER+=("$w") ;;
+      sort:-k | sort:-t)
+        i=$((i + 1))
+        case "${WORDS[$i]:-}" in '' | -*) refuse "sort $w needs a value" ;; esac
+        FILTER+=("$w" "${WORDS[$i]}") ;;
+      sort:-k?* | sort:-t?*) FILTER+=("$w") ;;
+      sort:-[nrufbVhdgiMRsz]*)
+        case "$w" in -*[!nrufbVhdgiMRsz]*) refuse "sort option $w is not allowed" ;; esac
+        FILTER+=("$w") ;;
+      uniq:-[cdiuzD]*)
+        case "$w" in -*[!cdiuzD]*) refuse "uniq option $w is not allowed" ;; esac
+        FILTER+=("$w") ;;
+      uniq:-f | uniq:-s | uniq:-w)
+        i=$((i + 1)); is_num "${WORDS[$i]:-}" || refuse "uniq $w needs a number"
+        FILTER+=("$w" "${WORDS[$i]}") ;;
+      cut:-d | cut:-f | cut:-c | cut:-b)
+        i=$((i + 1))
+        case "${WORDS[$i]:-}" in '' | -*) refuse "cut $w needs a value" ;; esac
+        FILTER+=("$w" "${WORDS[$i]}") ;;
+      cut:-d?* | cut:-f?* | cut:-c?* | cut:-b?* | cut:-s | cut:--complement) FILTER+=("$w") ;;
+      *:-*) refuse "$name option $w is not allowed after a pipe" ;;
+      grep:*)
+        [ "$pattern_seen" = 0 ] || refuse "grep after a pipe takes no file: $w"
+        FILTER+=("$w"); pattern_seen=1 ;;
+      *) refuse "$name after a pipe takes no operand: $w" ;;
+    esac
+    i=$((i + 1))
+  done
+  if [ "$name" = grep ] && [ "$pattern_seen" = 0 ]; then refuse "grep needs a pattern"; fi
+}
+
+# ---- 3. the main command -----------------------------------------------------------------------------------------
+split "$left"
+[ "${#WORDS[@]}" -ge 1 ] || refuse "empty command before the pipe"
+case "${WORDS[0]}" in
+  *=*) refuse "environment assignment not allowed: ${WORDS[0]}" ;;
+esac
+GIT_CWD=""
+OUT=()
+case "${WORDS[0]}" in
+  git) check_git ;;
+  cat | ls | tail | head | wc | grep) check_file_cmd ;;
+  df) check_df ;;
+  *) refuse "command not allowed: ${WORDS[0]}" ;;
+esac
+
+# ---- 4. the filter ---------------------------------------------------------------------------------------------
+FILTER=()
+if [ "${#pipes}" -eq 1 ]; then
+  split "$right"
+  [ "${#WORDS[@]}" -ge 1 ] || refuse "empty command after the pipe"
+  case "${WORDS[0]}" in
+    head | tail | wc | grep | sort | uniq | cut) check_filter ;;
+    *) refuse "only head, tail, wc, grep, sort, uniq or cut may follow the pipe: ${WORDS[0]}" ;;
+  esac
+fi
+
+# ---- 5. run -----------------------------------------------------------------------------------------------------
+# git with --git-dir runs inside the bare hub (never in $HOME); everything else runs from /.
+cd "${GIT_CWD:-/}" || refuse "cannot enter the working folder"
+if [ "${#FILTER[@]}" -gt 0 ]; then
+  "${OUT[@]}" </dev/null | "${FILTER[@]}"
+  exit "${PIPESTATUS[1]}"
+fi
+exec "${OUT[@]}" </dev/null

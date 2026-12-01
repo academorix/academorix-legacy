@@ -486,6 +486,21 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-add-on-whatsapp-number",
     "page-pricing-add-ons",
   ],
+  // ACA-2971 / ACA-2946 lt5 (dev44c, CTO 1 Dec 2026, landing truth, risk normal): the Marketing
+  // tour's Google Analytics tile is Coming like the ad channels (no academy can enter its own GA4
+  // id; the platform's is empty in production), with its works-with line; the local-options
+  // sentence ("Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where
+  // the law requires it.") on Contact's "Where we work" and About's "Where we operate"; the Shop
+  // tour's "A tax invoice for every order" is "An invoice for every order" (Figentra is not
+  // VAT-registered). English, Arabic and Russian rewritten; the twelve languages carry the three
+  // new sentences. Import after change-2026-12-01-whatsapp-support.ndjson; diff each live document
+  // first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-landing-truth-lt5.ndjson": [
+    "page-about",
+    "page-contact",
+    "page-product-marketing",
+    "page-product-shop",
+  ],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

@@ -15,8 +15,15 @@ import { describe, it } from "node:test";
 import "../../../tools/scripts/ts-resolve.mjs";
 
 const { storeInstallHref } = await import("../lib/apps-store/install.ts");
-const { addOnStatus, addOnKey, pilotFlagOn, pilotSwitchOf, pricedOn, storeShelves } =
-  await import("../lib/marketing/content/apps-store.ts");
+const {
+  addOnStatus,
+  addOnKey,
+  pilotFlagOn,
+  pilotSwitchOf,
+  pricedOn,
+  storeAddOnConfig,
+  storeShelves,
+} = await import("../lib/marketing/content/apps-store.ts");
 const { ADDON_OF, ADDON_SLUGS, addOnChipKey } =
   await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const {
@@ -113,7 +120,8 @@ describe("one status source: the console's server says what the store says", () 
           const sw = addOnPilotSwitch(id);
           const switchOn = sw === null || pilotFlagOn(sw, env);
           assert.equal(
-            addOnStoreStatus(id, chip, switchOn),
+            // Each environment's own configuration on both sides (ACA-2971 lt5).
+            addOnStoreStatus(id, chip, switchOn, storeAddOnConfig(env)),
             addOnStatus(id, record, { env }),
             `${id} with ${chip} in ${env}`,
           );
@@ -126,7 +134,7 @@ describe("one status source: the console's server says what the store says", () 
         const at = { env: "production", flagOverrides: { [key]: value } };
         assert.equal(pilotFlagOn(key, "production", at.flagOverrides), value, key);
         assert.equal(
-          addOnStoreStatus(id, null, value),
+          addOnStoreStatus(id, null, value, storeAddOnConfig("production")),
           addOnStatus(id, new Map(), at),
           `${id} with ${key}=${value}`,
         );
@@ -138,7 +146,11 @@ describe("one status source: the console's server says what the store says", () 
       const sw = addOnPilotSwitch(id);
       assert.ok(sw, id);
       assert.equal(pilotFlagOn(sw, "production"), false, sw);
-      assert.equal(addOnStoreStatus(id, "live", false), "coming", id);
+      assert.equal(
+        addOnStoreStatus(id, "live", false, storeAddOnConfig("production")),
+        "coming",
+        id,
+      );
     }
   });
 });

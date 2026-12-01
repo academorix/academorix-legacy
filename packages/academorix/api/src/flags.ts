@@ -1099,6 +1099,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The Footbar webhook's hardened intake (ACA-2952, HIGH; `services/coaching/wearables/src/modules/
+   * wearables/functions/webhook-auth.function.ts`). Footbar offers no signed webhooks and publishes
+   * no source IP ranges (developer guide, checked 1 Dec 2026), so with it on: the path token
+   * `FootbarWebhookPathToken` may hold a rotation pair `<new>,<old>` (both accepted, compared in
+   * constant time) and a value under 32 characters counts as unset; an event outside the replay
+   * window (older than 24 h, or 5 min ahead) is acked and dropped; dedupe keys expire after 8 days;
+   * each client network is rate limited (every request, and wrong tokens on their own). Off, the
+   * intake is as before: one token compared whole, no window, no limit. A flag store that can't
+   * be read keeps the last answer. On in development and staging; OFF in production until it is
+   * verified there, then a Platform Operator turns it on. Global only.
+   */
+  "wearables.webhookAuthV2": {
+    label: "Footbar webhook: token rotation, replay window and rate limits",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Guardian attestation (ACA-2550, Legal v2.2 T04; `services/academy/people/guardian-attestation.ts`):
    * a guardian states they are 18 or older and the child's parent or legal guardian, or act with
    * that person's authority (`GUARDIAN_ATTESTATION_TEXT`, `@academorix/domain`), before asking for a

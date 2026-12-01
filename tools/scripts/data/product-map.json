@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21874,
+   "lines": 21866,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3008,
-   "source": 1080,
-   "tests": 154,
-   "lines": 299173,
+   "files": 3011,
+   "source": 1081,
+   "tests": 156,
+   "lines": 299249,
    "database": null,
    "tables": []
   },
@@ -2499,16 +2499,16 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8027,
-    "source": 4062,
-    "tests": 1640,
-    "lines": 1200419
+    "files": 8030,
+    "source": 4063,
+    "tests": 1642,
+    "lines": 1200504
    },
    "care": {
     "files": 496,
     "source": 270,
     "tests": 125,
-    "lines": 80297
+    "lines": 80286
    },
    "community": {
     "files": 226,
@@ -2538,7 +2538,7 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249595
+    "lines": 249594
    },
    "pay": {
     "files": 103,
@@ -2580,7 +2580,7 @@
     "files": 313,
     "source": 199,
     "tests": 68,
-    "lines": 62722
+    "lines": 62717
    },
    "unplaced": {
     "files": 820,
@@ -2729,10 +2729,10 @@
     "lines": 81735
    },
    "os:unknown": {
-    "files": 14332,
-    "source": 7452,
-    "tests": 2891,
-    "lines": 2108037
+    "files": 14335,
+    "source": 7453,
+    "tests": 2893,
+    "lines": 2108106
    },
    "os:verification": {
     "files": 58,
@@ -2762,7 +2762,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153728
+    "lines": 153727
    },
    "ui": {
     "files": 144,

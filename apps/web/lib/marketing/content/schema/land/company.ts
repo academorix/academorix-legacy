@@ -172,9 +172,9 @@ export interface CompanyWeek {
  * where personal data is stored. `strip` draws them as the About page's ruled strip under a
  * section head; `columns` as the contact page's three columns, each with an icon on its tile;
  * `grid` as cards with the title in display type (About "Where Academorix stands today": a
- * number in the title rolls once into place). `flight` (the contact page, ACA-2941, board ContactMap
- * B): the night-flight map from the visitor's time zone to our office in Dubai, its instruments and
- * the facts under it.
+ * number in the title rolls once into place), each with its thumbnail (ACA-2945). `flight` (the contact
+ * page, ACA-2941, board ContactMap B): the night-flight map from the visitor's time zone to our office
+ * in Dubai, its instruments and the facts under it.
  */
 export interface CompanyFactsSection extends SectionBase {
   _type: "companyFacts";
@@ -197,6 +197,11 @@ export interface CompanyFactsSection extends SectionBase {
     link?: LinkRef;
     /** The working week under the body (layout `place`). */
     week?: CompanyWeek;
+    /**
+     * The card's thumbnail (layout `grid`, ACA-2945): a drawing of the brand set, decorative (the
+     * title says the fact).
+     */
+    illustration?: BrandIllustrationName;
     /** A second, quieter line under the body (layout `flight`: the local options under "Where we work"). */
     note?: string;
   }[];

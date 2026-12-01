@@ -513,11 +513,14 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // page-product-apps and navigation-en first: `--replace` discards Studio edits.
   "change-2026-11-30-apps-one-integrations-entry.ndjson": ["page-product-apps", "navigation-en"],
   // ACA-2971 / ACA-2946 lt6 (dev44d, CTO 1 Dec 2026, landing truth, risk normal): About's fact
-  // card "United Arab Emirates, Saudi Arabia, across the Gulf" is the ACA-2946 worldwide line,
-  // "Built in the UAE, for academies everywhere" / "Our first academies train in the United Arab
-  // Emirates and Saudi Arabia." (no Gulf-only claim); its "AED, SAR or USD" card stays (the product
-  // bills in USD outside its listed markets). English, Arabic and Russian rewritten; the twelve
-  // languages carry the new sentences. The 2026-10-13 release's dated ZATCA correction line is in
+  // card "United Arab Emirates, Saudi Arabia, across the Gulf" left for the ACA-2946 worldwide line;
+  // its "AED, SAR or USD" card stays (the product bills in USD outside its listed markets). The card
+  // itself is the approved board's (ACA-2945 re-merge, 1 Dec 2026): "Academies anywhere in the world"
+  // / the registered name, United Arab Emirates, with the venue drawing; lt6's "Our first academies
+  // train in the United Arab Emirates and Saudi Arabia." is dropped (no academies-in-a-country claim;
+  // KSA only as a local option, the live-claims guard), so this set and
+  // change-2026-12-01-about-today.ndjson carry the same page-about. English, Arabic and Russian
+  // rewritten; the twelve languages carry the lede. The 2026-10-13 release's dated ZATCA correction line is in
   // library.ndjson. The Apps store's Coming lines are code, not Sanity. Import after
   // change-2026-12-01-landing-truth-lt5.ndjson; diff the live document first: `--replace` discards
   // Studio edits made since the last import.
@@ -546,6 +549,15 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // languages carry the translation delta. Import after change-2026-12-01-landing-truth-lt5.ndjson;
   // diff the live page-contact first: `--replace` discards Studio edits made since the last import.
   "change-2026-12-01-contact-map.ndjson": ["page-contact"],
+  // ACA-2945 (boards LandAboutToday*, owner-approved 1 Dec 2026, risk normal): About's "Where Academorix
+  // stands today" cards each name a thumbnail of the brand set (`illustration`) and take the worldwide
+  // line: the lede, the languages card (the landing's count) and the place card (the registered name,
+  // United Arab Emirates); Arabic writes أكاديموريكس in the title. English, Arabic and Russian are
+  // rewritten; the twelve languages show English for the changed sentences until their delta. Deploy
+  // the Studio schema first (`companyFact.illustration`), then diff the live page-about: `--replace`
+  // discards Studio edits made since the last import. Import last, after
+  // change-2026-12-01-landing-truth-lt6.ndjson (the same page-about).
+  "change-2026-12-01-about-today.ndjson": ["page-about"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

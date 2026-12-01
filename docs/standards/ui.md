@@ -3337,6 +3337,23 @@ ragged columns.
   keeps a normal tile. Today the Product panel drops it: Studio keeps its normal tile in "Coaching and the app" (CTO, 1 Dec
   2026, ACA-2939).
 
+#### About fact cards (landing, ACA-2945)
+
+About's "Where Academorix stands today" (boards `LandAboutTodayDark`, `LandAboutTodayLight`, `LandAboutTodayPhone`;
+`companyFacts` layout `grid`).
+
+- **MUST** Each fact is a data container (the surface, one fine edge, no shadow) with a thumbnail of the brand
+  illustration set (`BrandIllustration` `thumb`: the panel behind the drawing, cropped to the object), decorative;
+  the title says the fact. No lime action in the section.
+- **MUST** From 1,200 px six in one row, each card a subgrid of four rows (picture, title, text, link) so they line
+  up across the row; three from 900, two from 640; below, one a row with the thumbnail at the start.
+- **MUST** Right to left mirrors the row, the text and the drawings, except a drawing whose object is a symbol: the
+  shield's tick never mirrors (`upright`). A Latin name after an Arabic "و" is its own isolated run
+  (`<bdi lang="en">`, a hair of space on its right), so the "و" stays an Arabic letter.
+- **MUST** The registered company name is one isolated Latin run (`bdi`) in every language and never breaks inside
+  its legal form (`LEGAL_FORM`).
+- **SHOULD** Once, when the row first comes into view, the cards rise 12 px and fade in, 60 ms apart in reading
+  order, and a number in a title rolls into place; nothing loops; at rest with reduced motion.
 #### Contact "Where we are": the night-flight map (landing, ACA-2941)
 
 Owner, 1 Dec 2026 (board ContactMap B "Night flight": LandContactMapBDark, BLight, BPhone, BStill on
@@ -5154,6 +5171,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |
 | 1 Dec 2026 | System status banner (ACA-2938): `status` goes second in the app strip (it joins `STRIP_ORDER` with the console build), seven states on the console strip and the phone banner, the localised line per stage in fifteen languages (`status.banner.*`), the posted title as secondary text only; boards on signin-canvas (5e "System status banner") |

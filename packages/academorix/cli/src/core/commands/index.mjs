@@ -81,6 +81,13 @@ export const commands = [
     load: () => import("./check/test-layout.command.mjs"),
   },
   {
+    group: "check",
+    name: "frozen-records",
+    summary:
+      "fail on a byte change to an applied migration or a published legal record (pinned in .generated/frozen-records.sha256)",
+    load: () => import("./check/frozen-records.command.mjs"),
+  },
+  {
     group: "structure",
     name: "stale",
     summary:

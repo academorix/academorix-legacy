@@ -1065,7 +1065,7 @@ export const viewStory = api(
  * configured (ADR 0034) and for anyone who can't post.
  */
 export const requestClipUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/community/clips" },
+  { expose: true, auth: true, method: "POST", path: "/community/clips", sensitive: true },
   async (_req: {
     idempotencyKey: Header<"Idempotency-Key">;
   }): Promise<{ assetRef: string; uploadUrl: string; expiresAt: string; maxSeconds: number }> =>

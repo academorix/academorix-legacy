@@ -448,6 +448,7 @@ export const requirementDocumentUrl = api(
     auth: true,
     method: "GET",
     path: "/tenancy/requirements/:key/documents/:fileId",
+    sensitive: true,
   },
   async (req: { key: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

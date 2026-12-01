@@ -884,7 +884,14 @@ export async function incidentViews(
 }
 
 export const incidents = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/incidents",
+    sensitive: true,
+  },
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -911,7 +918,14 @@ export const incidents = api(
 );
 
 export const incident = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/incidents/:id",
+    sensitive: true,
+  },
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -946,6 +960,7 @@ export const incidentAttachmentUrl = api(
     auth: true,
     method: "GET",
     path: "/safety/incidents/:incidentId/attachments/:fileId",
+    sensitive: true,
   },
   async ({
     incidentId,

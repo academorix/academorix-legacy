@@ -129,7 +129,7 @@ interface ConnectRequest {
 
 /** Start connecting the caller's own calendar: returns the provider's authorize URL. */
 export const connectCalendar = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar-sync/connect" },
+  { expose: true, auth: true, method: "POST", path: "/calendar-sync/connect", sensitive: true },
   async (
     req: ConnectRequest,
   ): Promise<{ authorizeUrl: string; state: string; expiresAt: string }> =>

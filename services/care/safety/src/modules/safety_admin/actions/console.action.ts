@@ -181,6 +181,7 @@ export const safeguardingCases = api(
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases",
+    sensitive: true,
   },
   async (): Promise<SafeguardingQueueWire> =>
     guard(async () => {
@@ -256,6 +257,7 @@ export const safeguardingCase = api(
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases/:id",
+    sensitive: true,
   },
   async ({ id }: { id: string }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
@@ -316,6 +318,7 @@ export const caseEvidenceUrl = api(
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases/:caseId/evidence/:fileId",
+    sensitive: true,
   },
   async ({
     caseId,
@@ -1016,6 +1019,7 @@ export const adminIncidents = api(
     auth: true,
     method: "GET",
     path: "/safety/admin/incidents",
+    sensitive: true,
   },
   async (): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {

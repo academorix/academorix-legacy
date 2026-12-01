@@ -271,6 +271,13 @@ export function inputFieldNames(fields = []) {
  *                           removes, finalises or refunds
  *   bulk                    a write over many records at once
  */
+/**
+ * The money services: development's `money/*` (commerce, finance), at their Window B homes too (`pay/commerce`,
+ * `pay/finance`; ACA-2958 wb3: on Window B's paths no row read as a money service, so five actions lost "financial").
+ * `pay/wallet` was `platform/wallet` on development, not a money service, and stays out.
+ */
+const MONEY_SERVICES = new Set(["money/commerce", "money/finance", "pay/commerce", "pay/finance"]);
+
 export function deriveEffects({
   row,
   declared = [],
@@ -281,7 +288,7 @@ export function deriveEffects({
   const words = `${row.key} ${row.endpoint?.path ?? ""}`;
   const tags = new Set(declared);
   const minor = [...inputs, ...outputs].some((f) => /[a-z]Minor$/.test(f));
-  if (rowService(row).startsWith("money/") || FINANCIAL.test(words) || minor) tags.add("financial");
+  if (MONEY_SERVICES.has(rowService(row)) || FINANCIAL.test(words) || minor) tags.add("financial");
   if (SECURITY.test(words)) tags.add("security");
   if ([...outputs].some((f) => personal.has(f) || PII_NAMES.has(f))) tags.add("pii");
   if (row.write === true) {

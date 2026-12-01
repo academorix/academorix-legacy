@@ -140,12 +140,23 @@ export function nativeLookups(source) {
   return out;
 }
 
-/** The `@/` alias base of each app (from its tsconfig `paths`), repo-relative. */
+/**
+ * The `@/` alias base of each app (from its tsconfig `paths`), repo-relative: `apps/<app>` and, in Window B's layout,
+ * `apps/<product>/<app>` (ACA-2958 wb3: read one level deep only, no Window B app had an alias, so no `@/` import was
+ * resolved and a driver home reached through `@/` passed unseen).
+ */
 export function appAliases(root) {
   const out = {};
   const apps = path.join(root, "apps");
   if (!fs.existsSync(apps)) return out;
-  for (const app of fs.readdirSync(apps)) {
+  const dirs = [];
+  for (const a of fs.readdirSync(apps, { withFileTypes: true })) {
+    if (!a.isDirectory() || a.name === "node_modules") continue;
+    dirs.push(a.name);
+    for (const b of fs.readdirSync(path.join(apps, a.name), { withFileTypes: true }))
+      if (b.isDirectory() && b.name !== "node_modules") dirs.push(`${a.name}/${b.name}`);
+  }
+  for (const app of dirs) {
     const tsconfig = path.join(apps, app, "tsconfig.json");
     if (!fs.existsSync(tsconfig)) continue;
     const match = /"@\/\*"\s*:\s*\[\s*"([^"]+)"/.exec(fs.readFileSync(tsconfig, "utf8"));
@@ -159,7 +170,10 @@ export function resolveTarget(file, spec, aliases) {
   if (spec.startsWith("."))
     return path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
   if (spec.startsWith("@/")) {
-    const app = Object.keys(aliases).find((dir) => file.startsWith(`${dir}/`));
+    // the deepest app folder holding the file (apps/<product>/<app> before apps/<product>)
+    const app = Object.keys(aliases)
+      .filter((dir) => file.startsWith(`${dir}/`))
+      .sort((a, b) => b.length - a.length)[0];
     if (app === undefined) return null;
     return path.posix.normalize(path.posix.join(aliases[app], spec.slice(2)));
   }
@@ -216,12 +230,22 @@ function* walk(dir, base) {
   }
 }
 
+/**
+ * This check and its test name the rules' specifiers on purpose; on development they lived in tools/scripts, outside
+ * ROOTS, and Window B moved them under packages/ (ACA-2958 wb3), so they are not scanned.
+ */
+export const OWN_FILES = new Set([
+  "packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs",
+  "packages/academorix/cli/__tests__/gen/check-peripherals-imports.test.mjs",
+]);
+
 /** Every finding under `root`: [{ file, line, spec, rule }]. */
 export function scan(root) {
   const aliases = appAliases(root);
   const out = [];
   for (const top of ROOTS)
     for (const file of walk(path.join(root, top), root)) {
+      if (OWN_FILES.has(file)) continue;
       const source = fs.readFileSync(path.join(root, file), "utf8");
       for (const { spec, line } of importSpecifiers(source))
         for (const rule of check(file, spec, aliases)) out.push({ file, line, spec, rule });

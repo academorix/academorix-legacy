@@ -128,7 +128,7 @@ describe("check-peripherals-imports (ACA-2792)", () => {
     assert.deepEqual(check(screen, "@/modules/receipt-printer/src/epson.driver", ALIASES), [
       "driver-home",
     ]);
-    assert.deepEqual(check(screen, "../../peripherals/epson.driver", ALIASES), ["driver-home"]);
+    assert.deepEqual(check(screen, "../../../peripherals/epson.driver", ALIASES), ["driver-home"]);
     assert.deepEqual(check(screen, "@/peripherals", ALIASES), []);
     assert.deepEqual(check(screen, "@/peripherals/index", ALIASES), []);
     assert.deepEqual(check(screen, "@/modules/nfc-reader", ALIASES), []);
@@ -140,7 +140,7 @@ describe("check-peripherals-imports (ACA-2792)", () => {
     assert.deepEqual(
       check(
         "apps/academorix/console/src/x.ts",
-        "../../../packages/academorix/peripherals/src/core/drivers/x.driver",
+        "../../../../packages/academorix/peripherals/src/core/drivers/x.driver",
         ALIASES,
       ),
       ["driver-home"],
@@ -153,25 +153,33 @@ describe("check-peripherals-imports (ACA-2792)", () => {
     const driver = `${home}/drivers/keystroke-barcode-scanner.driver.ts`;
     assert.deepEqual(check(driver, "@academorix/peripherals/drivers", ALIASES), []);
     assert.deepEqual(
-      check("apps/academorix/console/src/functions/desk-scanner.ts", "@/peripherals", ALIASES),
-      [],
-    );
-    assert.deepEqual(
-      check("apps/academorix/console/src/functions/desk-scanner.ts", "../peripherals", ALIASES),
+      check(
+        "apps/academorix/console/src/functions/desk-scanner.ts",
+        "@/styles/peripherals",
+        ALIASES,
+      ),
       [],
     );
     assert.deepEqual(
       check(
         "apps/academorix/console/src/functions/desk-scanner.ts",
-        "../peripherals/index",
+        "../styles/peripherals",
+        ALIASES,
+      ),
+      [],
+    );
+    assert.deepEqual(
+      check(
+        "apps/academorix/console/src/functions/desk-scanner.ts",
+        "../styles/peripherals/index",
         ALIASES,
       ),
       [],
     );
     for (const spec of [
-      "@/peripherals/drivers/keystroke-barcode-scanner.driver",
-      "@/peripherals/coordinator",
-      "../peripherals/functions/window-key-source.function",
+      "@/styles/peripherals/drivers/keystroke-barcode-scanner.driver",
+      "@/styles/peripherals/coordinator",
+      "../styles/peripherals/functions/window-key-source.function",
     ])
       assert.deepEqual(
         check("apps/academorix/console/src/functions/desk-scanner.ts", spec, ALIASES),

@@ -1985,7 +1985,9 @@
     "additionalProperties": false
    },
    "inputSource": "wire",
-   "effects": [],
+   "effects": [
+    "financial"
+   ],
    "idempotency": "required",
    "endpoint": {
     "method": "POST",
@@ -2192,7 +2194,9 @@
     "additionalProperties": false
    },
    "inputSource": "wire",
-   "effects": [],
+   "effects": [
+    "financial"
+   ],
    "idempotency": "none",
    "endpoint": {
     "method": "GET",
@@ -2321,6 +2325,7 @@
    },
    "inputSource": "wire",
    "effects": [
+    "financial",
     "pii"
    ],
    "idempotency": "none",
@@ -15247,7 +15252,9 @@
     "additionalProperties": false
    },
    "inputSource": "wire",
-   "effects": [],
+   "effects": [
+    "financial"
+   ],
    "idempotency": "required",
    "endpoint": {
     "method": "POST",
@@ -15329,7 +15336,9 @@
     "additionalProperties": false
    },
    "inputSource": "wire",
-   "effects": [],
+   "effects": [
+    "financial"
+   ],
    "idempotency": "required",
    "endpoint": {
     "method": "POST",

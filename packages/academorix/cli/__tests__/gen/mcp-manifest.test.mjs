@@ -546,7 +546,7 @@ test("buildManifest: a special field in a tool's output allow-list is refused", 
     tool: { name: "f", default: false, fields: ["uidHash"] },
   });
   const fieldClasses = {
-    services: { "academy/attendance": { entities: { Row: { fields: { uidHash: "secret" } } } } },
+    services: { "academorix/attendance": { entities: { Row: { fields: { uidHash: "secret" } } } } },
   };
   const { errors, doc } = build([r], { fieldClasses });
   assert.equal(doc.actions.length, 0);

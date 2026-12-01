@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21874,
+   "lines": 21884,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 3008,
    "source": 1080,
    "tests": 154,
-   "lines": 299173,
+   "lines": 299584,
    "database": null,
    "tables": []
   },
@@ -2502,7 +2502,7 @@
     "files": 8022,
     "source": 4059,
     "tests": 1638,
-    "lines": 1199569
+    "lines": 1199990
    },
    "care": {
     "files": 496,
@@ -2732,7 +2732,7 @@
     "files": 14331,
     "source": 7452,
     "tests": 2891,
-    "lines": 2107689
+    "lines": 2108110
    },
    "os:verification": {
     "files": 58,

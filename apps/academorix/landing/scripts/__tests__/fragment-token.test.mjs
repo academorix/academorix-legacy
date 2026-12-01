@@ -230,3 +230,55 @@ test("the pay link: fragment link, the token POSTed in a body, an old path link 
   assert.equal(isPrivatePath("/payroll"), false);
   assert.ok(read("next.config.mjs").includes('"/pay",'));
 });
+
+/*
+ * ACA-2990 (F20): the website's older `/auth/magic?token=` and `/join/<token>` links get ONE redirect to
+ * the fragment form, behind the build switch NEXT_PUBLIC_LINKS_IN_FRAGMENT, which is OFF unless it says
+ * `on` (production leaves it unset). The pages then take the fragment out of the address bar.
+ */
+test("the website switch is off unless it says on (F20)", async () => {
+  const { websiteLinksInFragment, LINKS_IN_FRAGMENT_ENV } =
+    await import("../../src/functions/fragment-links.function.ts");
+  assert.equal(LINKS_IN_FRAGMENT_ENV, "NEXT_PUBLIC_LINKS_IN_FRAGMENT");
+  for (const v of [undefined, "", "off", "0", "false", "true", "1", "yes"])
+    assert.equal(websiteLinksInFragment(v), false, String(v));
+  for (const v of ["on", "ON", " on "]) assert.equal(websiteLinksInFragment(v), true, v);
+});
+
+test("the fragment form keeps only the token in the fragment (F20)", async () => {
+  const { fragmentLocation, FRAGMENT_JOIN_TOKEN } =
+    await import("../../src/functions/fragment-links.function.ts");
+  assert.equal(fragmentLocation("/auth/magic", "abc_123-xyz"), "/auth/magic#token=abc_123-xyz");
+  assert.equal(
+    fragmentLocation("/ar/join", "abcdefgh12", { ref: "ABCDEFGH" }),
+    "/ar/join?ref=ABCDEFGH#token=abcdefgh12",
+  );
+  // A value the fragment page would call incomplete stays on its path page.
+  assert.equal(FRAGMENT_JOIN_TOKEN.test("abcdefgh"), true);
+  assert.equal(FRAGMENT_JOIN_TOKEN.test("short"), false);
+  assert.equal(FRAGMENT_JOIN_TOKEN.test("with.dot12"), false);
+});
+
+test("the magic and join pages redirect an older link only behind the switch (F20)", () => {
+  for (const [file, target] of [
+    [
+      "src/components/auth/magic-link-route.tsx",
+      /fragmentLocation\(\s*localePath\("\/auth\/magic"/,
+    ],
+    [
+      "src/components/join/join-route.tsx",
+      /redirect\(fragmentLocation\(localePath\("\/join", locale\)/,
+    ],
+  ]) {
+    const src = read(file);
+    assert.match(src, /process\.env\.NEXT_PUBLIC_LINKS_IN_FRAGMENT/, file);
+    assert.match(src, target, file);
+    // The redirect sits behind the switch: the switch test comes first, the redirect after it.
+    assert.ok(src.indexOf("websiteLinksInFragment(") < src.indexOf("redirect("), file);
+  }
+  // Only the join page's own kind redirects (a pay or sign link is another page's business).
+  assert.match(read("src/components/join/join-route.tsx"), /kind === "join" &&\s*token &&/);
+  // Both pages already take the fragment out of the address bar in the browser.
+  assert.match(read("src/components/auth/magic-link-open.tsx"), /takeFragmentToken\(\)/);
+  assert.match(read("src/components/join/join-open.tsx"), /takeFragmentToken\(\)/);
+});

@@ -12,6 +12,7 @@
  * the page is `noindex` and sends no Referer.
  */
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { PlainShell } from "@/src/components/land/shell/plain-shell";
 import { FlowHero } from "@/src/components/land/sections/flows/flow-hero";
@@ -20,8 +21,10 @@ import {
   DEFAULT_LOCALE,
   copyLocale,
   isLocale,
+  localePath,
   type CopyLocale,
 } from "@/src/functions/i18n/locale.function";
+import { fragmentLocation, websiteLinksInFragment } from "@/src/functions/fragment-links.function";
 
 interface MagicLabels {
   eyebrow: string;
@@ -87,6 +90,17 @@ export function magicLinkRoute() {
       const labels = await labelsFor(params);
       const raw = (await searchParams).token;
       const token = typeof raw === "string" && /^[\w-]{8,256}$/.test(raw) ? raw : null;
+      // ACA-2990 (F20): with the switch on (OFF in production), an older `?token=` link gets ONE redirect to
+      // the fragment form; the page then takes it out of the address bar (MagicLinkOpen). Nothing logs it.
+      if (token && websiteLinksInFragment(process.env.NEXT_PUBLIC_LINKS_IN_FRAGMENT)) {
+        const { locale } = await params;
+        redirect(
+          fragmentLocation(
+            localePath("/auth/magic", isLocale(locale) ? locale : DEFAULT_LOCALE),
+            token,
+          ),
+        );
+      }
       // The fragment form's token is read in the browser only (MagicLinkOpen): the server never sees it.
       return (
         <FlowHero

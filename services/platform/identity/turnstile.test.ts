@@ -94,14 +94,25 @@ describe("the policy is off (the default until the owner places the keys)", () =
 
   it("availability says the widget is not needed", async () => {
     setUp(OFF);
-    expect(await identity.signupAvailability()).toEqual({ open: true, captcha: false });
+    // passwordCaptcha follows its own flag, identity.turnstile.passwordForms (ACA-2952 wave 2), off everywhere.
+    expect(await identity.signupAvailability()).toEqual({
+      open: true,
+      captcha: false,
+      passwordCaptcha: false,
+    });
   });
 });
 
 describe("the policy is on: POST /signup/account", () => {
   it("availability says the widget is needed", async () => {
     setUp(ON);
-    expect(await identity.signupAvailability()).toEqual({ open: true, captcha: true });
+    // The sign-up policy does not switch the password forms: their own flag
+    // (identity.turnstile.passwordForms, ACA-2952 wave 2) is off everywhere, so passwordCaptcha stays false.
+    expect(await identity.signupAvailability()).toEqual({
+      open: true,
+      captcha: true,
+      passwordCaptcha: false,
+    });
   });
 
   it("refuses a request with no token (and creates nothing)", async () => {

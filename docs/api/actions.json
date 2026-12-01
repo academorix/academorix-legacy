@@ -98891,7 +98891,7 @@
    "name": "calendarFeedIcs",
    "endpoint": {
     "method": "GET",
-    "path": "/feeds/:feedId/:file",
+    "path": "/feeds/:feedId/:token",
     "kind": "raw",
     "expose": true,
     "auth": false

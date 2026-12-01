@@ -502,7 +502,7 @@ export async function limitedFeedIcs(
  * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
  */
 export const calendarFeedIcs = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:file", sensitive: true },
+  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:token", sensitive: true },
   async (req, res) => {
     const parts = (req.url ?? "").split("?")[0]!.split("/").filter(Boolean);
     const r = await limitedFeedIcs(

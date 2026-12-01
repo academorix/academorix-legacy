@@ -182496,7 +182496,7 @@
      "authData"
     ]
    },
-   "source": "services/platform/identity/member-auth.ts:59"
+   "source": "services/platform/identity/member-auth.ts:60"
   },
   {
    "service": "identity",
@@ -388675,7 +388675,7 @@
    "methods": [
     "GET"
    ],
-   "path": "/feeds/:feedId/:file",
+   "path": "/feeds/:feedId/:token",
    "auth": false,
    "expose": true,
    "raw": true,
@@ -388683,7 +388683,7 @@
    "sensitive": true,
    "pathParams": [
     "feedId",
-    "file"
+    "token"
    ],
    "idempotencyKey": false,
    "fields": [],
@@ -446863,7 +446863,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:1176"
+   "source": "services/platform/tenancy/domains.ts:1179"
   },
   {
    "service": "tenancy",
@@ -446902,7 +446902,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:1164"
+   "source": "services/platform/tenancy/domains.ts:1167"
   },
   {
    "service": "tenancy",
@@ -468389,7 +468389,7 @@
      "sentTo"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:929"
+   "source": "services/platform/tenancy/domains.ts:932"
   },
   {
    "service": "tenancy",
@@ -468648,7 +468648,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:1015"
+   "source": "services/platform/tenancy/domains.ts:1018"
   },
   {
    "service": "tenancy",
@@ -468698,7 +468698,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:1063"
+   "source": "services/platform/tenancy/domains.ts:1066"
   },
   {
    "service": "tenancy",
@@ -468964,7 +468964,7 @@
     ],
     "name": "CustomDomainList"
    },
-   "source": "services/platform/tenancy/domains.ts:740"
+   "source": "services/platform/tenancy/domains.ts:743"
   },
   {
    "service": "tenancy",
@@ -469235,7 +469235,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:767"
+   "source": "services/platform/tenancy/domains.ts:770"
   },
   {
    "service": "tenancy",
@@ -473311,7 +473311,7 @@
     ],
     "name": "CopyToLiveWire"
    },
-   "source": "services/platform/tenancy/sandbox.ts:271"
+   "source": "services/platform/tenancy/sandbox.ts:270"
   },
   {
    "service": "tenancy",
@@ -473389,7 +473389,7 @@
     ],
     "name": "SandboxStatusWire"
    },
-   "source": "services/platform/tenancy/sandbox.ts:133"
+   "source": "services/platform/tenancy/sandbox.ts:132"
   },
   {
    "service": "tenancy",
@@ -473437,7 +473437,7 @@
     ],
     "name": "SandboxAcademyWire"
    },
-   "source": "services/platform/tenancy/sandbox.ts:163"
+   "source": "services/platform/tenancy/sandbox.ts:162"
   },
   {
    "service": "tenancy",

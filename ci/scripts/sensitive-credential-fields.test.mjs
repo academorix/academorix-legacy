@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -18,12 +19,14 @@ import {
   BASELINE_OWNER,
   CREDENTIAL_WORDS,
   TOKEN_PATH_BASELINE_MAX,
+  actorLabelFindings,
   canCarrySecret,
   compare,
   compareExposed,
   compareTokenPaths,
   credentialFields,
   endpointId,
+  entrypointGapsOf,
   isBankName,
   isCredentialName,
   main,
@@ -987,6 +990,8 @@ test("the repository: every exposed endpoint is sensitive or public by reason, a
     "GET /go/l/:code",
     "GET /public/marketing/l/:code",
     "PUT /notifications/short-links/:code/revoke",
+    // found by the f1v verify: the segment was named :file, so T2 could not see the token
+    "GET /feeds/:feedId/:token",
   ]);
   for (const e of policy.tokenPaths.baseline)
     assert.ok(KNOWN_F3.has(e.endpoint), `${e.endpoint} is not on the known F3 list`);
@@ -995,4 +1000,117 @@ test("the repository: every exposed endpoint is sensitive or public by reason, a
   const exposed = inventory.endpoints.filter((e) => e.expose === true);
   for (const e of exposed.filter((x) => x.auth !== false))
     assert.equal(e.sensitive, true, `${endpointId(e)} (auth: true) is sensitive`);
+});
+
+// ---- f1v: what the adversarial verify found (ACA-2952) ---------------------------------------
+
+const tsCompiler = createRequire(join(root, "services", "package.json"))("typescript");
+
+test("T1: an endpoint whose options the inventory cannot read is refused, never judged by silence", () => {
+  const r = compareExposed({
+    endpoints: [
+      { ...wire({ path: "/planted/spread", expose: false }), unresolvedOptions: true },
+      wire({ path: "/planted/closed", sensitive: true }),
+    ],
+  });
+  assert.deepEqual(
+    r.refused.map((u) => u.endpoint),
+    ["GET /planted/spread"],
+  );
+  assert.match(r.refused[0].reason, /not a literal/);
+});
+
+/** One handler of Encore's generated entrypoint, as `encore gen wrappers` writes it. */
+const route = (service, name, opts) => `    {
+        apiRoute: {
+            service:           "${service}",
+            name:              "${name}",
+            handler:           ${service}_${name}Impl0,
+            raw:               false,
+            streamingRequest:  false,
+            streamingResponse: false,
+        },
+        endpointOptions: ${JSON.stringify(opts)},
+        middlewares: ${service}_service.default.cfg.middlewares || [],
+    },`;
+
+test("T1: Encore's own entrypoint finds an exposed endpoint the inventory lacks or reads with the wrong auth", () => {
+  const text = [
+    "const handlers: Handler[] = [",
+    route("planted", "seen", { expose: true, auth: true, isRaw: false, isStream: false }),
+    route("planted", "missed", { expose: true, auth: true, isRaw: false, isStream: false }),
+    route("planted", "health", { expose: true, auth: true, isRaw: false, isStream: false }),
+    route("planted", "internal", { expose: false, auth: false, isRaw: false, isStream: false }),
+    "];",
+  ].join("\n");
+  const inventory = {
+    endpoints: [
+      wire({ path: "/seen", sensitive: true, endpoint: "seen" }),
+      wire({ path: "/health", auth: false, endpoint: "health" }),
+      wire({ path: "/internal", expose: false, endpoint: "internal" }),
+    ],
+  };
+  assert.deepEqual(entrypointGapsOf(text, inventory), [
+    { endpoint: "planted.missed", reason: "Encore exposes it; the inventory does not" },
+    {
+      endpoint: "planted.health",
+      reason: "Encore reads auth: true; the inventory reads auth: false",
+    },
+  ]);
+  const fixed = {
+    endpoints: [
+      ...inventory.endpoints.filter((e) => e.endpoint !== "health"),
+      wire({ path: "/missed", sensitive: true, endpoint: "missed" }),
+      wire({ path: "/health", auth: true, sensitive: true, endpoint: "health" }),
+    ],
+  };
+  assert.deepEqual(entrypointGapsOf(text, fixed), []);
+});
+
+test("actor labels: a server-built AuthData labelled with a person's name is found; a fixed label passes", () => {
+  const text = [
+    'import { authAs } from "../../lib/synthetic-auth";',
+    'const SYSTEM = "System";',
+    "export async function f(a, b, actor, staff) {",
+    '  authAs({ tenantID: "t", name: "Calendar sync" });',
+    '  authAs({ tenantID: "t", name: SYSTEM });',
+    '  authAs({ tenantID: "t", name: actor.system ?? "System" });',
+    '  authAs({ tenantID: "t", userID: a.userID });',
+    '  authAs({ tenantID: "t", userID: a.userID, name: await callerName(a) });',
+    '  authAs({ tenantID: "t", name: b.sentByName });',
+    "  const name = staff.displayName;",
+    '  authAs({ tenantID: "t", name });',
+    '  return { userID: "u", actorLabel: staff.displayName };',
+    "}",
+  ].join("\n");
+  assert.deepEqual(
+    actorLabelFindings(tsCompiler, "planted.ts", text).map((f) => [f.line, f.label]),
+    [
+      [8, "await callerName(a)"],
+      [9, "b.sentByName"],
+      [11, "name"],
+      [12, "staff.displayName"],
+    ],
+  );
+});
+
+test("the repository: no server-built AuthData carries a person's name; the calendar feed's token is on the baseline", () => {
+  const lines = [];
+  const errors = [];
+  const code = main(
+    ["--only", "actor-labels"],
+    (l) => lines.push(l),
+    (l) => errors.push(l),
+  );
+  assert.equal(code, 0, errors.join("\n"));
+  assert.ok(lines.some((l) => l.startsWith("actor-labels: ")));
+  const policy = readPolicy(join(root, "ci/scripts/sensitive-by-default.json"));
+  // Only seeds of the fake demo world may label an AuthData with a (fixture) person's name.
+  for (const e of policy.actorLabels.fixtures)
+    assert.match(e.file, /\/(demo-|dev-seed)/, `${e.file} is a demo or dev seed`);
+  assert.ok(
+    policy.tokenPaths.baseline.some(
+      (e) => e.endpoint === "GET /feeds/:feedId/:token" && e.segment === ":token",
+    ),
+  );
 });

@@ -170546,7 +170546,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:553"
+   "source": "services/platform/identity/signup.ts:552"
   },
   {
    "service": "identity",
@@ -179672,7 +179672,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:585"
+   "source": "services/platform/identity/signup.ts:584"
   },
   {
    "service": "identity",
@@ -186541,7 +186541,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:510"
+   "source": "services/platform/identity/signup.ts:509"
   },
   {
    "service": "identity",
@@ -186581,7 +186581,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:493"
+   "source": "services/platform/identity/signup.ts:492"
   },
   {
    "service": "live",

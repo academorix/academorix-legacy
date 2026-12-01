@@ -587,9 +587,10 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     },
     rule: "R2",
   }),
+  // No WhatsApp line: our own WhatsApp Business account is not set up (landing truth, ACA-2971).
   premium_support: addOn({
     id: "premium_support",
-    name: "Premium support (4 h response, WhatsApp line, quarterly review)",
+    name: "Premium support (4 h response, quarterly review)",
     kind: "service",
     billing: "plan_interval",
     minimumPlan: "starter",

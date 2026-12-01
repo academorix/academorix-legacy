@@ -1,0 +1,4 @@
+{
+  "about": "Owner-approved exceptions to scripts/live-claims.test.mjs (ACA-2971). A gate listed here may show as Live on the landing although its production value in services/lib/env-config.ts is empty. Only the owner adds an entry: { \"gate\": \"<gate key in the test>\", \"approved\": \"<YYYY-MM-DD>\", \"why\": \"<the owner's reason>\" }. Empty on purpose: nothing gated is clearly live in production today.",
+  "live": []
+}

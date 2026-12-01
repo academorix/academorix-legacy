@@ -3097,172 +3097,13 @@
       "pilotFlag": null,
       "availability": {
         "development": {
-          "status": "live",
-          "install": true,
-          "offers": [
-            {
-              "plan": "starter",
-              "offer": "price",
-              "line": "monthSetup",
-              "price": {
-                "key": "addon.whatsapp_number.starter",
-                "minor": {
-                  "AED": 14900,
-                  "SAR": 14900,
-                  "USD": 4200
-                }
-              },
-              "setup": {
-                "key": "addon.whatsapp_number.starter.setup",
-                "minor": {
-                  "AED": 39900,
-                  "SAR": 39900,
-                  "USD": 11200
-                }
-              }
-            },
-            {
-              "plan": "pro",
-              "offer": "price",
-              "line": "monthSetup",
-              "price": {
-                "key": "addon.whatsapp_number.pro",
-                "minor": {
-                  "AED": 9900,
-                  "SAR": 9900,
-                  "USD": 2800
-                }
-              },
-              "setup": {
-                "key": "addon.whatsapp_number.pro.setup",
-                "minor": {
-                  "AED": 39900,
-                  "SAR": 39900,
-                  "USD": 11200
-                }
-              }
-            },
-            {
-              "plan": "business",
-              "offer": "included"
-            },
-            {
-              "plan": "enterprise",
-              "offer": "included"
-            }
-          ]
+          "status": "coming"
         },
         "staging": {
-          "status": "live",
-          "install": true,
-          "offers": [
-            {
-              "plan": "starter",
-              "offer": "price",
-              "line": "monthSetup",
-              "price": {
-                "key": "addon.whatsapp_number.starter",
-                "minor": {
-                  "AED": 14900,
-                  "SAR": 14900,
-                  "USD": 4200
-                }
-              },
-              "setup": {
-                "key": "addon.whatsapp_number.starter.setup",
-                "minor": {
-                  "AED": 39900,
-                  "SAR": 39900,
-                  "USD": 11200
-                }
-              }
-            },
-            {
-              "plan": "pro",
-              "offer": "price",
-              "line": "monthSetup",
-              "price": {
-                "key": "addon.whatsapp_number.pro",
-                "minor": {
-                  "AED": 9900,
-                  "SAR": 9900,
-                  "USD": 2800
-                }
-              },
-              "setup": {
-                "key": "addon.whatsapp_number.pro.setup",
-                "minor": {
-                  "AED": 39900,
-                  "SAR": 39900,
-                  "USD": 11200
-                }
-              }
-            },
-            {
-              "plan": "business",
-              "offer": "included"
-            },
-            {
-              "plan": "enterprise",
-              "offer": "included"
-            }
-          ]
+          "status": "coming"
         },
         "production": {
-          "status": "live",
-          "install": true,
-          "offers": [
-            {
-              "plan": "starter",
-              "offer": "price",
-              "line": "monthSetup",
-              "price": {
-                "key": "addon.whatsapp_number.starter",
-                "minor": {
-                  "AED": 14900,
-                  "SAR": 14900,
-                  "USD": 4200
-                }
-              },
-              "setup": {
-                "key": "addon.whatsapp_number.starter.setup",
-                "minor": {
-                  "AED": 39900,
-                  "SAR": 39900,
-                  "USD": 11200
-                }
-              }
-            },
-            {
-              "plan": "pro",
-              "offer": "price",
-              "line": "monthSetup",
-              "price": {
-                "key": "addon.whatsapp_number.pro",
-                "minor": {
-                  "AED": 9900,
-                  "SAR": 9900,
-                  "USD": 2800
-                }
-              },
-              "setup": {
-                "key": "addon.whatsapp_number.pro.setup",
-                "minor": {
-                  "AED": 39900,
-                  "SAR": 39900,
-                  "USD": 11200
-                }
-              }
-            },
-            {
-              "plan": "business",
-              "offer": "included"
-            },
-            {
-              "plan": "enterprise",
-              "offer": "included"
-            }
-          ]
+          "status": "coming"
         }
       },
       "icon": {
@@ -3296,7 +3137,7 @@
         ]
       },
       "screens": {
-        "none": "noConsoleScreen"
+        "none": "notBuilt"
       },
       "worksWith": [
         {
@@ -4528,8 +4369,8 @@
         "ar": "الدعم المميز"
       },
       "tagline": {
-        "en": "Answers within 4 hours, a WhatsApp line and a quarterly review.",
-        "ar": "ردود خلال 4 ساعات وخط واتساب ومراجعة كل ثلاثة أشهر."
+        "en": "Answers within 4 hours and a quarterly review.",
+        "ar": "ردود خلال 4 ساعات ومراجعة كل ثلاثة أشهر."
       },
       "searchWords": {
         "en": [

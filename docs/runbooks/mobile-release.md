@@ -208,8 +208,15 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
-  or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
+  landing per session notes; `TODO(verify)` live). Target audience: **13 and over** (owner and CTO,
+  25 Nov 2026; own logins from 13, under-13 profiles refused while the L03 gate is closed); the owner
+  confirms it in Play Console after counsel's L03 determination (ACA-2566).
+- **Disclosures match the build.** Before entering either form, run `pnpm store:disclosures` (ACA-2563,
+  Legal v2.2 T17). It reads the version, permissions, age-rating advisory, production modules, AI
+  providers and Regions, the Stripe live-key guard and the under-13 rules from the code and fails when
+  `store/APP-PRIVACY.md` or `store/PLAY-CONSOLE.md` no longer matches. With the release `.aab`'s merged
+  manifest, `--manifest <AndroidManifest.xml>` compares the release build itself (`PLAY-CONSOLE.md`
+  section 5a, item 2).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand.
   Facts to answer them with (owner confirms the exact Apple wording in App Store Connect):
   in-app messaging / chat **Yes** (messaging threads are on; `store/APP-PRIVACY.md` "User Content

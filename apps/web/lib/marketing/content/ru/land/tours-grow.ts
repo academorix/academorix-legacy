@@ -184,11 +184,16 @@ export const STRINGS: Record<string, string> = {
     "Мы покажем ваш сайт, собранный в учебной академии с вашими видами спорта и филиалами.",
   "The trial needs no card. No VAT on Academorix prices.":
     "Для пробного периода карта не нужна. НДС с цен Academorix не взимается.",
-  "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
-    "Рассылки по почте, push и СМС только опекунам и взрослым спортсменам, которые согласились, и никогда детям: каждое «да» и «нет» хранится в журнале, а согласие проверяется дважды.",
   "Stop messaging families who never said yes": "Хватит писать семьям, которые не соглашались",
-  "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
-    "Academorix отправляет рассылки по почте, push и СМС только опекунам и взрослым спортсменам, которые согласились, никогда не пишет детям и хранит каждое «да» и «нет» в журнале. Вы планируете, утверждаете и отправляете, а система дважды проверяет согласие.",
+  "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
+    "Рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, и никогда детям: каждое «да» и «нет» хранится в журнале, а согласие проверяется дважды.",
+  "Academorix sends campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
+    "Academorix отправляет рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, никогда не пишет детям и хранит каждое «да» и «нет» в журнале. Вы планируете, утверждаете и отправляете, а система дважды проверяет согласие.",
+  "Website and ad numbers, next to your campaigns":
+    "Цифры сайта и рекламы рядом с вашими кампаниями",
+  "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.":
+    "Каждое подключение называет поставщика, а аккаунты остаются вашими. Рекламные каналы появятся вместе с рекламным коннектором. Работает с этими сервисами, но не одобрен ими.",
+  "Ads, reviews and search": "Реклама, отзывы и поиск",
   Unifonic: "Unifonic",
   Twilio: "Twilio",
   WhatsApp: "WhatsApp",
@@ -255,16 +260,10 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards: families who referred a friend and the rewards given":
     "Рекомендации и награды: семьи, пригласившие друга, и выданные награды.",
   "On the way": "Уже в пути",
-  "Social, ads and website numbers, next to your campaigns":
-    "Соцсети, реклама и цифры сайта рядом с вашими кампаниями",
-  "Social, ads and reviews": "Соцсети, реклама и отзывы",
   "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.":
     "Спроектировано и в пути, в продукте пока нет. Всё только для чтения, рядом с вашими заявками, чтобы вы видели, что привело семью.",
   "Each one is read-only next to your enquiries, so you see what brought a family in.":
     "Всё только для чтения, рядом с вашими заявками, чтобы вы видели, что привело семью.",
-  "Social posting and numbers": "Публикации и цифры соцсетей",
-  "Plan posts and see each channel next to your enquiries.":
-    "Планируйте посты и смотрите каждый канал рядом с заявками.",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming":
     "Соцсети: Instagram, Facebook и другие каналы с подписчиками, охватом и вовлечённостью академии. Скоро",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy":
@@ -283,8 +282,6 @@ export const STRINGS: Record<string, string> = {
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке. Скоро",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке.",
-  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts. Works with, not endorsed by.":
-    "Рекламные, соцсети и поисковые каналы, которыми вы уже пользуетесь. Каждое подключение называет поставщика, а аккаунты остаются вашими. Работает с этими сервисами, но не одобрен ими.",
   Instagram: "Instagram",
   "Google Analytics": "Google Analytics",
   "Ad results beside your own numbers": "Результаты рекламы рядом с вашими цифрами",
@@ -341,7 +338,6 @@ export const STRINGS: Record<string, string> = {
   "Text cost shown in message parts": "Стоимость СМС в частях сообщения",
   "In-app messages: inbox card, app banner, website bar":
     "Сообщения в приложении: карточка во входящих, баннер в приложении, полоса на сайте",
-  "WhatsApp promotions": "Акции в WhatsApp",
   "Grow and measure": "Растите и измеряйте",
   "Saved audiences you reuse": "Сохранённые аудитории для повторного использования",
   "Automations: trigger, wait, send": "Автоматизации: триггер, ожидание, отправка",
@@ -350,7 +346,6 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards in the app": "Рекомендации и награды в приложении",
   "Templates and a second approver above 200 people":
     "Шаблоны и второй утверждающий свыше 200 человек",
-  "Posting to your social channels from Academorix": "Публикации в соцсетях прямо из Academorix",
   "The Ads app and hashed audiences": "Приложение «Реклама» и аудитории в виде хешей",
   "Reviews inbox and reply drafts": "Входящие отзывы и черновики ответов",
   "Search visibility": "Видимость в поиске",
@@ -580,8 +575,6 @@ export const STRINGS: Record<string, string> = {
   "Own WhatsApp number": "Собственный номер WhatsApp",
   "On Academorix's WhatsApp account": "В аккаунте WhatsApp Academorix",
 
-  "Set-up {{price:addon.whatsapp_number.starter.setup}} once. Your own WhatsApp account stays a free connection":
-    "Настройка {{price:addon.whatsapp_number.starter.setup}} один раз. Подключение вашего аккаунта WhatsApp остаётся бесплатным",
   "500 minutes stored, 10,000 delivered": "500 минут хранения, 10,000 доставлено",
 
   "1,000 stored, 20,000 delivered": "1,000 хранения, 20,000 доставлено",
@@ -629,8 +622,6 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout": "Цена показывается при оплате",
   "Room and support": "Помещение и поддержка",
   "Premium support": "Расширенная поддержка",
-  "4 hour response, WhatsApp line, quarterly review":
-    "Ответ за 4 часа, линия в WhatsApp, ежеквартальный разбор",
 
   "Data import and two trainings. Priced once": "Импорт данных и два обучения. Цена один раз",
 

@@ -4,6 +4,7 @@ import {
   ChartLine,
   ChevronLeft,
   ChevronRight,
+  CircleInfo,
   CircleQuestion,
   Clock,
   Comment,
@@ -49,6 +50,7 @@ import {
 } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 
+import { usePageAbout } from "@/components/about-page";
 import { AiMark } from "@/components/ai-mark";
 import {
   CommandMenu,
@@ -59,6 +61,7 @@ import {
 import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
 import { STATUS_URL } from "@academorix/domain";
+import { RailCount, useRailCountWords, useRailCounts } from "@/components/rail-counts";
 import { Wordmark } from "@academorix/web-ui";
 import { sessionLock } from "@/lib/backend";
 import {
@@ -75,18 +78,21 @@ import {
 } from "@/lib/history-nav";
 import { useI18n } from "@/lib/i18n";
 import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
+import type { RailCounts } from "@/lib/rail-counts";
 import { SHELL_STATUS_COLOR, shellStatus, type ShellStatus } from "@/lib/shell-status";
 import { NavGroup } from "@/screens/website/nav-group";
 
 /*
  * The Ops shell: a collapsible HeroUI Pro sidebar on desktop (an icon rail when collapsed), the
  * same navigation in a drawer on a phone, and a top bar with Back and Forward, the breadcrumb, the
- * platform status, a slot for the page's actions, Help and the two browser preferences. The items
+ * platform status, a slot for the page's actions, About this page, Help and the two browser
+ * preferences. The items
  * come from `lib/nav.ts`, filtered by the roster capabilities the server returned (presentation
  * only — the server refuses anyway). A section with a `group` (Website) is one collapsible row that
  * opens its pages (`screens/website/nav-group.tsx`). The rail head (board OpsHome) names the
  * environment and holds the search ("Find an academy", ⌘K: `components/command-menu.tsx`); the
- * signed-in operator, Lock and sign-out sit at its foot.
+ * signed-in operator, Lock and sign-out sit at its foot. Leads, Support access and Requirement
+ * reviews show how many wait (`components/rail-counts.tsx`, from the same reads as their pages).
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -134,16 +140,19 @@ function useEnvironment(): string | null {
 
 function NavPanel({
   caps,
+  counts,
   operatorName,
   onSearch,
   onSignOut,
 }: {
   caps: readonly string[];
+  counts: RailCounts;
   operatorName: string | null;
   onSearch: () => void;
   onSignOut: () => void;
 }) {
   const { t } = useI18n();
+  const countWords = useRailCountWords(counts);
   const environment = useEnvironment();
   // "Lock" (and ⌘L / Ctrl+L): every Ops tab shows the lock screen and the server refuses the
   // session everything but unlocking until the second factor is proved again (ui.md "Lock screen").
@@ -202,6 +211,7 @@ function NavPanel({
                 {section.items.map((item) => {
                   const Glyph = ICONS[item.icon];
                   const label = t(item.labelKey);
+                  const waiting = countWords(item.badge);
                   return (
                     <Sidebar.MenuItem
                       key={item.id}
@@ -212,10 +222,15 @@ function NavPanel({
                     >
                       <Sidebar.MenuIcon>
                         <Glyph aria-hidden className="size-4" />
-                        {/* The rail hides the label: keep the item named for assistive tech. */}
-                        {rail ? <span className="sr-only">{label}</span> : null}
+                        {/* The rail hides the label and the count: keep both named. */}
+                        {rail ? (
+                          <span className="sr-only">
+                            {waiting ? `${label}, ${waiting}` : label}
+                          </span>
+                        ) : null}
                       </Sidebar.MenuIcon>
                       <Sidebar.MenuLabel>{label}</Sidebar.MenuLabel>
+                      {rail ? null : <RailCount badge={item.badge} counts={counts} />}
                     </Sidebar.MenuItem>
                   );
                 })}
@@ -445,6 +460,54 @@ function ShortcutRow({ keys, label }: { keys: ReactNode; label: string }) {
   );
 }
 
+/**
+ * About this page (board OpsRail): what the page is for, its area, who may open and change it,
+ * and that everything is recorded (`components/about-page.tsx`). No button with nothing to say.
+ */
+function AboutButton({ caps }: { caps: readonly string[] }) {
+  const { t } = useI18n();
+  const about = usePageAbout(caps);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  if (!about) return null;
+  return (
+    <>
+      <TipButton
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        buttonRef={anchor}
+        tip={t("ops.shell.about")}
+        onPress={() => setOpen((o) => !o)}
+      >
+        <CircleInfo aria-hidden className="size-4" />
+      </TipButton>
+      <Popover isOpen={open} onOpenChange={setOpen}>
+        <Popover.Content
+          className="w-96 max-w-[calc(100vw-2rem)]"
+          placement="bottom end"
+          triggerRef={anchor}
+        >
+          <Popover.Dialog aria-label={t("ops.shell.about")} className="space-y-2 p-3 outline-none">
+            <Popover.Heading className="text-sm font-semibold" dir="auto">
+              {about.title}
+            </Popover.Heading>
+            <p className="text-xs text-muted" dir="auto">
+              {about.section}
+            </p>
+            <p className="text-sm" dir="auto">
+              {about.text}
+            </p>
+            <p className="text-sm text-muted" dir="auto">
+              {about.access}
+            </p>
+            <p className="text-xs text-muted">{t("ops.shell.recorded")}</p>
+          </Popover.Dialog>
+        </Popover.Content>
+      </Popover>
+    </>
+  );
+}
+
 /** Help (board OpsHome top bar): the keyboard shortcuts Ops answers, in one popover. */
 function HelpButton() {
   const { t } = useI18n();
@@ -502,7 +565,13 @@ function HelpButton() {
   );
 }
 
-function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
+function TopBar({
+  caps,
+  setSlot,
+}: {
+  caps: readonly string[];
+  setSlot: (el: HTMLElement | null) => void;
+}) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const { isOpen, isMobile, toggleSidebar } = useSidebar();
@@ -551,6 +620,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
           className="flex shrink-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-end empty:max-sm:hidden"
         />
         <StatusChip />
+        <AboutButton caps={caps} />
         <HelpButton />
         <ThemeSegment />
         <LanguageMenu />
@@ -578,6 +648,8 @@ export function AppShell({
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => setSearching(true), []);
   useCommandMenuKeys(openSearch);
+  // Read once for both sidebars (desktop and phone).
+  const counts = useRailCounts();
 
   useEffect(() => {
     const key = titleKey(pathname);
@@ -587,7 +659,7 @@ export function AppShell({
   return (
     <PageActionsSlot.Provider value={slot}>
       <AppLayout
-        navbar={<TopBar setSlot={setSlot} />}
+        navbar={<TopBar caps={caps} setSlot={setSlot} />}
         navigate={(href: string) => void navigate(href)}
         sidebarCollapsible="icon"
         toggleShortcut={false}
@@ -596,6 +668,7 @@ export function AppShell({
             <Sidebar aria-label={t("ops.nav.label")} className="max-md:hidden">
               <NavPanel
                 caps={caps}
+                counts={counts}
                 operatorName={operatorName}
                 onSearch={openSearch}
                 onSignOut={onSignOut}
@@ -604,6 +677,7 @@ export function AppShell({
             <Sidebar.Mobile>
               <NavPanel
                 caps={caps}
+                counts={counts}
                 operatorName={operatorName}
                 onSearch={openSearch}
                 onSignOut={onSignOut}

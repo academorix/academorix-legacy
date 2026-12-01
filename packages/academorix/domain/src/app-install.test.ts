@@ -23,6 +23,7 @@ import {
   storeShowsInstall,
   type InstallOffer,
 } from "./app-install";
+import { NOT_CONFIGURED_ADD_ONS, isAddOnNotConfigured } from "./add-on-availability";
 import { ADD_ONS, type AddOnId } from "./pricing-catalogue";
 
 const IDS = Object.keys(ADD_ONS).filter((k): k is AddOnId => k in ADD_ONS);
@@ -88,6 +89,17 @@ describe("the status comes from the one status source", () => {
     expect(addOnStoreStatus("live_streaming", "live", true)).toBe("live");
     expect(addOnStoreStatus("live_streaming", null, true)).toBe("live");
     expect(addOnStoreStatus("live_streaming", "something else", true)).toBe("live");
+  });
+
+  it("an add-on production is not configured for is Coming whatever the chip or switch (ACA-2971)", () => {
+    expect(NOT_CONFIGURED_ADD_ONS).toEqual(["whatsapp_number"]);
+    expect(ADD_ONS.whatsapp_number.launchState).toBe("live");
+    for (const chip of [null, "live", "beta_invite", "coming"])
+      for (const switchOn of [true, false])
+        expect(addOnStoreStatus("whatsapp_number", chip, switchOn)).toBe("coming");
+    expect(isAddOnNotConfigured("whatsapp_number")).toBe(true);
+    expect(isAddOnNotConfigured("own_domain")).toBe(false);
+    expect(isAddOnNotConfigured(null)).toBe(false);
   });
 
   it("an add-on without a page reads the price book's launch state and ignores any chip", () => {

@@ -45,6 +45,7 @@ test("every bridge has its windows and a parser; every event its windows", () =>
       "auth.sign_out",
       "badge.set",
       "launcher.set_today",
+      "menu.set_commands",
       "menu.set_state",
       "menu.set_text",
       "menu.set_typing",
@@ -68,7 +69,14 @@ test("every bridge has its windows and a parser; every event its windows", () =>
   for (const b of bridges) assert.deepEqual(b.windows, ["main"], b.id);
   assert.deepEqual(
     events.map((e) => e.id),
-    ["desktop:menu", "desktop:navigate", "desktop:palette", "desktop:welcome", "peripherals.scan"],
+    [
+      "desktop:menu",
+      "desktop:navigate",
+      "desktop:palette",
+      "desktop:welcome",
+      "menu:command",
+      "peripherals.scan",
+    ],
   );
 });
 
@@ -185,6 +193,8 @@ test("bad declarations are refused with their place", () => {
     ],
     ['defineEvent({ name: "other:x", windows: ["main"] });', /name must be/],
     ['defineEvent({ name: "peripherals.Scan", windows: ["main"] });', /name must be/],
+    ['defineEvent({ name: "menu:Command", windows: ["main"] });', /name must be/],
+    ['defineEvent({ name: "menus:command", windows: ["main"] });', /name must be/],
     [
       'defineBridge({ key: "auth.get_token", windows: ["main"], parse: noInput("x"), handle: () => 1 });',
       /declared twice/,

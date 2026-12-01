@@ -171,3 +171,34 @@ test("sign-out drops a waiting event", () => {
   l.setToday(on);
   assert.ok(!w.log.some((line) => line.startsWith("send:")));
 });
+
+test("menu bar commands (ACA-2856): drawn after Show, redrawn when the list changes, gone when off or signed out", () => {
+  const w = ports();
+  const l = createLauncher(w.p);
+  // A list that arrives while the menu bar is off draws nothing.
+  l.setCommands([{ id: "today", label: "Today's schedule" }]);
+  assert.deepEqual(w.log, []);
+  l.setToday(on);
+  assert.deepEqual(w.log, ["register:Alt+Space", "tray:3:Academorix today:Alt+Space"]);
+  w.log.length = 0;
+  l.setCommands([]);
+  assert.deepEqual(w.log, ["tray:2:Academorix today:Alt+Space"]);
+  l.setToday(LAUNCHER_OFF);
+  w.log.length = 0;
+  l.setCommands([{ id: "today", label: "Today's schedule" }]);
+  assert.deepEqual(w.log, [], "off: nothing is drawn");
+  l.setToday(on);
+  l.clear();
+  w.log.length = 0;
+  l.setToday(on);
+  assert.deepEqual(w.log, ["register:Alt+Space", "tray:2:Academorix today:Alt+Space"]);
+});
+
+test("a menu bar command's click sends back only its id, as menu:command", () => {
+  const w = ports();
+  const l = createLauncher(w.p);
+  l.setToday(on);
+  w.log.length = 0;
+  l.run({ kind: "command", id: "today" });
+  assert.deepEqual(w.log, ["reveal", 'send:menu:command:"today"']);
+});

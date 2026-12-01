@@ -4,9 +4,9 @@
  "totals": {
   "services": 51,
   "sourceFiles": 2857,
-  "sourceLines": 618762,
-  "testFiles": 1762,
-  "testLines": 431543,
+  "sourceLines": 618893,
+  "testFiles": 1764,
+  "testLines": 432019,
   "endpoints": 3087
  },
  "casts": {
@@ -413,7 +413,7 @@
    }
   },
   "assistant": {
-   "sourceLines": 49148,
+   "sourceLines": 49158,
    "testLines": 41345,
    "casts": {
     "asAny": 0,
@@ -906,8 +906,8 @@
    }
   },
   "identity": {
-   "sourceLines": 48852,
-   "testLines": 44430,
+   "sourceLines": 48935,
+   "testLines": 44906,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -1457,7 +1457,7 @@
    }
   },
   "site-sync": {
-   "sourceLines": 788,
+   "sourceLines": 793,
    "testLines": 996,
    "casts": {
     "asAny": 0,
@@ -1480,9 +1480,9 @@
    },
    "handlers": {
     "endpoints": 1,
-    "median": 53,
-    "p90": 53,
-    "max": 53
+    "median": 58,
+    "p90": 58,
+    "max": 58
    }
   },
   "structure": {
@@ -1544,7 +1544,7 @@
    }
   },
   "studio-sync": {
-   "sourceLines": 601,
+   "sourceLines": 606,
    "testLines": 623,
    "casts": {
     "asAny": 0,
@@ -1567,9 +1567,9 @@
    },
    "handlers": {
     "endpoints": 1,
-    "median": 50,
-    "p90": 50,
-    "max": 50
+    "median": 55,
+    "p90": 55,
+    "max": 55
    }
   },
   "support": {
@@ -1865,7 +1865,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 22489,
+   "sourceLines": 22517,
    "testLines": 15064,
    "casts": {
     "asAny": 0,

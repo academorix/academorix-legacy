@@ -12108,7 +12108,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/insights/assistant/chat.ts:239"
+   "source": "services/insights/assistant/chat.ts:244"
   },
   {
    "service": "assistant",
@@ -181234,7 +181234,7 @@
     ],
     "name": "ConnectionLiveResponse"
    },
-   "source": "services/platform/identity/connection-live.ts:186"
+   "source": "services/platform/identity/connection-live.ts:198"
   },
   {
    "service": "identity",
@@ -181908,7 +181908,7 @@
      "ended"
     ]
    },
-   "source": "services/platform/identity/impersonation.ts:129"
+   "source": "services/platform/identity/impersonation.ts:150"
   },
   {
    "service": "identity",
@@ -182062,7 +182062,7 @@
      "token"
     ]
    },
-   "source": "services/platform/identity/impersonation.ts:101"
+   "source": "services/platform/identity/impersonation.ts:122"
   },
   {
    "service": "identity",
@@ -182711,7 +182711,7 @@
      "name"
     ]
    },
-   "source": "services/platform/identity/impersonation.ts:182"
+   "source": "services/platform/identity/impersonation.ts:203"
   },
   {
    "service": "identity",
@@ -185377,7 +185377,7 @@
      "contacts"
     ]
    },
-   "source": "services/platform/identity/impersonation.ts:155"
+   "source": "services/platform/identity/impersonation.ts:176"
   },
   {
    "service": "identity",

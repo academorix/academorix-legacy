@@ -4,7 +4,7 @@
 // from an earlier run before the tests start, and at the end merges what the test processes
 // recorded (test-subscriptions.setup.ts) into services/.test-subscriptions-report.json and prints
 // a summary. The report is written in both modes, and also when it is empty: an empty list is
-// the signal to flip the default to fail (docs/runbooks/ci.md §8b). Outside Encore it does nothing.
+// the signal to flip the default to fail (apps/academorix/docs/src/internal/runbooks/ci.md §8b). Outside Encore it does nothing.
 import path from "node:path";
 
 import {

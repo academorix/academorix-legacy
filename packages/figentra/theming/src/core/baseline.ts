@@ -10,5 +10,5 @@ export const BASELINE_DECLARED: Record<
   Partial<Record<TokenName, string>>
 > = SEMANTIC_TOKENS_BY_MODE;
 
-/** Colour roles the native theme declares as `--color-<role>` (css/native.css). */
+/** Colour roles the native theme declares as `--color-<role>` (assets/css/native.css). */
 export const NATIVE_COLOR_ROLES: readonly TokenName[] = TOKEN_NAMES;

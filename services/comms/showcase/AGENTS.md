@@ -1,6 +1,6 @@
 # showcase — agent guide
 
-The academy's studio (spec `docs/specs/059-showcase`, ADR 0082). Read the spec's
+The academy's studio (spec `apps/academorix/docs/src/internal/specs/059-showcase`, ADR 0082). Read the spec's
 `requirements.md`, `decisions.md` and `design.md` before changing anything here. Risk class:
 critical: it reads photos of minors and writes new images of them.
 
@@ -36,7 +36,7 @@ critical: it reads photos of minors and writes new images of them.
    leaves out is unknown. An output whose community post is under review is held, hidden, with
    its objects (`files_hold`), until the review closes (requirement 6.6, CD-19).
 6. **Renderer in region:** `renderer.ts` runs in this service on our own workers. No outside render
-   service unless it is on `docs/policies/sub-processors.md` and covered by the DPIA addendum. The
+   service unless it is on `apps/academorix/docs/src/internal/policies/sub-processors.md` and covered by the DPIA addendum. The
    video formats wait for the Remotion adapter (`VIDEO_RENDERER`, SC-1).
 7. **Permissions:** `showcase.edit` makes pieces and queues renders; restricted `showcase.publish`
    publishes and downloads (owners and admins; never `*`, an API key or support access).

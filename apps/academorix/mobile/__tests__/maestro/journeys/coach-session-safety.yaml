@@ -1,0 +1,91 @@
+# J3 — Coach core journey, Lina Park (head coach, Advanced Swim Squad):
+# Today → take attendance (all present, submit) → Session safety (ratio, staff on duty, roster)
+# → Verify pickup (code entry screen) → back → sign out.
+# Spec 050, criteria 6.1, 6.2, 2.5 (on a tablet Today shows master/detail). SCAFFOLD — written,
+# NOT yet run (task 7.6). It does not use the messages module (E2 is
+# coach-message-parent.yaml, dev-only), so it runs on every build.
+#
+# Selectors in use (grepped 2026-10-04): "Take attendance for <session>" (Today CTA),
+# "Mark all present", "Submit attendance" (src/app/attendance/[eventId].tsx), "Session safety: ratio,
+# check-in, pickup, incidents" (src/components/event/coach-panel.tsx accessibilityLabel), "Staff on
+# duty", "Roster · <n>", "Verify pickup" (src/app/safety/session/[eventId].tsx), "Six-digit pickup
+# code", "Verify code" (src/app/safety/verify/[eventId].tsx). Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
+#
+# Prerequisites: Lina has a session today whose register is open (opens 30 min before start,
+# server-enforced) — seed expectation, task 4.4.
+appId: app.academorix.mobile
+name: J3 coach — attendance, session safety, verify pickup
+tags: [journey, coach, smoke, safety]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+- takeScreenshot: j3-01-today
+# Generic seeded titles are a seed gap (criterion 13.2).
+- assertNotVisible: "Today's session"
+
+- scrollUntilVisible:
+    element:
+      id: 'today\.takeAttendance\..*'
+    direction: DOWN
+    timeout: 30000
+    label: "No register open for Lina today (seed expectation, task 4.4)"
+- tapOn:
+    id: 'today\.takeAttendance\..*'
+- extendedWaitUntil:
+    visible:
+      id: "attendance.markAllPresent"
+    timeout: 20000
+- takeScreenshot: j3-02-register
+- tapOn:
+    id: "attendance.markAllPresent"
+- scrollUntilVisible:
+    element:
+      id: "attendance.submit"
+    direction: DOWN
+- tapOn:
+    id: "attendance.submit"
+- extendedWaitUntil:
+    visible:
+      id: 'attendance\.(submitted|confirmed)'
+    timeout: 20000
+- takeScreenshot: j3-03-register-submitted
+- back
+
+- scrollUntilVisible:
+    element:
+      id: 'today\.sessionSafety\..*'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: 'today\.sessionSafety\..*'
+- extendedWaitUntil:
+    visible:
+      id: "sessionSafety.staff"
+    timeout: 20000
+- assertVisible: "Roster.*"
+- assertVisible: "In ratio.*|Below ratio.*"
+- takeScreenshot: j3-04-session-safety
+
+- scrollUntilVisible:
+    element:
+      id: "sessionSafety.verifyPickup"
+    direction: DOWN
+- tapOn:
+    id: "sessionSafety.verifyPickup"
+- extendedWaitUntil:
+    visible:
+      id: "verifyPickup.codeInput"
+    timeout: 15000
+- assertVisible: "Verify code"
+- takeScreenshot: j3-05-verify-pickup
+- swipe:
+    direction: DOWN # dismiss the formSheet without releasing anyone
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

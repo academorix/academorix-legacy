@@ -1,7 +1,7 @@
 /*
- * Programme colours and which tag takes a keyline (R1-22; docs/standards/ui.md, "Accent and
+ * Programme colours and which tag takes a keyline (R1-22; apps/academorix/docs/src/internal/standards/ui.md, "Accent and
  * sport": a tag under 3:1 takes a keyline). The solids are the brand kit's (`--programme-*` in
- * packages/academorix/brand/tokens.css; test/signal-not-colour.test.ts pins them to it) and are
+ * packages/academorix/brand/assets/css/tokens.css; test/signal-not-colour.test.ts pins them to it) and are
  * the same in light and dark. Which programme needs the line is computed here, per mode, against
  * the baseline `surface` the tag sits on, so a change to the surfaces (R1-21 lifted the dark ones,
  * and Combat fell under 3:1 on them) moves the keylines with no one remembering to.

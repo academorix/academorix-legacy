@@ -1,0 +1,36 @@
+# The Doha CPU image (Cloud Run job in GCP me-central1, ADR 0073; Dockerfile.cpu). Pinned;
+# Apache-2.0 / MIT / BSD only (packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs refuses ultralytics, BoxMOT and the rest).
+# Installed only inside Dockerfile.cpu's build stage, or into a throwaway venv for the CPU benchmark
+# (worker/evaluation/cpu_bench.py), never system-wide. No CUDA: torch and torchvision come from the
+# PyTorch CPU wheel index (pip --extra-index-url https://download.pytorch.org/whl/cpu), so the image
+# carries no NVIDIA library and no NVIDIA EULA. ffmpeg comes from apt (Debian's GPL build), not pip.
+#
+# torch: BSD-3-Clause; torchvision: BSD-3-Clause (CPU wheels, "+cpu" local version).
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+# rfdetr: Apache-2.0 (RF-DETR detector; Small only, generic COCO weights, ADR 0073). Its own export
+# (format="onnx", quantization="int8" static QDQ on MatMul/Gemm only; format="openvino") and its
+# RFDETRInference runtime are what the worker's detector backends use (worker/detectors/backends.py).
+rfdetr==1.12.1
+# onnx: Apache-2.0; onnxruntime: MIT (CPU execution provider only; no onnxruntime-gpu).
+onnx==1.23.2
+onnxruntime==1.32.0
+# openvino: Apache-2.0 (runtime API only, CPU plugin; bf16 on AMX through its precision hint). NNCF
+# (OpenVINO's INT8 path) is not installed: INT8 runs through ONNX Runtime's static QDQ instead.
+openvino==2026.4.1
+# supervision: MIT (ByteTrack, detections). 0.29.x, as the GPU image and the local venv.
+supervision==0.29.1
+# transformers: Apache-2.0 (rfdetr's DINOv2 backbone code).
+transformers==5.22.2
+# opencv-python-headless: Apache-2.0 (homography, colour conversion).
+opencv-python-headless==5.0.0.93
+# paddleocr: Apache-2.0; paddlepaddle: Apache-2.0 (shirt-number OCR on track crops; already CPU-only).
+paddleocr==3.7.0
+paddlepaddle==3.3.1
+# numpy: BSD-3-Clause (below 2.4: paddlex needs it); pydantic: MIT.
+numpy==2.3.5
+pydantic==2.14.3
+# The tracking store (ADR 0080): pyarrow (Apache-2.0) writes the Parquet tracking file; duckdb (MIT)
+# reads it for a recompute or a rewrite. No database server, no network: an in-process engine.
+pyarrow==22.0.0
+duckdb==1.4.2

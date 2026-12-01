@@ -1,0 +1,109 @@
+import { AUDIT_ACTIONS } from "@academorix/audit";
+import { describe, expect, it } from "vitest";
+
+import { OPS_SLACK_ROUTES, opsSlackMessage } from "../ops-slack.service";
+
+const base = {
+  tenantId: "ten_01JQ",
+  occurredAt: "2026-10-18T10:00:00.000Z",
+  target: {
+    type: "settings",
+    id: "ten_01JQ:academy",
+    label: "Falcons Academy",
+    athleteId: null,
+    eventId: null,
+    parent: null,
+  },
+};
+
+describe("ops slack (row 20.41)", () => {
+  it("routes growth vs alerts and ignores everything else", () => {
+    expect(
+      opsSlackMessage({ ...base, action: "academy.created", changes: [] }, "prod")?.channel,
+    ).toBe("#acx-growth");
+    expect(
+      opsSlackMessage({ ...base, action: "dispute.opened", changes: [] }, "prod")?.channel,
+    ).toBe("#acx-alerts-prod");
+    expect(opsSlackMessage({ ...base, action: "athlete.created", changes: [] }, "prod")).toBeNull();
+  });
+
+  it("carries ids and safe fields only — no label, slug or personal values", () => {
+    const msg = opsSlackMessage(
+      {
+        ...base,
+        action: "academy.created",
+        changes: [
+          { field: "slug", after: "falcons", class: "public" },
+          { field: "plan", after: "trial", class: "public" },
+          { field: "email", after: "a@b.c", class: "pii" },
+        ],
+      },
+      "prod",
+    );
+    expect(msg?.text).toContain("ten_01JQ");
+    expect(msg?.text).toContain("plan: trial");
+    expect(msg?.text.toLowerCase()).not.toContain("falcons");
+    expect(msg?.text).not.toContain("a@b.c");
+  });
+
+  it("shows before → after on a plan change", () => {
+    const msg = opsSlackMessage(
+      {
+        ...base,
+        action: "plan.changed",
+        changes: [{ field: "plan", before: "starter", after: "pro", class: "public" }],
+      },
+      "prod",
+    );
+    expect(msg?.text).toContain("plan: starter → pro");
+  });
+
+  it("ACA-2929: a consistency repair reaches the alerts channel with its counts and nothing else", () => {
+    const target = {
+      type: "consistency_check",
+      id: "safety-dsl-rota-check",
+      label: null,
+      athleteId: null,
+      eventId: null,
+      parent: null,
+    };
+    const rota = opsSlackMessage(
+      {
+        ...base,
+        target,
+        action: "consistency.dsl_rota_repaired",
+        changes: [
+          { field: "added", after: 1, class: "internal" },
+          { field: "removed", after: 2, class: "internal" },
+          { field: "userId", after: "usr_secret", class: "internal" },
+        ],
+      },
+      "prod",
+    );
+    expect(rota?.channel).toBe("#acx-alerts-prod");
+    expect(rota?.text).toContain("consistency_check safety-dsl-rota-check");
+    expect(rota?.text).toContain("added: 1");
+    expect(rota?.text).toContain("removed: 2");
+    expect(rota?.text).not.toContain("usr_secret");
+    const photos = opsSlackMessage(
+      {
+        ...base,
+        target: { ...target, id: "tenancy-staff-photo-leavers" },
+        action: "consistency.staff_photo_leavers_repaired",
+        changes: [
+          { field: "left", after: 3, class: "internal" },
+          { field: "removed", after: 0, class: "internal" },
+        ],
+      },
+      "prod",
+    );
+    expect(photos?.channel).toBe("#acx-alerts-prod");
+    expect(photos?.text).toContain("left: 3");
+  });
+
+  it("routes only catalogued actions", () => {
+    const known = new Set(Object.keys(AUDIT_ACTIONS));
+    const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));
+    expect(missing).toEqual([]);
+  });
+});

@@ -1,0 +1,23 @@
+/*
+ * Academorix avatar rules (apps/academorix/docs/src/internal/standards/ui.md, "Avatars"). Generated from avatars.ts by
+ * apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts; do not edit by hand. Import after tokens.css.
+ * An avatar is a size container: under 40 px its fine details give way to the bolder small
+ * form and the bust is enlarged. Colours are in the drawing itself (the same in light and dark).
+ */
+.acx-avatar {
+  container-type: inline-size;
+}
+.acx-av-small {
+  display: none;
+}
+@container (max-width: 39.98px) {
+  .acx-av-full {
+    display: none;
+  }
+  .acx-av-small {
+    display: inline;
+  }
+  .acx-av-bust {
+    transform: matrix(1.22, 0, 0, 1.22, -44, -58);
+  }
+}

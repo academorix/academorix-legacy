@@ -1,0 +1,245 @@
+// Stackra file contract:
+// Purpose: shared workspace settings: oxfmt formats and oxlint lints through the Oxc extension,
+//          TypeScript 7 runs through its native extension, config files get their schemas, the
+//          editor applies the .editorconfig rules, and the explorer folds companion files and
+//          hides tool output. Personal preferences (theme, font, keybindings) belong in user
+//          settings.
+// Boundary: editor behaviour only. The formatter and linter configs are .oxfmtrc.jsonc and
+//           .oxlintrc.jsonc; the editor, lefthook and CI read the same files, so a file saved here
+//           passes `pnpm format:check` (CONTRIBUTING.md, "Formatting and spelling").
+// Runtime: node
+// Governing contract: Stackra ADR 0227 (Prettier and ESLint are rejected; oxfmt and oxlint replace
+//                     them)
+{
+  // ── Format: oxfmt on save ───────────────────────────────────────────────────────────────────────
+  // oxfmt formats whole files only: "Format Selection" and format-on-type/paste are unsupported, so
+  // save formats the file ("file" mode), never just the modified ranges.
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "editor.formatOnType": false,
+  "editor.formatOnPaste": false,
+  "editor.rulers": [100],
+  "[typescript][typescriptreact][javascript][javascriptreact][json][json5][yaml][markdown][mdx][toml][css][html]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  // JSONC (turbo.jsonc, knip.jsonc, the oxlint presets) formats on save with VS Code's JSON formatter,
+  // which keeps every comment in place; oxfmt still checks those files in the hook and CI, and with
+  // no trailing commas (.oxfmtrc.jsonc) the two agree.
+  "[jsonc]": { "editor.defaultFormatter": "vscode.json-language-features" },
+  // .editorconfig keeps trailing whitespace in Markdown (hard line breaks).
+  "[markdown]": { "files.trimTrailingWhitespace": false },
+  // Even Better TOML stays for validation, completion and schemas only; the [toml] formatter above is
+  // oxfmt.
+
+  // ── Lint: oxlint (config .oxlintrc.jsonc), fixes on explicit save action ────────────────────────
+  "oxc.enable": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+
+  // ── .editorconfig ───────────────────────────────────────────────────────────────────────────────
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
+  "files.trimTrailingWhitespace": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+
+  // ── TypeScript: the TypeScript 7 extension (native), `#` subpath imports ────────────────────────
+  // TypeScript 7 ships only the native compiler and language server (no tsserver.js), so the editor
+  // runs the "TypeScript 7" extension (TypeScriptTeam.native-preview) with its bundled native build
+  // instead of a `typescript.tsdk` path. Members compile with the catalog's TypeScript 7.
+  "js/ts.experimental.useTsgo": true,
+  "js/ts.preferences.importModuleSpecifier": "non-relative",
+  "js/ts.preferences.preferTypeOnlyAutoImports": true,
+  "js/ts.updateImportsOnFileMove.enabled": "always",
+
+  // ── File types the editor cannot guess ──────────────────────────────────────────────────────────
+  "files.associations": {
+    // eas.json carries its contract as `//` lines (eas-cli reads it as JSON5 and refuses `$comment`).
+    "**/eas.json": "jsonc",
+    // CODEOWNERS is `path owner` lines with `#` comments, not Markdown.
+    "CODEOWNERS": "ignore"
+  },
+
+  // ── JSON schemas ────────────────────────────────────────────────────────────────────────────────
+  // Remote $schema URLs load only from trusted hosts (VS Code shows "Location ... is untrusted"
+  // otherwise). Local paths (./schemas) need no entry.
+  "json.schemaDownload.enable": true,
+  "json.schemaDownload.trustedDomains": {
+    "https://json.schemastore.org/": true,
+    "https://www.schemastore.org/": true,
+    "https://unpkg.com/": true,
+    "https://raw.githubusercontent.com/": true,
+    "https://turborepo.dev/": true,
+    "https://mintlify.com/": true,
+    "https://spec.openapis.org/": true,
+    "https://docs.renovatebot.com/": true,
+    "https://static.stackra.figentra.com/schemas/": true
+  },
+  // A file's own `$schema` wins over these mappings, so they cover only files that carry none.
+  "json.schemas": [
+    // Claude Code's preview servers (.claude/launch.json), from SchemaStore.
+    {
+      "fileMatch": ["**/.claude/launch.json"],
+      "url": "https://www.schemastore.org/claude-code-launch.json"
+    },
+    // EAS build profiles, including a mobile app's generated .stackra/eas.json (eas-cli in mise.toml).
+    {
+      "fileMatch": ["**/eas.json"],
+      "url": "https://raw.githubusercontent.com/expo/eas-cli/v25.3.0/packages/eas-json/schema/eas.schema.json"
+    },
+    // Generated OpenAPI documents (`openapi: 3.1.0`): the official OAS 3.1 schema.
+    {
+      "fileMatch": ["**/openapi.json"],
+      "url": "https://spec.openapis.org/oas/3.1/schema/2022-10-07"
+    }
+  ],
+
+  // ── YAML: schemas for the files that carry no modeline ──────────────────────────────────────────
+  // Most YAML files name their schema in a `# yaml-language-server: $schema=` first line, which wins
+  // over these mappings; SchemaStore stays on as a fallback for files listed nowhere.
+  "yaml.format.enable": false,
+  "yaml.validate": true,
+  "yaml.schemaStore.enable": true,
+  "yaml.schemas": {
+    // electron-builder's own schema (SchemaStore's copy predates the `universal` arch).
+    "https://unpkg.com/app-builder-lib@26.15.3/scheme.json": "**/electron-builder.yml",
+    // Maestro flows and the GitHub workflows, from SchemaStore.
+    "https://www.schemastore.org/maestro-flow.json": "**/*.flow.yaml",
+    "https://json.schemastore.org/github-workflow.json": ".github/workflows/*.yml"
+  },
+
+  // ── CSS: Tailwind v4 and Uniwind at-rules (@theme, @source, @custom-variant, @utility) ──────────
+  "css.lint.unknownAtRules": "ignore",
+
+  // ── Tailwind v4 / Uniwind class names in className, cn() and tv() ───────────────────────────────
+  "tailwindCSS.classFunctions": ["cn", "tv"],
+  "tailwindCSS.classAttributes": ["class", "className", "classNames"],
+
+  // ── i18n: assets/lang/<locale>/<namespace>.json in every member (BCP 47 tags: `en`, `ar-SA`) ─────
+  "i18n-ally.localesPaths": [
+    "apps/*/assets/lang",
+    "services/*/assets/lang",
+    "packages/*/*/assets/lang"
+  ],
+  "i18n-ally.pathMatcher": "{locale}/{namespaces}.json",
+  "i18n-ally.namespace": true,
+  "i18n-ally.keystyle": "nested",
+  "i18n-ally.sourceLanguage": "en",
+  "i18n-ally.displayLanguage": "en",
+  "i18n-ally.enabledFrameworks": ["general"],
+
+  // ── Markdown: oxfmt formats, markdownlint checks structure (rules in .markdownlint.yaml) ─────────
+  "markdown.validate.enabled": true,
+
+  // ── Tests ───────────────────────────────────────────────────────────────────────────────────────
+  "playwright.reuseBrowser": true,
+
+  // ── Explorer: fold companion files under the file they belong to ────────────────────────────────
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  // Stackra core's five root groups: the root shows the folders plus package.json, .oxlintrc.jsonc,
+  // lefthook.yml, AGENTS.md and README.md. The same groups fold every package, so a package shows
+  // its folders plus AGENTS.md, package.json and README.md (pyproject.toml in the Python worker,
+  // Cargo.toml in the desktop shell). A child pattern takes at most one `*`, and a file belongs to
+  // one group only: .gitignore sits with package.json because every package has both.
+  "explorer.fileNesting.patterns": {
+    // Workspace, package manager, toolchain, build and runtime config (root and every package).
+    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, package-lock.json, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml, renovate.json5, .gitignore, tsconfig*.json, *.config.ts, *.config.mts, *.config.js, *.config.mjs, *.config.cjs, *.config.json, sanity.cli.ts, wdio.conf.mjs, wrangler.jsonc, wrangler.json, wrangler.toml, worker-configuration.d.ts, *-env.d.ts, uniwind-types.d.ts, index.html, app.json, eas.json, cdk.json, cspell.json, encore.app, endpoints.json, shopify.app.toml, Dockerfile*, .dockerignore, .env.example",
+    // Lint, format, editor, git and scanner rules (root).
+    ".oxlintrc.jsonc": ".oxfmtrc.jsonc, .editorconfig, .markdownlint.yaml, .gitattributes, .gitmodules, .gitleaks.toml, .gitleaksignore, osv-scanner.toml, .easignore",
+    // Git hooks with the commit, spelling and merge rules around them (root).
+    "lefthook.yml": ".commitlintrc.yaml, cspell.config.yaml, .actrc, .mergify.yml",
+    // Agent guides and their MCP configs.
+    "AGENTS.md": "CLAUDE.md, .mcp.yaml, .mcp.json, opencode.jsonc, llms.txt",
+    // The history and policies a reader opens from the README.
+    "README.md": "CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, LICENSE, NOTICE, TRADEMARKS.md, translations.md",
+    // The Python worker (workers/vision/video-analysis has no package.json).
+    "pyproject.toml": "uv.lock, requirements*.txt, .python-version, runway.yaml, .gitignore, Dockerfile*, .dockerignore",
+    // The desktop shell's Rust crate (apps/academorix/console/src-tauri).
+    "Cargo.toml": "Cargo.lock, build.rs, tauri.conf.json, tauri.*.conf.json, entitlements.plist, shortcuts.json"
+  },
+
+  // ── Explorer, search and watching: tool output stays out of sight ───────────────────────────────
+  // The explorer shows what people write. Dependencies, gen output, build output and caches are
+  // hidden, and search inherits the list (its "Use Exclude Settings and Ignore Files" toggle shows
+  // them again). `build/` and `gen/` are never hidden by name: src/build and the gen CLI's gen/
+  // folders are source.
+  "files.exclude": {
+    // Dependencies.
+    "**/node_modules": true,
+    "**/.venv": true,
+    "**/ios/Pods": true,
+    // Gen output: Stackra gen, codegen under src, Encore.
+    "**/.generated": true,
+    "**/.stackra": true,
+    "**/generated": true,
+    "**/encore.gen": true,
+    "**/.encore": true,
+    // Build output.
+    "**/dist": true,
+    "**/.next": true,
+    "**/.open-next": true,
+    "**/.wrangler": true,
+    "**/.expo": true,
+    "**/*.tsbuildinfo": true,
+    "**/storybook-static": true,
+    "**/src-tauri/target": true,
+    "**/src-tauri/gen": true,
+    "**/ios/build": true,
+    "**/android/build": true,
+    "**/android/app/build": true,
+    "**/android/.gradle": true,
+    // Caches and reports.
+    "**/.turbo": true,
+    "**/.cache": true,
+    "**/coverage": true,
+    "**/playwright-report": true,
+    "**/test-results": true,
+    "**/blob-report": true,
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true,
+    "**/.mypy_cache": true,
+    "**/.eslintcache": true,
+    // Agent worktrees nested inside a checkout.
+    "**/.claude/worktrees": true
+  },
+  // Generated code under src stays searchable; the lockfile does not.
+  "search.exclude": {
+    "**/generated": false,
+    "pnpm-lock.yaml": true
+  },
+  // Gen output opens read-only: change the generator, then run gen.
+  "files.readonlyInclude": {
+    "**/.generated/**": true,
+    "**/.stackra/**": true,
+    "**/generated/**": true,
+    "**/encore.gen/**": true
+  },
+  // The watcher skips heavy output. Gen output (.generated, .stackra, encore.gen) stays watched, so
+  // the TypeScript server sees each gen rewrite without a window reload.
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.venv/**": true,
+    "**/ios/Pods/**": true,
+    "**/dist/**": true,
+    "**/.next/**": true,
+    "**/.open-next/**": true,
+    "**/.wrangler/**": true,
+    "**/.expo/**": true,
+    "**/src-tauri/target/**": true,
+    "**/android/.gradle/**": true,
+    "**/.turbo/**": true,
+    "**/coverage/**": true,
+    "**/.cache/**": true,
+    "**/.claude/worktrees/**": true
+  },
+
+  // ── Git: the repo's own hooks run through lefthook ──────────────────────────────────────────────
+  "git.allowNoVerifyCommit": false,
+  "git.branchProtection": ["main"],
+  "git.branchProtectionPrompt": "alwaysPrompt"
+}

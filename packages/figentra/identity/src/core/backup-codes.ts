@@ -3,7 +3,7 @@
  * everything; this only turns its answer (`GET /identity/me/security`: passkeys, two-step, unused
  * codes) into what Sign-in and security shows in the console, Ops and the mobile app, so the three
  * say the same thing: "6 of 10 left", a nudge at 2 or fewer, and "make new codes" when none are
- * left. The numbers match the server's (services/platform/identity/backup-code-rule.ts).
+ * left. The numbers match the server's (services/id/identity/src/modules/identity/actions/backup-code-rule.ts).
  */
 
 /** How many codes one set holds. */

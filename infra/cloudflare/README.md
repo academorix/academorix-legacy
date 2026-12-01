@@ -25,14 +25,14 @@ form or on another host:
 
 | Form | Action | Server check | Switch (off everywhere until applied) |
 | --- | --- | --- | --- |
-| Console sign-up (`POST /signup/account`) | `signup` | `services/platform/identity/turnstile.ts` (ACA-2430) | setting `security.turnstile.enforce` |
+| Console sign-up (`POST /signup/account`) | `signup` | `services/id/identity/src/modules/identity/services/turnstile.service.ts` (ACA-2430) | setting `security.turnstile.enforce` |
 | Console web sign-in link (`POST /auth/sign-in/magic-link`): the sign-in code rides on this request, and the AI apps' sign-in (the OAuth consent page, ACA-2714) signs in on this same sign-in host | `magic-link` | the same | the same |
-| Landing help chat (`POST /assistant/public/help`) | `public-help` | `services/insights/assistant/public-turnstile.ts` | flag `ai.publicHelp.turnstile` |
+| Landing help chat (`POST /assistant/public/help`) | `public-help` | `services/academorix/assistant/src/modules/ai_consent/functions/public-turnstile.ts` | flag `ai.publicHelp.turnstile` |
 | Help Centre Assistant (`POST /assistant/public/docs-help`) | `docs-help` | the same | the same |
-| Console password sign-in (`POST /auth/sign-in/email`), wave 2 | `password-sign-in` | `services/platform/identity/turnstile.ts` `requirePasswordTurnstile` (rules: `password-turnstile-rule.ts`) | flag `identity.turnstile.passwordForms` |
+| Console password sign-in (`POST /auth/sign-in/email`), wave 2 | `password-sign-in` | `services/id/identity/src/modules/identity/services/turnstile.service.ts` `requirePasswordTurnstile` (rules: `password-turnstile-rule.ts`) | flag `identity.turnstile.passwordForms` |
 | Console "Forgot password?" (`POST /identity/password/forgot`; Better Auth's own `/auth/request-password-reset`, `/auth/forget-password`), wave 2 | `password-reset` | the same | the same |
 | Console reset page (`POST /identity/password/reset`; Better Auth's own `/auth/reset-password`), wave 2 | `password-reset-confirm` | the same | the same |
-| Landing contact form (`POST /api/forms/contact`), wave 2 | `contact` | `apps/web/lib/forms/turnstile.ts` (the landing Worker itself) | Worker var `CONTACT_TURNSTILE=on` |
+| Landing contact form (`POST /api/forms/contact`), wave 2 | `contact` | `apps/academorix/landing/src/functions/forms/turnstile.ts` (the landing Worker itself) | Worker var `CONTACT_TURNSTILE=on` |
 
 **Wave 2 (ACA-2952, promoted).** No new host: the password forms run on the console hosts and the contact
 form on the landing hosts, which the widget already covers. The password forms are asked only of a browser
@@ -154,12 +154,12 @@ Turning a switch off again is the rollback; nothing else changes.
 
 Cloudflare counts and refuses floods on the auth and public AI paths before they reach a Worker or the API.
 It is a coarse per-address backstop in front of the server's own limits, which stay the real control
-(`services/platform/identity/auth-rate-limit.ts` per address, Better Auth's per network,
+(`services/id/identity/src/modules/identity/services/auth-rate-limit.service.ts` per address, Better Auth's per network,
 `services/insights/assistant` per visitor, Turnstile from f1). Nothing personal is stored: a rule holds
 hosts, paths and numbers; Cloudflare counts addresses in transit, as its proxy and firewall already do.
 
 **Why a script, not Terraform.** A zone has one entry point per rule phase. `academorix.com` carries staging
-and production and the row 7.7 API WAF rules (`tools/scripts/api-waf.mjs`); a Terraform `cloudflare_ruleset`
+and production and the row 7.7 API WAF rules (`packages/academorix/cli/src/core/scripts/api/api-waf.script.mjs`); a Terraform `cloudflare_ruleset`
 would own the whole phase and delete every rule it does not list. `edge-guard.mjs` writes only rules whose
 `ref` starts with `academorix-edge-guard--<env>--` and keeps every other rule in place and in order (the
 same merge as `api-waf.mjs`). The config is the code: `edge-guard.json`, reviewed in pull requests, never
@@ -203,7 +203,7 @@ Management on the zone, and the apps' native requests must first be watched in `
 | `log` | every rule enabled with action `log`: Security > Events records matches, nothing is refused |
 | `enforce` | rate limits answer 429, bot rules 403 |
 
-Production stays `off` until it goes through the production approval (`ci/scripts/infra-cloudflare-edge-guard.test.mjs`
+Production stays `off` until it goes through the production approval (`packages/academorix/cli/__tests__/ci/infra-cloudflare-edge-guard.test.mjs`
 pins it, so that change is reviewed). Rollback is `off` and apply again; nothing else changes.
 
 ### Hosts (`edge-guard.json`, `environments`)
@@ -220,7 +220,7 @@ The test checks these against the apps' `wrangler.jsonc` routes and the console'
 `staging.api.academorix.com` are DNS-only CNAMEs to Encore (`custom-domain.encr.app`), so Cloudflare's rules on
 our zone never see that traffic; the landing and Help Centre rules (Worker hosts, proxied) and the staging-aws
 API (`api.academorix.online`, proxied) work as soon as they are on. Proxying the API host is the owner-approved
-DNS step 1 of `docs/runbooks/api-waf.md` (orange cloud, Full strict, check Encore still shows the domain
+DNS step 1 of `apps/academorix/docs/src/internal/runbooks/api-waf.md` (orange cloud, Full strict, check Encore still shows the domain
 active); it is not part of this wave and needs a DNS token, not the f2 token.
 
 **Both zones are on the Free plan (CTO, 1 Dec 2026), so f2 waits for Enterprise.** `academorix.com` and
@@ -372,7 +372,7 @@ if it is ours (a new release, a consented analytics tag), nothing to do; if not,
 - **Page URLs.** "First seen on" is a page URL, kept with its path despite `useConnectionUrlPath: false`. The
   landing and the Help Centre are public pages. The console's pages (and academy sites on `academorix.com`) can
   carry record ids in the path, and an invite code (`/i/<code>`), so `academorix.com` is off (the switch below;
-  `docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`).
+  `apps/academorix/docs/src/internal/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`).
 
 ### The switch
 
@@ -412,8 +412,8 @@ a Free zone it waits for Enterprise. Its diff must show only `academorix-page-sh
 0. Privacy first (Cloudflare-first rule 4): visitors' browsers send Cloudflare reports (their address and
    browser in transit, the page URL). Overtaken on 1 Dec 2026 (both zones went on before the review), and
    recorded **done** by the commit that adds this line: Cloudflare's Page Shield row is in the processor register
-   (`docs/policies/processor-register.md`), the DPIA addendum
-   (`docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`, for the DPO and counsel) found
+   (`apps/academorix/docs/src/internal/policies/processor-register.md`), the DPIA addendum
+   (`apps/academorix/docs/src/internal/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`, for the DPO and counsel) found
    that page URLs are kept with their path, and `academorix.com` is `off`.
 1. Done (the CTO, 1 Dec 2026): `zones."academorix.online".mode` `monitor`; Security > Client-side security lists
    the scripts of the staging-aws sites (fake data). `zones."academorix.com".mode` back to `off` the same day.
@@ -460,11 +460,11 @@ holds a name, hosts and paths, a session length and its policy; the admin policy
 Two guards make a mistake stop the plan instead of a host. Deletion is refused for every application except the
 CRM setup window's (`temporary`): deleting one opens its host, or locks everyone out where the Worker checks the
 token itself, and a new one has a new AUD tag. An application listed in `expected_audiences` (the console's Dev
-tools routes, whose AUD tag `services/lib/env-config.ts` trusts) must carry exactly that tag, or the plan stops.
+tools routes, whose AUD tag `services/platform/service-kit/env-config.ts` trusts) must carry exactly that tag, or the plan stops.
 `needs` keeps an order: the academorix.online zone application cannot go on before the bypass of its machine hosts
 and the Ops staging-aws application (more specific, its own AUD); Figentra Errors not before its ingest bypass;
 Figentra Desk not before its super-admin application. `academorix-production` stays `off` until the production
-approval (`ci/scripts/infra-cloudflare-access.test.mjs` pins every application off, so each switch is reviewed).
+approval (`packages/academorix/cli/__tests__/ci/infra-cloudflare-access.test.mjs` pins every application off, so each switch is reviewed).
 
 How Access picks an application: the most specific match, an exact host before a wildcard and then the longest
 path; a path covers its subpaths. `access.mjs` reads a wildcard as one label, so the two-level academy family
@@ -493,7 +493,7 @@ path; a path covers its subpaths. `access.mjs` reads a wildcard as one label, so
 | `api.academorix.online` | API (staging-aws) | machine endpoint | `academorix-staging` / `online-zone-machine` |
 | `shopify.academorix.online` | Shopify app (staging-aws) | machine endpoint | `academorix-staging` / `online-zone-machine` |
 | `uptime-check.academorix.online` | Better Stack probe (infra/platform/config/betterstack.json) | machine endpoint | `academorix-staging` / `online-zone-machine` |
-| `routecheck.academorix.online` | Sites route probe (tools/scripts/lib/sites-routes.mjs) | machine endpoint | `academorix-staging` / `online-zone-machine` |
+| `routecheck.academorix.online` | Sites route probe (packages/academorix/cli/src/core/deploy/functions/sites-routes.function.mjs) | machine endpoint | `academorix-staging` / `online-zone-machine` |
 | `academorix.online` | Bare domain | public by design | none (see note) |
 | `errors.figentra.com` | Figentra Errors (GlitchTip) | by hand per runbook (when the tool serves) | `figentra` / `errors` |
 | `desk.figentra.com` | Figentra Desk (Chatwoot) | by hand per runbook (when the tool serves) | `figentra` / `desk` |
@@ -554,8 +554,8 @@ its two admin applications.
 
 **Switch on the gaps** (staging scope, in this order, each its own pull request and apply):
 
-1. `ops-staging-aws` `on`; `terraform output access_audiences` gives its tag: Infisical staging `/apps/operator`
-   `CF_ACCESS_AUD_OPS_ONLINE`, then `bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator`.
+1. `ops-staging-aws` `on`; `terraform output access_audiences` gives its tag: Infisical staging `/apps/academorix/ops`
+   `CF_ACCESS_AUD_OPS_ONLINE`, then `bash packages/academorix/cli/src/core/scripts/secrets/sync-to-worker.sh staging staging-aws operator`.
    Check: `https://ops.academorix.online` asks for the Access sign-in, then opens Ops.
 2. `internal-sites` `adopt` (or `on` if no application exists for them), checked the same way.
 3. `online-zone-machine` `on`, then `online-zone` `on`. Check: `app.academorix.online` asks for the Access sign-in;
@@ -574,22 +574,22 @@ the token never reads providers. Revoke it after the apply.
 
 ## Checks
 
-`node --test ci/scripts/infra-cloudflare.test.mjs` reads these files: one token per job, no secret output,
+`node --test packages/academorix/cli/__tests__/ci/infra-cloudflare.test.mjs` reads these files: one token per job, no secret output,
 the host lists match the apps' routes and the server's own host list, the state backend is private.
 `terraform fmt -check` runs offline; `terraform validate` needs the provider (downloaded at `init`).
-`node --test ci/scripts/infra-cloudflare-edge-guard.test.mjs` builds the f2 rules offline: production `off`,
+`node --test packages/academorix/cli/__tests__/ci/infra-cloudflare-edge-guard.test.mjs` builds the f2 rules offline: production `off`,
 every rule carries its environment's ref, the hosts are the apps' routes, the paths are real routes and
 cover the server's per-address limits, a config Cloudflare would refuse is refused, and the merge keeps
 every other rule.
-`node --test ci/scripts/infra-cloudflare-browser-run.test.mjs` checks the f3 pages offline: our own public hosts
+`node --test packages/academorix/cli/__tests__/ci/infra-cloudflare-browser-run.test.mjs` checks the f3 pages offline: our own public hosts
 only, no sign-in, cookie, header, script or query string can reach a request, a broken page fails, a 429 is
 retried, the token is never written, and the workflow is inert without its token and has no pull_request trigger.
-`node --test ci/scripts/infra-cloudflare-page-shield.test.mjs` checks f4 offline: `academorix.com` (the zone that
+`node --test packages/academorix/cli/__tests__/ci/infra-cloudflare-page-shield.test.mjs` checks f4 offline: `academorix.com` (the zone that
 carries production) pinned `off` and `academorix.online` `monitor`, as the CTO set them on 1 Dec 2026, the alerts
 stay `off` on the Free plan, reports go to Cloudflare's endpoint and connections are kept as hosts only, every
 public site host is on a configured zone, only our own notification policies are written, each job needs its
 own `--part`, the plan makes no network call and the token is never printed.
-`node --test ci/scripts/infra-cloudflare-access.test.mjs` checks f5 offline: every application ships off, the Academorix
+`node --test packages/academorix/cli/__tests__/ci/infra-cloudflare-access.test.mjs` checks f5 offline: every application ships off, the Academorix
 scopes only reach the Academorix account, every Ops host and everything on academorix.online is covered while the machine
 hosts stay reachable, the console's Dev tools application keeps its trusted AUD tag, deletion is refused, no email
 address is in a file, the Figentra applications are the runbook's bodies, and the plan makes no network call.

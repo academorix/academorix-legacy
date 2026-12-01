@@ -1,0 +1,290 @@
+/* ═══ The landing's top navigation · top-nav.css ═══════════════════════════════════════════════════════
+   The floating sub-nav pill, the one-bar header and the mega-menu tiles (ACA-2939; CTO decision with the
+   owner, 30 Nov and 1 Dec 2026). apps/academorix/docs/src/internal/standards/ui.md 5e "Floating sub-nav pill (landing)" and
+   "Mega-menu tiles (landing, both themes)"; boards LandSubnavPillDark, LandSubnavPillLight,
+   LandSubnavPillPhone and LandMegaTiles on the website canvas (academorix-site-canvas). Tokens only.
+
+   - The header is one glass bar with one hairline at its foot (land.css section 4, glass.css): at rest at
+     the top of a page it is one surface with the hero, no line; the glass and its hairline start once
+     the page scrolls. Dark mode takes the dark recipe of glass.css (94 % Night).
+   - The sub-nav (the product bar, `[data-pbar]`, and an add-on page's navigation, `.ao-subnav`) is a
+     detached, centred pill `--ld-pill-gap` under the header: the same glass, the one floating shadow,
+     full radius, 48 px high with a 4 px inner padding, hugging its content up to the page column. It
+     draws no hairline of its own. Pinned, it slides with the stack and rests `--ld-pill-gap` under the
+     top (`--ld-stack-y`, land.css). On a phone it is a chip row of the page column with the switcher
+     pinned at the start. Its room (`--lk-pbar-h`: the pill and both gaps) is what a hero adds to its top
+     padding and what an anchored section's scroll margin adds to the stack.
+   - Mega menus: every pictogram on a neutral 40 px tile (`--surface-tertiary`, a `--border` hairline, the
+     pictogram in `--mark`); only the current page lime (`--accent`, the pictogram in
+     `--accent-foreground`); one hover look (the row tint), one current look; no Night band on the panel.
+   - Layered rules (shape) sit in `components`, after land.css; the state rules at the end are unlayered,
+     like styles/land/selection.css, which they refine for these two places.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* the gap between the header's foot and the pill, and between the pill and a section title */
+  --ld-pill-gap: 12px;
+  --ld-pill-h: 48px;
+}
+
+@layer components {
+  /* ── the header ─────────────────────────────────────────────────────────────────────────────────── */
+  /* At rest the header is one surface with the hero, with no line, also on a page with a sub-nav (the
+     pill floats; there is no second band to divide from). */
+  .ld-page:has([data-pbar]) .ld-header.ld-header-flush {
+    border-block-end-color: transparent;
+  }
+  /* Book a demo swaps between ghost and lime in the same box (shell/primary-cta.ts): colour only. */
+  .lk-head-cta {
+    transition-property: background-color, color, box-shadow, transform;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: var(--ease-press);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lk-head-cta {
+      transition-duration: 0s;
+    }
+  }
+
+  /* ── the pill ───────────────────────────────────────────────────────────────────────────────────── */
+  /* the room the pill takes under the stack, on every width: the pill and the gap above and below */
+  .ld-page:has([data-pbar]) {
+    --lk-pbar-h: calc(var(--ld-pill-h) + 2 * var(--ld-pill-gap));
+  }
+  .ld-page:has(.ao-subnav) #main [id] {
+    scroll-margin-top: calc(var(--ld-stack-h) + var(--ld-pill-h) + 2 * var(--ld-pill-gap));
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav),
+  .lk-pbar.is-stuck:is([data-pbar], .ao-subnav) {
+    --lk-pbar-h: var(--ld-pill-h);
+    --ld-glass-drop: var(--overlay-shadow);
+    top: var(--ld-pill-gap);
+    inset-inline: 0;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(1200px, calc(100% - 2 * var(--ld-gutter)));
+    height: var(--ld-pill-h);
+    margin-inline: auto;
+    padding: 4px;
+    border: 0;
+    border-radius: var(--radius-full);
+  }
+  /* more contrast: opaque (glass.css) plus a border edge */
+  @media (prefers-contrast: more) {
+    .lk-pbar:is([data-pbar], .ao-subnav) {
+      box-shadow:
+        inset 0 0 0 1px var(--border),
+        var(--overlay-shadow);
+    }
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-in {
+    gap: 2px;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* the switcher: the slanted mark, the product name, a chevron */
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-name {
+    height: 40px;
+    margin-inline-start: 0;
+    padding: 0 12px 0 14px;
+    border-radius: var(--radius-full);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .lk-pbar-sep {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin-inline: 6px;
+    background: var(--border);
+  }
+  /* the section links hug their content; what does not fit wraps onto the hidden second line and is
+     offered under More (product-bar-client.tsx), so the pill never wraps or scrolls on desktop */
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-topics {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    gap: 0 2px;
+    height: 40px;
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-topics > li {
+    height: 40px;
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-t {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    color: var(--foreground);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-t.is-coming {
+    color: var(--muted);
+  }
+  /* Help sits after its own separator (the pill's), not the bar's drawn line */
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-help {
+    margin-inline-start: 0;
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-help::before {
+    content: none;
+  }
+  /* More shows only when topics fold into it: the pill hugs its content */
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-more-wrap.is-empty {
+    display: none;
+  }
+  .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-cta {
+    margin-inline-start: 6px;
+  }
+
+  /* phone: a chip row of the page column, the same glass and radius; the switcher pinned at the start,
+     the section chips (36 px, 44 px targets) scrolling sideways under a fade at the end edge */
+  @media (max-width: 767px) {
+    .lk-pbar:is([data-pbar], .ao-subnav),
+    .lk-pbar.is-stuck:is([data-pbar], .ao-subnav) {
+      inset-inline: var(--ld-gutter);
+      width: auto;
+      max-width: none;
+      margin-inline: 0;
+      padding-block: 0;
+    }
+    .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-id {
+      max-width: 148px;
+      border-inline-end: 0;
+    }
+    .lk-pbar:is([data-pbar], .ao-subnav) :is(.lk-pbar-name, .lk-pbar-t) {
+      height: 44px;
+      border-block: 4px solid transparent;
+      background-clip: padding-box;
+      font-size: 14px;
+    }
+    .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-name {
+      max-width: 100%;
+      margin: 0;
+      padding: 0 8px 0 10px;
+    }
+    .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-t {
+      padding: 0 12px;
+    }
+    .lk-pbar-sep {
+      margin-inline: 4px;
+    }
+    .lk-pbar-sep-help {
+      display: none;
+    }
+    .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-topics {
+      flex: 1 1 0;
+      height: 100%;
+      padding-inline: 0 12px;
+    }
+    .lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-topics > li {
+      height: 100%;
+    }
+  }
+
+  /* ── mega-menu tiles ────────────────────────────────────────────────────────────────────────────── */
+  .ld-mega {
+    box-shadow: var(--overlay-shadow);
+  }
+  /* one tile size in every column: 40 px tiles with a 20 px pictogram; a named product keeps its glyph */
+  .ld-mega .ld-mlink,
+  .ld-mega .ld-mlink.lk-named {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    min-height: 52px;
+    padding: 6px 10px;
+    border-radius: var(--radius-lg);
+  }
+  .ld-mega .ld-mlink.plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ld-mega .ld-mlink.lk-ovs-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+  .ld-mega .ld-mlink :is(.ld-picto, .lk-avt),
+  .ld-mega .ld-mlink.lk-named :is(.ld-picto, .lk-avt) {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-lg);
+  }
+  .ld-mega .ld-mlink .ld-picto {
+    background: var(--surface-tertiary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--mark);
+  }
+  .ld-mega .ld-mlink .ld-picto svg,
+  .ld-mega .ld-mlink.lk-named .ld-picto svg {
+    width: 20px;
+    height: 20px;
+    color: var(--mark);
+  }
+  .ld-mega .ld-mlink b,
+  .ld-mega .ld-mlink.lk-named b {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  /* only the current page is lime: the accent tile, the pictogram in Ink, the title at 600 */
+  .ld-mega .ld-mlink:is(.on, [aria-current="page"]) .ld-picto {
+    background: var(--accent);
+    box-shadow: none;
+    color: var(--accent-foreground);
+  }
+  .ld-mega .ld-mlink:is(.on, [aria-current="page"]) .ld-picto svg {
+    color: var(--accent-foreground);
+  }
+  .ld-mega .ld-mlink:is(.on, [aria-current="page"]) b {
+    font-weight: 600;
+  }
+  /* a named product's glyph is a brand file drawn twice (kit/family.tsx): on the lime the paper (ink)
+     file shows, in both themes */
+  .ld-mega .ld-mlink:is(.on, [aria-current="page"]) .lk-fam:not(.is-night) > .ink-paper {
+    display: block;
+  }
+  .ld-mega .ld-mlink:is(.on, [aria-current="page"]) .lk-fam:not(.is-paper) > .ink-night {
+    display: none;
+  }
+  /* no Night on the panel: the Oversight row and band are the lifted surface with one hairline */
+  .ld-mega .ld-mlink.lk-ovs-row,
+  .ld-mega .lk-ovs-card.band {
+    background: var(--surface-tertiary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--foreground);
+  }
+}
+
+/* ── states (unlayered, after selection.css) ─────────────────────────────────────────────────────── */
+/* hover is the row tint, in the pill and in the mega panel */
+.lk-pbar:is([data-pbar], .ao-subnav) :is(.lk-pbar-name, .lk-pbar-t),
+.ld-mega .ld-mlink {
+  --ld-row-hover: var(--surface-row-hover, color-mix(in oklab, var(--foreground) 6%, transparent));
+}
+/* the current section: a filled chip with the slanted mark at its start; never lime, never a ring */
+.lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-t[aria-current]:not([aria-current="false"]) {
+  background-color: var(--default);
+  box-shadow: none;
+  color: var(--foreground);
+  font-weight: 600;
+}
+.lk-pbar:is([data-pbar], .ao-subnav) .lk-pbar-t[aria-current]:not([aria-current="false"])::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 10px;
+  background: var(--mark);
+  transform: skewX(var(--lean));
+}
+[dir="rtl"]
+  .lk-pbar:is([data-pbar], .ao-subnav)
+  .lk-pbar-t[aria-current]:not([aria-current="false"])::before {
+  transform: skewX(calc(var(--lean) * -1));
+}
+/* the current mega row has no fill and no ring (its tile is the lime); hover on it shows both */
+.ld-mega .ld-mlink:is(.on, [aria-current]:not([aria-current="false"])) {
+  background-color: transparent;
+  box-shadow: none;
+  font-weight: inherit;
+}
+@media (hover: hover) {
+  .ld-mega .ld-mlink:is(.on, [aria-current]:not([aria-current="false"])):hover {
+    background-color: var(--ld-row-hover);
+  }
+}

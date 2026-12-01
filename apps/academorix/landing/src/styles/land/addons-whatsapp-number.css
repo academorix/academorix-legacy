@@ -1,0 +1,959 @@
+/* Own WhatsApp number (`/pricing/add-ons/whatsapp-number`): the chat hero and "From draft to approved".
+   Ported from the boards LandAddOnOwnWhatsAppP1 / P2 and the phone parts. Every class is `.ao-wa-`;
+   tokens only; logical properties. Imported from src/styles/land/addons-brand.css.
+
+   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays when the hero is
+   in view (`data-in`, set once by the kit's runtime) and rests with every message shown, then the kit's
+   LoopStage (whatsapp-number/index.tsx) replays it while on screen (ACA-2384); the one slow loop
+   is a ring on the business tick, only while the profile row is the live moment on screen. The template
+   board is scrubbed by scroll (animation-timeline: view()), both ways; it exists only where scroll
+   timelines do. Only transform, opacity and clip-path move; the integer counters are registered custom
+   properties that step. The plain CSS is the final frame (every message shown, every card in its last
+   lane): reduced motion, no JavaScript and the first paint show it. */
+
+@property --ao-wa-nd {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --ao-wa-nr {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --ao-wa-na {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 3;
+}
+
+/* layout: unlayered like the other add-on pages, so a page rule beats the shell's narrow-width rules */
+/* ── the hero: a Night stage, the chat on one side, the words and the capsule on the other ───── */
+.ao-hero.ao-wa-hero {
+  --ao-x: max(var(--ld-gutter), calc((100% - var(--ld-wrap)) / 2));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 22px var(--ld-gutter) 56px;
+}
+.ao-wa-hero .ao-hero-in,
+.ao-wa-hero .ao-hero-copy {
+  display: contents;
+}
+.ao-wa-slab {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -60px;
+  inline-size: 640px;
+  background: color-mix(in oklch, var(--surface) 72%, transparent);
+  transform: skewX(var(--mo-lean));
+  transform-origin: 0 100%;
+}
+[dir="rtl"] .ao-wa-slab {
+  transform-origin: 100% 100%;
+}
+.ao-wa-bars {
+  position: absolute;
+  inset-block-start: 36px;
+  inset-inline-end: 120px;
+}
+.ao-wa-hero :is(.ao-crumb, .ao-id, .ao-h1, .ao-lead) {
+  z-index: 1;
+}
+.ao-wa-hero .ao-crumb {
+  grid-row: 1;
+  justify-self: start;
+}
+.ao-wa-hero .ao-id {
+  grid-row: 2;
+  margin-block-start: 18px;
+}
+.ao-wa-hero .ao-h1 {
+  grid-row: 3;
+  margin: 22px 0 0;
+  font-size: clamp(48px, 15.4vw, 60px);
+  line-height: 0.9;
+  text-wrap: balance;
+}
+.ao-wa-hero .ao-lead {
+  grid-row: 4;
+  margin-block-start: 18px;
+  max-inline-size: 36ch;
+}
+.ao-wa-hero .ao-cap {
+  grid-row: 6;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-inline-size: none;
+  margin: 28px 0 0;
+  padding: 20px 20px 22px;
+  border-radius: 16px;
+}
+.ao-wa-hero .ao-cap-p,
+.ao-wa-hero .ao-cap-f,
+.ao-wa-hero .ao-cap-a {
+  max-inline-size: none;
+  padding: 0;
+  border: 0;
+  gap: 10px;
+}
+.ao-wa-hero .ao-cap-a {
+  margin-block-start: 6px;
+}
+.ao-wa-hero .ao-cap-big {
+  font-size: 38px;
+}
+
+/* the phone: a tall chat, cut by the foot of the stage */
+.ao-wa-phone {
+  grid-row: 5;
+  position: relative;
+  z-index: 1;
+  inline-size: min(340px, 100%);
+  /* the whole phone at true proportions (1 : 2.17) at every width, never cut by the stage (owner,
+     16 Nov, A1): the height follows the width, so a phone narrower than 340 px is not stretched */
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
+  justify-self: center;
+  box-sizing: border-box;
+  margin-block-start: 26px;
+  padding: 10px;
+  border-radius: 50px;
+  background: var(--ink);
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklch, var(--chalk) 24%, transparent),
+    0 50px 90px -30px black;
+}
+.ao-wa-screen {
+  position: relative;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: 41px;
+  background: color-mix(in oklch, var(--volt) 13%, var(--surface-secondary));
+  color: var(--foreground);
+}
+.ao-wa-top {
+  background: color-mix(in oklch, var(--volt) 16%, var(--ink));
+  color: var(--chalk);
+}
+.ao-wa-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 50px;
+  padding: 6px 30px 0;
+  font: 600 15px/1 var(--font-sans);
+}
+.ao-wa-status::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 50%;
+  inline-size: 96px;
+  block-size: 28px;
+  margin-inline-start: -48px;
+  border-radius: 14px;
+  background: var(--ink);
+}
+.ao-wa-sig {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+}
+.ao-wa-sig i {
+  display: block;
+  inline-size: 4px;
+  border-radius: 1px;
+  background: var(--chalk);
+}
+.ao-wa-prof {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 14px 12px;
+}
+[dir="rtl"] .ao-wa-prof {
+  padding: 6px 12px 14px 16px;
+}
+.ao-wa-ic {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: none;
+  color: var(--chalk);
+}
+.ao-wa-av {
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--volt) 10%, var(--ink));
+  flex: none;
+}
+.ao-wa-pn {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+  flex: 1;
+}
+.ao-wa-pn b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 17px/1.2 var(--font-sans);
+  white-space: nowrap;
+}
+.ao-wa-pn small {
+  font-size: 13px;
+  opacity: 0.82;
+}
+.ao-wa-bt {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 17px;
+  block-size: 17px;
+  border-radius: 50%;
+  background: var(--volt);
+  color: var(--ink);
+  flex: none;
+}
+.ao-wa-bt svg {
+  inline-size: 11px;
+  block-size: 11px;
+  color: var(--ink);
+}
+.ao-wa-bt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--volt);
+  opacity: 0;
+}
+.ao-wa-chat {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+.ao-wa-day {
+  align-self: center;
+  margin-block-start: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, var(--surface) 82%, transparent);
+  font: 500 12px/1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ao-wa-day-2 {
+  margin-block-start: 14px;
+}
+.ao-wa-it {
+  display: grid;
+  padding-block-start: 8px;
+}
+.ao-wa-it > * {
+  grid-area: 1 / 1;
+}
+.ao-wa-m {
+  align-self: start;
+  max-inline-size: 86%;
+  padding: 8px 11px 7px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 1px color-mix(in oklch, var(--ink) 12%, transparent);
+}
+.ao-wa-m p {
+  margin: 0;
+}
+.ao-wa-t {
+  float: inline-end;
+  margin: 7px 0 0 12px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+}
+[dir="rtl"] .ao-wa-t {
+  margin: 7px 12px 0 0;
+}
+.ao-wa-m.out {
+  justify-self: end;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
+.ao-wa-m.out .ao-wa-t {
+  color: inherit;
+  opacity: 0.75;
+}
+[dir="rtl"] .ao-wa-m {
+  border-radius: 14px 4px 14px 14px;
+}
+[dir="rtl"] .ao-wa-m.out {
+  border-radius: 14px 14px 14px 4px;
+}
+.ao-wa-rc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-block-start: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-secondary);
+  clear: both;
+}
+.ao-wa-rc b {
+  display: block;
+  font-weight: 600;
+}
+.ao-wa-rc small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ao-wa-rc .num {
+  font: 700 17px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+/* the dots exist only while motion plays; the settled chat has none */
+.ao-wa-typing {
+  display: none;
+  align-self: start;
+  gap: 5px;
+  align-items: center;
+  block-size: 38px;
+  padding: 0 15px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 1px color-mix(in oklch, var(--ink) 12%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.ao-wa-typing i {
+  display: block;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+/* ── desktop: the chat left, the words right, the stage 840 high ───────────────────────────── */
+@media (min-width: 1100px) {
+  .ao-hero.ao-wa-hero {
+    grid-template-columns: 580px minmax(0, 1fr);
+    align-content: center;
+    /* the phone (top 48 + 808) with 44 under it */
+    min-block-size: 900px;
+    padding: 24px var(--ao-x) 24px;
+  }
+  .ao-wa-hero .ao-crumb,
+  .ao-wa-hero .ao-id,
+  .ao-wa-hero .ao-h1,
+  .ao-wa-hero .ao-lead,
+  .ao-wa-hero .ao-cap {
+    grid-column: 2;
+  }
+  .ao-wa-hero .ao-h1 {
+    font-size: clamp(60px, 7vw, 100px);
+    line-height: 0.88;
+    margin-block-start: 26px;
+  }
+  .ao-wa-hero .ao-lead {
+    grid-row: 4;
+    margin-block-start: 26px;
+    max-inline-size: 46ch;
+  }
+  .ao-wa-hero .ao-cap {
+    grid-row: 5;
+    display: grid;
+    max-inline-size: 600px;
+    margin: 26px 0 0;
+    padding: 0;
+    gap: 0;
+    border-radius: var(--radius-lg);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 30px 50px -30px black;
+  }
+  .ao-wa-hero .ao-cap-p {
+    padding: 20px 24px 4px;
+    gap: 6px;
+  }
+  .ao-wa-hero .ao-cap-f {
+    padding: 20px 24px 4px;
+    gap: 8px;
+    border-inline-start: 2px dashed var(--border);
+  }
+  .ao-wa-hero .ao-cap-a {
+    padding: 14px 24px 22px;
+    margin: 0;
+  }
+  .ao-wa-hero .ao-cap-big {
+    font-size: 44px;
+  }
+  .ao-wa-phone {
+    grid-row: auto;
+    grid-column: auto;
+    position: absolute;
+    inset-block-start: 48px;
+    inset-inline-start: calc(var(--ao-x) + 96px);
+    inline-size: 372px;
+    block-size: 808px;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 58px;
+  }
+  .ao-wa-screen {
+    border-radius: 48px;
+  }
+  /* the content moves inside the screen, the phone does not grow (owner, 16 Nov, A1) */
+  .ao-wa-chat {
+    padding-block-start: 22px;
+    font-size: 17px;
+  }
+  .ao-wa-it {
+    padding-block-start: 22px;
+  }
+}
+@media (max-width: 1099px) {
+  .ao-wa-hero .ao-wa-call {
+    display: none;
+  }
+}
+
+/* ── the templates: three lanes (down the page on a phone) ─────────────────────────────────── */
+.ao-wa-sec {
+  --gap: 60px;
+  padding-block: clamp(56px, 8vw, 112px) clamp(48px, 6vw, 104px);
+}
+.ao-wa-lh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  gap: 64px;
+  align-items: end;
+  margin-block-end: 56px;
+}
+.ao-wa-lh .ld-head {
+  max-inline-size: none;
+  margin: 0;
+}
+.ao-wa-lh .ld-lead {
+  margin: 0;
+}
+.ao-wa-board {
+  --ao-wa-nd: var(--d1);
+  --ao-wa-nr: var(--r1);
+  --ao-wa-na: var(--a1);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  view-timeline: --ao-wa block;
+}
+.ao-wa-lane {
+  position: relative;
+  block-size: 420px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-secondary);
+}
+.ao-wa-lh2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  block-size: 72px;
+}
+.ao-wa-lh2 .t {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+.ao-wa-lh2 b {
+  font: 600 17px/1.3 var(--font-sans);
+}
+.ao-wa-lh2 small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.ao-wa-n {
+  display: grid;
+  place-items: center;
+  min-inline-size: 32px;
+  block-size: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font: 700 15px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.ao-wa-n::before {
+  content: counter(ao-wa);
+}
+.ao-wa-n.d {
+  counter-reset: ao-wa var(--ao-wa-nd);
+}
+.ao-wa-n.r {
+  counter-reset: ao-wa var(--ao-wa-nr);
+}
+.ao-wa-n.a {
+  counter-reset: ao-wa var(--ao-wa-na);
+}
+.ao-wa-lb {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block-start: 4px;
+}
+.ao-wa-card {
+  /* one lane step = the card + its lane's padding + the gap; % is the card's own width */
+  --step: calc(100% + 32px + var(--gap));
+  position: relative;
+  z-index: var(--z);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  gap: 2px 12px;
+  block-size: 96px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+}
+.ao-wa-card b {
+  grid-column: 1;
+  font: 600 16px/1.3 var(--font-sans);
+  white-space: nowrap;
+}
+.ao-wa-card .k {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ao-wa-card .l {
+  grid-column: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ao-wa-card .ld-st {
+  grid-area: 3 / 1;
+  align-self: end;
+  justify-self: start;
+}
+/* the chips on the way exist only while the scroll timeline moves the card */
+.ao-wa-card .ao-wa-c-d,
+.ao-wa-card .ao-wa-c-r {
+  display: none;
+}
+.ao-wa-ghost {
+  display: block;
+  block-size: 96px;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  opacity: 0.7;
+}
+.ao-wa-go {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 20px;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.ao-wa-gi {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--mark);
+}
+.ao-wa-go.g1 {
+  inset-inline-start: calc((100% - 2 * var(--gap)) / 3 + var(--gap) / 2 - 17px);
+}
+.ao-wa-go.g2 {
+  inset-inline-start: calc((100% - 2 * var(--gap)) * 2 / 3 + var(--gap) * 1.5 - 17px);
+}
+.ao-wa-fine {
+  margin: 20px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ao-wa-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  margin-block-start: 64px;
+}
+.ao-wa-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ao-wa-rule .ld-picto {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+}
+.ao-wa-rule .ld-picto svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+.ao-wa-rule b {
+  font: 600 18px/1.3 var(--font-sans);
+}
+.ao-wa-rule .d {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@media (max-width: 1199px) {
+  .ao-wa-sec {
+    --gap: 36px;
+  }
+  .ao-wa-lh {
+    gap: 40px;
+  }
+}
+/* lanes stack: the board's phone layout (cards slide down, not across) */
+@media (max-width: 959px) {
+  .ao-wa-lh {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-block-end: 32px;
+  }
+  .ao-wa-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .ao-wa-lane {
+    block-size: auto;
+    padding-block-end: 16px;
+  }
+  .ao-wa-lh2 {
+    block-size: 64px;
+  }
+  .ao-wa-ghost,
+  .ao-wa-go {
+    display: none;
+  }
+  .ao-wa-rules {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin-block-start: 40px;
+  }
+}
+
+/* ── motion: outside any layer; every rule exists only while motion is welcome ─────────────────── */
+@keyframes ao-wa-slot-b {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ao-wa-typ {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  9%,
+  64% {
+    opacity: 1;
+  }
+  69%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ao-wa-pop {
+  0%,
+  66% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  84%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ao-wa-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+@keyframes ao-wa-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion-ready] .ao-wa-hero:not([data-in]) :is(*, *::before, *::after) {
+    animation-play-state: paused;
+  }
+  :root[data-motion-ready] .ao-wa-slot .ao-wa-typing {
+    display: inline-flex;
+    animation: ao-wa-typ 1.15s linear var(--t) both;
+  }
+  :root[data-motion-ready] .ao-wa-slot .ao-wa-typing i {
+    animation: ao-wa-dot 0.4s ease-in-out calc(var(--t) + var(--d)) 2 both;
+  }
+  :root[data-motion-ready] .ao-wa-slot .ao-wa-m {
+    animation: ao-wa-pop 1.15s ease var(--t) both;
+  }
+  :root[data-motion-ready] .ao-wa-slot.b .ao-wa-m {
+    animation: ao-wa-slot-b 0.45s ease var(--t) both;
+  }
+  /* the one slow loop: a ring on the business tick, only while the profile row is the live moment */
+  :root[data-motion-ready] .ao-wa-prof[data-live] .ao-wa-bt::after {
+    animation: ao-wa-ring 3.6s ease-out 5.6s infinite;
+  }
+
+  /* the template board: scrubbed by scroll, both ways. Where scroll timelines are missing the cards rest. */
+  @keyframes ao-wa-go {
+    0% {
+      transform: translate(var(--tx0), var(--dy0));
+    }
+    45% {
+      transform: translate(var(--tx1), var(--dy1)) scale(1.03);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ao-wa-go1 {
+    0%,
+    60% {
+      transform: translate(var(--tx0), var(--dy0));
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ao-wa-ch-d {
+    0%,
+    18% {
+      opacity: 1;
+    }
+    24%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-wa-ch-r {
+    0%,
+    18% {
+      opacity: 0;
+    }
+    24%,
+    70% {
+      opacity: 1;
+    }
+    76%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-wa-ch-r1 {
+    0%,
+    18% {
+      opacity: 0;
+    }
+    24%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes ao-wa-ch-a {
+    0%,
+    72% {
+      opacity: 0;
+    }
+    80%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes ao-wa-cnt-d {
+    0% {
+      --ao-wa-nd: var(--d0);
+    }
+    7% {
+      --ao-wa-nd: calc(var(--d0) - 1);
+    }
+    17% {
+      --ao-wa-nd: calc(var(--d0) - 2);
+    }
+    27% {
+      --ao-wa-nd: calc(var(--d0) - 3);
+    }
+    55%,
+    100% {
+      --ao-wa-nd: var(--d1);
+    }
+  }
+  @keyframes ao-wa-cnt-r {
+    0%,
+    92% {
+      --ao-wa-nr: 0;
+    }
+    100% {
+      --ao-wa-nr: var(--r1);
+    }
+  }
+  @keyframes ao-wa-cnt-a {
+    0%,
+    52% {
+      --ao-wa-na: 0;
+    }
+    62% {
+      --ao-wa-na: calc(var(--a1) - 2);
+    }
+    74% {
+      --ao-wa-na: calc(var(--a1) - 1);
+    }
+    86%,
+    100% {
+      --ao-wa-na: var(--a1);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .ao-wa-card {
+      /* desktop: across by whole lanes (a lane to the start for each lane it has still to cross) */
+      --tx0: calc(var(--mo-dir) * var(--e) * var(--step) * -1);
+      --tx1: calc(var(--mo-dir) * var(--step) * -1);
+      animation: ao-wa-go ease-in-out both;
+      animation-timeline: --ao-wa;
+      animation-range: entry var(--r0) entry var(--r1);
+    }
+    .ao-wa-card.one {
+      animation-name: ao-wa-go1;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+    .ao-wa-card {
+      --dy0: var(--hy0);
+      --dy1: var(--hy1);
+    }
+    .ao-wa-card .ao-wa-c-d,
+    .ao-wa-card .ao-wa-c-r {
+      display: inline-flex;
+    }
+    .ao-wa-card .ld-st {
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: --ao-wa;
+      animation-range: entry var(--r0) entry var(--r1);
+    }
+    .ao-wa-card .ao-wa-c-d {
+      animation-name: ao-wa-ch-d;
+    }
+    .ao-wa-card .ao-wa-c-r {
+      animation-name: ao-wa-ch-r;
+    }
+    .ao-wa-card .ao-wa-c-rr {
+      animation-name: ao-wa-ch-r1;
+    }
+    .ao-wa-card .ao-wa-c-a {
+      animation-name: ao-wa-ch-a;
+    }
+    .ao-wa-board {
+      animation:
+        ao-wa-cnt-d linear both,
+        ao-wa-cnt-r linear both,
+        ao-wa-cnt-a linear both;
+      animation-timing-function: steps(1, end);
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 85%;
+    }
+    @media (max-width: 959px) {
+      .ao-wa-card {
+        --tx0: 0px;
+        --tx1: 0px;
+        --dy0: var(--vy0);
+        --dy1: var(--vy1);
+      }
+    }
+  }
+}
+
+/* ── the pictures answer a press (ui.md "Frames"; kit/example-picture, ACA-2302) ──────────────── */
+/* the chat header's icons are buttons (whatsapp-number/chat-client.tsx): a 36 px target around the
+   drawn 22 px icon, the row keeps its spacing (the negative margin gives the 14 px back) */
+.ao-wa-icb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: -7px;
+  border-radius: 50%;
+  color: var(--chalk);
+}
+/* a template card is a button that opens its detail: the example layer's hover and pressed tint is
+   a box shadow, so the card keeps its ring and its lift beside it */
+@media (hover: hover) {
+  .ao-wa-card.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 0 0 999px color-mix(in oklab, currentColor 6%, transparent),
+      0 0 0 1px var(--border),
+      0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+  }
+}
+.ao-wa-card.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 0 0 999px color-mix(in oklab, currentColor 12%, transparent),
+    0 0 0 1px var(--border),
+    0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+}
+/* the cards stack up to z-index 10 on the way across: the drawer and the note sit over them */
+.ao-wa-board > .ld-ex-scrim {
+  z-index: 20;
+}
+.ao-wa-board > .ld-ex-drawer {
+  z-index: 21;
+}
+.ao-wa-board > .ld-fc-hint {
+  z-index: 22;
+}

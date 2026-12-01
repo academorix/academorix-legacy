@@ -1,0 +1,98 @@
+{
+  "service": "platform/forms",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "forms",
+      "summary": "Academy-authored, versioned forms: drafts and published versions of the StoredForm document, the assignment of a published form to a submission target, and the two internal endpoints the target's owner uses to fetch the assigned form and check answers against it.",
+      "pii": ["Form definitions (labels, options, rules)", "Editor / publisher user ids"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "definitions.ts",
+      "to": "src/modules/forms/services/forms-handlers.service.ts",
+      "purpose": "Holds the academy-root permission scope, the key and target input checks, the version wire mapper and the seven handler functions (list, draft, save, publish, discard, assign, get published) that the generated api.ts calls inside its transaction."
+    },
+    {
+      "from": "domain.ts",
+      "to": "src/modules/forms/functions/forms-domain.function.ts",
+      "purpose": "Pure rules of the service: the submission targets, the form key pattern, document preparation, next-version and field-count helpers, and the answer check against a stored version."
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/forms/actions/forms-internal.action.ts",
+      "purpose": "Declares the two internal POST endpoints formForTarget and checkSubmission that the target's owner (people) calls with the tenant in the body."
+    },
+    {
+      "from": "domain.test.ts",
+      "to": "src/modules/forms/functions/__tests__/forms-domain.function.test.ts",
+      "purpose": "Unit-tests document preparation, next-version, field count and the answer check of the pure domain rules."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that the tenant-erasure handler hard-deletes only the due academy's rows, ignores requested and cancelled, and is a no-op on redelivery."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation, fail-closed RLS, that a draft never renders and that an old published version stays readable."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks that every table is tenant-owned with RLS enabled and forced and that the schema has no drift from the entities."
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts",
+      "purpose": "Pins the order of permission, input check, replay, writes and audit for the four writes, including the root-scope rule and an unassign that changes nothing."
+    },
+    {
+      "from": "bot-check.ts",
+      "to": "src/modules/forms/functions/bot-check.function.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/forms/functions/settings-definitions.function.ts"
+    },
+    {
+      "from": "bot-check.test.ts",
+      "to": "src/modules/forms/functions/__tests__/bot-check.function.test.ts"
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_forms.up.sql",
+    "migrations/2_form_assignments.up.sql",
+    "orm.ts",
+    "service.declaration.ts",
+    "entities.ts",
+    "wire.ts"
+  ],
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "bot-check.ts -> src/modules/forms/functions/bot-check.function.ts",
+      "settings-definitions.ts -> src/modules/forms/functions/settings-definitions.function.ts",
+      "bot-check.test.ts -> src/modules/forms/functions/__tests__/bot-check.function.test.ts"
+    ]
+  },
+  "keptAtRootForTheClient": ["entities.ts", "wire.ts"],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
+}

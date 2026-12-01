@@ -14,11 +14,11 @@
 #
 # Two jobs. `build` (one per OS) builds, signs and hands its files to the run as an artifact;
 # nothing is uploaded there. `publish` runs only when EVERY build succeeded: it lays the release out
-# (apps/console/scripts/desktop-publish.mjs) and copies it to the bucket in three passes — the
+# (apps/academorix/console/scripts/desktop-publish.mjs) and copies it to the bucket in three passes — the
 # versioned files, then the stable addresses, then the feed and the manifest — so an interrupted
 # upload never changes what people download or what the app updates to.
 #
-# Version = the console release: apps/console/package.json, copied into tauri.conf.json and Cargo.toml
+# Version = the console release: apps/academorix/console/package.json, copied into tauri.conf.json and Cargo.toml
 # at build time (nothing is committed). Staging builds append `-<run number>`.
 #
 # Secrets by NAME only; a human sets every value, none is ever written in a file.
@@ -65,7 +65,7 @@ permissions:
 
 jobs:
   # Production only: the owner's /approve before production signing keys are used or anything is
-  # published (docs/runbooks/ci.md "Production approval"). Staging never waits.
+  # published (apps/academorix/docs/src/internal/runbooks/ci.md "Production approval"). Staging never waits.
   approve-production:
     name: approve production
     if: (inputs.channel || 'production') == 'production'
@@ -168,7 +168,7 @@ jobs:
         id: ver
         shell: bash
         run: |
-          base=$(node -p "require('./apps/console/package.json').version")
+          base=$(node -p "require('./apps/academorix/console/package.json').version")
           if [ "$CHANNEL" = "production" ]; then
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
               v="${GITHUB_REF_NAME#desktop-v}"
@@ -186,8 +186,8 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           # Node, not sed: macOS's BSD sed rejects the empty-RE range form ("first RE may not be empty").
-          node -e "const f='apps/console/src-tauri/tauri.conf.json',j=require('./'+f);j.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
-          node -e "const fs=require('fs'),f='apps/console/src-tauri/Cargo.toml',s=fs.readFileSync(f,'utf8'),r=/^version = .*$/m;if(!r.test(s))throw new Error('no version line in '+f);fs.writeFileSync(f,s.replace(r,'version = \"'+process.env.VERSION+'\"'))"
+          node -e "const f='apps/academorix/console/src-tauri/tauri.conf.json',j=require('./'+f);j.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          node -e "const fs=require('fs'),f='apps/academorix/console/src-tauri/Cargo.toml',s=fs.readFileSync(f,'utf8'),r=/^version = .*$/m;if(!r.test(s))throw new Error('no version line in '+f);fs.writeFileSync(f,s.replace(r,'version = \"'+process.env.VERSION+'\"'))"
       - if: steps.guard.outputs.run == 'true' && matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
@@ -200,12 +200,12 @@ jobs:
       - if: steps.guard.outputs.run == 'true'
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: apps/console/src-tauri
+          workspaces: apps/academorix/console/src-tauri
       - if: steps.guard.outputs.run == 'true'
         name: Plan OS code signing (3D.11)
         id: sign
         shell: bash
-        working-directory: apps/console
+        working-directory: apps/academorix/console
         run: node scripts/desktop-signing.mjs ${{ matrix.sign-os }} "$CHANNEL"
       - if: steps.guard.outputs.run == 'true' && steps.sign.outputs.signed == 'true' && matrix.sign-os == 'windows'
         name: Install trusted-signing-cli
@@ -216,7 +216,7 @@ jobs:
       - if: steps.guard.outputs.run == 'true'
         name: Write the CSP overlay
         shell: bash
-        working-directory: apps/console
+        working-directory: apps/academorix/console
         env:
           VITE_APP_ENV: ${{ env.CHANNEL }}
           VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
@@ -234,7 +234,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          projectPath: apps/console
+          projectPath: apps/academorix/console
           tauriScript: pnpm tauri
           # tauri.release.conf.json turns on the updater artifacts (the bundles and their .sig).
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json --config src-tauri/tauri.csp.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}
@@ -349,13 +349,13 @@ jobs:
       # GET of that API's /health (no credential) names the commit it serves; both inventories come from git.
       - name: API compatibility gate
         shell: bash
-        run: node ci/scripts/api-compat-gate.mjs live --env "$CHANNEL" --release "$GITHUB_SHA" --git-dir .
+        run: node packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs live --env "$CHANNEL" --release "$GITHUB_SHA" --git-dir .
       - uses: actions/download-artifact@v8
         with:
           pattern: desktop-*
           path: artifacts
       - name: Lay the release out
-        run: node apps/console/scripts/desktop-publish.mjs artifacts publish "$VERSION" "$CHANNEL"
+        run: node apps/academorix/console/scripts/desktop-publish.mjs artifacts publish "$VERSION" "$CHANNEL"
       - name: Upload to the download host
         shell: bash
         run: |

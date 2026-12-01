@@ -1,9 +1,13 @@
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
-import { principalGuard } from "../../lib/principal-guard";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
-import { supportRecorder } from "./support-recorder";
+import { impersonationGuard } from "../../platform/service-kit/impersonation";
+import { principalGuard } from "../../platform/service-kit/principal-guard";
+import {
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  readOnlyGuard,
+} from "../../platform/service-kit/read-only";
+import { supportRecorder } from "./src/modules/showcase/functions/support-recorder";
 
 /**
  * showcase (spec 059) — the academy's studio: pieces (collages, photo sets and clips) made only

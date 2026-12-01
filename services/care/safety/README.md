@@ -34,7 +34,7 @@ Rules worth knowing:
   pages within about 15 minutes. After a replay, an operator clears the count with
   `POST /internal/safety/dsl-rota-delivery/dead-letters/clear`. The
   `safety-dsl-rota-delivery-check` cron (every minute) logs `safety.dsl_rota_routing_delayed` once
-  per episode for diagnosis (`docs/runbooks/incident.md` §5b). Fixed words and counts only: no
+  per episode for diagnosis (`apps/academorix/docs/src/internal/runbooks/incident.md` §5b). Fixed words and counts only: no
   academy, person, grant or case.
 - **Ratio rules** are saved here and pushed to scheduling (`syncRatioRules`); `ratioCheck` is
   the internal check. A session below ratio can't start.
@@ -70,6 +70,6 @@ development and staging, OFF in production until its staging run).
   default (nothing switched off).
 - The same flag keeps the medical form, the photo consent and "Other document" out of people's
   `documents.hiddenTypes` and makes people refuse a new document of a hidden type
-  (`people_document_type_off`, services/academy/people/document-type-gate.ts).
+  (`people_document_type_off`, services/academorix/people/src/modules/athletes/actions/document-type-gate.ts).
 - Removal: once the flag has been on in production through a release, delete the flag and its reads
   in both gates and in the console and mobile hooks, keeping the behaviour on.

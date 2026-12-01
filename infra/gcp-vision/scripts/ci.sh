@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # infra/gcp-vision/scripts/ci.sh: the shell behind .github/workflows/infra-gcp-vision.yml (ACA-847, ACA-841).
-# Same commands as the other GCP roots' ci.sh; testable without a cloud (ci/scripts/infra-gcp-vision.test.mjs).
+# Same commands as the other GCP roots' ci.sh; testable without a cloud (packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs).
 #
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan: the environment's own project, storage
 #                              in Doha (me-central1) only, the GPU job in europe-west4 with us-central1 as
@@ -63,7 +63,7 @@ case "$cmd" in
     [ -z "$gpu_fallback" ] || [ "$gpu_fallback" = us-central1 ] ||
       why+=("gpu_fallback_region must be us-central1, not \"${gpu_fallback}\"")
     if any_switch_on; then
-      [ -n "$(tfvar encore_service_account)" ] || why+=("encore_service_account is not set (docs/runbooks/gcp-vision.md section 4)")
+      [ -n "$(tfvar encore_service_account)" ] || why+=("encore_service_account is not set (apps/academorix/docs/src/internal/runbooks/gcp-vision.md section 4)")
       if [ "$env_name" = production ] && [ "$(tfbool assessment_signed)" != true ]; then
         why+=("a production switch is on but assessment_signed is not true: the owner signs the video DPIA first")
       fi

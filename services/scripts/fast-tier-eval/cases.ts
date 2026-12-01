@@ -10,7 +10,7 @@
 
 import type { Expectation } from "./score";
 
-/** The fast-tier jobs the set covers (services/platform/ai/routing.ts TIER_MAP, fast entries). */
+/** The fast-tier jobs the set covers (services/platform/ai/src/modules/ai/functions/routing.function.ts TIER_MAP, fast entries). */
 export const JOBS = ["classify", "triage", "extract", "title", "short-reply", "translate"] as const;
 export type Job = (typeof JOBS)[number];
 

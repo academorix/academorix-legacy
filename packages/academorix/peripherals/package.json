@@ -33,7 +33,7 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../tools/scripts/check-peripherals-imports.mjs --root ../../..",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs --root ../../..",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },

@@ -1,0 +1,106 @@
+# Read the runtime version (app.json `runtimeVersion.policy: "appVersion"`, so it is the app version), then either
+#   - no `staging` build for this runtime yet (version bumped): build `staging` for iOS and Android,
+#     and send the iOS build to TestFlight's internal group, or
+#   - a build for this runtime exists: publish an EAS Update to the `staging` channel, which the
+#     installed staging builds pick up on their next cold launches.
+# A native change therefore needs a version bump; `check-store-version.mjs` (mobile lint) fails if this
+# workflow goes back to matching by fingerprint while the policy is `appVersion`.
+# `staging` builds use the `preview` EAS environment (staging API). Runbook: apps/academorix/docs/src/internal/runbooks/mobile-release.md.
+# Both wait for `api_gate` (deploy split w3): the staging channel is automatic once the API gate passes.
+name: Staging
+
+# Manual only: automatic per-PR/per-push builds used up the EAS build credits (2026-10-04).
+on:
+  workflow_dispatch: {}
+
+jobs:
+  # Deploy split w3 (ACA-2928, apps/academorix/docs/src/internal/standards/deploy-cases.md): an EAS Update or a store build of this commit may go
+  # out only when the staging API serves every call it makes, with the shapes it expects (its GET /health names the
+  # commit it serves; both inventories come from git). Refused or undecidable (API down, revision not fetchable):
+  # nothing below runs. Unvalidated (needs `workflow:validate` + a dry run by a human).
+  api_gate:
+    name: API compatibility gate (staging)
+    steps:
+      - uses: eas/checkout
+      - name: The staging API serves every call of this commit
+        run: |
+          root="$(git rev-parse --show-toplevel)"
+          node "$root/packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs" live --env staging --release HEAD --git-dir "$root"
+
+  runtime:
+    name: Runtime version
+    outputs:
+      runtime_version: ${{ steps.version.outputs.runtime_version }}
+    steps:
+      - uses: eas/checkout
+      - id: version
+        # appVersion policy: the runtime version is expo.version.
+        run: set-output runtime_version "$(node -p 'require("./app.json").expo.version')"
+
+  get_ios_build:
+    name: Find a staging iOS build for this runtime
+    needs: [runtime]
+    type: get-build
+    params:
+      platform: ios
+      profile: staging
+      runtime_version: ${{ needs.runtime.outputs.runtime_version }}
+      wait_for_in_progress: true
+
+  get_android_build:
+    name: Find a staging Android build for this runtime
+    needs: [runtime]
+    type: get-build
+    params:
+      platform: android
+      profile: staging
+      runtime_version: ${{ needs.runtime.outputs.runtime_version }}
+      wait_for_in_progress: true
+
+  build_ios:
+    name: Build iOS (staging)
+    needs: [get_ios_build, api_gate]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: staging
+
+  build_android:
+    name: Build Android (staging)
+    needs: [get_android_build, api_gate]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: staging
+
+  testflight_ios:
+    name: Send iOS build to TestFlight (internal)
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: staging
+      internal_groups: ["Academorix Internal"]
+      changelog: "Staging (staging API): ${{ github.commit_message || 'main' }}"
+
+  update_ios:
+    name: Publish iOS update to the staging channel
+    needs: [get_ios_build, api_gate]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: staging
+      platform: ios
+
+  update_android:
+    name: Publish Android update to the staging channel
+    needs: [get_android_build, api_gate]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: staging
+      platform: android

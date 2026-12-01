@@ -113,7 +113,7 @@ Enforced by programme constraint 2 and cross-slice constraints 1–6.
   - [ ] 9.11 Run Property 11 (Advisor Isolation) by running checks with Advisor enabled, disabled and unreachable, and verifying identical outcomes — the isolation guarantee _Requirements: Property 11_
   - [ ] 9.12 Run Property 12 (Projection Idempotence) by running `sdlc agents sync` twice and verifying byte-identical targets — the projection contract _Requirements: Property 12_
   - [ ] 9.13 Run Property 13 (No Secret in Ledger) by gitleaks scan over a test spec's ledger and verifying no matches — the secret exclusion _Requirements: Property 13_
-  - [ ] 9.14 Run Property 14 (One Docs Tree) by verifying no `docs/` directory exists at root when `apps/docs/` is present — the tree uniqueness _Requirements: Property 14_
+  - [ ] 9.14 Run Property 14 (One Docs Tree) by verifying no `docs/` directory exists at root when `apps/academorix/docs/` is present — the tree uniqueness _Requirements: Property 14_
   - [ ] 9.15 Run Property 15 (Fork Detection) by concurrent ledger appends and verifying Integrity Check detects the fork — the concurrency sentinel _Requirements: Property 15_
   - [ ] 9.16 Run Property 16 (Pre-Execution Refusal) by starting a task after invalidating approvals and verifying the check refuses with no marker change — the pre-execution gate _Requirements: Property 16_
   - [ ] 9.17 Run Property 17 (Coverage Gate) by creating a spec with uncovered criteria and verifying Coverage Gate fails at `PLAN_APPROVED` — the coverage contract _Requirements: Property 17_

@@ -1,23 +1,23 @@
 # Stackra file contract (neutral preset):
 # Purpose: git hooks. pre-commit CHECKS staged files (format, lint, secrets), commit-msg checks conventional commits. No pre-push: typecheck,
 #          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare ->
-#          tools/scripts/git-hooks.mjs install), which writes the fail-closed lefthook wrapper into the hooks folder: it finds
+#          `academorix hooks install` -> packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs install), which writes the fail-closed lefthook wrapper into the hooks folder: it finds
 #          lefthook through LEFTHOOK_BIN, PATH, `mise which lefthook` (mise.toml) or this worktree's node_modules/.bin, bakes in
 #          no path, and when no lefthook binary is found it REFUSES the commit (lefthook's stock wrapper exited 0). Only this
-#          installer writes git hooks; `pnpm hooks:check` FAILS on a hook that would skip the checks or points into another
+#          installer writes git hooks; `pnpm academorix hooks check` FAILS on a hook that would skip the checks or points into another
 #          worktree. The wrapper runs `lefthook run --no-auto-install` (and no_auto_install below says it again), so
 #          lefthook never puts the stock wrapper back, even from a worktree whose lefthook.yml is older. Test:
-#          tools/scripts/hooks-wrapper.test.mjs. The wrapper also REFUSES the commit when LEFTHOOK_CONFIG is set
+#          packages/academorix/cli/__tests__/gen/hooks-wrapper.test.mjs. The wrapper also REFUSES the commit when LEFTHOOK_CONFIG is set
 #          (lefthook would read that file instead of this one) or when a lefthook config file other than this
 #          lefthook.yml sits in the worktree or its .config (lefthook-local.yml and .lefthook-local.yml above all: a
-#          local override can skip every check), and hooks:check FAILs on either and on a hook that is not executable.
+#          local override can skip every check), and `academorix hooks check` FAILs on either and on a hook that is not executable.
 #          In a worktree of the build box's shared hub, or with ACADEMORIX_SKIP_HOOK_INSTALL=1, install leaves the
 #          hooks folder alone: every hub worktree shares one hooks folder, and a commit from a worktree whose
 #          lefthook.yml differed re-pointed it (ACA-2864). A new hook name reaches the hooks folder through
-#          `pnpm install` / `pnpm hooks:install`; on the hub, `node tools/scripts/git-hooks.mjs guard-hub`.
+#          `pnpm install` / `pnpm academorix hooks install`; on the hub, `node packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs guard-hub`.
 #          gitleaks and commitlint FAIL CLOSED (CTO ruling 28 Nov): a missing tool refuses the commit, never skips the
 #          check. gitleaks comes from PATH or mise (`mise install`, pinned in mise.toml); commitlint from the workspace
-#          install (`pnpm install --frozen-lockfile --offline`). Test: tools/scripts/hooks-fail-closed.test.mjs.
+#          install (`pnpm install --frozen-lockfile --offline`). Test: packages/academorix/cli/__tests__/hooks/hooks-fail-closed.test.mjs.
 #          The wrapper also REFUSES while lefthook.yml is not exactly HEAD's (an unstaged or staged edit) or is marked
 #          skip-worktree / assume-unchanged: a change to lefthook.yml is the owner's (LEFTHOOK=0). The gitleaks job
 #          reads HEAD's .gitleaks.toml and .gitleaksignore (never the worktree's), overrides the git config that changes
@@ -30,13 +30,13 @@
 #           owner-only too (any program named there runs in lefthook's place, so it can skip every check);
 #           LEFTHOOK_CONFIG is owner-only too, and the wrapper refuses it outright (the owner bypasses with LEFTHOOK=0,
 #           never with another config file); the box-green gate re-scans every train commit with gitleaks anyway
-#           (tools/scripts/scan-train-commits.sh, canary first, from an immutable base sha).
+#           (packages/academorix/cli/src/core/scripts/deploy/scan-train-commits.sh, canary first, from an immutable base sha).
 # Runtime: node
 # Governing contract: Stackra lefthook.yml (core), ADR 0528
 
 # `lefthook run` (a stock lefthook hook) re-installs the hooks when this file changed since the last install; off, so
-# a commit never rewrites the hooks folder (ACA-2864). Test: tools/scripts/git-hooks.test.mjs. The fail-closed
-# wrapper (tools/scripts/git-hooks.mjs) owns the hook files and passes --no-auto-install as well.
+# a commit never rewrites the hooks folder (ACA-2864). Test: packages/academorix/cli/__tests__/hooks/git-hooks.test.mjs. The fail-closed
+# wrapper (packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs) owns the hook files and passes --no-auto-install as well.
 no_auto_install: true
 
 pre-commit:
@@ -56,9 +56,9 @@ pre-commit:
     - name: gitleaks
       # The fixture-shape check (ACA-2237): a staged line the scan would report stops the commit here, before it can
       # reach any branch. A test fixture takes an obviously fake value (a fake- prefix, which the generic rule skips),
-      # so new fixtures never trip CI's scan (ci/scripts/secret-scan.sh).
+      # so new fixtures never trip CI's scan (packages/academorix/cli/src/core/scripts/ci/secret-scan.sh).
       # Fails closed: gitleaks from PATH, else the mise-installed one (mise.toml pin), else the commit is refused.
-      # A convenience layer: the gate is the box scan (tools/scripts/scan-train-commits.sh, run from the base), which
+      # A convenience layer: the gate is the box scan (packages/academorix/cli/src/core/scripts/deploy/scan-train-commits.sh, run from the base), which
       # reads every train commit again in a scratch git folder. Here (CTO hook ruling 28 Nov, ACA-2654):
       #   - --ignore-gitleaks-allow: an inline `gitleaks:allow` comment never hides a staged line;
       #   - the rules are HEAD's .gitleaks.toml and .gitleaksignore (git cat-file), never the worktree's: gitleaks runs
@@ -73,7 +73,7 @@ pre-commit:
       # Residuals, local to one worktree and caught by the box scan: a fake gitleaks first on PATH, and
       # $GIT_DIR/info/attributes (a diff= textconv or -diff there still applies to the staged diff).
       # Known gaps: gitleaks skips binary files (a NUL byte in the file), and never reads author / committer names or
-      # file paths; see tools/scripts/scan-train-commits.sh.
+      # file paths; see packages/academorix/cli/src/core/scripts/deploy/scan-train-commits.sh.
       run: |
         if command -v gitleaks >/dev/null 2>&1; then
           set -- gitleaks

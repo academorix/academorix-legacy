@@ -1,0 +1,57 @@
+# Auth journey — sign in with an emailed link, against the LOCAL backend (the dev outbox holds the
+# link; there is no inbox in CI). Email first → "Email me a sign-in link" → "Check your inbox"
+# (worded the same for any address) → the link opens the app (src/app/magic-link.tsx) → first run /
+# home. Then the same link again: used links are refused and say so.
+# SCAFFOLD — written, not yet run (release CI).
+#
+# env (from your shell or CI; never write a value here):
+#   EMAIL    a dev-seed account's address
+#   API_URL  the local Encore API origin, e.g. http://localhost:4000
+# `dev-only` (ACA-74): the link is read from the local-only dev outbox (`GET /dev/signup-outbox`,
+# not_found on staging), so the staging runs leave it out.
+appId: app.academorix.mobile
+name: auth — sign in with a magic link
+tags: [journey, auth, dev-only]
+---
+- runFlow: ../subflows/launch-live.yaml
+- tapOn:
+    id: "signIn.email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "signIn.continue"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.magicLink"
+    timeout: 30000
+- tapOn:
+    id: "signIn.magicLink"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.magicSent"
+    timeout: 30000
+- assertVisible: "Check your inbox"
+- takeScreenshot: magic-01-sent
+- runScript:
+    file: ../scripts/magic-link.js
+    env:
+      API_URL: ${API_URL}
+      EMAIL: ${EMAIL}
+- openLink: ${output.magicLink}
+- runFlow: ../subflows/skip-onboarding.yaml
+- extendedWaitUntil:
+    visible: "Home|Today"
+    timeout: 30000
+- takeScreenshot: magic-02-signed-in
+# A spent link: sign out, open it again → "Link didn't work", back to sign-in.
+- runFlow: ../subflows/sign-out-persona.yaml
+- openLink: ${output.magicLink}
+- extendedWaitUntil:
+    visible:
+      id: "magicLink.error"
+    timeout: 30000
+- tapOn:
+    id: "magicLink.back"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.email"
+    timeout: 20000

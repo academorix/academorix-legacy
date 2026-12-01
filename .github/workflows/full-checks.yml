@@ -7,10 +7,10 @@
 #            and the tools' own tests (repo:check:test ...)
 #   secrets  gitleaks with .gitleaks.toml over the train's OWN history (the pushed commit's commits on
 #            none of origin/development, origin/main) and the tree it tracks, never another branch
-#            (ACA-2237; ci/scripts/secret-scan.sh train). Every ref is scanned by secrets-all-refs.yml,
+#            (ACA-2237; node packages/academorix/cli/bin/academorix.mjs ci secret-scan train). Every ref is scanned by secrets-all-refs.yml,
 #            nightly and by hand, which blocks no train. lefthook scans staged files only when gitleaks
 #            is installed; this is the scan it points at.
-#   pilot    the two pilot specs (tests/e2e/pilot: the people import through the console, the family
+#   pilot    the two pilot specs (apps/e2e/src/__tests__/pilot: the people import through the console, the family
 #            billing view) against a seeded local backend
 #
 # What the trigger starts, and when (lead verdict X3): on every push to integrate/** or train/**,
@@ -20,9 +20,9 @@
 # ports (API 4000, console 4200 / 3200, landing 4100) or its databases, and it does not change the
 # machine's Postgres settings. Only one pilot job runs at a time: across the repository by its
 # concurrency group, and on a self-hosted machine by the machine's exclusive Encore slot
-# (tests/e2e/ci/machine-lock.sh: a second job that starts Encore for its whole length waits for the first).
+# (apps/e2e/scripts/ci/machine-lock.sh: a second job that starts Encore for its whole length waits for the first).
 #
-# Every job runs tools/scripts/full-checks.sh, which box 2 runs locally the same way. Format, lint,
+# Every job runs packages/academorix/cli/src/core/scripts/ci/full-checks.sh, which box 2 runs locally the same way. Format, lint,
 # typecheck, unit tests and builds stay in ci.yml, the Encore suite in backend.yml, the other
 # Playwright projects in e2e.yml. Test only: nothing here deploys.
 # Secrets (names only): HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs, as ci.yml.
@@ -62,10 +62,10 @@ jobs:
         # gen:check's client stage runs `encore gen client`.
         uses: ./.github/actions/encore-cli
       - name: Repository, catalogue and generator checks
-        run: bash tools/scripts/full-checks.sh static
+        run: node packages/academorix/cli/bin/academorix.mjs ci full-checks static
       - name: Tools tests
         if: ${{ !cancelled() }}
-        run: bash tools/scripts/full-checks.sh tools
+        run: node packages/academorix/cli/bin/academorix.mjs ci full-checks tools
 
   secrets:
     name: full-checks secrets
@@ -91,7 +91,7 @@ jobs:
           tar -xzf "$dir/$tgz" -C "$dir" gitleaks
           echo "$dir" >> "$GITHUB_PATH"
       - name: Secret scan
-        # tools/scripts/scan-train-commits.sh and ci/scripts/secret-scan.sh take their bases only as immutable shas (CTO
+        # packages/academorix/cli/src/core/scripts/deploy/scan-train-commits.sh and packages/academorix/cli/src/core/scripts/ci/secret-scan.sh take their bases only as immutable shas (CTO
         # hook ruling 28 Nov, ACA-2654): resolved here, in this fresh checkout, from the branches a train lands on.
         # full-checks.sh secrets runs both scanners as the first base (origin/development) has them, never the train's.
         # GITLEAKS: the binary checked above, by absolute path (the scanners never resolve it in the checkout).
@@ -100,7 +100,7 @@ jobs:
           for ref in origin/development origin/main; do
             if sha="$(git rev-parse --verify --quiet "${ref}^{commit}")"; then bases="$bases $sha"; fi
           done
-          GITLEAKS="$RUNNER_TEMP/gitleaks/gitleaks" SECRETS_BASE="${bases# }" bash tools/scripts/full-checks.sh secrets
+          GITLEAKS="$RUNNER_TEMP/gitleaks/gitleaks" SECRETS_BASE="${bases# }" bash packages/academorix/cli/src/core/scripts/ci/full-checks.sh secrets
 
   pilot:
     name: full-checks pilot
@@ -109,7 +109,7 @@ jobs:
     # machines, so switching back is one variable, not a commit. No other job of this file reads it.
     runs-on: ${{ vars.RUN_JOBS_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs (about 100 min in all), and on a self-hosted machine
-    # up to 120 min in the queue for the machine's exclusive Encore slot (tests/e2e/ci/machine-lock.sh): 230.
+    # up to 120 min in the queue for the machine's exclusive Encore slot (apps/e2e/scripts/ci/machine-lock.sh): 230.
     timeout-minutes: 230
     # One pilot job at a time PER REF (a train, an integration branch, a merge group); a newer one on the same ref waits, none is
     # cancelled. Not repository-wide any more: that made train 9's pilot wait for train 8's, and would make every merge group wait
@@ -133,7 +133,7 @@ jobs:
       # The seed of the made-up demo world, set on THIS job only, as on the e2e demo world job (seed A: that job seeded in 18
       # minutes against 33 to 35 before, train 10): 8 internal RPCs in flight instead of the demo seed's 2 (the box has 4 cores
       # and one Postgres), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
-      # environment (services/lib/seed/breathe.ts: fail closed); the 2-wide bound protects a serving 512 MiB production
+      # environment (services/platform/service-kit/seed/breathe.ts: fail closed); the 2-wide bound protects a serving 512 MiB production
       # instance, which this job has none of.
       DEMO_RPC_LIMIT: "8"
       ACADEMORIX_CI_SKIP_BREATHE: "1"
@@ -179,7 +179,7 @@ jobs:
         # is held until the last step below or until this job's runner worker ends. The killed Postgres container of
         # trains 13 and 14 ("could not start sql database as docker container: signal: killed") came from several
         # Encore runs starting at once on one disk.
-        run: bash tests/e2e/ci/machine-lock.sh acquire
+        run: bash apps/e2e/scripts/ci/machine-lock.sh acquire
       - name: Start the backend and seed the demo world
         # The start and seed of e2e.yml's backend rows (read the comments there), on this job's own
         # port and Encore namespace, and without touching the machine's Postgres settings.
@@ -228,7 +228,7 @@ jobs:
           grep -i "postgresql" "$log" | head -n 6 | sed 's/^/proof: encore log: /' || true
           # Durability of THIS job's own cluster only: the container of this job's namespace (never another job's, never a
           # machine-wide Postgres), fsync and synchronous_commit off, exactly what e2e.yml's demo world job does through
-          # tests/e2e/ci/backend.sh. Without it the seed ran with fsync ON (the image default; only `encore test`'s own cluster is
+          # apps/e2e/scripts/ci/backend.sh. Without it the seed ran with fsync ON (the image default; only `encore test`'s own cluster is
           # started with fsync=off): 31 minutes on train 12 against 18 for the demo world job with the same two seed-A values
           # (DEMO_RPC_LIMIT and ACADEMORIX_CI_SKIP_BREATHE are in this step's env and reach the app: they are job-level). The
           # database is thrown away with the job, so it needs no crash safety.
@@ -244,10 +244,10 @@ jobs:
           # Start the run and poll its status (a request that stays open for the whole seed is cut at
           # about 600 s: curl exit 52); the duration is logged and kept in seed-world-duration.json.
           SEED_RESULT_OUT="$RUNNER_TEMP/seed-world.json" SEED_DURATION_OUT="$RUNNER_TEMP/seed-world-duration.json" \
-            bash tools/scripts/seed-world.sh || { tail -n 60 "$log"; exit 1; }
+            node packages/academorix/cli/bin/academorix.mjs deploy seed-world || { tail -n 60 "$log"; exit 1; }
       - name: Pilot specs
         # The config builds and serves the console itself (webServer for E2E_ONLY=pilot).
-        run: bash tools/scripts/full-checks.sh pilot
+        run: node packages/academorix/cli/bin/academorix.mjs ci full-checks pilot
       - name: Backend log
         if: failure()
         run: |
@@ -268,7 +268,7 @@ jobs:
       - name: Free the machine's Encore slot
         # Also after a failure or a cancel; the io pressure after. Safe when nothing was taken (a hosted runner).
         if: always()
-        run: bash tests/e2e/ci/machine-lock.sh release
+        run: bash apps/e2e/scripts/ci/machine-lock.sh release
       - uses: actions/upload-artifact@v7
         # How long the seed took, and each step (a few hundred bytes), to follow it from train to train.
         if: always()
@@ -283,7 +283,7 @@ jobs:
         with:
           name: full-checks-pilot
           path: |
-            tests/e2e/playwright-report
-            tests/e2e/test-results
+            apps/e2e/playwright-report
+            apps/e2e/test-results
           if-no-files-found: warn
           retention-days: 7

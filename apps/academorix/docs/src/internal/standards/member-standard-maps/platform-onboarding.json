@@ -1,0 +1,80 @@
+{
+  "service": "platform/onboarding",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "onboarding",
+      "summary": "A member's or academy's setup journey runs (personal, academy, arrival) with their drafts, resume position and funnel counts, plus the background 'start with sample data' loads; it records progress only and never writes another service's data.",
+      "pii": ["Member's user id", "Step answers", "Sample load"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "events.ts",
+      "to": "src/modules/onboarding/events/sample-load-requested.event.ts",
+      "purpose": "Declares the sample-load-requested topic and its v1 payload, which queues the background sample seed for onboarding's own worker."
+    },
+    {
+      "from": "handlers.ts",
+      "to": "src/modules/onboarding/services/run-handlers.service.ts",
+      "purpose": "Holds the handler and prepare functions of the generated run endpoints (read, draft, complete, skip, finish later, position, analytics), which run inside the generated wrapper's transaction on the ORM manager and are called by api.ts."
+    },
+    {
+      "from": "runs.ts",
+      "to": "src/modules/onboarding/services/journey-runs.service.ts",
+      "purpose": "Reads, starts and mutates journey runs through the ORM (locking, forward-only transitions, safe-answer check, draft merge, wire mapping) for every endpoint of the module."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that the tenant-erasure subscription removes the academy's journey runs and sample loads."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy's journey runs and sample loads are invisible to another academy and to other members."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations leave the schema without drift and with row-level security on."
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts",
+      "purpose": "Pins the order of session, input, permission, replay and audit steps in every journey-run write, generated or hand-written."
+    },
+    {
+      "from": "runs.test.ts",
+      "to": "src/__tests__/runs.test.ts",
+      "purpose": "Tests the journeys end to end through the service clients (personal, academy, arrival, resume, analytics, summary, sample data and staleness)."
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "entities.ts",
+    "erasure.ts",
+    "internal.ts",
+    "orm.ts",
+    "sample.ts",
+    "service.declaration.ts",
+    "start.ts",
+    "subscriptions.ts",
+    "summary.ts",
+    "wire.ts",
+    "migrations/1_onboarding.up.sql",
+    "migrations/2_last_step.up.sql"
+  ],
+  "stubs": [],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
+}

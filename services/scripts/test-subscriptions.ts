@@ -25,7 +25,7 @@
 //   the test fails in afterEach, so a caller that swallows publish errors cannot hide it. The
 //   same list is written.
 //
-// docs/runbooks/ci.md §8b says how to flip the default to FAIL once the list is empty.
+// apps/academorix/docs/src/internal/runbooks/ci.md §8b says how to flip the default to FAIL once the list is empty.
 //
 // Only the subscribers of topics a test actually publishes are loaded, not the whole app (loading
 // every subscriber module takes minutes; see lib/seed/coverage.test.ts), so every waiting style
@@ -541,7 +541,7 @@ export function resetSubscriberReport(root: string): void {
 /**
  * Merge the parts file into REPORT_FILE (the global teardown, at the run's end), then remove the
  * parts file. The report is written even when there is no offender, so an empty `offenders` list
- * is the proof the default can be flipped to fail (docs/runbooks/ci.md §8b).
+ * is the proof the default can be flipped to fail (apps/academorix/docs/src/internal/runbooks/ci.md §8b).
  *
  * @param root - services/.
  * @param mode - The run's mode, recorded in the report.

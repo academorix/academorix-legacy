@@ -4,13 +4,13 @@ This is the Academorix monorepo: apps in `apps/`, product and generic packages i
 the Encore backend in `services/`, scripts in `tools/` and `ci/`. Humans and agents follow the same
 rules. Start with these entry points and read them before changing anything:
 
-- [`README.md`](README.md) and [`REMAINING-TASKS.md`](REMAINING-TASKS.md): what the product is and
+- [`README.md`](README.md) and `cbc6fc6270:docs/history/REMAINING-TASKS.md`: what the product is and
   what is still open.
 - [`AGENTS.md`](AGENTS.md): the rules every change follows (hooks from `@academorix/api/react`,
   sport-agnostic wording, money in minor units, tenant and scope from the session, PII table).
-- [`docs/standards/ui.md`](docs/standards/ui.md): mandatory before building or changing any screen,
+- [`apps/academorix/docs/src/internal/standards/ui.md`](apps/academorix/docs/src/internal/standards/ui.md): mandatory before building or changing any screen,
   email or PDF.
-- [`docs/standards/repository-preset.md`](docs/standards/repository-preset.md): the repository
+- [`apps/academorix/docs/src/internal/standards/repository-preset.md`](apps/academorix/docs/src/internal/standards/repository-preset.md): the repository
   standard (root layout, catalogs, hooks) before adding a root file, a config, a package or a
   dependency.
 
@@ -29,7 +29,7 @@ rules. Start with these entry points and read them before changing anything:
 4. Never force-push and never push to `main` (`AGENTS.md` rule 9). Do not skip hooks (`--no-verify`);
    bypass a hook once with `LEFTHOOK=0` only on the owner's word (`lefthook.yml`).
 5. Secret values never go in a file, a log or a message. Name the secret, never its value
-   (`AGENTS.md` rule 8, `docs/runbooks/integrations-and-secrets.md`).
+   (`AGENTS.md` rule 8, `apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`).
 
 ## Hooks
 
@@ -47,9 +47,9 @@ folder, and each lefthook hook bakes in the lefthook binary of the checkout it w
 when that checkout is removed and no `lefthook` is on PATH, the hook falls back to `mint run`, which
 on a Mac with the Mintlify CLI refuses the push (ACA-2147). So:
 
-- `pnpm hooks:check` warns about a hook that would not run lefthook (a dead lefthook path, a
+- `pnpm academorix hooks check` warns about a hook that would not run lefthook (a dead lefthook path, a
   foreign `pre-push`, `core.hooksPath` set); `--strict` exits 1.
-- `pnpm hooks:install` (also run by `pnpm install`) reinstalls the hooks and moves aside, as
+- `pnpm academorix hooks install` (also run by `pnpm install`) reinstalls the hooks and moves aside, as
   `<hook>.stale-<date>`, a lefthook hook that `lefthook.yml` no longer declares and whose lefthook
   is gone (an old `pre-push`).
 
@@ -59,7 +59,7 @@ on a Mac with the Mintlify CLI refuses the push (ACA-2147). So:
   typecheck, test and build through turbo.
 - `pnpm --filter <package> typecheck` is the quick check of the one package you touched, for
   example `pnpm --filter @academorix/mobile typecheck`.
-- `pnpm format` formats; `pnpm format:check` and `pnpm lint` check.
+- `pnpm format` formats; `pnpm academorix check format` and `pnpm lint` check.
 
 On the build box, full test suites, browser and end-to-end tests, `pnpm verify` and reviews run
 once, at the end of a workflow, by the `check` lane (`lane check-request <your-lane>`, then wait
@@ -70,7 +70,7 @@ the quick typecheck above. A heavy job you must run on the box goes through `box
 
 `AGENTS.md` rule 9 is the repository policy: agents may commit, push their branch and open pull
 requests; merges follow the risk policy there (normal risk after an independent review and green
-CI tests; high risk also needs the `ready-to-merge` label). `docs/runbooks/ci.md` describes the
+CI tests; high risk also needs the `ready-to-merge` label). `apps/academorix/docs/src/internal/runbooks/ci.md` describes the
 pipeline. Nothing on GitHub enforces the gates on the current plan, so never merge unless both
 "verify" and "encore tests" are green on the pull request's latest commit. Production deploys
 only after the owner's `/approve`; agents never comment `/approve` or `/deny`.
@@ -87,9 +87,8 @@ checklist when a screen changed, delegated work).
 
 The root holds configuration and docs only. A root entry that is not part of the neutral
 repository template is declared in `package.json` `stackra.layout.allow` with the reason. Every
-dependency version lives in `pnpm-workspace.yaml` (`pnpm catalog:check`). Tools are pinned in
-`mise.toml`. `flow.config.json` and the `.flow/` lines in `.gitattributes` come from the neutral
-preset; nothing in this repository runs `fflow`, so leave them as they are.
+dependency version lives in `pnpm-workspace.yaml` (`pnpm academorix check catalog`). Tools are pinned in
+`mise.toml`.
 
 ## Formatting and spelling
 

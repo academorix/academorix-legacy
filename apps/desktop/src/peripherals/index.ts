@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the entry of the desktop's desk hardware home (a driver home of tools/scripts/check-peripherals-imports.mjs):
+// Purpose: the entry of the desktop's desk hardware home (a driver home of packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs):
 //          what main.ts and the peripherals bridge use to build, check and reach the desk's devices.
 // Boundary: names each re-export and declares nothing. Outside this folder only this entry is imported; the drivers stay
 //           behind `desktopPeripheralsProvider` and the ports of @academorix/peripherals.

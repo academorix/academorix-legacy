@@ -1,0 +1,118 @@
+/* The "From your academy" sections and the generated branch and programme pages (sites revamp,
+   w1-live; canvas SiteSectionsLive, SiteProgrammes, SiteTimetable, SiteTimetablePhone,
+   SiteBranches, SiteBranch, SiteBranchPhone, SiteOffers, SiteListStates, SiteHome). The cards,
+   week, trial rows, map panel and pins are the kit's classes; this part adds what the real pages
+   need beside them. Markup: components/site/sections/{programmes,schedule,trials,fees,branches}.tsx,
+   components/site/live/, components/site/generated/{branch,programme}.tsx. */
+
+/* Filters are plain links read on the server (src/components/site/live/filters.tsx, `?sport=`):
+   the chosen chip is the kit's `chip on` with its tick, so no rule is needed here. */
+.ax .st-filterbar[id] {
+  scroll-margin-block-start: 24px;
+}
+
+/* The week: one column per day on a desktop, the day list on a phone (with the day links). A
+   group with its own page is a link; the days are headings. */
+.ax .st-lday {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  scroll-margin-block-start: 24px;
+}
+.ax .st-lrange {
+  margin-block-end: 12px;
+}
+.ax a.st-slot {
+  color: var(--foreground);
+  text-decoration: none;
+  transition:
+    background-color var(--st-quick) var(--st-ease),
+    transform var(--st-quick) var(--st-ease);
+}
+.ax a.st-slot:active {
+  transform: scale(var(--press-scale, 0.97));
+}
+@media (hover: hover) {
+  .ax a.st-slot:hover {
+    background: color-mix(in oklab, var(--link) 9%, var(--st-ground-2));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax a.st-slot:active {
+    transform: none;
+  }
+}
+.ax .st-lpick {
+  display: none;
+}
+.ax .st-phone .st-lpick {
+  display: flex;
+  margin-block-end: 8px;
+}
+.ax .st-phone .st-lweek {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.ax .st-phone .st-lday .st-week-h {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block-start: 16px;
+}
+.ax .st-phone .st-lday .st-slot-rest {
+  min-height: 44px;
+}
+.ax .st-phone .st-ltrials .st-trial {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 8px;
+}
+.ax .st-phone .st-ltrials .st-trial-b {
+  flex-basis: calc(100% - 80px);
+}
+.ax .st-phone .st-ltrials .st-trial > :nth-child(n + 3) {
+  margin-inline-start: 80px;
+  align-self: center;
+}
+
+/* Places: the schematic map panel (no tiles: streets, water and parks drawn by media.tsx
+   `MapGround` in the kit's st-m palette), the list beside. */
+.ax .st-lmap {
+  min-height: 380px;
+}
+.ax .st-lmap-one {
+  min-height: 320px;
+}
+.ax .st-phone .st-lmap {
+  min-height: 240px;
+}
+.ax .st-lplace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ax .st-ltags,
+.ax .st-lacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax .st-lacts {
+  gap: 8px 20px;
+  padding-block-start: 2px;
+}
+
+/* Fees and the generated programme page. */
+.ax .st-lnote {
+  margin-block-start: 16px;
+}
+.ax .st-ltimes {
+  font-size: var(--st-fs-body);
+  gap: 12px;
+}
+.ax .st-answer dd > .st {
+  margin-block-start: 2px;
+}

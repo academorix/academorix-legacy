@@ -1,0 +1,15 @@
+# Runnable apps for the Claude Code preview launcher. `academorix agents sync` writes .claude/launch.json from this file.
+# Ports come from each app's own dev script.
+# Encore always runs with --browser=never. No config opens a browser.
+version: "0.0.1"
+configurations:
+  - { name: backend, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/backend", run, dev], port: 4000, autoPort: false }
+  - { name: console, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/console", run, dev], port: 3200, autoPort: false }
+  - { name: ops, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/ops", run, dev], port: 3300, autoPort: false }
+  - { name: oversight, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/oversight", run, dev], port: 3400, autoPort: false }
+  - { name: landing, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/landing", exec, next, dev, --port, "3000"], port: 3000, autoPort: false }
+  - { name: sites, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/sites", run, dev], port: 3010, autoPort: false }
+  - { name: docs, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/docs", run, dev], port: 3250, autoPort: false }
+  - { name: cms, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/cms", run, dev], port: 3333, autoPort: false }
+  - { name: mobile, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/mobile", run, dev], port: 8081, autoPort: false }
+  - { name: oversight-mobile, runtimeExecutable: pnpm, runtimeArgs: [--filter, "@academorix/oversight-mobile", run, dev, --port, "8082"], port: 8082, autoPort: false }

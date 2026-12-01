@@ -256,7 +256,7 @@ test("main's tables match the shortcut table and the console's contract", () => 
     assert.ok(RESERVED_COMMAND_IDS.has(id), id);
 
   const domain = readFileSync(
-    new URL("../../../../../packages/academorix/domain/src/commands.ts", import.meta.url),
+    new URL("../../../../../packages/academorix/domain/src/core/site/commands.ts", import.meta.url),
     "utf8",
   );
   const constant = (name: string) =>
@@ -278,8 +278,12 @@ test("main's tables match the shortcut table and the console's contract", () => 
 test("main's checks give the same answers as the console contract's zod schema, input for input", async () => {
   // The repo's resolver lets node run the domain package's sources (extensionless imports); both load at run time only.
   const root = new URL("../../../../../", import.meta.url);
-  await import(new URL("tools/scripts/ts-resolve.mjs", root).href);
-  const domain = await import(new URL("packages/academorix/domain/src/commands.ts", root).href);
+  await import(
+    new URL("packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs", root).href
+  );
+  const domain = await import(
+    new URL("packages/academorix/domain/src/core/site/commands.ts", root).href
+  );
   const zodSays = (input: unknown): boolean =>
     domain.nativeCommandListSchema.safeParse(input).success;
   const mainSays = (input: unknown): boolean => {

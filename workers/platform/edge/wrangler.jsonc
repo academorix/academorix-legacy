@@ -1,0 +1,155 @@
+// The edge Worker (ACA-2088): one Worker in front of every app host on academorix.com. It resolves
+// the request's host with src/functions/table.function.ts and hands the request to the app's Worker through a service
+// binding. Runbook: apps/academorix/docs/src/internal/runbooks/edge.md.
+//
+// ROUTES: this file is the one place the routes are DECLARED (`env.declared-production` and
+// `env.declared-staging` below). They are declared, not attached: wrangler refuses a route pattern
+// that already belongs to another Worker or to no Worker (the ACA-2032 exclusions), and it never
+// hands a route back. So the deployed blocks (the top level = production, `env.staging`) keep
+// `"routes": []`, and packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs attaches the patterns of src/owned.ts after each
+// deploy (it takes a route over, or hands it back to its fallback). Production attaches NOTHING until
+// step 4 of ACA-2088 (src/owned.ts `production` is empty); moving a host there is one line.
+// src/edge.test.ts fails when a declared block, src/owned.ts and ROUTES in src/table.ts disagree.
+// The two `declared-*` blocks are never deployed: CI deploys the top level and `--env staging` only,
+// and a test pins it. Never run `wrangler deploy --env declared-...` by hand.
+//
+// CI deploys it (.github/workflows/frontends.yml, job `edge`): staging on push to main, production
+// by workflow_dispatch (env prod, target edge) after the owner's /approve. No secret. One storage
+// binding: MAINTENANCE (ACA-2928), the maintenance switch, a KV namespace shared with the Ops Worker
+// (apps/academorix/ops/wrangler.jsonc binds the SAME id per environment; src/maintenance.test.ts pins it).
+// The ids below are PLACEHOLDERS until the namespaces exist: `wrangler kv namespace create
+// academorix-maintenance` (production) and `wrangler kv namespace create academorix-maintenance-staging`
+// (staging), each id pasted here AND in apps/academorix/ops/wrangler.jsonc (apps/academorix/docs/src/internal/runbooks/incident.md,
+// "Maintenance mode"). A deploy with a placeholder id fails: create them before the first deploy.
+// The cron (`triggers`, every minute) checks API_ORIGIN/health for automatic maintenance, and reads the
+// status page's public feed (STATUS_FEED_URL) into the status file under the key `status:file` of the
+// same namespace (ACA-2938, src/status.ts).
+// Bindings are names of other Workers on this account; each must exist before the deploy: wrangler
+// fails the whole deploy on a binding to a Worker that is missing. packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs
+// lists the account's Workers and fails EARLY, naming every missing one (CI runs it before the deploy).
+// Oversight has no binding in either environment (ACA-2088, 29 Nov): in production it is "Beta, by
+// invitation" with no Worker (owner 29 Nov), and `academorix-oversight-staging` is not in the account
+// yet. Its hosts answer the edge's branded 404 (src/index.ts, src/table.ts PENDING_WORKERS). Pitch has
+// one Worker, bound in production only.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "academorix-edge",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": "src/main.ts",
+  "compatibility_date": "2026-09-28",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Logging off, in every env block (wrangler does not inherit `observability` into envs): Workers
+  // Logs would keep each request's full URL, and sign-in links carry `?code=` and `?token=`. Nothing
+  // reads edge logs; the post-move check reads the X-Academorix-Edge header (edge.test.ts pins this).
+  "observability": { "enabled": false },
+  // Production table. CUSTOM_HOST_LOOKUP "" = an academy's own domain goes to the console, as the
+  // console's `*/*` route does today; "sites-resolve" asks API_ORIGIN which ones are websites.
+  "vars": {
+    "EDGE_ENV": "production",
+    "CUSTOM_HOST_LOOKUP": "",
+    "API_ORIGIN": "https://api.academorix.com",
+    // ACA-2938: the status page's public feed, read by the cron into /_status.json (src/status.ts).
+    "STATUS_FEED_URL": "https://status.academorix.com/feed.rss",
+  },
+  "routes": [],
+  // ACA-2928: the maintenance switch and its health-check cron (src/maintenance.ts).
+  "kv_namespaces": [{ "binding": "MAINTENANCE", "id": "92f7c460a41447d4b7617a1d53c12f38" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "services": [
+    { "binding": "CONSOLE", "service": "academorix-console" },
+    { "binding": "WEB", "service": "academorix-web" },
+    { "binding": "DOCS", "service": "academorix-docs" },
+    { "binding": "OPS", "service": "academorix-operator" },
+    { "binding": "SITES", "service": "academorix-sites" },
+    { "binding": "PITCH", "service": "academorix-pitch" },
+  ],
+  // wrangler does not inherit `vars`, `services` or `observability`: staging repeats them.
+  "env": {
+    "staging": {
+      "name": "academorix-edge-staging",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      "vars": {
+        "EDGE_ENV": "staging",
+        "CUSTOM_HOST_LOOKUP": "",
+        "API_ORIGIN": "https://staging.api.academorix.com",
+        // ACA-2938: there is no staging status page yet, so staging reads the production feed (public,
+        // read-only). Point it at a staging page's feed once one exists.
+        "STATUS_FEED_URL": "https://status.academorix.com/feed.rss",
+      },
+      "routes": [],
+      // ACA-2928: wrangler does not inherit `kv_namespaces`; the staging namespace, and the cron again.
+      "kv_namespaces": [{ "binding": "MAINTENANCE", "id": "697d767eb8a349698be09c6ff0281fa9" }],
+      "triggers": { "crons": ["* * * * *"] },
+      // Every staging host goes through this Worker. Pitch has one Worker and no staging host, so no
+      // PITCH binding. Oversight (staging only) has no OVERSIGHT binding until its staging Worker,
+      // `academorix-oversight-staging`, exists in the account (src/table.ts PENDING_WORKERS): its
+      // host answers the branded 404 meanwhile. Add the binding back in the change that deploys it.
+      "services": [
+        { "binding": "CONSOLE", "service": "academorix-console-staging" },
+        { "binding": "DOCS", "service": "academorix-docs-staging" },
+        { "binding": "OPS", "service": "academorix-operator-staging" },
+        { "binding": "WEB", "service": "academorix-web-staging" },
+        { "binding": "SITES", "service": "academorix-sites-staging" },
+      ],
+    },
+    // DECLARED, NEVER DEPLOYED. The production routes of the edge Worker (ACA-2088 step 1), attached
+    // by cf-edge-routes.mjs from src/owned.ts: console + ops first (ACA-2928), the rest from step 4. The hosts below are the whole set
+    // the edge can own (ROUTES in src/table.ts, minus the retired and the excluded). The `*/*` entry
+    // is the fallback for custom hostnames (Cloudflare for SaaS).
+    "declared-production": {
+      "name": "academorix-edge",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      // Hosts that stay OUT of the edge: no route, ever (src/table.ts EXCLUDED_HOSTS, a test pins it).
+      "vars": {
+        "EDGE_EXCLUDED_HOSTS": "api.academorix.com staging.api.academorix.com downloads.academorix.com assets.academorix.com investors.academorix.com",
+      },
+      "routes": [
+        { "pattern": "help.academorix.com/*", "zone_name": "academorix.com" }, // help centre (docs Worker); the old Custom Domain stays underneath for the 24 h watch
+        { "pattern": "*.sites.academorix.com/*", "zone_name": "academorix.com" }, // academy websites, interim apex (one label)
+        { "pattern": "*.academorix.site/*", "zone_name": "academorix.site" }, // academy websites on their own domain, zone academorix.site (not this zone: cf-edge-routes does not apply it yet)
+        { "pattern": "academorix.com/*", "zone_name": "academorix.com" }, // landing
+        { "pattern": "www.academorix.com/*", "zone_name": "academorix.com" }, // landing (the app redirects www to the apex)
+        { "pattern": "auth.academorix.com/*", "zone_name": "academorix.com" }, // sign-in (console)
+        { "pattern": "console.academorix.com/*", "zone_name": "academorix.com" }, // console
+        { "pattern": "go.academorix.com/*", "zone_name": "academorix.com" }, // short links (console)
+        { "pattern": "ops.academorix.com/*", "zone_name": "academorix.com" }, // Ops (behind Cloudflare Access)
+        { "pattern": "pitch.academorix.com/*", "zone_name": "academorix.com" }, // pitch deck
+        { "pattern": "docs.academorix.com/*", "zone_name": "academorix.com" }, // 301 to help.academorix.com, answered by the edge itself
+        { "pattern": "apps.academorix.com/*", "zone_name": "academorix.com" }, // apps store (a route group of the landing Worker, ACA-2603)
+        { "pattern": "support.academorix.com/*", "zone_name": "academorix.com" }, // reserved: branded 404 until its app exists (ACA-2119)
+        { "pattern": "crm.academorix.com/*", "zone_name": "academorix.com" }, // reserved: branded 404 until its app exists
+        { "pattern": "errors.academorix.com/*", "zone_name": "academorix.com" }, // reserved: branded 404 until its app exists (ACA-2121)
+        { "pattern": "*.academorix.com/*", "zone_name": "academorix.com" }, // academy hosts <slug>.academorix.com (console; the page's own X-Tenant-Hint is handed on, ADR 0014 §5); everything else on the zone: branded 404
+        { "pattern": "*/*", "zone_name": "academorix.com" }, // custom hostnames (Cloudflare for SaaS fallback): the console, or sites by lookup
+      ],
+    },
+    // DECLARED, NEVER DEPLOYED. The staging routes, ATTACHED by cf-edge-routes.mjs from src/owned.ts
+    // (every staging host whose Worker exists: not Oversight yet). The retired two-level `*.sites-staging.academorix.com/*` is not declared.
+    "declared-staging": {
+      "name": "academorix-edge-staging",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      "vars": {
+        "EDGE_EXCLUDED_HOSTS": "api.academorix.com staging.api.academorix.com downloads.academorix.com assets.academorix.com investors.academorix.com",
+      },
+      "routes": [
+        { "pattern": "staging.help.academorix.com/*", "zone_name": "academorix.com" }, // help
+        { "pattern": "*-sites-staging.academorix.com/*", "zone_name": "academorix.com" }, // academy sites, one label (ACA-2171)
+        { "pattern": "staging.ops.academorix.com/*", "zone_name": "academorix.com" }, // Ops
+        { "pattern": "staging.console.academorix.com/*", "zone_name": "academorix.com" }, // console
+        { "pattern": "staging.academorix.com/*", "zone_name": "academorix.com" }, // landing
+        { "pattern": "apps-staging.academorix.com/*", "zone_name": "academorix.com" }, // apps store
+        { "pattern": "oversight-staging.academorix.com/*", "zone_name": "academorix.com" }, // Oversight (staging only): declared, not attached until its Worker exists (src/owned.ts)
+      ],
+    },
+  },
+}

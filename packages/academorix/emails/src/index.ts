@@ -8,194 +8,194 @@
  * Resend adapter. The API key is an application secret named `ResendApiKey` (declared with
  * `secret()` in the service, value set by a human per environment) — never in this package.
  */
-import { render } from "./react-email";
+import { render } from "./core/react/react-email";
 import { createElement, type ReactElement } from "react";
 
-import { FRAME } from "./components/frame";
-import type { Academy } from "./components/layout";
-import type { EmailLocale } from "./i18n";
+import { FRAME } from "./core/components/frame";
+import type { Academy } from "./core/components/layout";
+import type { EmailLocale } from "./core/i18n";
 
 import AcademyInviteEmail, {
   subject as academyInviteSubject,
   type AcademyInviteEmailProps,
-} from "./emails/academy-invite";
+} from "./core/emails/academy-invite";
 import AcademyWelcomeEmail, {
   subject as academyWelcomeSubject,
   type AcademyWelcomeEmailProps,
-} from "./emails/academy-welcome";
+} from "./core/emails/academy-welcome";
 import MembershipSuspendedEmail, {
   subject as membershipSuspendedSubject,
   type MembershipSuspendedEmailProps,
-} from "./emails/membership-suspended";
+} from "./core/emails/membership-suspended";
 import NewMessageEmail, {
   subject as newMessageSubject,
   type NewMessageEmailProps,
-} from "./emails/new-message";
+} from "./core/emails/new-message";
 import RegistrationNoticeEmail, {
   subject as registrationNoticeSubject,
   type RegistrationNoticeEmailProps,
-} from "./emails/registration-notice";
+} from "./core/emails/registration-notice";
 import EventNoticeEmail, {
   subject as eventNoticeSubject,
   type EventNoticeEmailProps,
-} from "./emails/event-notice";
+} from "./core/emails/event-notice";
 import StaffNoticeEmail, {
   subject as staffNoticeSubject,
   type StaffNoticeEmailProps,
-} from "./emails/staff-notice";
+} from "./core/emails/staff-notice";
 import AccountChangeEmail, {
   subject as accountChangeSubject,
   type AccountChangeEmailProps,
-} from "./emails/account-change";
+} from "./core/emails/account-change";
 import EmailChangeCodeEmail, {
   subject as emailChangeCodeSubject,
   type EmailChangeCodeEmailProps,
-} from "./emails/email-change-code";
+} from "./core/emails/email-change-code";
 import EmailChangeTakenEmail, {
   subject as emailChangeTakenSubject,
   type EmailChangeTakenEmailProps,
-} from "./emails/email-change-taken";
+} from "./core/emails/email-change-taken";
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
-} from "./emails/account-exists";
+} from "./core/emails/account-exists";
 import AssistantAnswerEmail, {
   preview as assistantAnswerPreview,
   subject as assistantAnswerSubject,
   type AssistantAnswerEmailProps,
-} from "./emails/assistant-answer";
+} from "./core/emails/assistant-answer";
 import AnnouncementEmail, {
   subject as announcementSubject,
   type AnnouncementEmailProps,
-} from "./emails/announcement";
+} from "./core/emails/announcement";
 import DataExportReadyEmail, {
   subject as dataExportReadySubject,
   type DataExportReadyEmailProps,
-} from "./emails/data-export-ready";
-import DigestEmail, { subject as digestSubject, type DigestEmailProps } from "./emails/digest";
+} from "./core/emails/data-export-ready";
+import DigestEmail, { subject as digestSubject, type DigestEmailProps } from "./core/emails/digest";
 import DocumentRequestEmail, {
   subject as documentRequestSubject,
   type DocumentRequestEmailProps,
-} from "./emails/document-request";
+} from "./core/emails/document-request";
 import IncidentReportEmail, {
   subject as incidentReportSubject,
   type IncidentReportEmailProps,
-} from "./emails/incident-report";
+} from "./core/emails/incident-report";
 import LeadMessageEmail, {
   subject as leadMessageSubject,
   type LeadMessageEmailProps,
-} from "./emails/lead-message";
+} from "./core/emails/lead-message";
 import LeadAcknowledgedEmail, {
   subject as leadAcknowledgedSubject,
   type LeadAcknowledgedEmailProps,
   type LeadAcknowledgedKind,
-} from "./emails/lead-acknowledged";
+} from "./core/emails/lead-acknowledged";
 import LeadReceivedEmail, {
   subject as leadReceivedSubject,
   type LeadReceivedEmailProps,
-} from "./emails/lead-received";
+} from "./core/emails/lead-received";
 import MarketingCampaignEmail, {
   subject as marketingCampaignSubject,
   type MarketingCampaignEmailProps,
-} from "./emails/marketing-campaign";
+} from "./core/emails/marketing-campaign";
 import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
-} from "./emails/magic-link";
+} from "./core/emails/magic-link";
 import OperatorSignInEmail, {
   subject as operatorSignInSubject,
   type OperatorSignInEmailProps,
-} from "./emails/operator-sign-in";
+} from "./core/emails/operator-sign-in";
 import OneTimeCodeEmail, {
   subject as oneTimeCodeSubject,
   type OneTimeCodeEmailProps,
-} from "./emails/one-time-code";
+} from "./core/emails/one-time-code";
 import PasswordBreachedEmail, {
   subject as passwordBreachedSubject,
   type PasswordBreachedEmailProps,
-} from "./emails/password-breached";
+} from "./core/emails/password-breached";
 import PasswordChangedEmail, {
   subject as passwordChangedSubject,
   type PasswordChangedEmailProps,
-} from "./emails/password-changed";
+} from "./core/emails/password-changed";
 import DomainStatusEmail, {
   subject as domainStatusSubject,
   type DomainStatusEmailProps,
-} from "./emails/domain-status";
+} from "./core/emails/domain-status";
 import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
-} from "./emails/factor-changed";
+} from "./core/emails/factor-changed";
 import AccountRecoveryEmail, {
   subject as accountRecoverySubject,
   type AccountRecoveryEmailProps,
   type AccountRecoveryStage,
-} from "./emails/account-recovery";
+} from "./core/emails/account-recovery";
 import EmailUnlockedEmail, {
   subject as emailUnlockedSubject,
   type EmailUnlockedEmailProps,
-} from "./emails/email-unlocked";
+} from "./core/emails/email-unlocked";
 import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
-} from "./emails/new-sign-in";
+} from "./core/emails/new-sign-in";
 import SignInAttemptsEmail, {
   subject as signInAttemptsSubject,
   type SignInAttemptsEmailProps,
-} from "./emails/sign-in-attempts";
+} from "./core/emails/sign-in-attempts";
 import PaymentDueEmail, {
   subject as paymentDueSubject,
   type PaymentDueEmailProps,
-} from "./emails/payment-due";
+} from "./core/emails/payment-due";
 import PaymentFailedEmail, {
   subject as paymentFailedSubject,
   type PaymentFailedEmailProps,
-} from "./emails/payment-failed";
+} from "./core/emails/payment-failed";
 import PaymentReceiptEmail, {
   subject as paymentReceiptSubject,
   type PaymentReceiptEmailProps,
-} from "./emails/payment-receipt";
+} from "./core/emails/payment-receipt";
 import PickupNoticeEmail, {
   subject as pickupNoticeSubject,
   type PickupNoticeEmailProps,
-} from "./emails/pickup-notice";
+} from "./core/emails/pickup-notice";
 import ReportDigestEmail, {
   subject as reportDigestSubject,
   type ReportDigestEmailProps,
-} from "./emails/report-digest";
+} from "./core/emails/report-digest";
 import ResetPasswordEmail, {
   subject as resetPasswordSubject,
   type ResetPasswordEmailProps,
-} from "./emails/reset-password";
+} from "./core/emails/reset-password";
 import SessionChangeEmail, {
   subject as sessionChangeSubject,
   type SessionChangeEmailProps,
-} from "./emails/session-change";
+} from "./core/emails/session-change";
 import FamilyInviteEmail, {
   subject as familyInviteSubject,
   type FamilyInviteEmailProps,
-} from "./emails/family-invite";
+} from "./core/emails/family-invite";
 import StaffInviteEmail, {
   subject as staffInviteSubject,
   type StaffInviteEmailProps,
   type StaffInviteRole,
-} from "./emails/staff-invite";
+} from "./core/emails/staff-invite";
 import StaffTaskEmail, {
   subject as staffTaskSubject,
   type StaffTaskEmailProps,
   type StaffTaskKind,
-} from "./emails/staff-task";
+} from "./core/emails/staff-task";
 import TrialReminderEmail, {
   subject as trialReminderSubject,
   type TrialReminderEmailProps,
-} from "./emails/trial-reminder";
+} from "./core/emails/trial-reminder";
 import VerifyEmail, {
   subject as verifyEmailSubject,
   type VerifyEmailProps,
-} from "./emails/verify-email";
+} from "./core/emails/verify-email";
 
-export { color, font, radius } from "./tokens";
-export { oklchToHex, parseOklch } from "./oklch";
+export { color, font, radius } from "./core/tokens";
+export { oklchToHex, parseOklch } from "./core/oklch";
 export {
   EMAIL_LOCALES,
   emailLocale,
@@ -203,23 +203,23 @@ export {
   type EmailCopy,
   type EmailLocale,
   type FullCopy,
-} from "./i18n";
+} from "./core/i18n";
 export {
   accountRecoveryNotice,
   type AccountRecoveryNoticeStage,
   type AccountRecoveryNoticeWords,
-} from "./account-recovery-notice";
-export { Blocks } from "./components/blocks";
-export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
+} from "./core/account-recovery-notice";
+export { Blocks } from "./core/components/blocks";
+export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./core/emails/event-notice";
 export {
   SAFEGUARDING_NOTICE_KINDS,
   type SafeguardingNoticeKind,
   type StaffNoticeKind,
-} from "./emails/staff-notice";
-export type { EmailBlock } from "./components/blocks";
-export type { Academy, AcademyContact } from "./components/layout";
-export { brandOf, type EmailBrand } from "./components/brand";
-export { personName } from "./names";
+} from "./core/emails/staff-notice";
+export type { EmailBlock } from "./core/components/blocks";
+export type { Academy, AcademyContact } from "./core/components/layout";
+export { brandOf, type EmailBrand } from "./core/components/brand";
+export { personName } from "./core/names";
 export { assistantAnswerPreview };
 export {
   ACCOUNT_CHANGES,
@@ -228,7 +228,7 @@ export {
   accountChangePushBody,
   type AccountChange,
   type AccountChangeDevice,
-} from "./emails/account-change";
+} from "./core/emails/account-change";
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,

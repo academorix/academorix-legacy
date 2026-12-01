@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 // Generate the `AcademorixClient` interface, its method table and the fixture-adapter skeleton
-// (REMAINING-TASKS 14.6, docs/plans/api-hooks-generator.md, ADR 0018).
+// (REMAINING-TASKS 14.6, cbc6fc6270:docs/plans/api-hooks-generator.md, ADR 0018).
 //
 //   pnpm --filter @academorix/api gen:contract          write the files
 //   pnpm --filter @academorix/api gen:contract:check    fail if a committed file is stale (CI, lint)
 //
 // Inputs (all read as text — no dependency, no Encore CLI, no secrets):
-//   1. the contract parts: every exported `*Api` interface in `src/*.ts` (plus EXTRA_PARTS) —
+//   1. the contract parts: every exported `*Api` interface in `src/**/*.ts` outside generated/, http/, react/ and tests (plus EXTRA_PARTS) —
 //      the narrowed signatures (branded ids, closed unions, screen-shaped read models) that the
 //      wire types of the generated Encore client widen;
-//   2. the method map: `src/http/routes*.ts` (`method: { service, endpoint, impl }`);
-//   3. the Encore client metadata: `src/generated/encore-client.ts` and the per-service files it
+//   2. the method map: `src/core/http/routes*.ts` (`method: { service, endpoint, impl }`);
+//   3. the Encore client metadata: `src/core/generated/encore-client.ts` and the per-service files it
 //      re-exports (`encore/<service>.ts`, read back in order by `readClientText`): service,
 //      function, verb, path, whether the call sends an `Idempotency-Key`;
 //   4. the endpoint registry `services/endpoints.json` when it exists (row 14.17): `resource`
 //      and `sensitive` per `service.function`.
 //
 // Outputs (committed; do not hand-edit):
-//   src/generated/academorix-client.ts   `AcademorixClient` (composed from the parts) and
+//   src/core/generated/academorix-client.ts   `AcademorixClient` (composed from the parts) and
 //                                        `CONTRACT_METHODS`, typed against the interface so a
 //                                        method added or removed without regenerating fails tsc
-//   src/generated/fixture-client.ts      `createFixtureClient`: one entry per contract method,
+//   src/core/generated/fixture-client.ts      `createFixtureClient`: one entry per contract method,
 //                                        typed as `AcademorixClient`, for tests and stories
 //
 // Product-neutral on purpose (it ships with `@figentra/encore-query`, row 14.13): the only
@@ -29,11 +29,11 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readClientText } from "../../../../tools/scripts/lib/encore-client-split.mjs";
+import { readClientText } from "../../cli/src/core/api/functions/encore-client-split.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, "..");
-const src = join(pkg, "src");
+const src = join(pkg, "src", "core");
 
 const CONFIG = {
   /** The generated interface. */
@@ -134,12 +134,33 @@ function members(text, blanked, bodyStart, bodyEnd) {
 
 // --- 1. the contract parts --------------------------------------------------------------------
 
+/**
+ * Every source file that may declare a contract interface, relative to `src/` (posix): the root and the concern
+ * folders (`academy/`, `platform/`, ...), not the generated client, the http and react layers or the tests.
+ */
+function contractFiles() {
+  const skip = new Set(["generated", "http", "react", "__tests__", "node_modules"]);
+  const out = [];
+  const walk = (dir, prefix) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (!skip.has(entry.name)) walk(join(dir, entry.name), `${prefix}${entry.name}/`);
+      } else if (
+        entry.name.endsWith(".ts") &&
+        !entry.name.endsWith(".test.ts") &&
+        !entry.name.endsWith(".d.ts")
+      )
+        out.push(`${prefix}${entry.name}`);
+    }
+  };
+  walk(src, "");
+  return out.sort();
+}
+
 function readParts() {
   const isPart = (name) => name.endsWith("Api") || CONFIG.extraParts.includes(name);
   const parts = new Map();
-  const files = readdirSync(src)
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"))
-    .sort();
+  const files = contractFiles();
   for (const file of files) {
     const text = readFileSync(join(src, file), "utf8");
     const blanked = blank(text);

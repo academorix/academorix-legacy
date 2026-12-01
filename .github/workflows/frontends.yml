@@ -1,6 +1,6 @@
 # frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
-# tools/scripts/deploy-frontends.sh (the same script a human runs when Actions is down;
-# docs/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
+# packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (the same script a human runs when Actions is down;
+# apps/academorix/docs/src/internal/runbooks/staging.md "Manual deploy"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
 #   push to main              → STAGING, as before (academorix-<app>-staging on staging.console. /
 #                               staging.ops. / staging.help. / staging.academorix.com) until the
@@ -18,14 +18,14 @@
 #                               (approve-production.yml)
 #   pull requests             → previews.yml (one version alias per PR)
 #
-# Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
+# Academy websites (apps/sites/sites, ADR-0021) are their own target: `all` includes them on staging
 # only; production is `target: sites` on purpose. They live on `<slug>.academorix.online` (staging)
 # and `<slug>.academorix.site` (production); after a sites deploy the script checks that zone's
 # wildcard route and a slug host (cf-host-routes.mjs --sites, ACA-2095).
 # Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
-# The edge Worker (apps/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
-# routes listed in apps/edge/src/owned.ts and hands each host to its app Worker by service binding. Staging
+# The edge Worker (workers/platform/edge, ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md) is the job `edge`: one Worker owns the zone
+# routes listed in workers/platform/edge/src/functions/owned.function.ts and hands each host to its app Worker by service binding. Staging
 # on every push to main (every staging host through the edge); production only by workflow_dispatch with
 # env prod and target edge, behind approve-production, one host move per change. After the deploy it
 # points the owned routes at the edge (or hands removed ones back), checks latency and errors per moved
@@ -46,21 +46,22 @@ on:
   push:
     branches: [main, integrate/launch]
     paths:
-      - apps/console/**
-      - apps/web/**
-      - apps/docs/**
-      - apps/operator/**
-      - apps/sites/**
+      - apps/academorix/console/**
+      - apps/academorix/landing/**
+      - apps/academorix/docs/**
+      - "!apps/academorix/docs/src/internal/**"
+      - apps/academorix/ops/**
+      - apps/sites/sites/**
       - packages/**
       - pnpm-lock.yaml
-      - tools/scripts/deploy-frontends.sh
-      - tools/scripts/cf-cache-bindings.mjs
-      - apps/edge/**
-      - tools/scripts/cf-edge-routes.mjs
-      - tools/scripts/cf-edge-bindings.mjs
-      - tools/scripts/edge-host-check.mjs
-      - tools/scripts/cf-host-routes.mjs
-      - tools/scripts/lib/sites-routes.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+      - packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs
+      - workers/platform/edge/**
+      - packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/edge-host-check.script.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/cf-host-routes.script.mjs
+      - packages/academorix/cli/src/core/deploy/functions/sites-routes.function.mjs
       - .github/workflows/frontends.yml
   workflow_dispatch:
     inputs:
@@ -72,7 +73,7 @@ on:
       target:
         description: What to deploy
         type: choice
-        # edge: the edge Worker only (apps/edge); the only target that deploys it to production.
+        # edge: the edge Worker only (workers/platform/edge); the only target that deploys it to production.
         options: [all, console, web, docs, operator, sites, edge]
         default: all
 
@@ -111,7 +112,7 @@ jobs:
                exit 1 ;;
           esac
 
-  # Production only: the owner's /approve (docs/runbooks/ci.md "Production approval").
+  # Production only: the owner's /approve (apps/academorix/docs/src/internal/runbooks/ci.md "Production approval").
   approve-production:
     name: approve production
     needs: [prod-region-guard]
@@ -172,12 +173,12 @@ jobs:
         # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bash ci/scripts/wait-for-check.sh "$GITHUB_SHA" verify
+        run: node packages/academorix/cli/bin/academorix.mjs ci wait-for-check "$GITHUB_SHA" verify
       - id: guard
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then
             case "${DEV_ENCORE_ENV:-}" in
-              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
+              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See apps/academorix/docs/src/internal/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               staging|staging-aws|staging-gcp|prod|prod-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
@@ -194,7 +195,7 @@ jobs:
         name: Build + deploy
         env:
           TARGET_APPS: ${{ inputs.target || 'all' }}
-        run: bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" "$TARGET_APPS"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy frontends "$SCRIPT_ENV" "$TARGET_APPS"
       # After the others, and still run when one of them failed (the landing stops when Google
       # Fonts is unreachable): the sites Worker shares nothing with them.
       - if: >-
@@ -202,13 +203,13 @@ jobs:
           (inputs.target == 'sites' ||
           ((inputs.target || 'all') == 'all' && env.DEPLOY_TARGET == 'staging'))
         name: Build + deploy academy websites
+        run: node packages/academorix/cli/bin/academorix.mjs deploy frontends "$SCRIPT_ENV" sites
         env:
-          # The KV / D1 page cache (SITE-T37; apps/sites/open-next.config.ts, scripts/cache-bindings.mjs):
+          # The KV / D1 page cache (SITE-T37; apps/sites/sites/open-next.config.ts, scripts/cache-bindings.mjs):
           # on in every environment this job deploys. Staging and staging-aws deploy here directly;
           # production only behind the `production` GitHub Environment approval (the job's environment).
           SITES_PAGE_CACHE: kv
-        run: bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" sites
-      # Post-deploy smoke (ACA-8, docs/runbooks/incident.md §1): probe the Better Stack checks of the
+      # Post-deploy smoke (ACA-8, apps/academorix/docs/src/internal/runbooks/incident.md §1): probe the Better Stack checks of the
       # apps just deployed (infra/platform/config/betterstack.json) once, the way the monitors do, so
       # a deploy that would turn them red fails here before it pages the on-call. Production always;
       # staging on its classic hosts (SCRIPT_ENV staging), which the staging twins watch.
@@ -241,7 +242,7 @@ jobs:
             echo "- API: $DEV_API_URL"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The edge Worker (ACA-2088, docs/runbooks/edge.md). After the app deploys (or when they are skipped or
+  # The edge Worker (ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md). After the app deploys (or when they are skipped or
   # failed: the edge shares nothing with their builds). Staging: every push to main and dispatch staging
   # all|edge. Production: dispatch env prod + target edge only, after the owner's /approve; production
   # `all` runs never touch the edge. GitHub-hosted only (ACA-2115): it carries a deploy credential.
@@ -289,26 +290,26 @@ jobs:
       # stop here, naming every bound Worker that is missing, before anything is deployed.
       - if: steps.guard.outputs.ok == 'true'
         name: Every bound Worker exists
-        run: node tools/scripts/cf-edge-bindings.mjs "$EDGE_ENV"
+        run: node packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs "$EDGE_ENV"
       - if: steps.guard.outputs.ok == 'true'
         name: Deploy the edge Worker
-        working-directory: apps/edge
+        working-directory: workers/platform/edge
         run: |
           if [ "$EDGE_ENV" = production ]; then pnpm exec wrangler deploy --env ""; else pnpm exec wrangler deploy --env staging; fi
-      # src/owned.ts → zone routes: owned patterns point at the edge, removed ones go back to their fallback.
+      # src/functions/owned.ts → zone routes: owned patterns point at the edge, removed ones go back to their fallback.
       - if: steps.guard.outputs.ok == 'true'
         name: Point the owned routes at the edge
-        run: node tools/scripts/cf-edge-routes.mjs "$EDGE_ENV"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy cf-edge-routes "$EDGE_ENV"
       - if: steps.guard.outputs.ok == 'true'
         name: Latency and error check per host on the edge
-        run: node tools/scripts/edge-host-check.mjs "$EDGE_ENV"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy edge-host-check "$EDGE_ENV"
       - if: steps.guard.outputs.ok == 'true'
         name: No app host answers with the console (ACA-2032)
-        run: node tools/scripts/cf-host-routes.mjs academorix.com --check-only
+        run: node packages/academorix/cli/bin/academorix.mjs deploy cf-host-routes academorix.com --check-only
       - if: steps.guard.outputs.ok == 'true'
         name: Summary
         run: |
           {
             echo "### Edge ($EDGE_ENV, ${GITHUB_SHA::9})"
-            echo "Hosts on the edge: apps/edge/src/owned.ts. Watch the status-page monitors for 24 h after a move (docs/runbooks/edge.md)."
+            echo "Hosts on the edge: workers/platform/edge/src/functions/owned.function.ts. Watch the status-page monitors for 24 h after a move (apps/academorix/docs/src/internal/runbooks/edge.md)."
           } >> "$GITHUB_STEP_SUMMARY"

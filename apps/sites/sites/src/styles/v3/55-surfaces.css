@@ -1,0 +1,90 @@
+/* 55 · surfaces and content handling (sites revamp, w1b-surfaces). Owner feedback on the first build,
+   14 Nov: "either it's too dark or it's too light. There is no content handling and containers."
+   The page's surface plan (src/components/site/page.tsx `planSurfaces`) alternates the base ground and the
+   raised band (st-sec-alt); the brand and ink bands keep their colour. The tokens sit with the others in
+   20-kit part 1a: --st-raised (the band, a touch of the academy's colour on the secondary surface),
+   --st-card-up and --st-inset-up (a card and an inset on the band). Cards, the numbers strip, the trial list and the quiet states are panels of
+   their own on whichever ground they land: flat, one fine edge all round and no shadow, the same in light
+   and dark (a shadow means "I float": menus and sheets only). */
+
+.ax .st-nums,
+.ax .st-ltrials {
+  background: var(--st-card);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+}
+.ax .st-nums {
+  padding: var(--st-card-pad) calc(var(--st-card-pad) + 4px);
+}
+.ax .st-ltrials {
+  padding-inline: var(--st-card-pad);
+}
+.ax .st-ltrials > .st-trial:last-child {
+  border-block-end: 0;
+}
+.ax .st-unavail {
+  background: var(--st-card);
+}
+
+/* on the brand band a card is a quieter step of the band, never a white box under light words */
+.ax .st-sec-brand {
+  --st-card: color-mix(in oklab, var(--st-on-brand) 10%, var(--st-brand));
+  --st-line: color-mix(in oklab, var(--st-on-brand) 30%, transparent);
+}
+/* dark pages: the ink band and the footer take a breath of the academy's colour, so they stay apart
+   from the page's own near-black */
+.ax.dark .st-sec-ink,
+.ax.dark .st-foot {
+  background: color-mix(in oklab, var(--st-brand) 16%, var(--ink));
+}
+
+/* content handling: long words wrap (Russian, German, an address), titles hyphenate in their language,
+   figures line up, prices sit on one line across a row of cards, pictures keep their shape */
+.ax .st-site {
+  overflow-wrap: break-word;
+}
+.ax .st-hero-t,
+.ax .st-h1,
+.ax .st-h2,
+.ax .st-h3,
+.ax .st-h4 {
+  hyphens: auto;
+}
+.ax .st-num-v,
+.ax .st-slot,
+.ax .st-facts,
+.ax .st-trial .st-meta,
+.ax .st-answer dd {
+  font-variant-numeric: tabular-nums;
+}
+/* a group's price sits on its foot, so the prices of a row share a line whatever the words above;
+   the foot keeps a button's height when it holds a link only (a full group) */
+.ax .st-card > .st-price:has(+ .st-card-foot) {
+  margin-block-start: auto;
+}
+.ax .st-card > .st-price + .st-card-foot {
+  margin-block-start: 0;
+}
+.ax .st-card-foot > .st-link {
+  min-height: calc(var(--st-btn-h) - 8px);
+}
+/* a heading beside its content needs no space under it (FAQ, text: the phone stacks them) */
+.ax .st-split > .st-sec-h {
+  margin-block-end: 0;
+}
+.ax .st-site img {
+  max-width: 100%;
+}
+.ax .st-ph {
+  aspect-ratio: 4 / 3;
+}
+
+/* a document of three parts or more: the contents list hangs beside the parts that follow instead of
+   holding the first part open (the first part's words would end above a tall empty gap) */
+.ax .st-doc-sec:has(~ .st-doc-next ~ .st-doc-next) .st-doc-side {
+  height: 0;
+  overflow: visible;
+}
+.ax .st-phone .st-doc-sec:has(~ .st-doc-next ~ .st-doc-next) .st-doc-side {
+  height: auto;
+}

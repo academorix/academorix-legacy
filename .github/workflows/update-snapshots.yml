@@ -9,16 +9,16 @@
 #
 # Inputs:
 #   project     Playwright project to run with --update-snapshots. Default `pilot-visual`: the 28 pilot screen
-#               baselines (7 screens x light/dark x en/ar; tests/e2e/pilot/visual, its own config
+#               baselines (7 screens x light/dark x en/ar; apps/e2e/src/__tests__/pilot/visual, its own config
 #               pilot/visual/playwright.config.ts, images land next to the spec). Empty = skip the snapshot job.
 #               Supported: pilot-visual, journeys, console, console-mobile, a11y, a11y-rtl, landing, landing-mobile.
 #   grep        optional --grep filter (a test title regular expression).
-#   measure-3d  also build apps/console and print the Venue 3D chunk (the JS chunks holding three.js) raw and
-#               gzip size against the 220 KiB budget (ci/scripts/console-bundle-budget.mjs). Fails only when that
+#   measure-3d  also build apps/academorix/console and print the Venue 3D chunk (the JS chunks holding three.js) raw and
+#               gzip size against the 220 KiB budget (packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs). Fails only when that
 #               script's own check fails.
 #
 # Backend: every project except a11y*/landing* reads a live, seeded demo world. For those the job does what the
-# e2e workflow's `e2e-world` job does in one job: `encore run` + the demo seed (15-30 minutes, tests/e2e/ci/backend.sh),
+# e2e workflow's `e2e-world` job does in one job: `encore run` + the demo seed (15-30 minutes, apps/e2e/scripts/ci/backend.sh),
 # and, for pilot-visual / journeys, the console dev server on :3200 (the only local origin besides :4200 that the API
 # accepts). A project without a backend gets a free port for its console / landing server.
 name: update snapshots
@@ -90,9 +90,9 @@ jobs:
           console_dev=false
           case "$project" in
             pilot-visual)
-              # Its own config (a project of that name is not in tests/e2e/playwright.config.ts); it starts no server.
-              if [ ! -f tests/e2e/pilot/visual/playwright.config.ts ]; then
-                echo "::error::tests/e2e/pilot/visual/playwright.config.ts is not in this checkout: run this workflow on a branch that has the pilot visual spec"
+              # Its own config (a project of that name is not in apps/e2e/playwright.config.ts); it starts no server.
+              if [ ! -f apps/e2e/src/__tests__/pilot/visual/playwright.config.ts ]; then
+                echo "::error::apps/e2e/src/__tests__/pilot/visual/playwright.config.ts is not in this checkout: run this workflow on a branch that has the pilot visual spec"
                 exit 1
               fi
               config_args="-c pilot/visual/playwright.config.ts"
@@ -147,8 +147,8 @@ jobs:
       - name: Start the backend and seed the demo world
         if: env.SNAP_BACKEND == 'true'
         run: |
-          tests/e2e/ci/backend.sh start
-          tests/e2e/ci/backend.sh seed
+          apps/e2e/scripts/ci/backend.sh start
+          apps/e2e/scripts/ci/backend.sh seed
       - name: Console dev server
         if: env.SNAP_CONSOLE_DEV == 'true'
         run: |
@@ -188,12 +188,12 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/snapshot-files"
           rm -rf "$out"; mkdir -p "$out"
-          # New (untracked) and rewritten (modified) images under tests/e2e; run output and reports are not snapshots.
+          # New (untracked) and rewritten (modified) images under apps/e2e; run output and reports are not snapshots.
           # grep exits 1 when nothing matches: that is "0 snapshot files" (reported below), not a failure here.
-          git status --porcelain --untracked-files=all -- 'tests/e2e' \
+          git status --porcelain --untracked-files=all -- 'apps/e2e' \
             | sed -E 's/^.. //' \
             | { grep -E '\.png$' || test $? -eq 1; } \
-            | { grep -Ev '^tests/e2e/(test-results|playwright-report)/' || test $? -eq 1; } \
+            | { grep -Ev '^apps/e2e/(test-results|playwright-report)/' || test $? -eq 1; } \
             | sort > "$RUNNER_TEMP/snapshot-list.txt"
           count="$(wc -l < "$RUNNER_TEMP/snapshot-list.txt" | tr -d ' ')"
           while IFS= read -r f; do cp --parents "$f" "$out/"; done < "$RUNNER_TEMP/snapshot-list.txt"
@@ -249,15 +249,15 @@ jobs:
         with:
           name: snapshots-failure-${{ github.run_id }}
           path: |
-            tests/e2e/playwright-report
-            tests/e2e/test-results
+            apps/e2e/playwright-report
+            apps/e2e/test-results
           overwrite: true
           if-no-files-found: warn
           retention-days: 7
       - name: Stop the backend and the console server, remove the database
         # Also after a failure or a cancel: nothing of this job outlives it.
         if: always() && env.SNAP_BACKEND == 'true'
-        run: tests/e2e/ci/backend.sh cleanup
+        run: apps/e2e/scripts/ci/backend.sh cleanup
 
   measure-3d:
     name: measure the Venue 3D chunk
@@ -275,14 +275,14 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
-      # Deploy-like: the deploy's public variables (inert stand-ins; ci/scripts/console-deploy-env.json). The
+      # Deploy-like: the deploy's public variables (inert stand-ins; packages/academorix/cli/src/config/ci/console-deploy-env.json). The
       # budget check below fails a keyless measurement in CI.
       - name: The console deploy's public build variables
-        run: node ci/scripts/console-deploy-env.mjs --github-env
+        run: node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --github-env
       - name: Build the console (vite build only; the budget check runs last, below)
         run: pnpm --filter @academorix/console exec vite build
       - name: Bundle report (the repo's budget script, sizes only)
-        run: node ci/scripts/console-bundle-budget.mjs --report
+        run: node packages/academorix/cli/bin/academorix.mjs check console-budget --report
       - name: Venue 3D chunk size (raw and gzip, reported against the 220 KiB budget; it does not gate)
         shell: bash
         env:
@@ -293,9 +293,9 @@ jobs:
           import { gzipSync } from "node:zlib";
           // This step only REPORTS the size: it never fails. The gate of the job is the "Budget check" step below.
           // The marker names three.js in a built chunk (its strings name the renderer, even minified); it is the same
-          // one ci/scripts/console-bundle-budget.mjs uses once the Venue 3D budget (venue-build piece 12) is on the base.
+          // one packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs uses once the Venue 3D budget (venue-build piece 12) is on the base.
           const MARKER = "WebGLRenderer";
-          const dir = "apps/console/dist/assets";
+          const dir = "apps/academorix/console/dist/assets";
           const kib = (n) => (n / 1024).toFixed(1);
           const budget = Number(process.env.BUDGET_KIB);
           const rows = [];
@@ -314,4 +314,4 @@ jobs:
           EOF
           cat "$RUNNER_TEMP/venue-3d.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Budget check (the repo's own script; the only gate of this job)
-        run: node ci/scripts/console-bundle-budget.mjs
+        run: node packages/academorix/cli/bin/academorix.mjs check console-budget

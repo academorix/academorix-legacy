@@ -19,10 +19,10 @@
 - Fix round 2 (ACA-2792 verify D3b): a Windows printer share's host starts and ends with a letter or digit and its
   printer name starts with one and is never a DOS device name, so an address can't name the Windows device namespace
   (`\\.\PhysicalDrive0`, `\\.\CON`) or `CON`, `NUL`, `COM1`, `LPT1` on a share.
-- Wave h3: the web console's desk hardware home (`apps/console/src/peripherals`: the keystroke scanner and the tab
+- Wave h3: the web console's desk hardware home (`apps/academorix/console/src/styles/peripherals`: the keystroke scanner and the tab
   leader election) joins the driver homes of the import check, reached through its `index.ts` only.
-- Wave h4: the mobile desk hardware home (`apps/mobile/peripherals`, reached through its `index.ts` only) and the copied
-  Expo modules (`apps/mobile/modules/receipt-printer`, `apps/mobile/modules/cash-drawer`) build the native side of
+- Wave h4: the mobile desk hardware home (`apps/academorix/mobile/peripherals`, reached through its `index.ts` only) and the copied
+  Expo modules (`apps/academorix/mobile/modules/receipt-printer`, `apps/academorix/mobile/modules/cash-drawer`) build the native side of
   `createPeripherals`; the import check gains a `native-lookup` rule that refuses the desk Expo module names
   (`DeskReceiptPrinter`, `DeskCashDrawer`, `DeskCardTerminal`, `DeskCustomerDisplay`) outside a driver home.
 - Wave h5: the `CardPayment` port (`supportsTapToPay`, `connectTapToPay`, `collect`, `cancel`) with its memory and

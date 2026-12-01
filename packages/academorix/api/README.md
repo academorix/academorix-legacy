@@ -18,20 +18,20 @@ so fixture-only test builds never bundle it.
 | `@academorix/api/fixtures` | Generated typed fake responses, one per registry endpoint (tests only)                                   |
 | `@academorix/api/fixture-client` | `createFixtureClient`: the generated fixture-adapter skeleton for tests and stories (fake data only; never imported by a screen) |
 
-`src/generated/` holds code produced at build time. Do not edit it by hand.
+`src/core/generated/` holds code produced at build time. Do not edit it by hand.
 
 ### Generated hooks (row 14.1, ADR 0018)
 
-`tools/scripts/hooks-generator.mjs` reads the endpoint registry (`services/endpoints.json`) and the
+`packages/academorix/cli/src/core/scripts/gen/hooks-generator.script.mjs` reads the endpoint registry (`services/endpoints.json`) and the
 generated Encore client and writes:
 
 | File | Holds |
 | --- | --- |
-| `src/generated/hooks/<domain>.ts` | `useX`, `useInfiniteX` (cursor lists), `useXMutation` (idempotency key added inside, declared invalidations), `useXStream` |
-| `src/generated/query-keys.ts` | every hook's spec and its query key |
-| `src/generated/fixtures/<domain>.ts` | one typed fake response per endpoint |
+| `src/core/generated/hooks/<domain>.ts` | `useX`, `useInfiniteX` (cursor lists), `useXMutation` (idempotency key added inside, declared invalidations), `useXStream` |
+| `src/core/generated/query-keys.ts` | every hook's spec and its query key |
+| `src/core/generated/fixtures/<domain>.ts` | one typed fake response per endpoint |
 
-All of them call the runtime helpers in `src/react/endpoint-hooks.ts`. `hooks.config.json` says what the
+All of them call the runtime helpers in `src/core/react/endpoint-hooks.ts`. `hooks.config.json` says what the
 registry cannot yet: which client method a hook calls, a name kept from the hand-written hook, and,
 during the move only, the query-key root a read keeps (`key`) and the hand-written roots a write still
 refreshes (`legacyInvalidates`). It also holds the per-read options a registry entry does not carry:
@@ -41,7 +41,7 @@ a predicate holds), and on writes `refreshAll` (every read, for a change of what
 Two reads never share a `[root, name]` key prefix: a second read of a resource gets its own `key`.
 
 Athletes was the first domain (row 14.1); row 14.4 moves the others one per commit. A domain's
-`src/react/<domain>.tsx` re-exports the generated hooks under the names screens already import (writes
+`src/core/react/<domain>.tsx` re-exports the generated hooks under the names screens already import (writes
 are aliased from `useXMutation`) and keeps only what a generated hook cannot be: a hook that resets the
 cache (`useSwitchTenant`), one that composes another hook or client state (`useEntitySearch`,
 `useCardPortrait`, `useAssistantChat`), or a call the client makes with two arguments
@@ -51,7 +51,7 @@ registry (row 14.22).
 
 To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline
-(`node ci/scripts/check-query-keys.mjs packages/academorix/api/src --write`).
+(`pnpm academorix check query-keys packages/academorix/api/src --write`).
 
 What stays hand-written is listed in `src/react/hand-written-hooks.registry.ts` (ACA-183): one entry
 per site, with its file, hook, group and a one-line reason. G1 (target-scope parameters for a staff
@@ -63,18 +63,18 @@ their generator option lands in Window C. `hand-written-hooks.registry.test.ts` 
 names no such site: a hook that moves to the generator leaves the list in the same commit.
 
 The same stage writes the console's Refine map (`refine` in `hooks.config.json` →
-`apps/console/src/components/dashboard/refine/generated/data-map.ts`): per data resource, the registry
+`apps/academorix/console/src/components/dashboard/refine/generated/data-map.ts`): per data resource, the registry
 endpoint and client method behind getList, getOne, create, update and deleteOne. The console's data
 provider dispatches over it; what one endpoint call cannot serve stays in `refine/resource-handlers.ts`.
 
 ## The contract is generated
 
-`AcademorixClient` lives in `src/generated/academorix-client.ts`. `scripts/gen-contract.mjs` composes
-it from the contract parts (`CoreApi` in `src/client.ts` and every exported `*Api` interface in
-`src/*.ts`) and joins each method with the method map (`src/http/routes*.ts`) and the Encore client
-metadata (`src/generated/encore-client.ts`) into `CONTRACT_METHODS`: the service, the endpoint, the
+`AcademorixClient` lives in `src/core/generated/academorix-client.ts`. `scripts/gen-contract.mjs` composes
+it from the contract parts (`CoreApi` in `src/core/client.ts` and every exported `*Api` interface in
+`src/*.ts`) and joins each method with the method map (`src/core/http/routes*.ts`) and the Encore client
+metadata (`src/core/generated/encore-client.ts`) into `CONTRACT_METHODS`: the service, the endpoint, the
 generated client functions behind it and whether it is an idempotent write. The same run writes
-`src/generated/fixture-client.ts`, one typed entry per method.
+`src/core/generated/fixture-client.ts`, one typed entry per method.
 
 The parts keep the signatures because they narrow the wire types (branded ids, closed unions, read
 models shaped for a screen); the generated Encore client only has the widened ones. To add a method:
@@ -93,6 +93,8 @@ pnpm gen:check                              # names each stage whose committed o
 pnpm --filter @academorix/api test          # unit tests (vitest)
 pnpm --filter @academorix/api coverage      # API coverage report (scripts/api-coverage.ts)
 pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http.ts)
+pnpm academorix gen hooks                              # regenerate hooks, query keys and fixtures (commit them)
+pnpm academorix gen hooks --check                        # fails when the committed files are stale (part of `lint`)
 ```
 
 ## Test
@@ -101,5 +103,5 @@ pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http
 pnpm --filter @academorix/api test
 ```
 
-The `src/http/__recorded__/` files are recorded responses with fake data. They are replayed by the
+The `src/core/http/__recorded__/` files are recorded responses with fake data. They are replayed by the
 tests and must not be replaced with real responses.

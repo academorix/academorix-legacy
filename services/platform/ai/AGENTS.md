@@ -22,7 +22,7 @@
   2026). Same model (`zai.glm-5`) and Region (`eu-north-1`, `ai_usage.region`): an endpoint note
   for the sub-processor record, not a residency change. Tests run the real Mantle SDK over
   `lib/ai/bedrock-mantle-fake.ts`; the Converse fake stays for the assistant evals only.
-- Data residency (ACA-2747, CTO ruling D3, threat RS in docs/security/threat-model-ai-surface.md): every model
+- Data residency (ACA-2747, CTO ruling D3, threat RS in apps/academorix/docs/src/internal/security/threat-model-ai-surface.md): every model
   call made for an academy asks the ONE rule, `aiResidencyVerdict` (`residency-rule.ts`, pure; the assistant
   re-exports it, never copies it), through `engineResidency` and `residency-gate.ts`: `admit` / `admitPriced`
   (so `ai.generate`, `ai.stream`, every `ai.step`) after the provider pick and before any credit, hold, limit or
@@ -36,10 +36,10 @@
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
 - Tools (`tools` on `ai.generate`, not `ai.stream`): the product defines them (name, description,
   JSON Schema) and gets `toolCalls` back. Nothing here executes a tool — the product validates the
-  input and shows it as a proposal (Studio AI: `coaching/studio/ai.ts`). Never add an `execute`.
-- `ai.step` (internal streamInOut, `step.ts`; docs/plans/ai-assistant-phases-2026-11-11.md §2.1):
+  input and shows it as a proposal (Studio AI: `studio/studio/ai.ts`). Never add an `execute`.
+- `ai.step` (internal streamInOut, `step.ts`; cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.1):
   ONE model step of a product's tool loop. The loop runs in the product, as the caller, over
-  `services/lib/ai/remote-model.ts`; this service still owns every per-step rule — kill switch,
+  `services/platform/service-kit/ai/remote-model.ts`; this service still owns every per-step rule — kill switch,
   academy switch, provider + model, `inference_geo`, the allow-list and redaction of everything
   sent (tool results included, `step-call.ts`), the question's budget (read from the question's
   own `ai_usage` rows, never a cache: steps in order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`),
@@ -48,7 +48,7 @@
   sets them (`stepProviderOptions`).
 - `ai.stepOnce` (internal, tests only): `encore test` (v1.58) can't open an authenticated
   streaming endpoint ("401 Unauthorized" on the websocket), so tests run the same `runStep` through
-  this buffered entry (`bufferedStepSocket` in `services/lib/ai/remote-model.ts`; the assistant's
+  this buffered entry (`bufferedStepSocket` in `services/platform/service-kit/ai/remote-model.ts`; the assistant's
   `setStepOpenerForTests`). It refuses outside the test environment; never call it from product
   code, and keep every step rule in `runStep` so both entries share it.
 - The engine picks the model, never the product: a product may ask for `tier: "small"`; only

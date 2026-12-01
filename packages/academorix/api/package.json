@@ -12,40 +12,40 @@
       "default": "./dist/index.mjs"
     },
     "./http": {
-      "academorix-source": "./src/http/index.ts",
-      "types": "./dist/http/index.d.mts",
-      "default": "./dist/http/index.mjs"
+      "academorix-source": "./src/core/http/index.ts",
+      "types": "./dist/core/http/index.d.mts",
+      "default": "./dist/core/http/index.mjs"
     },
     "./react": {
-      "academorix-source": "./src/react/index.tsx",
-      "types": "./dist/react/index.d.mts",
-      "default": "./dist/react/index.mjs"
+      "academorix-source": "./src/core/react/index.tsx",
+      "types": "./dist/core/react/index.d.mts",
+      "default": "./dist/core/react/index.mjs"
     },
     "./fixtures": {
-      "academorix-source": "./src/generated/fixtures/index.ts",
-      "types": "./dist/generated/fixtures/index.d.mts",
-      "default": "./dist/generated/fixtures/index.mjs"
+      "academorix-source": "./src/core/generated/fixtures/index.ts",
+      "types": "./dist/core/generated/fixtures/index.d.mts",
+      "default": "./dist/core/generated/fixtures/index.mjs"
     },
     "./fixture-client": {
-      "academorix-source": "./src/generated/fixture-client.ts",
-      "types": "./dist/generated/fixture-client.d.mts",
-      "default": "./dist/generated/fixture-client.mjs"
+      "academorix-source": "./src/core/generated/fixture-client.ts",
+      "types": "./dist/core/generated/fixture-client.d.mts",
+      "default": "./dist/core/generated/fixture-client.mjs"
     }
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src && node ../../../ci/scripts/check-query-keys.mjs src && node ../../../tools/scripts/hooks-generator.mjs hooks.config.json --check && node scripts/gen-contract.mjs --check --quiet",
-    "gen:hooks": "node ../../../tools/scripts/hooks-generator.mjs hooks.config.json",
-    "gen:hooks:check": "node ../../../tools/scripts/hooks-generator.mjs hooks.config.json --check",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../../packages/academorix/cli/bin/academorix.mjs check query-keys src && node ../../../packages/academorix/cli/bin/academorix.mjs gen hooks-generator hooks.config.json --check && node scripts/gen-contract.mjs --check --quiet",
+    "gen:hooks": "node ../../../packages/academorix/cli/bin/academorix.mjs gen hooks-generator hooks.config.json",
+    "gen:hooks:check": "node ../../../packages/academorix/cli/bin/academorix.mjs gen hooks-generator hooks.config.json --check",
     "gen:contract": "node scripts/gen-contract.mjs",
     "gen:contract:check": "node scripts/gen-contract.mjs --check",
-    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
-    "coverage": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/api-coverage.ts",
-    "smoke:http": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/smoke-http.ts"
+    "coverage": "node --no-warnings --experimental-transform-types --import ../cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/api-coverage.ts",
+    "smoke:http": "node --no-warnings --experimental-transform-types --import ../cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/smoke-http.ts"
   },
   "dependencies": {
     "@academorix/audit": "workspace:^",

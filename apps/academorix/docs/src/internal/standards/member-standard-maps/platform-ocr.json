@@ -1,0 +1,115 @@
+{
+  "service": "platform/ocr",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "ocr",
+      "summary": "Document processing: reads a clean platform/files upload (passport, ID, visa, certificate, invoice, receipt) into fields with a confidence through the Textract engine adapter, holds them for the submitter to review, correct and confirm, and purges them on a schedule.",
+      "pii": [
+        "Document image",
+        "Extracted identity fields (name, DOB, document number, nationality, expiry)",
+        "Invoice / receipt / certificate fields",
+        "Job (kind, file id, submitter, status, failure reason)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "events.ts",
+      "to": "src/modules/ocr/events/ocr-events.event.ts",
+      "purpose": "Declares the two at-least-once topics, ocr-job-queued (the extraction work queue) and ocr-extraction-confirmed (read by the owning service), with their versioned id-only payloads."
+    },
+    {
+      "from": "extract.ts",
+      "to": "src/modules/ocr/listeners/extract-job.listener.ts",
+      "purpose": "Subscribes to ocr-job-queued, reads the file bytes through platform/files, runs the engine adapter and the shared processExtraction check, and stores the fields or the failure reason on the job."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/ocr/listeners/ocr-sweep.listener.ts",
+      "purpose": "Declares the daily ocr-sweep cron job that calls the internal sweep endpoint."
+    },
+    {
+      "from": "providers.ts",
+      "to": "src/modules/ocr/services/ocr-providers.service.ts",
+      "purpose": "Chooses the extraction engine: reads the documents.ocr.textract residency flag from the flag store and the two Textract secrets, and builds an engine only when the flag is on and both secrets are set."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/ocr/actions/ocr-sweep.action.ts",
+      "purpose": "Daily sweep: expires reviews left open past their window and deletes extracted values past retention, in one cross-academy transaction each, behind the internal /internal/ocr/sweep endpoint."
+    },
+    {
+      "from": "textract.ts",
+      "to": "src/modules/ocr/drivers/textract.driver.ts",
+      "purpose": "Amazon Textract adapter (AnalyzeID, AnalyzeExpense, AnalyzeDocument queries, SigV4 over fetch) that returns contract field keys only, with amounts in integer minor units."
+    },
+    {
+      "from": "textract.test.ts",
+      "to": "src/modules/ocr/drivers/__tests__/textract.driver.test.ts",
+      "purpose": "Unit tests of the Textract adapter's mapping of engine answers to contract fields, dates, amounts and review flags."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Checks that the tenant erasure handler hard-deletes the ocr jobs and fields on due and is idempotent."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks the ocr schema has no drift from the entities and that row level security is enabled and forced."
+    },
+    {
+      "from": "ocr.test.ts",
+      "to": "src/__tests__/ocr.test.ts",
+      "purpose": "End to end checks of submitting, extracting, reviewing, confirming, discarding, retrying and sweeping jobs, including tenant isolation and the residency gate."
+    },
+    {
+      "from": "queries/get-job.query.ts",
+      "to": "src/modules/ocr/queries/get-job.query.ts"
+    },
+    {
+      "from": "retention-window.ts",
+      "to": "src/modules/ocr/services/retention-window.service.ts"
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts"
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "service.declaration.ts",
+    "entities.ts",
+    "wire.ts",
+    "migrations/1_ocr.up.sql",
+    "endpoints.ts"
+  ],
+  "stubs": [],
+  "keptAtRootForTheClient": ["endpoints.ts"],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "endpoints.ts -> src/modules/ocr/actions/endpoints.action.ts",
+      "queries/get-job.query.ts -> src/modules/ocr/queries/get-job.query.ts",
+      "retention-window.ts -> src/modules/ocr/services/retention-window.service.ts",
+      "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts"
+    ],
+    "dropped": ["scans.ts", "submit.ts", "review.ts", "internal.ts", "order.test.ts"]
+  },
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
+}

@@ -1,6 +1,6 @@
 # One automatic retry of a job that failed with a LISTED machine fault (owner, 18 Nov 2026: "factory OK").
-# When a ci, backend or e2e run completes with a failure, ci/scripts/machine-fault-retry.mjs reads the failed jobs'
-# logs, re-runs ONCE each job whose log matches ci/machine-faults.json, and leaves every other failure alone.
+# When a ci, backend or e2e run completes with a failure, packages/academorix/cli/src/core/scripts/ci/machine-fault-retry.script.mjs reads the failed jobs'
+# logs, re-runs ONCE each job whose log matches packages/academorix/cli/src/config/ci/machine-faults.json, and leaves every other failure alone.
 # A second failure is real. Each decision (job, fault, result) is written to this run's summary.
 # Changing the fault list is a pull request the lead reads.
 name: machine-fault-retry
@@ -35,4 +35,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
-        run: node ci/scripts/machine-fault-retry.mjs "$RUN_ID"
+        run: node packages/academorix/cli/bin/academorix.mjs ci machine-fault-retry "$RUN_ID"

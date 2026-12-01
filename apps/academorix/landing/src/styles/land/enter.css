@@ -1,0 +1,570 @@
+/* ═══ Landing enter · enter.css ═══════════════════════════════════════════════════════════════════════
+   The generic entrance of what a page shows (owner review 16 Nov, W1: "every element has motion, and
+   nobody will know on hover"). Driven by src/components/land/kit/enter-client.ts, which marks parts and,
+   when they are in view, sets `data-ld-in` once (an entrance plays once per page load, never again).
+
+   - The hidden start state exists only once the page script has set `<html data-motion-ready>` and
+     only on an element the script marked, so with no JavaScript, before it runs, or with reduced
+     motion (the script does not start) every part shows its settled end state: the plain CSS.
+   - Keyframes name only their `from`: the end is whatever the element already is, so a part's own
+     opacity, size and place are never overridden once it has arrived.
+   - Only opacity, transform (the individual `translate` / `scale`) and an SVG line's dash offset
+     move. No box changes size: there is no layout shift.
+   - Delays are ms custom properties the script sets (--ld-d inside a frame, --ld-i for a row of
+     cards); a frame under a speed-bar wipe waits for it (--ld-base).
+   Outside any @layer on purpose (like motion.css): these rules win over the components layer.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* the digits of a count never change width as they run */
+[data-ld-counting] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-ld-bar="x"] {
+  transform-origin: 0 50%;
+}
+[dir="rtl"] [data-ld-bar="x"] {
+  transform-origin: 100% 50%;
+}
+[data-ld-bar="y"] {
+  transform-origin: 50% 100%;
+}
+[data-ld-draw] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+[data-ld-dot],
+[data-ld-col] {
+  transform-box: fill-box;
+}
+[data-ld-dot] {
+  transform-origin: center;
+}
+[data-ld-col] {
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── the frame and the cards of a page: up 18 px and in, a row cascading 55 ms apart ──────────── */
+  :root[data-motion-ready] [data-ld-enter]:not([data-ld-in]) {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  :root[data-motion-ready] [data-ld-enter="frame"]:not([data-ld-in]) {
+    translate: 0 26px;
+  }
+  [data-ld-enter][data-ld-in] {
+    animation: ld-enter 560ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-i, 0) * 55ms);
+  }
+  /* the app's mark: the tile pops in and its slanted bar slides in along the lean (brand motion) */
+  :root[data-motion-ready] [data-ld-enter="mark"]:not([data-ld-in]) {
+    translate: 0 0;
+    scale: 0.82;
+  }
+  [data-ld-enter="mark"][data-ld-in] {
+    animation: ld-mark-pop 480ms var(--ease-burst) backwards;
+  }
+  [data-ld-enter="mark"] {
+    overflow: clip;
+  }
+  [data-ld-enter="mark"][data-ld-in] > i {
+    animation: ld-mark-bar 620ms var(--ease-burst) 140ms backwards;
+  }
+
+  /* ── inside a product frame: parts of the screen, never its chrome ────────────────────────────── */
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-e] {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-e] {
+    animation: ld-e-in 440ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  [data-ld-frame][data-ld-in] [data-ld-e="in"] {
+    animation-duration: 360ms;
+  }
+
+  /* bars and progress fills grow from their start edge; a column grows from its foot */
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-bar="x"] {
+    scale: 0 1;
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-bar="y"],
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-col] {
+    scale: 1 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-bar="x"] {
+    animation: ld-grow-x 700ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  [data-ld-frame][data-ld-in] [data-ld-bar="y"],
+  [data-ld-frame][data-ld-in] [data-ld-col] {
+    animation: ld-grow-y 700ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+
+  /* a chart: the line draws, its area fades in behind it, its points pop */
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-draw] {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-draw] {
+    animation: ld-draw 1100ms var(--ease-sweep) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  /* a signature is written in real time (its own length sets --ld-dur), then the stamp lands */
+  [data-ld-frame][data-ld-in] [data-ld-draw="sign"] {
+    animation: ld-draw var(--ld-dur, 1500ms) cubic-bezier(0.35, 0.1, 0.55, 0.9) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-stamp] {
+    opacity: 0;
+    scale: 1.35;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-stamp] {
+    animation: ld-stamp 380ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  /* a check mark draws in the time of a tick, not of a chart */
+  [data-ld-frame][data-ld-in] [data-ld-draw="tick"] {
+    animation: ld-draw 420ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-area] {
+    opacity: 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-area] {
+    animation: ld-fade 600ms ease-out backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-dot] {
+    scale: 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-dot] {
+    animation: ld-pop 360ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+}
+
+@keyframes ld-enter {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes ld-mark-pop {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+}
+@keyframes ld-mark-bar {
+  from {
+    opacity: 0;
+    translate: calc(var(--mo-dir, 1) * -140%) 0;
+  }
+}
+@keyframes ld-e-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes ld-grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes ld-grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes ld-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+}
+@keyframes ld-stamp {
+  from {
+    opacity: 0;
+    scale: 1.35;
+    rotate: -4deg;
+  }
+}
+@keyframes ld-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ld-pop {
+  from {
+    scale: 0;
+  }
+}
+
+/* ── a fix to one captured screen, kept out of the generated stylesheet ────────────────────────────
+   The register control of the coach card (home, "Present Late Absent Excused"): the chosen cell is
+   exactly as wide as its check and word, so the check touched the cell's edge. The chosen cell gets
+   the room (the screen's own markup and sizes are untouched). */
+.axl .h2-mk:has(> span.on:first-child) {
+  grid-template-columns: 1.5fr 1fr 1.05fr 1.15fr;
+}
+.axl .h2-mk > span.on {
+  padding-inline: 10px;
+}
+
+/* ── shadows never cut (owner review 16 Nov, W2) ───────────────────────────────────────────────────
+   A clipping box that holds a framed element gives the shadow its room: `--ld-shadow-safe` is the
+   safe space around a framed element (the largest shadow spread + half blur the kit paints). The
+   box clips with a clip-path that is open by the safe space on every side, so nothing is cut that
+   should not be and no layout box changes. `.ld-page` clips the sideways overflow of the page itself.
+   A screen's own root (`.axl`, generated) still clips at its box where the board's content continues
+   past it (a table cut mid-row): that is a crop on purpose, and what shows past a root that is open
+   is checked by scripts/shadow-sweep.mjs ("spills"). */
+:root {
+  --ld-shadow-safe: 80px;
+}
+[data-ld-frame] {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* a scene (a hero stage, the home day scene) is open at the sides and the top and straight at the
+   foot: its bottom edge is where the section's content goes on */
+.mod-hero-scene,
+.hd-scene {
+  overflow: visible;
+  clip-path: inset(
+    calc(var(--ld-shadow-safe) * -1) calc(var(--ld-shadow-safe) * -1) 0
+      calc(var(--ld-shadow-safe) * -1)
+  );
+}
+/* a section keeps no sideways page scroll but no longer cuts a shadow at its top or bottom */
+.mod-sec {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* A plain split (`.mod-split-s.is-plain`: lifted cards on the page ground, "their own shadows are the
+   frame") has no tray, so nothing may cut those shadows: not the column, not the frame box (open at the
+   bottom too: a card near the foot throws its shadow below the screen) and not the screen's own root
+   (`.axl`, generated, clips at its box). The frame's clip-path is the one clip left, and it is open by
+   the safe space on every side. Measured with scripts in landing-revamp-assets/m/cutdiff.mjs. */
+.mod-split-s.is-plain {
+  overflow: visible;
+}
+.mod-split-s.is-plain [data-ld-frame] {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+.mod-split-s.is-plain [data-ld-frame] > .axl {
+  overflow: visible;
+}
+/* A phone stage in a hero (`.axl.ld-phone`: floating cards that sit flush with the screen's edge) lets
+   its cards' shadows out the same way: the frame is open on every side and the screen does not clip.
+   A composition that bleeds cards off its own edge on purpose (`.lm-bleed`) keeps that cut. */
+.mod-hero-scene [data-ld-frame]:has(> .axl.ld-phone) {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* the scene's own clip opens at the foot only where the phone stage is the one showing (a desktop
+   window in the same scene is cropped at the foot on purpose) */
+@media (max-width: 767px) {
+  .mod-hero-scene:has([data-ld-frame] > .axl.ld-phone) {
+    clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+  }
+}
+.mod-hero-scene [data-ld-frame] > .axl.ld-phone {
+  overflow: visible;
+}
+
+/* A screen that stands bare on the page (a window or cards lifted on the page ground, nothing of the
+   board continuing past its box) must not clip the shadows of what it holds, so its root is open (the
+   frame's clip-path is open by the safe space already). A screen whose board does continue past its
+   box (a table cut mid-row) keeps the root's clip: that edge is a crop on purpose. The list is the
+   shots `scripts/shadow-sweep.mjs` found cut by their own root (`data-shot` is set by `LiveShot`); a
+   new bare screen is added here when the sweep says so, and the sweep reports a "spill" when a shot
+   listed here lets board content out. A phone stage (`.ld-phone`) is always open. */
+[data-ld-frame] > .axl.ld-phone,
+[data-ld-frame]:is(
+    [data-shot="modules/branches-extra"],
+    [data-shot="modules/branches-hero"],
+    [data-shot="modules/branches-structure"],
+    [data-shot="sports/athletics-hero"],
+    [data-shot="sports/basketball-hero"],
+    [data-shot="sports/gymnastics-hero"],
+    [data-shot="sports/handball-hero"],
+    [data-shot="sports/index-hero"],
+    [data-shot="sports/karate-hero"],
+    [data-shot="sports/padel-hero"],
+    [data-shot="sports/tennis-hero"],
+    [data-shot="sports/volleyball-hero"],
+    [data-shot="tours-grow/reports-hero"],
+    [data-shot="tours-grow/setup-assistant"],
+    [data-shot="tours-grow/setup-golive"],
+    [data-shot="tours-grow/setup-mode-3"],
+    [data-shot="tours-grow/shop-windows-asked"],
+    [data-shot="tours-grow/shop-hero"],
+    [data-shot="tours-grow/websites-domain"],
+    [data-shot="tours-grow/websites-editor-2"],
+    [data-shot="tours-run/fin-month-3"],
+    [data-shot="tours-run/fin-spend-1"],
+    [data-shot="tours-run/fin-spend-2"],
+    [data-shot="tours-run/msg-hero"]
+  )
+  > .axl {
+  overflow: visible;
+}
+
+/* Shadow fixes, group A ──────────────────────────────────────────────────────────────────────────────
+   A stage shot's wrapper (`.ld-stagebox`, kit/shot.tsx) clips at its rounded corners, which cut the
+   shadows of the windows and cards a captured scene holds. Where the page flattens the corners anyway
+   (the sports hero scene and crops: `border-radius: 0` in sports.css) the wrapper has nothing to
+   round, so it clips open by the safe space like every other frame. */
+.sp-stage .ld-stagebox,
+.sp-crop .ld-stagebox {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* The sports hero scene sits on the page ground: the hero keeps no sideways scroll but no longer
+   cuts a shadow at its foot (a tile near the foot throws it onto the next band), and the stage's own
+   box is open by the safe space. */
+.sp-hero {
+  overflow-x: clip;
+  overflow-y: visible;
+  /* the scene's tablet and tiles throw 56 px / 96 px shadows: the safe space here is larger */
+  --ld-shadow-safe: 140px;
+}
+.sp-hero > .sp-stage {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* the board's own scene box inside the screen clips at its foot too: open at the foot, still clipped
+   at the sides (the page's own stage is the one that is wider than the viewport) */
+.sp-hero .axl .sp-stage {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+/* at phone width a crop is a full-bleed band: the page clips its sides, its edges let shadows out */
+@media (max-width: 767px) {
+  .sp-crop {
+    overflow: visible;
+    clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+  }
+}
+/* the two sports heroes whose scene stands on the hero's foot: the screen's root lets the shadow out */
+[data-ld-frame]:is([data-shot="sports/football-hero"], [data-shot="sports/swimming-hero"]) > .axl {
+  overflow: visible;
+}
+
+/* Shadow fixes, group B ──────────────────────────────────────────────────────────────────────────────
+   A scene (the home day scene, a hero stage) is open by the safe space on every side, the foot too: the
+   shot's own root is the crop where a window runs on past its box, and a card near the foot throws its
+   shadow below it. `scripts/shadow-sweep.mjs` reports a "spill" when an open root lets content out. */
+.mod-hero-scene,
+.hd-scene {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* a screen that stands whole in a tray (the trays no longer clip) and has no board past its box: the
+   root lets its notes' shadows out (same rule as the open list above) */
+[data-ld-frame]:is([data-shot="tours-run/msg-threads-3"]) > .axl {
+  overflow: visible;
+}
+/* a card or phone that hangs below its screen's box on purpose (positioned outside the root's clip) throws a
+   shadow past the usual 80 px: the hero scenes of the grow pages and three module frames get more room */
+.tg-hero-scene {
+  --ld-shadow-safe: 160px;
+}
+[data-ld-frame]:is(
+  [data-shot="tours-run/app-roles-3"],
+  [data-shot="tours-run/app-languages"],
+  [data-shot="modules/enrolment-waitlist"]
+) {
+  --ld-shadow-safe: 160px;
+}
+/* the languages phone hangs furthest below its frame */
+[data-ld-frame][data-shot="tours-run/app-languages"] {
+  --ld-shadow-safe: 240px;
+}
+
+/* Heroes whose card or scene stands near the hero's foot: the hero keeps no sideways scroll, but no
+   longer cuts a shadow at its foot (the next band is the same page ground, the shadow falls on it).
+   Add-on heroes (`.ao-hero`), the company heroes (`.co-hx`) and the AI hero (`.aj-hero`). */
+.ao-hero,
+.aj-hero,
+.co-hx {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* Shown whole, faded, never cut (owner, 25 Nov, ACA-2290) ──────────────────────────────────────────
+   "Pictures shown in full, with shadows and gradients that fade smoothly into the page, and no hard
+   edges." A hero scene's screen stands on the hero's own ground: its root paints no rectangle of its
+   own (the board's page colour drew a flat box over the hero's glow) and does not clip, and neither
+   does the scene or the frame: what a board draws past its frame (a chip on top, a card or a phone
+   hanging off the side or the foot) is given its room by the shot's `reach`
+   (kit/live-shot-fit.ts), so it is shown whole and its shadow runs out into the page. The page itself
+   still clips its sides (`.ld-page`, `.mod-hero`): nothing pushes the page wider. */
+:is(.mod-hero-scene, .tg-hero-scene),
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame] {
+  clip-path: none;
+}
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame] > .axl {
+  overflow: visible;
+  background: transparent;
+}
+/* any screen given a reach: its root lets the art out into the room the box keeps for it */
+[data-ld-frame][data-reach] > .axl {
+  overflow: visible;
+}
+
+/* A crop the board draws on purpose (a console window that runs on below the hero, a screen the
+   section cuts) fades out over its last stretch into the ground it stands on, instead of ending in a
+   straight line. On a live screen the fade is drawn inside the screen's root, so it fades into the
+   screen's own ground (`--background` in the screen's theme); `data-fade` names the edges
+   (kit/live-shot-fit.ts). The fade is a gradient of the ground token, never a fixed colour. */
+[data-ld-frame][data-fade] > .axl::after,
+.mod-tray [data-ld-frame] > .axl::after {
+  --ld-fade-to: var(--background);
+  content: "";
+  position: absolute;
+  /* over the board's box and the art's reach past it (set by kit/live-shot.tsx, in board px) */
+  inset: calc(var(--ld-reach-t, 0px) * -1) calc(var(--ld-reach-r, 0px) * -1)
+    calc(var(--ld-reach-b, 0px) * -1) calc(var(--ld-reach-l, 0px) * -1);
+  z-index: 60;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
+}
+[data-ld-frame][data-fade] > .axl,
+.mod-tray [data-ld-frame] > .axl {
+  --ld-fade-size: 12%;
+}
+[data-ld-frame][data-fade~="b"] > .axl::after,
+.mod-tray [data-ld-frame] > .axl::after {
+  --ld-fade-b: linear-gradient(
+    to top,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+[data-ld-frame][data-fade~="r"] > .axl::after,
+.mod-tray [data-ld-frame]:not([dir="rtl"]) > .axl::after {
+  --ld-fade-r: linear-gradient(
+    to left,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+[data-ld-frame][data-fade~="l"] > .axl::after,
+.mod-tray [data-ld-frame][dir="rtl"] > .axl::after {
+  --ld-fade-l: linear-gradient(
+    to right,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+/* in a hero the screen's root is open and has no ground of its own: the crop fades into the hero's */
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl {
+  --ld-fade-size: 22%;
+}
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after {
+  --ld-fade-to: var(--mod-hero-ground-end, var(--background));
+}
+
+/* The three screens of a feature row sit in trays, and a board draws most of them as a window that runs
+   on past the tray at its foot and its far side (the console's direction: the right, or the left for a
+   screen captured right to left): every tray's screen fades out there, so a cut row or button never ends
+   in a straight line at the tray's edge. Where the screen ends inside the tray the fade lies on its own
+   ground and shows nothing. */
+
+/* a sample case's screen stands on the story panel, the case's own surface (one surface, the mockup
+   system A4): a crop fades into that surface, never into a grey strip */
+.mod-case-s [data-ld-frame][data-fade] > .axl::after {
+  --ld-fade-to: var(--surface);
+}
+
+/* A browser frame the section cuts (`lk-flush-b` / `-r` / `-l`): the screen fades into its own ground
+   before the cut edge, so the frame ends on a soft edge instead of a sliced row. */
+.ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen {
+  position: relative;
+  isolation: isolate;
+}
+.ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen::after {
+  --ld-fade-to: var(--background);
+  --ld-fade-size: 18%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
+}
+.ld-browser.lk-flush-b > .ld-screen::after {
+  --ld-fade-b: linear-gradient(
+    to top,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+.ld-browser.lk-flush-r > .ld-screen::after {
+  --ld-fade-r: linear-gradient(
+    to left,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+.ld-browser.lk-flush-l > .ld-screen::after {
+  --ld-fade-l: linear-gradient(
+    to right,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+
+/* The home hero's stage is cut by the hero's foot on purpose (`.hh-stage`, home.css): the console fades
+   into the hero ground over its last stretch instead of ending in a straight line. The lifted cards
+   (`lk-lift`, z-index 3) stay in front of the fade. The stage is drawn as one layer, so the screen and
+   its fade are cut together at the stage's foot (cut separately, a fractional edge left a 1 px line of
+   the screen under the fade). */
+.hh-stage {
+  will-change: transform;
+}
+.hh-stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: -200px;
+  /* one pixel past the stage's clip, so no sliver of the screen shows under a fractional edge */
+  bottom: -1px;
+  z-index: 2;
+  height: 112px;
+  pointer-events: none;
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--background) 62%, transparent) 60%,
+    var(--background)
+  );
+}
+@media (max-width: 767px) {
+  .hh-stage::after {
+    height: 80px;
+  }
+}
+
+/* A person's head in a product screen is one of the cast's characters (kit/live-shot-heads.ts), a
+   2 : 3 portrait, drawn in the screen's square avatar box: it keeps its own proportions and shows the
+   head and shoulders, instead of being squeezed to the box (owner, 25 Nov, ACA-2296: "most of all
+   avatars are stretched"). */
+.axl img.av[src^="/cast/char-"] {
+  object-fit: cover;
+  object-position: 50% 6%;
+}

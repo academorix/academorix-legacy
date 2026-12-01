@@ -46,8 +46,8 @@ import {
   type TokenMap,
   type TokenName,
 } from "./tokens";
-import { fontStacks, type FontSet, type FontStacks } from "../fonts";
-import type { PresetSet } from "../presets";
+import { fontStacks, type FontSet, type FontStacks } from "./fonts";
+import type { PresetSet } from "./presets";
 
 export interface ThemeOutput {
   light: TokenMap;

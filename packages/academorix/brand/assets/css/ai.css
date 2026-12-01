@@ -1,0 +1,120 @@
+/*
+ * The Academorix AI look (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"). Generated from ai-mark.ts by
+ * apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts; do not edit by hand. Import after tokens.css. These are
+ * brand colours: an academy's accent never replaces them, like the logo.
+ */
+:root,
+.light,
+[data-theme="light"] {
+  --ai-ink: var(--grass-volt);
+  --ai-glint: oklch(0.62 0.17 133);
+  --ai-edge: color-mix(in oklab, var(--grass-volt) 60%, oklch(0.87 0.008 120));
+  --ai-edge-still: var(--grass-volt);
+  --ai-on-volt: var(--graphite);
+}
+
+.dark,
+[data-theme="dark"] {
+  --ai-ink: var(--volt);
+  --ai-glint: var(--volt-100);
+  --ai-edge: color-mix(in oklab, var(--volt) 60%, oklch(0.34 0.006 125));
+  --ai-edge-still: var(--volt);
+  --ai-on-volt: var(--graphite);
+}
+
+:root {
+  --ai-edge-width: 1.5px;
+  --ai-sweep-angle: 102deg;
+  --ai-sweep-duration: 1400ms;
+  --ai-sweep-ease: var(--ease-burst);
+  --ai-streak-duration: 900ms;
+  --ai-streak-stagger: 80ms;
+  --ai-streak-ease: var(--ease-burst);
+}
+
+/* Thinking: the bars streak towards the ball, one after another; the ball stays. */
+@keyframes ai-streak {
+  0%,
+  100% {
+    transform: scaleX(0.3);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* rtl-physical: the bars grow from their end nearest the ball, in the mark's own coordinates (a mirrored mark flips them with it) */
+.ai-mark-bars > rect {
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+
+.ai-thinking .ai-mark-bars > rect {
+  animation: ai-streak var(--ai-streak-duration) var(--ai-streak-ease) infinite;
+}
+
+.ai-thinking .ai-mark-bars > rect:nth-child(2) {
+  animation-delay: var(--ai-streak-stagger);
+}
+
+.ai-thinking .ai-mark-bars > rect:nth-child(3) {
+  animation-delay: calc(var(--ai-streak-stagger) * 2);
+}
+
+/*
+ * The AiAction edge: a thin edge around a surface-coloured control, never a fill. The wrapper sets
+ * data-sweep on first appearance and on hover or focus, and removes it on animationend; after the
+ * person has used the action it stops setting it. Otherwise the edge is still.
+ */
+@keyframes ai-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.ai-edge {
+  --ai-sweep-slant: var(--ai-sweep-angle);
+  padding: var(--ai-edge-width);
+  border-radius: calc(var(--radius) + var(--ai-edge-width));
+  background-color: var(--ai-edge);
+  background-image: linear-gradient(
+    var(--ai-sweep-slant),
+    var(--ai-edge) 0% 36%,
+    var(--ai-ink) 46%,
+    var(--ai-glint) 50%,
+    var(--ai-ink) 54%,
+    var(--ai-edge) 64% 100%
+  );
+  background-size: 320% 100%;
+  background-position: 0 0;
+}
+
+.ai-edge[data-sweep] {
+  animation: ai-sweep var(--ai-sweep-duration) var(--ai-sweep-ease) 1 both;
+}
+
+/* Right-to-left: the highlight leans the other way and travels with the reading direction. */
+.ai-edge:dir(rtl) {
+  --ai-sweep-slant: calc(180deg - var(--ai-sweep-angle));
+}
+
+.ai-edge[data-sweep]:dir(rtl) {
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-edge,
+  .ai-edge[data-sweep] {
+    animation: none;
+    background: var(--ai-edge-still);
+  }
+
+  .ai-thinking .ai-mark-bars > rect {
+    animation: none;
+  }
+}

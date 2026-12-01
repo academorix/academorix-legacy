@@ -3,7 +3,7 @@
 //          module items come from the commands the console declared (ACA-2856), the optional items follow what the page
 //          enabled, accelerators come from the shell's own table and lift while typing, the console's words replace the
 //          defaults, and each click does what native.rs does (a command's click: its id only).
-// Boundary: pure function tests; reads apps/console/src-tauri/shortcuts.json to keep the two tables in step.
+// Boundary: pure function tests; reads apps/academorix/console/src-tauri/shortcuts.json to keep the two tables in step.
 // Runtime: node --test.
 // Governing contract: functions/app-menu.function.ts; src-tauri/src/native.rs (its tests), shortcuts.json.
 
@@ -90,7 +90,10 @@ const find = (menus: readonly TopMenu[], id: string): MenuRow | undefined => {
 
 test("the accelerators are the console's one shortcut table (src-tauri/shortcuts.json)", () => {
   const table: unknown = JSON.parse(
-    readFileSync(new URL("../../../../console/src-tauri/shortcuts.json", import.meta.url), "utf8"),
+    readFileSync(
+      new URL("../../../../academorix/console/src-tauri/shortcuts.json", import.meta.url),
+      "utf8",
+    ),
   );
   assert.ok(typeof table === "object" && table !== null);
   assert.deepEqual(Reflect.get(table, "accelerators"), MENU_ACCELERATORS);

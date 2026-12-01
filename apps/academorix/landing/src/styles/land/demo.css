@@ -1,0 +1,111 @@
+/* Styles of the "demo" area that Tailwind utilities and src/styles/land.css do not cover (keyframes, a
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+@layer components {
+  /* the acknowledgement email's three steps: the page's numbered steps, one size smaller (a
+     utility `before:` would reset the counter's content) */
+  .ld-next.dm-ack-next {
+    gap: 12px;
+  }
+  .ld-next.dm-ack-next > li {
+    font-size: 14px;
+    gap: 12px;
+  }
+  .ld-next.dm-ack-next > li::before {
+    width: 24px;
+    height: 24px;
+    font-size: 15px;
+  }
+
+  /* demoCall (ACA-2344 §2): words beside the bar and its parts; stacked below 900 px */
+  .dm-call {
+    display: grid;
+    gap: 32px var(--ld-col-gap);
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .dm-call {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+  }
+  /* the bar: a track on the third surface, the parts in foreground, lime and mark; it grows from the
+     reading-start edge (the flex row runs right to left in Arabic, so does the origin) */
+  .dm-call-bar {
+    --dm-from: 0%;
+    display: flex;
+    /* a seam between parts: in dark the lime and the mark come close, so each part stands alone */
+    gap: 3px;
+    block-size: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-tertiary);
+  }
+  .dm-call-bar:dir(rtl) {
+    --dm-from: 100%;
+  }
+  .dm-call-bar > span {
+    flex: var(--dm-share) 1 0;
+    block-size: 100%;
+    transform-origin: var(--dm-from) 50%;
+  }
+  .dm-call-bar > span:nth-child(3n + 1),
+  .dm-call-parts > li:nth-child(3n + 1) {
+    --dm-part: var(--foreground);
+  }
+  .dm-call-bar > span:nth-child(3n + 2),
+  .dm-call-parts > li:nth-child(3n + 2) {
+    --dm-part: var(--volt);
+  }
+  .dm-call-bar > span:nth-child(3n),
+  .dm-call-parts > li:nth-child(3n) {
+    --dm-part: var(--mark);
+  }
+  .dm-call-bar > span {
+    background: var(--dm-part);
+  }
+  .dm-call-bar[data-grow="wait"] > span {
+    transform: scaleX(0);
+  }
+  .dm-call-bar[data-grow="run"] > span {
+    animation: dm-grow var(--motion-sweep) var(--ease-press) both;
+    animation-delay: calc(var(--dm-i) * 80ms);
+  }
+  @keyframes dm-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dm-call-bar > span {
+      animation: none !important;
+      transform: none !important;
+    }
+  }
+  .dm-call-parts {
+    display: grid;
+    gap: 24px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .dm-call-parts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .dm-call-parts > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-block-start: 12px;
+    border-block-start: 3px solid var(--dm-part);
+  }
+  .dm-call-min {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+}

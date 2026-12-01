@@ -1,5 +1,5 @@
 # infra-platform — Academorix's non-Encore AWS infrastructure (infra/platform, ADR 0044).
-# Runbook: docs/runbooks/infra-platform.md. Nobody deploys by hand; the owner's only manual infra
+# Runbook: apps/academorix/docs/src/internal/runbooks/infra-platform.md. Nobody deploys by hand; the owner's only manual infra
 # step is the one-time `infra/platform/scripts/bootstrap.sh`, and the only human click per release is
 # the production approval (`approve-production`).
 #
@@ -48,15 +48,16 @@ on:
     branches: [main, "integrate/**"]
     paths:
       - infra/platform/**
-      - services/**/bucket.ts
-      - services/platform/files/scan.ts
+      - services/**/buckets.ts
+      - services/**/bucket.service.ts
+      - services/platform/files/src/modules/files/actions/scan.action.ts
       - .github/workflows/infra-platform.yml
   # Paused until ACA-96 (see the header); restore when the AWS bootstrap has run:
   # push:
   #   branches: [main]
   #   paths:
   #     - infra/platform/**
-  #     - services/platform/files/scan.ts
+  #     - services/platform/files/src/modules/files/actions/scan.action.ts
   #     - .github/workflows/infra-platform.yml
   # schedule:
   #   - cron: "23 1 * * *" # 05:23 UAE
@@ -235,7 +236,7 @@ jobs:
               || echo "::notice::$svc not present (lean profile) or not running"
           done
 
-  # The owner's explicit yes (docs/runbooks/ci.md "Production approval"): opens an issue and waits for
+  # The owner's explicit yes (apps/academorix/docs/src/internal/runbooks/ci.md "Production approval"): opens an issue and waits for
   # `/approve` from a listed admin; /deny or no answer in 24 h fails, so deploy-production never starts.
   # GitHub Environment required reviewers need GitHub Enterprise on this private repository.
   approve-production:

@@ -1,0 +1,2050 @@
+/* Styles of the "integrations" area that utilities and src/styles/land.css do not cover: the directory
+   (board LandIntegrations) and a provider's page (board LandIntegrationDetail), canvas v21-4.
+   Tokens only; logical properties. A provider mark takes its owner's colour through `--ig-mark`
+   (data in src/components/land/sections/integrations/marks.ts), the foreground on a dark tile. */
+@layer components {
+  /* ── sections ─────────────────────────────────────────────────────────────────────────────── */
+  .ig-sec {
+    position: relative;
+    padding: var(--ld-sec) var(--ld-gutter);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
+  }
+  .ig-hero {
+    padding-block: 72px 64px;
+    overflow: hidden;
+  }
+  .ig-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .ig-label::before {
+    content: "";
+    width: 7px;
+    height: 16px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  .ig-label b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .ig-h1 {
+    margin: 0;
+    font: italic 900 var(--ld-display-size) / 0.9 var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .ig-h2 {
+    margin: 0;
+    font: italic 800 var(--ld-h2-size) / 0.96 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .ig-em {
+    font-style: inherit;
+    color: var(--mark);
+  }
+  .ig-lead {
+    margin: 0;
+    max-width: 56ch;
+    font: 400 var(--ld-lead-size) / 1.55 var(--font-sans);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .ig-sechead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 780px;
+    margin-block-end: var(--ld-head-gap);
+  }
+  [lang="ar"] :is(.ig-h1, .ig-h2) {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+    line-height: 1.2;
+  }
+
+  /* ── provider tiles ───────────────────────────────────────────────────────────────────────── */
+  .ig-logo {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 700 19px/1 var(--font-sans);
+    user-select: none;
+  }
+  .ig-logo svg {
+    width: 56%;
+    height: 56%;
+    fill: var(--ig-mark, currentColor);
+  }
+  .dark .ig-logo svg {
+    fill: currentColor;
+  }
+  .ig-logo.is-name {
+    background: var(--surface-tertiary);
+  }
+  .ig-logo-xs {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: none;
+  }
+  .ig-logo-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    font-size: 15px;
+    box-shadow: none;
+    background: var(--surface-secondary);
+  }
+  .ig-logo-lg {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 21px;
+    box-shadow: none;
+    background: var(--surface-secondary);
+  }
+  .ig-logo-xl {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    font-size: 32px;
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 1px 2px color-mix(in oklch, var(--ink) 10%, transparent),
+      0 14px 28px -12px color-mix(in oklch, var(--ink) 28%, transparent);
+  }
+
+  /* ── directory hero: the mosaic ───────────────────────────────────────────────────────────── */
+  .ig-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: center;
+  }
+  .ig-scene {
+    position: relative;
+    padding: 28px 28px 24px;
+    border-radius: 28px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+
+  /* ── directory hero: the hub of real logos (board LandIntegrations, canvas v21-4) ─────────── */
+  .ig-hub {
+    position: relative;
+    min-width: 0;
+  }
+  .hb-d {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 700 / 640;
+  }
+  .hb-lines {
+    position: absolute;
+    inset: 0;
+  }
+  /* a spoke: from the ring towards a provider; solid when live, dashed when coming */
+  .hb-ln {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: var(--l);
+    height: 0;
+    border-top: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+    transform-origin: 0 50%;
+    transform: rotate(var(--a));
+  }
+  .hb-ln.coming {
+    border-top-style: dashed;
+    border-top-color: color-mix(in oklch, var(--foreground) 38%, transparent);
+  }
+  [dir="rtl"] .hb-ln {
+    transform-origin: 100% 50%;
+    transform: rotate(calc(var(--a) * -1));
+  }
+  .hb-pulse {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--keyline);
+    transform: translate(-50%, -50%);
+  }
+  /* the ring with the brand's slanted bar at the centre */
+  .hb-ring {
+    position: absolute;
+    top: 50%;
+    inset-inline: 0;
+    display: grid;
+    place-items: center;
+    width: 14.286%;
+    aspect-ratio: 1;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--separator);
+    transform: translateY(-50%);
+  }
+  .hb-ring > i {
+    width: 18.9%;
+    aspect-ratio: 21 / 40;
+    background: var(--mark);
+    clip-path: polygon(38.1% 0, 100% 0, 61.9% 100%, 0 100%);
+  }
+  .hb-nodes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hb-n {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 116px;
+    text-align: center;
+    transform: translate(-50%, -50%);
+  }
+  :is([dir="rtl"] .hb-n, [dir="rtl"] .hb-pulse) {
+    transform: translate(50%, -50%);
+  }
+  .hb-n .hb-lg {
+    width: 52px;
+    height: 52px;
+    margin-block: -6px;
+    border-radius: 50%;
+    background: var(--background);
+    box-shadow: none;
+  }
+  .hb-n .hb-lg svg {
+    width: 77%;
+    height: 77%;
+  }
+  .hb-n b {
+    font: 600 14px/1.2 var(--font-sans);
+    color: var(--foreground);
+  }
+  .hb-n .ld-st {
+    height: 20px;
+    font-size: 12px;
+  }
+  .hb-g {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted);
+    transform: translateX(-50%);
+  }
+  [dir="rtl"] .hb-g {
+    transform: translateX(50%);
+  }
+  [lang="ar"] :is(.hb-g, .hb-g2) {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* the phone's hub: the same groups as a list down one line */
+  .hb-p {
+    display: none;
+  }
+  .hb-ring.hb-ph-sym {
+    position: relative;
+    top: auto;
+    width: 76px;
+    margin: 0;
+    margin-inline-start: 4px;
+    transform: none;
+  }
+  .hb-rows {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hb-rows::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 42px;
+    top: 0;
+    bottom: 30px;
+    border-inline-start: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+  }
+  .hb-r {
+    position: relative;
+    padding-block-start: 12px;
+    padding-inline-start: 64px;
+  }
+  .hb-r::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 42px;
+    top: 22px;
+    width: 16px;
+    border-top: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+  }
+  .hb-r.coming::before {
+    border-top-style: dashed;
+  }
+  .hb-rh {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .hb-rh .ld-st {
+    height: 20px;
+    font-size: 12px;
+  }
+  .hb-g2 {
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .hb-dot {
+    position: absolute;
+    inset-inline-start: 36px;
+    top: 17px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--keyline);
+  }
+  .hb-r ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hb-r li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hb-r .hb-lg {
+    width: 28px;
+    height: 28px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .hb-r .hb-lg svg {
+    width: 100%;
+    height: 100%;
+  }
+  .hb-r b {
+    font: 600 14px/1.2 var(--font-sans);
+  }
+  .ig-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    margin: 52px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ig-hub .ig-key {
+    margin-top: 8px;
+  }
+  .ig-key i {
+    display: inline-block;
+    width: 22px;
+    height: 0;
+    margin-inline-end: 8px;
+    vertical-align: middle;
+    border-top: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+  }
+  .ig-key i.ks {
+    border-top-style: dashed;
+    border-top-color: color-mix(in oklch, var(--foreground) 45%, transparent);
+  }
+  .ig-points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin-top: 56px;
+    border-top: 1px solid var(--separator);
+  }
+  .ig-points > li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 4px 12px;
+    padding-top: 20px;
+  }
+  .ig-points-ic {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    color: var(--mark);
+  }
+  .ig-points b {
+    font: 600 16px/1.35 var(--font-sans);
+  }
+  .ig-points span {
+    grid-column: 2;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* ── the directory: filter panel and cards ────────────────────────────────────────────────── */
+  .ig-dir {
+    padding-block: 0;
+  }
+  .ig-body {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .ig-side {
+    position: sticky;
+    top: calc(var(--ld-stack-h) + 16px);
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-block: 48px;
+    padding-inline-end: 32px;
+  }
+  .ig-side-t {
+    margin: 0;
+    font: 600 16px/1.3 var(--font-sans);
+  }
+  /* The category picker is a HeroUI ComboBox: it draws its own field, hover and focus ring. */
+  .ig-sel {
+    width: 100%;
+    min-width: 0;
+  }
+  /* The panel's list box is the wide screens' category choice; the picker is the phone's (below). */
+  @media (min-width: 768px) {
+    .ig-sel {
+      display: none;
+    }
+  }
+  .ig-help {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .ig-help b {
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .ig-help span {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .ig-help .ld-more {
+    font-size: 13.5px;
+  }
+  .ig-main {
+    min-width: 0;
+  }
+  .ig-note {
+    margin: 0;
+    padding: 40px 40px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .ig-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 40px;
+  }
+  .ig-empty b {
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .ig-empty span {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .ig-reset {
+    margin-top: 8px;
+    padding: 0;
+    color: var(--link);
+    font: 600 14px/1.4 var(--font-sans);
+    text-underline-offset: 3px;
+  }
+  .ig-catsec {
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
+  }
+  .ig-cathead {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 40px 40px 24px;
+  }
+  .ig-cathead h2 {
+    margin: 0;
+    font: 600 20px/1.3 var(--font-sans);
+  }
+  .ig-cathead p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .ig-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--separator);
+  }
+  .ig-grid > .ig-cell {
+    border-bottom: 1px solid var(--separator);
+    border-inline-end: 1px solid var(--separator);
+  }
+  .ig-grid > .ig-cell:nth-child(3n) {
+    border-inline-end: 0;
+  }
+  .ig-grid.n1 > .ig-cell,
+  .ig-grid.n2 > .ig-cell,
+  .ig-grid.n3 > .ig-cell {
+    border-bottom: 0;
+  }
+
+  /* a provider card: the whole card is the link */
+  .ig-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 208px;
+    padding-block: 28px;
+    padding-inline: 40px 32px;
+    color: inherit;
+    text-decoration: none;
+    transition:
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .ig-cell-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ig-cell-h b {
+    display: block;
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  /* an official wordmark (Unifonic, Footbar) keeps its width: a wide tile, the mark 16 px high */
+  .ig-cell-h .ig-logo.has-file {
+    width: auto;
+    padding-inline: 14px;
+  }
+  .ig-cell-h .ig-logo.has-file img {
+    width: auto;
+    height: 16px;
+    max-height: none;
+  }
+  .ig-cell-h small {
+    display: block;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .ig-cell p {
+    flex: 1;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .ig-cell-f {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ig-cell-f small {
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: end;
+  }
+
+  /* ── controls and "not in the list" ───────────────────────────────────────────────────────── */
+  .ig-ctl {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: center;
+  }
+  .ig-three {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ig-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .ig-box h3 {
+    margin: 0;
+    font: 600 19px/1.3 var(--font-sans);
+  }
+  .ig-box p {
+    flex: 1;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ── previous / next ──────────────────────────────────────────────────────────────────────── */
+  .ig-next {
+    padding: 56px var(--ld-gutter);
+    border-block-start: 1px solid var(--separator);
+    background: var(--background);
+  }
+  .ig-next-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .ig-next-head h2 {
+    margin: 0;
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .ig-next-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .ig-next-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 128px;
+    padding: 20px 24px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    text-decoration: none;
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .ig-next-card::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 3px;
+    background: var(--mark);
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+  }
+  .ig-next-card.is-next {
+    align-items: flex-end;
+    text-align: end;
+  }
+  .ig-next-card.is-next::before {
+    inset-inline: auto 0;
+  }
+  .ig-next-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 12px/1.2 var(--font-sans);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ig-next-dir svg {
+    width: 14px;
+    height: 14px;
+    color: var(--mark);
+  }
+  .ig-next-card b {
+    font: 600 20px/1.25 var(--font-sans);
+  }
+  .ig-next-card p {
+    margin: 0;
+    max-width: 44ch;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  [lang="ar"] .ig-next-dir {
+    letter-spacing: 0;
+    text-transform: none;
+    font-family: var(--font-arabic);
+  }
+
+  /* ── closing band ─────────────────────────────────────────────────────────────────────────── */
+  .ig-close {
+    position: relative;
+    overflow: hidden;
+    padding: 88px var(--ld-gutter);
+    /* the lime closing slab, a panel (PAGE-TYPES 18; its ink scope is the unlayered block at the end
+       of land.css, its panel layout is 0d there) */
+    background: var(--volt);
+    color: var(--ink);
+  }
+  .ig-close::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -78deg,
+      transparent 0 11px,
+      color-mix(in oklch, var(--foreground) 5%, transparent) 11px 12px
+    );
+    pointer-events: none;
+  }
+  [dir="rtl"] .ig-close::before {
+    background: repeating-linear-gradient(
+      78deg,
+      transparent 0 11px,
+      color-mix(in oklch, var(--foreground) 5%, transparent) 11px 12px
+    );
+  }
+  .ig-close-bars {
+    position: absolute;
+    top: 32px;
+    inset-inline-end: var(--ld-gutter);
+  }
+  .ig-close-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 64px;
+    align-items: end;
+  }
+  .ig-close-act {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 280px;
+  }
+
+  /* ── a provider's page: header ────────────────────────────────────────────────────────────── */
+  .dt-hero {
+    padding-block: 40px 72px;
+    overflow: hidden;
+  }
+  .dt-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding-inline: 6px;
+    margin-inline-start: -6px;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font: 500 14px/1 var(--font-sans);
+    text-decoration: none;
+  }
+  .dt-crumb svg {
+    width: 16px;
+    height: 16px;
+  }
+  .dt-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 56px;
+    align-items: center;
+    margin-top: 40px;
+  }
+  .dt-id {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .dt-id b {
+    display: block;
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .dt-id small {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .dt-h1 {
+    font-size: clamp(46px, 4.45vw, 64px);
+    line-height: 0.92;
+  }
+  .dt-scene {
+    position: relative;
+    height: 500px;
+  }
+  .dt-scene-shot {
+    position: absolute;
+    top: 28px;
+    inset-inline-end: 0;
+    width: min(600px, 100%);
+  }
+  .dt-badge {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 8px;
+    padding-inline: 8px 14px;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 12px 24px -10px color-mix(in oklch, var(--ink) 30%, transparent);
+    font: 600 14px/1 var(--font-sans);
+  }
+  .dt-inv {
+    position: absolute;
+    z-index: 3;
+    bottom: 0;
+    inset-inline-start: -12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 272px;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 2px 4px color-mix(in oklch, var(--ink) 10%, transparent),
+      0 20px 36px -14px color-mix(in oklch, var(--ink) 32%, transparent),
+      0 44px 64px -28px color-mix(in oklch, var(--ink) 36%, transparent);
+  }
+  .dt-inv-who b {
+    display: block;
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .dt-inv-who small,
+  .dt-log li small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .dt-inv-ln {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .dt-inv-ln.tot {
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .dt-inv-to {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .dt-inv-to b {
+    display: block;
+    font-weight: 600;
+  }
+  .dt-inv-to small {
+    display: block;
+    color: var(--muted);
+  }
+  .dt-log {
+    display: none;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 2px 4px color-mix(in oklch, var(--ink) 10%, transparent),
+      0 20px 36px -14px color-mix(in oklch, var(--ink) 30%, transparent);
+  }
+  .dt-log-h {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .dt-log-h b {
+    flex: 1;
+    font: 600 15px/1.3 var(--font-sans);
+  }
+  .dt-log li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .dt-log li:last-child {
+    border-bottom: 0;
+  }
+  .dt-log li b {
+    display: block;
+    font: 600 13.5px/1.3 var(--font-sans);
+  }
+  /* Without a board scene: the provider's Connectors page in the console (ACA-2280). */
+  .dt-pv-tray {
+    padding: 28px;
+  }
+  .dt-pv {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+      0 28px 44px -24px color-mix(in oklch, var(--ink) 30%, transparent);
+  }
+  .dt-pv-bar {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--separator);
+    background: var(--surface);
+    font: 600 13px/1.3 var(--font-sans);
+  }
+  .dt-pv-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+  }
+  .dt-pv-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .dt-pv-h b {
+    font: italic 800 26px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .dt-pv-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dt-pv-cards.one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dt-pv-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .dt-pv-card > b {
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .dt-pv-card ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dt-pv-card li {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .dt-pv-card li svg {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    flex: none;
+    color: var(--success);
+  }
+  .dt-pv-card dl {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+  .dt-pv-card dt {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .dt-pv-card dd {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .dt-pv-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* The row of small sample screens under the header (ACA-2280). */
+  .dt-gal {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 64px;
+  }
+  .dt-gal-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+  /* Each sample is two rows of the row's grid, so the trays share one height and the captions
+     start on one line. */
+  .dt-gal-row > li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 12px;
+    min-width: 0;
+  }
+  .dt-gal-row > li > p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .dt-gal-tray {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    border-radius: 20px;
+    background: var(--surface-secondary);
+  }
+  .dt-gal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(340px, 100%);
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 20px 36px -18px color-mix(in oklch, var(--ink) 28%, transparent);
+  }
+  .dt-gal-h {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .dt-gal-h b {
+    display: block;
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .dt-gal-h small,
+  .dt-gal-note {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .dt-gal-amt {
+    font: 700 26px/1.1 var(--font-sans);
+  }
+  .dt-gal-ln {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
+    font-size: 13px;
+  }
+  .dt-gal-ln b {
+    flex: none;
+    font-weight: 600;
+  }
+  .dt-gal-btn {
+    display: grid;
+    place-items: center;
+    min-height: 36px;
+    padding-inline: 12px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 13.5px/1.2 var(--font-sans);
+  }
+  .dt-gal-btn.solid {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+  }
+
+  /* ── a provider's page: body and facts ────────────────────────────────────────────────────── */
+  .dt-body {
+    padding-block: 0;
+  }
+  .dt-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 64px;
+    align-items: start;
+    padding-block-start: 24px;
+  }
+  .dt-prose {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding-block: 32px 72px;
+  }
+  .dt-prose h2 {
+    margin: 0;
+    font: 600 26px/1.25 var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .dt-prose h3 {
+    margin: 16px 0 0;
+    font: 600 20px/1.3 var(--font-sans);
+  }
+  .dt-prose p {
+    margin: 0;
+    max-width: 66ch;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  .dt-prose p.m {
+    color: var(--muted);
+  }
+  .dt-sync {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  .dt-sync th,
+  .dt-sync td {
+    padding-block: 14px;
+    padding-inline: 0 12px;
+    border-bottom: 1px solid var(--separator);
+    text-align: start;
+    vertical-align: middle;
+  }
+  .dt-sync thead th {
+    padding-block: 10px;
+    border-bottom-color: var(--border);
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .dt-sync tbody th {
+    font-weight: 600;
+  }
+  .dt-sync td:nth-child(2) {
+    width: 28px;
+  }
+  .dt-sync td:last-child {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  /* Held to about its board's own size (the screens here are 600 to 700 px boards): the reading
+     column is 890 px at 1440 and 1040 px at 1900, which zoomed the picture 1.3 to 1.5 times. */
+  .dt-shot {
+    max-inline-size: 760px;
+    margin-top: 8px;
+  }
+  .dt-does {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .dt-does > li {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+    font: 500 15px/1.45 var(--font-sans);
+  }
+  .dt-does svg {
+    width: 20px;
+    height: 20px;
+    color: var(--success);
+  }
+  .dt-sees {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 16px;
+    padding: 20px 22px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .dt-prose .dt-sees h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .dt-sees h3 svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .dt-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .dt-plans > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .dt-plans small {
+    font: 600 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .dt-plans b {
+    font: 700 28px/1.1 var(--font-sans);
+  }
+  .dt-plans span {
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .dt-prose p.dt-fine {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .dt-steps {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--separator);
+  }
+  .dt-steps > li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px 14px;
+    padding-block: 18px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .dt-steps .n {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 24px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    font: italic 800 15px/1 var(--font-display);
+  }
+  .dt-steps b {
+    font: 600 16px/1.35 var(--font-sans);
+  }
+  .dt-steps .d {
+    grid-column: 2;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .dt-faq {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border-top: 1px solid var(--separator);
+  }
+  .dt-faq > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .dt-faq dt {
+    font: 600 16px/1.35 var(--font-sans);
+  }
+  .dt-faq dd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .dt-side {
+    position: sticky;
+    top: calc(var(--ld-stack-h) + 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-block-start: 32px;
+    padding: 28px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .dt-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0;
+  }
+  .dt-facts dt {
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .dt-facts dd {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .dt-sum {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 4px;
+  }
+  .dt-sum-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .dt-sum-h b {
+    display: block;
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .dt-sum-h small {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .dt-sum-p {
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .dt-rule {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-top: 1px dotted var(--border);
+  }
+  .dt-ahead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 24px;
+  }
+  .dt-ahead h2 {
+    margin: 0;
+    font: 600 26px/1.25 var(--font-sans);
+  }
+  .dt-alike {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--separator);
+  }
+  .dt-alike > .ig-cell {
+    min-height: 0;
+    padding-inline: 0 32px;
+  }
+  .dt-alike > .ig-cell + .ig-cell {
+    padding-inline-start: 32px;
+    border-inline-start: 1px solid var(--separator);
+  }
+
+  /* ── interaction states (apps/academorix/docs/src/internal/standards/ui.md, "Every interactive element has every state") ── */
+  .ig-cell:focus-visible,
+  .ig-next-card:focus-visible,
+  .ig-reset:focus-visible,
+  .dt-crumb:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ig-cell:active,
+  .ig-next-card:active {
+    transform: scale(0.98);
+  }
+  .ig-cell:active {
+    background: var(--surface-secondary);
+  }
+  .dt-crumb:active,
+  .ig-reset:active {
+    opacity: 0.8;
+  }
+  @media (hover: hover) {
+    .ig-cell:hover {
+      background: var(--surface);
+    }
+    .ig-next-card:hover {
+      box-shadow: 0 0 0 1px var(--border);
+    }
+    .ig-next-card:hover::before {
+      opacity: 1;
+    }
+    .dt-crumb:hover {
+      color: var(--foreground);
+    }
+    .ig-reset:hover {
+      text-decoration: underline;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ig-cell:active,
+    .ig-next-card:active {
+      transform: none;
+    }
+  }
+
+  /* ── tablet and phone ─────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1099px) {
+    .ig-hero-grid,
+    .dt-hero-grid,
+    .ig-ctl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+    }
+    .ig-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ig-grid > .ig-cell:nth-child(3n) {
+      border-inline-end: 1px solid var(--separator);
+    }
+    .ig-grid > .ig-cell:nth-child(2n) {
+      border-inline-end: 0;
+    }
+    .dt-main {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+    .dt-prose {
+      padding-inline-end: 40px;
+    }
+  }
+  @media (max-width: 1099px) and (min-width: 768px) {
+    .dt-gal-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* An odd last sample takes the whole row rather than standing alone in half of it. */
+    .dt-gal-row > li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 899px) {
+    .dt-scene {
+      display: none;
+    }
+    .dt-log {
+      display: flex;
+    }
+  }
+  @media (max-width: 767px) {
+    .ig-hero {
+      padding-block: 40px 48px;
+    }
+    .ig-h1 {
+      line-height: 0.94;
+    }
+    .ig-scene {
+      padding: 14px 14px 18px;
+      border-radius: 20px;
+    }
+    .hb-d {
+      display: none;
+    }
+    .hb-p {
+      display: block;
+    }
+    .ig-key {
+      margin-top: 24px;
+    }
+    .ig-points {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-top: 36px;
+    }
+    .ig-points > li {
+      padding-block: 16px;
+      border-bottom: 1px solid var(--separator);
+    }
+    .ig-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ig-side {
+      position: static;
+      padding: 32px 0 8px;
+    }
+    .ig-cats {
+      display: none;
+    }
+    .ig-note {
+      padding: 16px 0 0;
+    }
+    .ig-empty {
+      padding: 32px 0;
+    }
+    .ig-cathead {
+      padding: 32px 0 16px;
+    }
+    .ig-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ig-grid > .ig-cell,
+    .ig-grid.n1 > .ig-cell,
+    .ig-grid.n2 > .ig-cell,
+    .ig-grid.n3 > .ig-cell {
+      min-height: 0;
+      padding-inline: 0;
+      padding-block: 24px;
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--separator);
+    }
+    .ig-grid > .ig-cell:last-child {
+      border-bottom: 0;
+    }
+    .ig-three {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ig-next {
+      padding-block: 40px;
+    }
+    .ig-next-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .ig-next-card {
+      min-height: 0;
+      padding: 16px 18px;
+    }
+    .ig-close {
+      padding-block: 48px;
+    }
+    .ig-close-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .ig-close-act {
+      min-width: 0;
+    }
+    .ig-close-bars {
+      top: 28px;
+    }
+    .dt-main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dt-prose {
+      padding: 40px 0 24px;
+    }
+    .dt-main {
+      gap: 8px;
+    }
+    .dt-side {
+      padding: 24px;
+    }
+    .dt-sync thead th:last-child {
+      display: none;
+    }
+    .dt-sync tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+      column-gap: 8px;
+      padding-block: 12px;
+      border-bottom: 1px solid var(--separator);
+    }
+    .dt-sync th,
+    .dt-sync td {
+      padding: 0;
+      border-bottom: 0;
+    }
+    .dt-sync td:last-child {
+      grid-column: 1 / -1;
+      padding-top: 2px;
+    }
+    .dt-alike {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dt-alike > .ig-cell,
+    .dt-alike > .ig-cell + .ig-cell {
+      padding-inline: 0;
+      padding-block: 24px;
+      border-inline-start: 0;
+      border-bottom: 1px solid var(--separator);
+    }
+    .dt-side {
+      position: static;
+      margin-block-start: 0;
+    }
+    .dt-pv-tray {
+      padding: 14px;
+    }
+    .dt-pv-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dt-gal {
+      margin-top: 48px;
+    }
+    .dt-gal-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* A sample card's outline button answers a press (kit/example-picture `PicturePress`): the example
+   layer's hover and pressed tint is a box shadow, so here it keeps the button's ring beside it.
+   Unlayered, like the layer's own rule (src/styles/land/live-frame.css). */
+@media (hover: hover) {
+  .dt-gal-btn.ld-ex-press:not(.solid)[data-hovered] {
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.dt-gal-btn.ld-ex-press:not(.solid)[data-pressed] {
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+
+/* ── The integrations hub (ACA-2609; boards AppsStoreHub, AppsStoreHubDark, AppsStoreHubPhone P1-P2
+   and Dark; apps/academorix/docs/src/internal/standards/ui.md "The integrations hub" and "Partner tiles"): the hero beside the
+   drift-and-connect drawing, the directory with "In the app", and the solid partner tile
+   (kit/partner-tile.tsx) the drawing, the directory and a "Works with" band share. Tokens only,
+   logical properties; motion is transform only (`translate`) and runs only while the drawing carries
+   `data-run` (sections/integrations/hub-stage.tsx), never under reduced motion. ── */
+@layer components {
+  /* the solid partner tile: 64 px in the drawing and a band, 48 px in a directory card */
+  .ih-t {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      var(--overlay-shadow);
+  }
+  .ih-t.is-wide {
+    width: 92px;
+  }
+  .ih-t svg {
+    width: 30px;
+    height: 30px;
+    fill: var(--ig-mark, currentColor);
+  }
+  .dark .ih-t svg {
+    fill: currentColor;
+  }
+  .ih-t.is-file img {
+    display: block;
+    width: auto;
+    max-width: 78px;
+    height: 13px;
+    object-fit: contain;
+  }
+  /* an official file is shown unaltered, so on night its tile stays paper (styles/land.css .ig-logo) */
+  .dark .ih-t.is-file {
+    background: var(--paper);
+  }
+  .ih-tn {
+    font: 700 13px/1.1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .ih-t-sm {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .ih-t-sm.is-wide,
+  .ih-t-sm.is-name {
+    width: auto;
+    min-width: 48px;
+    padding-inline: 8px;
+  }
+  .ih-t-sm svg {
+    width: 24px;
+    height: 24px;
+  }
+  .ih-t-sm.is-file img {
+    max-width: 44px;
+    height: 12px;
+  }
+  .ih-t-sm .ih-tn {
+    font-size: 12px;
+  }
+  /* our own app's tile is the card's tile itself */
+  .ih-t-sm.is-app {
+    background: none;
+    box-shadow: none;
+  }
+  .ld-st.ih-st-sm {
+    height: 22px;
+    padding-inline: 6px 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .ld-st.ih-st-sm svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ── the hero: words at the start, the drawing at the end ── */
+  .ih-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .ih-words .ld-actions {
+    margin-top: 26px;
+  }
+  .ih-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin: 24px 0 0;
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .ih-key {
+    display: inline-block;
+    width: 28px;
+    height: 0;
+    margin-inline-end: 6px;
+    border-top: 2px solid var(--foreground);
+    vertical-align: middle;
+  }
+  .ih-key.is-coming {
+    border-top-style: dashed;
+    border-top-color: var(--muted);
+  }
+
+  /* ── the drawing: a 700 x 740 field, every place in % of it ── */
+  .ih-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+    width: min(100%, 700px);
+  }
+  .ih-map {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 700 / 740;
+  }
+  .ih-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  [dir="rtl"] .ih-lines {
+    transform: scaleX(-1);
+  }
+  .ih-ln {
+    fill: none;
+    stroke: color-mix(in oklab, var(--foreground) 46%, transparent);
+    stroke-width: 1.5;
+  }
+  .ih-ln.is-coming {
+    stroke: color-mix(in oklab, var(--foreground) 30%, transparent);
+    stroke-dasharray: 5 6;
+  }
+  .ih-dot {
+    fill: var(--accent);
+    stroke: var(--foreground);
+    stroke-width: 1.2;
+    transform-box: fill-box;
+  }
+  .ih-core {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: 50%;
+    width: 176px;
+    height: 176px;
+    margin-block-start: -88px;
+    margin-inline-start: -88px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      var(--overlay-shadow);
+  }
+  .ih-core-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 54%;
+    transform: scale(1.5);
+  }
+  .ih-core-dark,
+  .dark .ih-core-light {
+    display: none;
+  }
+  .dark .ih-core-dark {
+    display: block;
+  }
+  .ih-tiles {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ih-tile {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 112px;
+    margin-block-start: -44px;
+    margin-inline-start: -56px;
+    text-align: center;
+    transform: rotate(var(--tilt));
+  }
+  .ih-tile b {
+    font: 600 13px/1.2 var(--font-sans);
+  }
+  /* a tile opens the connection's own page for a pointer (the drawing is aria-hidden, out of the tab
+     order: the directory's card is the keyboard's and the screen reader's link) */
+  .ih-tile-a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .ih-tile .ld-st {
+    margin-top: -2px;
+  }
+  .ih-drift {
+    display: grid;
+  }
+  .ih-pause {
+    align-self: center;
+  }
+
+  /* motion: transform only, held where it is while paused or out of view, none under reduced motion */
+  @media (prefers-reduced-motion: no-preference) {
+    .ih-drift {
+      animation: ih-drift var(--dds, 9s) ease-in-out infinite alternate both;
+      animation-play-state: paused;
+    }
+    .ih-dot {
+      animation: ih-run var(--dts, 5s) ease-in-out infinite alternate both;
+      animation-play-state: paused;
+    }
+    .ih-map[data-run] .ih-drift,
+    .ih-map[data-run] .ih-dot {
+      animation-play-state: running;
+    }
+  }
+
+  /* ── the directory: one card per connection ── */
+  .ih-dir {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* a card: the whole card is the link to the connection's own page */
+  .ih-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    height: 100%;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out,
+      transform 140ms ease-out;
+  }
+  /* the tile's link is out of the tab order, but a focus that lands on it (a script, a pointer's
+     focus) shows the card's ring */
+  .ih-cell:focus-visible,
+  .ih-tile-a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ih-cell:active {
+    background: var(--surface-secondary);
+    transform: scale(0.98);
+  }
+  @media (hover: hover) {
+    .ih-cell:hover {
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    .ih-tile-a:hover b {
+      text-decoration: underline;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ih-cell:active {
+      transform: none;
+    }
+  }
+  .ih-cell-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ih-cell-n {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ih-cell-n b {
+    font: 600 16px/1.25 var(--font-sans);
+  }
+  .ih-cell-n small {
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .ih-cell p {
+    margin: 0;
+    font: 400 14px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* ── a "Works with" band of partner tiles (Marketing): a wrapping row, 16 px apart ── */
+  .ih-partners {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ih-partner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 92px;
+    text-align: center;
+  }
+  .ih-partner b {
+    font: 600 13px/1.2 var(--font-sans);
+  }
+
+  /* ── phones and tablets: the disc over a grid of the tiles, no lines ── */
+  @media (max-width: 899px) {
+    .ih-hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .ih-stage {
+      justify-self: stretch;
+      width: 100%;
+    }
+    .ih-map {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 8px;
+      aspect-ratio: auto;
+    }
+    .ih-lines {
+      display: none;
+    }
+    .ih-core {
+      position: relative;
+      inset-inline-start: auto;
+      top: auto;
+      grid-column: 1 / -1;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 8px;
+    }
+    .ih-tiles {
+      display: contents;
+    }
+    .ih-tile {
+      position: relative;
+      inset-inline-start: auto;
+      top: auto;
+      width: auto;
+      margin: 0;
+      transform: none;
+    }
+    .ih-dir {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+}
+
+@keyframes ih-drift {
+  to {
+    translate: var(--ddx) var(--ddy);
+  }
+}
+@keyframes ih-run {
+  to {
+    translate: var(--dx) var(--dy);
+  }
+}

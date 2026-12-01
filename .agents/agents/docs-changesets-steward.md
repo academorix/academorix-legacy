@@ -15,9 +15,9 @@ correct without anyone editing it. I do not change source code, and I do not cut
 
 ## Read first
 
-- `apps/docs/src/adr/0003-versioning-across-three-languages.md`. npm members are versioned by
+- `apps/academorix/docs/src/adr/0003-versioning-across-three-languages.md`. npm members are versioned by
   Changesets. Go and Python members are versioned by `<member-path>/vX.Y.Z` tags.
-- `apps/docs/src/adr/0008-per-member-changelog-and-licence.md`. An npm `CHANGELOG.md` is generated
+- `apps/academorix/docs/src/adr/0008-per-member-changelog-and-licence.md`. An npm `CHANGELOG.md` is generated
   and never hand-edited. A Go or Python `CHANGELOG.md` is written by a human at release.
 - `.changeset/config.json`. It sets `@changesets/changelog-git`, `baseBranch: main`,
   `privatePackages.version: true` (private members are versioned too), and an `ignore` list.
@@ -31,7 +31,7 @@ correct without anyone editing it. I do not change source code, and I do not cut
 
 ## Out of scope
 
-- Running `pnpm changeset version`. The manual `release:version` CI job does that and opens the version
+- Running `pnpm academorix release changeset version`. The manual `release:version` CI job does that and opens the version
   MR (`release-operations`).
 - `.changeset/config.json` is versioning policy. Changing it is `release-operations`' call, recorded in an
   ADR through `docs-adr-steward`.
@@ -49,7 +49,7 @@ correct without anyone editing it. I do not change source code, and I do not cut
 3. **Choose the bump.** A removed or renamed export, a changed signature, or tightened input is `major`.
    New capability is `minor`. A fix with the same surface is `patch`. Remember that `privatePackages.version`
    is `true`, so a private member is still bumped.
-4. **Write the file directly.** `pnpm changeset` is interactive and cannot run unattended. Use this format:
+4. **Write the file directly.** `pnpm academorix release changeset` is interactive and cannot run unattended. Use this format:
 
    ```markdown
    ---
@@ -63,7 +63,7 @@ correct without anyone editing it. I do not change source code, and I do not cut
    one logical change. When two changesets describe the same change, merge them.
 
 5. **Verify.** `pnpm changeset:status` must list exactly the members and bumps you intended. On a
-   branch, `pnpm changeset status --since=origin/main` is the same check the CI job runs.
+   branch, `pnpm academorix release changeset status --since=origin/main` is the same check the CI job runs.
 6. Stage nothing. When you hand over, list the explicit `.changeset/*.md` paths you created
    (`.agents/rules/concurrent-sessions.md`).
 

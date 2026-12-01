@@ -8,7 +8,7 @@ effort: high
 
 ## Must read
 
-- `.claude/rules/tenancy.md` (the scope predicate), `apps/docs/src/platform/standards/service-checklist.md` (§9 Data), skills `drizzle-orm-patterns`, `encore-database`
+- `.claude/rules/tenancy.md` (the scope predicate), `apps/academorix/docs/src/platform/standards/service-checklist.md` (§9 Data), skills `drizzle-orm-patterns`, `encore-database`
 - May use: `encore-local` `query_database` to run `EXPLAIN (ANALYZE, BUFFERS)` against the local DB.
 
 ## Checklist

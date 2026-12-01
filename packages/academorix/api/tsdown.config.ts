@@ -1,14 +1,14 @@
 import { defineConfig } from "tsdown";
 
-// Structure Wave D (docs/plans/structure-v2.md): builds resolve dist/; dev tools resolve src/ through the
+// Structure Wave D (cbc6fc6270:docs/plans/structure-v2.md): builds resolve dist/; dev tools resolve src/ through the
 // `academorix-source` export condition. Unbundled: one output file per source file.
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/http/index.ts",
-    "src/react/index.tsx",
-    "src/generated/fixtures/index.ts",
-    "src/generated/fixture-client.ts",
+    "src/core/http/index.ts",
+    "src/core/react/index.tsx",
+    "src/core/generated/fixtures/index.ts",
+    "src/core/generated/fixture-client.ts",
   ],
   format: "esm",
   platform: "neutral",

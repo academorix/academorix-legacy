@@ -45,7 +45,7 @@ test("the accounts are the Tauri shell's, under the app id", () => {
   assert.equal(TOKEN_ACCOUNT, "session-token");
   assert.equal(ENDING_ACCOUNT, "session-ending");
   const rust = readFileSync(
-    new URL("../../../../console/src-tauri/src/auth.rs", import.meta.url),
+    new URL("../../../../academorix/console/src-tauri/src/auth.rs", import.meta.url),
     "utf8",
   );
   assert.match(rust, /const ACCOUNT: &str = "session-token";/);

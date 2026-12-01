@@ -1,9 +1,9 @@
 // Academorix file contract:
 // Purpose: the window menu's ids, default words, accelerators and limits, the same as the Tauri shell's (src-tauri/src/native.rs).
 // Boundary: data only; functions/app-menu.function.ts builds the menu with it. The accelerators are the console's one shortcut
-//           table (apps/console/src-tauri/shortcuts.json): a test keeps the two in step.
+//           table (apps/academorix/console/src-tauri/shortcuts.json): a test keeps the two in step.
 // Runtime: Electron main process.
-// Governing contract: README "The desktop layer"; docs/standards/ui.md "Desktop shell feel".
+// Governing contract: README "The desktop layer"; apps/academorix/docs/src/internal/standards/ui.md "Desktop shell feel".
 
 /**
  * The shell's own items the page acts on (`desktop:menu` to the page): id -> default label. The module items (register an
@@ -44,7 +44,7 @@ export const TOP_MENUS: Readonly<Record<string, string>> = {
   "menu-academies": "Switch &academy",
 };
 
-/** Menu item id -> accelerator: apps/console/src-tauri/shortcuts.json "accelerators". */
+/** Menu item id -> accelerator: apps/academorix/console/src-tauri/shortcuts.json "accelerators". */
 export const MENU_ACCELERATORS: Readonly<Record<string, string>> = {
   palette: "CmdOrCtrl+K",
   "new-athlete": "CmdOrCtrl+N",

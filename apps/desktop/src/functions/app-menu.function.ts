@@ -7,7 +7,7 @@
 //           (`menu.set_commands`, ACA-2856); the shell keeps About, Settings, Hide, Quit, Sign in / out, the Edit roles,
 //           View, Window and Help.
 // Runtime: Electron main process.
-// Governing contract: README "The desktop layer"; src-tauri/src/native.rs; docs/standards/ui.md "Desktop shell feel".
+// Governing contract: README "The desktop layer"; src-tauri/src/native.rs; apps/academorix/docs/src/internal/standards/ui.md "Desktop shell feel".
 
 import {
   ACADEMY_PREFIX,

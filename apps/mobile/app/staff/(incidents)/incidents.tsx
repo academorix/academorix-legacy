@@ -1,4 +1,0 @@
-// Spec 054 D3: the manager's Incidents tab is the academy's incident list (`gcTime: 0`, and the
-// app-switcher privacy cover via `/staff/incidents` in lib/deep-link.ts). Detail opens
-// `/safety/incident/[id]`.
-export { default } from "@/app/safety/incidents";

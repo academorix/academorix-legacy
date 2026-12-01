@@ -33,7 +33,7 @@ no file under `services/` may import.
 
 - **Presence (ACA-1975, CTO decision 26 Nov):** the confirming person may send the presence proof their
   bound phone just made (`POST /workforce/presence/challenge` with purpose `inspection_visit` and no subject,
-  then `/workforce/presence/proof`; design note `services/academy/workforce/docs/presence-proof.md`), or a
+  then `/workforce/presence/proof`; design note `services/workforce/workforce/src/modules/workforce/functions/docs/presence-proof.md`), or a
   manager's manual entry for them. Once the code matched an open handshake, and while its row is locked, the
   confirm step spends the proof through the workforce contract `usePresenceProof` (the caller's own proof,
   once, inside five minutes; `ref` = the handshake id; manual entries accepted and shown as manual). A wrong

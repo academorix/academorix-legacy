@@ -1,0 +1,185 @@
+/*
+ * The venue's own drawing (Venue in 3D: the Plan and the live Plan). These are the venue components'
+ * own SVG classes, not a HeroUI or Pro look, so they live beside the components that draw them
+ * rather than in the app stylesheet (whose selector ratchet counts any `.name__part`). Moved out of
+ * src/styles/styles.css unchanged.
+ */
+
+/* Venue in 3D: the Plan (components/dashboard/venue/venue-plan.tsx). Metres in the SVG's own units; lines
+   keep their pixel width at any zoom. Hover glows, selected carries the accent ring (W9); reduced motion
+   gets no transition. */
+@layer components {
+  .venue-plan {
+    background: var(--background);
+  }
+  .venue-plan__plot {
+    fill: var(--surface);
+    stroke: var(--separator);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__path {
+    fill: none;
+    stroke: var(--surface-secondary);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .venue-plan__building {
+    fill: var(--surface-tertiary);
+    stroke: var(--foreground);
+    stroke-opacity: 0.35;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__ground {
+    opacity: 0.85;
+  }
+  .venue-plan__line {
+    fill: none;
+    stroke: var(--chalk, var(--foreground));
+    stroke-opacity: 0.85;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__dot {
+    fill: var(--chalk, var(--foreground));
+  }
+  .venue-plan__fill {
+    fill: var(--foreground);
+    fill-opacity: 0.12;
+  }
+  .venue-plan__fill--water {
+    fill: var(--signal, var(--accent));
+    fill-opacity: 0.35;
+  }
+  .venue-plan__gate {
+    stroke: var(--accent);
+    stroke-width: 4px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__ring {
+    fill: transparent;
+    stroke: transparent;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+    transition: stroke var(--motion-quick, 140ms);
+  }
+  .venue-plan__space[role="button"] {
+    cursor: pointer;
+    outline: none;
+  }
+  .venue-plan__space[data-part] .venue-plan__ring {
+    stroke: var(--foreground);
+    stroke-dasharray: 4 3;
+    stroke-opacity: 0.5;
+  }
+  .venue-plan__space[data-hovered] .venue-plan__ring,
+  .venue-plan__space:focus-visible .venue-plan__ring {
+    stroke: var(--foreground);
+    stroke-opacity: 1;
+    stroke-dasharray: none;
+    filter: drop-shadow(0 0 3px var(--focus));
+  }
+  .venue-plan__space[data-selected] .venue-plan__ring {
+    stroke: var(--accent);
+    stroke-width: 3px;
+    stroke-dasharray: none;
+    stroke-opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .venue-plan__ring {
+      transition: none;
+    }
+  }
+}
+
+/* Venue in 3D: pins on the Plan (a failed or doubtful check at the middle of its space). A fail is a filled disc, a
+   warning an open ring, each with a mark, so colour is never the only signal. */
+@layer components {
+  .venue-plan__pin {
+    cursor: pointer;
+    outline: none;
+  }
+  .venue-plan__pin circle {
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__pin[data-level="fail"] circle {
+    fill: var(--danger);
+    stroke: var(--surface);
+  }
+  .venue-plan__pin[data-level="fail"] text {
+    fill: var(--danger-foreground);
+    font-weight: 700;
+  }
+  .venue-plan__pin[data-level="warn"] circle {
+    fill: var(--surface);
+    stroke: var(--warning);
+  }
+  .venue-plan__pin[data-level="warn"] text {
+    fill: var(--warning-text, var(--foreground));
+    font-weight: 700;
+  }
+  .venue-plan__pin:focus-visible circle {
+    stroke: var(--focus);
+    stroke-width: 3px;
+  }
+}
+
+/* Venue in 3D: the live Plan. An outline per status as in the 3D scene (live solid, next dashed, hired fine
+   dashed, clash red and pulsing, closed grey); the chosen and hovered space keep their own ring. Words ride
+   in the chip, so colour is never the only signal. */
+@layer components {
+  .venue-plan__space[data-status="live"]:not([data-selected]):not([data-hovered])
+    .venue-plan__ring {
+    stroke: var(--accent);
+    stroke-width: 2.5px;
+  }
+  .venue-plan__space[data-status="next"]:not([data-selected]):not([data-hovered])
+    .venue-plan__ring {
+    stroke: var(--accent);
+    stroke-width: 2px;
+    stroke-dasharray: 7 4;
+  }
+  .venue-plan__space[data-status="hired"]:not([data-selected]):not([data-hovered])
+    .venue-plan__ring {
+    stroke: var(--foreground);
+    stroke-width: 1.5px;
+    stroke-dasharray: 2 3;
+  }
+  .venue-plan__space[data-status="clash"]:not([data-selected]):not([data-hovered])
+    .venue-plan__ring {
+    stroke: var(--danger);
+    stroke-width: 3px;
+    animation: venue-plan-pulse 1.4s ease-in-out infinite;
+  }
+  .venue-plan__space[data-status="closed"] .venue-plan__ground {
+    opacity: 0.35;
+  }
+  .venue-plan__space[data-status="closed"]:not([data-selected]):not([data-hovered])
+    .venue-plan__ring {
+    stroke: var(--muted);
+    stroke-width: 1.5px;
+  }
+  .venue-plan__chip rect {
+    fill: var(--overlay);
+    stroke: var(--separator);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__chip text {
+    fill: var(--foreground);
+    font-weight: 600;
+  }
+  .venue-plan__chip[data-status="clash"] rect {
+    stroke: var(--danger);
+  }
+  .venue-plan__chip[data-status="live"] rect {
+    stroke: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .venue-plan__space[data-status="clash"] .venue-plan__ring {
+      animation: none;
+    }
+  }
+}

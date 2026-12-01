@@ -3,7 +3,7 @@
 # Who reads it (keys by NAME only; the owner places the values, the repository never holds one):
 # - the server half, Encore secret `TurnstileSecretKey`: identity (sign-up, the web sign-in link; ACA-2430;
 #   and wave 2: password sign-in and password reset, `identity.turnstile.passwordForms`) and the assistant's
-#   public AI (`ai.publicHelp.turnstile`, services/insights/assistant/public-turnstile.ts); the landing Worker
+#   public AI (`ai.publicHelp.turnstile`, services/academorix/assistant/src/modules/ai_consent/functions/public-turnstile.ts); the landing Worker
 #   reads the same value as its own secret of the same name for the contact form (wave 2, `CONTACT_TURNSTILE`);
 # - the public half, the site key: Encore secret `TurnstileSiteKey` (handed to the landing and the Help
 #   Centre by the backend's status while the check is asked) and the console build's `VITE_TURNSTILE_SITE_KEY`

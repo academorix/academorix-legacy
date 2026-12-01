@@ -1,5 +1,5 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     "types": ["node"],
     // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
@@ -9,7 +9,7 @@
       "@academorix/domain": ["../domain/src/index.ts"],
       "@academorix/iam": ["../iam/src/index.ts"],
       "@academorix/iam-core": ["../../figentra/iam/src/index.ts"],
-      "@academorix/iam-core/refine": ["../../figentra/iam/src/refine/index.ts"]
+      "@academorix/iam-core/refine": ["../../figentra/iam/src/core/refine/index.ts"]
     }
   },
   "include": ["src"]

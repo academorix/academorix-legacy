@@ -1,0 +1,995 @@
+/* Own email sender (`/pricing/add-ons/email-sender`): "Seen in the inbox", "Open any email. See the
+   proof." and "A test first, and a safe fallback". Ported from the boards LandAddOnEmailSenderP1 / P2
+   and the phone parts. Every class is `.ao-em-`; tokens only; logical properties.
+
+   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): everything plays once when its
+   section is in view (`data-in`), then rests on its last frame; the one slow loop is a soft ring on
+   the verified tick, only while the inbox is the live moment on screen. Only transform, opacity and
+   clip-path move (the details panel opens with a clip-path; its space is reserved). The plain CSS is
+   the final frame (sender flipped, the three records lit): reduced motion, no JavaScript and the first
+   paint show it. */
+
+@layer components {
+  /* ── the hero: an inbox, the headline on a plate ─────────────────────────────────────────────── */
+  .ao-em-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    column-gap: clamp(24px, 4vw, 64px);
+    align-items: start;
+    padding-block-end: 72px;
+  }
+  .ao-em-hero .ao-hero-in,
+  .ao-em-hero .ao-hero-copy {
+    display: contents;
+  }
+  .ao-em-hero .ao-crumb {
+    grid-column: 1 / -1;
+    justify-self: start;
+    inline-size: min(100%, var(--ld-wrap));
+  }
+  .ao-em-hero .ao-id {
+    grid-column: 1;
+    grid-row: 2;
+    margin-block-start: 20px;
+  }
+  .ao-em-hero .ao-h1 {
+    grid-column: 1;
+    grid-row: 3;
+    position: relative;
+    z-index: 4;
+    justify-self: start;
+    margin: 22px 0 0;
+    padding: 0 44px 30px 0;
+    background: var(--ld-ground, var(--background));
+    border-end-end-radius: 40px;
+    font-size: clamp(44px, 6.4vw, 92px);
+    line-height: 0.9;
+  }
+  .ao-em-hero .ao-lead {
+    grid-column: 2;
+    grid-row: 2;
+    margin-block-start: 28px;
+    max-inline-size: none;
+    font-size: clamp(17px, 1.5vw, 20px);
+  }
+  .ao-em-win {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    position: relative;
+    z-index: 2;
+    margin-block-start: -62px;
+    min-block-size: 430px;
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr);
+    grid-template-rows: 104px minmax(0, 1fr);
+    overflow: clip;
+    border-radius: 22px;
+    background: var(--surface-secondary);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+      0 3px 6px color-mix(in oklch, var(--ink) 6%, transparent),
+      0 40px 70px -34px color-mix(in oklch, var(--ink) 45%, transparent);
+  }
+  .ao-em-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 0 24px 16px;
+    background: var(--surface);
+  }
+  .ao-em-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    inline-size: min(380px, 100%);
+    block-size: 40px;
+    padding-inline: 16px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .ao-em-search svg {
+    inline-size: 16px;
+    block-size: 16px;
+    flex: none;
+  }
+  .ao-em-side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 20px 14px;
+    background: var(--surface);
+    font-size: 15px;
+  }
+  .ao-em-side > :is(span, label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 38px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    color: var(--muted);
+  }
+  .ao-em-side > :is(span, label).on {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  .ao-em-side .n {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .ao-em-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 12px 0;
+    min-inline-size: 0;
+  }
+  .ao-em-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 300px) minmax(0, 1fr) 56px;
+    align-items: center;
+    gap: 0 16px;
+    block-size: 58px;
+    padding-inline: 14px 18px;
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .ao-em-dsc {
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: 50%;
+    background: var(--surface-tertiary);
+    color: var(--muted);
+    font: 600 13px/1 var(--font-sans);
+  }
+  .ao-em-who {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .ao-em-who b {
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  .ao-em-what {
+    display: block;
+    min-inline-size: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted);
+  }
+  .ao-em-what b {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .ao-em-read .ao-em-what b {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .ao-em-tm {
+    text-align: end;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ao-em-read {
+    background: color-mix(in oklch, var(--surface) 62%, transparent);
+  }
+  .ao-em-top {
+    z-index: 2;
+    block-size: 66px;
+    margin-block: -4px 4px;
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+      0 18px 30px -14px color-mix(in oklch, var(--ink) 42%, transparent);
+  }
+  .ao-em-top .ao-em-dsc {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .ao-em-flip {
+    position: relative;
+    block-size: 42px;
+    perspective: 700px;
+  }
+  .ao-em-fa,
+  .ao-em-fb {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-inline-size: 0;
+    backface-visibility: hidden;
+    transform-origin: 50% 50%;
+  }
+  .ao-em-fa {
+    opacity: 0;
+    transform: rotateX(-90deg);
+  }
+  .ao-em-fa b,
+  .ao-em-fb b {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ao-em-fa small,
+  .ao-em-fb small {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .ao-em-tick {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 17px;
+    block-size: 17px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    flex: none;
+  }
+  .ao-em-tick svg {
+    inline-size: 11px;
+    block-size: 11px;
+  }
+  .ao-em-tick::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--mark);
+    opacity: 0;
+  }
+  .ao-em-hero .ao-cap {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    position: relative;
+    z-index: 5;
+    justify-self: end;
+    align-self: end;
+    inline-size: min(100%, 880px);
+    max-inline-size: none;
+    margin: 0;
+    margin-inline-end: 28px;
+    margin-block-end: -58px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 32px;
+    padding: 20px 28px;
+    border-radius: 18px;
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+      0 30px 50px -24px color-mix(in oklch, var(--ink) 52%, transparent);
+  }
+  .ao-em-hero .ao-cap-p,
+  .ao-em-hero .ao-cap-f,
+  .ao-em-hero .ao-cap-a {
+    padding: 0;
+    border: 0;
+    max-inline-size: none;
+    grid-column: auto;
+  }
+  .ao-em-hero .ao-cap-big {
+    font-size: 40px;
+    line-height: 1;
+  }
+
+  /* ── the proof (lime) ────────────────────────────────────────────────────────────────────────── */
+  .ao-em-volt {
+    --background: var(--volt);
+    --foreground: var(--ink);
+    --muted: color-mix(in oklch, var(--ink) 74%, var(--volt));
+    --separator: color-mix(in oklch, var(--ink) 18%, transparent);
+    --border: color-mix(in oklch, var(--ink) 30%, transparent);
+    --mark: var(--ink);
+    --accent: var(--ink);
+    --accent-foreground: var(--volt);
+    --key-edge: var(--ink);
+    --mo-hl-ink: var(--ink);
+    position: relative;
+    padding: clamp(52px, 6vw, 88px) var(--ld-gutter);
+    background: var(--volt);
+    color: var(--ink);
+    scroll-margin-block-start: var(--ld-stack-h);
+  }
+  .ao-em-sig {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(40px, 7vw, 96px);
+    align-items: start;
+  }
+  .ao-em-sigcopy {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding-block-start: 12px;
+  }
+  .ao-em-sigcopy .ld-head {
+    margin-block-end: 0;
+  }
+  .ao-em-recs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ao-em-rec {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 2px 14px;
+    align-items: start;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: color-mix(in oklch, var(--ink) 7%, transparent);
+  }
+  .ao-em-n {
+    grid-row: 1 / 3;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--volt);
+    font: italic 800 20px/1 var(--font-display);
+  }
+  .ao-em-rec b {
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .ao-em-rec .d {
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .ao-em-sigfine {
+    max-inline-size: 46ch;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .ao-em-mail {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 600px;
+    justify-self: end;
+    margin: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--ink) 14%, transparent),
+      0 40px 70px -30px color-mix(in oklch, var(--ink) 60%, transparent);
+  }
+  .ao-em-mhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 26px 6px;
+  }
+  .ao-em-mhead b {
+    font: 600 24px/1.25 var(--font-sans);
+  }
+  .ao-em-mfrom {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 26px 14px;
+  }
+  .ao-em-mfrom .ao-em-dsc {
+    inline-size: 46px;
+    block-size: 46px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .ao-em-mc {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .ao-em-mc b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .ao-em-mc .sub,
+  .ao-em-mfrom .tm {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .ao-em-mfrom .tm {
+    font-size: 13px;
+  }
+  .ao-em-det {
+    margin-inline: 18px;
+    border-radius: 14px;
+    background: var(--surface-secondary);
+    overflow: hidden;
+  }
+  .ao-em-detin {
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+  }
+  .ao-em-dr {
+    position: relative;
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 50px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.35;
+    isolation: isolate;
+  }
+  .ao-em-dr > span:first-child {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .ao-em-dr .v {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .ao-em-dr.lit::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--surface);
+  }
+  .ao-em-dr.lit::after {
+    content: "";
+    position: absolute;
+    inset-block: 10px;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-radius: 2px;
+    background: var(--mark);
+    transform-origin: 50% 0;
+  }
+  .ao-em-chip {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 28px;
+    padding-inline: 8px 10px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--foreground);
+    font: 600 13px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .ao-em-chip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--surface-tertiary);
+  }
+  .ao-em-chip svg {
+    inline-size: 14px;
+    block-size: 14px;
+    color: var(--mark);
+  }
+  .ao-em-brand {
+    margin: 18px 18px 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    color: #14213d;
+    box-shadow: inset 0 0 0 1px #e6e8ee;
+  }
+  .ao-em-bh {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: #14213d;
+    color: #fff;
+  }
+  .ao-em-bh b {
+    font: 700 16px/1.2 var(--font-sans);
+    letter-spacing: 0.02em;
+  }
+  .ao-em-bh i {
+    inline-size: 34px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: #f26b21;
+    margin-inline-start: auto;
+  }
+  .ao-em-bb {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 22px 22px;
+  }
+  .ao-em-bb b {
+    font: 700 20px/1.25 var(--font-sans);
+  }
+  .ao-em-bb p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #44506a;
+  }
+  .ao-em-tt {
+    display: flex;
+    flex-direction: column;
+    margin-block: 4px 6px;
+    border-radius: 10px;
+    background: #f4f5f8;
+  }
+  .ao-em-tt > span {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    font-size: 15px;
+    color: #14213d;
+  }
+  .ao-em-tt > span + span {
+    border-block-start: 1px solid #e6e8ee;
+  }
+  .ao-em-tt i {
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+  }
+  .ao-em-dw {
+    background: #f59e0b;
+  }
+  .ao-em-dok {
+    background: #16a34a;
+  }
+  .ao-em-db {
+    background: #dc2626;
+  }
+  .ao-em-tt small {
+    font-size: 13px;
+    color: #44506a;
+  }
+  .ao-em-btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    block-size: 40px;
+    padding-inline: 18px;
+    border-radius: 6px;
+    background: #f26b21;
+    color: #fff;
+    font: 600 15px/1 var(--font-sans);
+  }
+  .ao-em-mfoot {
+    padding: 14px 26px 22px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ── a safe start ────────────────────────────────────────────────────────────────────────────── */
+  .ao-em-safegrid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: start;
+  }
+  .ao-em-safegrid .ld-head {
+    margin-block-end: 0;
+  }
+  .ao-em-safecards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .ao-em-safecards > :nth-child(2) {
+    margin-block-start: 56px;
+  }
+  .ao-em-sc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 26px;
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow:
+      var(--surface-shadow),
+      0 24px 40px -30px color-mix(in oklch, var(--ink) 40%, transparent);
+  }
+  .ao-em-sc h3 {
+    margin: 0;
+    font: 600 22px/1.25 var(--font-sans);
+  }
+  .ao-em-sc p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .ao-em-mini {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    align-self: stretch;
+  }
+  .ao-em-field {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+    font: 500 13px/1.2 var(--font-sans);
+  }
+  .ao-em-input {
+    display: flex;
+    align-items: center;
+    block-size: 40px;
+    padding-inline: 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--field-border);
+    background: var(--field-background);
+    font: 400 14px/1 var(--font-sans);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ao-em-send {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    block-size: 40px;
+    padding-inline: 16px;
+    border-radius: var(--radius);
+    background: var(--default);
+    color: var(--default-foreground);
+    font: 600 14px/1 var(--font-sans);
+  }
+  .ao-em-from {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    align-self: stretch;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-secondary);
+  }
+  .ao-em-disc {
+    display: inline-block;
+    flex: none;
+    inline-size: 26px;
+    block-size: 26px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .ao-em-fc {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+    font-size: 13px;
+  }
+  .ao-em-fc b {
+    font-weight: 600;
+  }
+  .ao-em-fc span {
+    color: var(--muted);
+  }
+
+  /* ── tablets and phones ──────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1099px) {
+    .ao-em-hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ao-em-hero .ao-lead {
+      grid-column: 1;
+      grid-row: 4;
+      margin-block-start: 20px;
+    }
+    .ao-em-win {
+      grid-row: 5;
+      margin-block-start: 26px;
+    }
+    .ao-em-hero .ao-cap {
+      grid-row: 6;
+      justify-self: stretch;
+      margin: 22px 0 0;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 10px;
+    }
+    .ao-em-hero .ao-h1 {
+      margin-block-end: 0;
+    }
+    .ao-em-sig {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ao-em-mail {
+      justify-self: stretch;
+    }
+    .ao-em-safegrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 759px) {
+    .ao-em-hero {
+      padding-block-end: 56px;
+    }
+    .ao-em-hero .ao-h1 {
+      grid-row: 3;
+      inline-size: calc(100% - 28px);
+      padding: 0 24px 22px 0;
+      font-size: clamp(40px, 12.5vw, 50px);
+      border-end-end-radius: 28px;
+    }
+    .ao-em-hero .ao-lead {
+      grid-row: 5;
+      margin-block-start: 22px;
+    }
+    .ao-em-hero .ao-cap {
+      grid-row: 6;
+    }
+    .ao-em-win {
+      grid-row: 4;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 104px auto;
+      margin-block-start: -48px;
+      border-radius: 20px;
+    }
+    .ao-em-bar {
+      padding: 0 14px 12px;
+    }
+    .ao-em-search {
+      inline-size: 200px;
+      block-size: 36px;
+      padding-inline: 12px;
+      font-size: 13px;
+    }
+    .ao-em-side {
+      display: none;
+    }
+    .ao-em-list {
+      padding: 10px 8px 14px;
+    }
+    .ao-em-row {
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      block-size: auto;
+      min-block-size: 82px;
+      align-items: start;
+      gap: 0 12px;
+      padding: 12px;
+    }
+    .ao-em-row .ao-em-dsc {
+      grid-row: 1 / 3;
+    }
+    .ao-em-who,
+    .ao-em-flip {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .ao-em-tm {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .ao-em-what {
+      grid-column: 2 / 4;
+      grid-row: 2;
+    }
+    .ao-em-flip small {
+      display: none;
+    }
+    .ao-em-flip {
+      block-size: 21px;
+    }
+    .ao-em-top {
+      margin-block: 0;
+      min-block-size: 96px;
+    }
+    .ao-em-sc {
+      padding: 22px;
+    }
+    .ao-em-safecards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ao-em-safecards > :nth-child(2) {
+      margin-block-start: 0;
+    }
+    .ao-em-mhead,
+    .ao-em-mfrom {
+      padding-inline: 18px;
+    }
+    .ao-em-dr {
+      grid-template-columns: 70px minmax(0, 1fr) auto;
+      gap: 8px;
+      padding-inline: 8px;
+    }
+    .ao-em-mini {
+      flex-wrap: wrap;
+    }
+    .ao-em-tt > span {
+      padding: 11px 12px;
+      font-size: 14px;
+    }
+  }
+}
+
+/* ── motion: outside any layer; every rule exists only while motion is welcome ─────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion-ready]
+    :is(.ao-em-hero, .ao-em-volt):not([data-in])
+    :is(*, *::before, *::after) {
+    animation-play-state: paused;
+  }
+
+  @keyframes ao-em-out {
+    0%,
+    30% {
+      opacity: 1;
+      transform: rotateX(0);
+    }
+    52%,
+    100% {
+      opacity: 0;
+      transform: rotateX(-90deg);
+    }
+  }
+  @keyframes ao-em-in {
+    0%,
+    48% {
+      opacity: 0;
+      transform: rotateX(90deg);
+    }
+    78%,
+    100% {
+      opacity: 1;
+      transform: rotateX(0);
+    }
+  }
+  @keyframes ao-em-lift {
+    from {
+      transform: none;
+    }
+  }
+  @keyframes ao-em-pop {
+    0%,
+    55% {
+      transform: scale(0);
+    }
+    80% {
+      transform: scale(1.25);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes ao-em-ring {
+    0% {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    60%,
+    100% {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+  @keyframes ao-em-open {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes ao-em-fill {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ao-em-ic {
+    from {
+      transform: scale(0);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes ao-em-bar {
+    from {
+      opacity: 0;
+      transform: scaleY(0);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+  :root[data-motion-ready] .ao-em-fa {
+    animation: ao-em-out 1.5s 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  :root[data-motion-ready] .ao-em-fb {
+    animation: ao-em-in 1.5s 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  :root[data-motion-ready] .ao-em-top {
+    animation: ao-em-lift 0.8s 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  :root[data-motion-ready] .ao-em-top .ao-em-tick {
+    animation: ao-em-pop 1.5s 0.7s ease-out both;
+  }
+  /* the one slow loop: a soft ring on the verified tick, only while the inbox is the live moment */
+  :root[data-motion-ready] .ao-em-list[data-live] .ao-em-top .ao-em-tick::after {
+    animation: ao-em-ring 3.6s ease-out 3.4s infinite;
+  }
+  /* the details panel opens, then the three records light one by one: 1.5 s, 2.2 s, 2.9 s */
+  :root[data-motion-ready] .ao-em-det {
+    animation: ao-em-open 0.9s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  :root[data-motion-ready] .ao-em-chip::before,
+  :root[data-motion-ready] .ao-em-dr.lit::before {
+    animation: ao-em-fill 0.42s ease-out calc(0.8s + var(--r) * 0.7s) both;
+  }
+  :root[data-motion-ready] .ao-em-chip svg {
+    animation: ao-em-ic 0.36s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.9s + var(--r) * 0.7s) both;
+  }
+  :root[data-motion-ready] .ao-em-dr.lit::after {
+    animation: ao-em-bar 0.42s ease-out calc(0.9s + var(--r) * 0.7s) both;
+  }
+}
+
+/* The hero's top email answers a press (kit/example-controls `ExampleRow`): the example layer's hover
+   and pressed tint is a box shadow, so here the top email keeps its mark ring and its lift beside it.
+   Unlayered, like the layer's own rule (src/styles/land/live-frame.css). */
+@media (hover: hover) {
+  .ao-em-top.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent),
+      0 0 0 2px var(--mark),
+      0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+      0 18px 30px -14px color-mix(in oklch, var(--ink) 42%, transparent);
+  }
+}
+.ao-em-top.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent),
+    0 0 0 2px var(--mark),
+    0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+    0 18px 30px -14px color-mix(in oklch, var(--ink) 42%, transparent);
+}

@@ -5,8 +5,8 @@ import {
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   suspendedGuard,
-} from "../../lib/read-only";
-import { principalGuard } from "../../lib/principal-guard";
+} from "#lib/read-only";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * presence — who is viewing or editing a record (spec 047 Phase 1): one authenticated

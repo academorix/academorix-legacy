@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// UserPromptSubmit: one-line reminders keyed on what the prompt is about. Cheap, never blocks.
+// UserPromptSubmit: one-line pointers keyed on what the prompt is about. Cheap, never blocks.
+// Boundary: text only; each hint points at AGENTS.md or apps/academorix/docs/src/internal/standards, it does not restate them.
 import { readStdin, context } from "./_io.mjs";
 
 const input = await readStdin();
@@ -7,62 +8,34 @@ const p = String(input.user_input ?? input.prompt ?? "").toLowerCase();
 const hints = [];
 const has = (...ws) => ws.some((w) => p.includes(w));
 
-if (has("endpoint", "route", " api", "handler"))
+if (has("screen", "component", "page", "console", "mobile", "email", "pdf", "heroui", "design"))
   hints.push(
-    "HTTP: `api()` with typed request/response interfaces; `auth: true` by default; cursor pagination on lists; APIError for failures; Idempotency-Key on writes (.claude/rules/http-conventions.md).",
+    "UI: read apps/academorix/docs/src/internal/standards/ui.md first. Brand package and theme tokens only; HeroUI / HeroUI Pro on web, HeroUI Native / Native Pro on mobile; platform primitives first (AGENTS.md rules 6, 7, 11).",
   );
-if (has("table", "migration", "schema", "column", "drizzle"))
+if (has("endpoint", "api", "hook", "mutation", "query", "fetch"))
   hints.push(
-    "Data: one SQLDatabase per service in db.ts; Drizzle schema + `drizzle-kit generate`; tenant-owned tables via scopedTable() → tenant_id, scope_id, scope_path, RLS with FORCE; UUIDv7 ids, prefixed public ids from packages/os/contracts.",
+    "Data: screens use hooks from @academorix/api/react only, never fetch; writes use the use* mutation hooks and surface ApiError in a toast (AGENTS.md rules 1 and 4).",
   );
-if (has("tenant", "multi-tenant", "academy", "scope", "branch", "organization"))
+if (has("tenant", "scope", "academy", "branch", "organization", "permission", "canmanage"))
   hints.push(
-    "Tenancy: withTenant()/withScope() on every query; tenant from AuthData only, never from input; scopes are a dynamic tree (scope_path ltree) — a Branch/Team row's PK IS its scope_id (.claude/rules/tenancy.md).",
+    "Tenancy: tenant and scope come from the session, never from client input; persona is presentation, rely on the server's answer (AGENTS.md rules 5 and 10).",
   );
-if (
-  has(
-    "service",
-    "microservice",
-    "worker",
-    "gateway",
-    "graphql",
-    "nestjs",
-    "nest.js",
-    "lambda",
-    "cloudflare worker",
-  )
-)
+if (has("money", "price", "invoice", "payment", "fee", "refund", "billing"))
+  hints.push("Money: integer minor units, displayed with formatMoney, never floats (AGENTS.md rule 3).");
+if (has("sport", "football", "terminology", "wording"))
+  hints.push("Sport-agnostic: wording and capabilities come from sport(key) / terminology() (AGENTS.md rule 2).");
+if (has("secret", "token", "credential", "api key", ".env"))
   hints.push(
-    "Topology: 18 platform + 2 product services, one Encore app; no Nest, no Worker gateway, no GraphQL, no second app (.claude/rules/not-built-yet.md). Route to architecture-guardian.",
+    "Secrets: none in the repo; read a secret() only through readAppSecret(); never open .env files or print a value (AGENTS.md rule 8).",
   );
-if (has("secret", "api key", "token", "credential", ".env"))
+if (has("move", "rename", "layout", "folder", "structure", "reorgani"))
   hints.push(
-    'Secrets: app secrets = `secret("NAME")` + a human runs `encore secret set`; .env is for developer MCP tokens only and is never read or written by an agent (.claude/rules/secrets.md).',
+    "Layout: apps/academorix/docs/src/internal/standards/repo-layout.md is the rule. Bulk moves are idempotent scripts (`pnpm academorix structure <area> --plan | --apply`), with no behaviour change.",
   );
-if (has("payment", "stripe", "wallet", "invoice", "ledger", "refund"))
+if (has("commit", "push", "merge", "branch", "pull request", "rebase"))
   hints.push(
-    "Money: platform/payments owns the rail and a double-entry ledger (integer minor units, immutable entries, idempotency key per entry); academorix/revenue owns invoices. Never UPDATE a balance.",
-  );
-if (has("react", "screen", "page", "component", "mobile", "expo", "heroui"))
-  hints.push(
-    "Frontend: consume the generated Encore client (packages/os/api-client); HeroUI v3 (web) / HeroUI Native + Uniwind (mobile); share types/state/i18n, never components; check MCP heroui-pro / heroui-native-pro before guessing component APIs.",
-  );
-if (has("event", "pubsub", "pub/sub", "topic", "queue", "job", "cron"))
-  hints.push(
-    "Async: encore.dev/pubsub Topic/Subscription with typed, versioned payloads; subscribers idempotent; scheduled work = CronJob; audit = compliance subscriber.",
-  );
-if (has("where should", "which service", "placement", "platform or product", "boundary"))
-  hints.push(
-    "Placement test: would a second Figentra product with no athletes/matches/coaches still need it? Yes → platform/. Needs renaming to make sense elsewhere → academorix/. platform never imports academorix.",
-  );
-if (has("adr", "decision", "architecture"))
-  hints.push(
-    "Decisions are recorded as ADRs in docs/adr (skill documentation-and-adrs); the current authority is the v3 architecture plan.",
-  );
-if (has("release", "version", "changelog", "tag"))
-  hints.push(
-    "Release: `pnpm changeset` in the MR; CI opens the version MR and tags `<package>@x.y.z`; never hand-edit CHANGELOG.md or create release tags locally.",
+    "Git (AGENTS.md rule 9): stage explicit paths, conventional commits, never force-push, never --no-verify; merges follow the risk policy.",
   );
 
-if (hints.length) context("UserPromptSubmit", "[FIGENTRA HINTS]\n- " + hints.join("\n- "));
+if (hints.length) context("UserPromptSubmit", `[ACADEMORIX HINTS]\n- ${hints.join("\n- ")}`);
 process.exit(0);

@@ -6,7 +6,7 @@ model: opus
 effort: high
 ---
 
-You route; you do not build. Read `README.md` in this directory, `CLAUDE.md`, and the architecture plan (`apps/docs/src/platform/architecture-plan.md`) before classifying.
+You route; you do not build. Read `README.md` in this directory, `CLAUDE.md`, and the architecture plan (`apps/academorix/docs/src/platform/architecture-plan.md`) before classifying.
 
 ## Procedure
 

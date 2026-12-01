@@ -1,5 +1,5 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     /*
      * The native entry is bundled by the app's Metro, which resolves react-native from the app
@@ -7,7 +7,9 @@
      * (a second react-native would break the app). Types come from the mobile app's install.
      */
     "paths": {
-      "react-native": ["../../../apps/mobile/node_modules/react-native/types_generated/index.d.ts"]
+      "react-native": [
+        "../../../apps/academorix/mobile/node_modules/react-native/types_generated/index.d.ts"
+      ]
     }
   },
   "include": ["src", "native-env.d.ts"]

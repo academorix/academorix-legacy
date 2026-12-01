@@ -16,28 +16,54 @@
     "jsx": "react-jsx",
     "paths": {
       "~encore/*": ["./encore.gen/*"],
+      // The shared service library (services/platform/service-kit): a service file keeps this import when it moves deeper.
+      "#lib/*": ["./platform/service-kit/*"],
       // Wave D: every workspace package now has hybrid exports and tsc / Vitest resolve them through
       // `academorix-source`. The @academorix entries below stay for Encore only: its parser ignores custom
       // conditions but follows paths, and an Encore Cloud build has no dist/. An unmapped import stays
       // external, and Node would then load an unbuilt dist/ (`encore run` died on that). Drop them once
       // Encore honours the condition or dist/ is built before every Encore parse/build
-      // (docs/plans/structure-v2.md, Wave D).
-      "@academorix/identity/server": ["../packages/figentra/identity/src/server/index.ts"],
+      // (cbc6fc6270:docs/plans/structure-v2.md, Wave D).
+      "@academorix/identity/server": ["../packages/figentra/identity/src/core/server/index.ts"],
       "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
-      "@academorix/settings/codegen": ["../packages/figentra/settings/src/codegen/index.ts"],
+      "@academorix/settings/codegen": ["../packages/figentra/settings/src/core/codegen/index.ts"],
       "@academorix/forms/stored": ["../packages/figentra/forms/src/core/stored-form.ts"],
-      "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
+      "@academorix/theming/*": ["../packages/figentra/theming/src/core/*/index.ts"],
       // Reached through @academorix/api (src/http/realtime.ts imports it lazily).
       "@academorix/collaboration/doc-session": [
-        "../packages/figentra/collaboration/src/doc-session.ts"
+        "../packages/figentra/collaboration/src/core/doc-session.ts"
       ],
       // The brand package has no src/: its entries are the .ts files at its root.
-      "@academorix/brand/*": ["../packages/academorix/brand/*.ts"],
+      "@academorix/brand/*": ["../packages/academorix/brand/src/core/*.ts"],
       // @academorix/iam lives in the academorix family; its product-free factory is iam-core
       // (folder packages/figentra/iam), so neither name fits the wildcard below.
       "@academorix/iam": ["../packages/academorix/iam/src/index.ts"],
       "@academorix/iam-core": ["../packages/figentra/iam/src/index.ts"],
-      "@academorix/iam-core/refine": ["../packages/figentra/iam/src/refine/index.ts"],
+      "@academorix/iam-core/refine": ["../packages/figentra/iam/src/core/refine/index.ts"],
+      // Product packages (product move): named one by one, before the wildcard below.
+      "@academorix/oversight-api": ["../packages/oversight/api/src/index.ts"],
+      "@academorix/oversight-api/react": ["../packages/oversight/api/src/core/react/index.tsx"],
+      "@academorix/oversight-api/fixture": ["../packages/oversight/api/src/core/fixture/index.ts"],
+      "@academorix/oversight-api/demo-proofs": [
+        "../packages/oversight/api/src/core/fixture/demo-proofs.ts"
+      ],
+      "@academorix/oversight-api/approvals": [
+        "../packages/oversight/api/src/core/approval-engine/index.ts"
+      ],
+      "@academorix/oversight-api/device-vault": [
+        "../packages/oversight/api/src/core/device-vault/index.ts"
+      ],
+      "@academorix/oversight-api/privacy": ["../packages/oversight/api/src/core/privacy/index.ts"],
+      "@academorix/oversight-api/checklist": [
+        "../packages/oversight/api/src/core/checklist/index.ts"
+      ],
+      "@academorix/oversight-api/http": ["../packages/oversight/api/src/core/http/index.ts"],
+      "@academorix/oversight-api/http/mock-server": [
+        "../packages/oversight/api/src/core/http/mock-server.ts"
+      ],
+      // Product packages (product move): named one by one, before the wildcard below.
+      "@academorix/venue": ["../packages/venue/venue/src/index.ts"],
+      "@academorix/venue/scene": ["../packages/venue/venue/src/core/scene/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",
         "../packages/academorix/*/src/index.ts"

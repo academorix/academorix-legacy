@@ -13,37 +13,37 @@
       "default": "./dist/index.mjs"
     },
     "./better-auth": {
-      "academorix-source": "./src/better-auth/index.ts",
-      "types": "./dist/better-auth/index.d.mts",
-      "default": "./dist/better-auth/index.mjs"
+      "academorix-source": "./src/core/better-auth/index.ts",
+      "types": "./dist/core/better-auth/index.d.mts",
+      "default": "./dist/core/better-auth/index.mjs"
     },
     "./web": {
-      "academorix-source": "./src/web/index.ts",
-      "types": "./dist/web/index.d.mts",
-      "default": "./dist/web/index.mjs"
+      "academorix-source": "./src/core/web/index.ts",
+      "types": "./dist/core/web/index.d.mts",
+      "default": "./dist/core/web/index.mjs"
     },
     "./native": {
-      "academorix-source": "./src/native/index.ts",
-      "types": "./dist/native/index.d.mts",
-      "default": "./dist/native/index.mjs"
+      "academorix-source": "./src/core/native/index.ts",
+      "types": "./dist/core/native/index.d.mts",
+      "default": "./dist/core/native/index.mjs"
     },
     "./native/live": {
-      "academorix-source": "./src/native/live.ts",
-      "types": "./dist/native/live.d.mts",
-      "default": "./dist/native/live.mjs"
+      "academorix-source": "./src/core/native/live.ts",
+      "types": "./dist/core/native/live.d.mts",
+      "default": "./dist/core/native/live.mjs"
     },
     "./server": {
-      "academorix-source": "./src/server/index.ts",
-      "types": "./dist/server/index.d.mts",
-      "default": "./dist/server/index.mjs"
+      "academorix-source": "./src/core/server/index.ts",
+      "types": "./dist/core/server/index.d.mts",
+      "default": "./dist/core/server/index.mjs"
     }
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
-    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
+    "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },

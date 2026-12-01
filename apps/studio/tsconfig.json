@@ -1,6 +1,0 @@
-// Sanity Studio app: role preset plus this app's own include and exclude (tools/typescript-config/README.md).
-{
-  "extends": "../../tools/typescript-config/sanity-app.json",
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "dist", ".sanity"]
-}

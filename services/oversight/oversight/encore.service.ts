@@ -1,8 +1,8 @@
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "../../lib/principal-guard";
-import { retryAfterHeader } from "../../lib/rate-limit";
-import { readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
+import { principalGuard } from "../../platform/service-kit/principal-guard";
+import { retryAfterHeader } from "../../platform/service-kit/rate-limit";
+import { readOnlyAuthExposed, readOnlyAuthInternal } from "../../platform/service-kit/read-only";
 
 /**
  * oversight: the backend of the authorities' command centre (ACA-845; CTO ruling of 26 Nov: its own

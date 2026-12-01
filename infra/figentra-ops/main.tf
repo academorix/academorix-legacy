@@ -16,7 +16,7 @@
 # only while one of them serves (redis.tf, cost lever 2) and the Resend SMTP key's secret (below). Per app: its database, its private bucket, its
 # Secret Manager secrets (names only) and, once the owner has said yes, its Cloud Run service(s).
 #
-# Rules kept by every module and checked by ci/scripts/figentra-ops-*.test.mjs:
+# Rules kept by every module and checked by tools/ci/figentra-ops-*.test.mjs:
 #   - Secret Manager holds names only. No secret version is created here; the values come from Infisical
 #     and are set by the owner. No database password exists (IAM database authentication).
 #   - Images come only from this project's Artifact Registry, pinned by digest (images.json).

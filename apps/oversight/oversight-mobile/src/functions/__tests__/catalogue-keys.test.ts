@@ -1,0 +1,88 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import ar from "@academorix/i18n/locales/ar/oversight.json";
+import en from "@academorix/i18n/locales/en/oversight.json";
+import ru from "@academorix/i18n/locales/ru/oversight.json";
+import { describe, expect, it } from "vitest";
+
+/*
+ * Every word the app shows is in English, Arabic and Russian (the three languages it offers,
+ * src/functions/locales.function.ts). The app reads keys two ways: a literal (`t("oversight.mobile.map.label")`) and a
+ * prefix filled at runtime (`td(\`oversight.visit.status.${status}\`)`); both are checked here, the
+ * prefixes against every value the contract allows.
+ */
+
+const app = fileURLToPath(new URL("../../..", import.meta.url));
+const catalogues: Record<string, Record<string, string>> = { en, ar, ru };
+
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sources(path);
+    return /\.tsx?$/.test(name) && !name.endsWith(".test.ts") ? [readFileSync(path, "utf8")] : [];
+  });
+}
+
+const code = ["src"].flatMap((d) => sources(join(app, d))).join("\n");
+const literal = [
+  ...new Set([...code.matchAll(/"(oversight\.[a-zA-Z0-9_.]+[a-zA-Z0-9_])"/g)].map((m) => m[1]!)),
+]
+  // Prefixes of a runtime key (`oversight.band.${…}`) end with a dot and are not keys.
+  .filter((k) => !k.endsWith("."));
+
+const RUNTIME: Record<string, readonly string[]> = {
+  "oversight.visit.status.": ["planned", "next", "on_site", "done", "cancelled"],
+  "oversight.visit.kind.": ["planned", "unannounced", "follow_up", "renewal", "thematic"],
+  "oversight.licence.status.": [
+    "licensed",
+    "conditions",
+    "expiring",
+    "lapsed",
+    "paused",
+    "suspended",
+    "revoked",
+    "applicant",
+  ],
+  "oversight.band.standards.": ["meets", "improving", "below", "provisional", "none"],
+  "oversight.band.compliance.": ["meets", "improving", "below", "provisional", "none"],
+  "oversight.role.": [
+    "chairman",
+    "head_of_licensing",
+    "inspector",
+    "safeguarding_lead",
+    "analyst",
+    "technical_director",
+    "call_centre",
+    "auditor",
+  ],
+  "oversight.language.": ["en", "ar", "ru"],
+};
+const runtime = Object.entries(RUNTIME).flatMap(([prefix, values]) =>
+  values.map((v) => prefix + v),
+);
+const terms = Object.keys(en).filter((k) => k.startsWith("oversight.term."));
+
+describe("the app's words", () => {
+  it("finds the keys the app reads", () => {
+    expect(literal.length).toBeGreaterThan(50);
+  });
+
+  for (const [lang, catalogue] of Object.entries(catalogues))
+    it(`has every key the app reads in ${lang}`, () => {
+      const missing = [...literal, ...runtime, ...terms].filter((k) => !catalogue[k]?.trim());
+      expect(missing).toEqual([]);
+    });
+
+  it("reads each runtime prefix from the source", () => {
+    for (const prefix of [
+      "oversight.visit.status.",
+      "oversight.visit.kind.",
+      "oversight.licence.status.",
+      "oversight.role.",
+      "oversight.language.",
+    ])
+      expect(code).toContain(`\`${prefix}\${`);
+  });
+});

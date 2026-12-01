@@ -1,6 +1,6 @@
 /*
  * Why a passkey ceremony failed: the one shared map (ACA-2765) lives in `@academorix/domain`
- * (packages/academorix/domain/src/passkey-failure.ts) so the shared web parts, every app and the
+ * (packages/academorix/domain/src/core/site/passkey-failure.ts) so the shared web parts, every app and the
  * server read the same lists. Re-exported here, where the apps have always read it.
  */
 import { passkeyErrorName } from "@academorix/domain";

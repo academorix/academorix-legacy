@@ -4,10 +4,10 @@
 # Runtime: node
 # Governing contract: Stackra ADR 0526 (root layout), ADR 0528 (the neutral template)
 # Test fixture, not a credential: a made-up password for a test user at @example.test
-# (services/platform/identity/security.test.ts, branch feat/g1-id-has-password-2026-11-19). CTO ruling 24 Nov.
+# (services/id/identity/src/modules/security/__tests__/security.test.ts, branch feat/g1-id-has-password-2026-11-19). CTO ruling 24 Nov.
 866f2bbb0dc6ae1542207e1fb7233e68f27ae942:services/platform/identity/security.test.ts:generic-api-key:186
 # Test fixture, not a credential: a made-up site widget key in an e2e spec
-# (tests/e2e/sites/widget-frame.spec.ts). CTO ruling 24 Nov.
+# (apps/e2e/src/__tests__/sites/widget-frame.test.ts, a .spec.ts in the commits below). CTO ruling 24 Nov.
 43d22214850cab9a274d43509bf52bbce14cdb79:tests/e2e/sites/widget-frame.spec.ts:generic-api-key:355
 # The same made-up site widget key as above, in the commit that landed the spec (fix/g1-sites-widget-smoke-v2-2026-11-19,
 # ACA-1550): the fixture the CTO ruled on 24 Nov, not a new value.

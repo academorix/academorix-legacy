@@ -1,6 +1,6 @@
 /*
  * The fast-tier eval's real caller (ACA-2642): Amazon Bedrock in eu-north-1 through the same
- * SDKs and adapters the engine uses (services/platform/ai/engine.ts `bedrockModel`):
+ * SDKs and adapters the engine uses (services/platform/ai/src/modules/ai/functions/engine.function.ts `bedrockModel`):
  *   mantle    `@ai-sdk/amazon-bedrock/mantle` createBedrockMantle(...).chat(id): Chat Completions
  *             on `bedrock-mantle.eu-north-1.api.aws` (GLM, gpt-oss, Qwen, MiniMax);
  *   converse  `@ai-sdk/amazon-bedrock` createAmazonBedrock(...)(id): Converse on

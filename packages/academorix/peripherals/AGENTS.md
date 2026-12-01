@@ -4,7 +4,7 @@ Read `README.md` first, then the root `AGENTS.md`.
 
 - Screens and services import `@academorix/peripherals` only, and hold ports from `createPeripherals`. Never import
   `./drivers`, `./memory`, a driver file, a native device module or a Stripe Terminal SDK outside a driver home
-  (`tools/scripts/check-peripherals-imports.mjs`). Add a driver home there, with its test, in the wave that builds it.
+  (`packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs`). Add a driver home there, with its test, in the wave that builds it.
 - Copy, don't depend (ADR 0052): never add a `@stackra/*` dependency. A port or driver missing on one platform is an
   STA issue in Stackra (team Figentra Engineering, through `figentra bot`), then a copy here with a `NOTICE` line.
 - Drivers `implements` a port and take their zod device config; no container, no DI, no global state.

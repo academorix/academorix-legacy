@@ -1,5 +1,5 @@
 /*
- * Types of `defineEndpoint()` (backlog 14.17, docs/plans/define-app.md). Options are read by
+ * Types of `defineEndpoint()` (backlog 14.17, cbc6fc6270:docs/plans/define-app.md). Options are read by
  * `figentra encore compose` at build time: the Encore part becomes literal `api()` options, the rest
  * goes into the app-wide endpoint registry (`services/endpoints.json`).
  */

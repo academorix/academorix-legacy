@@ -94,7 +94,7 @@ imports it non-extractable and keeps it in memory only; storage holds ciphertext
 
 ## Guards and the inspection spine's rules (route-guards.ts, presence-rules.ts; ACA-883)
 
-The second check of the inspection spine (`docs/oversight/INSPECTION-WAVE-1.md`, "Notes from the second
+The second check of the inspection spine (`apps/academorix/docs/src/internal/oversight/inspection-wave-1.md`, "Notes from the second
 check", items 2 to 8) left seven backend decisions; the CTO settled them protectively on 26 Nov. The
 first mystery-visit item needs counsel and the owner and is not one of them.
 
@@ -122,7 +122,7 @@ awaited:
 | Off by default until counsel replies | a per-authority setting, `video_answers` and `voice_answers` false until an official holding `oversight.answers.settings` turns one on; no row means the defaults | `authority_answer_media_settings`, `DEFAULT_ANSWER_MEDIA_SETTINGS` |
 | A notice before recording | the recorder shows the notice (`oversight.answerMedia.notice.video` / `.voice`, version `ANSWER_MEDIA_NOTICE_VERSION`) and confirms the people present were told; the server issues a permit only after it, shown no more than 15 minutes before; the permit row is the record that the notice came first (`told_present` is true by a CHECK) | `permitRefusal`, `visit_answer_recordings` |
 | No hidden recording | never on a mystery visit: the phone's `mystery` hint can only refuse, never allow (once visits live here the server's own kind decides, like `resolveStampSilent`) | `permitRefusal` |
-| Private storage | the files service's purposes `visit_video` / `visit_voice_note` (A13, `services/platform/files/visit-answer-purpose.ts`): never public, never a variant, never `downloadUrl`, scanned; 30 seconds each, the same limits here (a test compares them) | `ANSWER_MEDIA_LIMITS` |
+| Private storage | the files service's purposes `visit_video` / `visit_voice_note` (A13, `services/platform/files/src/modules/files/actions/visit-answer-purpose.ts`): never public, never a variant, never `downloadUrl`, scanned; 30 seconds each, the same limits here (a test compares them) | `ANSWER_MEDIA_LIMITS` |
 | 12-month default retention | `retentionMonths` 1 to 12 (12 by default, never longer); each permit carries `retain_until`; a shorter setting shortens what is kept; the daily job deletes what is past its time | `retainUntil`, `runAnswerMediaPurge` |
 
 The bytes themselves: the files service stores tenant files only (RLS on `app.tenant_id`) and an authority

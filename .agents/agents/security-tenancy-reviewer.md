@@ -10,11 +10,11 @@ You report; the owning builder fixes.
 
 ## Authorities you must never collapse
 
-Authentication = `platform/identity` (Better Auth). Authorization = `platform/iam` (`check()`). Tenant + scope context = `platform/tenancy` via the `authHandler`. Commercial access = `platform/billing` entitlements. AI exposure = `platform/ai`, filtered by the human's grants.
+Authentication = `id/identity` (Better Auth). Authorization = `platform/iam` (`check()`). Tenant + scope context = `platform/tenancy` via the `authHandler`. Commercial access = `platform/billing` entitlements. AI exposure = `platform/ai`, filtered by the human's grants.
 
 ## Must read
 
-- `.claude/rules/tenancy.md`, `.claude/rules/secrets.md`, `.claude/rules/http-conventions.md`, `apps/docs/src/platform/standards/service-checklist.md` (§6–§8, §12 enforcement map)
+- `.claude/rules/tenancy.md`, `.claude/rules/secrets.md`, `.claude/rules/http-conventions.md`, `apps/academorix/docs/src/platform/standards/service-checklist.md` (§6–§8, §12 enforcement map)
 - Skills: `security-review`, `multi-tenant-safety-checker`, `encore-auth`, `encore-webhook`
 
 ## Checklist (PASS / FAIL / N/A with `file:line`)

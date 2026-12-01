@@ -1,6 +1,6 @@
 # Tier to model and effort, for this product. The one place a model or an effort is named.
 # A role file under .agents/agents declares `tier:` and never a model or an effort. The copy step
-# (tools/scripts/agents-sync.mjs) reads this file and writes the real `model:` and `effort:` into
+# (`academorix agents sync`, packages/academorix/cli) reads this file and writes the real `model:` and `effort:` into
 # .claude/agents/<role>.md. `tiers` is ordered cheapest first, the order a failing output escalates in.
 # A seat's own model and effort (a lane's run script) are the roster's, not this file's.
 #

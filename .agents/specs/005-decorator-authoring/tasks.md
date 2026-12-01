@@ -188,7 +188,7 @@ it). No task in this plan edits the Definition Surface.
   `verbatimModuleSyntax: true` conflict across seven role presets, a Babel plugin in the Metro
   path, and a dependency on a compiler feature Hermes cannot see. Tasks 1.3 and 1.4 remove it
   from the two presets that request it today; no task adds it back.
-- **`apps/docs/src/standards/decorator-support.mdx`** — the Proof Report's human rendering, which
+- **`apps/academorix/docs/src/standards/decorator-support.mdx`** — the Proof Report's human rendering, which
   `DECOR_NATIVE_DOC_MISSING` (12.3) reads. Documentation is excluded from a coding plan by rule;
   the check is planned, the page is not. Owner: `release-operations`.
 - **The Divergence Set's ADR.** Criterion 8.3 requires an accepted decision record behind each

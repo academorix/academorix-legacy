@@ -1,0 +1,26 @@
+/*
+ * Academorix illustration tokens (apps/academorix/docs/src/internal/standards/ui.md, "Illustrations"). Generated from
+ * illustrations.ts by apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts; do not edit by hand. Import after
+ * tokens.css. Light: ink shapes on a pale lime panel. Dark: brand lime on near-black. These are
+ * brand colours: an academy's accent never replaces them.
+ */
+:root,
+.light,
+[data-theme="light"] {
+  --illustration-panel: var(--volt-100);
+  --illustration-primary: var(--ink);
+  --illustration-shade-1: var(--volt-900);
+  --illustration-shade-2: var(--volt-700);
+  --illustration-backdrop: var(--volt-300);
+  --illustration-cutout: var(--volt-100);
+}
+
+.dark,
+[data-theme="dark"] {
+  --illustration-panel: oklch(0.213 0.032 130);
+  --illustration-primary: var(--volt);
+  --illustration-shade-1: oklch(0.746 0.164 128);
+  --illustration-shade-2: oklch(0.618 0.133 128);
+  --illustration-backdrop: oklch(0.309 0.053 135);
+  --illustration-cutout: oklch(0.196 0.029 133);
+}

@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 import { appEnvFromProcess } from "../src/functions/app-env.function.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const consolePkg = JSON.parse(readFileSync(join(root, "../console/package.json"), "utf8"));
+const consolePkg = JSON.parse(
+  readFileSync(join(root, "../academorix/console/package.json"), "utf8"),
+);
 const facts = appEnvFromProcess(
   process.env,
   process.env.ACADEMORIX_DESKTOP_VERSION ?? consolePkg.version,

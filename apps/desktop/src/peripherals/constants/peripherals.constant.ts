@@ -2,7 +2,7 @@
 // Purpose: the desk hardware's fixed values in Electron main: the raw printing ports a network printer may use, the
 //          private networks a printer may be on, the printer and config timeouts, how long the academy's switches are trusted, the desk settings file and the
 //          Ops switch (a flag) of each desktop device.
-// Boundary: data only. The flag keys are the catalogue's (`packages/academorix/api/src/flags.ts`); a test reads that
+// Boundary: data only. The flag keys are the catalogue's (`packages/academorix/api/src/core/flags.ts`); a test reads that
 //           file and fails when one is missing there.
 // Runtime: Electron main process.
 // Governing contract: ACA-2792 (Ops switch per academy per device, off by default); README "Desk hardware".

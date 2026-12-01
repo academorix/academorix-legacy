@@ -1,0 +1,955 @@
+import {
+  ATHLETE_REPORTS,
+  checkReportSchedule,
+  describeSchedule,
+  isReportKey,
+  nextReportRun,
+  REPORTS,
+  reportDefinition,
+  sport,
+  type QueuedJob,
+  type ReportKey,
+} from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
+import { api, type Header, type Query } from "encore.dev/api";
+import { Subscription } from "encore.dev/pubsub";
+import { iam, identity, reports } from "~encore/clients";
+
+import { consoleRoleOf } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import {
+  academyRootOf,
+  can,
+  ownNodeOf,
+  scopeWithinGrants,
+  tenantCaller,
+  toIamGrants,
+} from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
+import {
+  contentKey,
+  queueJob,
+  resumeQueuedJob,
+  runQueuedJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "#lib/queued-jobs";
+import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
+import { exportFiles, jobs } from "../../reports/functions/job-ports.function";
+import { coversPath } from "#lib/relations";
+import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { recordAudit } from "../../reports/functions/audit-publish.function";
+import { idempotencyStore } from "../../../infra/cache";
+import { jobInputs } from "./job-inputs.action";
+import { reportsJobRequested } from "../../../infra/topics";
+import {
+  attendanceAnalytics as analytics,
+  athleteAttendance as athleteReport,
+  cellText,
+  cleanFilters,
+  exportOf,
+  loadStore,
+  ownerSnapshot as snapshot,
+  runReport as run,
+  type Store,
+} from "../../reports/services/engine.service";
+import {
+  RptPersonRow,
+  SavedReportRow,
+  ScheduleIndexRow,
+  ScheduleRow,
+  type SavedReportRec,
+  type ScheduleRec,
+} from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
+import type {
+  AthleteAttendanceWire,
+  AttendanceAnalyticsWire,
+  OwnerSnapshotWire,
+  ReportCatalogWire,
+  ReportDigestWire,
+  ReportFiltersWire,
+  ReportRecipientWire,
+  ReportRunWire,
+  ReportScheduleViewWire,
+  SavedReportViewWire,
+} from "../../reports/functions/wire.function";
+import type { ActionContext } from "#lib/kit/action";
+import { gate } from "../../reports/functions/gate.function";
+
+/*
+ * Reports & analytics. `reports.view` for every report; revenue + arrears also need
+ * `reports.finance`; CSV export and schedules need `reports.export` (exports audited). A
+ * caller's reports cover the teams under their grants — a branch manager sees their branch.
+ */
+
+export type Caller = AuthData & { tenantID: string };
+type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
+/**
+ * The console origin report emails link to: this environment's own console (ADR 0014 §1 host
+ * map, env-config `consoleUrl`), so a staging digest never points at production.
+ */
+export const CONSOLE = envConfig().consoleUrl;
+
+export const rootOf = (a: Caller) =>
+  [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "";
+
+/**
+ * The node a report is run on (ACA-2649): the caller's active scope (the header switcher) when it
+ * lies inside their grants, else their own grant that carries `permission` (the widest first).
+ * Report permissions are checked there, never on a null node, so a grant on one branch never
+ * decides a report run, export or schedule for the whole academy.
+ */
+export function reportNode(a: Caller, permission: AcademorixPermission): string {
+  return scopeWithinGrants(a, a.activeScopePath) ?? ownNodeOf(a, permission);
+}
+
+/** Someone else's saved report or schedule is the academy's to change: on the academy root. */
+export const editsOthersReports = (a: Caller) => can(a, "structure.edit", academyRootOf(a));
+
+export function needView(a: Caller) {
+  if (!can(a, "reports.view", reportNode(a, "reports.view")))
+    throw coded.permissionDenied(
+      "reports_your_role_cannot_see_reports",
+      "Your role can't see reports",
+    );
+}
+
+function needReport(a: Caller, key: string) {
+  needView(a);
+  if (!isReportKey(key)) throw coded.invalidArgument("reports_unknown_report", "Unknown report");
+  if (
+    reportDefinition(key as ReportKey).financeSensitive &&
+    !can(a, "reports.finance", reportNode(a, "reports.finance"))
+  )
+    throw coded.permissionDenied(
+      "reports_finance_reports_are_for_owners_admins",
+      "Finance reports are for owners, admins and finance",
+    );
+}
+
+export async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promise<Store> {
+  return loadStore(em, (path) => coversPath(a, path));
+}
+
+/** Keep the caller in the staff directory (names for saved reports / schedules). */
+async function rememberCaller(em: Em, a: Caller) {
+  const row = await em.findOne(RptPersonRow, { userId: a.userID as never });
+  if (row?.erasedAt) return; // an erased member stays masked (ACA-2104)
+  if (row) {
+    row.name = a.displayName;
+    row.updatedAt = new Date();
+  } else
+    em.create(RptPersonRow, {
+      userId: a.userID as never,
+      tenantId: a.tenantID as never,
+      name: a.displayName,
+      email: "",
+      updatedAt: new Date(),
+    });
+}
+
+// --- catalog + reports ----------------------------------------------------------------------------
+
+export const reportCatalog = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/catalog" },
+  async (): Promise<ReportCatalogWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needView(a);
+      const fin = can(a, "reports.finance", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const s = await storeFor(em, a);
+        const active = [...s.teams.values()].filter((t) => t.status === "active");
+        const branches = new Map(active.map((t) => [t.branchScopeId, t.branchName]));
+        const coaches = new Map(
+          active.flatMap((t) => t.coaches.map((c) => [c.id, c.name] as const)),
+        );
+        return {
+          reports: REPORTS.map((r) => ({
+            ...r,
+            available: !r.financeSensitive || fin,
+            reason:
+              r.financeSensitive && !fin
+                ? "Finance reports are for owners, admins and finance"
+                : null,
+          })),
+          // Per-athlete reports (the term review): opened for one athlete, never saved or scheduled.
+          athleteReports: ATHLETE_REPORTS.map((r) => ({ ...r })),
+          can: {
+            export: can(a, "reports.export", null),
+            finance: fin,
+            schedule: can(a, "reports.export", null),
+          },
+          options: {
+            branches: [...branches].map(([id, label]) => ({ id, label })),
+            sports: [...new Set(active.map((t) => t.sportKey))].map((k) => ({
+              id: k,
+              label: sport(k).name,
+            })),
+            teams: active.map((t) => ({
+              id: t.id,
+              label: t.name,
+              branchScopeId: t.branchScopeId,
+              sportKey: t.sportKey,
+            })),
+            coaches: [...coaches].map(([id, label]) => ({ id, label })),
+          },
+          timeZone: s.timeZone,
+          currency: s.currency,
+        };
+      });
+    }),
+);
+
+interface AnalyticsQuery {
+  period: Query<"period">;
+  from?: Query<"from">;
+  to?: Query<"to">;
+  branchScopeId?: Query<"branchScopeId">;
+  sportKey?: Query<"sportKey">;
+  teamId?: Query<"teamId">;
+  groupBy: Query<"groupBy">;
+  coachStaffId?: Query<"coachStaffId">;
+}
+
+interface AthleteAttendanceQuery {
+  athleteId: string;
+  period: Query<"period">;
+  from?: Query<"from">;
+  to?: Query<"to">;
+  branchScopeId?: Query<"branchScopeId">;
+  sportKey?: Query<"sportKey">;
+  teamId?: Query<"teamId">;
+}
+
+const filtersOf = (q: AthleteAttendanceQuery | AnalyticsQuery): ReportFiltersWire => ({
+  period: q.period,
+  ...(q.from ? { from: q.from } : {}),
+  ...(q.to ? { to: q.to } : {}),
+  branchScopeId: q.branchScopeId ?? null,
+  sportKey: q.sportKey ?? null,
+  teamId: q.teamId ?? null,
+});
+
+export const attendanceAnalytics = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/attendance" },
+  async (q: AnalyticsQuery): Promise<AttendanceAnalyticsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("attendanceAnalytics", a.tenantID);
+      needView(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const s = await storeFor(em, a);
+        return analytics(
+          s,
+          cleanFilters(s, filtersOf(q)),
+          q.groupBy,
+          q.coachStaffId ?? null,
+          new Date(),
+        );
+      });
+    }),
+);
+
+export const athleteAttendance = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/athletes/:athleteId/attendance" },
+  async (q: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("attendanceAnalytics", a.tenantID);
+      needView(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const s = await storeFor(em, a);
+        return athleteReport(s, q.athleteId, cleanFilters(s, filtersOf(q)), new Date());
+      });
+    }),
+);
+
+interface RunReportRequest {
+  key: string;
+  filters: ReportFiltersWire;
+  groupBy?: string;
+}
+
+export const runReport = api(
+  { expose: true, auth: true, method: "POST", path: "/reports/run" },
+  async (req: RunReportRequest): Promise<ReportRunWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needReport(a, req.key);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => run(await storeFor(em, a), req, new Date()));
+    }),
+);
+
+function needExport(a: Caller, key: string) {
+  needReport(a, key);
+  if (!can(a, "reports.export", reportNode(a, "reports.export")))
+    throw coded.permissionDenied(
+      "reports_your_role_cannot_export_reports",
+      "Your role can't export reports",
+    );
+}
+
+/**
+ * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
+ * Row 20.14: the export is a background job — the request answers the job at once; the worker
+ * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
+ * and finishes the job with it. The notification centre shows it running, then the download.
+ */
+export const exportReport = api(
+  { expose: true, auth: true, method: "POST", path: "/reports/export" },
+  async (
+    req: RunReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
+  ): Promise<QueuedJob> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needExport(a, req.key);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "exportReport",
+          key: req.idempotencyKey,
+        },
+        async () => ({
+          jobId: await queueJob({
+            jobs,
+            store: jobInputs,
+            actor: a,
+            kind: "export",
+            label: `${reportDefinition(req.key as ReportKey).title} export`,
+            total: null,
+            link: null,
+            service: "reports",
+            // V3: the same report and filters for the same member is one job at a time.
+            dedupeKey: `exportReport:${contentKey(a.userID, req.key, req.filters, req.groupBy)}`,
+            op: "exportReport",
+            input: {
+              key: req.key,
+              filters: req.filters,
+              groupBy: req.groupBy,
+              idempotencyKey: req.idempotencyKey,
+            },
+            publish: (m) => reportsJobRequested.publish(m),
+          }),
+        }),
+      );
+    }),
+);
+
+/** The background run of a queued report export, as the member who started it. */
+async function runReportExport(
+  a: Caller,
+  jobId: string,
+  input: RunReportRequest & { idempotencyKey: string },
+  progress: JobProgress,
+): Promise<JobOutcome> {
+  // Checked again: the member's role may have changed since the request.
+  needExport(a, input.key);
+  const { r, out } = await withTenant(await getOrm(), a, async (em) => {
+    const s = await storeFor(em, a);
+    const report = run(s, input, new Date());
+    return { r: report, out: exportOf(s, report) };
+  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    { filename: out.filename, contentType: "text/csv", content: out.csv },
+    progress,
+  );
+  await recordAudit(a, a.tenantID, {
+    action: "report.exported",
+    scopePath: rootOf(a),
+    target: {
+      type: "report",
+      id: `${r.key}:${r.range.from}:${r.range.to}`,
+      label: r.title,
+    },
+    changes: [
+      { field: "filters", after: r.filters, class: "internal" },
+      { field: "rows", after: out.rows, class: "internal" },
+    ],
+    idempotencyKey: input.idempotencyKey,
+  });
+  return { fileId };
+}
+
+/** Run one queued reports job as its starter. Internal: only reports' own worker calls it. */
+export const runReportsJob = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/reports/jobs/run" },
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await runQueuedJob({
+        jobs,
+        store: jobInputs,
+        actor: a,
+        jobId: req.jobId,
+        attempt: req.attempt,
+        handlers: {
+          exportReport: (body, progress) =>
+            runReportExport(a, req.jobId, JSON.parse(body), progress),
+        },
+      });
+    }),
+);
+
+export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", {
+  handler: async (msg) => {
+    await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
+  },
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below (V2).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of reports' jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "reports-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "reports",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => reports.runReportsJob(req, { authData: actor }),
+    }),
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+export const ownerSnapshot = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/snapshot" },
+  async (): Promise<OwnerSnapshotWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needView(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) =>
+        snapshot(await storeFor(em, a), can(a, "reports.finance", null), new Date()),
+      );
+    }),
+);
+
+// --- saved reports -------------------------------------------------------------------------------------
+
+export const canSeeSaved = (a: AuthData, x: SavedReportRec) =>
+  (x.ownerUserId === a.userID || x.shared) &&
+  (!reportDefinition(x.reportKey as ReportKey).financeSensitive || can(a, "reports.finance", null));
+
+async function savedOr404(em: Em, a: AuthData, id: string) {
+  const x = await em.findOne(SavedReportRow, { id: id as never });
+  if (!x || !canSeeSaved(a, x))
+    throw coded.notFound("reports_saved_report_not_found", "saved report not found");
+  return x;
+}
+
+async function savedView(em: Em, a: AuthData, x: SavedReportRec): Promise<SavedReportViewWire> {
+  return {
+    id: x.id,
+    name: x.name,
+    key: x.reportKey,
+    filters: x.filters as unknown as ReportFiltersWire,
+    ...(x.groupBy ? { groupBy: x.groupBy } : {}),
+    ownerUserId: x.ownerUserId,
+    shared: x.shared,
+    createdAt: x.createdAt.toISOString(),
+    ownerName: x.ownerName,
+    mine: x.ownerUserId === a.userID,
+    schedules: await em.count(ScheduleRow, { savedReportId: x.id as never }),
+  };
+}
+
+export const savedReports = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/saved" },
+  async (): Promise<{ reports: SavedReportViewWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needView(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = (await em.find(SavedReportRow, {}, { orderBy: { createdAt: "desc" } })).filter(
+          (x) => canSeeSaved(a, x),
+        );
+        const out: SavedReportViewWire[] = [];
+        for (const x of rows) out.push(await savedView(em, a, x));
+        return { reports: out };
+      });
+    }),
+);
+
+interface SaveReportRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id?: string;
+  name: string;
+  key: string;
+  filters: ReportFiltersWire;
+  groupBy?: string;
+  shared: boolean;
+}
+
+export const saveReport = api(
+  { expose: true, auth: true, method: "POST", path: "/reports/saved" },
+  async (req: SaveReportRequest): Promise<SavedReportViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needReport(a, req.key);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveReport",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const name = req.name.trim();
+          if (!name)
+            throw coded.invalidArgument("reports_give_report_name", "Give the report a name");
+          if (name.length > 80)
+            throw coded.invalidArgument(
+              "reports_keep_name_under_80_characters",
+              "Keep the name under 80 characters",
+            );
+          const orm = await getOrm();
+          const view = await withTenant(orm, a, async (em) => {
+            cleanFilters(await storeFor(em, a), req.filters);
+            await rememberCaller(em, a);
+            let x: SavedReportRec;
+            if (req.id) {
+              x = await savedOr404(em, a, req.id);
+              if (x.ownerUserId !== a.userID && !editsOthersReports(a))
+                throw coded.permissionDenied(
+                  "reports_only_person_who_saved_it_can",
+                  "Only the person who saved it can change it",
+                );
+              Object.assign(x, {
+                name,
+                reportKey: req.key,
+                filters: req.filters,
+                groupBy: req.groupBy ?? null,
+                shared: req.shared,
+              });
+            } else
+              x = em.create(SavedReportRow, {
+                id: newPublicId("savedReport"),
+                tenantId: a.tenantID as never,
+                name,
+                reportKey: req.key,
+                filters: req.filters as never,
+                groupBy: req.groupBy ?? null,
+                ownerUserId: a.userID as never,
+                ownerName: a.displayName,
+                shared: req.shared,
+                createdAt: new Date(),
+              });
+            await em.flush();
+            return savedView(em, a, x);
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "report.saved",
+            scopePath: rootOf(a),
+            target: { type: "report", id: view.id, label: view.name },
+            idempotencyKey: req.idempotencyKey,
+          });
+          return view;
+        },
+      );
+    }),
+);
+
+/** The owner (or an owner / admin) removes a saved report; its schedules go with it. */
+export const removeSavedReport = api(
+  { expose: true, auth: true, method: "DELETE", path: "/reports/saved/:id" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<{ removed: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needView(a);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeSavedReport",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const orm = await getOrm();
+          const name = await withTenant(orm, a, async (em) => {
+            const x = await savedOr404(em, a, req.id);
+            if (x.ownerUserId !== a.userID && !editsOthersReports(a))
+              throw coded.permissionDenied(
+                "reports_only_person_who_saved_it_can_2",
+                "Only the person who saved it can remove it",
+              );
+            const schedules = await em.find(ScheduleRow, { savedReportId: x.id as never });
+            for (const s of schedules) {
+              const idx = await em.findOne(ScheduleIndexRow, { scheduleId: s.id as never });
+              if (idx) em.remove(idx);
+              em.remove(s);
+            }
+            em.remove(x);
+            await em.flush();
+            return x.name;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "report.saved",
+            scopePath: rootOf(a),
+            target: { type: "report", id: req.id, label: name },
+            changes: [{ field: "removed", after: true, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { removed: true };
+        },
+      );
+    }),
+);
+
+// --- recipients + schedules ------------------------------------------------------------------------------
+
+/** A recipient's permissions, resolved from iam now (never from a stored copy). */
+export async function recipientAccess(userId: string, tenantId: string) {
+  const resolved = await iam.resolve({ userID: userId, tenantID: tenantId });
+  const perms = resolvePermissions(toIamGrants({ userID: userId, grants: resolved.grants }), null);
+  return {
+    view: perms.has("reports.view"),
+    finance: perms.has("reports.finance"),
+    export: perms.has("reports.export"),
+    role: consoleRoleOf({ grants: resolved.grants }) ?? "staff",
+    grantedPaths: resolved.grantedPaths,
+  };
+}
+
+const mayReceive = (acc: Awaited<ReturnType<typeof recipientAccess>>, key: string) =>
+  acc.view && (!reportDefinition(key as ReportKey).financeSensitive || acc.finance);
+
+export const reportRecipients = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/recipients" },
+  async (): Promise<{ recipients: ReportRecipientWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      if (!can(a, "reports.export", null))
+        throw coded.permissionDenied(
+          "reports_your_role_cannot_schedule_reports",
+          "Your role can't schedule reports",
+        );
+      const orm = await getOrm();
+      const people = await withTenant(orm, a, (em) =>
+        em.find(RptPersonRow, {}, { orderBy: { name: "asc" } }),
+      );
+      const out: ReportRecipientWire[] = [];
+      for (const p of people) {
+        if (p.erasedAt) continue; // an erased member is no recipient (ACA-2104)
+        const acc = await recipientAccess(p.userId, a.tenantID);
+        if (acc.view) out.push({ userId: p.userId, name: p.name, email: p.email, role: acc.role });
+      }
+      return { recipients: out };
+    }),
+);
+
+async function scheduleView(em: Em, s: ScheduleRec): Promise<ReportScheduleViewWire> {
+  const rep = (await em.findOne(SavedReportRow, { id: s.savedReportId as never }))!;
+  const people = new Map(
+    (await em.find(RptPersonRow, { userId: { $in: s.recipientUserIds as never[] } })).map((p) => [
+      p.userId as string,
+      p,
+    ]),
+  );
+  return {
+    id: s.id,
+    savedReportId: s.savedReportId,
+    cadence: s.cadence,
+    weekday: s.weekday,
+    dayOfMonth: s.dayOfMonth,
+    hour: s.hour,
+    timeZone: s.timeZone,
+    recipientUserIds: [...s.recipientUserIds],
+    attachCsv: s.attachCsv,
+    active: s.active,
+    createdBy: s.createdBy,
+    lastRunAt: s.lastRunAt?.toISOString() ?? null,
+    lastOutcome: s.lastOutcome ?? null,
+    reportName: rep.name,
+    reportKey: rep.reportKey,
+    recipients: s.recipientUserIds.map((id) => ({
+      userId: id,
+      name: people.get(id)?.name ?? "Unknown",
+      email: people.get(id)?.email ?? "",
+    })),
+    summary: describeSchedule(s as never),
+    nextRunAt: s.active ? (s.nextRunAt?.toISOString() ?? null) : null,
+  };
+}
+
+/** Input checks of `reportSchedules`: the generated wrapper runs them after the permission check. */
+export function prepareReportSchedules(a: ActionContext["a"]) {
+  needView(a);
+}
+
+/** The body of `reportSchedules`: the generated wrapper does the session, the permission, the transaction. */
+export async function reportSchedulesHandler(
+  { a, em }: ActionContext,
+  _prepared: ReturnType<typeof prepareReportSchedules>,
+): Promise<{ schedules: ReportScheduleViewWire[] }> {
+  const out: ReportScheduleViewWire[] = [];
+  for (const s of await em.find(ScheduleRow, {})) {
+    const rep = await em.findOne(SavedReportRow, { id: s.savedReportId as never });
+    if (!rep || !canSeeSaved(a, rep)) continue;
+    if (
+      s.createdBy !== a.userID &&
+      !s.recipientUserIds.includes(a.userID) &&
+      !can(a, "reports.export", null)
+    )
+      continue;
+    out.push(await scheduleView(em, s));
+  }
+  return { schedules: out };
+}
+
+interface SaveScheduleRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id?: string;
+  savedReportId: string;
+  cadence: string;
+  weekday: number;
+  dayOfMonth: number;
+  hour: number;
+  recipientUserIds: string[];
+  attachCsv: boolean;
+  active: boolean;
+}
+
+/** Recipients must be able to open the report (and export, for a CSV) — checked in iam now. */
+export const saveReportSchedule = api(
+  { expose: true, auth: true, method: "POST", path: "/reports/schedules" },
+  async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      if (!can(a, "reports.export", reportNode(a, "reports.export")))
+        throw coded.permissionDenied(
+          "reports_your_role_cannot_schedule_reports",
+          "Your role can't schedule reports",
+        );
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveReportSchedule",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          if (req.cadence !== "weekly" && req.cadence !== "monthly")
+            throw coded.invalidArgument(
+              "reports_cadence_is_weekly_monthly",
+              "cadence is weekly | monthly",
+            );
+          const why = checkReportSchedule(req as never);
+          if (why) throw coded.invalidArgument("reports_api_invalid_input", why);
+          const orm = await getOrm();
+          const rep = await withTenant(orm, a, (em) => savedOr404(em, a, req.savedReportId));
+          const tz = await withTenant(
+            orm,
+            a,
+            async (em) => (await loadStore(em, () => false)).timeZone,
+          );
+          for (const id of req.recipientUserIds) {
+            const acc = await recipientAccess(id, a.tenantID);
+            if (!mayReceive(acc, rep.reportKey))
+              throw coded.invalidArgument(
+                "reports_recipient_cannot_open_this_report",
+                "A recipient can't open this report, so they can't be sent it",
+              );
+            if (req.attachCsv && !acc.export)
+              throw coded.invalidArgument(
+                "reports_recipient_cannot_export_so",
+                "A recipient can't export, so the CSV can't be attached for them",
+              );
+          }
+          const view = await withTenant(orm, a, async (em) => {
+            await rememberCaller(em, a);
+            const fields = {
+              savedReportId: rep.id,
+              cadence: req.cadence,
+              weekday: req.weekday,
+              dayOfMonth: req.dayOfMonth,
+              hour: req.hour,
+              recipientUserIds: [...req.recipientUserIds],
+              attachCsv: req.attachCsv,
+              active: req.active,
+            };
+            let s: ScheduleRec;
+            if (req.id) {
+              const found = await em.findOne(ScheduleRow, { id: req.id as never });
+              // Someone else's schedule is the academy root's to change (ACA-2649); to anyone
+              // else it answers as missing, so a branch grant can't overwrite or probe it.
+              if (!found || (found.createdBy !== a.userID && !editsOthersReports(a)))
+                throw coded.notFound("reports_schedule_not_found", "schedule not found");
+              s = Object.assign(found, fields);
+            } else
+              s = em.create(ScheduleRow, {
+                id: newPublicId("reportSchedule"),
+                tenantId: a.tenantID as never,
+                ...fields,
+                savedReportId: rep.id as never,
+                timeZone: tz,
+                createdBy: a.userID as never,
+                lastRunAt: null,
+                lastOutcome: null,
+                nextRunAt: null,
+              });
+            s.nextRunAt = s.active ? nextReportRun(s as never, new Date()) : null;
+            await em.flush();
+            return scheduleView(em, s);
+          });
+          await withIndex(
+            orm,
+            view.id,
+            a.tenantID,
+            view.nextRunAt ? new Date(view.nextRunAt) : null,
+          );
+          await recordAudit(a, a.tenantID, {
+            action: "report_schedule.saved",
+            scopePath: rootOf(a),
+            target: { type: "report_schedule", id: view.id, label: view.reportName },
+            changes: [
+              { field: "recipients", after: view.recipientUserIds.length, class: "internal" },
+              { field: "active", after: view.active, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return view;
+        },
+      );
+    }),
+);
+
+/** Keep the cron's global index in step with a schedule. */
+export async function withIndex(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  scheduleId: string,
+  tenantId: string,
+  nextRunAt: Date | null,
+) {
+  // guard-queries: global the schedule index spans tenants for the cron
+  const em = orm.em.fork();
+  await em.transactional(async (tx) => {
+    const row = await tx.findOne(ScheduleIndexRow, { scheduleId: scheduleId as never });
+    if (row) row.nextRunAt = nextRunAt;
+    else
+      tx.create(ScheduleIndexRow, {
+        scheduleId: scheduleId as never,
+        tenantId: tenantId as never,
+        nextRunAt,
+      });
+  });
+}
+
+/**
+ * The digest one recipient would get, re-checking their permissions and computing the report
+ * over THEIR grants (a branch manager's digest only covers their branch).
+ */
+export async function buildDigest(
+  em: Em,
+  tenantId: string,
+  s: ScheduleRec,
+  rep: SavedReportRec,
+  recipientUserId: string,
+  now: Date,
+): Promise<ReportDigestWire & { recipient: { name: string; email: string } }> {
+  const acc = await recipientAccess(recipientUserId, tenantId);
+  if (!mayReceive(acc, rep.reportKey))
+    throw coded.failedPrecondition(
+      "reports_this_recipient_can_no_longer_open_this",
+      "This recipient can no longer open this report — it won't be sent to them",
+    );
+  const store = await loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path));
+  const r = run(
+    store,
+    {
+      key: rep.reportKey,
+      filters: rep.filters as unknown as ReportFiltersWire,
+      groupBy: rep.groupBy ?? undefined,
+    },
+    now,
+  );
+  const person = await em.findOne(RptPersonRow, { userId: recipientUserId as never });
+  return {
+    scheduleId: s.id,
+    recipientUserId,
+    reportTitle: rep.name,
+    scopeLabel: r.scopeLabel,
+    periodLabel: `${r.range.from} – ${r.range.to}`,
+    highlights: r.highlights,
+    preview: {
+      columns: r.table.columns.map((c) => c.label),
+      rows: r.table.rows
+        .slice(0, 5)
+        .map((row) => row.map((c, i) => cellText(store, c, r.table.columns[i]!.kind))),
+    },
+    totalRows: r.table.rows.length,
+    reportUrl: `${CONSOLE}/reports/${rep.reportKey}?saved=${rep.id}`,
+    csv: s.attachCsv && acc.export ? exportOf(store, r) : null,
+    delivery: "waiting_on_provider",
+    recipient: { name: person?.name ?? "Unknown", email: person?.email ?? "" },
+  };
+}
+
+export const previewReportDigest = api(
+  { expose: true, auth: true, method: "GET", path: "/reports/schedules/:scheduleId/digest" },
+  async (q: {
+    scheduleId: string;
+    recipientUserId?: Query<"recipientUserId">;
+  }): Promise<ReportDigestWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needView(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const s = await em.findOne(ScheduleRow, { id: q.scheduleId as never });
+        const rep = s ? await em.findOne(SavedReportRow, { id: s.savedReportId as never }) : null;
+        if (!s || !rep || !canSeeSaved(a, rep))
+          throw coded.notFound("reports_schedule_not_found", "schedule not found");
+        const recipient = q.recipientUserId ?? s.recipientUserIds[0]!;
+        if (!s.recipientUserIds.includes(recipient))
+          throw coded.invalidArgument(
+            "reports_not_recipient_of_this_schedule",
+            "Not a recipient of this schedule",
+          );
+        const { recipient: _r, ...digest } = await buildDigest(
+          em,
+          a.tenantID,
+          s,
+          rep,
+          recipient,
+          new Date(),
+        );
+        return digest;
+      });
+    }),
+);

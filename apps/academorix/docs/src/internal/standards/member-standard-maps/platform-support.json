@@ -1,0 +1,487 @@
+{
+  "service": "platform/support",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "support_access",
+      "summary": "Consented, time-boxed Support Grants and the Impersonation Sessions under them: create, revoke, expire, enter, the per-request record, and the tables the whole service uses.",
+      "pii": [
+        "Grantor / impersonated member / operator display names",
+        "Grant reason",
+        "Requests served in a session"
+      ]
+    },
+    {
+      "name": "help_desk",
+      "summary": "In-app route help, the Help Centre topic library and Support Tickets with their thread, for members and for operators.",
+      "pii": [
+        "Ticket message (free text), route, app version, locale",
+        "Ticket thread messages",
+        "Screenshot reference"
+      ]
+    },
+    {
+      "name": "support_chat",
+      "summary": "The support chat identity for the apps (Chatwoot HMAC or Intercom JWT), the service's secret names, and the support.* settings file that declares every setting of the service (chat, help centre, mailbox and operator session bounds).",
+      "pii": ["Intercom identity", "Chatwoot identity"]
+    },
+    {
+      "name": "operator_roster",
+      "summary": "Who is an operator and what each may do: capabilities, second-factor step-up, the append-only operator trail, release minimums and the change history.",
+      "pii": ["Operator roster (user ids, capabilities)", "Operator notes + action reasons"]
+    },
+    {
+      "name": "operator_console",
+      "summary": "The ops console for academies: lists, suspend and reinstate, plan, trial, credit, founding offer, invites, flags, banner, revenue figures and the preview outbox.",
+      "pii": ["Operator notes + action reasons", "Academy owners on the ops academy page"]
+    },
+    {
+      "name": "ops_monitoring",
+      "summary": "Technical ops for operators: the cron catalogue, dead-letter retry, hourly health history and the Slack feed of tenant lifecycle events.",
+      "pii": ["Ops Slack posts"]
+    },
+    {
+      "name": "operator_ai",
+      "summary": "Academorix AI views for operators: ticket triage and academy AI health under a flag, and AI spend and feedback counts.",
+      "pii": []
+    }
+  ],
+  "moves": [
+    {
+      "from": "internal.ts",
+      "to": "src/modules/support_access/actions/internal.action.ts",
+      "purpose": "Internal endpoints for the auth handler and every tenant service: operator check, impersonation context, begin and end of a recorded request, operator roster add, remove and capabilities, the operator trail writers, the dev roster seed and the grant expiry sweep."
+    },
+    {
+      "from": "lifecycle.ts",
+      "to": "src/modules/support_access/services/lifecycle.service.ts",
+      "purpose": "Moves a grant from active to revoked or expired, ends the sessions under it, deletes their auth sessions, notifies the grantor and audits the change."
+    },
+    {
+      "from": "notify.ts",
+      "to": "src/modules/support_access/services/notify.service.ts",
+      "purpose": "Sends the grantor their notice (email and in-app) on every create, enter, revoke and expiry of a grant, best effort and deduplicated."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/support_access/listeners/support-grant-expiry.listener.ts",
+      "purpose": "Declares the support-grant-expiry cron job that calls the expiry sweep every five minutes."
+    },
+    {
+      "from": "help-topics.ts",
+      "to": "src/modules/help_desk/services/help-topics.service.ts",
+      "purpose": "Reads the published help topics from the Studio over Sanity's public CDN, caches them per locale, filters by persona and falls back to the article map."
+    },
+    {
+      "from": "ticket-policy.ts",
+      "to": "src/modules/help_desk/functions/ticket-policy.function.ts",
+      "purpose": "Pure rules of the ticket lifecycle: statuses, message bounds, who sees a ticket, the status after a message or a resolve, and the reply notice."
+    },
+    {
+      "from": "chatwoot.ts",
+      "to": "src/modules/support_chat/queries/chatwoot.query.ts",
+      "purpose": "Support chat identity for the apps (GET /support/chat/identity): Chatwoot identifier hash and the fixed attribute set, or not-configured."
+    },
+    {
+      "from": "intercom.ts",
+      "to": "src/modules/support_chat/queries/intercom.query.ts",
+      "purpose": "Intercom identity (GET /support/intercom/identity) and the shared chat-audience and guardian-consent rules."
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/support_chat/services/settings-read.service.ts",
+      "purpose": "Reads the support.* Effective Values for the caller's academy through the Settings Service, cached and dropped on settings-changed."
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/support_chat/support_chat.settings.ts",
+      "purpose": "Declares the support.* settings (chat provider, Intercom and Chatwoot values, help centre URL, mailbox, operator session bounds) with their validators."
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/support_chat/services/secrets.service.ts",
+      "purpose": "Names of the support service's Encore secrets (Intercom identity secret, Chatwoot validation token, Slack ops webhook); values are read only through readAppSecret."
+    },
+    {
+      "from": "authority.ts",
+      "to": "src/modules/operator_roster/services/authority.service.ts",
+      "purpose": "The one gate of every operator write: reads the caller's roster capabilities and applies the capability check and the second-factor step-up."
+    },
+    {
+      "from": "trail.ts",
+      "to": "src/modules/operator_roster/services/trail.service.ts",
+      "purpose": "Writes rows to the append-only operator trail (operator_tenant_log), loudly or best effort."
+    },
+    {
+      "from": "ops-metrics.ts",
+      "to": "src/modules/operator_console/functions/ops-metrics.function.ts",
+      "purpose": "Pure revenue, payments and growth summaries for the ops dashboard."
+    },
+    {
+      "from": "ops-jobs.ts",
+      "to": "src/modules/ops_monitoring/actions/ops-jobs.action.ts",
+      "purpose": "Technical ops endpoints: the cron catalogue with queue state and the dead-letter retry."
+    },
+    {
+      "from": "cron-catalogue.ts",
+      "to": "src/modules/ops_monitoring/functions/cron-catalogue.function.ts",
+      "purpose": "Static catalogue of every Encore cron job in the backend (name, purpose, schedule, service) for the ops console."
+    },
+    {
+      "from": "ops-slack.ts",
+      "to": "src/modules/ops_monitoring/services/ops-slack.service.ts",
+      "purpose": "Turns tenant lifecycle audit events into non-personal Slack messages and posts them to the ops webhook."
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/ops_monitoring/listeners/subscriptions.listener.ts",
+      "purpose": "Subscribes to audit.recorded and hands each event to the ops Slack poster."
+    },
+    {
+      "from": "ai-operator.ts",
+      "to": "src/modules/operator_ai/queries/ai-operator.query.ts",
+      "purpose": "Operator reads of Academorix AI spend and feedback counts, served here for the operator app."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.ts",
+      "purpose": "Shared test setup: operator accounts with capabilities, grants and tickets for the support tests and for other services' tests."
+    },
+    {
+      "from": "academy-invites.test.ts",
+      "to": "src/modules/operator_console/actions/__tests__/academy-invites.action.test.ts",
+      "purpose": "Tests academy invite emails."
+    },
+    {
+      "from": "ai-assist-rule.test.ts",
+      "to": "src/modules/operator_ai/functions/__tests__/ai-assist-rule.function.test.ts",
+      "purpose": "Unit tests of ticket triage and health rules."
+    },
+    {
+      "from": "ai-assist.test.ts",
+      "to": "src/modules/operator_ai/actions/__tests__/ai-assist.action.test.ts",
+      "purpose": "Tests of the operator assist endpoints."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests support's part of tenant erasure."
+    },
+    {
+      "from": "founding-offer.test.ts",
+      "to": "src/__tests__/founding-offer.test.ts",
+      "purpose": "Tests the founding offer in the ops console."
+    },
+    {
+      "from": "grants.test.ts",
+      "to": "src/__tests__/grants.test.ts",
+      "purpose": "End-to-end tests of grants, sessions and the activity view."
+    },
+    {
+      "from": "health-history-model.test.ts",
+      "to": "src/modules/ops_monitoring/functions/__tests__/health-history-model.function.test.ts",
+      "purpose": "Unit tests of the health sample model."
+    },
+    {
+      "from": "health-history.test.ts",
+      "to": "src/modules/ops_monitoring/actions/__tests__/health-history.action.test.ts",
+      "purpose": "Tests of the health history endpoint."
+    },
+    {
+      "from": "help-topics.test.ts",
+      "to": "src/modules/help_desk/services/__tests__/help-topics.service.test.ts",
+      "purpose": "Tests of help topic loading, persona filter and fallback."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tenant isolation tests for support tables."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Checks that creating a ticket publishes the record-changed live notice (ids only) and that a refused create publishes nothing."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks support's migrations."
+    },
+    {
+      "from": "operator-console.test.ts",
+      "to": "src/modules/operator_console/actions/__tests__/operator-console.action.test.ts",
+      "purpose": "Tests of the ops console endpoints."
+    },
+    {
+      "from": "ops-metrics.test.ts",
+      "to": "src/modules/operator_console/functions/__tests__/ops-metrics.function.test.ts",
+      "purpose": "Unit tests of revenue and growth summaries."
+    },
+    {
+      "from": "ops-payments.test.ts",
+      "to": "src/modules/operator_console/functions/__tests__/ops-payments.function.test.ts",
+      "purpose": "Unit tests of paymentsSummary from the ops metrics: Connect state counts, unreadable academies skipped, currencies kept apart."
+    },
+    {
+      "from": "ops-platform.test.ts",
+      "to": "src/modules/operator_roster/actions/__tests__/ops-platform.action.test.ts",
+      "purpose": "Tests of the platform, roster and trail endpoints."
+    },
+    {
+      "from": "ops-slack.test.ts",
+      "to": "src/modules/ops_monitoring/services/__tests__/ops-slack.service.test.ts",
+      "purpose": "Tests of the Slack message shaping."
+    },
+    {
+      "from": "policy.test.ts",
+      "to": "src/modules/support_access/functions/__tests__/policy.function.test.ts",
+      "purpose": "Unit tests of support policy, plus the chat identity rules of chatwoot.ts and intercom.ts, the support settings, help article lookup and the grant notice text."
+    },
+    {
+      "from": "ticket-policy.test.ts",
+      "to": "src/modules/help_desk/functions/__tests__/ticket-policy.function.test.ts",
+      "purpose": "Unit tests of the ticket lifecycle."
+    },
+    {
+      "from": "tickets.test.ts",
+      "to": "src/modules/help_desk/actions/__tests__/tickets.action.test.ts",
+      "purpose": "Tests of the ticket endpoints."
+    },
+    {
+      "from": "help-links.ts",
+      "to": "src/modules/help_desk/functions/help-links.function.ts"
+    },
+    {
+      "from": "operator-requests.ts",
+      "to": "src/modules/support_access/actions/operator-requests.action.ts"
+    },
+    {
+      "from": "ops-bootstrap.ts",
+      "to": "src/modules/support_access/actions/ops-bootstrap.action.ts"
+    },
+    {
+      "from": "ops-releases-live.ts",
+      "to": "src/modules/operator_console/actions/ops-releases-live.action.ts"
+    },
+    {
+      "from": "requirements.ts",
+      "to": "src/modules/operator_roster/actions/requirements.action.ts"
+    },
+    {
+      "from": "academy-offers.test.ts",
+      "to": "src/__tests__/academy-offers.test.ts"
+    },
+    {
+      "from": "erasure-ops.test.ts",
+      "to": "src/modules/operator_roster/actions/__tests__/erasure-ops.action.test.ts"
+    },
+    {
+      "from": "help-links.test.ts",
+      "to": "src/modules/help_desk/functions/__tests__/help-links.function.test.ts"
+    },
+    {
+      "from": "operator-flag-reader.test.ts",
+      "to": "src/__tests__/operator-flag-reader.test.ts"
+    },
+    {
+      "from": "operator-requests.test.ts",
+      "to": "src/modules/support_access/actions/__tests__/operator-requests.action.test.ts"
+    },
+    {
+      "from": "operator-writes.test.ts",
+      "to": "src/__tests__/operator-writes.test.ts"
+    },
+    {
+      "from": "ops-assistant-rule.test.ts",
+      "to": "src/modules/operator_ai/functions/__tests__/ops-assistant-rule.function.test.ts"
+    },
+    {
+      "from": "ops-assistant.test.ts",
+      "to": "src/modules/operator_ai/actions/__tests__/ops-assistant.action.test.ts"
+    },
+    {
+      "from": "ops-bootstrap.test.ts",
+      "to": "src/modules/support_access/actions/__tests__/ops-bootstrap.action.test.ts"
+    },
+    {
+      "from": "reason-rule.test.ts",
+      "to": "src/__tests__/reason-rule.test.ts"
+    },
+    {
+      "from": "ai-provider-switch.test.ts",
+      "to": "src/__tests__/ai-provider-switch.test.ts",
+      "purpose": "Tests the operator AI provider switch endpoints (read and set) through the support test world."
+    },
+    {
+      "from": "ai-provider-switch-notice.test.ts",
+      "to": "src/__tests__/ai-provider-switch-notice.test.ts",
+      "purpose": "Tests the notice an operator gets when the AI provider switch changes, through the support test world."
+    },
+    {
+      "from": "api-key-requests.test.ts",
+      "to": "src/__tests__/api-key-requests.test.ts",
+      "purpose": "Tests the developer API's request log per key (recorded into the key's academy, read by owners and admins, dropped after 90 days)."
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts",
+      "purpose": "Pins what the conversion of this service to a declaration must not change (getTicket's rules and answer shape)."
+    },
+    {
+      "from": "file-requests.test.ts",
+      "to": "src/__tests__/file-requests.test.ts",
+      "purpose": "Tests the staff-initiated file requests inside a support case (an operator asks, the member sends a private upload, opened through a signed link)."
+    },
+    {
+      "from": "ops-notification-copy.test.ts",
+      "to": "src/__tests__/ops-notification-copy.test.ts",
+      "purpose": "Tests the support gate in front of the platform notification wording (every operator reads; platform_config writes with a fresh factor and a reason)."
+    },
+    {
+      "from": "routing.test.ts",
+      "to": "src/__tests__/routing.test.ts",
+      "purpose": "Tests routingOf and GET /support/routing (each academy reads its own routing)."
+    },
+    {
+      "from": "type-modules.test.ts",
+      "to": "src/__tests__/type-modules.test.ts",
+      "purpose": "Tests the ops write that adds a module to an academy's business type (platform_config, fresh factor, audited)."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "help-articles.ts",
+    "migrations/1_support.up.sql",
+    "migrations/2_ticket_lifecycle.up.sql",
+    "migrations/3_operator_tenant_log.up.sql",
+    "migrations/4_operator_platform_trail.up.sql",
+    "migrations/5_grant_seven_days.up.sql",
+    "migrations/6_health_samples.up.sql",
+    "migrations/7_operator_capabilities_trail.up.sql",
+    "migrations/8_operator_trail_append_only.up.sql",
+    "ops-auth.test.ts",
+    "ops-jobs.test.ts",
+    "orm.ts",
+    "migrations/9_request_log_tenant_idx.up.sql",
+    "ai-provider-switch.ts",
+    "api-key-requests.ts",
+    "endpoints.ts",
+    "file-request-store.ts",
+    "file-requests.ts",
+    "ops-notification-copy.ts",
+    "queries/get-ticket.query.ts",
+    "routing.ts",
+    "service.declaration.ts",
+    "migrations/10_api_key_requests.up.sql",
+    "migrations/11_support_file_requests.up.sql",
+    "api.ts",
+    "entities.ts",
+    "ai-assist.ts",
+    "academy-invites.ts",
+    "wire.ts",
+    "operator-console.ts",
+    "ops-starter-policies.ts",
+    "ops-assistant.ts",
+    "ops-assistant-rule.ts",
+    "operator.ts",
+    "ops-platform.ts",
+    "test-outbox.ts",
+    "help.ts",
+    "policy.ts",
+    "store.ts",
+    "health-history.ts",
+    "health-history-model.ts",
+    "erasure-ops.ts",
+    "tickets.ts",
+    "video-operator.ts",
+    "ai-assist-rule.ts"
+  ],
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/9_request_log_tenant_idx.up.sql kept (migration)",
+      "erasure-ops.ts -> src/modules/operator_roster/actions/erasure-ops.action.ts",
+      "help-links.ts -> src/modules/help_desk/functions/help-links.function.ts",
+      "operator-requests.ts -> src/modules/support_access/actions/operator-requests.action.ts",
+      "ops-assistant.ts -> src/modules/operator_ai/actions/ops-assistant.action.ts",
+      "ops-bootstrap.ts -> src/modules/support_access/actions/ops-bootstrap.action.ts",
+      "ops-releases-live.ts -> src/modules/operator_console/actions/ops-releases-live.action.ts",
+      "ops-starter-policies.ts -> src/modules/operator_roster/actions/ops-starter-policies.action.ts",
+      "requirements.ts -> src/modules/operator_roster/actions/requirements.action.ts",
+      "video-operator.ts -> src/modules/operator_console/actions/video-operator.action.ts",
+      "ops-assistant-rule.ts -> src/modules/operator_ai/functions/ops-assistant-rule.function.ts",
+      "academy-offers.test.ts -> src/__tests__/academy-offers.test.ts",
+      "erasure-ops.test.ts -> src/modules/operator_roster/actions/__tests__/erasure-ops.action.test.ts",
+      "help-links.test.ts -> src/modules/help_desk/functions/__tests__/help-links.function.test.ts",
+      "operator-flag-reader.test.ts -> src/__tests__/operator-flag-reader.test.ts",
+      "operator-requests.test.ts -> src/modules/support_access/actions/__tests__/operator-requests.action.test.ts",
+      "operator-writes.test.ts -> src/__tests__/operator-writes.test.ts",
+      "ops-assistant-rule.test.ts -> src/modules/operator_ai/functions/__tests__/ops-assistant-rule.function.test.ts",
+      "ops-assistant.test.ts -> src/modules/operator_ai/actions/__tests__/ops-assistant.action.test.ts",
+      "ops-bootstrap.test.ts -> src/modules/support_access/actions/__tests__/ops-bootstrap.action.test.ts",
+      "reason-rule.test.ts -> src/__tests__/reason-rule.test.ts"
+    ]
+  },
+  "supplemented": {
+    "by": "window B WB-4 map-supplements.json",
+    "why": "Window B integrate-finish (CTO, 29 Nov): map every file the 27 Nov refresh missed, so platform/support moves. Nothing new is placed in a module: the 11 unmapped sources (the AI provider switch, the API key request log, the support file requests, the ops notification wording gate, routing, the service declaration with its endpoints and get-ticket query, and migrations 10 and 11) stay where they are, and their 8 tests go to src/__tests__ (none reads a file by its location). A later map refresh may still give the sources a module.",
+    "entries": [
+      "ai-provider-switch.test.ts -> src/__tests__/ai-provider-switch.test.ts",
+      "ai-provider-switch-notice.test.ts -> src/__tests__/ai-provider-switch-notice.test.ts",
+      "api-key-requests.test.ts -> src/__tests__/api-key-requests.test.ts",
+      "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts",
+      "file-requests.test.ts -> src/__tests__/file-requests.test.ts",
+      "ops-notification-copy.test.ts -> src/__tests__/ops-notification-copy.test.ts",
+      "routing.test.ts -> src/__tests__/routing.test.ts",
+      "type-modules.test.ts -> src/__tests__/type-modules.test.ts",
+      "ai-provider-switch.ts kept",
+      "api-key-requests.ts kept",
+      "endpoints.ts kept",
+      "file-request-store.ts kept",
+      "file-requests.ts kept",
+      "ops-notification-copy.ts kept",
+      "queries/get-ticket.query.ts kept",
+      "routing.ts kept",
+      "service.declaration.ts kept",
+      "migrations/10_api_key_requests.up.sql kept",
+      "migrations/11_support_file_requests.up.sql kept"
+    ]
+  },
+  "keptAtRootForTheClient": [
+    "entities.ts",
+    "ai-assist.ts",
+    "academy-invites.ts",
+    "wire.ts",
+    "operator-console.ts",
+    "ops-starter-policies.ts",
+    "ops-assistant.ts",
+    "ops-assistant-rule.ts",
+    "operator.ts",
+    "ops-platform.ts",
+    "test-outbox.ts",
+    "help.ts",
+    "policy.ts",
+    "store.ts",
+    "health-history.ts",
+    "health-history-model.ts",
+    "erasure-ops.ts",
+    "tickets.ts",
+    "video-operator.ts",
+    "ai-assist-rule.ts"
+  ],
+  "keptAsGeneratedRoots": ["api.ts"],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
+}

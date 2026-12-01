@@ -6,9 +6,9 @@
 # and answered 503 on every real endpoint. This workflow starts the backend the way a developer
 # does (`encore run`, unlinked, in its own Encore namespace), reads the Node process's resident
 # set size and live heap at idle and after light traffic, and fails when a reading is over its
-# budget (tools/scripts/check-backend-rss.mjs, budgets in its header). It is a workflow of its
+# budget (packages/academorix/cli/src/core/scripts/check/check-backend-rss.script.mjs, budgets in its header). It is a workflow of its
 # own, like seed-coverage.yml, so the minutes it takes never hold the backend tests or the
-# staging deploy open. The cheap per-change half, tools/scripts/check-lazy-imports.mjs (no heavy
+# staging deploy open. The cheap per-change half, packages/academorix/cli/src/core/scripts/check/check-lazy-imports.script.mjs (no heavy
 # library may be imported statically), runs in the services lint.
 name: backend memory
 
@@ -21,8 +21,8 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .npmrc
-      - tools/scripts/check-backend-rss.mjs
-      - tools/scripts/check-lazy-imports.mjs
+      - packages/academorix/cli/src/core/scripts/check/check-backend-rss.script.mjs
+      - packages/academorix/cli/src/core/scripts/check/check-lazy-imports.script.mjs
       - .github/workflows/backend-memory.yml
       - .github/actions/**
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
           turbo-cache: "false"
       - uses: ./.github/actions/encore-cli
       - name: No heavy library is imported at startup
-        run: node tools/scripts/check-lazy-imports.mjs
+        run: node packages/academorix/cli/bin/academorix.mjs check lazy-imports
       - name: Start the backend and measure its memory
         working-directory: services
         env:
@@ -55,7 +55,7 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           # Its own namespace (as the backend shards and the seed job): no other job shares this job's SQL container.
           bash ../.github/actions/encore-cli/own-namespace.sh start rss .
-          node ../tools/scripts/check-backend-rss.mjs --json "$RUNNER_TEMP/backend-rss.json"
+          node ../packages/academorix/cli/bin/academorix.mjs check backend-rss --json "$RUNNER_TEMP/backend-rss.json"
       - name: Remove this job's own namespace and SQL container
         if: always()
         working-directory: services

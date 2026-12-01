@@ -1,0 +1,399 @@
+{
+  "expo": {
+    "name": "Academorix",
+    "slug": "academorix",
+    "owner": "academorix",
+    "scheme": "academorix",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./src/assets/brand/icon.png",
+    "locales": {
+      "ar": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "يُستخدَم عندما تختار تسجيل الصوت.",
+          "NSSpeechRecognitionUsageDescription": "يُستخدَم عندما تختار تحويل الكلام إلى نص.",
+          "NSCameraUsageDescription": "يستخدم Academorix الكاميرا لمسح رموز الاصطحاب ورموز تسجيل الوصول عند مكتب الأكاديمية، ولالتقاط صور الأشخاص الذين يصطحبون طفلك.",
+          "NSPhotoLibraryUsageDescription": "يفتح Academorix صورك لتتمكّن من إضافة صورة لأحد أشخاص الاصطحاب أو إرفاق مستند.",
+          "NSCalendarsUsageDescription": "يضيف Academorix حصص طفلك ومبارياته إلى تقويمك، فقط عندما تضغط على «إضافة إلى التقويم».",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "يضيف Academorix حصص طفلك ومبارياته إلى تقويمك عندما تضغط على «إضافة إلى التقويم». ولا يقرأ أبدًا أحداثك الأخرى.",
+          "NSFaceIDUsageDescription": "يستخدم Academorix ميزة Face ID لفتح قفل التطبيق وتأكيد المدفوعات، حتى تكون أنت وحدك من يستطيع الدفع أو الاطلاع على تفاصيل عائلتك.",
+          "NFCReaderUsageDescription": "يقرأ Academorix سوار العضو أو بطاقته لتسجيل وصوله عند البوابة."
+        }
+      },
+      "hi": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "यह तब उपयोग होता है जब आप ऑडियो रिकॉर्ड करना चुनते हैं।",
+          "NSSpeechRecognitionUsageDescription": "यह तब उपयोग होता है जब आप बोली गई बात को टेक्स्ट में बदलना चुनते हैं।",
+          "NSCameraUsageDescription": "Academorix कैमरे का उपयोग अकादमी डेस्क पर पिकअप और चेक-इन कोड स्कैन करने, और आपके बच्चे को लेने आने वाले लोगों की फ़ोटो लेने के लिए करता है।",
+          "NSPhotoLibraryUsageDescription": "Academorix आपकी फ़ोटो खोलता है ताकि आप किसी पिकअप व्यक्ति की तस्वीर जोड़ सकें या कोई दस्तावेज़ संलग्न कर सकें।",
+          "NSCalendarsUsageDescription": "Academorix आपके बच्चे के सत्र और मैच आपके कैलेंडर में केवल तभी जोड़ता है जब आप “कैलेंडर में जोड़ें” पर टैप करते हैं।",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "जब आप “कैलेंडर में जोड़ें” पर टैप करते हैं, तब Academorix आपके बच्चे के सत्र और मैच आपके कैलेंडर में जोड़ता है। यह आपके अन्य इवेंट कभी नहीं पढ़ता।",
+          "NSFaceIDUsageDescription": "Academorix ऐप अनलॉक करने और भुगतान की पुष्टि करने के लिए Face ID का उपयोग करता है, ताकि केवल आप ही भुगतान कर सकें या अपने परिवार का विवरण देख सकें।",
+          "NFCReaderUsageDescription": "Academorix गेट पर चेक-इन करने के लिए सदस्य का रिस्टबैंड या कार्ड पढ़ता है।"
+        }
+      },
+      "ur": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "جب آپ آڈیو ریکارڈ کرنا منتخب کرتے ہیں تو یہ استعمال ہوتا ہے۔",
+          "NSSpeechRecognitionUsageDescription": "جب آپ بولی ہوئی بات کو متن میں تبدیل کرنا منتخب کرتے ہیں تو یہ استعمال ہوتا ہے۔",
+          "NSCameraUsageDescription": "Academorix کیمرا استعمال کرتا ہے تاکہ اکیڈمی ڈیسک پر پک اپ اور چیک اِن کوڈ اسکین کیے جا سکیں، اور آپ کے بچے کو لینے آنے والے افراد کی تصاویر لی جا سکیں۔",
+          "NSPhotoLibraryUsageDescription": "Academorix آپ کی تصاویر کھولتا ہے تاکہ آپ پک اپ کرنے والے کسی شخص کی تصویر شامل کر سکیں یا کوئی دستاویز منسلک کر سکیں۔",
+          "NSCalendarsUsageDescription": "Academorix آپ کے بچے کے سیشنز اور میچز آپ کے کیلنڈر میں صرف تب شامل کرتا ہے جب آپ “کیلنڈر میں شامل کریں” پر ٹیپ کرتے ہیں۔",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "جب آپ “کیلنڈر میں شامل کریں” پر ٹیپ کرتے ہیں تو Academorix آپ کے بچے کے سیشنز اور میچز آپ کے کیلنڈر میں شامل کرتا ہے۔ یہ آپ کے دیگر ایونٹس کبھی نہیں پڑھتا۔",
+          "NSFaceIDUsageDescription": "Academorix ایپ کو اَن لاک کرنے اور ادائیگیوں کی تصدیق کے لیے Face ID استعمال کرتا ہے، تاکہ صرف آپ ادائیگی کر سکیں یا اپنے خاندان کی تفصیلات دیکھ سکیں۔",
+          "NFCReaderUsageDescription": "Academorix گیٹ پر چیک اِن کرنے کے لیے رکن کا رِسٹ بینڈ یا کارڈ پڑھتا ہے۔"
+        }
+      },
+      "bn": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "আপনি অডিও রেকর্ড করতে বেছে নিলে এটি ব্যবহার করা হয়।",
+          "NSSpeechRecognitionUsageDescription": "আপনি কথাকে লেখায় রূপান্তর করতে বেছে নিলে এটি ব্যবহার করা হয়।",
+          "NSCameraUsageDescription": "Academorix একাডেমির ডেস্কে পিকআপ ও চেক-ইন কোড স্ক্যান করতে এবং আপনার সন্তানকে নিতে আসা ব্যক্তিদের ছবি তুলতে ক্যামেরা ব্যবহার করে।",
+          "NSPhotoLibraryUsageDescription": "Academorix আপনার ছবিগুলো খোলে, যাতে আপনি পিকআপের কোনো ব্যক্তির ছবি যোগ করতে বা কোনো নথি সংযুক্ত করতে পারেন।",
+          "NSCalendarsUsageDescription": "আপনি “ক্যালেন্ডারে যোগ করুন” ট্যাপ করলে কেবল তখনই Academorix আপনার সন্তানের সেশন ও ম্যাচ আপনার ক্যালেন্ডারে যোগ করে।",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "আপনি “ক্যালেন্ডারে যোগ করুন” ট্যাপ করলে Academorix আপনার সন্তানের সেশন ও ম্যাচ আপনার ক্যালেন্ডারে যোগ করে। এটি কখনো আপনার অন্য ইভেন্টগুলো পড়ে না।",
+          "NSFaceIDUsageDescription": "Academorix অ্যাপ আনলক করতে ও পেমেন্ট নিশ্চিত করতে Face ID ব্যবহার করে, যাতে শুধু আপনিই পেমেন্ট করতে বা আপনার পরিবারের তথ্য দেখতে পারেন।",
+          "NFCReaderUsageDescription": "গেটে চেক-ইন করাতে Academorix সদস্যের রিস্টব্যান্ড বা কার্ড পড়ে।"
+        }
+      },
+      "ml": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "നിങ്ങൾ ഓഡിയോ റെക്കോർഡ് ചെയ്യാൻ തിരഞ്ഞെടുക്കുമ്പോൾ ഇത് ഉപയോഗിക്കുന്നു.",
+          "NSSpeechRecognitionUsageDescription": "നിങ്ങൾ സംസാരം ടെക്സ്റ്റാക്കി മാറ്റാൻ തിരഞ്ഞെടുക്കുമ്പോൾ ഇത് ഉപയോഗിക്കുന്നു.",
+          "NSCameraUsageDescription": "അക്കാദമി ഡെസ്കിൽ പിക്കപ്പ്, ചെക്ക്-ഇൻ കോഡുകൾ സ്കാൻ ചെയ്യാനും നിങ്ങളുടെ കുട്ടിയെ കൊണ്ടുപോകാൻ വരുന്നവരുടെ ഫോട്ടോ എടുക്കാനും Academorix ക്യാമറ ഉപയോഗിക്കുന്നു.",
+          "NSPhotoLibraryUsageDescription": "നിങ്ങൾക്ക് ഒരു പിക്കപ്പ് വ്യക്തിയുടെ ചിത്രം ചേർക്കാനോ ഒരു ഡോക്യുമെന്റ് അറ്റാച്ച് ചെയ്യാനോ കഴിയുന്നതിനായി Academorix നിങ്ങളുടെ ഫോട്ടോകൾ തുറക്കുന്നു.",
+          "NSCalendarsUsageDescription": "നിങ്ങൾ “കലണ്ടറിൽ ചേർക്കുക” ടാപ്പ് ചെയ്യുമ്പോൾ മാത്രം Academorix നിങ്ങളുടെ കുട്ടിയുടെ സെഷനുകളും മത്സരങ്ങളും നിങ്ങളുടെ കലണ്ടറിൽ ചേർക്കുന്നു.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "നിങ്ങൾ “കലണ്ടറിൽ ചേർക്കുക” ടാപ്പ് ചെയ്യുമ്പോൾ Academorix നിങ്ങളുടെ കുട്ടിയുടെ സെഷനുകളും മത്സരങ്ങളും നിങ്ങളുടെ കലണ്ടറിൽ ചേർക്കുന്നു. നിങ്ങളുടെ മറ്റ് ഇവന്റുകൾ ഇത് ഒരിക്കലും വായിക്കില്ല.",
+          "NSFaceIDUsageDescription": "ആപ്പ് അൺലോക്ക് ചെയ്യാനും പേയ്‌മെന്റുകൾ സ്ഥിരീകരിക്കാനും Academorix Face ID ഉപയോഗിക്കുന്നു, അതുവഴി നിങ്ങൾക്ക് മാത്രമേ പണമടയ്ക്കാനോ നിങ്ങളുടെ കുടുംബത്തിന്റെ വിവരങ്ങൾ കാണാനോ കഴിയൂ.",
+          "NFCReaderUsageDescription": "ഗേറ്റിൽ ചെക്ക്-ഇൻ ചെയ്യാൻ Academorix ഒരു അംഗത്തിന്റെ റിസ്റ്റ്ബാൻഡോ കാർഡോ വായിക്കുന്നു."
+        }
+      },
+      "fil": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Ginagamit kapag pinili mong mag-record ng audio.",
+          "NSSpeechRecognitionUsageDescription": "Ginagamit kapag pinili mong gawing text ang pagsasalita.",
+          "NSCameraUsageDescription": "Ginagamit ng Academorix ang camera para i-scan ang mga pickup at check-in code sa desk ng academy, at para kunan ng larawan ang mga taong susundo sa iyong anak.",
+          "NSPhotoLibraryUsageDescription": "Binubuksan ng Academorix ang iyong mga larawan para makapagdagdag ka ng larawan ng taong susundo o makapag-attach ng dokumento.",
+          "NSCalendarsUsageDescription": "Idinadagdag ng Academorix ang mga session at laban ng iyong anak sa iyong calendar, kapag na-tap mo lang ang “Idagdag sa calendar”.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Idinadagdag ng Academorix ang mga session at laban ng iyong anak sa iyong calendar kapag na-tap mo ang “Idagdag sa calendar”. Hindi nito kailanman binabasa ang iba mong event.",
+          "NSFaceIDUsageDescription": "Ginagamit ng Academorix ang Face ID para i-unlock ang app at kumpirmahin ang mga bayad, para ikaw lang ang makakapagbayad o makakakita ng mga detalye ng iyong pamilya.",
+          "NFCReaderUsageDescription": "Binabasa ng Academorix ang wristband o card ng isang miyembro para i-check in sila sa gate."
+        }
+      },
+      "fa": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "هنگامی که ضبط صدا را انتخاب می‌کنید استفاده می‌شود.",
+          "NSSpeechRecognitionUsageDescription": "هنگامی که تبدیل گفتار به متن را انتخاب می‌کنید استفاده می‌شود.",
+          "NSCameraUsageDescription": "Academorix از دوربین برای اسکن کدهای تحویل کودک و کدهای ثبت ورود در پیشخوان آکادمی، و برای گرفتن عکس از افرادی که فرزندتان را تحویل می‌گیرند استفاده می‌کند.",
+          "NSPhotoLibraryUsageDescription": "Academorix عکس‌های شما را باز می‌کند تا بتوانید عکس یکی از افراد تحویل‌گیرنده را اضافه کنید یا سندی پیوست کنید.",
+          "NSCalendarsUsageDescription": "Academorix جلسات و مسابقات فرزندتان را تنها وقتی روی «افزودن به تقویم» ضربه می‌زنید، به تقویم شما اضافه می‌کند.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix وقتی روی «افزودن به تقویم» ضربه می‌زنید، جلسات و مسابقات فرزندتان را به تقویم شما اضافه می‌کند. هرگز رویدادهای دیگر شما را نمی‌خواند.",
+          "NSFaceIDUsageDescription": "Academorix از Face ID برای باز کردن قفل برنامه و تأیید پرداخت‌ها استفاده می‌کند تا فقط شما بتوانید پرداخت کنید یا جزئیات خانواده‌تان را ببینید.",
+          "NFCReaderUsageDescription": "Academorix دستبند یا کارت عضو را می‌خواند تا ورودش را در گیت ثبت کند."
+        }
+      },
+      "ru": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Используется, когда вы решаете записать звук.",
+          "NSSpeechRecognitionUsageDescription": "Используется, когда вы решаете преобразовать речь в текст.",
+          "NSCameraUsageDescription": "Academorix использует камеру, чтобы сканировать коды передачи ребёнка и отметки прихода на стойке академии, а также фотографировать тех, кто забирает вашего ребёнка.",
+          "NSPhotoLibraryUsageDescription": "Academorix открывает ваши фото, чтобы вы могли добавить снимок человека, который забирает ребёнка, или прикрепить документ.",
+          "NSCalendarsUsageDescription": "Academorix добавляет занятия и матчи вашего ребёнка в календарь, только когда вы нажимаете «Добавить в календарь».",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix добавляет занятия и матчи вашего ребёнка в календарь, когда вы нажимаете «Добавить в календарь». Другие ваши события он никогда не читает.",
+          "NSFaceIDUsageDescription": "Academorix использует Face ID, чтобы разблокировать приложение и подтверждать платежи: только вы сможете платить или видеть данные вашей семьи.",
+          "NFCReaderUsageDescription": "Academorix считывает браслет или карту участника, чтобы отметить его приход на входе."
+        }
+      },
+      "zh-Hans": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "在你选择录制音频时使用。",
+          "NSSpeechRecognitionUsageDescription": "在你选择将语音转换为文字时使用。",
+          "NSCameraUsageDescription": "Academorix 使用相机在学院服务台扫描接送码和签到码，并为前来接你孩子的人拍照。",
+          "NSPhotoLibraryUsageDescription": "Academorix 会打开你的照片，以便你添加接送人的照片或附加文件。",
+          "NSCalendarsUsageDescription": "仅在你点按“添加到日历”时，Academorix 才会将你孩子的训练课和比赛添加到你的日历。",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "当你点按“添加到日历”时，Academorix 会将你孩子的训练课和比赛添加到你的日历。它绝不会读取你的其他日程。",
+          "NSFaceIDUsageDescription": "Academorix 使用 Face ID 解锁应用并确认付款，确保只有你本人才能付款或查看家庭信息。",
+          "NFCReaderUsageDescription": "Academorix 读取成员的腕带或卡片，以便在大门处为其签到。"
+        }
+      },
+      "fr": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Utilisé lorsque vous choisissez d’enregistrer du son.",
+          "NSSpeechRecognitionUsageDescription": "Utilisé lorsque vous choisissez de convertir la voix en texte.",
+          "NSCameraUsageDescription": "Academorix utilise l’appareil photo pour scanner les codes de prise en charge et d’arrivée à l’accueil de l’académie, et pour photographier les personnes qui viennent chercher votre enfant.",
+          "NSPhotoLibraryUsageDescription": "Academorix ouvre vos photos pour que vous puissiez ajouter la photo d’une personne chargée de venir chercher l’enfant ou joindre un document.",
+          "NSCalendarsUsageDescription": "Academorix ajoute les séances et les matchs de votre enfant à votre calendrier, uniquement lorsque vous touchez « Ajouter au calendrier ».",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix ajoute les séances et les matchs de votre enfant à votre calendrier lorsque vous touchez « Ajouter au calendrier ». Il ne lit jamais vos autres événements.",
+          "NSFaceIDUsageDescription": "Academorix utilise Face ID pour déverrouiller l’app et confirmer les paiements, afin que personne d’autre que vous ne puisse payer ou voir les informations de votre famille.",
+          "NFCReaderUsageDescription": "Academorix lit le bracelet ou la carte d’un membre pour enregistrer son arrivée à l’entrée."
+        }
+      },
+      "es": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Se usa cuando eliges grabar audio.",
+          "NSSpeechRecognitionUsageDescription": "Se usa cuando eliges convertir la voz en texto.",
+          "NSCameraUsageDescription": "Academorix usa la cámara para escanear códigos de recogida y de registro en el mostrador de la academia, y para fotografiar a las personas que recogen a tu hijo.",
+          "NSPhotoLibraryUsageDescription": "Academorix abre tus fotos para que puedas añadir la foto de quien recoge a tu hijo o adjuntar un documento.",
+          "NSCalendarsUsageDescription": "Academorix añade las sesiones y los partidos de tu hijo a tu calendario, solo cuando tocas «Añadir al calendario».",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix añade las sesiones y los partidos de tu hijo a tu calendario cuando tocas «Añadir al calendario». Nunca lee tus otros eventos.",
+          "NSFaceIDUsageDescription": "Academorix usa Face ID para desbloquear la app y confirmar pagos, para que solo tú puedas pagar o ver los datos de tu familia.",
+          "NFCReaderUsageDescription": "Academorix lee la pulsera o la tarjeta de un miembro para registrar su entrada en el acceso."
+        }
+      },
+      "pt-BR": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Usado quando você escolhe gravar áudio.",
+          "NSSpeechRecognitionUsageDescription": "Usado quando você escolhe transformar fala em texto.",
+          "NSCameraUsageDescription": "O Academorix usa a câmera para ler códigos de retirada e de check-in no balcão da academia e para fotografar as pessoas que buscam seu filho.",
+          "NSPhotoLibraryUsageDescription": "O Academorix abre suas fotos para que você possa adicionar a foto de quem busca seu filho ou anexar um documento.",
+          "NSCalendarsUsageDescription": "O Academorix adiciona as sessões e os jogos do seu filho ao seu calendário somente quando você toca em “Adicionar ao calendário”.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "O Academorix adiciona as sessões e os jogos do seu filho ao seu calendário quando você toca em “Adicionar ao calendário”. Ele nunca lê seus outros eventos.",
+          "NSFaceIDUsageDescription": "O Academorix usa o Face ID para desbloquear o app e confirmar pagamentos, para que só você possa pagar ou ver os dados da sua família.",
+          "NFCReaderUsageDescription": "O Academorix lê a pulseira ou o cartão de um membro para fazer o check-in dele na entrada."
+        }
+      },
+      "de": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Wird verwendet, wenn du dich für die Audioaufnahme entscheidest.",
+          "NSSpeechRecognitionUsageDescription": "Wird verwendet, wenn du dich dafür entscheidest, Sprache in Text umzuwandeln.",
+          "NSCameraUsageDescription": "Academorix nutzt die Kamera, um Abhol- und Check-in-Codes am Empfang der Akademie zu scannen und Fotos der Personen aufzunehmen, die dein Kind abholen.",
+          "NSPhotoLibraryUsageDescription": "Academorix öffnet deine Fotos, damit du ein Bild einer Abholperson hinzufügen oder ein Dokument anhängen kannst.",
+          "NSCalendarsUsageDescription": "Academorix fügt die Trainings und Spiele deines Kindes nur dann deinem Kalender hinzu, wenn du auf „Zum Kalender hinzufügen“ tippst.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix fügt die Trainings und Spiele deines Kindes deinem Kalender hinzu, wenn du auf „Zum Kalender hinzufügen“ tippst. Deine anderen Termine liest es nie.",
+          "NSFaceIDUsageDescription": "Academorix nutzt Face ID, um die App zu entsperren und Zahlungen zu bestätigen, damit nur du bezahlen oder die Daten deiner Familie sehen kannst.",
+          "NFCReaderUsageDescription": "Academorix liest das Armband oder die Karte eines Mitglieds, um das Mitglied am Eingang einzuchecken."
+        }
+      },
+      "tr": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Ses kaydetmeyi seçtiğinizde kullanılır.",
+          "NSSpeechRecognitionUsageDescription": "Konuşmayı metne dönüştürmeyi seçtiğinizde kullanılır.",
+          "NSCameraUsageDescription": "Academorix, akademinin karşılama masasında teslim alma ve giriş kodlarını taramak ve çocuğunuzu almaya gelen kişilerin fotoğrafını çekmek için kamerayı kullanır.",
+          "NSPhotoLibraryUsageDescription": "Academorix, çocuğu teslim alacak bir kişinin fotoğrafını ekleyebilmeniz veya bir belge iliştirebilmeniz için fotoğraflarınızı açar.",
+          "NSCalendarsUsageDescription": "Academorix, çocuğunuzun antrenman ve maçlarını yalnızca “Takvime ekle” düğmesine dokunduğunuzda takviminize ekler.",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix, “Takvime ekle” düğmesine dokunduğunuzda çocuğunuzun antrenman ve maçlarını takviminize ekler. Diğer etkinliklerinizi asla okumaz.",
+          "NSFaceIDUsageDescription": "Academorix, uygulamanın kilidini açmak ve ödemeleri onaylamak için Face ID kullanır; böylece yalnızca siz ödeme yapabilir veya ailenizin bilgilerini görebilirsiniz.",
+          "NFCReaderUsageDescription": "Academorix, kapıda giriş kaydı yapmak için bir üyenin bilekliğini veya kartını okur."
+        }
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "infoPlist": {
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
+        "NFCReaderUsageDescription": "Academorix reads a member's wristband or card to check them in at the gate."
+      },
+      "bundleIdentifier": "app.academorix.mobile",
+      "associatedDomains": [
+        "applinks:academorix.com",
+        "webcredentials:academorix.com",
+        "applinks:auth.academorix.com"
+      ],
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "icon": "./src/assets/brand/icon.png",
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.nfc.readersession.formats": ["TAG"]
+      }
+    },
+    "android": {
+      "package": "app.academorix.mobile",
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/ar/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/ru/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "path": "/auth/magic"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/pay/inv_"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/documents/sign/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "auth.academorix.com",
+              "path": "/oauth/authorize"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.NFC"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./src/assets/brand/adaptive-foreground.png",
+        "monochromeImage": "./src/assets/brand/adaptive-monochrome.png",
+        "backgroundColor": "#B5FF56"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./src/assets/brand/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-image",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./src/assets/brand/splash-symbol-light.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#F9FBF5",
+          "dark": {
+            "image": "./src/assets/brand/splash-symbol-dark.png",
+            "backgroundColor": "#090B08"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
+          "microphonePermission": "Used when you choose to record audio.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Academorix opens your photos so you can add a picture of a pickup person or attach a document.",
+          "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
+          "microphonePermission": "Used when you choose to record audio."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Used when you choose to record audio.",
+          "speechRecognitionPermission": "Used when you choose to turn speech into text."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Used when you choose to record audio.",
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Academorix adds your child's sessions and matches to your calendar, only when you tap Add to calendar.",
+          "writeOnlyCalendarPermission": "Academorix adds your child's sessions and matches to your calendar when you tap Add to calendar. It never reads your other events.",
+          "writeOnlyAccess": true,
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Academorix uses Face ID to unlock the app and to confirm payments, so only you can pay or see your family's details."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./src/assets/brand/adaptive-monochrome.png",
+          "color": "#B5FF56"
+        }
+      ],
+      "expo-updates",
+      "expo-localization",
+      "@react-native-community/datetimepicker",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "enableGooglePay": true
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "87186970-dd0a-46c3-9e24-eefae491db46"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/87186970-dd0a-46c3-9e24-eefae491db46"
+    }
+  }
+}

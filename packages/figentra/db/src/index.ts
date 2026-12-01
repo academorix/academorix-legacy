@@ -1,4 +1,4 @@
-export * from "./core";
+export * from "./core/core";
 export {
   toPublicId,
   fromPublicId,
@@ -10,4 +10,4 @@ export {
   scopedColumns,
   withTenant,
   withScope,
-} from "./binding";
+} from "./core/rls/binding";

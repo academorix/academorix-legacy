@@ -1,10 +1,10 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     "types": [],
     // Workspace imports resolve to source, so a service that takes this package bundles them (see
     // services/README.md). The shared logic is checked as a backend root by
-    // tools/scripts/check-backend-closure.mjs: its `@academorix/domain` imports must be mapped here.
+    // packages/academorix/cli/src/core/scripts/deploy/check-backend-closure.mjs: its `@academorix/domain` imports must be mapped here.
     "paths": {
       "@academorix/domain": ["../../academorix/domain/src/index.ts"]
     }

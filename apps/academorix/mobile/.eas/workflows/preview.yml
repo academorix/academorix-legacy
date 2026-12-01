@@ -1,0 +1,37 @@
+# PR previews: an internal-distribution build of the `preview` profile (staging API) for iOS and
+# Android, then a comment on the pull request with install links and QR codes.
+# Runbook: apps/academorix/docs/src/internal/runbooks/mobile-release.md. Needs the GitHub repo linked to the EAS project, and for iOS
+# the testers' devices registered (`eas device:create`) before their first install.
+name: Preview build
+
+# Manual only: automatic per-PR/per-push builds used up the EAS build credits (2026-10-04).
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: preview-${{ github.ref_name }}
+  cancel_in_progress: true
+
+jobs:
+  build_ios:
+    name: Build iOS (preview)
+    type: build
+    params:
+      platform: ios
+      profile: preview
+      # Picks up devices registered since the last build.
+      refresh_ad_hoc_provisioning_profile: true
+
+  build_android:
+    name: Build Android (preview)
+    type: build
+    params:
+      platform: android
+      profile: preview
+
+  comment:
+    name: Post install links to the PR
+    type: github-comment
+    after: [build_ios, build_android]
+    params:
+      message: "Preview builds (staging API) are ready. Scan a QR code on the device to install."

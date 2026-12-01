@@ -13,12 +13,12 @@
     "SANITY_DISABLED",
   ],
   "globalDependencies": [
-    "tsconfig.base.json",
+    "packages/academorix/typescript-config/base.json",
     ".oxlintrc.jsonc",
     ".oxfmtrc.jsonc",
-    "ci/scripts/check-rtl.mjs",
-    "ci/scripts/check-illustrations.mjs",
-    "ci/scripts/illustration-allowlist.json",
+    "packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs",
+    "packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs",
+    "packages/academorix/cli/src/config/check/illustration-allowlist.json",
   ],
   "boundaries": {
     "tags": {

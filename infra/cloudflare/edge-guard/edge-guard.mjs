@@ -4,7 +4,7 @@
  *
  * The rules are built from `edge-guard.json` (the thresholds, the hosts, the switch per environment) and
  * written into the zone's two rule phases next to every other rule there: only rules whose `ref` starts
- * with `academorix-edge-guard--<env>--` are ours, exactly as `tools/scripts/api-waf.mjs` keeps its own
+ * with `academorix-edge-guard--<env>--` are ours, exactly as `packages/academorix/cli/src/core/scripts/api/api-waf.script.mjs` keeps its own
  * (whose `mergeRules` this reuses). Terraform is not used for these phases on purpose: a zone has ONE
  * entry-point ruleset per phase, `academorix.com` carries staging AND production and the row 7.7 API WAF
  * rules, and a Terraform `cloudflare_ruleset` would own (and delete) every rule it does not list.
@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { mergeRules } from "../../../tools/scripts/api-waf.mjs";
+import { mergeRules } from "../../../packages/academorix/cli/src/core/scripts/api/api-waf.script.mjs";
 
 /** The three switch positions of an environment (`modes` in edge-guard.json). */
 export const MODES = ["off", "log", "enforce"];
@@ -40,7 +40,7 @@ export const PHASES = ["http_ratelimit", "http_request_firewall_custom"];
 
 /**
  * The body Cloudflare answers a rate-limited request with: the API's own 429 shape
- * (`services/lib/rate-limit.ts` `rateLimitedResponse`), so a client that can read it shows the same copy.
+ * (`services/platform/service-kit/rate-limit.ts` `rateLimitedResponse`), so a client that can read it shows the same copy.
  */
 export const RATE_LIMITED_BODY = JSON.stringify({
   code: "resource_exhausted",

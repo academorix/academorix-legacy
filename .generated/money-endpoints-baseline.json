@@ -1,0 +1,24 @@
+{
+  "rule": "ACA-2583, CTO ruling 6 (28 Nov 2026): money endpoints outside every module row on the day the rule came in. Generated once by packages/academorix/cli/src/core/scripts/check/module-gates-baseline.script.mjs; never regenerated, only shrinks.",
+  "endpoints": [
+    "pay/commerce/src/database/seeders/dev-seed.seeder.ts#seedCommerce",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#completeConnectOAuth",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#connectBalance",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#connectOAuthReturn",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#connectPayoutPayments",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#connectPayouts",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#connectPayoutsCsv",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#connectStatus",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#startConnectOAuth",
+    "pay/commerce/src/modules/commerce/actions/api-connect.action.ts#startConnectOnboarding",
+    "pay/commerce/src/modules/commerce/actions/api-fx.action.ts#fxRates",
+    "pay/commerce/src/modules/commerce/actions/api-fx.action.ts#setFxRate",
+    "pay/commerce/src/modules/commerce/actions/search.action.ts#searchCommerce",
+    "pay/commerce/src/modules/commerce/actions/webhook.action.ts#stripeConnectWebhook",
+    "pay/commerce/src/modules/commerce/actions/webhook.action.ts#stripeWebhook",
+    "pay/commerce/src/modules/shop/actions/collections.action.ts#adminShopCollections",
+    "pay/commerce/src/modules/shop/actions/collections.action.ts#publishShopCollection",
+    "pay/commerce/src/modules/shop/actions/collections.action.ts#saveShopCollection",
+    "pay/commerce/src/modules/shop/actions/collections.action.ts#shopCatalogue"
+  ]
+}

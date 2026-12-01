@@ -13,9 +13,9 @@
       "default": "./dist/index.mjs"
     },
     "./codegen": {
-      "academorix-source": "./src/codegen/index.ts",
-      "types": "./dist/codegen/index.d.mts",
-      "default": "./dist/codegen/index.mjs"
+      "academorix-source": "./src/core/codegen/index.ts",
+      "types": "./dist/core/codegen/index.d.mts",
+      "default": "./dist/core/codegen/index.mjs"
     }
   },
   "scripts": {

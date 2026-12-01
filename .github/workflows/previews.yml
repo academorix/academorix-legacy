@@ -1,4 +1,4 @@
-# previews — one review link set per pull request (docs/runbooks/review-loop.md), posted as ONE PR
+# previews — one review link set per pull request (apps/academorix/docs/src/internal/runbooks/review-loop.md), posted as ONE PR
 # comment that is updated on every push:
 #
 #   API      Encore Cloud's own preview environment for the PR (`pr<N>`, made by Encore's GitHub
@@ -7,7 +7,7 @@
 #            preview-seed.ts), so nothing here seeds it.
 #   console  a version of the Worker `academorix-console-preview` with the alias `pr-<N>`:
 #            https://pr-<N>-academorix-console-preview.academorix.workers.dev. Never deployed to a
-#            route; it serves the PR's API on its own origin (apps/console/worker/same-origin-api.ts).
+#            route; it serves the PR's API on its own origin (apps/academorix/console/src/worker/same-origin-api.ts).
 #   website  the same for `academorix-web-preview`, only when the PR changes the landing.
 #   mobile   an EAS Update on the branch `pr-<N>` (JS only) pointed at the PR's API, opened in an
 #            installed development build. A change to native config or dependencies gets "needs a
@@ -64,11 +64,11 @@ jobs:
           has() { grep -qE "$1" <<<"$files" && echo true || echo false; }
           {
             # The console preview is the review link for any change but docs and notes.
-            if grep -qvE '^(docs/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
-            echo "web=$(has '^(apps/web/|packages/|pnpm-lock\.yaml$)')"
-            echo "mobile=$(has '^apps/mobile/')"
+            if grep -qvE '^(docs/|apps/academorix/docs/src/internal/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
+            echo "web=$(has '^(apps/academorix/landing/|packages/|pnpm-lock\.yaml$)')"
+            echo "mobile=$(has '^apps/academorix/mobile/')"
             # Native: config, plugins, native modules or dependencies. An update can't carry these.
-            echo "mobile_native=$(has '^apps/mobile/(app\.json|app\.config\.ts|eas\.json|package\.json|modules/|plugins/|ios/|android/)')"
+            echo "mobile_native=$(has '^apps/academorix/mobile/(app\.json|app\.config\.ts|eas\.json|package\.json|modules/|plugins/|ios/|android/)')"
           } >> "$GITHUB_OUTPUT"
 
   frontends:
@@ -99,14 +99,14 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         id: console
         name: Console (version alias pr-${{ github.event.pull_request.number }})
-        run: bash tools/scripts/deploy-frontends.sh preview console --pr "$PR"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy frontends preview console --pr "$PR"
       # The landing build is long and stops when Google Fonts is unreachable: it never holds up
       # the console link.
       - if: steps.guard.outputs.ok == 'true' && needs.changes.outputs.web == 'true'
         id: web
         name: Website (version alias pr-${{ github.event.pull_request.number }})
         continue-on-error: true
-        run: bash tools/scripts/deploy-frontends.sh preview web --pr "$PR"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy frontends preview web --pr "$PR"
 
   mobile:
     name: preview mobile (EAS Update)
@@ -146,7 +146,7 @@ jobs:
       # app needs to start are set; the optional keys (Sentry, Google client ids) stay off.
       - if: steps.guard.outputs.ok == 'true'
         id: update
-        working-directory: apps/mobile
+        working-directory: apps/academorix/mobile
         env:
           EXPO_PUBLIC_APP_ENV: staging
           EXPO_PUBLIC_API_URL: https://pr${{ github.event.pull_request.number }}-academorix-xt52.encr.app
@@ -225,9 +225,9 @@ jobs:
           | Mobile app | $mobile_line |
           | API (Encore preview \`pr$PR\`) | [$api]($api/health): $api_state · [Encore dashboard](https://app.encore.dev/$ENCORE_APP/envs/pr$PR) |
 
-          **Sign in** with a demo account, e.g. \`reem@elite.academy\` (owner) or \`omar@elite.academy\` (coach + parent); every persona is in [docs/DEMO-ACCOUNTS.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/docs/DEMO-ACCOUNTS.md). The password is \`DemoAccountPassword\` in Infisical (never in this comment). The demo world loads itself when the preview API first starts (about half an hour); providers are fakes, so nothing is really sent or charged.
+          **Sign in** with a demo account, e.g. \`reem@elite.academy\` (owner) or \`omar@elite.academy\` (coach + parent); every persona is in [apps/academorix/docs/src/internal/standards/demo-accounts.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md). The password is \`DemoAccountPassword\` in Infisical (never in this comment). The demo world loads itself when the preview API first starts (about half an hour); providers are fakes, so nothing is really sent or charged.
 
-          **Feedback:** comment on this PR (agents pick it up). Built from ${HEAD_SHA::9}. Everything merged so far: dev, [console](https://academorix-console-dev.$WORKERS_DEV). How it all fits: [docs/runbooks/review-loop.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/docs/runbooks/review-loop.md).
+          **Feedback:** comment on this PR (agents pick it up). Built from ${HEAD_SHA::9}. Everything merged so far: dev, [console](https://academorix-console-dev.$WORKERS_DEV). How it all fits: [apps/academorix/docs/src/internal/runbooks/review-loop.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/apps/academorix/docs/src/internal/runbooks/review-loop.md).
           EOF
           )
           id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \

@@ -1,4 +1,0 @@
-# The static fallback: nothing is listed. The Worker answers /robots.txt itself (worker/index.ts) and allows
-# the public register's pages only on a register host whose authority chose to be indexed.
-User-agent: *
-Disallow: /

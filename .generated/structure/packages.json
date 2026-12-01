@@ -1,0 +1,3110 @@
+{
+  "version": 1,
+  "note": "Plan for ACA-2841, packages wave. Every move is a git mv; relative imports, re-exports, vi.mock paths and path strings are rewritten by --apply; public specifiers and every package exports map are unchanged (a file named by an exports map or build entry is pinned). The proof is an empty exports-map diff, every public specifier resolving, an unchanged API inventory and generated client, and green typechecks.",
+  "layout": {
+    "src/index.ts": "the package entry stays at the root with every file an exports map or build entry names",
+    "src/<concern>/<name>.ts": "a flat file moves into the folder its concern names (packages-concerns.json)",
+    "src/<concern>/__tests__/<name>.test.ts": "a test sits beside its subject",
+    "src/testing/<name>-test-kit.ts": "test kits"
+  },
+  "summary": {
+    "packages": 19,
+    "moves": 556,
+    "source": 321,
+    "tests": 232,
+    "testKits": 3,
+    "pinned": 40,
+    "undecided": 0
+  },
+  "undecided": [],
+  "packages": {
+    "packages/academorix/api": {
+      "pinned": [
+        {
+          "file": "packages/academorix/api/src/client.ts",
+          "reason": "named in hooks.config.json"
+        },
+        {
+          "file": "packages/academorix/api/src/endpoint-registry.ts",
+          "reason": "named in hooks.config.json"
+        },
+        {
+          "file": "packages/academorix/api/src/index.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/academorix/api/src/ocr.ts",
+          "reason": "named in hooks.config.json"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/api/src/__tests__/assistant-attachment-view.test.ts",
+          "to": "packages/academorix/api/src/insights/__tests__/assistant-attachment-view.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/assistant-attachments.test.ts",
+          "to": "packages/academorix/api/src/insights/__tests__/assistant-attachments.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/assistant-turns.test.ts",
+          "to": "packages/academorix/api/src/insights/__tests__/assistant-turns.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/assistant.test.ts",
+          "to": "packages/academorix/api/src/insights/__tests__/assistant.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/config.test.ts",
+          "to": "packages/academorix/api/src/core/__tests__/config.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/files.test.ts",
+          "to": "packages/academorix/api/src/platform/__tests__/files.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/flag-format.test.ts",
+          "to": "packages/academorix/api/src/core/__tests__/flag-format.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/flags.test.ts",
+          "to": "packages/academorix/api/src/core/__tests__/flags.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/gate-credentials.test.ts",
+          "to": "packages/academorix/api/src/care/__tests__/gate-credentials.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/idempotency.test.ts",
+          "to": "packages/academorix/api/src/core/__tests__/idempotency.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/invoice-pdf.test.ts",
+          "to": "packages/academorix/api/src/money/__tests__/invoice-pdf.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/model-tiers.test.ts",
+          "to": "packages/academorix/api/src/platform/__tests__/model-tiers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/player-card.test.ts",
+          "to": "packages/academorix/api/src/coaching/__tests__/player-card.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/registers.test.ts",
+          "to": "packages/academorix/api/src/academy/__tests__/registers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/sample-result.test.ts",
+          "to": "packages/academorix/api/src/vision/__tests__/sample-result.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/sign-in-realm.test.ts",
+          "to": "packages/academorix/api/src/platform/__tests__/sign-in-realm.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/signup-status.test.ts",
+          "to": "packages/academorix/api/src/platform/__tests__/signup-status.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/theming.test.ts",
+          "to": "packages/academorix/api/src/platform/__tests__/theming.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/uploads-unavailable.test.ts",
+          "to": "packages/academorix/api/src/core/__tests__/uploads-unavailable.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/__tests__/video-upload.test.ts",
+          "to": "packages/academorix/api/src/vision/__tests__/video-upload.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/academy-admin.ts",
+          "to": "packages/academorix/api/src/platform/academy-admin.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/access.ts",
+          "to": "packages/academorix/api/src/platform/access.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/activity.ts",
+          "to": "packages/academorix/api/src/platform/activity.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/ai-credits.ts",
+          "to": "packages/academorix/api/src/money/ai-credits.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/analytics.ts",
+          "to": "packages/academorix/api/src/insights/analytics.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/archive.ts",
+          "to": "packages/academorix/api/src/platform/archive.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/assistant-attachment-view.ts",
+          "to": "packages/academorix/api/src/insights/assistant-attachment-view.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/assistant-attachments.ts",
+          "to": "packages/academorix/api/src/insights/assistant-attachments.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/assistant-turns.ts",
+          "to": "packages/academorix/api/src/insights/assistant-turns.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/assistant.ts",
+          "to": "packages/academorix/api/src/insights/assistant.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/audit.ts",
+          "to": "packages/academorix/api/src/platform/audit.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/bedrock-offers.ts",
+          "to": "packages/academorix/api/src/platform/bedrock-offers.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/coach-notes.ts",
+          "to": "packages/academorix/api/src/coaching/coach-notes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/commerce.ts",
+          "to": "packages/academorix/api/src/money/commerce.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/community.ts",
+          "to": "packages/academorix/api/src/comms/community.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/competition.ts",
+          "to": "packages/academorix/api/src/academy/competition.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/config.ts",
+          "to": "packages/academorix/api/src/core/config.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/console-pages.ts",
+          "to": "packages/academorix/api/src/platform/console-pages.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/development.ts",
+          "to": "packages/academorix/api/src/coaching/development.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/documents.ts",
+          "to": "packages/academorix/api/src/care/documents.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/enrollment.ts",
+          "to": "packages/academorix/api/src/academy/enrollment.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/errors.ts",
+          "to": "packages/academorix/api/src/core/errors.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/facilities.ts",
+          "to": "packages/academorix/api/src/venue/facilities.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/family-invites.ts",
+          "to": "packages/academorix/api/src/academy/family-invites.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/files.ts",
+          "to": "packages/academorix/api/src/platform/files.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/finance.ts",
+          "to": "packages/academorix/api/src/money/finance.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/flags.gates.ts",
+          "to": "packages/academorix/api/src/core/flags.gates.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/flags.meta.ts",
+          "to": "packages/academorix/api/src/core/flags.meta.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/flags.ts",
+          "to": "packages/academorix/api/src/core/flags.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/forms.ts",
+          "to": "packages/academorix/api/src/platform/forms.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/front-desk.ts",
+          "to": "packages/academorix/api/src/academy/front-desk.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/gate-credentials.ts",
+          "to": "packages/academorix/api/src/care/gate-credentials.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/goals.ts",
+          "to": "packages/academorix/api/src/coaching/goals.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/held-invites.ts",
+          "to": "packages/academorix/api/src/academy/held-invites.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/highlights.ts",
+          "to": "packages/academorix/api/src/coaching/highlights.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/hire.ts",
+          "to": "packages/academorix/api/src/academy/hire.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/history-import.ts",
+          "to": "packages/academorix/api/src/academy/history-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/households.ts",
+          "to": "packages/academorix/api/src/academy/households.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/http/__tests__/errors.test.ts",
+          "to": "packages/academorix/api/src/core/__tests__/errors.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/http/contract.test.ts",
+          "to": "packages/academorix/api/src/http/__tests__/contract.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/idempotency.ts",
+          "to": "packages/academorix/api/src/core/idempotency.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/invites.ts",
+          "to": "packages/academorix/api/src/academy/invites.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/marketing.ts",
+          "to": "packages/academorix/api/src/comms/marketing.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/match.ts",
+          "to": "packages/academorix/api/src/academy/match.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/medical.ts",
+          "to": "packages/academorix/api/src/care/medical.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/memberships.ts",
+          "to": "packages/academorix/api/src/academy/memberships.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/messaging.ts",
+          "to": "packages/academorix/api/src/comms/messaging.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/notifications.ts",
+          "to": "packages/academorix/api/src/platform/notifications.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/onboarding.ts",
+          "to": "packages/academorix/api/src/platform/onboarding.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/ops-website.ts",
+          "to": "packages/academorix/api/src/comms/ops-website.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/person-links.ts",
+          "to": "packages/academorix/api/src/academy/person-links.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/player-card.ts",
+          "to": "packages/academorix/api/src/coaching/player-card.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/policies.ts",
+          "to": "packages/academorix/api/src/platform/policies.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/private-sessions.ts",
+          "to": "packages/academorix/api/src/academy/private-sessions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/react/__tests__/record-ref-loader.test.ts",
+          "to": "packages/academorix/api/src/platform/__tests__/record-ref-loader.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/react/__tests__/saved-clips.test.ts",
+          "to": "packages/academorix/api/src/coaching/__tests__/saved-clips.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/react/bearer-secret-gc.test.ts",
+          "to": "packages/academorix/api/src/react/__tests__/bearer-secret-gc.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/react/live.test.ts",
+          "to": "packages/academorix/api/src/react/__tests__/live.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/react/money-writes.test.ts",
+          "to": "packages/academorix/api/src/react/__tests__/money-writes.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/react/safety-network-mode.test.ts",
+          "to": "packages/academorix/api/src/react/__tests__/safety-network-mode.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/api/src/regions.ts",
+          "to": "packages/academorix/api/src/platform/regions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/registers.ts",
+          "to": "packages/academorix/api/src/academy/registers.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/reports.ts",
+          "to": "packages/academorix/api/src/insights/reports.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/rosters.ts",
+          "to": "packages/academorix/api/src/academy/rosters.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/safety.ts",
+          "to": "packages/academorix/api/src/care/safety.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/saved-clips.ts",
+          "to": "packages/academorix/api/src/coaching/saved-clips.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/scheduling.ts",
+          "to": "packages/academorix/api/src/academy/scheduling.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/search.ts",
+          "to": "packages/academorix/api/src/insights/search.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/security.ts",
+          "to": "packages/academorix/api/src/platform/security.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/session-lock.ts",
+          "to": "packages/academorix/api/src/academy/session-lock.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/session-units.ts",
+          "to": "packages/academorix/api/src/academy/session-units.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/settings-fw.ts",
+          "to": "packages/academorix/api/src/platform/settings-fw.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/settings.ts",
+          "to": "packages/academorix/api/src/platform/settings.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/shares.ts",
+          "to": "packages/academorix/api/src/platform/shares.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/sign-in-realm.ts",
+          "to": "packages/academorix/api/src/platform/sign-in-realm.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/signup.ts",
+          "to": "packages/academorix/api/src/platform/signup.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/site-offers.ts",
+          "to": "packages/academorix/api/src/comms/site-offers.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/site-revamp.ts",
+          "to": "packages/academorix/api/src/comms/site-revamp.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/site-teams.ts",
+          "to": "packages/academorix/api/src/comms/site-teams.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/skills.ts",
+          "to": "packages/academorix/api/src/coaching/skills.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/staff.ts",
+          "to": "packages/academorix/api/src/academy/staff.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/stories.ts",
+          "to": "packages/academorix/api/src/comms/stories.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/studio.ts",
+          "to": "packages/academorix/api/src/coaching/studio.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/support.ts",
+          "to": "packages/academorix/api/src/platform/support.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/tenancy.ts",
+          "to": "packages/academorix/api/src/platform/tenancy.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/theming.ts",
+          "to": "packages/academorix/api/src/platform/theming.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/trial-video.ts",
+          "to": "packages/academorix/api/src/vision/trial-video.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/trials.ts",
+          "to": "packages/academorix/api/src/academy/trials.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/verification.ts",
+          "to": "packages/academorix/api/src/platform/verification.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/video-upload.ts",
+          "to": "packages/academorix/api/src/vision/video-upload.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/video.ts",
+          "to": "packages/academorix/api/src/vision/video.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/wallet-passes.ts",
+          "to": "packages/academorix/api/src/platform/wallet-passes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/wearables.ts",
+          "to": "packages/academorix/api/src/coaching/wearables.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/webhooks.ts",
+          "to": "packages/academorix/api/src/platform/webhooks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/website-asks.ts",
+          "to": "packages/academorix/api/src/comms/website-asks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/website-content.ts",
+          "to": "packages/academorix/api/src/comms/website-content.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/website-words.ts",
+          "to": "packages/academorix/api/src/comms/website-words.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/website.ts",
+          "to": "packages/academorix/api/src/comms/website.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/workflows.ts",
+          "to": "packages/academorix/api/src/platform/workflows.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/api/src/workforce-board.ts",
+          "to": "packages/academorix/api/src/academy/workforce-board.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/academorix/brand": {
+      "pinned": [],
+      "moves": [
+        {
+          "from": "packages/academorix/brand/key-green.test.mjs",
+          "to": "packages/academorix/brand/__tests__/key-green.test.mjs",
+          "kind": "test"
+        }
+      ]
+    },
+    "packages/academorix/domain": {
+      "pinned": [
+        {
+          "file": "packages/academorix/domain/src/company-facts.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/academorix/domain/src/index.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/academorix/domain/src/integrations.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/academorix/domain/src/raw-text.d.ts",
+          "reason": "ambient declarations"
+        },
+        {
+          "file": "packages/academorix/domain/src/zod-mini-parity.generated.json",
+          "reason": "generator output"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/domain/src/__tests__/academy-plans.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/academy-plans.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/add-on-stacking.test.ts",
+          "to": "packages/academorix/domain/src/addons/__tests__/add-on-stacking.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ai-allowances.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/ai-allowances.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ai-hints.test.ts",
+          "to": "packages/academorix/domain/src/ai/__tests__/ai-hints.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ai-permissions.test.ts",
+          "to": "packages/academorix/domain/src/ai/__tests__/ai-permissions.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ai-provider-status.test.ts",
+          "to": "packages/academorix/domain/src/ai/__tests__/ai-provider-status.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ai-providers.test.ts",
+          "to": "packages/academorix/domain/src/ai/__tests__/ai-providers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ai-top-ups.test.ts",
+          "to": "packages/academorix/domain/src/ai/__tests__/ai-top-ups.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/app-icons.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/app-icons.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/assistant-ask.test.ts",
+          "to": "packages/academorix/domain/src/assistant/__tests__/assistant-ask.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/assistant-attachments.test.ts",
+          "to": "packages/academorix/domain/src/assistant/__tests__/assistant-attachments.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/assistant-blocks.test.ts",
+          "to": "packages/academorix/domain/src/assistant/__tests__/assistant-blocks.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/assistant-view.test.ts",
+          "to": "packages/academorix/domain/src/assistant/__tests__/assistant-view.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/attendance-register.test.ts",
+          "to": "packages/academorix/domain/src/scheduling/__tests__/attendance-register.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/avatar-builder.test.ts",
+          "to": "packages/academorix/domain/src/avatars/__tests__/avatar-builder.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/avatar-config.test.ts",
+          "to": "packages/academorix/domain/src/avatars/__tests__/avatar-config.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/avatar-seasons.test.ts",
+          "to": "packages/academorix/domain/src/avatars/__tests__/avatar-seasons.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/avatars.test.ts",
+          "to": "packages/academorix/domain/src/avatars/__tests__/avatars.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/background-jobs.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/background-jobs.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/billing-catalogue.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/billing-catalogue.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/boundary.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/boundary.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/brand-contrast.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/brand-contrast.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/card-tiers.test.ts",
+          "to": "packages/academorix/domain/src/cards/__tests__/card-tiers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/channel-router.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/channel-router.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/cities.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/cities.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/coach-insights.test.ts",
+          "to": "packages/academorix/domain/src/assistant/__tests__/coach-insights.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/community-reactions.test.ts",
+          "to": "packages/academorix/domain/src/community/__tests__/community-reactions.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/console-layout.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/console-layout.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/dashboard-layouts.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/dashboard-layouts.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/data-regions.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/data-regions.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/default-avatars.test.ts",
+          "to": "packages/academorix/domain/src/avatars/__tests__/default-avatars.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/dismissals.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/dismissals.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/document-types-hidden.test.ts",
+          "to": "packages/academorix/domain/src/people/__tests__/document-types-hidden.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/end-of-service.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/end-of-service.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/entities.test.ts",
+          "to": "packages/academorix/domain/src/people/__tests__/entities.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/founding-offers.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/founding-offers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/gap-intents.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/gap-intents.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/guardian-import.test.ts",
+          "to": "packages/academorix/domain/src/imports/__tests__/guardian-import.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/guide-plan.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/guide-plan.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/history-import.test.ts",
+          "to": "packages/academorix/domain/src/imports/__tests__/history-import.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ids.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/ids.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/inbox-model.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/inbox-model.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/journey-engine.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/journey-engine.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/legal-acceptance.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/legal-acceptance.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/legal-gates.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/legal-gates.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/marketing-in-app.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/marketing-in-app.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/marketing-phase2.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/marketing-phase2.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/marketing.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/marketing.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/mediaday.test.ts",
+          "to": "packages/academorix/domain/src/coaching/__tests__/mediaday.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/metric-delta.test.ts",
+          "to": "packages/academorix/domain/src/coaching/__tests__/metric-delta.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/money-locale.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/money-locale.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/money-text.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/money-text.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/notifications.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/notifications.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/onboarding-guide.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/onboarding-guide.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/onboarding-scope.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/onboarding-scope.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/onboarding.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/onboarding.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/organization-billing.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/organization-billing.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/organizations.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/organizations.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/past-matches-import.test.ts",
+          "to": "packages/academorix/domain/src/imports/__tests__/past-matches-import.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/pilot-intents.test.ts",
+          "to": "packages/academorix/domain/src/onboarding/__tests__/pilot-intents.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/pinned-pages.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/pinned-pages.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/player-card.test.ts",
+          "to": "packages/academorix/domain/src/cards/__tests__/player-card.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/price-books.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/price-books.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/pricing-catalogue.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/pricing-catalogue.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/processors-legal.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/processors-legal.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/processors-register.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/processors-register.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/processors.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/processors.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/records.test.ts",
+          "to": "packages/academorix/domain/src/people/__tests__/records.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/referrals.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/referrals.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/requirements.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/requirements.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/resident-pricing.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/resident-pricing.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/retention.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/retention.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/role-avatars.test.ts",
+          "to": "packages/academorix/domain/src/avatars/__tests__/role-avatars.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/scopes.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/scopes.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/search.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/search.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/short-links.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/short-links.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/signin-realm.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/signin-realm.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/signup.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/signup.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-assistant.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-assistant.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-blocks.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-blocks.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-editor-panels.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-editor-panels.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-extras.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-extras.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-google-verification.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-google-verification.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-icu.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-icu.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-image.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-image.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-language-readiness.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-language-readiness.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-language-reads.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-language-reads.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-locales.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-locales.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-marks.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-marks.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-news.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-news.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-offers.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-offers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-org.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-org.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-pictogram.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-pictogram.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-results.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-results.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-staff-declaration.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-staff-declaration.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-teams.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-teams.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-template-ops.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-template-ops.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-templates.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-templates.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-v2-content.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-v2-content.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-v2-generated.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-v2-generated.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-v2.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-v2.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-visibility.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-visibility.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-widget-keys.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-widget-keys.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-word-places.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-word-places.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site-words.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site-words.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/site.test.ts",
+          "to": "packages/academorix/domain/src/site/__tests__/site.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/staff-assignments.test.ts",
+          "to": "packages/academorix/domain/src/people/__tests__/staff-assignments.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/staff-import.test.ts",
+          "to": "packages/academorix/domain/src/imports/__tests__/staff-import.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/staff-notifications.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/staff-notifications.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/staff-photos.test.ts",
+          "to": "packages/academorix/domain/src/people/__tests__/staff-photos.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/table-layouts.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/table-layouts.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/team-import.test.ts",
+          "to": "packages/academorix/domain/src/imports/__tests__/team-import.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/text-policy.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/text-policy.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/trademarks.test.ts",
+          "to": "packages/academorix/domain/src/platform/__tests__/trademarks.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/ui-actions.test.ts",
+          "to": "packages/academorix/domain/src/ui/__tests__/ui-actions.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/upcoming-import.test.ts",
+          "to": "packages/academorix/domain/src/imports/__tests__/upcoming-import.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/wearables.test.ts",
+          "to": "packages/academorix/domain/src/coaching/__tests__/wearables.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/__tests__/zod-mini-parity.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/zod-mini-parity.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/academy-plans.ts",
+          "to": "packages/academorix/domain/src/billing/academy-plans.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/add-on-stacking.ts",
+          "to": "packages/academorix/domain/src/addons/add-on-stacking.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ai-credits.ts",
+          "to": "packages/academorix/domain/src/ai/ai-credits.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ai-hints.ts",
+          "to": "packages/academorix/domain/src/ai/ai-hints.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ai-permissions.ts",
+          "to": "packages/academorix/domain/src/ai/ai-permissions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ai-provider-status.ts",
+          "to": "packages/academorix/domain/src/ai/ai-provider-status.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ai-providers.ts",
+          "to": "packages/academorix/domain/src/ai/ai-providers.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ai-top-ups.ts",
+          "to": "packages/academorix/domain/src/ai/ai-top-ups.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/app-icons.ts",
+          "to": "packages/academorix/domain/src/ui/app-icons.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/assistant-ask.ts",
+          "to": "packages/academorix/domain/src/assistant/assistant-ask.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/assistant-attachments.ts",
+          "to": "packages/academorix/domain/src/assistant/assistant-attachments.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/assistant-blocks.ts",
+          "to": "packages/academorix/domain/src/assistant/assistant-blocks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/assistant-view.ts",
+          "to": "packages/academorix/domain/src/assistant/assistant-view.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/assistant.ts",
+          "to": "packages/academorix/domain/src/assistant/assistant.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/athlete-drafts.ts",
+          "to": "packages/academorix/domain/src/people/athlete-drafts.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/athletes.ts",
+          "to": "packages/academorix/domain/src/people/athletes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/attendance-register.ts",
+          "to": "packages/academorix/domain/src/scheduling/attendance-register.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/avatar-builder.ts",
+          "to": "packages/academorix/domain/src/avatars/avatar-builder.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/avatar-config.ts",
+          "to": "packages/academorix/domain/src/avatars/avatar-config.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/avatar-seasons.ts",
+          "to": "packages/academorix/domain/src/avatars/avatar-seasons.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/avatars.ts",
+          "to": "packages/academorix/domain/src/avatars/avatars.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/background-jobs.ts",
+          "to": "packages/academorix/domain/src/core/background-jobs.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/belts.ts",
+          "to": "packages/academorix/domain/src/sports/belts.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/billing-catalogue.ts",
+          "to": "packages/academorix/domain/src/billing/billing-catalogue.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/billing.ts",
+          "to": "packages/academorix/domain/src/billing/billing.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/brand-contrast.ts",
+          "to": "packages/academorix/domain/src/ui/brand-contrast.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/card-config.ts",
+          "to": "packages/academorix/domain/src/cards/card-config.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/card-settings.ts",
+          "to": "packages/academorix/domain/src/cards/card-settings.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/card-specials.ts",
+          "to": "packages/academorix/domain/src/cards/card-specials.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/channel-router.ts",
+          "to": "packages/academorix/domain/src/comms/channel-router.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/cities-names.ts",
+          "to": "packages/academorix/domain/src/platform/cities-names.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/cities.ts",
+          "to": "packages/academorix/domain/src/platform/cities.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/coach-insights.ts",
+          "to": "packages/academorix/domain/src/assistant/coach-insights.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/commerce/__tests__/commerce.test.ts",
+          "to": "packages/academorix/domain/src/people/__tests__/commerce.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/community-reactions.ts",
+          "to": "packages/academorix/domain/src/community/community-reactions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/console-layout.ts",
+          "to": "packages/academorix/domain/src/ui/console-layout.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/custom-attributes.ts",
+          "to": "packages/academorix/domain/src/people/custom-attributes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/dashboard-layouts.ts",
+          "to": "packages/academorix/domain/src/ui/dashboard-layouts.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/data-regions.ts",
+          "to": "packages/academorix/domain/src/platform/data-regions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/default-avatars.ts",
+          "to": "packages/academorix/domain/src/avatars/default-avatars.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/dismissals.ts",
+          "to": "packages/academorix/domain/src/ui/dismissals.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/end-of-service.ts",
+          "to": "packages/academorix/domain/src/billing/end-of-service.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/entities.ts",
+          "to": "packages/academorix/domain/src/people/entities.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/error-code-shape.ts",
+          "to": "packages/academorix/domain/src/errors/error-code-shape.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/error-codes-academy-care.ts",
+          "to": "packages/academorix/domain/src/errors/error-codes-academy-care.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/error-codes-oversight.ts",
+          "to": "packages/academorix/domain/src/errors/error-codes-oversight.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/error-codes-platform.ts",
+          "to": "packages/academorix/domain/src/errors/error-codes-platform.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/error-codes-services.ts",
+          "to": "packages/academorix/domain/src/errors/error-codes-services.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/error-codes.ts",
+          "to": "packages/academorix/domain/src/errors/error-codes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/facilities/__tests__/facilities.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/facilities.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/founding-offers.ts",
+          "to": "packages/academorix/domain/src/billing/founding-offers.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/gap-intents.ts",
+          "to": "packages/academorix/domain/src/onboarding/gap-intents.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/global-id/__tests__/global-id.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/global-id.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/guardian-import.ts",
+          "to": "packages/academorix/domain/src/imports/guardian-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/guide-anchors.ts",
+          "to": "packages/academorix/domain/src/onboarding/guide-anchors.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/guide-plan.ts",
+          "to": "packages/academorix/domain/src/onboarding/guide-plan.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/history-import.ts",
+          "to": "packages/academorix/domain/src/imports/history-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ids.ts",
+          "to": "packages/academorix/domain/src/core/ids.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/inbox-model.ts",
+          "to": "packages/academorix/domain/src/comms/inbox-model.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/journey-engine.ts",
+          "to": "packages/academorix/domain/src/onboarding/journey-engine.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/legal-acceptance.ts",
+          "to": "packages/academorix/domain/src/platform/legal-acceptance.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/legal-gates.ts",
+          "to": "packages/academorix/domain/src/platform/legal-gates.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/marketing-in-app.ts",
+          "to": "packages/academorix/domain/src/comms/marketing-in-app.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/marketing.ts",
+          "to": "packages/academorix/domain/src/comms/marketing.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/mediaday.ts",
+          "to": "packages/academorix/domain/src/coaching/mediaday.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/messaging/__tests__/messaging.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/messaging.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/metric-delta.ts",
+          "to": "packages/academorix/domain/src/coaching/metric-delta.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/notification-policy.ts",
+          "to": "packages/academorix/domain/src/comms/notification-policy.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/notifications.ts",
+          "to": "packages/academorix/domain/src/comms/notifications.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/onboarding-guide.ts",
+          "to": "packages/academorix/domain/src/onboarding/onboarding-guide.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/onboarding-scope.ts",
+          "to": "packages/academorix/domain/src/onboarding/onboarding-scope.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/onboarding.ts",
+          "to": "packages/academorix/domain/src/onboarding/onboarding.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/organization-billing.ts",
+          "to": "packages/academorix/domain/src/billing/organization-billing.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/organizations.ts",
+          "to": "packages/academorix/domain/src/platform/organizations.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/past-matches-import.ts",
+          "to": "packages/academorix/domain/src/imports/past-matches-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/people.ts",
+          "to": "packages/academorix/domain/src/people/people.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/pilot-intents.ts",
+          "to": "packages/academorix/domain/src/onboarding/pilot-intents.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/pinned-pages.ts",
+          "to": "packages/academorix/domain/src/ui/pinned-pages.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/player-card.ts",
+          "to": "packages/academorix/domain/src/cards/player-card.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/price-books.ts",
+          "to": "packages/academorix/domain/src/billing/price-books.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/pricing-catalogue.ts",
+          "to": "packages/academorix/domain/src/billing/pricing-catalogue.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/processors.ts",
+          "to": "packages/academorix/domain/src/platform/processors.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/records.ts",
+          "to": "packages/academorix/domain/src/people/records.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/referrals.ts",
+          "to": "packages/academorix/domain/src/comms/referrals.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/reports/__tests__/reports.test.ts",
+          "to": "packages/academorix/domain/src/billing/__tests__/reports.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/requirements.ts",
+          "to": "packages/academorix/domain/src/platform/requirements.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/resident-pricing.ts",
+          "to": "packages/academorix/domain/src/billing/resident-pricing.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/retention.ts",
+          "to": "packages/academorix/domain/src/platform/retention.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/risk.ts",
+          "to": "packages/academorix/domain/src/platform/risk.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/role-avatars.ts",
+          "to": "packages/academorix/domain/src/avatars/role-avatars.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/safety/__tests__/video-consent.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/video-consent.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/schedule.ts",
+          "to": "packages/academorix/domain/src/scheduling/schedule.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/scheduling/__tests__/scheduling.test.ts",
+          "to": "packages/academorix/domain/src/core/__tests__/scheduling.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/scopes.ts",
+          "to": "packages/academorix/domain/src/platform/scopes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/search.ts",
+          "to": "packages/academorix/domain/src/ui/search.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/seasons.ts",
+          "to": "packages/academorix/domain/src/scheduling/seasons.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/short-links.ts",
+          "to": "packages/academorix/domain/src/ui/short-links.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/signin-realm.ts",
+          "to": "packages/academorix/domain/src/platform/signin-realm.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/signup.ts",
+          "to": "packages/academorix/domain/src/platform/signup.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-assistant.ts",
+          "to": "packages/academorix/domain/src/site/site-assistant.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-blocks.ts",
+          "to": "packages/academorix/domain/src/site/site-blocks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-editor-panels.ts",
+          "to": "packages/academorix/domain/src/site/site-editor-panels.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-extras.ts",
+          "to": "packages/academorix/domain/src/site/site-extras.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-forms.ts",
+          "to": "packages/academorix/domain/src/site/site-forms.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-google-verification.ts",
+          "to": "packages/academorix/domain/src/site/site-google-verification.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-icu.ts",
+          "to": "packages/academorix/domain/src/site/site-icu.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-image.ts",
+          "to": "packages/academorix/domain/src/site/site-image.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-language-readiness.ts",
+          "to": "packages/academorix/domain/src/site/site-language-readiness.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-language-reads.ts",
+          "to": "packages/academorix/domain/src/site/site-language-reads.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-locales.ts",
+          "to": "packages/academorix/domain/src/site/site-locales.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-marks.ts",
+          "to": "packages/academorix/domain/src/site/site-marks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-news.ts",
+          "to": "packages/academorix/domain/src/site/site-news.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-org.ts",
+          "to": "packages/academorix/domain/src/site/site-org.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-results.ts",
+          "to": "packages/academorix/domain/src/site/site-results.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-staff-declaration.ts",
+          "to": "packages/academorix/domain/src/site/site-staff-declaration.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-teams.ts",
+          "to": "packages/academorix/domain/src/site/site-teams.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-template-ops.ts",
+          "to": "packages/academorix/domain/src/site/site-template-ops.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-templates.ts",
+          "to": "packages/academorix/domain/src/site/site-templates.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-v2.ts",
+          "to": "packages/academorix/domain/src/site/site-v2.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-visibility.ts",
+          "to": "packages/academorix/domain/src/site/site-visibility.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-widget-keys.ts",
+          "to": "packages/academorix/domain/src/site/site-widget-keys.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-word-places.ts",
+          "to": "packages/academorix/domain/src/site/site-word-places.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site-words.ts",
+          "to": "packages/academorix/domain/src/site/site-words.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/site.ts",
+          "to": "packages/academorix/domain/src/site/site.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/sport-illustrations.ts",
+          "to": "packages/academorix/domain/src/sports/sport-illustrations.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/sports.ts",
+          "to": "packages/academorix/domain/src/sports/sports.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/staff-assignments.ts",
+          "to": "packages/academorix/domain/src/people/staff-assignments.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/staff-import.ts",
+          "to": "packages/academorix/domain/src/imports/staff-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/staff-photos.ts",
+          "to": "packages/academorix/domain/src/people/staff-photos.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/stories/__tests__/stories.test.ts",
+          "to": "packages/academorix/domain/src/comms/__tests__/stories.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/structure.ts",
+          "to": "packages/academorix/domain/src/platform/structure.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/studio/studio.test.ts",
+          "to": "packages/academorix/domain/src/sports/__tests__/studio.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/domain/src/swim.ts",
+          "to": "packages/academorix/domain/src/sports/swim.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/table-layouts.ts",
+          "to": "packages/academorix/domain/src/ui/table-layouts.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/team-import.ts",
+          "to": "packages/academorix/domain/src/imports/team-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/tenancy.ts",
+          "to": "packages/academorix/domain/src/platform/tenancy.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/trademarks.ts",
+          "to": "packages/academorix/domain/src/platform/trademarks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ui-actions.ts",
+          "to": "packages/academorix/domain/src/ui/ui-actions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/ui-routes.ts",
+          "to": "packages/academorix/domain/src/ui/ui-routes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/upcoming-import.ts",
+          "to": "packages/academorix/domain/src/imports/upcoming-import.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/wearables.ts",
+          "to": "packages/academorix/domain/src/coaching/wearables.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/domain/src/zod.ts",
+          "to": "packages/academorix/domain/src/core/zod.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/academorix/emails": {
+      "pinned": [
+        {
+          "file": "packages/academorix/emails/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/emails/src/emails.test.tsx",
+          "to": "packages/academorix/emails/src/__tests__/emails.test.tsx",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/emails/src/i18n.ts",
+          "to": "packages/academorix/emails/src/core/i18n.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/emails/src/names.ts",
+          "to": "packages/academorix/emails/src/core/names.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/emails/src/oklch.ts",
+          "to": "packages/academorix/emails/src/core/oklch.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/emails/src/react-email.ts",
+          "to": "packages/academorix/emails/src/react/react-email.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/emails/src/schemes.test.tsx",
+          "to": "packages/academorix/emails/src/components/__tests__/schemes.test.tsx",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/emails/src/tokens.ts",
+          "to": "packages/academorix/emails/src/core/tokens.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/academorix/footbar": {
+      "pinned": [
+        {
+          "file": "packages/academorix/footbar/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/footbar/src/__tests__/client.test.ts",
+          "to": "packages/academorix/footbar/src/client/__tests__/client.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/footbar/src/__tests__/epts.test.ts",
+          "to": "packages/academorix/footbar/src/epts/__tests__/epts.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/footbar/src/__tests__/pkce.test.ts",
+          "to": "packages/academorix/footbar/src/auth/__tests__/pkce.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/footbar/src/__tests__/token-manager.test.ts",
+          "to": "packages/academorix/footbar/src/auth/__tests__/token-manager.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/footbar/src/__tests__/units-budget-mapping.test.ts",
+          "to": "packages/academorix/footbar/src/epts/__tests__/units-budget-mapping.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/footbar/src/__tests__/webhook.test.ts",
+          "to": "packages/academorix/footbar/src/client/__tests__/webhook.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/footbar/src/budget.ts",
+          "to": "packages/academorix/footbar/src/client/budget.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/client.ts",
+          "to": "packages/academorix/footbar/src/client/client.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/epts-events.ts",
+          "to": "packages/academorix/footbar/src/epts/epts-events.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/epts-metadata.ts",
+          "to": "packages/academorix/footbar/src/epts/epts-metadata.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/epts-tracking.ts",
+          "to": "packages/academorix/footbar/src/epts/epts-tracking.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/errors.ts",
+          "to": "packages/academorix/footbar/src/client/errors.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/lines.ts",
+          "to": "packages/academorix/footbar/src/epts/lines.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/mapping.ts",
+          "to": "packages/academorix/footbar/src/epts/mapping.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/oauth.ts",
+          "to": "packages/academorix/footbar/src/auth/oauth.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/pkce.ts",
+          "to": "packages/academorix/footbar/src/auth/pkce.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/retry.ts",
+          "to": "packages/academorix/footbar/src/client/retry.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/schemas.ts",
+          "to": "packages/academorix/footbar/src/epts/schemas.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/token-manager.ts",
+          "to": "packages/academorix/footbar/src/auth/token-manager.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/units.ts",
+          "to": "packages/academorix/footbar/src/epts/units.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/footbar/src/webhook.ts",
+          "to": "packages/academorix/footbar/src/client/webhook.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/academorix/iam": {
+      "pinned": [
+        {
+          "file": "packages/academorix/iam/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/iam/src/__tests__/academorix.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/academorix.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/api-keys.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/api-keys.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/care.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/care.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/console-areas.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/console-areas.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/console-resources.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/console-resources.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/finance-ops.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/finance-ops.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/front-desk.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/front-desk.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/goals.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/goals.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/permission-risk.test.ts",
+          "to": "packages/academorix/iam/src/permissions/__tests__/permission-risk.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/__tests__/reports.test.ts",
+          "to": "packages/academorix/iam/src/access/__tests__/reports.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/academy.ts",
+          "to": "packages/academorix/iam/src/access/academy.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/api-keys.ts",
+          "to": "packages/academorix/iam/src/access/api-keys.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/bound.ts",
+          "to": "packages/academorix/iam/src/permissions/bound.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/conditions.ts",
+          "to": "packages/academorix/iam/src/permissions/conditions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/console-areas.ts",
+          "to": "packages/academorix/iam/src/console/console-areas.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/console-resources.ts",
+          "to": "packages/academorix/iam/src/console/console-resources.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/permission-risk.ts",
+          "to": "packages/academorix/iam/src/permissions/permission-risk.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/permissions.ts",
+          "to": "packages/academorix/iam/src/permissions/permissions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/academorix/iam/src/react/__tests__/react.test.tsx",
+          "to": "packages/academorix/iam/src/access/__tests__/react.test.tsx",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/iam/src/roles.ts",
+          "to": "packages/academorix/iam/src/permissions/roles.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/academorix/ui": {
+      "pinned": [
+        {
+          "file": "packages/academorix/ui/src/feedback.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/academorix/ui/src/names.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/academorix/ui/src/person.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/ui/src/web/notify.test.tsx",
+          "to": "packages/academorix/ui/src/web/__tests__/notify.test.tsx",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/ui/src/web/parts.test.tsx",
+          "to": "packages/academorix/ui/src/web/__tests__/parts.test.tsx",
+          "kind": "test"
+        },
+        {
+          "from": "packages/academorix/ui/src/web/person-avatar.test.tsx",
+          "to": "packages/academorix/ui/src/web/__tests__/person-avatar.test.tsx",
+          "kind": "test"
+        }
+      ]
+    },
+    "packages/academorix/web-ui": {
+      "pinned": [
+        {
+          "file": "packages/academorix/web-ui/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/academorix/web-ui/src/wordmark.tsx",
+          "to": "packages/academorix/web-ui/src/components/wordmark.tsx",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/analytics": {
+      "pinned": [
+        {
+          "file": "packages/figentra/analytics/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/audit": {
+      "pinned": [
+        {
+          "file": "packages/figentra/audit/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/audit/src/__tests__/field-classes.test.ts",
+          "to": "packages/figentra/audit/src/privacy/__tests__/field-classes.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/audit/src/access-log.ts",
+          "to": "packages/figentra/audit/src/log/access-log.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/actions.ts",
+          "to": "packages/figentra/audit/src/log/actions.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/chain.ts",
+          "to": "packages/figentra/audit/src/integrity/chain.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/classification.ts",
+          "to": "packages/figentra/audit/src/privacy/classification.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/diff.ts",
+          "to": "packages/figentra/audit/src/integrity/diff.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/event.ts",
+          "to": "packages/figentra/audit/src/log/event.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/field-classes.ts",
+          "to": "packages/figentra/audit/src/privacy/field-classes.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/primitives.ts",
+          "to": "packages/figentra/audit/src/core/primitives.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/query.ts",
+          "to": "packages/figentra/audit/src/log/query.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/redaction.ts",
+          "to": "packages/figentra/audit/src/privacy/redaction.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/retention.ts",
+          "to": "packages/figentra/audit/src/log/retention.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/sha256.ts",
+          "to": "packages/figentra/audit/src/integrity/sha256.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/audit/src/store.ts",
+          "to": "packages/figentra/audit/src/log/store.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/backend-kit": {
+      "pinned": [
+        {
+          "file": "packages/figentra/backend-kit/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/collaboration": {
+      "pinned": [
+        {
+          "file": "packages/figentra/collaboration/src/doc-session.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/figentra/collaboration/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/collaboration/src/__tests__/agent.test.ts",
+          "to": "packages/figentra/collaboration/src/protocol/__tests__/agent.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/__tests__/keyed-doc.test.ts",
+          "to": "packages/figentra/collaboration/src/sessions/__tests__/keyed-doc.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/__tests__/rules.test.ts",
+          "to": "packages/figentra/collaboration/src/protocol/__tests__/rules.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/__tests__/sessions.test.ts",
+          "to": "packages/figentra/collaboration/src/protocol/__tests__/sessions.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/__tests__/site-doc.test.ts",
+          "to": "packages/figentra/collaboration/src/sessions/__tests__/site-doc.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/base64.ts",
+          "to": "packages/figentra/collaboration/src/protocol/base64.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/keyed-doc.ts",
+          "to": "packages/figentra/collaboration/src/sessions/keyed-doc.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/presence-session.ts",
+          "to": "packages/figentra/collaboration/src/sessions/presence-session.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/protocol.ts",
+          "to": "packages/figentra/collaboration/src/protocol/protocol.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/rules.ts",
+          "to": "packages/figentra/collaboration/src/protocol/rules.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/site-doc.ts",
+          "to": "packages/figentra/collaboration/src/sessions/site-doc.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/collaboration/src/socket.ts",
+          "to": "packages/figentra/collaboration/src/protocol/socket.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/console-kit": {
+      "pinned": [
+        {
+          "file": "packages/figentra/console-kit/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/console-kit/src/__tests__/record-order.test.ts",
+          "to": "packages/figentra/console-kit/src/core/__tests__/record-order.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/console-kit/src/record-order.ts",
+          "to": "packages/figentra/console-kit/src/core/record-order.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/console-kit/src/use-media-query.ts",
+          "to": "packages/figentra/console-kit/src/react/use-media-query.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/db": {
+      "pinned": [
+        {
+          "file": "packages/figentra/db/src/core.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/figentra/db/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/db/src/__tests__/db.test.ts",
+          "to": "packages/figentra/db/src/core/__tests__/db.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/db/src/binding.ts",
+          "to": "packages/figentra/db/src/rls/binding.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/context.ts",
+          "to": "packages/figentra/db/src/rls/context.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/cursor.ts",
+          "to": "packages/figentra/db/src/core/cursor.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/entity.ts",
+          "to": "packages/figentra/db/src/core/entity.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/orm.ts",
+          "to": "packages/figentra/db/src/core/orm.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/public-id.ts",
+          "to": "packages/figentra/db/src/ids/public-id.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/rls-role.ts",
+          "to": "packages/figentra/db/src/rls/rls-role.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/rls.ts",
+          "to": "packages/figentra/db/src/rls/rls.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/scope-predicate.ts",
+          "to": "packages/figentra/db/src/rls/scope-predicate.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/types.ts",
+          "to": "packages/figentra/db/src/core/types.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/db/src/uuid.ts",
+          "to": "packages/figentra/db/src/ids/uuid.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/forms": {
+      "pinned": [
+        {
+          "file": "packages/figentra/forms/src/index.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/figentra/forms/src/zod-mini-parity.generated.json",
+          "reason": "generator output"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/i18n": {
+      "pinned": [
+        {
+          "file": "packages/figentra/i18n/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/i18n/src/check/check-cli.test.ts",
+          "to": "packages/figentra/i18n/src/check/__tests__/check-cli.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/i18n/src/check/check.test.ts",
+          "to": "packages/figentra/i18n/src/check/__tests__/check.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/i18n/src/check/data-hosting-claims.test.ts",
+          "to": "packages/figentra/i18n/src/check/__tests__/data-hosting-claims.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/i18n/src/check/family-consent-wording.test.ts",
+          "to": "packages/figentra/i18n/src/check/__tests__/family-consent-wording.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/i18n/src/check/tracker.test.ts",
+          "to": "packages/figentra/i18n/src/check/__tests__/tracker.test.ts",
+          "kind": "test"
+        }
+      ]
+    },
+    "packages/figentra/iam": {
+      "pinned": [
+        {
+          "file": "packages/figentra/iam/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/identity": {
+      "pinned": [
+        {
+          "file": "packages/figentra/identity/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/logic": {
+      "pinned": [
+        {
+          "file": "packages/figentra/logic/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/pdf": {
+      "pinned": [
+        {
+          "file": "packages/figentra/pdf/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/pdf/src/__tests__/primitives.test.ts",
+          "to": "packages/figentra/pdf/src/core/__tests__/primitives.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/pdf/src/primitives.ts",
+          "to": "packages/figentra/pdf/src/core/primitives.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/pdf/src/table.tsx",
+          "to": "packages/figentra/pdf/src/core/table.tsx",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/settings": {
+      "pinned": [
+        {
+          "file": "packages/figentra/settings/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/settings/src/__tests__/resolve.test.ts",
+          "to": "packages/figentra/settings/src/core/__tests__/resolve.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/settings/src/define.test.ts",
+          "to": "packages/figentra/settings/src/core/__tests__/define.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/settings/src/define.ts",
+          "to": "packages/figentra/settings/src/core/define.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/settings/src/registry.ts",
+          "to": "packages/figentra/settings/src/core/registry.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/settings/src/resolve.ts",
+          "to": "packages/figentra/settings/src/core/resolve.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/settings/src/sensitivity.ts",
+          "to": "packages/figentra/settings/src/core/sensitivity.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/settings/src/stricter.ts",
+          "to": "packages/figentra/settings/src/core/stricter.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/figentra/tenancy": {
+      "pinned": [
+        {
+          "file": "packages/figentra/tenancy/src/index.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/figentra/tenancy/src/native-env.d.ts",
+          "reason": "ambient declarations"
+        }
+      ],
+      "moves": []
+    },
+    "packages/figentra/theming": {
+      "pinned": [
+        {
+          "file": "packages/figentra/theming/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/theming/test/console-look-rules.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/console-look-rules.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-clarifications.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-clarifications.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-contrast.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-css.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-css.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-rows.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-rows.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/field-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/field-contrast.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/font-cascade.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/font-cascade.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/glass.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/glass.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/heroui-contract.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/heroui-contract.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/neutral-band.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/neutral-band.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/renderers.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/renderers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/roles-probe.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/roles-probe.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/selected-ring.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/selected-ring.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/semantic.drift.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/semantic.drift.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/sidebar-focus.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/sidebar-focus.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/signal-not-colour.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/signal-not-colour.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/site-css.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/site-css.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/surface-ladder.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/surface-ladder.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/vendored.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+          "kind": "test"
+        }
+      ]
+    },
+    "packages/figentra/workflows": {
+      "pinned": [
+        {
+          "file": "packages/figentra/workflows/src/index.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/figentra/workflows/src/testing.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/figentra/workflows/src/__tests__/engine.test.ts",
+          "to": "packages/figentra/workflows/src/engine/__tests__/engine.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/workflows/src/duration.ts",
+          "to": "packages/figentra/workflows/src/engine/duration.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/engine.ts",
+          "to": "packages/figentra/workflows/src/engine/engine.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/memory-store.ts",
+          "to": "packages/figentra/workflows/src/stores/memory-store.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/migration.ts",
+          "to": "packages/figentra/workflows/src/stores/migration.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/outbox.ts",
+          "to": "packages/figentra/workflows/src/stores/outbox.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/postgres-store.ts",
+          "to": "packages/figentra/workflows/src/stores/postgres-store.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/step.ts",
+          "to": "packages/figentra/workflows/src/engine/step.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/store.ts",
+          "to": "packages/figentra/workflows/src/stores/store.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/figentra/workflows/src/workflow.ts",
+          "to": "packages/figentra/workflows/src/engine/workflow.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/oversight/api": {
+      "pinned": [
+        {
+          "file": "packages/oversight/api/src/index.ts",
+          "reason": "named in the exports map"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/oversight/api/src/approvals-test-kit.ts",
+          "to": "packages/oversight/api/src/testing/approvals-test-kit.ts",
+          "kind": "test-kit"
+        },
+        {
+          "from": "packages/oversight/api/src/approvals/engine.test.ts",
+          "to": "packages/oversight/api/src/approvals/__tests__/engine.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/auth-test-kit.ts",
+          "to": "packages/oversight/api/src/testing/auth-test-kit.ts",
+          "kind": "test-kit"
+        },
+        {
+          "from": "packages/oversight/api/src/checklist.rules.test.ts",
+          "to": "packages/oversight/api/src/checklist/__tests__/checklist.rules.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/contract.api-keys.test.ts",
+          "to": "packages/oversight/api/src/fixture/__tests__/contract.api-keys.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/contract.reports2.test.ts",
+          "to": "packages/oversight/api/src/fixture/__tests__/contract.reports2.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/contract.spec-drift.test.ts",
+          "to": "packages/oversight/api/src/contracts/__tests__/contract.spec-drift.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/contract.test.ts",
+          "to": "packages/oversight/api/src/fixture/__tests__/contract.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/core.reason-codes.test.ts",
+          "to": "packages/oversight/api/src/core/__tests__/core.reason-codes.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/demo-proofs.guard.test.ts",
+          "to": "packages/oversight/api/src/fixture/__tests__/demo-proofs.guard.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/http-parity-inputs.ts",
+          "to": "packages/oversight/api/src/testing/http-parity-inputs.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/oversight/api/src/http-parity-kit.ts",
+          "to": "packages/oversight/api/src/testing/http-parity-kit.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/oversight/api/src/inspection-spine-test-kit.ts",
+          "to": "packages/oversight/api/src/testing/inspection-spine-test-kit.ts",
+          "kind": "test-kit"
+        },
+        {
+          "from": "packages/oversight/api/src/money.test.ts",
+          "to": "packages/oversight/api/src/core/__tests__/money.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/money.ts",
+          "to": "packages/oversight/api/src/core/money.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/oversight/api/src/people.ts",
+          "to": "packages/oversight/api/src/core/people.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/oversight/api/src/privacy/pure.test.ts",
+          "to": "packages/oversight/api/src/privacy/__tests__/pure.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/sports.test.ts",
+          "to": "packages/oversight/api/src/__tests__/sports.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/oversight/api/src/sports.ts",
+          "to": "packages/oversight/api/src/core/sports.ts",
+          "kind": "source"
+        }
+      ]
+    },
+    "packages/venue/venue": {
+      "pinned": [
+        {
+          "file": "packages/venue/venue/src/index.ts",
+          "reason": "named in the exports map"
+        },
+        {
+          "file": "packages/venue/venue/src/zod-mini-parity.generated.json",
+          "reason": "generator output"
+        }
+      ],
+      "moves": [
+        {
+          "from": "packages/venue/venue/src/__tests__/live.test.ts",
+          "to": "packages/venue/venue/src/planning/__tests__/live.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/__tests__/model.test.ts",
+          "to": "packages/venue/venue/src/model/__tests__/model.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/__tests__/pins.test.ts",
+          "to": "packages/venue/venue/src/model/__tests__/pins.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/__tests__/zod-mini-parity.test.ts",
+          "to": "packages/venue/venue/src/model/__tests__/zod-mini-parity.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/checks.ts",
+          "to": "packages/venue/venue/src/planning/checks.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/edit/__tests__/edit.test.ts",
+          "to": "packages/venue/venue/src/planning/__tests__/edit.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/geometry.ts",
+          "to": "packages/venue/venue/src/model/geometry.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/kinds.ts",
+          "to": "packages/venue/venue/src/model/kinds.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/layouts.ts",
+          "to": "packages/venue/venue/src/model/layouts.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/live.ts",
+          "to": "packages/venue/venue/src/planning/live.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/markings.ts",
+          "to": "packages/venue/venue/src/model/markings.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/model.ts",
+          "to": "packages/venue/venue/src/model/model.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/pins.ts",
+          "to": "packages/venue/venue/src/model/pins.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/plan.ts",
+          "to": "packages/venue/venue/src/planning/plan.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/privacy.ts",
+          "to": "packages/venue/venue/src/planning/privacy.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/scene/__tests__/kinds.test.ts",
+          "to": "packages/venue/venue/src/model/__tests__/kinds.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/scene/__tests__/sun.test.ts",
+          "to": "packages/venue/venue/src/planning/__tests__/sun.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/venue/venue/src/sun.ts",
+          "to": "packages/venue/venue/src/planning/sun.ts",
+          "kind": "source"
+        },
+        {
+          "from": "packages/venue/venue/src/zod.ts",
+          "to": "packages/venue/venue/src/model/zod.ts",
+          "kind": "source"
+        }
+      ]
+    }
+  }
+}

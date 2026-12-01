@@ -1,5 +1,5 @@
 {
-  "$comment": "Better Stack uptime monitors and heartbeats for Academorix (ACA-8, docs/runbooks/incident.md §1). The source of truth: scripts/betterstack-sync.mjs plans and applies it (dry run by default, never deletes) and scripts/post-deploy-smoke.mjs probes the same checks after a deploy. Names only, no token or heartbeat URL.",
+  "$comment": "Better Stack uptime monitors and heartbeats for Academorix (ACA-8, apps/academorix/docs/src/internal/runbooks/incident.md §1). The source of truth: scripts/betterstack-sync.mjs plans and applies it (dry run by default, never deletes) and scripts/post-deploy-smoke.mjs probes the same checks after a deploy. Names only, no token or heartbeat URL.",
   "alertPolicy": {
     "$comment": "CTO decision on ACA-8 (26 Nov): confirm a failure from at least 2 regions before an incident opens; production pages the on-call (the owner, interim until FIG-83) by phone call and email; staging by email and push only. `onCall` names that person (a role, no personal name); every log alert pages them.",
     "regions": ["eu", "us", "as", "au"],
@@ -64,7 +64,7 @@
       "url": "https://api.academorix.com/health/pubsub",
       "type": "keyword",
       "keyword": "\"ok\":true",
-      "$comment": "ACA-2933: the canary published every 5 minutes reached its subscriber within 15 minutes (platform/config/pubsub-canary.ts). Unknown (nothing delivered yet, a fresh deploy) answers ok."
+      "$comment": "ACA-2933: the canary published every 5 minutes reached its subscriber within 15 minutes (platform/config/src/modules/config/actions/pubsub-canary.ts). Unknown (nothing delivered yet, a fresh deploy) answers ok."
     },
     {
       "key": "ops",
@@ -227,7 +227,7 @@
       "grace": 3600
     },
     {
-      "$comment": "ACA-2933 promotion #7 r2: the canary pings only when BOTH hold: the canary reached its subscriber on time AND safety-dsl-rota (the Designated Safeguarding Lead rota) has no routing delay, retrying message or dead letter past its limit (platform/config/pubsub-canary.ts, care/safety/dsl-rota-delivery.ts). Down = Pub/Sub delivery OR safeguarding routing: check the DSL rota first (docs/runbooks/incident.md §5b).",
+      "$comment": "ACA-2933 promotion #7 r2: the canary pings only when BOTH hold: the canary reached its subscriber on time AND safety-dsl-rota (the Designated Safeguarding Lead rota) has no routing delay, retrying message or dead letter past its limit (platform/config/src/modules/config/actions/pubsub-canary.ts, care/safety/src/modules/dsl_rota/actions/dsl-rota-delivery.ts). Down = Pub/Sub delivery OR safeguarding routing: check the DSL rota first (apps/academorix/docs/src/internal/runbooks/incident.md §5b).",
       "name": "Academorix Pub/Sub delivery canary",
       "secret": "BetterStackHeartbeatPubsubCanary",
       "period": 300,
@@ -236,7 +236,7 @@
   ],
   "logAlerts": [
     {
-      "$comment": "Log alerts: an incident opens when the backend logs `message` at `level` at least `threshold` times in `window` seconds, paging `onCall` (always alertPolicy.onCall) as alertPolicy.notify says for the env. The sync prints each one for a person to set in Better Stack Telemetry (it never creates them); they fire once the backend's logs reach a Better Stack logs source (docs/runbooks/incident.md §1). ACA-2557: an account-erased subscriber failed one of its last attempts (from attempt 18 of 21, so a few duplicate pages for one member are expected), or the hourly erase sweep could not erase an account; `runbook` is what to do.",
+      "$comment": "Log alerts: an incident opens when the backend logs `message` at `level` at least `threshold` times in `window` seconds, paging `onCall` (always alertPolicy.onCall) as alertPolicy.notify says for the env. The sync prints each one for a person to set in Better Stack Telemetry (it never creates them); they fire once the backend's logs reach a Better Stack logs source (apps/academorix/docs/src/internal/runbooks/incident.md §1). ACA-2557: an account-erased subscriber failed one of its last attempts (from attempt 18 of 21, so a few duplicate pages for one member are expected), or the hourly erase sweep could not erase an account; `runbook` is what to do.",
       "key": "account-erased-dead-letter",
       "env": "prod",
       "name": "Academorix account erasure retries running out",
@@ -245,7 +245,7 @@
       "threshold": 1,
       "window": 300,
       "onCall": "owner",
-      "runbook": "docs/runbooks/incident.md"
+      "runbook": "apps/academorix/docs/src/internal/runbooks/incident.md"
     },
     {
       "key": "account-erased-dead-letter",
@@ -256,7 +256,7 @@
       "threshold": 1,
       "window": 300,
       "onCall": "owner",
-      "runbook": "docs/runbooks/incident.md"
+      "runbook": "apps/academorix/docs/src/internal/runbooks/incident.md"
     },
     {
       "key": "account-erase-failed",
@@ -267,7 +267,7 @@
       "threshold": 1,
       "window": 300,
       "onCall": "owner",
-      "runbook": "docs/runbooks/incident.md"
+      "runbook": "apps/academorix/docs/src/internal/runbooks/incident.md"
     },
     {
       "key": "account-erase-failed",
@@ -278,7 +278,7 @@
       "threshold": 1,
       "window": 300,
       "onCall": "owner",
-      "runbook": "docs/runbooks/incident.md"
+      "runbook": "apps/academorix/docs/src/internal/runbooks/incident.md"
     }
   ]
 }

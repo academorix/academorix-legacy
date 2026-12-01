@@ -6,7 +6,7 @@ The package holds no configuration and no secrets. It has zero network access in
 
 | Module                         | What it does                                                                                                                                                                                                           |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generated/footbar-api.ts`     | Types generated from `spec/footbar-v1.yaml` (openapi-typescript). Regenerate: `pnpm --filter @academorix/footbar gen`. Checked in.                                                                                     |
+| `generated/footbar-api.ts`     | Types generated from `assets/spec/footbar-v1.yaml` (openapi-typescript). Regenerate: `pnpm --filter @academorix/footbar gen`. Checked in.                                                                                     |
 | `schemas.ts`                   | zod schemas for every response. They tolerate the spec's looseness (`run_count`, `stop_and_go` and `acceleration` arrive as strings; numbers may be null or missing). The profile schema drops DOB, height and weight. |
 | `client.ts`                    | `createFootbarClient({ fetch, getAccessToken, onRequest?, retry? })`. Paths are checked against the generated `paths`. It retries 429/503 (Retry-After), and after a 401 it retries once with a forced refresh.        |
 | `pkce.ts`                      | S256 verifier and challenge (RFC 7636), `state`, constant-time state compare, `buildAuthorizeUrl`, `startAuthorization`.                                                                                               |
@@ -21,7 +21,7 @@ The package holds no configuration and no secrets. It has zero network access in
 | `units.ts`                     | Converts SI units to display units (km/h, mph, km, mi, h:mm:ss).                                                                                                                                                       |
 | `mapping.ts`                   | Maps a Footbar session to `WearableMetrics` and `WearableActivity` from `@academorix/domain`.                                                                                                                          |
 
-Tests use recorded Footbar responses (`src/__recorded__/recorded.ts`) and a scripted `fetch` (`src/testing/fake-fetch.ts`).
+Tests use recorded Footbar responses (`src/core/__recorded__/recorded.ts`) and a scripted `fetch` (`src/testing/fake-fetch.ts`).
 The tokens in the recordings are obviously fake placeholders. Never paste a real one.
 
 ## Decisions (2026-09-28)
@@ -68,7 +68,7 @@ sequenceDiagram
 
 - Deliveries are **unsigned**, and Footbar publishes no source IP ranges (developer guide, checked
   1 Dec 2026). The receiver's token rotation, replay window and rate limits are in
-  `services/coaching/wearables/README.md` (Webhook authentication). Treat the body as a **hint only**:
+  `services/academorix/wearables/README.md` (Webhook authentication). Treat the body as a **hint only**:
   1. The callback URL carries an unguessable path token, which is itself a secret.
   2. Ack `200` within 2 s and enqueue.
   3. A worker **re-fetches** the session through the API with the stored token.
@@ -104,7 +104,7 @@ Footbar shows the client secret **once**. Store it straight into the vault, neve
 or a log. This package only ever receives it as the `clientSecret` argument to `exchangeCode` or
 `refreshTokens`.
 
-## Stage-4 (backend `services/coaching/wearables`, built 2026-09-29)
+## Stage-4 (backend `services/academorix/wearables`, built 2026-09-29)
 
 - [x] `GET /integrations/footbar/callback`: check `state`, `exchangeCode`, store the tokens encrypted, then
       redirect to `academorix://integrations/footbar/connected`.

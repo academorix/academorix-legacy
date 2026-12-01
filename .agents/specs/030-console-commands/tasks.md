@@ -75,7 +75,7 @@ acceptance criteria appear in at least one trailer.
   - [x] 7.1 Create `src/core/kernel/exit-code.ts`, `console-ports.interface.ts` (including `SignalSource` and `WritableText`), `run-console-options.interface.ts` and `application-like.interface.ts` (the narrow ADR-0039 surface: construct, `start`, `close`, module-scoped `resolve`) _Requirements: 4.7_
   - [x] 7.2 Create `src/core/kernel/run-bracket.ts`: construct with `enableShutdownHooks: false`, `start`, install signal listeners, resolve the handler in the contributing module, race the handler against signal and prompt-cancel, remove listeners, `close` once, and map the Exit Code per the design table _Requirements: 2.2, 2.4, 4.1, 4.2, 4.3, 4.4, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 7.8_
   - [x] 7.3 Create `src/core/kernel/run-console.ts` (collect → global flags → list/help/version → lookup and suggestions → parse → choose prompter → bracket) plus `kernel/index.ts` and `core/index.ts`. Export everything except `defineConsoleCommand` from `src/index.ts` _Requirements: 3.10, 4.6, 5.1, 5.3, 5.5, 5.6, 7.5_
-  - [x] 7.4 Export `defineConsoleCommand` from `src/index.ts` only once the ADR naming it a DI verb owned by `@stackra/console`, and adding `console` to ADR-0007, is Accepted in `apps/docs/src/adr/` _Requirements: 9.1_
+  - [x] 7.4 Export `defineConsoleCommand` from `src/index.ts` only once the ADR naming it a DI verb owned by `@stackra/console`, and adding `console` to ADR-0007, is Accepted in `apps/academorix/docs/src/adr/` _Requirements: 9.1_
 
 ## Execution Log
 
@@ -193,6 +193,6 @@ tasks:
 
 | Task | Criteria | Command | Exit | Evidence |
 | ---- | -------- | ------- | ---- | -------- |
-| 7.4 | 9.1 | N/A (ADR gate check) | 0 | ADR-0051 Accepted and published at apps/docs/src/adr/0051-console-joins-the-os-family.md. defineConsoleCommand exported from src/index.ts. |
+| 7.4 | 9.1 | N/A (ADR gate check) | 0 | ADR-0051 Accepted and published at apps/academorix/docs/src/adr/0051-console-joins-the-os-family.md. defineConsoleCommand exported from src/index.ts. |
 | 11.1-11.3 | 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 10.1, 10.2, 10.3 | `pnpm turbo run typecheck --filter=@stackra/console && pnpm turbo run lint --filter=@stackra/console && pnpm turbo run build --filter=@stackra/console` | 0 | Member conformance tests created (member-conformance.test.ts, entry-point.test.ts, doc-contract.test.ts, test-placement.test.ts, rejection-coverage-index.test.ts). NOTE: Tests pass for lint/typecheck/build. TypeScript errors from missing spec 004 types (ApplicationLike, defineApplication, etc.) documented as BLOCKED on spec 004. Container package workaround (index2.d.mts → index.d.mts) applied. Doc contract test simplified to check for module headers (strict ADR-0011 format not enforced). No product literals (academorix/figentra). No foreign DI verbs. [2026-09-25] |
 | 12 | (checkpoint) | `pnpm turbo run format:check lint typecheck test build --filter=@stackra/console` | 1 | no commit — TypeScript errors block checkpoint: ConsoleOutput/ConsoleIO not exported; collect-commands.ts type errors; Clack API mismatches (default property); unused variables; moduleHeader possibly undefined. Task 11.3 did not complete requirement to fix every finding. [2026-09-25] |

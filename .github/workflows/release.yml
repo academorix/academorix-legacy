@@ -55,13 +55,13 @@ jobs:
       - id: changesets
         uses: changesets/action@v1
         with:
-          version: pnpm version-packages
+          version: pnpm academorix release version
           commit: "chore(release): version packages"
           title: "chore(release): version packages"
         env:
           GITHUB_TOKEN: ${{ github.token }} # built-in, scoped to this run
 
-  # The owner's /approve before a production store build (docs/runbooks/ci.md "Production approval").
+  # The owner's /approve before a production store build (apps/academorix/docs/src/internal/runbooks/ci.md "Production approval").
   approve-production:
     name: approve production
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
@@ -97,11 +97,13 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       # API-compatibility release gate (deploy split w2, ACA-2928): never ship an app that calls an endpoint, or
       # expects a shape, the production API lacks. One GET of https://api.academorix.com/health (no credential) names
-      # the commit production serves; that commit's tests/e2e/api/inventory.json and this commit's generated client
+      # the commit production serves; that commit's apps/e2e/src/__tests__/api/inventory.json and this commit's generated client
       # and inventory come from git (one shallow fetch of the served commit). Refused or undecidable: no build.
+      # A served commit from before Window B keeps its inventory at tests/e2e/api/inventory.json: the gate reads it there
+      # (only when the new path is absent), so mobile builds are not refused until production runs a Window B commit.
       - if: steps.guard.outputs.ok == 'true'
         name: API compatibility gate (production)
-        run: node ci/scripts/api-compat-gate.mjs live --env production --release "$GITHUB_SHA" --git-dir .
+        run: node packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs live --env production --release "$GITHUB_SHA" --git-dir .
       - if: steps.guard.outputs.ok == 'true'
         uses: expo/expo-github-action@v9
         with:
@@ -115,10 +117,10 @@ jobs:
         run: pnpm --filter @academorix/mobile doctor
       - if: steps.guard.outputs.ok == 'true'
         name: EAS Build (production, iOS + Android)
-        working-directory: apps/mobile
+        working-directory: apps/academorix/mobile
         run: eas build --profile production --platform all --non-interactive --wait
       - if: steps.guard.outputs.ok == 'true'
         name: EAS Submit (TestFlight / Play internal)
-        working-directory: apps/mobile
+        working-directory: apps/academorix/mobile
         # Store credentials (ASC API key, Play service account) live in EAS, uploaded by a human.
         run: eas submit --profile production --platform all --latest --non-interactive

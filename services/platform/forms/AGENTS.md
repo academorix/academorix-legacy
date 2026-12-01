@@ -21,7 +21,7 @@ Academy-authored forms (row 12.37, ADR 0027). The document format and compiler a
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs platform/forms` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `pnpm academorix gen service platform/forms` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
   `audit-publish.ts`, `erasure.ts` and `api.ts`; `--check` exits 1 when one is stale, missing or edited by hand.
   **Never edit those seven files**: change the declaration and run the command.
 - A new endpoint is declared there too (its handler is a plain function in `definitions.ts`:

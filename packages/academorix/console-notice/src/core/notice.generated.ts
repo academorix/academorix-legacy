@@ -2,7 +2,7 @@
 // The mark is the symbol and slash of packages/academorix/brand/assets/logos/logo-en-dark.svg sampled
 // into half-block characters, then the name in the lab's block face (generator/pixel-face.ts), in the
 // lockup's colours; the tile is the fill of symbol-graphite.svg; the words are the
-// common.consoleNotice.stop and common.consoleNotice.warning keys of packages/figentra/i18n/locales/*.json.
+// common.consoleNotice.stop and common.consoleNotice.warning keys of packages/figentra/i18n/assets/lang/*.json.
 // Change the artwork, the catalogues or the generator and run it again: generator/generate.test.ts
 // fails when this file and the generator disagree.
 

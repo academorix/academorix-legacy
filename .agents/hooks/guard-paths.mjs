@@ -41,17 +41,13 @@ const rules = [
     why: "figentra/** (Figentra OS) is product-agnostic and may never reference academorix/** (architecture plan §1.2). Put the product-specific code under services/academorix/ or a contract in packages/os/contracts.",
   },
   {
-    rx: /(^|\/)(services|workers|functions)\/[^/]+\/(src|package\.json)/i,
-    why: "No services/, workers/ or functions/ deployables: every backend service is a folder with encore.service.ts under services/figentra or services/academorix. Route to architecture-guardian if a second deployable seems justified.",
-  },
-  {
     rx: /services\/.*\/migrations\/.*\.sql$/i,
     allow: /\/(\d+)_[a-z0-9_]+\.up\.sql$/i,
     why: "Encore migrations are `<n>_<name>.up.sql` (sequential, forward-only). Drizzle-managed services generate them with `drizzle-kit generate` into that layout.",
   },
   {
     rx: /(^|\/)CHANGELOG\.md$/i,
-    why: "CHANGELOG.md is written by Changesets (`pnpm changeset`, then `changeset version` in CI). Never hand-edit it.",
+    why: "CHANGELOG.md is written by Changesets (`pnpm academorix release changeset`, then `changeset version` in CI). Never hand-edit it.",
   },
   {
     rx: /(^|\/)pnpm-lock\.yaml$/i,

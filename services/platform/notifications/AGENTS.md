@@ -178,7 +178,7 @@
 | Workflow runs (BL 14.15, `message-fallback`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS), `workflow_queue` (global: ids and times) | internal | delivery id in, hop channel + status out, provider error codes; never a number, address or body; runs view shows names, states and codes only |
 | Academy notification wording (2.47) | `notification_template_overrides` | internal          | academy-written copy + editor user id; `{{variables}}` limited to the per-key allow-list in `copy.ts` (no contact details); audit records ids / status / version, never the copy |
 | Platform notification wording (move 7) | `platform_copy_versions` (migration 28; global by design, no tenant column, code-enforced) | internal | Academorix's own default copy per catalogue key, language and channel, every version kept (draft / published / withdrawn) + the operator's user id and change note; written only through the internal `/internal/ops/notifications/platform-copy*` endpoints behind support's operator gate (`/support/operator/notification-copy*`: every operator reads; roster `platform_config`, second factor and a reason on every write); `{{variables}}` limited to the same per-key allow-list as an academy's copy (`copy.ts`), so no contact details; delivery reads only the newest non-draft version per language, under the academy's own wording and over the built-in text; the operator trail records key / language / channel / version, never the copy |
-| Preview recorded inbox (row 14.25) | `test_outbox` (RLS ENABLE + FORCE; `tenant_id NULL` system rows for messages of no academy) | pii (fake demo data) | every send of a preview's fake providers: number / address / push user id, text, subject, Verify codes; written only where `services/lib/provider-mode.ts` allows fakes (`encore test`, previews), never staging / production; read and cleared only through support's operator-only `/ops/test/outbox` |
+| Preview recorded inbox (row 14.25) | `test_outbox` (RLS ENABLE + FORCE; `tenant_id NULL` system rows for messages of no academy) | pii (fake demo data) | every send of a preview's fake providers: number / address / push user id, text, subject, Verify codes; written only where `services/platform/service-kit/provider-mode.ts` allows fakes (`encore test`, previews), never staging / production; read and cleared only through support's operator-only `/ops/test/outbox` |
 | Website form mail (the family's confirmation code and copy, the staff notice): sent to the address or number typed on a public form | — (`site-form-mail.ts`; nothing stored here: marketing holds the request until the code is confirmed) | pii | internal only, marketing calls with the tenant it resolved from the host; the code and the recipient are never logged (a refused send logs a status and an error word only; the idempotency key is a SHA-256); the family's copy carries the reference and session words, never another family; the SMS goes only through the academy's own verified provider |
 
 Preview fakes (row 14.25): where `fakeProviders()` holds (a preview), `providers/preview.ts` replaces the network send of
@@ -196,7 +196,7 @@ only from Meta's reply types (`button_reply`, `list_reply`, a template quick rep
 is a reply id the adapter re-checks; a template never carries a name, a record or a contact.
 
 Inbound WhatsApp replies (backlog 13.6): a plain reply publishes `whatsapp-inbound` v1 (sender user id + the sender's
-own text, never a number or hash) for the academy that last messaged the number; `comms/messaging` appends it to the
+own text, never a number or hash) for the academy that last messaged the number; `academorix/messaging` appends it to the
 sender's latest direct thread (inherits members, guardian copy and retention; never opens a thread).
 
 Short links (row 20.21): `short-links.ts`. SMS and WhatsApp text get a 30-day `go.academorix.com` link to the
@@ -204,6 +204,6 @@ notification's screen; email never does (owner decision). A `payments.payment_du
 pay page instead (row 2.59, `reminderPayLink`, minted per send): e-mail carries it whole, SMS / WhatsApp shorten it with
 the pay link's own expiry. That short link's target holds the pay token, so treat a reminder's short link as the credential. `GET /go/:code` is public; its one cross-academy read
 (`tenantOfCode`) sets the bypass clause for a single `SELECT tenant_id`, then the redirect runs in withTenant.
-One link rule (ACA-2146, `docs/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
+One link rule (ACA-2146, `apps/academorix/docs/src/internal/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
 link in a message to a person and a secure code redirect and record nothing. `GET /go/:code` is limited to 60 resolves
 a minute per IP (`goLimits`).

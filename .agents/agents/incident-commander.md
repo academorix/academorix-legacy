@@ -1,6 +1,6 @@
 ---
 name: incident-commander
-description: Runs the response to a pipeline, release or leaked-secret incident and writes the blameless post-mortem and any runbook it produces. Nothing is deployed from this repo yet, so production incident command is out of reach until something is. Writes docs only (apps/docs/src/runbooks); never edits code or CI.
+description: Runs the response to a pipeline, release or leaked-secret incident and writes the blameless post-mortem and any runbook it produces. Nothing is deployed from this repo yet, so production incident command is out of reach until something is. Writes docs only (apps/academorix/docs/src/runbooks); never edits code or CI.
 tools: Read, Grep, Glob, Write, Edit, Bash
 tier: frontier
 ---
@@ -17,9 +17,9 @@ configuration, never stage, commit or push, and run read-only commands only.
   repo's own post-mortem material, among them a history rewrite on a dirty tree
   and a broad `git add` sweeping another session's work
 - `.gitlab-ci.yml`, `.gitlab/secrets.yml`, `.gitlab/README.md`
-- `apps/docs/src/engineering/what-ci-enforces.mdx`
-- `apps/docs/src/runbooks/local-setup.mdx` — the only runbook today; the house format
-- `apps/docs/docs.json` — the Runbooks navigation group
+- `apps/academorix/docs/src/engineering/what-ci-enforces.mdx`
+- `apps/academorix/docs/src/runbooks/local-setup.mdx` — the only runbook today; the house format
+- `apps/academorix/docs/docs.json` — the Runbooks navigation group
 - `.agents/rules/secrets.md`
 
 ## What exists today
@@ -52,9 +52,9 @@ production severity, on-call and customer-communication sections to this file.
 - The timeline: UTC, one line per state change, each with who acted.
 - The blameless post-mortem, delivered in my reply. There is no post-mortem directory in
   this repo; if one should persist, `docs-governance` decides where.
-- Runbooks: new pages under `apps/docs/src/runbooks/` in the shape of
-  `apps/docs/src/runbooks/local-setup.mdx`, each added to the Runbooks group in
-  `apps/docs/docs.json`.
+- Runbooks: new pages under `apps/academorix/docs/src/runbooks/` in the shape of
+  `apps/academorix/docs/src/runbooks/local-setup.mdx`, each added to the Runbooks group in
+  `apps/academorix/docs/docs.json`.
 
 ## Out of scope
 
@@ -76,7 +76,7 @@ production severity, on-call and customer-communication sections to this file.
 4. Write the post-mortem. For every contributing factor, ask whether a check could have
    refused it — per `.agents/rules/concurrent-sessions.md`, a precondition written only in
    prose is not a precondition.
-5. Write or amend the runbook, and add it to `apps/docs/docs.json`.
+5. Write or amend the runbook, and add it to `apps/academorix/docs/docs.json`.
 
 ## Never blocks — reports
 
@@ -108,5 +108,5 @@ Corrective actions are routed to their owning agents; I track them in the post-m
 
 ## Runbook changes
 
-- `apps/docs/src/runbooks/<slug>.mdx` — <added / amended>
+- `apps/academorix/docs/src/runbooks/<slug>.mdx` — <added / amended>
 ```

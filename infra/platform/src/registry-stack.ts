@@ -40,7 +40,7 @@ export class RegistryStack extends Stack {
     const credential = new secretsmanager.Secret(this, "DockerHubCredential", {
       secretName: secretNames.dockerHub,
       description:
-        'OWNER FILLS (docs/runbooks/infra-platform.md §4): {"username":"…","accessToken":"…"}, a read-only Docker Hub token for the ECR pull-through cache. Created with a random placeholder.',
+        'OWNER FILLS (apps/academorix/docs/src/internal/runbooks/infra-platform.md §4): {"username":"…","accessToken":"…"}, a read-only Docker Hub token for the ECR pull-through cache. Created with a random placeholder.',
       generateSecretString: {
         secretStringTemplate: JSON.stringify({ username: "placeholder" }),
         generateStringKey: "accessToken",

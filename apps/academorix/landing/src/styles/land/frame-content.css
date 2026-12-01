@@ -1,0 +1,107 @@
+/* ═══ Frame content · frame-content.css ═════════════════════════════════════════════════════════════
+   The kit's rules for what is INSIDE a captured product screen, applied over the generated rules of
+   live-shots.css (scope `.axl`, loaded after it and after frame-stage.css). Never edit the generated file.
+   From the owner's list of 19 Nov (LANDING-ISSUES section A4/A3/J) and the two shared recipes the console
+   already uses, so a frame looks like the app and never like a second design:
+   - SURFACE LADDER (SURFACE-LADDER.md; `@academorix/theming/surfaces.css`): a data container sits on
+     `--surface` with ONE fine edge and no shadow; no third grey; a table's header is muted, small and
+     tracked on the same surface with a hairline below; a focused / hovered row is a TINT of the surface
+     (the accent's soft tone), never grey and never a bar on one side;
+   - FEEDBACK FAMILY (`@academorix/ui/feedback.css`, apps/academorix/docs/src/internal/standards/ui.md "Feedback"): a notice or a toast
+     is one soft tint, ONE fine edge all the way round, the surface corner, one icon; there is no info
+     colour (the `new` notice is drawn neutral); in dark the icon takes the base status colour.
+   An edge is drawn as an inset ring (`box-shadow: inset 0 0 0 1px`), never a border, so the captured
+   screen keeps its pixel positions. Logical properties only. Outside any @layer on purpose, like live-shots.css.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+.axl {
+  --ld-row-hover: color-mix(in oklab, var(--accent-soft) 45%, var(--surface));
+  --ld-row-selected: color-mix(in oklab, var(--accent-soft) 100%, var(--surface));
+}
+
+/* ── the surface ladder ─────────────────────────────────────────────────────────────────────────── */
+
+/* a data container: the surface, one fine edge, no shadow (the canvas's `sheet` carried the surface shadow and
+   `sheet-2` a second grey) */
+.axl :is(.sheet, .sheet-2) {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* a table: header muted, small, tracked, on the same surface, a hairline below */
+.axl .tbl th {
+  border-block-end-color: var(--separator);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* the focused row is a tint of the surface (no grey, no bar on one side); a hovered row the lighter tint */
+.axl .tbl tr.foc td {
+  background: var(--ld-row-selected);
+}
+.axl .tbl tr.foc td:first-child {
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .axl .tbl tr:not(.foc):hover td {
+    background: var(--ld-row-hover);
+  }
+}
+
+/* ── the feedback family ────────────────────────────────────────────────────────────────────────── */
+
+/* a notice: one soft tint, one fine edge all the way round, the surface corner */
+.axl .notice {
+  --fb-edge: var(--separator);
+  box-shadow: inset 0 0 0 1px var(--fb-edge);
+}
+.axl .notice.ok {
+  --fb-edge: color-mix(in oklab, var(--success-soft-foreground) 25%, transparent);
+}
+.axl .notice.warn {
+  --fb-edge: color-mix(in oklab, var(--warning-soft-foreground) 30%, transparent);
+}
+.axl .notice.bad {
+  --fb-edge: color-mix(in oklab, var(--danger-soft-foreground) 30%, transparent);
+}
+/* no info colour: the `new` notice is neutral, the accent is not a status */
+.axl .notice.new {
+  background: var(--surface-secondary);
+  color: var(--foreground);
+}
+.axl:where(.dark, .dark *):not(.light) .notice.new > .ic {
+  color: var(--muted);
+}
+/* a toast: the same recipe, floating: the fine edge and the overlay's one soft shadow */
+.axl .toast {
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 1px var(--separator),
+    var(--overlay-shadow);
+}
+
+/* ── one frame scale ────────────────────────────────────────────────────────────────────────────── */
+
+/* a frame is never drawn larger than its design size times the site's reference scale (LiveShot writes the
+   design width as --ld-view-w): text inside a frame is the same size on every page, and a narrow screen in a
+   wide slot stays centred instead of growing. A zoom on purpose (a phone crop, a lift) is exempt.
+   The reference scale is the one the module pages' regular slots already draw at (a 384 px board card in
+   a 416 px slot, 13 / 12): at 1.25 a card in a wider slot still read about a fifth larger than its
+   neighbours, and on Safari the owner asked "why too big?" (26 Nov, enrolment "Leads and trials"). */
+:root {
+  --ld-frame-ref-scale: 1.0834;
+}
+[data-ld-frame] {
+  max-inline-size: calc(var(--ld-view-w, 100000px) * var(--ld-frame-ref-scale));
+  margin-inline: auto;
+}
+:where(.lk-crop, .lk-phonecrop, .ro-art, .lk-lift) [data-ld-frame] {
+  max-inline-size: none;
+}
+/* in a module figure, a split's scene or a story panel the frame stands on its column's START edge, the
+   caption's and the eyebrow's (the mockup system, A3: never wider than its column, on its edge), not
+   centred in a wider slot */
+:is(.mod-figure, .mod-split-s, .mod-case-s) [data-ld-frame] {
+  margin-inline: 0 auto;
+}

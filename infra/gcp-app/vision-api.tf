@@ -1,5 +1,5 @@
 # Cloud Vision API in the app project (ACA-987, COM-13; CTO decision 26 Nov). Community photos are checked
-# with SafeSearch (services/comms/community/image-scan/safesearch.ts), called by Encore's own Cloud Run
+# with SafeSearch (services/community/community/src/modules/feed/services/image-scan/safesearch.ts), called by Encore's own Cloud Run
 # service account with its metadata-server token: no key and no secret, and images:annotate needs no IAM
 # role beyond the API being on in the account's own project. Enabling it goes through this root and CI,
 # never by hand (tf-deploy holds the custom academorixServiceEnable role for it; runbook §3).

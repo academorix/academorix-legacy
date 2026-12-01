@@ -55,7 +55,7 @@ export interface LogAlert {
   window: number;
   /** Who it pages: always alertPolicy.onCall. */
   onCall: string;
-  /** What the on-call does: a docs/runbooks/*.md file. */
+  /** What the on-call does: a apps/academorix/docs/src/internal/runbooks/*.md file. */
   runbook: string;
 }
 

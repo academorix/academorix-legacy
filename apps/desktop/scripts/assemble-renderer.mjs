@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Academorix file contract:
-// Purpose: copies the console's Electron build (apps/console/dist, from `pnpm --filter @academorix/console build:desktop:electron`)
+// Purpose: copies the console's Electron build (apps/academorix/console/dist, from `pnpm --filter @academorix/console build:desktop:electron`)
 //          into renderer/, the folder the app:// protocol serves inside the asar.
 // Boundary: copies only; refuses a console dist that is not the Electron build (its index.html must exist and the web
 //           gate must not have run on it: the build leaves `desktop-shell.json` behind).
@@ -22,7 +22,9 @@ if (!existsSync(join(dist, "index.html")) || !existsSync(marker)) {
 }
 const shell = JSON.parse(readFileSync(marker, "utf8")).shell;
 if (shell !== "electron") {
-  console.error(`assemble: apps/console/dist is the ${shell} build, not the Electron one`);
+  console.error(
+    `assemble: apps/academorix/console/dist is the ${shell} build, not the Electron one`,
+  );
   process.exit(1);
 }
 rmSync(join(root, "renderer"), { recursive: true, force: true });

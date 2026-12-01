@@ -17,10 +17,8 @@ team: figentra
 assigned_to: academorix
 bands: [lead, deputy, builder, integrator, reviewer, tester, operations, steward]
 
-# The copy step (tools/scripts/agents-sync.mjs): the hand-written files that may stay in .claude/agents. Once any copy
-# exists, a file there without the provenance line that is not listed here fails the check. Take a name out when it is adopted.
-copy:
-  hand_written: [mobile-builder]
+# `academorix agents sync` generates .claude from .agents. Nothing in .claude is hand-written any more: the Claude
+# agents that are authored for this product live in .agents/claude/agents and shadow a role file of the same name.
 
 # Machines
 machines:
@@ -67,35 +65,35 @@ seats:
   - { id: platform-foundations, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: opus, effort: high, status: running,
       owns: "platform packages and kernel services: settings, personal preferences, registries, generators" }
   - { id: venue-build, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "the Venue product: services/academy/facilities, packages/academorix/venue, the venue editor and live page" }
+      owns: "the Venue product: services/venue/facilities, packages/venue/venue, the venue editor and live page" }
   - { id: video-day1, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "the video analysis service and worker (services/coaching/video-analysis, workers/video-analysis)" }
+      owns: "the video analysis service and worker (services/vision/video-analysis, workers/vision/video-analysis)" }
 
   # Builders, web
   - { id: console-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: opus, effort: medium, status: running,
-      owns: "apps/console: the theme layer, sign-in and security, the money screens" }
+      owns: "apps/academorix/console: the theme layer, sign-in and security, the money screens" }
   - { id: console-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/console: the board groups split to it in /work/state/split-console.md (second seat)" }
+      owns: "apps/academorix/console: the board groups split to it in /work/state/split-console.md (second seat)" }
   - { id: frontend-shared, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the shared frontend logic and kit packages (packages/figentra/logic and the shared screens)" }
   - { id: landing-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/web: the public website; writes the split of its rows" }
+      owns: "apps/academorix/landing: the public website; writes the split of its rows" }
   - { id: website-a, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/web: item 34 and what split-website.md gives it (second seat)" }
+      owns: "apps/academorix/landing: item 34 and what split-website.md gives it (second seat)" }
   - { id: website-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/web: the page group 'motion, targets, theme styles and pins' (third seat)" }
+      owns: "apps/academorix/landing: the page group 'motion, targets, theme styles and pins' (third seat)" }
   - { id: sites-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/sites and the site builder (the site side of services/comms/marketing)" }
+      owns: "apps/sites/sites and the site builder (the site side of services/academorix/marketing)" }
   - { id: sites-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/sites: the rows split to it in /work/state/split-sites.md (second seat)" }
+      owns: "apps/sites/sites: the rows split to it in /work/state/split-sites.md (second seat)" }
   - { id: oversight, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/oversight and packages/academorix/oversight-api (the authorities' command centre)" }
+      owns: "apps/oversight/oversight and packages/oversight/api (the authorities' command centre)" }
   - { id: planner, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "Planner by Academorix (venue planning, customers only): rows P1 to P16 of the feature audit" }
 
   # Builders, mobile
   - { id: mobile-revamp, kind: lane, since: 2026-11-17, role: mobile-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/mobile: family, coach and athlete apps" }
+      owns: "apps/academorix/mobile: family, coach and athlete apps" }
 
   # Integrators
   - { id: green-base, kind: lane, since: 2026-11-17, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,

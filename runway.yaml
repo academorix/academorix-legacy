@@ -1,12 +1,12 @@
 # Runway root file: what the whole project needs. One file per unit says what that unit needs.
-# Purpose: policy as data for tools/runway (check, plan, shadow): accounts and which environment may use
+# Purpose: policy as data for packages/academorix/cli/src/core/scripts/runway (check, plan, shadow): accounts and which environment may use
 #          which, regions and the data rules, the Infisical project and folders, the kind-to-driver map,
 #          the shared tools and the bought services. It changes no deploy: workflows and scripts still run
-#          every real deploy until the switches (docs/plans/runway-standard-design-2026-11-17.md, step 5).
-# Scope: repository root. Schema: ci/schemas/runway.root.schema.json.
+#          every real deploy until the switches (cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md, step 5).
+# Scope: repository root. Schema: packages/academorix/cli/src/config/runway/runway.root.schema.json.
 # Owner: deploy-units lane (design: the owner, 17 Nov 2026)
 # Secrets: names and folders only, never a value. Account ids are not secrets.
-# yaml-language-server: $schema=./ci/schemas/runway.root.schema.json
+# yaml-language-server: $schema=./packages/academorix/cli/src/config/runway/runway.root.schema.json
 version: 2
 project: academorix
 
@@ -48,10 +48,20 @@ accounts:
     provider: sanity
     purpose: the landing's Sanity project and the hosted studio
     status: confirmed
+  gcp:
+    provider: gcp
+    purpose: Google Cloud, one project per environment (owner, 27 Nov); Encore Cloud runs the backend's production and staging inside these projects
+    status: confirmed
+    billing: the Figentra Google Cloud billing account, the company's only one (by name only; its id is never written in a file)
+    projects:
+      production: { project: academorix-prod, region: me-central1 }
+      staging: { project: academorix-staging, region: europe-west1 }
+    note: project ids and regions as infra/gcp-app/envs/*.tfvars and infra/gcp-bootstrap.sh give them; production is in Doha (me-central1)
   encore-cloud:
     provider: encore
     purpose: Encore Cloud's own hosting (dev and preview, test data only) and the control plane that deploys the backend into the Google Cloud projects gcp-staging and gcp-prod; its own staging and prod were the legacy path
     status: confirmed
+    note: not a legacy path (CTO, 1 Dec). The AWS variants (staging-aws, production-aws on ks) stay a planned move, picked by the repository variables STAGING_ENCORE_ENV and PROD_ENCORE_ENV
 
 environments:
   ci:
@@ -106,7 +116,7 @@ regions:
     - id: venue-premises
       regions: [on-premises]
       data: personal
-      note: venue recorders (workers/venue-recorder, ACA-2832) keep video on the academy's own premises, in the encrypted ring buffer of the box in the venue (30 days at most), and upload it only into the private video store in me-central1; nothing is stored on Academorix infrastructure outside the data regions (DPIA addendum docs/policies/dpia-venue-recorder-addendum-2026-11-29.md)
+      note: venue recorders (workers/venue-recorder, ACA-2832) keep video on the academy's own premises, in the encrypted ring buffer of the box in the venue (30 days at most), and upload it only into the private video store in me-central1; nothing is stored on Academorix infrastructure outside the data regions (DPIA addendum apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md)
     - id: status-page
       regions: [eu-west-1]
       data: none
@@ -186,12 +196,6 @@ managed:
     backup: vendor
     note: EAS build, submit and update services
 
-legacy:
-  encore-cloud:
-    endsWhen: staging and production no longer run on Encore Cloud's own hosting; since 22 Nov the repository variables STAGING_ENCORE_ENV=staging-gcp and PROD_ENCORE_ENV=production-gcp put them in the Google Cloud projects gcp-staging and gcp-prod (backend.yml refuses the Encore Cloud prod), and the AWS variants (staging-aws, prod-aws) stay the planned UAE path (ACA-96)
-    errorAfter: "2026-11-29"
-    note: the date is the owner's (18 Nov) and must come before both the go or no-go on Mon 30 Nov and the Oryx import, provisional for Thu 3 Dec; from 2026-11-29 the check turns an Encore Cloud legacy environment into an error
-
 approval:
   gate: approve-production
   variable: PRODUCTION_APPROVERS
@@ -200,5 +204,74 @@ runner:
   variable: CI_RUNNER
   default: ubuntu-latest
 
+# Merged from the retired policy.yaml and policy/licenses.yaml (ACA-2841). Nothing here is a secret.
+# Delivery tiers: what a unit of each tier must pass. A unit names its tier in its own runway.yaml once a check reads it.
+tiers:
+  core: # revenue and PII critical: backend, console, mobile
+    productionApproval: reviewer # GitHub environment "production" needs at least one reviewer (single maintainer, owner 2026-10-28)
+    stagingApproval: none
+    requiredChecks: [format, lint, typecheck, test, build, sbom, provenance]
+    coverageMin: 80
+    requireSlo: true
+    requireBackup: true # when the unit owns data
+  standard:
+    productionApproval: reviewer
+    requiredChecks: [format, lint, typecheck, test, build, sbom]
+  experimental:
+    productionEnabled: false # cannot declare a production environment at all
+    requiredChecks: [lint, typecheck]
+
+# Gates every deployable runs, whatever its own file says.
+gates: [secret-scan, audit, licenses, sbom, provenance]
+
+# The dependency licence allowlist (SPDX ids; deny beats allow). `pnpm licenses list --json --prod` is checked against it.
+# A denied licence is fixed by replacing the dependency, never by editing this list in the same change.
+# Derived from `pnpm licenses list --prod` on 2026-10-13. Every exception is pending owner review.
+licenses:
+  allow:
+    - MIT
+    - Apache-2.0
+    - BSD-2-Clause
+    - BSD-3-Clause
+    - ISC
+    - 0BSD
+    - MPL-2.0 # encore.dev, lightningcss, @vercel/stega: file-level copyleft, used unmodified
+    - Unlicense
+    - CC0-1.0
+    - BlueOak-1.0.0 # sax, tar, yallist
+    - MIT-0
+    - OFL-1.1 # @fontsource/*, @expo-google-fonts/*: bundling allowed; fonts are not sold on their own
+    - Python-2.0 # argparse (PSF licence)
+    - CC-BY-4.0 # caniuse-lite browser data (attribution)
+  deny: ["GPL-*", "AGPL-*", "SSPL-*"]
+  exceptions:
+      - package: "@heroui-pro/react"
+        license: UNLICENSED
+        reason: Commercial HeroUI Pro licence the company pays for.
+      - package: heroui-pro
+        license: UNLICENSED
+        reason: Commercial HeroUI Pro licence (CLI/installer behind @heroui-pro/react and heroui-native-pro).
+      - package: heroui-native-pro
+        license: UNLICENSED
+        reason: Commercial HeroUI Native Pro licence the company pays for.
+      - package: uniwind-pro
+        license: UNLICENSED
+        reason: Commercial Uniwind Pro licence the company pays for.
+      - package: "@img/sharp-libvips-*"
+        license: LGPL-3.0-or-later
+        reason: Prebuilt libvips loaded dynamically by sharp (next image optimisation), unmodified; LGPL allows this without relicensing our code.
+      - package: "@sentry/cli*"
+        license: FSL-1.1-MIT
+        reason: Build-time tool that uploads source maps; never shipped or offered as a service. FSL permits this use and becomes MIT after two years.
+      - package: "@zowe/secrets-for-zowe-sdk"
+        license: EPL-2.0
+        reason: Keyring helper of the heroui-pro licence installer, used unmodified at install time; EPL is weak copyleft on modifications only.
+      - package: jsonify
+        license: Public Domain
+        reason: Public-domain JSON helper under sanity > json-stable-stringify; no conditions.
+      - package: speakingurl
+        license: BSD
+        reason: Non-SPDX "BSD"; the package's LICENSE file is the 3-clause BSD text.
+
 notes:
-  - The full list of providers a customer sees is the website's provider catalogue (services/platform/website/provider-catalogue.ts); `managed:` lists the bought services a unit leans on and is extended as units need them.
+  - The full list of providers a customer sees is the website's provider catalogue (services/sites/website/src/modules/providers/functions/provider-catalogue.function.ts); `managed:` lists the bought services a unit leans on and is extended as units need them.

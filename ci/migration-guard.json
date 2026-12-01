@@ -1,4 +1,0 @@
-{
-  "$comment": "ACA-2851: the ONE switch of the deploy-time migration-order guard (ci/scripts/migration-deploy-guard.mjs), read from the release being rolled out by CI, box 1 and the hand deploy alike. advisory = warn and roll; blocking = refuse the roll. Stays advisory until GET /internal/deploy/migrations is live on staging and production and DeployGuardToken is placed; the flip is docs/runbooks/ci.md section 8a.",
-  "mode": "advisory"
-}

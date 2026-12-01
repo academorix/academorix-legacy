@@ -25,7 +25,7 @@ that decision is inherited by every product CLI, so it is made once at review ra
 per consumer.
 
 **Numbering:** the stage detector's next number is 015, but
-`apps/docs/src/plans/os-package-roadmap.mdx` reserves 014–029 for planned specs (015 is
+`apps/academorix/docs/src/plans/os-package-roadmap.mdx` reserves 014–029 for planned specs (015 is
 `cache`, `storage`), and spec 013's Assumption 10 records the cost of a collision with that
 table. This spec takes 030, the first number the roadmap does not reserve.
 
@@ -76,11 +76,11 @@ surfaces); ADR-0036 (archetype); ADR-0021 (tier direction); ADR-0034 (test place
 | Source                                                                                        | What it established                                                                                                                   |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `node tools/spec/spec-status.mjs --json`                                                      | Specs 001–006, 010–014 exist; 014 is `empty`→being authored; no `console` spec exists                                                 |
-| `apps/docs/src/plans/os-package-roadmap.mdx` §table, §graph                                   | Numbers 014–029 are reserved; no console member is planned                                                                            |
-| `apps/docs/src/adr/0007-os-package-family.md` tables                                          | `console` is not an `os` member                                                                                                       |
-| `apps/docs/src/adr/0037-define-family-and-di-boundary.md` Decision 1, "What this does not do" | `defineCommand` is unauthorised and needs its own decision and owner                                                                  |
-| `apps/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 2, Consequences     | Construction validates and `start()` acts; a CLI entry point is a hand-written `main.ts`                                              |
-| `apps/docs/src/adr/0027-commands-queries-events.md`                                           | "Command" is an application-layer term in `src/application/commands/`                                                                 |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx` §table, §graph                                   | Numbers 014–029 are reserved; no console member is planned                                                                            |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md` tables                                          | `console` is not an `os` member                                                                                                       |
+| `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md` Decision 1, "What this does not do" | `defineCommand` is unauthorised and needs its own decision and owner                                                                  |
+| `apps/academorix/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 2, Consequences     | Construction validates and `start()` acts; a CLI entry point is a hand-written `main.ts`                                              |
+| `apps/academorix/docs/src/adr/0027-commands-queries-events.md`                                           | "Command" is an application-layer term in `src/application/commands/`                                                                 |
 | `packages/os/container/package.json`, `src/index.ts`                                          | Container is Awilix-backed; exports `defineValue`/`defineClass`/`defineFactory`/`defineProvider`                                      |
 | `packages/os/application/package.json`, `src/index.ts`                                        | Application member owns composition, host construction and lifecycle                                                                  |
 | `mise.toml`                                                                                   | Node 24                                                                                                                               |
@@ -291,7 +291,7 @@ captured output with no child process (criteria 8.1, 8.3); the member passes `pn
 
 #### Acceptance Criteria
 
-1. THE Console Package SHALL publish the Command Declaration verb only after an accepted ADR in `apps/docs/src/adr/` names the verb's ADR-0037 family, names the Console Package as its owning member, and adds `console` to ADR-0007's member list.
+1. THE Console Package SHALL publish the Command Declaration verb only after an accepted ADR in `apps/academorix/docs/src/adr/` names the verb's ADR-0037 family, names the Console Package as its owning member, and adds `console` to ADR-0007's member list.
 2. THE Console Package SHALL define scripts named `build`, `typecheck`, `lint`, `test`, `format`, `format:check` and `clean`.
 3. THE Console Package SHALL reference each external dependency through a catalog entry declared in `pnpm-workspace.yaml`.
 4. THE Console Package SHALL declare the library tier tag in its Turborepo member configuration.

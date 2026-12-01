@@ -1,0 +1,39 @@
+/* The four add-on pages about the academy's own name and address: own-domain, white-label,
+   email-sender, whatsapp-number (one file each, every class prefixed `.ao-<page>-`). Imported once
+   from src/styles/globals.css. */
+@import "./addons-own-domain.css";
+@import "./addons-white-label.css";
+@import "./addons-email-sender.css";
+@import "./addons-whatsapp-number.css";
+
+/* the demo academy's crest: a shield with the brand's chevron mark, pure CSS so it takes any two
+   colours (--c1 the shield, --c2 the mark). Decorative. */
+@layer components {
+  .aob-crest {
+    --s: 28px;
+    position: relative;
+    display: block;
+    flex: none;
+    inline-size: calc(var(--s) * 0.9);
+    block-size: var(--s);
+    background: var(--c1, var(--volt));
+    clip-path: polygon(
+      5.6% 5%,
+      94.4% 5%,
+      94.4% 55%,
+      86% 75%,
+      72% 87.5%,
+      50% 97.5%,
+      28% 87.5%,
+      14% 75%,
+      5.6% 55%
+    );
+  }
+  .aob-crest::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--c2, var(--ink));
+    clip-path: polygon(33.3% 70%, 50% 27.5%, 66.7% 70%, 55.6% 70%, 50% 55%, 44.4% 70%);
+  }
+}

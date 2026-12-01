@@ -112,17 +112,17 @@ rather than respected. `dependency-steward` owns any catalog entry the design in
 named human owns the vault folder layout and every credential value in it; no agent does.
 
 **Constraints:** Already decided and not reopened by this spec —
-`apps/docs/src/adr/0005-services-nest-by-product.md`,
-`apps/docs/src/adr/0007-os-package-family.md`,
-`apps/docs/src/adr/0011-documentation-and-source-comment-standard.md`,
-`apps/docs/src/adr/0023-generated-artifacts.md`,
-`apps/docs/src/adr/0024-monorepo-package-taxonomy.md`,
-`apps/docs/src/adr/0031-service-package-pairing.md`,
-`apps/docs/src/adr/0032-import-specifier-style.md`,
-`apps/docs/src/adr/0033-one-encore-application-per-product.md`,
-`apps/docs/src/adr/0034-test-file-placement.md`,
-`apps/docs/src/adr/0035-contract-packages.md`,
-`apps/docs/src/adr/0036-package-shape-follows-archetype.md`,
+`apps/academorix/docs/src/adr/0005-services-nest-by-product.md`,
+`apps/academorix/docs/src/adr/0007-os-package-family.md`,
+`apps/academorix/docs/src/adr/0011-documentation-and-source-comment-standard.md`,
+`apps/academorix/docs/src/adr/0023-generated-artifacts.md`,
+`apps/academorix/docs/src/adr/0024-monorepo-package-taxonomy.md`,
+`apps/academorix/docs/src/adr/0031-service-package-pairing.md`,
+`apps/academorix/docs/src/adr/0032-import-specifier-style.md`,
+`apps/academorix/docs/src/adr/0033-one-encore-application-per-product.md`,
+`apps/academorix/docs/src/adr/0034-test-file-placement.md`,
+`apps/academorix/docs/src/adr/0035-contract-packages.md`,
+`apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md`,
 `.agents/rules/workspace-layout.md`, `.agents/rules/secrets.md`,
 `.agents/rules/versions.md`, `.agents/rules/task-vocabulary.md`.
 
@@ -139,11 +139,11 @@ named human owns the vault folder layout and every credential value in it; no ag
 | `package.json` `scripts.verify`                                            | `pnpm verify` runs `pnpm ci:check` (the enrolment drift gate) and `pnpm validate` today; this is the gate a new check would join                                                                                  |
 | `ls .gitlab/ci` — empty                                                    | No generated per-deployable job exists, consistent with an empty enrolment list                                                                                                                                   |
 | `find packages -maxdepth 2 -type d`                                        | `packages/os` holds `contracts`, `metadata`, `testing` only; there is no `packages/infrastructure`                                                                                                                |
-| `apps/docs/src/adr/0007-os-package-family.md`, Wave 1 table                | `ir`, `registry` and `compiler` are named members of the platform tier and are unbuilt                                                                                                                            |
-| `apps/docs/src/adr/0035-contract-packages.md`, deferral table              | A registry, an IR and a generator pipeline are explicitly deferred; the revival trigger is those three members existing and having a consumer                                                                     |
-| `apps/docs/src/adr/0033-one-encore-application-per-product.md`             | Each product owns one application, manifested at `services/<product>/encore.app`; the product's gateway is configuration there, not an `apps/<product>/api` member                                                |
-| `apps/docs/src/adr/0024-monorepo-package-taxonomy.md`, root table          | The admitted package roots are `apps/*`, `packages/os/*`, `packages/tooling/*`, `packages/figentra/*`                                                                                                             |
-| `apps/docs/src/adr/0023-generated-artifacts.md`                            | The provenance-marker mechanism: marker present and matching is current, marker present and differing is repairable drift, marker absent is a conflict never overwritten                                          |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`, Wave 1 table                | `ir`, `registry` and `compiler` are named members of the platform tier and are unbuilt                                                                                                                            |
+| `apps/academorix/docs/src/adr/0035-contract-packages.md`, deferral table              | A registry, an IR and a generator pipeline are explicitly deferred; the revival trigger is those three members existing and having a consumer                                                                     |
+| `apps/academorix/docs/src/adr/0033-one-encore-application-per-product.md`             | Each product owns one application, manifested at `services/<product>/encore.app`; the product's gateway is configuration there, not an `apps/<product>/api` member                                                |
+| `apps/academorix/docs/src/adr/0024-monorepo-package-taxonomy.md`, root table          | The admitted package roots are `apps/*`, `packages/os/*`, `packages/tooling/*`, `packages/figentra/*`                                                                                                             |
+| `apps/academorix/docs/src/adr/0023-generated-artifacts.md`                            | The provenance-marker mechanism: marker present and matching is current, marker present and differing is repairable drift, marker absent is a conflict never overwritten                                          |
 | `pnpm-workspace.yaml`, `packages:` block                                   | The enrolled globs; a flat `packages/infrastructure/` matches none of them                                                                                                                                        |
 | `find apps -maxdepth 2 -type d`, `find services -maxdepth 2`               | No `api` member under any product; `services/academorix/academy` is the only service; neither product root holds an application manifest                                                                          |
 | `git status --porcelain -- .env.example`                                   | `.env.example` is deleted in the working tree                                                                                                                                                                     |

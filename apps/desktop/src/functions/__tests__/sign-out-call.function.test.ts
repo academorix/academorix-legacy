@@ -2,7 +2,7 @@
 // Purpose: what each server answer to the desktop sign-out means, and that the call carries the token only as the bearer.
 // Boundary: tests over a fake fetch.
 // Runtime: node --test.
-// Governing contract: functions/sign-out-call.function.ts; services/platform/identity/desktop-sign-in.ts.
+// Governing contract: functions/sign-out-call.function.ts; services/id/identity/src/modules/identity/actions/desktop-sign-in.action.ts.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

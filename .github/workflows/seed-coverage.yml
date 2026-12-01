@@ -1,6 +1,6 @@
-# seed-coverage — the demo world's coverage check (services/lib/seed/coverage.test.ts): a reset,
+# seed-coverage — the demo world's coverage check (services/platform/service-kit/seed/__tests__/coverage.test.ts): a reset,
 # a second idempotent run and a reset over the populated world, each asserting that every
-# tenant-owned table holds demo rows (except the reasoned exemptions in lib/seed/coverage-exempt.ts).
+# tenant-owned table holds demo rows (except the reasoned exemptions in services/platform/service-kit/seed/coverage-exempt.ts).
 #
 # ACA-1919 (lead, 20 Nov): nine tables sat empty unnoticed because the check never failed a run
 # (continue-on-error in backend.yml). A red result is now a red run. It is its own workflow with
@@ -19,10 +19,8 @@ on:
       - services/**
       - packages/**
       - apps/**
-      - docs/**
-      - tools/**
+      - apps/academorix/docs/src/internal/**
       - tests/**
-      - ci/scripts/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -54,7 +52,7 @@ jobs:
         env:
           npm_config_confirm_modules_purge: "false"
           # The seed's fan-outs (per-service purges, coverage counts, per-team boards) run 2 RPCs
-          # wide to protect a serving instance (services/lib/seed/map-limit.ts). This box serves
+          # wide to protect a serving instance (services/platform/service-kit/seed/map-limit.ts). This box serves
           # nothing: 8 wide. Run 43200484971 took 1158 / 787 / 1201 s for the three tests at 2.
           DEMO_RPC_LIMIT: "8"
         # One `encore test` invocation for the file. All three tests stay: the third is the only
@@ -63,7 +61,8 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           # Its own namespace (as the backend shards' step): the seed run must not share a test container with another job.
           bash ../.github/actions/encore-cli/own-namespace.sh start seed .
-          SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
+          # The test sits with service-kit's seed on Window B; a path that names no file must never pass as an empty run.
+          SEED_COVERAGE=1 encore test platform/service-kit/seed/__tests__/coverage.test.ts
       - name: Remove the seed job's own namespace and SQL container
         if: always()
         working-directory: services

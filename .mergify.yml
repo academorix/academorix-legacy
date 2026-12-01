@@ -1,7 +1,7 @@
 # Mergify merge queue (owner 20 Nov "go with Mergify", free plan; owner 25 Nov "Yes, development").
 # One queue, into `development` only. No rule here names staging, main or launch/**, so Mergify never
 # merges into them: staging moves by the box's fast-forward, main by the owner's promotion
-# (docs/runbooks/ci.md §10).
+# (apps/academorix/docs/src/internal/runbooks/ci.md §10).
 #
 # The guard stays the entry gate. A pull request enters the queue only with the label `queue` and a
 # successful `box-green` commit status on its head SHA. The build box posts that status after every

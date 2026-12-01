@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Input of tools/scripts/hooks-generator.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
+    "Input of packages/academorix/cli/src/core/scripts/gen/hooks-generator.script.mjs (row 14.1, cbc6fc6270:docs/plans/api-hooks-generator.md): what the",
     "endpoint registry cannot say yet. Paths are relative to this file.",
     "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
@@ -18,15 +18,15 @@
     "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
   ],
   "registry": "../../../services/endpoints.json",
-  "encoreClient": "src/generated/encore-client.ts",
-  "outDir": "src/generated",
+  "encoreClient": "src/core/generated/encore-client.ts",
+  "outDir": "src/core/generated",
   "client": {
     "type": "AcademorixClient",
-    "module": "src/client.ts"
+    "module": "src/core/client.ts"
   },
   "runtime": {
-    "hooks": "src/react/endpoint-hooks.ts",
-    "rules": "src/endpoint-registry.ts"
+    "hooks": "src/core/react/endpoint-hooks.ts",
+    "rules": "src/core/endpoint-registry.ts"
   },
   "refine": {
     "$comment": [
@@ -37,7 +37,7 @@
       "the id goes). deleteOne archives through archiveRecords. Anything else stays a special case",
       "in data-provider.ts, with its reason."
     ],
-    "out": "../../../apps/console/src/components/dashboard/refine/generated/data-map.ts",
+    "out": "../../../apps/academorix/console/src/components/dashboard/refine/generated/data-map.ts",
     "clientImport": "@academorix/api",
     "resources": {
       "athletes": {
@@ -512,7 +512,7 @@
               "call": "ocrJob",
               "nullable": true,
               "pollWhile": {
-                "module": "src/ocr.ts",
+                "module": "src/core/ocr.ts",
                 "name": "ocrReading",
                 "ms": 2000
               }
@@ -720,7 +720,11 @@
               "call": "recorderCode",
               "nullable": true,
               "gate": true,
-              "pollWhile": { "module": "src/cameras.ts", "name": "recorderCodeWaiting", "ms": 2000 }
+              "pollWhile": {
+                "module": "src/core/platform/cameras.ts",
+                "name": "recorderCodeWaiting",
+                "ms": 2000
+              }
             }
           ]
         },
@@ -755,7 +759,11 @@
               "call": "streamCamera",
               "nullable": true,
               "gate": true,
-              "pollWhile": { "module": "src/cameras.ts", "name": "streamCameraWaiting", "ms": 3000 }
+              "pollWhile": {
+                "module": "src/core/platform/cameras.ts",
+                "name": "streamCameraWaiting",
+                "ms": 3000
+              }
             }
           ]
         },
@@ -775,7 +783,11 @@
               "call": "phoneCode",
               "nullable": true,
               "gate": true,
-              "pollWhile": { "module": "src/cameras.ts", "name": "phoneCodeWaiting", "ms": 2000 }
+              "pollWhile": {
+                "module": "src/core/platform/cameras.ts",
+                "name": "phoneCodeWaiting",
+                "ms": 2000
+              }
             }
           ]
         },
@@ -5774,7 +5786,7 @@
               "gate": true,
               "key": ["skills", "challenge"],
               "pollWhile": {
-                "module": "src/skills.ts",
+                "module": "src/core/coaching/skills.ts",
                 "name": "skillChallengeSettling",
                 "ms": 3000
               }
@@ -5832,7 +5844,7 @@
               "retry": false,
               "key": ["trial-video", "slot"],
               "pollWhile": {
-                "module": "src/trial-video.ts",
+                "module": "src/core/vision/trial-video.ts",
                 "name": "trialVideoSettling",
                 "ms": 4000
               }
@@ -5931,7 +5943,7 @@
               "nullable": true,
               "key": ["video", "match"],
               "pollWhile": {
-                "module": "src/video.ts",
+                "module": "src/core/vision/video.ts",
                 "name": "videoMatchProcessing",
                 "ms": 3000
               }
@@ -8316,7 +8328,7 @@
               "gate": true,
               "staleTime": 60000,
               "retryWhen": {
-                "module": "src/errors.ts",
+                "module": "src/core/errors.ts",
                 "name": "isRetryableError",
                 "times": 2
               },
@@ -8335,7 +8347,7 @@
               "gate": true,
               "staleTime": 60000,
               "retryWhen": {
-                "module": "src/errors.ts",
+                "module": "src/core/errors.ts",
                 "name": "isRetryableError",
                 "times": 2
               },
@@ -8350,7 +8362,7 @@
               "gate": true,
               "staleTime": 60000,
               "pollWhile": {
-                "module": "src/onboarding.ts",
+                "module": "src/core/platform/onboarding.ts",
                 "name": "onboardingSampleLoading",
                 "ms": 3000
               },
@@ -9156,7 +9168,7 @@
             {
               "name": "useAnnouncements",
               "pollWhile": {
-                "module": "src/notifications.ts",
+                "module": "src/core/platform/notifications.ts",
                 "name": "announcementsSending",
                 "ms": 3000
               }

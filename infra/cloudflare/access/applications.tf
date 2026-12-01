@@ -6,7 +6,7 @@
 # stops the plan; to stop managing one without touching Cloudflare, the CTO runs
 # `terraform state rm 'cloudflare_zero_trust_access_application.app["<key>"]'` (README.md, "Rollback").
 #
-# Cookie settings (docs/runbooks/ops-access.md, step 3.2): SameSite Lax, HttpOnly, the binding cookie on for
+# Cookie settings (apps/academorix/docs/src/internal/runbooks/ops-access.md, step 3.2): SameSite Lax, HttpOnly, the binding cookie on for
 # allow applications; no automatic redirect to one provider; no CORS (each tool calls its own host).
 
 locals {

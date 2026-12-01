@@ -8,13 +8,13 @@ Read `README.md` first, then the root `AGENTS.md`.
    function under `src/functions/` or `src/boot/` with a test in `__tests__/`, reached through a port.
 2. A new main-process command is a `defineBridge` in `src/bridges/<name>.bridge.ts` with literal `key` and
    `windows` and a `parse`; then `pnpm --filter @academorix/desktop bridge:gen`. Never edit `src/bridges/generated/`
-   or `apps/console/src/lib/desktop-bridge.generated.ts` by hand.
+   or `apps/academorix/console/src/functions/desktop-bridge.generated.ts` by hand.
 3. Never loosen a hardening item (README "Hardening"); never expose `ipcRenderer` or a generic send.
 4. The session token lives only in the OS keychain (ADR 0013 rule 4): never a file, `localStorage`, a log, a URL
    or an event payload.
 5. Signing out follows README "Signing out": nothing is ever left pending.
 6. No signing, no feed URL, no credential in this folder (ACA-761; CI passes them).
-7. Do not change the Tauri shell (`apps/console/src-tauri`) from here.
+7. Do not change the Tauri shell (`apps/academorix/console/src-tauri`) from here.
 8. Desk hardware lives in `src/peripherals/` (a driver home): drivers `implements` a port of `@academorix/peripherals`
    with a zod config, reach Node through injected ports (no native add-on), and are built only by
    `createPeripherals`. Outside the folder, import its `index.ts` only. Never add a default that turns a device on,

@@ -45,7 +45,7 @@ never silently loads nowhere.
 - `**/package.json` matches a `package.json` at **any** depth — plain `package.json` would
   only match one sitting at the repo root.
 - A pattern with no leading `**/` is anchored to the repo root. `brand/**` would **not**
-  match a nested `apps/web/brand/` — you'd need `**/brand/**` for that.
+  match a nested `apps/academorix/landing/brand/` — you'd need `**/brand/**` for that.
 - Write `applies_to` as a YAML/JSON-style array (`["a", "b"]` or a `-` list), never a
   `|`-separated string — a `|`-joined string is one literal pattern, not alternation, and
   will never match anything.
@@ -75,7 +75,7 @@ any):
 <!-- generated from .agents/rules/<name>.md by tools/scripts/agents-sync.mjs — edit the source, not this file -->
 ```
 
-Edit the source file here, then run `pnpm agents:sync`. `pnpm agents:check` (part of
+Edit the source file here, then run `pnpm academorix agents sync`. `pnpm academorix agents check` (part of
 `pnpm verify`) fails the build if a generated file is missing, hand-edited, or stale, or if
 a real hand-authored file sits at a path a generated file would occupy (reported as a
 conflict, never overwritten — see `tools/scripts/agents-sync.mjs`'s own header comment for
@@ -87,5 +87,5 @@ the full algorithm).
 2. Decide `always` vs `applies_to` vs `manual` honestly for **this repo** — don't default to
    `always` out of convenience; a rule that only matters when touching `package.json` should
    say so, so Kiro and Cursor don't load it into every unrelated conversation.
-3. Run `pnpm agents:sync` and confirm the generated files under `.claude/rules/`,
+3. Run `pnpm academorix agents sync` and confirm the generated files under `.claude/rules/`,
    `.kiro/steering/`, and `.cursor/rules/` look right.

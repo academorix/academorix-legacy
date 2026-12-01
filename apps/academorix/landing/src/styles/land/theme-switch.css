@@ -1,0 +1,50 @@
+/* The theme switch (shell/theme-switch.tsx, the library Segment): the chosen option is lit (accent-soft
+   fill, bold, ink-on-tint type: never an underline or a one-sided bar) and every option is a 44 px
+   touch target on phones (apps/academorix/docs/src/internal/standards/ui.md 5g.10). Nothing is chosen before mount. */
+.ld-theme-switch .segment__indicator {
+  background-color: var(--accent-soft);
+}
+.ld-theme-switch .segment__item[data-selected="true"] {
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+/* The other library Segments of the site (the billing switch, the directory filter, the language chooser)
+   are lit the same way (follow-up 18; ui.md C2: what is chosen is lit and flat). */
+.segment__indicator {
+  background-color: var(--accent-soft);
+}
+.segment__item[data-selected="true"] {
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .ld-theme-switch .segment__item {
+    min-block-size: 44px;
+  }
+}
+
+/* L14 (apps/academorix/docs/src/internal/standards/ui.md, UI-STANDARD-NOTICE): a segmented switch has ONE edge, drawn by the group;
+   the chosen item shows by its fill and weight, never by a second edge or shadow of its own. This
+   covers the library Segment and the Tabs thumb on the website (the theme switch, the billing and
+   language switches, the sport tabs, the day rail). */
+.segment__indicator,
+.tabs__indicator {
+  box-shadow: none;
+}
+
+/* Hover and pressed on an option that is not chosen (follow-up 55; ui.md 5e and L9): the library fades the
+   whole label to 70% on hover, which drops muted text below 4.5:1 and has no pressed step. Here the text
+   darkens to the foreground (never fades), and a press is one step further (a soft neutral wash). Applies to
+   every library Segment on the site (theme, billing and language switches); the chosen item keeps its lit
+   look. Pointer devices only for hover. */
+@media (hover: hover) {
+  .segment__item:not([data-selected="true"]):not([data-disabled="true"]):hover {
+    opacity: 1;
+    color: var(--foreground);
+  }
+}
+.segment__item:not([data-selected="true"]):not([data-disabled="true"])[data-pressed="true"] {
+  opacity: 1;
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+}

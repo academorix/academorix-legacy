@@ -56,6 +56,7 @@ import {
 } from "@academorix/i18n/check/fallback-isolation";
 import {
   I18nProvider,
+  type I18nProviderProps,
   isFallbackMark,
   markFallbackNative,
   plainTextOf,
@@ -116,12 +117,13 @@ function rows(locale: string, keys: readonly string[]): string[][] {
   const html = renderToStaticMarkup(
     createElement(
       I18nProvider,
+      // The provider's children come as createElement's third argument, not as a prop.
       {
         catalogs,
         locale,
         locales: ACADEMORIX_LOCALES,
         renderFallback: markFallbackNative,
-      },
+      } as I18nProviderProps<string>,
       createElement(Rows),
     ),
   );

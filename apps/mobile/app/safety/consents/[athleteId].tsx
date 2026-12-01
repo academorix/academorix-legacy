@@ -298,6 +298,7 @@ export default function ConsentCenter() {
                     athleteId={athleteId}
                     first={first}
                     label={t(CONSENT_KIND_KEYS[k].labelKey)}
+                    labelKey={CONSENT_KIND_KEYS[k].labelKey}
                     paperForm={paperForm}
                     waiting={waiting !== null}
                     pending={set.isPending}

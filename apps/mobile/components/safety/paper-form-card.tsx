@@ -11,6 +11,7 @@
  */
 import { usePaperFormFileUrl } from "@academorix/api/react";
 import type { Id, PaperFormRef } from "@academorix/domain";
+import { useMarkFallback } from "@academorix/i18n/native";
 import { Button } from "heroui-native";
 import { FileText } from "lucide-react-native";
 import { Linking, Text, View } from "react-native";
@@ -25,6 +26,7 @@ export function PaperFormCard({
   athleteId,
   first,
   label,
+  labelKey,
   paperForm,
   waiting = false,
   pending,
@@ -36,6 +38,8 @@ export function PaperFormCard({
   first: string;
   /** The consent's name ("Photos"). */
   label: string;
+  /** The catalogue key `label` came from: the heading is marked when it shows the approved English. */
+  labelKey?: string;
   paperForm: PaperFormRef;
   /**
    * R2: received after the guardian's own no. It stays off until they confirm it; the card says
@@ -48,6 +52,7 @@ export function PaperFormCard({
 }) {
   const { t } = useI18n();
   const tn = useTn();
+  const mark = useMarkFallback();
   const legacy = paperForm.source !== "upload";
   const scan = usePaperFormFileUrl(athleteId, paperForm.hasFile ? paperForm.id : null);
   const url = scan.data?.url ?? null;
@@ -64,7 +69,7 @@ export function PaperFormCard({
           accessibilityRole="header"
           className="min-w-0 flex-1 font-heading-bold text-lg text-foreground"
         >
-          {label}
+          {labelKey ? mark(labelKey, label) : label}
         </Text>
         <Pill
           label={

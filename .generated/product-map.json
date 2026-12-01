@@ -1085,7 +1085,7 @@
    "files": 77,
    "source": 41,
    "tests": 23,
-   "lines": 10879,
+   "lines": 10873,
    "database": null,
    "tables": [
     "inbound_dead_letters",
@@ -2561,7 +2561,7 @@
     "files": 9820,
     "source": 4942,
     "tests": 1849,
-    "lines": 1337695
+    "lines": 1337689
    },
    "care": {
     "files": 296,
@@ -2677,7 +2677,7 @@
     "files": 400,
     "source": 227,
     "tests": 116,
-    "lines": 83839
+    "lines": 83833
    },
    "os:access": {
     "files": 136,
@@ -2791,7 +2791,7 @@
     "files": 15339,
     "source": 7819,
     "tests": 3022,
-    "lines": 2188091
+    "lines": 2188085
    },
    "os:verification": {
     "files": 61,

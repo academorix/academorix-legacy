@@ -9,15 +9,14 @@ import {
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
-import { createHash } from "node:crypto";
 
 import { DeadlockException } from "@mikro-orm/core";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
-import { normalizeEmail } from "@academorix/identity";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, tenancy } from "~encore/clients";
 import { coded } from "../../lib/errors";
+import { carryReturnHoldByAddress } from "./return-hold-address-key";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -220,47 +219,6 @@ export async function resolveGuardian(
 }
 
 /**
- * The address key of a return hold (ACA-2769 c1, migration 33): SHA-256 of the academy's id and
- * the normalised address, so the same address gives a different key in every academy and the key
- * is never the address itself. Set only on a hold opened by an account deletion.
- */
-export function returnHoldAddressKey(tenantId: string, email: string): string {
-  return createHash("sha256")
-    .update(`${fromPublicId("tenant", tenantId)}:${normalizeEmail(email)}`)
-    .digest("hex");
-}
-
-/**
- * ACA-2769 c1 (SAFEGUARDING, CTO ruling 1 Dec 2026): a guardian who deleted their account and comes
- * back as a NEW account with the same address (after the erase, the old account no longer holds
- * it) is the same person to the academy. When this academy holds an open return of a deleted
- * account with the same address key, the new account gets an open hold too (the earlier end's time
- * and category, `account_deleted`), before any link of theirs is written: migration 32's trigger then
- * keeps every link pending and their invite waits for staff to confirm the return. A person who
- * already has a hold here (open, or closed by a confirmed return) keeps it as it is.
- */
-export async function carryReturnHoldByAddress(
-  em: EntityManager,
-  tenantId: string,
-  userId: string,
-  email: string | null,
-): Promise<void> {
-  if (!email) return;
-  const userUuid = fromPublicId("user", userId);
-  await em.execute(
-    `INSERT INTO guardian_return_holds (tenant_id, user_id, ended_at, end_cause, ended_by)
-     SELECT h.tenant_id, ?::uuid, h.ended_at, h.end_cause, NULL
-       FROM guardian_return_holds h
-      WHERE h.tenant_id = ?::uuid AND h.address_key = ? AND h.cleared_at IS NULL
-        AND h.user_id <> ?::uuid
-      ORDER BY h.ended_at DESC
-      LIMIT 1
-     ON CONFLICT (tenant_id, user_id) DO NOTHING`,
-    [userUuid, fromPublicId("tenant", tenantId), returnHoldAddressKey(tenantId, email), userUuid],
-  );
-}
-
-/**
  * Upsert the academy's contact record for a guardian. One writer per guardian at a time (an
  * advisory lock held to the end of the transaction): two imports of the same family, or a slow
  * first attempt and its resume, would otherwise both find nothing and both insert.
@@ -270,6 +228,8 @@ export async function saveGuardian(em: EntityManager, tenantId: string, g: Resol
   await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
     `guardian:${tenantId}:${g.userId}`,
   ]);
+  // ACA-2769 c1 + k1: a live keyed match of a deleted account's hold opens one on this person
+  // first (return-hold-address-key.ts); it only ever adds a hold, never restores a link.
   await carryReturnHoldByAddress(em, tenantId, g.userId, g.email);
   const row = await em.findOne(GuardianRow, { userId: g.userId as never });
   if (row) {

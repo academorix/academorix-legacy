@@ -63,6 +63,46 @@ export function earlierEndView(endedAt: Date, cause: string | null): EarlierEndV
   };
 }
 
+/**
+ * Who may confirm a return (ACA-2769 k1 ADDITION 2 (b), CTO 1 Dec 2026), by the earlier end's
+ * category:
+ *   - `standard`: `guardians.manage` on every child the invite names (the existing confirm
+ *     permission). For `left`, `account_deleted` and `deprovisioned` (the organization's identity
+ *     provider, SSO / SCIM, ended the member's access: a directory sync, never an academy staff
+ *     decision about the child; tenancy sso-members.ts), so it is treated like `left`.
+ *   - `safeguarding`: for `removed` (a staff removal, possibly for safeguarding; the hold never says
+ *     why) that permission PLUS one of `SAFEGUARDING_CONFIRM_PERMISSIONS` on every child: the DSL
+ *     rota's keys. Owner / admin never hold them through "*" (restricted); an owner or admin with
+ *     safeguarding oversight holds them through a `dsl` grant. Front desk alone never does.
+ *   An unknown or missing category is `removed` (the strictest), as `earlierEndView` reads it.
+ */
+export type ReturnConfirmTier = "standard" | "safeguarding";
+
+/**
+ * The safety service's existing safeguarding keys that let a person confirm a `removed` return
+ * (iam permissions.ts; held by the `dsl` role only, restricted, never implied by owner or admin).
+ * Any one of them is enough, next to `guardians.manage`. Never a new key.
+ */
+export const SAFEGUARDING_CONFIRM_PERMISSIONS = [
+  "safeguarding.cases.manage",
+  "messages.oversee",
+] as const;
+
+/**
+ * The tier of a return's confirmation: `safeguarding` for `removed` or an unknown category,
+ * `standard` for `left`, `account_deleted` and `deprovisioned`. With several categories (the
+ * invite's snapshot and the hold open now) the strictest wins.
+ *
+ * @param causes - The earlier end's categories as stored (null = unknown).
+ * @returns The tier.
+ */
+export function returnConfirmTier(...causes: readonly (string | null)[]): ReturnConfirmTier {
+  if (!causes.length) return "safeguarding";
+  return causes.some((c) => !isGuardianEndCause(c) || c === "removed")
+    ? "safeguarding"
+    : "standard";
+}
+
 /** What gates an invite while its person's return is held. */
 export interface ReturnGateFacts {
   /** The person has an open return hold in the academy. */

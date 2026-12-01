@@ -707,6 +707,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2769 k1: the daily purge cleared return-hold address keys 12 months after their hold
+  // opened (people return-hold-address-key-purge.ts): the academy and a count, never a key or a person.
+  "guardian.return_keys_purged": a(
+    "Guardian return-hold address keys cleared (retention)",
+    "athletes",
+    "guardian",
+    "delete",
+    "security",
+  ),
   "consent.changed": a("Consents changed", "athletes", "consent", "update"),
   // ACA-2584 (CTO ruling, FIG-88): staff put a guardian's signed paper form on file (never the
   // guardian's own consent); people's staff-recorded consents migrated as legacy paper.

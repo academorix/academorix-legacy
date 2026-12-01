@@ -15,6 +15,10 @@
  * And the adversarial verify (b1v): staff confirm only as themselves (never an API key or a support
  * session), the removed person can't come back as a child's own login, and an account merge neither
  * lifts the hold nor carries a link onto a held person as active.
+ * And the tiered confirmation (ACA-2769 k1 ADDITION 2 (b)): a `removed` return needs a safeguarding
+ * lead (the DSL rota's keys) next to `guardians.manage`; front desk alone, and owner / admin without a
+ * `dsl` grant, are refused; the DSL and an owner / admin with the oversight grant confirm; a `left`
+ * return is confirmed with the normal permission; the payload never carries a reason.
  * Runtime: Encore test (people + identity + iam, real handlers and RLS). Run under the suite lock.
  */
 import { randomUUID } from "node:crypto";
@@ -30,6 +34,7 @@ import { GuardianLinkRow } from "./entities";
 import { getOrm } from "./orm";
 import { ownLoginGate } from "./own-login-gate";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
+import { authAs, grant } from "../../lib/testing";
 
 const identityDb = SQLDatabase.named("identity");
 
@@ -108,6 +113,24 @@ describe("a removed guardian comes back only through a fresh invite staff confir
   /** End the person's access to A (identity endAccess, the organization's entry point). */
   const removeFromA = (userId: string) =>
     identity.endAcademyAccess({ userId, cause: "removed" }, { authData: A.owner });
+
+  /** Staff of A holding `roles` at the root (with `dsl`: a safeguarding lead). */
+  const staffWith = (roles: readonly string[], name: string) =>
+    authAs({
+      tenantID: A.tenantId,
+      grants: roles.map((r) => grant(r, A.rootPath)),
+      name,
+    });
+  /** A DSL on the rota who also works the front desk (`guardians.manage` + the DSL keys). */
+  const dslAt = () => staffWith(["front_desk", "dsl"], "Dana Lead");
+
+  /** A held person's waiting invite in A (a sibling registered with their address). */
+  async function waitingInvite(address: string): Promise<string> {
+    const sibling = await childOf(address);
+    return (
+      await people.athleteInvites({ athleteId: sibling.athlete.id }, { authData: A.frontDesk })
+    ).guardians[0]!.invite!.id;
+  }
 
   it("removal → a sibling registration with the same address → no grants, no active link", async () => {
     const { address, userId, first } = await claimedGuardian();
@@ -196,18 +219,24 @@ describe("a removed guardian comes back only through a fresh invite staff confir
     expect(await grantsOf(userId)).toEqual([]);
     expect(await membershipOf(userId)).toBe("removed");
 
-    // Staff confirm: audited with who confirmed, and no detail.
+    // k1 ADDITION 2 (b): a removal's return is not the front desk's alone.
+    await expect(
+      people.confirmGuardianReturn(
+        { id: inviteId, idempotencyKey: idem() },
+        { authData: A.frontDesk },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+
+    // A safeguarding lead confirms: audited with who confirmed, and no detail.
+    const lead = dslAt();
     const { out, entries } = await audited(
       () =>
-        people.confirmGuardianReturn(
-          { id: inviteId, idempotencyKey: idem() },
-          { authData: A.frontDesk },
-        ),
+        people.confirmGuardianReturn({ id: inviteId, idempotencyKey: idem() }, { authData: lead }),
       "family_invite.readmission_confirmed",
     );
     expect(out.confirmedAt).not.toBeNull();
     expect(entries).toHaveLength(1);
-    expect(entries[0]!.actor.userId).toBe(A.frontDesk.userID);
+    expect(entries[0]!.actor.userId).toBe(lead.userID);
     expect(entries[0]!.reason).toBeNull();
     expect(entries[0]!.changes.map((c) => c.field)).toEqual(["status"]);
     expect(JSON.stringify(entries[0]!.changes)).not.toMatch(/removed|left|deprovisioned/);
@@ -376,5 +405,77 @@ describe("a removed guardian comes back only through a fresh invite staff confir
       (await linksOf(held.userId)).find((l) => l.athleteId === other.first.athlete.id)?.status,
     ).toBe("pending_claim");
     expect(await holdsOf(held.userId)).toEqual([{ open: true }]);
+  });
+
+  describe("tiered confirmation (ACA-2769 k1 ADDITION 2 (b))", () => {
+    it("a removal: front desk alone and owner / admin without a dsl grant are refused; the DSL and an owner / admin with the oversight grant confirm", async () => {
+      for (const confirmer of [
+        dslAt(),
+        staffWith(["owner", "dsl"], "Omar Owner"),
+        staffWith(["admin", "dsl"], "Aya Admin"),
+      ]) {
+        const { address, userId } = await claimedGuardian();
+        await removeFromA(userId);
+        const inviteId = await waitingInvite(address);
+        for (const refused of [A.frontDesk, A.owner, A.admin, A.branchManager])
+          await expect(
+            people.confirmGuardianReturn(
+              { id: inviteId, idempotencyKey: idem() },
+              { authData: refused },
+            ),
+          ).rejects.toMatchObject({ code: "permission_denied" });
+        expect(
+          (await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk })).confirmedAt,
+        ).toBeNull();
+        const out = await people.confirmGuardianReturn(
+          { id: inviteId, idempotencyKey: idem() },
+          { authData: confirmer },
+        );
+        expect(out.confirmedAt).not.toBeNull();
+      }
+    });
+
+    it("a DSL without guardians.manage can't confirm on their own", async () => {
+      const { address, userId } = await claimedGuardian();
+      await removeFromA(userId);
+      const inviteId = await waitingInvite(address);
+      await expect(
+        people.confirmGuardianReturn(
+          { id: inviteId, idempotencyKey: idem() },
+          { authData: staffWith(["dsl"], "Dana Only") },
+        ),
+      ).rejects.toMatchObject({ code: expect.stringMatching(/permission_denied|not_found/) });
+    });
+
+    it("a person who left is confirmed with the normal permission; the payload carries no reason", async () => {
+      const { address, userId } = await claimedGuardian();
+      await people.endGuardianLinks(
+        { subjectUserId: userId, cause: "left" },
+        { authData: A.owner },
+      );
+      const inviteId = await waitingInvite(address);
+      const view = await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk });
+      expect(view.earlierEnd.category).toBe("left");
+      const { out, entries } = await audited(
+        () =>
+          people.confirmGuardianReturn(
+            { id: inviteId, idempotencyKey: idem() },
+            { authData: A.frontDesk },
+          ),
+        "family_invite.readmission_confirmed",
+      );
+      expect(out.confirmedAt).not.toBeNull();
+      expect(Object.keys(out).sort()).toEqual([
+        "confirmedAt",
+        "earlierEnd",
+        "guardianUserId",
+        "inviteId",
+        "status",
+      ]);
+      expect(Object.keys(out.earlierEnd).sort()).toEqual(["category", "on"]);
+      expect(entries).toHaveLength(1);
+      expect(entries[0]!.reason).toBeNull();
+      expect(JSON.stringify(entries[0]!.changes)).not.toMatch(/removed|left|deprovisioned|deleted/);
+    });
   });
 });

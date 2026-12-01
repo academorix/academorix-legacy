@@ -12,7 +12,16 @@
   nothing medical / safeguarding / contact). Only person-registry calls it, after checking an
   approved family link, and projects it to the granted fields. Never widen it or call it elsewhere.
 - New scoped table → add it to `subscriptions.ts` `SCOPED_TABLES` and `migrations.test.ts`.
-- Secrets: none.
+- Secrets: `EdgeWorkerSharedSecret` (forwarded-IP proof), and `BetterAuthSecret` with the optional
+  `BetterAuthSecretPrevious` (the base of the guardian return address key: HKDF-SHA-256, label
+  `academorix/people/guardian-return-address-key/v1`, ACA-2769 k1), all read only through
+  `readAppSecret`. **Rotating BetterAuthSecret: keep the old value readable as
+  BetterAuthSecretPrevious until every hold has been re-keyed or 12 months have passed (the
+  address-key window).** There is no re-key job: the address itself is never stored, so a hold is
+  re-keyed only when the same address comes back (in the same transaction as the match); with the
+  previous value gone, a hold keyed under it matches no one (runbook:
+  `docs/runbooks/integrations-and-secrets.md`). Outside a rotation `BetterAuthSecretPrevious` holds the
+  reserved `unset`.
 
 ## PII
 
@@ -26,7 +35,7 @@
 | `registrations.guardian` (name, email, phone copy)                         | PII                         | reviewers; the same erasure rewrites the copy of the erased user's registrations (the user id stays) |
 | `family_invites.guardian_email`, `family_invite_inbox`                     | PII / ids                   | the invite flow; erasure revokes unused invites, replaces the address and deletes the user's inbox rows |
 | `guardian_links.custody_note`                                              | sensitive                   | staff and coaches                                                                    |
-| `guardian_return_holds.address_key` (ACA-2769 c1, migration 33)            | pseudonymous (a one-way key of an address) | nobody: never returned, logged or audited; set only on the return hold an account deletion opened (SHA-256 of the academy id and the normalised address, `core.ts` `returnHoldAddressKey`); kept after the erase for safeguarding (CTO ruling 1 Dec 2026) so a new account with the same address is held until staff confirm its return; no retention end is set yet (a finding for the DPIA) |
+| **Guardian return hold** (`guardian_return_holds`: `address_key` = keyed HMAC-SHA-256 of academy id + normalised email, `address_key_version`, `address_key_expires_at`; hold date; category removed / left / deprovisioned / account deleted; ACA-2769 b1 + c1 + k1, migrations 32 and 33) | pseudonymous (a keyed one-way value of an address) | nobody reads the key: it is only compared server-side when a person is written as a guardian or accepts an own-login invite (`return-hold-address-key.ts`); set once, only on the hold an account deletion opened; HMAC key derived with HKDF-SHA-256 from `BetterAuthSecret` (read only through `readAppSecret`; a fixed non-secret key under `encore test` / local only; unset elsewhere fails closed), never a plain hash; staff confirming a re-link see the date and category only, never the key, the address or a reason; never in analytics, notifications, logs or audit (ids + category / counts only); the address is never stored in the hold; the key is cleared 12 months after the hold opened (daily cron `people-return-hold-address-key-purge`) and at once when staff confirm the return; the hold row stays (ids, a time, a category) and then matches no one; deleted with the academy on tenant erasure (RLS ENABLE + FORCE; `lib/tenant-erasure.ts` finds it). DPIA: `docs/policies/dpia-pilot-child-data.md` §7 (DRAFT pending counsel) |
 | `guardian_links.consents`, `consent_log`                                   | PII (decisions)             | read-only history since ACA-2584 (never written again); handed to the Consent Centre once per academy by `people-consent-legacy-export` (a guardian's own decision as theirs, a staff-recorded one as legacy paper, never inventing a guardian signer) |
 | `athlete_consents` (ACA-2584: photo / emergency treatment / transport, granted in force, in-force-until, basis, when) | PII (decisions)             | a mirror of the Consent Centre's current answer IN FORCE (ACA-1883: a lapsed unversioned or legacy photo yes is a no; the facts sweep turns a row off when its grace ends and republishes the snapshot) (RLS ENABLE + FORCE); staff, the child's guardians, coaches (read-only); written only from safety's RESOLVED answer (`consent-changed`, the guardian's own `setConsents`, the legacy hand-over's `importLegacyConsents` reply; never a raw people row), kept by the greater (`decisions_through`, `resolved_at`), never the newer decision time (a guardian's own no stands over a later desk yes, CTO rule R1); `unattributed` (R4: "Recorded by the academy, not confirmed", never counted) and `pending_paper` (R2: paper after a guardian's own no, waiting for them) |
 | `athlete_documents.number`                                                 | PII                         | nobody — returned masked (`•••• 1234`)                                               |
@@ -47,8 +56,8 @@
 
 ## Retention (what is true today)
 
-Two time-based retentions run in people, the website-lead purge and the kit put-back outbox's
-purge below (plus the 24 h job-input purge in the PII table); otherwise nothing here
+Three time-based retentions run in people, the website-lead purge, the guardian return-hold address
+key purge and the kit put-back outbox's purge below (plus the 24 h job-input purge in the PII table); otherwise nothing here
 deletes a row because it is old, and there is no academy retention setting yet. The rules that do run:
 
 - **Website-lead purge** (`crm/website-lead.ts` `purgeWebsiteLeadsOf`, daily cron
@@ -57,6 +66,14 @@ deletes a row because it is old, and there is no academy retention setting yet. 
   12, never more) after the lead's last change of stage (a lead with a registration, or won, is
   never deleted; the rows are locked first, and the audit line `website_lead.purged` is sent inside
   the transaction, before the commit, so a failed send rolls the delete back).
+
+- **Guardian return-hold address key** (`return-hold-address-key-purge.ts`, daily cron
+  `people-return-hold-address-key-purge`, ACA-2769 k1): clears `address_key` and its version 12
+  months after the hold opened (`address_key_expires_at`, written once with the key and never moved by
+  a repeat, a re-open or a merge). Batched, idempotent, each academy in its own tenant transaction,
+  one audit line `guardian.return_keys_purged` per academy per run (the academy and a count) sent
+  before the commit. The hold row stays and matches no one. A confirmed return clears the key at
+  once (invites.ts `closeReturnHold`); a declined or revoked re-link keeps it to the end of the window.
 
 - **Kit put-back outbox** (`crm/registration-kit-outbox.ts`, cron `people-registration-kit-relay`,
   every minute): a declined or withdrawn registration's kit goes back through this outbox, never a

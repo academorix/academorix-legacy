@@ -47,10 +47,13 @@ import { getOrm } from "./orm";
 import {
   AWAITING_READMISSION,
   earlierEndView,
+  returnConfirmTier,
   returnGateOpen,
+  SAFEGUARDING_CONFIRM_PERMISSIONS,
   type EarlierEndView,
   type GuardianEndCause,
 } from "./guardian-return-rule";
+import { clearAddressKeysOnReturn } from "./return-hold-address-key";
 import { holdWhileNotLive } from "./held-rule";
 import {
   acceptOwnLoginInTx,
@@ -123,19 +126,55 @@ async function returnGateOf(em: EntityManager, inv: FamilyInviteEntity): Promise
  * Close the person's return hold: they took up an invite staff confirmed. From here identity lets
  * their family membership become active again (core.ts `readmittedAtOf`), and the trigger of
  * migration 32 lets their links become effective. `by` is the staff member who confirmed.
+ * ACA-2769 k1 ADDITION 2 (a): the confirmed return also clears the address key at once, on the
+ * person's hold and on the deleted account's hold the invite's address matched (closed with it),
+ * in the same transaction (return-hold-address-key.ts `clearAddressKeysOnReturn`). This is the only
+ * place a hold closes; a declined or revoked invite never comes here, so its hold and key stay
+ * until the 12-month window ends.
  */
 async function closeReturnHold(
   em: EntityManager,
-  userId: string,
-  by: string | null,
+  inv: FamilyInviteEntity,
   now: Date,
 ): Promise<void> {
+  const userId = inv.guardianUserId as string;
+  const by = (inv.readmissionConfirmedBy as string | null | undefined) ?? null;
   await em.execute(
     `UPDATE guardian_return_holds SET cleared_at = ?, cleared_by = ?::uuid
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND user_id = ?::uuid AND cleared_at IS NULL`,
     [now, by ? fromPublicId("user", by) : null, fromPublicId("user", userId)],
   );
+  await clearAddressKeysOnReturn(em, inv.tenantId as string, userId, inv.guardianEmail, by, now);
+}
+
+/**
+ * ACA-2769 k1 ADDITION 2 (b), CTO 1 Dec 2026: a return is confirmed in tiers by the earlier end's
+ * category (guardian-return-rule.ts `returnConfirmTier`). `guardians.manage` on every child is
+ * checked by `managedInvite` for every tier; a `removed` return (or an unknown category; the
+ * strictest of the invite's snapshot and the hold open now) also needs one of the DSL rota's keys
+ * (`SAFEGUARDING_CONFIRM_PERMISSIONS`: `safeguarding.cases.manage` or `messages.oversee`) on every
+ * child. Owner / admin hold them only through a `dsl` grant; front desk alone never does. This is
+ * the one endpoint that sets `readmissionConfirmedAt`; the paper confirmation and the acceptance
+ * only follow it.
+ */
+async function requireReturnConfirmer(
+  em: EntityManager,
+  a: AuthData,
+  inv: FamilyInviteEntity,
+  athletes: readonly { scopePath: string }[],
+): Promise<void> {
+  const open = await openReturnHold(em, inv.guardianUserId as string);
+  const tier = returnConfirmTier(inv.readmissionCause ?? null, ...(open ? [open.endCause] : []));
+  if (tier === "standard") return;
+  const ok =
+    athletes.length > 0 &&
+    athletes.every((x) => SAFEGUARDING_CONFIRM_PERMISSIONS.some((k) => can(a, k, x.scopePath)));
+  if (!ok)
+    throw coded.permissionDenied(
+      "people_return_needs_safeguarding_lead",
+      "A safeguarding lead must confirm this guardian's return",
+    );
 }
 
 /**
@@ -1028,8 +1067,7 @@ export const acceptFamilyInvite = api(
               }
               // Every pending claim of this address here — siblings invited separately too. Their
               // athlete rows are locked in id order first (a link write locks its athlete row).
-              if (invite.readmissionConfirmedAt)
-                await closeReturnHold(em, a.userID, invite.readmissionConfirmedBy ?? null, now);
+              if (invite.readmissionConfirmedAt) await closeReturnHold(em, invite, now);
               const pending = await em.find(GuardianLinkRow, {
                 userId: a.userID as never,
                 status: "pending_claim",
@@ -1778,13 +1816,7 @@ export const confirmFamilyInviteOnPaper = api(
               // ACA-2769 b1: on paper too, a held person comes back only once staff confirmed the
               // return on this invite; confirming on paper then closes the hold.
               if (!(await returnGateOf(em, r.inv))) throw RETURN_NOT_CONFIRMED();
-              if (r.inv.readmissionConfirmedAt)
-                await closeReturnHold(
-                  em,
-                  r.inv.guardianUserId as string,
-                  r.inv.readmissionConfirmedBy ?? null,
-                  now,
-                );
+              if (r.inv.readmissionConfirmedAt) await closeReturnHold(em, r.inv, now);
               await lockAthletesInOrder(
                 em,
                 r.athletes.map((x) => x.id as string),
@@ -2021,6 +2053,7 @@ export const confirmGuardianReturn = api(
                 "people_this_invite_was_already_answered",
                 "This invite was already answered",
               );
+            await requireReturnConfirmer(em, a, r.inv, r.athletes);
             r.inv.readmissionConfirmedBy = a.userID as never;
             r.inv.readmissionConfirmedAt = now;
             r.inv.tokenHash = hash(token);

@@ -2,16 +2,20 @@
  * @file guardian-return-rule.test.ts
  * @description The pure rules of a guardian's return (ACA-2769 b1, guardian-return-rule.ts): the
  * categories, the confirmation's view of the earlier end (a date and a category, never a time or a
- * detail), and the gate an invite passes while the person's return is held.
+ * detail), the gate an invite passes while the person's return is held, and (ACA-2769 k1 ADDITION 2)
+ * who may confirm a return by its category.
  * Runtime: plain Vitest (no Encore, no database).
  */
+import { academorixIam, roleCan } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
 import {
   earlierEndView,
   GUARDIAN_END_CAUSES,
   isGuardianEndCause,
+  returnConfirmTier,
   returnGateOpen,
+  SAFEGUARDING_CONFIRM_PERMISSIONS,
 } from "./guardian-return-rule";
 
 describe("categories", () => {
@@ -62,5 +66,44 @@ describe("returnGateOpen", () => {
   it("is shut while held until staff confirm this invite", () => {
     expect(returnGateOpen({ held: true, confirmedAt: null })).toBe(false);
     expect(returnGateOpen({ held: true, confirmedAt: new Date() })).toBe(true);
+  });
+});
+
+describe("returnConfirmTier (ACA-2769 k1 ADDITION 2)", () => {
+  it("a removal needs a safeguarding-capable confirmer", () => {
+    expect(returnConfirmTier("removed")).toBe("safeguarding");
+  });
+
+  it("left, account deleted and deprovisioned need the normal permission only", () => {
+    expect(returnConfirmTier("left")).toBe("standard");
+    expect(returnConfirmTier("account_deleted")).toBe("standard");
+    expect(returnConfirmTier("deprovisioned")).toBe("standard");
+  });
+
+  it("an unknown or missing category is the strictest", () => {
+    expect(returnConfirmTier(null)).toBe("safeguarding");
+    expect(returnConfirmTier("a free-text reason")).toBe("safeguarding");
+    expect(returnConfirmTier()).toBe("safeguarding");
+  });
+
+  it("with the invite's category and the open hold's, the strictest wins", () => {
+    expect(returnConfirmTier("left", "removed")).toBe("safeguarding");
+    expect(returnConfirmTier("removed", "left")).toBe("safeguarding");
+    expect(returnConfirmTier("left", "account_deleted")).toBe("standard");
+  });
+});
+
+describe("the safeguarding confirm keys", () => {
+  it("are existing keys held by the DSL role only (never owner, admin or front desk alone)", () => {
+    for (const key of SAFEGUARDING_CONFIRM_PERMISSIONS) {
+      expect(academorixIam.rolesWith(key)).toEqual(["dsl"]);
+      for (const role of ["owner", "admin", "front_desk", "branch_manager", "coach"] as const)
+        expect(roleCan(role, key)).toBe(false);
+    }
+  });
+
+  it("the normal confirm permission is not enough on its own for a removal", () => {
+    expect(roleCan("front_desk", "guardians.manage")).toBe(true);
+    expect(SAFEGUARDING_CONFIRM_PERMISSIONS.some((k) => roleCan("front_desk", k))).toBe(false);
   });
 });

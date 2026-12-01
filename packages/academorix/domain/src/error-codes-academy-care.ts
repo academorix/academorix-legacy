@@ -952,6 +952,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_share_area_invalid",
   "people_share_after_handover",
   "people_return_confirmed_by_staff_themself",
+  // a `removed` guardian return needs a safeguarding lead too (ACA-2769 k1, invites.ts)
+  "people_return_needs_safeguarding_lead",
   "safety_adult_decides_consents",
   // a guardian helps a minor back into their own login (people own-login-help.ts, safety
   // login-help-access.ts; ACA-2776)

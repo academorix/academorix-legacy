@@ -15,6 +15,92 @@ import { BaseClient } from "./base";
  * academy off Academorix. See README.md.
  */
 export namespace handshake {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.beginInspectionHandshake = this.beginInspectionHandshake.bind(this)
+            this.completePublicHandshake = this.completePublicHandshake.bind(this)
+            this.confirmInspectionHandshake = this.confirmInspectionHandshake.bind(this)
+            this.getHandshakeLicenceContact = this.getHandshakeLicenceContact.bind(this)
+            this.getInspectionHandshake = this.getInspectionHandshake.bind(this)
+            this.requestHandshakeContactCode = this.requestHandshakeContactCode.bind(this)
+            this.saveHandshakeLicenceContact = this.saveHandshakeLicenceContact.bind(this)
+        }
+
+        /**
+         * `POST /oversight/handshakes`: the inspector's phone asks for the codes of a new handshake. The
+         * codes cover every five-minute window of its ten minutes, so the phone shows the right one offline.
+         * A secret answer: shown once, never cached.
+         */
+        public async beginInspectionHandshake(params: BeginHandshakeRequest): Promise<BeginHandshakeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes`, JSON.stringify(params))
+            return await resp.json() as BeginHandshakeResponse
+        }
+
+        /**
+         * `POST /oversight/handshakes/public/confirm`: confirms with the licence contact's code. The token is
+         * spent on success; every failure is `oversight_code_invalid`; the fifth wrong code locks it.
+         */
+        public async completePublicHandshake(params: CompletePublicHandshakeRequest): Promise<HandshakeConfirmationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes/public/confirm`, JSON.stringify(params))
+            return await resp.json() as HandshakeConfirmationResponse
+        }
+
+        /**
+         * `POST /inspections/handshake/confirm`: the academy's person on duty types the code on the inspector's
+         * phone. The academy is the session's active one (never a parameter); the role must hold
+         * `inspections.confirm`; an operator in a support session cannot confirm for the academy. With
+         * `presenceProofId` the person's presence proof is spent once the code matched (ACA-1975).
+         */
+        public async confirmInspectionHandshake(params: ConfirmHandshakeRequest): Promise<HandshakeConfirmationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/inspections/handshake/confirm`, JSON.stringify(params))
+            return await resp.json() as HandshakeConfirmationResponse
+        }
+
+        /**
+         * `GET /oversight/licences/:academyRef/contact`: the contact, masked.
+         */
+        public async getHandshakeLicenceContact(academyRef: string): Promise<LicenceContactResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/licences/${encodeURIComponent(academyRef)}/contact`)
+            return await resp.json() as LicenceContactResponse
+        }
+
+        /**
+         * `GET /oversight/handshakes/:handshakeId`: its state for the inspector who began it (anyone else: not found).
+         */
+        public async getInspectionHandshake(handshakeId: string): Promise<HandshakeStatusResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/handshakes/${encodeURIComponent(handshakeId)}`)
+            return await resp.json() as HandshakeStatusResponse
+        }
+
+        /**
+         * `POST /oversight/handshakes/public/code`: sends a one-time code to the contact on the licence. The
+         * same answer for every token, known or not, so the page reveals nothing before the code.
+         */
+        public async requestHandshakeContactCode(params: RequestContactCodeRequest): Promise<ContactCodeRequestedResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes/public/code`, JSON.stringify(params))
+            return await resp.json() as ContactCodeRequestedResponse
+        }
+
+        /**
+         * `PUT /oversight/licences/:academyRef/contact`: who gets the one-time code for an academy off Academorix.
+         */
+        public async saveHandshakeLicenceContact(academyRef: string, params: SaveLicenceContactRequest): Promise<LicenceContactResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/oversight/licences/${encodeURIComponent(academyRef)}/contact`, JSON.stringify(params))
+            return await resp.json() as LicenceContactResponse
+        }
+    }
+
     export interface BeginHandshakeRequest {
         inspectionId: string
         phase: WirePhase
@@ -149,89 +235,4 @@ export namespace handshake {
     }
 
     export type WireRepresentativeRole = "owner" | "manager" | "coach" | "reception" | "security" | "other"
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.beginInspectionHandshake = this.beginInspectionHandshake.bind(this)
-            this.completePublicHandshake = this.completePublicHandshake.bind(this)
-            this.confirmInspectionHandshake = this.confirmInspectionHandshake.bind(this)
-            this.getHandshakeLicenceContact = this.getHandshakeLicenceContact.bind(this)
-            this.getInspectionHandshake = this.getInspectionHandshake.bind(this)
-            this.requestHandshakeContactCode = this.requestHandshakeContactCode.bind(this)
-            this.saveHandshakeLicenceContact = this.saveHandshakeLicenceContact.bind(this)
-        }
-
-        /**
-         * `POST /oversight/handshakes`: the inspector's phone asks for the codes of a new handshake. The
-         * codes cover every five-minute window of its ten minutes, so the phone shows the right one offline.
-         * A secret answer: shown once, never cached.
-         */
-        public async beginInspectionHandshake(params: BeginHandshakeRequest): Promise<BeginHandshakeResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes`, JSON.stringify(params))
-            return await resp.json() as BeginHandshakeResponse
-        }
-
-        /**
-         * `POST /oversight/handshakes/public/confirm`: confirms with the licence contact's code. The token is
-         * spent on success; every failure is `oversight_code_invalid`; the fifth wrong code locks it.
-         */
-        public async completePublicHandshake(params: CompletePublicHandshakeRequest): Promise<HandshakeConfirmationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes/public/confirm`, JSON.stringify(params))
-            return await resp.json() as HandshakeConfirmationResponse
-        }
-
-        /**
-         * `POST /inspections/handshake/confirm`: the academy's person on duty types the code on the inspector's
-         * phone. The academy is the session's active one (never a parameter); the role must hold
-         * `inspections.confirm`; an operator in a support session cannot confirm for the academy. With
-         * `presenceProofId` the person's presence proof is spent once the code matched (ACA-1975).
-         */
-        public async confirmInspectionHandshake(params: ConfirmHandshakeRequest): Promise<HandshakeConfirmationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/inspections/handshake/confirm`, JSON.stringify(params))
-            return await resp.json() as HandshakeConfirmationResponse
-        }
-
-        /**
-         * `GET /oversight/licences/:academyRef/contact`: the contact, masked.
-         */
-        public async getHandshakeLicenceContact(academyRef: string): Promise<LicenceContactResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/licences/${encodeURIComponent(academyRef)}/contact`)
-            return await resp.json() as LicenceContactResponse
-        }
-
-        /**
-         * `GET /oversight/handshakes/:handshakeId`: its state for the inspector who began it (anyone else: not found).
-         */
-        public async getInspectionHandshake(handshakeId: string): Promise<HandshakeStatusResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/handshakes/${encodeURIComponent(handshakeId)}`)
-            return await resp.json() as HandshakeStatusResponse
-        }
-
-        /**
-         * `POST /oversight/handshakes/public/code`: sends a one-time code to the contact on the licence. The
-         * same answer for every token, known or not, so the page reveals nothing before the code.
-         */
-        public async requestHandshakeContactCode(params: RequestContactCodeRequest): Promise<ContactCodeRequestedResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes/public/code`, JSON.stringify(params))
-            return await resp.json() as ContactCodeRequestedResponse
-        }
-
-        /**
-         * `PUT /oversight/licences/:academyRef/contact`: who gets the one-time code for an academy off Academorix.
-         */
-        public async saveHandshakeLicenceContact(academyRef: string, params: SaveLicenceContactRequest): Promise<LicenceContactResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/oversight/licences/${encodeURIComponent(academyRef)}/contact`, JSON.stringify(params))
-            return await resp.json() as LicenceContactResponse
-        }
-    }
 }

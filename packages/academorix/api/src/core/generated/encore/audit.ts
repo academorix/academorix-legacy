@@ -13,55 +13,6 @@ import { makeRecord, BaseClient } from "./base";
  * `audit.recorded` (v1, events.ts); this service seals each event onto its tenant's chain.
  */
 export namespace audit {
-    export interface AiActivityExportRequest {
-        idempotencyKey: string
-        person?: string
-        client?: string
-        channel?: string
-        kind?: string
-        from?: string
-        to?: string
-    }
-
-    export interface AiActivityRequest {
-        /**
-         * A member's user id (`usr_…`).
-         */
-        person?: string
-
-        /**
-         * An outside app's name or client id.
-         */
-        client?: string
-
-        /**
-         * chat | mcp | whatsapp | telegram | email | apple
-         */
-        channel?: string
-
-        /**
-         * grant | revoke | channel_link | tool_call | approval | refusal | control
-         */
-        kind?: string
-
-        from?: string
-        to?: string
-        cursor?: string
-        /**
-         * 1–50, default 50.
-         */
-        limit?: number
-    }
-
-    export interface MyAiActivityRequest {
-        channel?: string
-        kind?: string
-        cursor?: string
-        /**
-         * 1–50, default 50.
-         */
-        limit?: number
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -219,6 +170,46 @@ export namespace audit {
         }
     }
 
+    export interface AiActivityExportRequest {
+        idempotencyKey: string
+        person?: string
+        client?: string
+        channel?: string
+        kind?: string
+        from?: string
+        to?: string
+    }
+
+    export interface AiActivityRequest {
+        /**
+         * A member's user id (`usr_…`).
+         */
+        person?: string
+
+        /**
+         * An outside app's name or client id.
+         */
+        client?: string
+
+        /**
+         * chat | mcp | whatsapp | telegram | email | apple
+         */
+        channel?: string
+
+        /**
+         * grant | revoke | channel_link | tool_call | approval | refusal | control
+         */
+        kind?: string
+
+        from?: string
+        to?: string
+        cursor?: string
+        /**
+         * 1–50, default 50.
+         */
+        limit?: number
+    }
+
     export interface AuditLogRequest {
         actorUserId?: string
         action?: string
@@ -232,6 +223,16 @@ export namespace audit {
         scopePath?: string
         q?: string
         cursor?: string
+        limit?: number
+    }
+
+    export interface MyAiActivityRequest {
+        channel?: string
+        kind?: string
+        cursor?: string
+        /**
+         * 1–50, default 50.
+         */
         limit?: number
     }
 

@@ -26,124 +26,6 @@ export namespace safety {
 
     export type CredentialStatus = "valid" | "expiring" | "expired" | "missing" | "unverified"
 
-    export interface CredentialTrainingWire {
-        credential: TrainingCredentialWire
-        entries: TrainingEntryWire[]
-        /**
-         * The caller may log hours against it (its holder, or safety.manage) and it is current.
-         */
-        canLog: boolean
-
-        canSetTarget: boolean
-    }
-
-    export interface LogTrainingRequest {
-        idempotencyKey: string
-        /**
-         * Whole minutes, 1 to 6,000.
-         */
-        minutes: number
-
-        /**
-         * The course, at most 120 characters.
-         */
-        title: string
-
-        /**
-         * The day of the training (YYYY-MM-DD), from the credential's issue date to today.
-         */
-        doneOn: string
-
-        /**
-         * A certificate photo or PDF the caller uploaded as `staff_credential`.
-         */
-        certificateFileId?: string | null
-    }
-
-    export interface MyTrainingWire {
-        credentials: TrainingCredentialWire[]
-    }
-
-    export interface RecordPaperFormRequest {
-        idempotencyKey: string
-        /**
-         * photo | medical_sharing | emergency_treatment | transport
-         */
-        kind: string
-
-        /**
-         * The scan: the caller's own clean upload of purpose `consent_paper_form`.
-         */
-        fileId: string
-
-        /**
-         * The academy's consent form (documents template of kind `consent`) and the version signed.
-         */
-        formTemplateId: string
-
-        formVersion: number
-        /**
-         * The staff attestation was ticked …
-         */
-        attest: boolean
-
-        /**
-         * … against this wording (PAPER_FORM_ATTESTATION_VERSION).
-         */
-        attestationVersion: string
-    }
-
-    export interface SetTrainingTargetRequest {
-        idempotencyKey: string
-        /**
-         * Whole minutes, 0 to 60,000; null for no target.
-         */
-        minutesRequired: number | null
-    }
-
-    export interface TrainingBoardWire {
-        rows: TrainingCredentialWire[]
-        counts: {
-            done: number
-            toGo: number
-            noTarget: number
-        }
-    }
-
-    export interface TrainingCredentialWire {
-        credentialId: string
-        staffId: string
-        staffName: string
-        kind: string
-        label: string
-        issuer: string
-        /**
-         * The last 4 of the reference only.
-         */
-        referenceLast4: string | null
-
-        issuedOn: string
-        expiresOn: string
-        status: CredentialStatus
-        /**
-         * The newest credential of its kind for the person: hours count only toward this one.
-         */
-        current: boolean
-
-        progress: TrainingProgress
-    }
-
-    export interface TrainingEntryWire {
-        id: string
-        credentialId: string
-        minutes: number
-        title: string
-        doneOn: string
-        certificateFileId: string | null
-        loggedBy: string | null
-        createdAt: string
-    }
-
     export interface TrainingProgress {
         minutesLogged: number
         minutesRequired: number | null
@@ -1226,6 +1108,73 @@ export namespace safety {
         }
     }
 
+    export interface CredentialTrainingWire {
+        credential: TrainingCredentialWire
+        entries: TrainingEntryWire[]
+        /**
+         * The caller may log hours against it (its holder, or safety.manage) and it is current.
+         */
+        canLog: boolean
+
+        canSetTarget: boolean
+    }
+
+    export interface LogTrainingRequest {
+        idempotencyKey: string
+        /**
+         * Whole minutes, 1 to 6,000.
+         */
+        minutes: number
+
+        /**
+         * The course, at most 120 characters.
+         */
+        title: string
+
+        /**
+         * The day of the training (YYYY-MM-DD), from the credential's issue date to today.
+         */
+        doneOn: string
+
+        /**
+         * A certificate photo or PDF the caller uploaded as `staff_credential`.
+         */
+        certificateFileId?: string | null
+    }
+
+    export interface MyTrainingWire {
+        credentials: TrainingCredentialWire[]
+    }
+
+    export interface RecordPaperFormRequest {
+        idempotencyKey: string
+        /**
+         * photo | medical_sharing | emergency_treatment | transport
+         */
+        kind: string
+
+        /**
+         * The scan: the caller's own clean upload of purpose `consent_paper_form`.
+         */
+        fileId: string
+
+        /**
+         * The academy's consent form (documents template of kind `consent`) and the version signed.
+         */
+        formTemplateId: string
+
+        formVersion: number
+        /**
+         * The staff attestation was ticked …
+         */
+        attest: boolean
+
+        /**
+         * … against this wording (PAPER_FORM_ATTESTATION_VERSION).
+         */
+        attestationVersion: string
+    }
+
     export interface ReportIncidentRequest {
         idempotencyKey: string
         athleteId: string
@@ -1259,6 +1208,57 @@ export namespace safety {
         validFrom: string
         validUntil: string | null
         days: number[] | null
+    }
+
+    export interface SetTrainingTargetRequest {
+        idempotencyKey: string
+        /**
+         * Whole minutes, 0 to 60,000; null for no target.
+         */
+        minutesRequired: number | null
+    }
+
+    export interface TrainingBoardWire {
+        rows: TrainingCredentialWire[]
+        counts: {
+            done: number
+            toGo: number
+            noTarget: number
+        }
+    }
+
+    export interface TrainingCredentialWire {
+        credentialId: string
+        staffId: string
+        staffName: string
+        kind: string
+        label: string
+        issuer: string
+        /**
+         * The last 4 of the reference only.
+         */
+        referenceLast4: string | null
+
+        issuedOn: string
+        expiresOn: string
+        status: safety.CredentialStatus
+        /**
+         * The newest credential of its kind for the person: hours count only toward this one.
+         */
+        current: boolean
+
+        progress: safety.TrainingProgress
+    }
+
+    export interface TrainingEntryWire {
+        id: string
+        credentialId: string
+        minutes: number
+        title: string
+        doneOn: string
+        certificateFileId: string | null
+        loggedBy: string | null
+        createdAt: string
     }
 
     export interface VerifyPickupRequest {

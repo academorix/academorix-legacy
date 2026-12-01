@@ -129,6 +129,13 @@ export const commands = [
     load: () => import("./gen/ai-tool-table.command.mjs"),
   },
   {
+    group: "db",
+    name: "seed",
+    summary:
+      "seed an environment: local (snapshot restore in seconds, else a full load) or staging-gcp / staging-aws (the /ops endpoints); --fresh wipes first; production is refused (ACA-2849)",
+    load: () => import("./db/seed.command.mjs"),
+  },
+  {
     group: "deploy",
     name: "breach-clock",
     summary: "print the breach procedure deadlines for one aware time (--aware <ISO>, ACA-2559)",

@@ -401,6 +401,30 @@ export const noticeHoldSweep = api(
     guard(() => sweepNoticeHolds()),
 );
 
+/**
+ * Run the notice sweep for the caller's academy now (ACA-2993 item 5). tenancy calls it as soon as
+ * a staff photo is withdrawn, replaced, removed or its person leaves, so the library copies are
+ * held at once instead of up to 5 minutes later (the cron's interval). The academy is the
+ * session's, never a request field. Read-and-write exactly as the cron's per-academy step: the
+ * flag is read for the academy (unreadable: nothing changes) and holds are applied or released.
+ */
+export const noticeHoldSweepNow = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/notice-hold-sweep-now",
+    tags: ["writes-as-caller"],
+  },
+  async (): Promise<{ held: number; restored: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const flagOn = await noticeHideOn(a.tenantID);
+      if (flagOn === null) return { held: 0, restored: 0 };
+      return noticeHoldTenant(a.tenantID, flagOn);
+    }),
+);
+
 /** These files and every copy made from them (copies of copies to `MAX_COPY_DEPTH`). */
 async function descendants(em: EntityManager, roots: readonly FileEntity[]): Promise<FileEntity[]> {
   const out: FileEntity[] = [];

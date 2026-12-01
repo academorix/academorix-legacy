@@ -8,6 +8,7 @@ import { api, backend } from "@/functions/api.function";
 import { APP_ENV } from "@/functions/config.function";
 import { reportRequestError } from "@/functions/error-reporting.function";
 import { NotifyBridge, PreferencesProvider } from "@/components/platform";
+import { AppUpdateHost } from "@/components/platform/app-update-host";
 import { promptSecurityFor } from "@/components/platform/security-prompt";
 import { ConsoleI18n } from "@/components/i18n/i18n";
 import { ThemeProvider } from "@/components/theme/theme";
@@ -76,6 +77,8 @@ export function Providers({ children }: { children: ReactNode }) {
               </PreferencesProvider>
               {/* The one toast region: bottom centre, 460 px, three at most (ui.md "Feedback"). */}
               <NotifyRegion />
+              {/* "A new version is ready" with Reload, once a day (ACA-2936, ui.md "App updates"). */}
+              <AppUpdateHost />
             </ConfigEnvironment>
           </ApiProvider>
         </QueryClientProvider>

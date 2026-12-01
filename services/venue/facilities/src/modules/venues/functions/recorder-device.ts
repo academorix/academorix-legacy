@@ -34,6 +34,7 @@ import { liveForRecorder } from "./live-view-shared";
 import { getOrm } from "../../../database/orm";
 import { credentialOwner, dropKeys, redeemPairCode, rememberAcademy } from "./recorder-keys";
 import { recorderLimits } from "./recorder-limit";
+import { QUARANTINED_SWITCHED_OFF } from "./recorder-retention";
 import {
   cleanDeviceWord,
   cleanName,
@@ -675,7 +676,47 @@ async function replayAnswer(auth: AuthData, row: RecordingRecord): Promise<Recor
   };
 }
 
-/** Every part arrived: the recording is stored (the files service checks the size against what was declared). */
+const switchedOffAtFinish = () =>
+  coded.failedPrecondition(
+    "facilities_cameras_not_available",
+    "cameras are switched off: this recording is not kept, delete the file",
+  );
+
+/**
+ * The finish of an upload while a camera switch is off (the academy's `venue.cameras` or the platform's
+ * `venue.cameras.available`; ACA-2958 r1). Nothing is stored: the row stays out of every list (`discarded`, reason
+ * `switched_off`) and keeps its file id, which is the quarantine — the slot is never completed, so nobody can read
+ * it, and the recorder retention (`purgeOldRecordings`) deletes it on its next run; there is no other deleter. A
+ * replayed announce answers `discard`, so the box deletes its copy too. The audit carries ids only.
+ */
+async function quarantineAtFinish(tenantId: string, row: RecordingRecord): Promise<never> {
+  const now = new Date();
+  const n = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.nativeUpdate(
+      RecordingRow,
+      { id: row.id, status: "uploading" },
+      { status: "discarded", discardReason: QUARANTINED_SWITCHED_OFF, updatedAt: now },
+    ),
+  );
+  if (n > 0)
+    await recordSystemAudit(tenantId, RECORDER_ACTOR, {
+      action: "camera.recording_discarded",
+      scopePath: row.scopePath,
+      target: { type: "venue_camera", id: row.cameraId, eventId: row.eventId },
+      changes: [
+        { field: "recordingId", after: row.id, class: "internal" },
+        { field: "decision", after: QUARANTINED_SWITCHED_OFF, class: "internal" },
+      ],
+      dedupeKey: `camera.recording_quarantined:${row.id}`,
+    });
+  throw switchedOffAtFinish();
+}
+
+/**
+ * Every part arrived: the recording is stored (the files service checks the size against what was declared). Only
+ * while both camera switches are on: switched off, the finish is refused and the file quarantined for retention to
+ * delete (`quarantineAtFinish`).
+ */
 export const recordingUploaded = api(
   {
     expose: true,
@@ -704,18 +745,30 @@ export const recordingUploaded = api(
           "facilities_recording_not_uploading",
           "that recording is not being uploaded",
         );
+      // The camera switches again, at the finish (ACA-2958 r1): the same fresh reads as every other device call, a
+      // failed read is off. Off, the file is never stored: it is quarantined and retention deletes it.
+      if (!(await camerasOn(auth))) return quarantineAtFinish(tenantId, row);
       await files.completeRecordingUpload(
         { ownerId: row.id, fileId: row.fileId },
         { authData: auth },
       );
       const now = new Date();
-      await withTenant(orm, { tenantID: tenantId }, (em) =>
+      const n = await withTenant(orm, { tenantID: tenantId }, (em) =>
         em.nativeUpdate(
           RecordingRow,
           { id: row.id, status: "uploading" },
           { status: "stored", storedAt: now, updatedAt: now },
         ),
       );
+      // A finish that lost the race to a switched-off one (the row is quarantined now) stores nothing either.
+      if (n === 0) {
+        const after = await withTenant(orm, { tenantID: tenantId }, (em) =>
+          em.findOne(RecordingRow, { id: row.id, recorderId: rec.id }),
+        );
+        if (after?.status === "stored" || after?.status === "purged")
+          return { recordingId: row.id, stored: true };
+        throw switchedOffAtFinish();
+      }
       await recordSystemAudit(tenantId, RECORDER_ACTOR, {
         action: "camera.recording_stored",
         scopePath: row.scopePath,

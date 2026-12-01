@@ -187,7 +187,6 @@ describe("the policy is on: POST /signup/account", () => {
       checkTurnstile({
         token: { not: "a string" },
         action: "signup",
-        remoteIp: null,
         hostAllowed: isTrustedHostname,
       }),
     ).rejects.toMatchObject({ code: "invalid_argument" });

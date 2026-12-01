@@ -519,10 +519,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
   it("the article on where data is stored names the DPA hosting", () => {
     const page = prose(
       readFileSync(
-        join(
-          ROOT,
-          "apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
-        ),
+        join(ROOT, "apps/academorix/docs/src/content/docs/start/privacy/where-data-is-stored.mdx"),
         "utf8",
       ),
     );

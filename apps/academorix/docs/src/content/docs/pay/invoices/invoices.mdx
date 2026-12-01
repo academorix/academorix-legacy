@@ -1,0 +1,42 @@
+---
+title: Invoices and payment plans
+description: Create and send invoices, follow up overdue ones and split a bill into instalments.
+product: pay
+section: invoices
+status: invoices
+appliesTo: [console, app]
+updated: 2026-11-13
+sources:
+  - "apps/academorix/console/src/components/dashboard/commerce/invoice-actions.tsx"
+  - "apps/academorix/console/src/components/dashboard/commerce/invoice-plan.tsx"
+permission: finance.manage
+shots: []
+review: pending
+assistant: true
+---
+
+**Invoices** lists every bill with its due date, status and balance. Amounts are kept to the exact
+smallest unit of the currency, and each branch bills in its billing region's currency.
+
+## Create and send
+
+Invoices are created for you by registrations, memberships and private sessions, or you
+can create one by hand. Send it to the payer, who can pay in the app or from a payment link. After
+the due date it becomes overdue and reminders start.
+
+## Change an invoice
+
+A sent invoice isn't edited. Adjust it with a credit or a refund; the original stays on record.
+
+## Payment plans
+
+A **payment plan** splits an invoice into dated instalments the family agrees to. Set the number of
+instalments and the first due date; the rest follow at the interval you choose. With the family's
+agreement, a saved card can be charged on each due date. A missed instalment becomes overdue and
+the family is reminded. You can edit the remaining instalments; paid ones stay as they are.
+
+## Finance overview
+
+**Finance overview** brings invoices, expenses and payroll together for the monthly review. It can
+differ from your bank because it follows what is recorded in Academorix, which may not have cleared
+at the bank yet.

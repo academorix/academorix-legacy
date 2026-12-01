@@ -160,6 +160,7 @@ const BLURB: Record<string, string> = {
   odoo: "Post invoices and payments to your Odoo books as they happen.",
   "google-calendar": "Sessions in the calendar staff and families already open. Outlook follows.",
   footbar: "Bring measured session data into athlete records, with a guardian's yes.",
+  xbotgo: "In development: match recordings from your XbotGo camera, on your sessions and matches.",
   meta: "Facebook and Instagram: audiences, lead forms and results from your console.",
   tiktok: "Reach families on TikTok from the same ads app.",
   "uae-pass": "Let adults sign in with their UAE PASS.",
@@ -872,6 +873,14 @@ function detailWords(e: IntegrationEntry): DetailWords {
         sees: [...CONSOLE.footbar.sees],
         faq: disconnect(CONSOLE.footbar),
         off: CONSOLE.footbar,
+      };
+    // ACA-2628: in development; what it will do is decided once XbotGo answers on its API and terms.
+    case "xbotgo":
+      return {
+        title: "Match recordings from your XbotGo camera",
+        mark: "your XbotGo camera",
+        lead: blurb(e),
+        faq: [whenShips(e.name)],
       };
     case "meta":
       return {

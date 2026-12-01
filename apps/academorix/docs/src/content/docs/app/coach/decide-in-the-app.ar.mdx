@@ -1,0 +1,50 @@
+---
+title: البتّ في الطلبات من التطبيق
+description: وافق على الطلبات ومطالبات المصروفات أو ارفضها من علامة تبويب الوارد في وضع الطاقم.
+product: app
+section: coach
+status: frontDesk
+appliesTo: [app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/mobile/src/app/staff/(inbox)/inbox.tsx"
+  - "apps/academorix/mobile/src/app/staff/(inbox)/needs-action.tsx"
+  - "apps/academorix/mobile/src/app/staff/(inbox)/approval/[id].tsx"
+  - "apps/academorix/mobile/src/components/staff/decision-bar.tsx"
+  - "apps/academorix/mobile/src/components/staff/needs-action-list.tsx"
+permission: approvals.view
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "finance", "frontDesk"]} />
+
+في وضع الطاقم، يعرض **الوارد** تنبيهاتك وما ينتظر قرارك. ولا تبتّ إلا فيما يسمح به دورك.
+قد تستخدم أكاديميتك كلمات أخرى.
+
+## ابتّ في طلب
+
+1. افتح **الوارد**. تسرد **بحاجة إلى إجراء** الطلبات الجديدة ومطالبات المصروفات. واختر **عرض الكل**
+   للقائمة كاملة.
+2. افتح طلبًا. وتُميَّز الطلبات المتأخرة والتي يقترب موعدها.
+3. اختر **موافقة**، أو اختر **رفض** واذكر **السبب**.
+4. إذا تجاوز المبلغ حدّ الموافقة في أكاديميتك، فأكّده مرة أخرى.
+
+يُسجَّل القرار. وإذا سبقك غيرك إلى القرار، يبيّن الطلب أنه لم يعد ينتظر. اسحب الشاشة إلى الأسفل
+للتحقق من جديد.
+
+## حين لا يستطيع التطبيق البتّ فيه
+
+لا يُبتّ في بعض الطلبات إلا من لوحة التحكم. اختر **فتح في لوحة التحكم** لإكماله هناك. وتحتاج
+القرارات إلى اتصال: إن كنت دون اتصال، فأعد المحاولة حين تعود متصلًا.
+
+## التنبيهات
+
+تحت **التنبيهات** ترى تنبيهات الحماية والطاقم والحساب. واختر **كل الإشعارات** لترى كل إشعار، مع
+المجلدات وعوامل التصفية.
+
+## ذو صلة
+
+- [البتّ في الموافقات](/desk/reception/approvals)
+- [التطبيق للمدربين والطاقم](/app/coach/coaches)

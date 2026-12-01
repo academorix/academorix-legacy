@@ -2,6 +2,7 @@
 {
   "extends": "../../../packages/academorix/typescript-config/next-app.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./*"],
       "fumadocs-mdx:collections/*": ["./.source/*"]

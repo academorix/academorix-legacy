@@ -1,14 +1,17 @@
 {
   "title": "مركز المساعدة",
   "pages": [
-    "getting-started",
-    "academy-setup",
-    "people-and-families",
-    "schedule-and-attendance",
-    "payments-and-invoices",
-    "safety",
-    "mobile-app",
-    "privacy-and-data",
-    "troubleshooting"
+    "start",
+    "academorix",
+    "app",
+    "pay",
+    "shop",
+    "studio",
+    "desk",
+    "care",
+    "competitions",
+    "community",
+    "developers",
+    "sites"
   ]
 }

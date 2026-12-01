@@ -1,0 +1,61 @@
+---
+title: Record an injury and clear an athlete
+description: Medical staff record an injury, follow the recovery and record a pre-participation or return-to-play clearance.
+product: care
+section: incidents
+status: medicalRecords
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/care/medical-view.tsx"
+  - "services/care/medical/README.md"
+  - "services/care/medical/src/modules/medical/actions/lifecycle.action.ts"
+permission: medical.clearance.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["medical"]} />
+
+Only medical staff record injuries and clearances. Coaches see a status word and the restrictions
+you write, never a diagnosis. Your academy may use other words.
+
+## Record an injury
+
+1. Open **Health & safeguarding → Medical & clearances** and choose **Record injury**.
+2. Choose the athlete and write a short **Label (e.g. Ankle)**.
+3. If an incident report describes what happened, choose it under **From incident report**.
+4. Choose **Save**.
+
+The athlete shows as injured, and as unavailable in Coach Studio, until cleared. Coaches see the
+label and that the athlete is not cleared to play, nothing more.
+
+## Follow the recovery
+
+1. Open the athlete's **Medical profile** and choose **Add update** on the injury.
+2. Choose what the update is, write it, and add a **Scan or photo** if you need to.
+3. Choose **Save**.
+
+Updates build the **Recovery timeline**. Clinical detail is for medical staff and the family only. A
+restriction update is what coaches see, so keep it to what they need.
+
+## Record a clearance
+
+1. Choose **Record clearance**.
+2. Under **Type**, choose **Pre-participation**, or **Return to play** to close an open injury.
+3. Under **Outcome**, choose **Cleared**, **Cleared with restrictions** or **Not cleared**.
+4. Set the date it is valid until, if it has one.
+5. Write the **Restrictions (coaches see this)** in plain words, without a diagnosis.
+6. Add the **Reference (clinic letter)** if there is one, and choose **Record**.
+
+## What happens next
+
+Medical staff are reminded 30, 14 and 7 days before a pre-participation clearance ends, and on the
+day. The family is told on the day. From the first day after it ends, the athlete shows as not
+cleared until a new clearance is recorded.
+
+## Related
+
+- [Keep an athlete's medical profile](/care/overview/medical-profiles)
+- [Report an incident](/care/incidents/report-an-incident)

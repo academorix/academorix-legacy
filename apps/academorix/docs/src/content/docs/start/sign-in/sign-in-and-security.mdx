@@ -1,0 +1,45 @@
+---
+title: Signing in and security
+description: The ways to sign in, passkeys, two-step verification and who must turn it on.
+product: start
+section: sign-in
+status: none
+appliesTo: [console, app]
+updated: 2026-11-19
+sources:
+  - "services/id/identity/src/modules/identity/services/auth.service.ts"
+  - "apps/academorix/mobile/src/app/security/passkeys.tsx"
+  - "apps/academorix/mobile/src/app/security/two-factor.tsx"
+permission: none
+shots: []
+review: pending
+assistant: true
+---
+
+## Ways to sign in
+
+- **Email and password.**
+- **Email link**: we email you a sign-in link. It works once, for 15 minutes.
+- **Passkey**: sign in with your fingerprint, face or screen lock. After you sign in, the console
+  offers to create one.
+- **Continue with Google or Apple**, where your academy offers them.
+
+## Two-step verification
+
+Two-step verification asks for a 6-digit code from an authenticator app after your password.
+When you turn it on you also get **backup codes**: keep them safe, each one works once. On a
+device you trust you can skip the code for 30 days.
+
+A passkey counts as a second step too, so you can use either.
+
+## Who must turn it on
+
+**Owners, admins, finance and the front desk** must add a passkey or two-step verification
+within **14 days** of their first sign-in under the academy's rule. Until then the console shows a
+reminder. After that, the console sends you to **Sign-in and security** until you add one. An
+academy can require it from more roles or shorten the 14 days.
+
+## Too many wrong passwords
+
+After 5 wrong passwords, password sign-in pauses for 15 minutes. An email link or a passkey still
+works during that time.

@@ -1,0 +1,16 @@
+{
+  "title": "اختر دورك",
+  "pages": [
+    "owner",
+    "admin",
+    "front-desk",
+    "finance",
+    "coach",
+    "medical",
+    "parent",
+    "athlete",
+    "operator",
+    "authority",
+    "staff"
+  ]
+}

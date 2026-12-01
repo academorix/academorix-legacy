@@ -37,6 +37,7 @@ export namespace support {
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
+            this.consoleContent = this.consoleContent.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createOperatorProposal = this.createOperatorProposal.bind(this)
             this.createSalesLead = this.createSalesLead.bind(this)
@@ -163,6 +164,7 @@ export namespace support {
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
             this.updateSalesLead = this.updateSalesLead.bind(this)
+            this.whatsNew = this.whatsNew.bind(this)
             this.withdrawOperatorNotificationCopy = this.withdrawOperatorNotificationCopy.bind(this)
         }
 
@@ -390,6 +392,18 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/tickets/${encodeURIComponent(id)}/close`, undefined, {headers})
             return await resp.json() as SupportTicketSummaryWire
+        }
+
+        public async consoleContent(params: ConsoleContentRequest): Promise<SignInSlidesWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                context: params.context,
+                locale:  params.locale,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/console-content`, undefined, {query})
+            return await resp.json() as SignInSlidesWire
         }
 
         public async createGrant(params: CreateGrantRequest): Promise<SupportGrantWire> {
@@ -2702,6 +2716,17 @@ export namespace support {
 }
         }
 
+        public async whatsNew(params: WhatsNewRequest): Promise<WhatsNewNotesWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locale: params.locale,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/whats-new`, undefined, {query})
+            return await resp.json() as WhatsNewNotesWire
+        }
+
         public async withdrawOperatorNotificationCopy(key: string, locale: string, channel: string, params: ChannelWrite): Promise<OperatorCopyDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2939,6 +2964,14 @@ export namespace support {
      * Which way the `dsl` grant is being given.
      */
     export type ConfirmationVia = "grant" | "nomination"
+
+    export interface ConsoleContentRequest {
+        locale?: string
+        /**
+         * "signin" (default) or "signup".
+         */
+        context?: string
+    }
 
     export interface CreateGrantRequest {
         idempotencyKey: string
@@ -4171,6 +4204,10 @@ export namespace support {
          * The plan talked about (`@academorix/domain` plan id), or null.
          */
         plan?: string | null
+    }
+
+    export interface WhatsNewRequest {
+        locale?: string
     }
 
     export interface ActingForWire {
@@ -5830,6 +5867,53 @@ export namespace support {
         updateCount: number
     }
 
+    /**
+     * Which sign-in screen a slide is for (Studio `signInSlide.context`, ACA-757).
+     */
+    export type SignInSlideContextWire = "signin" | "signup"
+
+    /**
+     * The scenes the console can draw (its `SIGN_IN_SCENES`); a slide naming another is never sent.
+     */
+    export type SignInSlideSceneWire = "coach" | "family" | "front_desk" | "owner" | "trial" | "founding"
+
+    /**
+     * One slide of the console's sign-in panel (Studio `signInSlide`, ACA-757).
+     */
+    export interface SignInSlideWire {
+        /**
+         * The document's slug (also the analytics `slide_id`).
+         */
+        id: string
+
+        scene: SignInSlideSceneWire
+        title: string
+        /**
+         * "" when the document has no body.
+         */
+        body: string
+
+        /**
+         * `YYYY-MM-DD`: shown from this day; null = at once.
+         */
+        from: string | null
+
+        /**
+         * `YYYY-MM-DD`: shown until the end of this day; null = no end.
+         */
+        until: string | null
+    }
+
+    /**
+     * `GET /public/console-content`: the published slides of one sign-in screen. EMPTY while the
+     * `console.content.sanity` flag is off, nothing is published or the CDN can't be read: the
+     * console then shows its built-in slides, so sign-in never depends on Sanity.
+     */
+    export interface SignInSlidesWire {
+        context: SignInSlideContextWire
+        slides: SignInSlideWire[]
+    }
+
     export interface SupportActivityEntryWire {
         at: string
         operatorName: string
@@ -6464,5 +6548,34 @@ export namespace support {
         academies: VideoSamplePurgeAcademyWire[]
 
         totals: VideoSamplePurgeCountsWire
+    }
+
+    /**
+     * One "What's new" note (Studio `whatsNewNote`, ACA-757).
+     */
+    export interface WhatsNewNoteWire {
+        /**
+         * The document's slug.
+         */
+        id: string
+
+        title: string
+        summary: string
+        /**
+         * `YYYY-MM-DD`.
+         */
+        publishedAt: string
+
+        /**
+         * An https link to the full note; null = none.
+         */
+        href: string | null
+    }
+
+    /**
+     * `GET /support/whats-new`: the newest notes for the caller's personas; empty = the built-ins.
+     */
+    export interface WhatsNewNotesWire {
+        notes: WhatsNewNoteWire[]
     }
 }

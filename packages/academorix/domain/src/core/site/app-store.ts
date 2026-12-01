@@ -102,6 +102,11 @@ export const STORE_CATEGORY_OF_ADD_ON: Readonly<Record<AddOnId, AppStoreCategory
   extra_academy: null,
   extra_branch: null,
   extra_staff_login: null,
+  // ACA-754: Coming add-ons with no store row yet (the store files them once they have one).
+  shop: null,
+  showcase: null,
+  operations: null,
+  video_analysis: null,
 };
 
 /** The store category of an add-on, or null when the add-on is not an app of the store. */

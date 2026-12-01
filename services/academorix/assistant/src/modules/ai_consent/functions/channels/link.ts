@@ -891,6 +891,23 @@ async function verifiedPhoneOf(a: AuthData, channel: AssistantChannel): Promise<
   return linkReads.verifiedPhone(a).catch(() => null);
 }
 
+/**
+ * ACA-2735: the number a proactive WhatsApp message (the brief) may go to for the caller in the
+ * session's academy: their VERIFIED phone, and only while it is the number of their live WhatsApp
+ * link here (hashes compared; a changed phone sends nothing). E.164, or null. Never logged.
+ */
+export async function linkedWhatsAppNumber(a: Caller): Promise<string | null> {
+  const [phone, live] = await Promise.all([
+    verifiedPhoneOf(a, "whatsapp"),
+    liveLinkHere(a, "whatsapp", Date.now()),
+  ]);
+  if (!phone || !live) return null;
+  const hash = senderHash("whatsapp", phone);
+  if (!hash || hash !== live.senderHash) return null;
+  const digits = phone.replace(/\D/g, "");
+  return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null;
+}
+
 /** The phone check for a request (phone channels only read identity). */
 async function phoneCheckFor(a: AuthData, r: LinkRequest): Promise<PhoneCheck> {
   if (phoneCheck(r.channel, r.senderHash, null) === "not_needed") return "not_needed";

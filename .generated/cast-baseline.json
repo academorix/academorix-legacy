@@ -88,7 +88,7 @@
    "any": 0,
    "tests": {
     "never": 35,
-    "unknownAs": 75,
+    "unknownAs": 76,
     "any": 0
    }
   },
@@ -118,7 +118,7 @@
    "any": 0,
    "tests": {
     "never": 31,
-    "unknownAs": 44,
+    "unknownAs": 48,
     "any": 0
    }
   },
@@ -427,7 +427,7 @@
    "unknownAs": 29,
    "any": 0,
    "tests": {
-    "never": 408,
+    "never": 411,
     "unknownAs": 49,
     "any": 0
    }
@@ -523,11 +523,11 @@
    }
   },
   "services/platform": {
-   "never": 615,
+   "never": 618,
    "unknownAs": 12,
    "any": 0,
    "tests": {
-    "never": 339,
+    "never": 344,
     "unknownAs": 32,
     "any": 0
    }

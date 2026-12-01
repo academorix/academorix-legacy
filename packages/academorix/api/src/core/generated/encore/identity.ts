@@ -30,6 +30,7 @@ export namespace identity {
             this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
             this.addDeviceKey = this.addDeviceKey.bind(this)
             this.authorityInvitation = this.authorityInvitation.bind(this)
+            this.authorityInvitationByPath = this.authorityInvitationByPath.bind(this)
             this.authorityMe = this.authorityMe.bind(this)
             this.authorityMembers = this.authorityMembers.bind(this)
             this.authorityScim = this.authorityScim.bind(this)
@@ -228,9 +229,23 @@ export namespace identity {
         }
 
         /**
-         * `GET /public/authority/invitations/:token` — what an invitation is for (the token is the secret).
+         * `POST /public/authority/invitations/lookup` — what an invitation is for (the token is the secret).
+         * The token travels in the BODY, never the path (ACA-2952 u5: an API path lands in request logs and
+         * traces). A read: it changes nothing but the per-network limit.
          */
-        public async authorityInvitation(token: string): Promise<InvitationLookupWire> {
+        public async authorityInvitation(params: {
+    token: string
+}): Promise<InvitationLookupWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/authority/invitations/lookup`, JSON.stringify(params))
+            return await resp.json() as InvitationLookupWire
+        }
+
+        /**
+         * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5) for an Oversight build from before
+         * the body form, during the deploy window only. Remove after 2026-12-15 (allow-list `removeAfter`).
+         */
+        public async authorityInvitationByPath(token: string): Promise<InvitationLookupWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/public/authority/invitations/${encodeURIComponent(token)}`)
             return await resp.json() as InvitationLookupWire
@@ -709,8 +724,9 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                email:  params.email,
-                locale: params.locale,
+                email:          params.email,
+                locale:         params.locale,
+                turnstileToken: params.turnstileToken,
             }
 
             // Now make the actual call to the API
@@ -1409,8 +1425,20 @@ export namespace identity {
         }
 
         public async resetPassword(params: ResetPasswordRequest): Promise<ResetPasswordResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin: params.origin,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                newPassword:    params.newPassword,
+                token:          params.token,
+                turnstileToken: params.turnstileToken,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(body), {headers})
             return await resp.json() as ResetPasswordResponse
         }
 
@@ -2592,6 +2620,12 @@ export namespace identity {
          * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
          */
         origin?: string
+
+        /**
+         * The Cloudflare Turnstile token (action `password-reset`). Required from a browser while
+         * `identity.turnstile.passwordForms` is on; the native apps send none.
+         */
+        turnstileToken?: string
     }
 
     export interface ForgotPasswordResponse {
@@ -3358,6 +3392,16 @@ export namespace identity {
         token: string
 
         newPassword: string
+        /**
+         * The Cloudflare Turnstile token (action `password-reset-confirm`). Required from a browser
+         * while `identity.turnstile.passwordForms` is on.
+         */
+        turnstileToken?: string
+
+        /**
+         * The browser's origin: a request with one is asked for the token (the Ops origin is not).
+         */
+        origin?: string
     }
 
     export interface ResetPasswordResponse {
@@ -3508,6 +3552,13 @@ export namespace identity {
          * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
          */
         captcha: boolean
+
+        /**
+         * true while the password forms ask for Turnstile (flag `identity.turnstile.passwordForms`,
+         * ACA-2952 wave 2): the console's password sign-in, "Forgot password?" and the reset page render
+         * the widget and send its token as `turnstileToken`.
+         */
+        passwordCaptcha: boolean
     }
 
     export interface SignupOutboxRequest {

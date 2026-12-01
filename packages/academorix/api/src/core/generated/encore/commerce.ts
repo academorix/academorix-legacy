@@ -293,7 +293,9 @@ export namespace commerce {
             this.order = this.order.bind(this)
             this.packCatalogue = this.packCatalogue.bind(this)
             this.payLinkIntent = this.payLinkIntent.bind(this)
+            this.payLinkIntentByPath = this.payLinkIntentByPath.bind(this)
             this.payLinkView = this.payLinkView.bind(this)
+            this.payLinkViewByPath = this.payLinkViewByPath.bind(this)
             this.payWithSplit = this.payWithSplit.bind(this)
             this.payerUpdateMembership = this.payerUpdateMembership.bind(this)
             this.paymentQuote = this.paymentQuote.bind(this)
@@ -2528,9 +2530,34 @@ export namespace commerce {
         /**
          * PUBLIC BY DESIGN (see payLinkView) — a PaymentIntent for the full amount due, on the academy's
          * connected account, for the web Payment Element. An open intent for the same amount is reused,
-         * so reloading the page never piles up intents. Settled only by the signed webhook.
+         * so reloading the page never piles up intents. Settled only by the signed webhook. The token
+         * travels in the BODY, never the path (ACA-2952 u5).
          */
-        public async payLinkIntent(token: string, params: {
+        public async payLinkIntent(params: {
+    idempotencyKey: string
+    token: string
+}): Promise<PayLinkIntentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                token: params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/pay-links/intent`, JSON.stringify(body), {headers})
+            return await resp.json() as PayLinkIntentWire
+        }
+
+        /**
+         * `POST /commerce/pay-links/:token/intent` — LEGACY (ACA-2952 u5) for a website build from before
+         * the body form, during the deploy window only (the site's server is the only caller). Remove after
+         * 2026-12-15 (allow-list `removeAfter`).
+         */
+        public async payLinkIntentByPath(token: string, params: {
     idempotencyKey: string
 }): Promise<PayLinkIntentWire> {
             // Convert our params into the objects we need for the request
@@ -2544,11 +2571,26 @@ export namespace commerce {
         }
 
         /**
-         * PUBLIC BY DESIGN — a guardian without the app opens the emailed link. The token in the path is
-         * the credential (hashed at rest, single invoice, expiring, revoked by a newer link, dead once the
-         * invoice is paid or void). Shows the amount and the academy only — no names, no lines.
+         * PUBLIC BY DESIGN — a guardian without the app opens the emailed link. The token is the credential
+         * (hashed at rest, single invoice, expiring, revoked by a newer link, dead once the invoice is paid
+         * or void) and travels in the BODY, never the path (ACA-2952 u5: an API path lands in request logs
+         * and traces). Shows the amount and the academy only — no names, no lines. A read: it changes
+         * nothing.
          */
-        public async payLinkView(token: string): Promise<PayLinkViewWire> {
+        public async payLinkView(params: {
+    token: string
+}): Promise<PayLinkViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/pay-links/view`, JSON.stringify(params))
+            return await resp.json() as PayLinkViewWire
+        }
+
+        /**
+         * `GET /commerce/pay-links/:token` — LEGACY (ACA-2952 u5) for a website build from before the body
+         * form, during the deploy window only (the site's server is the only caller). Remove after
+         * 2026-12-15 (allow-list `removeAfter`).
+         */
+        public async payLinkViewByPath(token: string): Promise<PayLinkViewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/pay-links/${encodeURIComponent(token)}`)
             return await resp.json() as PayLinkViewWire

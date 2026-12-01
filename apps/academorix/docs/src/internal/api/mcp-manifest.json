@@ -23,10 +23,10 @@
    "wire": 444
   },
   "descriptionBySource": {
-   "declaration": 63,
+   "declaration": 65,
    "derived": 101,
    "hand": 5,
-   "handler": 280
+   "handler": 278
   },
   "outputBySource": {
    "derived": 444
@@ -17179,12 +17179,12 @@
     "iam.grants.view"
    ],
    "risk": "L1",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
    "description": "The academy's custom roles. `iam.grants.view`.",
-   "descriptionSource": "handler",
+   "descriptionSource": "declaration",
    "input": {
     "type": "object",
     "properties": {},
@@ -17230,12 +17230,12 @@
     "iam.grants.view"
    ],
    "risk": "L1",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
    "description": "Pending and past invites, and the plan's staff-login room.",
-   "descriptionSource": "handler",
+   "descriptionSource": "declaration",
    "input": {
     "type": "object",
     "properties": {},

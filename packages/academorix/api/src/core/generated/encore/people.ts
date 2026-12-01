@@ -92,6 +92,7 @@ export namespace people {
             this.myTrialVideoConsents = this.myTrialVideoConsents.bind(this)
             this.ownLoginApprovals = this.ownLoginApprovals.bind(this)
             this.previewFamilyInvite = this.previewFamilyInvite.bind(this)
+            this.previewFamilyInviteByPath = this.previewFamilyInviteByPath.bind(this)
             this.publicRegistrationOptions = this.publicRegistrationOptions.bind(this)
             this.quickAddAthlete = this.quickAddAthlete.bind(this)
             this.reactivateGuardianLink = this.reactivateGuardianLink.bind(this)
@@ -1272,11 +1273,30 @@ export namespace people {
         }
 
         /**
-         * `GET /people/invites/preview/:token` — what the join page shows before sign-in: the academy
-         * and the masked address. Public by design (the invitee has no account yet); rate-limited per
-         * network; never a child's data. Unknown, expired, revoked or used → not_found.
+         * `POST /people/invites/preview` — what the join page shows before sign-in: the academy and the
+         * masked address. The token travels in the BODY, never the path (ACA-2952 R1: an API path lands in
+         * request logs and traces). Public by design (the invitee has no account yet); rate-limited per
+         * network; never a child's data. A read: it changes nothing. Unknown, expired, revoked or used →
+         * not_found. `sensitive`: the token is redacted from the request's trace (ACA-2952 v2).
          */
-        public async previewFamilyInvite(token: string): Promise<InvitePreviewWire> {
+        public async previewFamilyInvite(params: {
+    token: string
+}): Promise<InvitePreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/invites/preview`, JSON.stringify(params))
+            return await resp.json() as InvitePreviewWire
+        }
+
+        /**
+         * `GET /people/invites/preview/:token` — LEGACY (ACA-2952 R1), for app builds released before the
+         * body form, which read a path link (`/join/<token>`) and call this. The window: while the platform
+         * flag `identity.appLinksInFragment` is OFF (production until the app that reads the fragment and
+         * calls the POST is out), emails still carry `/join/<token>` and older apps still open it, so this
+         * answers as before. Once the flag is ON it answers ONLY a redirect hint (`failed_precondition`,
+         * PREVIEW_MOVED), never the academy or the address. Remove the route 30 days after that app
+         * release (allow-list `removeAfter`, set at release).
+         */
+        public async previewFamilyInviteByPath(token: string): Promise<InvitePreviewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/preview/${encodeURIComponent(token)}`)
             return await resp.json() as InvitePreviewWire

@@ -22,6 +22,7 @@ import { recordAudit } from "../../people/functions/audit-publish.function";
 import { liveAthlete, publishAthleteUpdated, snapshotPhotoConsent } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
 import {
+  NO_SELF_ACCESS,
   OWN_LOGIN_MIN_AGE_FLOOR,
   ownLoginAgeReached,
   selfLoginOf,
@@ -41,6 +42,9 @@ import {
  *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
  *                                 links its adult / older demo athletes
  *   unlinkAthleteLogin            take it away again (`athletes.edit`, audited)
+ *   consentDecider                whether the caller is the athlete's own login, from the stored
+ *                                 login (any status, any age): safety's Consent Centre and
+ *                                 wearables' Footbar consent (hotfix #6, ACA-2584)
  */
 
 export interface TeamSyncWire {
@@ -537,6 +541,42 @@ export const anyAthleteUnder18 = api(
     }),
 );
 
+/** `consentDecider`'s answer for one athlete and the caller (hotfix #6). */
+export interface ConsentDeciderWire {
+  /**
+   * The caller is this athlete's own login: read from the stored login itself, whatever the
+   * athlete's status (active, suspended, archived) or age (also under 13), so a login that other
+   * services no longer see as the athlete (`selfUserId` is null once archived or under 13) is still
+   * known as theirs. Such a login never decides a consent as a guardian or as staff.
+   */
+  ownLogin: boolean;
+}
+
+/**
+ * Hotfix #6 (ACA-2584): whether the caller is this athlete's own login, for safety's Consent Centre
+ * (`requireConsentDecider`) and wearables' Footbar consent (`requireConsentGiver`). The caller is
+ * the propagated AuthData, never a request field; tenant from it, run under RLS with the scope
+ * filter off (only the tenant policy applies, no status filter). An athlete this academy doesn't
+ * have (unknown, or another academy's: RLS hides it) answers false. On main the same endpoint also
+ * carries two age booleans; development reads the age through its own rules (`anyAthleteUnder18`,
+ * safety's copy of the birth date), so only `ownLogin` is answered here.
+ */
+export const consentDecider = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/consent-decider" },
+  async (req: { athleteId: string }): Promise<ConsentDeciderWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const row = await em.findOne(
+          AthleteRow,
+          { id: req.athleteId as never },
+          { filters: { scope: false } },
+        );
+        return { ownLogin: row?.userId != null && row.userId === a.userID };
+      });
+    }),
+);
+
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },
@@ -793,7 +833,10 @@ export const ownLoginMinAge = (v: unknown): number =>
  * schedule, documents, medical profile). Staff with `athletes.edit` only; a login already linked
  * to another athlete, or an athlete linked to another login, is `already_exists`. Idempotent for
  * the same pair. An athlete younger than the academy's `minor.ownLogin.minAge` is
- * `failed_precondition`. Publishes `athlete-updated` so read models learn `selfUserId`.
+ * `failed_precondition`, and so (hotfix #6, the own-login invite's rules) are an athlete who has
+ * left (`people_own_login_athlete_not_active`) and a login that is already one of the athlete's
+ * guardians (`people_own_login_not_a_guardian`). Publishes `athlete-updated` so read models learn
+ * `selfUserId`.
  */
 export const linkAthleteLogin = api(
   {
@@ -830,6 +873,27 @@ export const linkAthleteLogin = api(
           throw coded.failedPrecondition(
             "people_athletes_get_their_own_login",
             `Athletes get their own login from age ${minAge} at this academy`,
+          );
+        // Hotfix #6: an athlete who has left gets no new login (the own-login invite's rule). A
+        // login linked while archived is one no other service sees as the athlete, so it could
+        // decide their consents as someone else. Reactivate them first.
+        if ((NO_SELF_ACCESS as readonly string[]).includes(athlete.status))
+          throw coded.failedPrecondition(
+            "people_own_login_athlete_not_active",
+            "Only an athlete who is still with the academy can get their own login",
+          );
+        // Hotfix #6: one of this athlete's guardians (any link status) can't also be their own
+        // login (the own-login invite's rule): the child's consents would then be decided by the
+        // child's own account.
+        if (
+          await em.findOne(GuardianLinkRow, {
+            athleteId: athlete.id as never,
+            userId: req.userId as never,
+          })
+        )
+          throw coded.failedPrecondition(
+            "people_own_login_not_a_guardian",
+            "The athlete's own login needs the athlete's own address, not a guardian's",
           );
         const other = await em.findOne(AthleteRow, { userId: req.userId });
         if (other)

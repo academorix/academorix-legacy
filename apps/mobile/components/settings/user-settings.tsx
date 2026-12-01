@@ -18,6 +18,7 @@ import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
+import { useMarkFallback } from "@academorix/i18n/native";
 
 /*
  * The mobile Shared Renderer (spec 049, Requirements 7.5 and 7.6): the caller's own (`user`
@@ -70,6 +71,8 @@ export function UserSettings({
 }) {
   const { t } = useI18n();
   const tr = (key: string, fb?: string) => t.dynamic(key, fb ?? key);
+  // ACA-3020: a setting text shown in the approved English (legal-fallback.keys) is marked lang="en".
+  const mark = useMarkFallback();
   const set = useEffectiveSettings("user");
   const save = useSaveSetting();
   const track = useTrack();
@@ -103,7 +106,9 @@ export function UserSettings({
         .flatMap((id) => GROUPS.filter((g) => g.id === id))
         .map((g) => (
           <View key={g.id} className="gap-3">
-            <Eyebrow className="px-1">{tr(`settingGroup.${g.id}`, g.id)}</Eyebrow>
+            <Eyebrow className="px-1">
+              {mark(`settingGroup.${g.id}`, tr(`settingGroup.${g.id}`, g.id))}
+            </Eyebrow>
             {g.consoleOnly ? (
               <Text className="px-1 font-body text-sm text-muted">
                 {t("settings.fw.consoleOnly")}
@@ -118,8 +123,12 @@ export function UserSettings({
                     return [
                       <SwitchRow
                         key={meta.key}
-                        title={tr(meta.label)}
-                        description={meta.description ? tr(meta.description) : undefined}
+                        title={mark(meta.label, tr(meta.label))}
+                        description={
+                          meta.description
+                            ? mark(meta.description, tr(meta.description))
+                            : undefined
+                        }
                         accessibilityLabel={tr(meta.label)}
                         disabled={locked || save.isPending}
                         selected={entry.value === true}

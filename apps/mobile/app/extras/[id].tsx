@@ -23,7 +23,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { shortDate } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
 import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
@@ -81,6 +81,7 @@ export default function ExtraAuthorizationRoute() {
 
 function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const reduced = useReducedMotion();
   const give = useGiveExtraAuthorization();
@@ -184,10 +185,10 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
           titleClassName="min-w-0 font-body text-sm text-foreground"
           title={
             scope === "session"
-              ? t("mobile.extras.consentSession", {
+              ? tn("mobile.extras.consentSession", {
                   amount: price ?? t("mobile.extras.theirPrice"),
                 })
-              : t("mobile.extras.consentStanding")
+              : tn("mobile.extras.consentStanding")
           }
           switchTestID="extras.agree"
           accessibilityLabel={t("mobile.extras.agree")}
@@ -234,7 +235,7 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
             {t("mobile.offline.payNeedsConnection")}
           </Text>
         ) : null}
-        <Text className="font-body text-xs text-muted">{t("mobile.extras.nothingWithout")}</Text>
+        <Text className="font-body text-xs text-muted">{tn("mobile.extras.nothingWithout")}</Text>
       </Rise>
       <ProductLockup product="pay" testID="extras.lockup" />
     </ScrollView>

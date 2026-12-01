@@ -25,7 +25,7 @@ import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import { longDate, time } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -257,6 +257,7 @@ function StatLine({ label, value }: { label: string; value: string }) {
 /** Frame 11 and 12: who agreed and when, what goes in, and withdrawing (it deletes the reel). */
 function ManageConsent({ s }: { s: SeasonReelState }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const online = useIsOnline();
   const withdraw = useWithdrawSeasonReel();
@@ -295,15 +296,15 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
       <Card className="gap-3">
         <View className="flex-row items-center justify-between gap-3">
           <Text className="font-body-semibold text-base text-foreground">
-            {t("mobile.seasonReel.consent.given")}
+            {tn("mobile.seasonReel.consent.given")}
           </Text>
           <Pill label={t("mobile.seasonReel.consent.on")} tone="success" />
         </View>
         {when ? (
           <Text className="font-body text-sm text-muted">
             {s.consent.agreedByYou
-              ? t("mobile.seasonReel.consent.byYou", { date: longDate(when), time: time(when) })
-              : t("mobile.seasonReel.consent.byName", {
+              ? tn("mobile.seasonReel.consent.byYou", { date: longDate(when), time: time(when) })
+              : tn("mobile.seasonReel.consent.byName", {
                   name: s.consent.agreedByName ?? "",
                   date: longDate(when),
                   time: time(when),
@@ -311,7 +312,7 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
           </Text>
         ) : null}
         <Text className="font-body text-sm text-muted">
-          {t("mobile.seasonReel.consent.drawn", { name })}
+          {tn("mobile.seasonReel.consent.drawn", { name })}
         </Text>
         {pending ? (
           <Text testID="seasonReel.consent.pending" className="font-body text-xs text-muted">
@@ -329,7 +330,7 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
           >
             {withdraw.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold text-danger">
-              {t("mobile.seasonReel.withdraw.button")}
+              {tn("mobile.seasonReel.withdraw.button")}
             </Button.Label>
           </Button>
         ) : null}

@@ -49,7 +49,7 @@ import { useSheetAnnouncement } from "@/lib/announce";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
 import { useIsOnline } from "@/lib/connectivity";
 import { formatNumber } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { memberText } from "@/lib/member-text";
 
@@ -102,6 +102,7 @@ export function AssistantSheet({
   openedAt: number;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   useSheetAnnouncement(isOpen, t("mobile.ai.name"));
   const online = useIsOnline();
   const prompts = suggestedPrompts(t, context);
@@ -353,7 +354,7 @@ export function AssistantSheet({
 
                   {context.private ? (
                     <Text className="font-body text-sm text-muted">
-                      {t("mobile.ai.sheet.privateScreen")}
+                      {tn("mobile.ai.sheet.privateScreen")}
                     </Text>
                   ) : off ? (
                     <View
@@ -692,7 +693,7 @@ export function AssistantSheet({
                       ) : null}
                       {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
                       <Text className="font-body text-xs text-muted">
-                        {t("mobile.ai.freeTextGuard")}
+                        {tn("mobile.ai.freeTextGuard")}
                       </Text>
                     </>
                   )}

@@ -18,7 +18,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 
 export function CardPhotoConsent({
   first,
@@ -40,6 +40,7 @@ export function CardPhotoConsent({
   onWithdraw: () => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   return (
     <View
       testID="consents.cardPhoto"
@@ -62,8 +63,8 @@ export function CardPhotoConsent({
       </View>
       <Text className="font-body text-sm text-muted">
         {granted
-          ? t("mobile.cardPhoto.onBody", { first })
-          : t("mobile.cardPhoto.offBody", { first })}
+          ? tn("mobile.cardPhoto.onBody", { first })
+          : tn("mobile.cardPhoto.offBody", { first })}
       </Text>
       {granted && byName && at ? (
         <Text className="font-body text-xs text-muted">
@@ -85,7 +86,7 @@ export function CardPhotoConsent({
         >
           {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {t("mobile.cardPhoto.withdraw")}
+            {tn("mobile.cardPhoto.withdraw")}
           </Button.Label>
         </Button>
       ) : (
@@ -96,7 +97,7 @@ export function CardPhotoConsent({
           onPress={onAgree}
         >
           {pending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">{t("mobile.cardPhoto.agree")}</Button.Label>
+          <Button.Label className="font-body-semibold">{tn("mobile.cardPhoto.agree")}</Button.Label>
         </Button>
       )}
     </View>

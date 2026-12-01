@@ -27,7 +27,7 @@ import {
   type TagPeriod,
 } from "@/lib/event-tagging";
 import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 
@@ -76,6 +76,7 @@ function Tagging({
   session: { id: Id<"event">; startsAt: string; endsAt: string };
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const online = useIsOnline();
   const config = sport(team.sportKey).studio.eventMap;
@@ -154,7 +155,7 @@ function Tagging({
       onRefresh={() => Promise.all([map.refetch(), squad.refetch()])}
     >
       <Text className="px-1 font-body text-sm text-muted">
-        {t("console.studio.eventMap.privacy")}
+        {tn("console.studio.eventMap.privacy")}
       </Text>
       <QueryState query={map} title={t("mobile.queryState.title.eventMap")}>
         {() => (

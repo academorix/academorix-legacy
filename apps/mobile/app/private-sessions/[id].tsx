@@ -30,7 +30,7 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { BigNum, Body, DataNum, Eyebrow } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { dayLabel, time, timeRange } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -69,6 +69,7 @@ export default function PrivateSessionDetail() {
 
 function Detail({ b, sportKey }: { b: PrivateBookingView; sportKey: string | undefined }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const cancel = useCancelPrivateBooking();
   const noShow = useMarkPrivateNoShow();
@@ -113,10 +114,10 @@ function Detail({ b, sportKey }: { b: PrivateBookingView; sportKey: string | und
   const own = familyPrice(b);
   const ownAmount = own.kind === "own" ? own.amount : null;
   const acceptNote = ownAmount
-    ? t("mobile.privateSessions.acceptPrice", { price: formatMoney(ownAmount) })
+    ? tn("mobile.privateSessions.acceptPrice", { price: formatMoney(ownAmount) })
     : own.kind === "unknown"
-      ? t("mobile.privateSessions.acceptShareUnknown")
-      : t("mobile.privateSessions.acceptFree");
+      ? tn("mobile.privateSessions.acceptShareUnknown")
+      : tn("mobile.privateSessions.acceptFree");
   const doAccept = () =>
     void accept.mutateAsync({ bookingId: b.id }).then(
       () => {

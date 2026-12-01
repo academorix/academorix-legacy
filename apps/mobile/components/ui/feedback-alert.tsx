@@ -1,3 +1,4 @@
+import { isFallbackMark, plainTextOf } from "@academorix/i18n/native";
 import { Alert, PressableFeedback, Spinner } from "heroui-native";
 import type { LucideIcon } from "lucide-react-native";
 import { CircleAlert, CircleCheck, Info, Sparkles, TriangleAlert } from "lucide-react-native";
@@ -89,8 +90,15 @@ export function FeedbackAlert({
   testID,
 }: {
   status: FeedbackStatus;
-  title: string;
-  /** A string becomes the description; anything else is rendered as given (an action row, a count). */
+  /**
+   * A string, or a legal title marked in the approved English (`useTn`, ACA-3020); a marked title is
+   * read from the alert's own text, so its language is kept.
+   */
+  title: ReactNode;
+  /**
+   * A string (or a marked fallback text, `useTn`) becomes the description; anything else is
+   * rendered as given (an action row, a count).
+   */
   children?: ReactNode;
   icon?: LucideIcon;
   /** Makes the whole alert one button (its label is the title and the body). */
@@ -109,10 +117,16 @@ export function FeedbackAlert({
 }) {
   const spec = FEEDBACK_ALERT[status];
   const IconCmp = icon ?? spec.icon;
+  const textBody = typeof children === "string" || isFallbackMark(children);
+  // A title or body marked in the approved English (ACA-3020): a still alert is read from its own
+  // text, so each part keeps its language; a pressable one is named by the plain words.
+  const marked = isFallbackMark(title) || isFallbackMark(children);
+  const titleText = plainTextOf(title);
+  const bodyText = children === undefined ? "" : plainTextOf(children);
   const label =
     accessibilityLabel ??
-    (children === undefined || typeof children === "string"
-      ? `${title}${typeof children === "string" ? `. ${children}` : ""}`
+    (titleText !== null && bodyText !== null && !(marked && !onPress)
+      ? `${titleText}${bodyText ? `. ${bodyText}` : ""}`
       : undefined);
   const alert = (
     <Alert
@@ -129,7 +143,7 @@ export function FeedbackAlert({
       </Alert.Indicator>
       <Alert.Content>
         <Alert.Title>{title}</Alert.Title>
-        {typeof children === "string" ? (
+        {textBody ? (
           <Alert.Description className="text-foreground">{children}</Alert.Description>
         ) : (
           children

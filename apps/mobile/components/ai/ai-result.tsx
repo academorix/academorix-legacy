@@ -9,7 +9,7 @@ import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import type { AcademorixMessageKey } from "@/lib/message";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { FormField } from "@/components/ui/form-field";
 
 /**
@@ -47,6 +47,7 @@ export const NOTICE_KEY: Record<AiNotice, AcademorixMessageKey> = {
 
 export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () => void }) {
   const { t } = useI18n();
+  const tn = useTn();
   if (state.status === "idle") return null;
   if (state.status === "running")
     return (
@@ -57,7 +58,7 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
   if (state.status === "failed")
     return (
       <View accessibilityLiveRegion="polite" className="gap-2 py-1">
-        <Text className="font-body text-sm text-foreground">{t(FAILURE_KEY[state.failure])}</Text>
+        <Text className="font-body text-sm text-foreground">{tn(FAILURE_KEY[state.failure])}</Text>
         {/* No retry for "budget": the same question would spend a credit and stop again. */}
         {state.failure === "generic" || state.failure === "rate" ? (
           <Button

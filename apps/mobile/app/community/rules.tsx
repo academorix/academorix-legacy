@@ -14,7 +14,7 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
@@ -31,6 +31,7 @@ const RULES: readonly AcademorixMessageKey[] = [
 /** The community rules, shown before a member's first post or comment. */
 export default function RulesSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const home = useCommunityHome();
   const accept = useAcceptCommunityRules();
@@ -39,12 +40,12 @@ export default function RulesSheet() {
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-4 px-5 pb-10 pt-6">
       {/* A flow's first screen opens on the tone pool: the academy's own accent, these are not a team's rules. */}
       <ToneGlow testID="community.rules.glow" height={220} />
-      <Title>{t("mobile.community.rules.title")}</Title>
+      <Title>{tn("mobile.community.rules.title")}</Title>
       <QueryState query={home} title={t("mobile.queryState.title.community")}>
         {(h) => (
           <View className="gap-4">
             <Text className="font-body text-sm text-muted">
-              {t("mobile.community.rules.intro")}
+              {tn("mobile.community.rules.intro")}
             </Text>
             <View className="gap-3">
               {RULES.map((k, i) => (
@@ -94,7 +95,7 @@ export default function RulesSheet() {
             >
               {accept.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {t("mobile.community.rules.accept")}
+                {tn("mobile.community.rules.accept")}
               </Button.Label>
             </Button>
             {!online ? (

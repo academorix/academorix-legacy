@@ -19,7 +19,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 
 export function PaperFormCard({
   athleteId,
@@ -47,6 +47,7 @@ export function PaperFormCard({
   onWithdraw: () => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const legacy = paperForm.source !== "upload";
   const scan = usePaperFormFileUrl(athleteId, paperForm.hasFile ? paperForm.id : null);
   const url = scan.data?.url ?? null;
@@ -77,15 +78,15 @@ export function PaperFormCard({
       </View>
       <Text className="font-body text-sm text-muted">
         {waiting
-          ? t("mobile.safety.consents.paper.pendingBody", {
+          ? tn("mobile.safety.consents.paper.pendingBody", {
               name: paperForm.attestedByName,
               date: shortDate(paperForm.attestedAt),
             })
           : legacy
-            ? t("mobile.safety.consents.paper.bodyLegacy", {
+            ? tn("mobile.safety.consents.paper.bodyLegacy", {
                 date: shortDate(paperForm.attestedAt),
               })
-            : t("mobile.safety.consents.paper.body", {
+            : tn("mobile.safety.consents.paper.body", {
                 name: paperForm.attestedByName,
                 first,
                 date: shortDate(paperForm.attestedAt),

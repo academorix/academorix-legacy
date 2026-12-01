@@ -28,7 +28,8 @@ import {
   phoneConsentKinds,
   type PhoneConsentKind,
 } from "@/components/safety/domain-labels";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
+import { useMarkFallback } from "@academorix/i18n/native";
 
 /** The words for a record made after 18 that does not count: a guardian's own, or staff's. */
 function afterAdultKey(basis: string | undefined) {
@@ -66,6 +67,8 @@ function afterAdultKey(basis: string | undefined) {
  */
 export default function ConsentCenter() {
   const { t } = useI18n();
+  const tn = useTn();
+  const mark = useMarkFallback();
   const { athleteId, self } = useLocalSearchParams<{ athleteId: Id<"athlete">; self?: string }>();
   const q = useConsentCenter(athleteId);
   // The adult athlete's own Consent Centre: the link says so, or the server does (R6).
@@ -238,8 +241,8 @@ export default function ConsentCenter() {
                 <Face kind="athlete" size="lg" {...splitName(d.athleteName)} seed={athleteId} />
                 <Text className="min-w-0 flex-1 font-body text-sm text-muted">
                   {asSelf
-                    ? t("mobile.safety.consents.introSelfAll")
-                    : t("mobile.safety.consents.intro", { first })}
+                    ? tn("mobile.safety.consents.introSelfAll")
+                    : tn("mobile.safety.consents.intro", { first })}
                 </Text>
               </View>
 
@@ -254,7 +257,7 @@ export default function ConsentCenter() {
                   title={t("mobile.safety.consents.adultTitle")}
                   testID="consents.adultToAnswer"
                 >
-                  {t("mobile.safety.consents.adultBody")}
+                  {tn("mobile.safety.consents.adultBody")}
                 </Callout>
               ) : null}
 
@@ -265,7 +268,7 @@ export default function ConsentCenter() {
                   title={t("mobile.safety.consents.adultGuardianTitle", { first })}
                   testID="consents.adultDecides"
                 >
-                  {t("mobile.safety.consents.adultGuardianBody", { first })}
+                  {tn("mobile.safety.consents.adultGuardianBody", { first })}
                 </Callout>
               ) : null}
 
@@ -311,8 +314,8 @@ export default function ConsentCenter() {
                   title={t("mobile.safety.consents.askAgainTitle")}
                 >
                   {asSelf
-                    ? t("mobile.safety.consents.askAgainBodySelf")
-                    : t("mobile.safety.consents.askAgainBody", { first })}
+                    ? tn("mobile.safety.consents.askAgainBodySelf")
+                    : tn("mobile.safety.consents.askAgainBody", { first })}
                 </Callout>
               ) : null}
 
@@ -322,7 +325,7 @@ export default function ConsentCenter() {
                   icon={EyeOff}
                   title={t("mobile.safety.consents.blurredTitle", { first })}
                 >
-                  {t("mobile.safety.consents.blurredBody", { first })}
+                  {tn("mobile.safety.consents.blurredBody", { first })}
                 </Callout>
               ) : null}
 
@@ -332,9 +335,10 @@ export default function ConsentCenter() {
                     const v = d.current[k];
                     const meta = CONSENT_KIND_KEYS[k];
                     const metaLabel = t(meta.labelKey);
-                    const metaDescription = t(
-                      asSelf ? meta.descriptionSelfKey : meta.descriptionKey,
-                    );
+                    const metaDescriptionKey = asSelf
+                      ? meta.descriptionSelfKey
+                      : meta.descriptionKey;
+                    const metaDescription = t(metaDescriptionKey);
                     // A yes to older words counts as off until answered again (the server's answer);
                     // so does an unconfirmed legacy tick past the grace the server set (R4).
                     const on = !v.askAgain && consentInForce(k, v);
@@ -344,8 +348,9 @@ export default function ConsentCenter() {
                         key={k}
                         testID={`consents.row.${k}`}
                         switchTestID={`consents.switch.${k}`}
-                        title={metaLabel}
-                        description={metaDescription}
+                        // ACA-3020: the consent words in the approved English are marked lang="en".
+                        title={mark(meta.labelKey, metaLabel)}
+                        description={mark(metaDescriptionKey, metaDescription)}
                         selected={on}
                         disabled={set.isPending || !canDecide}
                         blockRow={set.isPending || !canDecide}
@@ -425,7 +430,7 @@ export default function ConsentCenter() {
                         >
                           <View className="flex-row items-center justify-between gap-2">
                             <Text className="font-body-semibold text-sm text-foreground">
-                              {t(consentWords(h.kind)!.labelKey)}
+                              {tn(consentWords(h.kind)!.labelKey)}
                             </Text>
                             <Pill
                               rowHeight

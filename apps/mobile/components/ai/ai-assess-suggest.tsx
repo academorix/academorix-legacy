@@ -8,7 +8,7 @@ import { Text, View } from "react-native";
 import { AiAction } from "@/components/ui/ai-action";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { FormField } from "@/components/ui/form-field";
 
 import { AiResult } from "./ai-result";
@@ -31,6 +31,7 @@ export function AiAssessSuggest({
   onApply: (s: AttributeSuggestion) => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { available } = useAssistant();
   const [note, setNote] = useState("");
   const [suggestions, setSuggestions] = useState<readonly AttributeSuggestion[]>([]);
@@ -62,7 +63,7 @@ export function AiAssessSuggest({
         inputClassName="font-body"
       />
       {/* The note goes to the model as typed: say what must stay out (DPIA). */}
-      <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
+      <Text className="font-body text-xs text-muted">{tn("mobile.ai.freeTextGuard")}</Text>
       {/* An AiAction (the AI edge, never a filled button): the sheet's Save stays the one Volt action. */}
       <AiAction
         action={t("mobile.coach.assess.suggestRun")}

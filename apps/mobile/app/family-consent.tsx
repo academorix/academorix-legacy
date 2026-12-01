@@ -32,7 +32,8 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { markFamilyConsentReadOnlySeen } from "@/lib/family-consent";
 import * as Haptics from "@/lib/haptics";
-import { T, useI18n } from "@/lib/i18n";
+import { T, useI18n, useTn } from "@/lib/i18n";
+import { useMarkFallback } from "@academorix/i18n/native";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -85,6 +86,8 @@ const DOCUMENT_LABEL: Record<FamilyConsentDocumentKind, AcademorixMessageKey> = 
  */
 export default function FamilyConsentScreen() {
   const { t, locale, format } = useI18n();
+  const tn = useTn();
+  const mark = useMarkFallback();
   const status = useFamilyConsentStatus();
   const give = useGiveFamilyConsent();
   const withdraw = useWithdrawFamilyConsent();
@@ -166,34 +169,38 @@ export default function FamilyConsentScreen() {
         testID="familyConsent.screen"
       >
         <Rise index={0} className="gap-2">
-          {blocking ? <Eyebrow>{t("familyConsent.step.eyebrow")}</Eyebrow> : null}
+          {blocking ? <Eyebrow>{tn("familyConsent.step.eyebrow")}</Eyebrow> : null}
           <Title>
             {blocking
               ? again
-                ? t("familyConsent.step.titleAgain")
-                : t("familyConsent.step.title")
-              : t("familyConsent.given.title")}
+                ? tn("familyConsent.step.titleAgain")
+                : tn("familyConsent.step.title")
+              : tn("familyConsent.given.title")}
           </Title>
           <Text className="font-body text-sm leading-5 text-muted">
-            {again ? t("familyConsent.step.introAgain") : t("familyConsent.step.intro")}
+            {again ? tn("familyConsent.step.introAgain") : tn("familyConsent.step.intro")}
           </Text>
         </Rise>
 
         {readOnly ? (
           <Rise index={1}>
-            <Callout tone="warning" title={t("familyConsent.child.offTitle")}>
-              {t("familyConsent.readOnly.body")}
+            <Callout tone="warning" title={tn("familyConsent.child.offTitle")}>
+              {tn("familyConsent.readOnly.body")}
             </Callout>
           </Rise>
         ) : null}
 
         {s.given && !blocking ? (
           <Rise index={1}>
-            <Callout tone="success" title={t("familyConsent.given.title")}>
-              {`${t("familyConsent.given.on", {
-                date: format.date(s.given.at, "long"),
-                version: s.given.version,
-              })}${s.given.channel ? ` · ${t(`familyConsent.given.channel.${s.given.channel}`)}` : ""}`}
+            <Callout tone="success" title={tn("familyConsent.given.title")}>
+              {/* One English sentence when the line falls back: marked as one run (ACA-3020). */}
+              {mark(
+                "familyConsent.given.on",
+                `${t("familyConsent.given.on", {
+                  date: format.date(s.given.at, "long"),
+                  version: s.given.version,
+                })}${s.given.channel ? ` · ${t(`familyConsent.given.channel.${s.given.channel}`)}` : ""}`,
+              )}
             </Callout>
           </Rise>
         ) : null}
@@ -227,7 +234,7 @@ export default function FamilyConsentScreen() {
 
         <Rise index={3} className="gap-1">
           <Text className="font-body-semibold text-sm text-foreground" accessibilityRole="header">
-            {t("familyConsent.documents")}
+            {tn("familyConsent.documents")}
           </Text>
           {s.documents.map((d) => (
             <ExternalLink
@@ -238,7 +245,7 @@ export default function FamilyConsentScreen() {
             />
           ))}
           <Text className="font-body text-xs text-muted">
-            {t("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
+            {tn("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
           </Text>
         </Rise>
 
@@ -246,10 +253,10 @@ export default function FamilyConsentScreen() {
           {outdated ? (
             <Callout
               tone="warning"
-              title={t("familyConsent.outdated.appTitle")}
+              title={tn("familyConsent.outdated.appTitle")}
               testID="familyConsent.outdated"
             >
-              {t("familyConsent.outdated.appBody")}
+              {tn("familyConsent.outdated.appBody")}
             </Callout>
           ) : null}
           {blocking && !readOnly && !outdated ? (
@@ -266,7 +273,7 @@ export default function FamilyConsentScreen() {
                 className="min-h-11 flex-row items-start gap-3 rounded-lg border border-border bg-surface p-4"
               >
                 <Text className="min-w-0 flex-1 font-body text-sm leading-5 text-foreground">
-                  {t("familyConsent.agree.label")}
+                  {tn("familyConsent.agree.label")}
                 </Text>
               </CheckField>
               <Button
@@ -280,8 +287,8 @@ export default function FamilyConsentScreen() {
                 {give.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {give.isPending
-                    ? t("familyConsent.agree.saving")
-                    : t("familyConsent.agree.continue")}
+                    ? tn("familyConsent.agree.saving")
+                    : tn("familyConsent.agree.continue")}
                 </Button.Label>
               </Button>
             </>
@@ -298,7 +305,7 @@ export default function FamilyConsentScreen() {
               }}
             >
               <Button.Label className="font-body-semibold">
-                {t("familyConsent.readOnly.continue")}
+                {tn("familyConsent.readOnly.continue")}
               </Button.Label>
             </Button>
           ) : null}
@@ -336,7 +343,7 @@ export default function FamilyConsentScreen() {
             >
               {withdraw.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {t("familyConsent.withdraw.action")}
+                {tn("familyConsent.withdraw.action")}
               </Button.Label>
             </Button>
           )}

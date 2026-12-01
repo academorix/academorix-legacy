@@ -40,7 +40,7 @@ import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { formatNumber } from "@/lib/format";
 import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
@@ -59,6 +59,7 @@ import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
  */
 export default function RecordSkillAttempt() {
   const { t } = useI18n();
+  const tn = useTn();
   const { challengeId, athleteId } = useLocalSearchParams<{
     challengeId: string;
     athleteId: string;
@@ -266,7 +267,7 @@ export default function RecordSkillAttempt() {
             <View className="flex-row items-start gap-2 px-1" testID="skills.privacy">
               <Icon as={ShieldCheck} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
-                {t("mobile.skills.privacyNote")}
+                {tn("mobile.skills.privacyNote")}
               </Text>
             </View>
             {result ? (

@@ -26,7 +26,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
 type Standing = "valid" | "paper" | "askAgain" | "refused" | "none";
@@ -79,6 +79,7 @@ function TrialVideoConsentCard({
   textVersion: string;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const set = useSetMyTrialVideoConsent();
   const asking = useRef(false);
@@ -162,11 +163,16 @@ function TrialVideoConsentCard({
       </View>
       {paper ? (
         <Text className="font-body text-sm text-muted">
-          {x.consent?.pending === true
-            ? t("mobile.trialVideo.pendingBody", { first, date: shortDate(paper.attestedAt) })
-            : paper.legacy || paper.formVersion === null
-              ? t("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paper.attestedAt) })
-              : `${t("mobile.trialVideo.paperBody", { first, date: shortDate(paper.attestedAt) })} ${t("mobile.safety.consents.paper.version", { version: paper.formVersion })}`}
+          {x.consent?.pending === true ? (
+            tn("mobile.trialVideo.pendingBody", { first, date: shortDate(paper.attestedAt) })
+          ) : paper.legacy || paper.formVersion === null ? (
+            tn("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paper.attestedAt) })
+          ) : (
+            <>
+              {tn("mobile.trialVideo.paperBody", { first, date: shortDate(paper.attestedAt) })}{" "}
+              {tn("mobile.safety.consents.paper.version", { version: paper.formVersion })}
+            </>
+          )}
         </Text>
       ) : null}
       {scanUrl ? (

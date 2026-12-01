@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { formatNumber } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 
 import { toolKey } from "./blocks-model";
 
@@ -26,6 +26,7 @@ export function StepProgress({
   workedMs: number | null;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const elapsed = useElapsed(running ? startedAt : null);
   if (!steps.length) return null;
   const ms = running ? elapsed : workedMs;
@@ -44,7 +45,7 @@ export function StepProgress({
         >
           {running ? <Spinner size="sm" /> : null}
           <Text accessibilityLiveRegion="polite" className="flex-1 font-body text-sm text-muted">
-            {label}
+            {running || ms !== null ? label : tn("mobile.ai.steps.label")}
           </Text>
           <Accordion.Indicator />
         </Accordion.Trigger>

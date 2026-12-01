@@ -20,7 +20,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { useIsOnline } from "@/lib/connectivity";
 import { formatNumber, longDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
 
 /**
@@ -32,6 +32,7 @@ import { programmeOf } from "@/lib/programme";
  */
 export default function HighlightsScreen() {
   const { t } = useI18n();
+  const tn = useTn();
   const { fixtureId } = useLocalSearchParams<{ fixtureId: Id<"fixture"> }>();
   const highlights = useFlag("video.highlights") === true;
   const analysis = useFlag("video.analysis") === true;
@@ -74,7 +75,7 @@ export default function HighlightsScreen() {
           )}
           <Rise index={reels.length + 1}>
             <Text className="px-1 font-body text-xs text-muted">
-              {t("mobile.video.highlights.privacyNote")}
+              {tn("mobile.video.highlights.privacyNote")}
             </Text>
           </Rise>
         </Screen>

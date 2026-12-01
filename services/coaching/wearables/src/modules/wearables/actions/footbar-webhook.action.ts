@@ -1,18 +1,29 @@
 // Academorix file contract:
-// Purpose: The raw unsigned Footbar webhook endpoint (path token, dedupe, queue, ack) and the worker that re-fetches the session through the API and imports it.
+// Purpose: The raw unsigned Footbar webhook endpoint (path token, dedupe, queue, ack; with wearables.webhookAuthV2 also token rotation, replay window and rate limits) and the worker that re-fetches the session through the API and imports it.
 // Boundary: what footbar-webhook.action declares and nothing the rest of the wearables module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import { parseWebhook, type FootbarClient } from "@academorix/footbar";
+import { type FootbarClient } from "@academorix/footbar";
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
-import { safeEqual } from "@academorix/backend-kit/token-crypto";
+import {
+  clientIpFrom,
+  consume,
+  countMiss,
+  limitNetworkOf,
+  secondsLeft,
+  skipIp,
+  spent,
+  writeRateLimited,
+} from "../../../../../../lib/rate-limit";
 import { recordSystemAudit } from "../../../../audit-publish";
 import { footbarWebhookToken } from "../services/footbar-config.service";
+import { webhookAuthV2On } from "../services/webhook-auth-flag.service";
 import { purgeConnection } from "../../../../connect";
 import { ConnectionRow, EptsRow, SessionRow, type Connection } from "../../../../entities";
+import { publicLimits } from "../../../../limits";
 import {
   footbarWebhookReceived,
   wearableConnectionChanged,
@@ -29,54 +40,97 @@ import {
   type AcademyStep,
   type FanoutTarget,
 } from "../functions/webhook-fanout.function";
+import {
+  runIntake,
+  WEBHOOK_DEDUPE_TTL_DAYS,
+  WEBHOOK_MISS_RULE,
+  WEBHOOK_RATE_RULE,
+  type IntakeResult,
+} from "../functions/webhook-auth.function";
 import { getOrm } from "../../../../orm";
 import { importSession, schedulingEvents, type EventSource } from "../../../../sessions";
 
 /*
- * Footbar webhooks. Deliveries are UNSIGNED, so:
+ * Footbar webhooks. Deliveries are UNSIGNED (Footbar offers no signature and publishes no source
+ * IP ranges; checked 1 Dec 2026, see webhook-auth.function.ts), so:
  *   1. the URL carries an unguessable path token (FootbarWebhookPathToken) — anything else is 404;
  *   2. the body is a hint only: dedupe on (object_id, aspect_type, event_time), enqueue, ack 200;
  *   3. the worker re-fetches the session through the API with the stored token.
+ * With `wearables.webhookAuthV2` on (ACA-2952): the token may be a rotation pair `<new>,<old>`,
+ * a value under 32 characters counts as unset, events outside the replay window are dropped, the
+ * dedupe keys expire after WEBHOOK_DEDUPE_TTL_DAYS, and each client network is rate limited.
  * `authorized: "false"` revokes the connection and purges its tokens.
+ * Logs carry outcomes only: never the token, the body or a value from it.
  */
 
-export type IntakeResult = {
-  status: 200 | 404;
-  outcome: "queued" | "duplicate" | "ignored" | "not_found";
-};
+export type { IntakeResult };
+
+/** The flag-on extras for `acceptFootbarWebhook`; omitted = the intake as before ACA-2952. */
+export interface IntakeOptions {
+  authV2: boolean;
+  /** The clock the replay window is read at (tests pin it). */
+  now?: number;
+}
 
 /** The intake's logic (exported for tests: the configured token is passed in). */
 export async function acceptFootbarWebhook(
   pathToken: string,
   configured: string | null,
   body: string,
+  options: IntakeOptions = { authV2: false },
 ): Promise<IntakeResult> {
-  if (!configured || !safeEqual(pathToken, configured))
-    return { status: 404, outcome: "not_found" };
-  const parsed = parseWebhook(body);
-  if (!parsed.ok) {
-    info("footbar webhook ignored", { reason: parsed.reason.slice(0, 200) });
-    return { status: 200, outcome: "ignored" };
-  }
-  const e = parsed.event;
-  const orm = await getOrm();
-  const fresh = await withGlobal(orm, (em) =>
-    em.execute<{ idempotency_key: string }[]>(
-      `INSERT INTO webhook_deliveries (idempotency_key, received_at) VALUES (?, now())
-       ON CONFLICT (idempotency_key) DO NOTHING RETURNING idempotency_key`,
-      [e.idempotencyKey],
-    ),
+  const authV2 = options.authV2;
+  return runIntake(
+    pathToken,
+    configured,
+    body,
+    { authV2, now: options.now ?? Date.now() },
+    {
+      remember: async (key) => {
+        const orm = await getOrm();
+        const fresh = await withGlobal(orm, (em) =>
+          em.execute<{ idempotency_key: string }[]>(
+            `INSERT INTO webhook_deliveries (idempotency_key, received_at) VALUES (?, now())
+             ON CONFLICT (idempotency_key) DO NOTHING RETURNING idempotency_key`,
+            [key],
+          ),
+        );
+        if (fresh.length && authV2) await purgeOldDeliveries();
+        return fresh.length > 0;
+      },
+      enqueue: async (e) => {
+        await footbarWebhookReceived.publish({
+          idempotencyKey: e.idempotencyKey,
+          kind: e.kind,
+          aspect: e.kind === "session" ? e.aspect : null,
+          sessionId: e.kind === "session" ? e.sessionId : null,
+          userId: e.userId,
+          eventTime: e.eventTime,
+        });
+      },
+    },
   );
-  if (!fresh.length) return { status: 200, outcome: "duplicate" };
-  await footbarWebhookReceived.publish({
-    idempotencyKey: e.idempotencyKey,
-    kind: e.kind,
-    aspect: e.kind === "session" ? e.aspect : null,
-    sessionId: e.kind === "session" ? e.sessionId : null,
-    userId: e.userId,
-    eventTime: e.eventTime,
-  });
-  return { status: 200, outcome: "queued" };
+}
+
+/**
+ * The dedupe store's TTL (flag on): delete a bounded batch of keys older than
+ * WEBHOOK_DEDUPE_TTL_DAYS on each new delivery. Longer than the replay window, so a replay is
+ * either still a duplicate or already stale; longer than the settings view's 7-day health count.
+ */
+async function purgeOldDeliveries(): Promise<void> {
+  try {
+    const orm = await getOrm();
+    await withGlobal(orm, (em) =>
+      em.execute(
+        `DELETE FROM webhook_deliveries WHERE idempotency_key IN (
+           SELECT idempotency_key FROM webhook_deliveries
+           WHERE received_at < now() - make_interval(days => ?) LIMIT 200)`,
+        [WEBHOOK_DEDUPE_TTL_DAYS],
+      ),
+    );
+  } catch (e) {
+    warn("footbar webhook: dedupe purge failed", { error: e instanceof Error ? e.name : "error" });
+  }
 }
 
 async function readBody(req: AsyncIterable<Buffer | string>): Promise<string> {
@@ -102,16 +156,41 @@ export const footbarWebhook = api.raw(
   },
   async (req, resp) => {
     let r: IntakeResult;
+    const authV2 = await webhookAuthV2On();
+    // Rate limits (flag on): per client network; the miss-only rule refuses a token guesser.
+    const ip = authV2 ? clientIpFrom(req.headers) : "unknown";
+    const network = authV2 && !skipIp(ip) ? limitNetworkOf(ip) : null;
+    if (network) {
+      if (await spent(publicLimits, WEBHOOK_MISS_RULE, network)) {
+        info("footbar webhook refused", { outcome: "rate_limited_misses" });
+        writeRateLimited(resp, secondsLeft(WEBHOOK_MISS_RULE));
+        return;
+      }
+      const d = await consume(publicLimits, WEBHOOK_RATE_RULE, network);
+      if (!d.allowed) {
+        info("footbar webhook refused", { outcome: "rate_limited" });
+        writeRateLimited(resp, d.retryAfter);
+        return;
+      }
+    }
     try {
       const url = new URL(req.url ?? "/", "http://webhook.local");
       const token = decodeURIComponent(url.pathname.split("/").pop() ?? "");
-      r = await acceptFootbarWebhook(token, footbarWebhookToken(), await readBody(req));
+      r = await acceptFootbarWebhook(token, footbarWebhookToken(), await readBody(req), {
+        authV2,
+      });
     } catch (e) {
       error("footbar webhook intake failed", {
         error: e instanceof Error ? e.name : "unknown",
       });
       r = { status: 200, outcome: "ignored" };
     }
+    if (network && r.outcome === "not_found")
+      await countMiss(publicLimits, WEBHOOK_MISS_RULE, network);
+    if (r.outcome !== "queued" && r.outcome !== "duplicate")
+      info("footbar webhook not queued", { outcome: r.outcome, reason: r.reason ?? null });
+    if (r.token === "previous")
+      info("footbar webhook on the previous path token: finish the rotation", {});
     resp.statusCode = r.status;
     resp.setHeader("content-type", "application/json");
     resp.end(JSON.stringify({ ok: r.status === 200 }));

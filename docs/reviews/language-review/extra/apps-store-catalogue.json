@@ -389,8 +389,8 @@
     },
     {
       "key": "app.premium-support.tagline",
-      "en": "Answers within 4 hours, a WhatsApp line and a quarterly review.",
-      "ar": "ردود خلال 4 ساعات وخط واتساب ومراجعة كل ثلاثة أشهر.",
+      "en": "Answers within 4 hours and a quarterly review.",
+      "ar": "ردود خلال 4 ساعات ومراجعة كل ثلاثة أشهر.",
       "where": "premium-support, one line"
     },
     {

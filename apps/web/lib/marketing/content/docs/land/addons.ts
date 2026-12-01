@@ -330,11 +330,12 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "whatsapp-number",
     name: "Own WhatsApp number",
-    // Coming until production has a WhatsApp number (ACA-2971); listed with its price.
+    // Coming until production has a WhatsApp number (ACA-2971); listed with its price. Its sentence is
+    // the page's search and share description too, so it says Coming, never the present tense.
     fallbackStatus: "coming",
     headline: "Your number, your name",
     sentence:
-      "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.",
+      "Coming: messages to families will come from your academy's own number, with your academy's name at the top of the chat.",
     features: [],
     needs: {
       heading: "",

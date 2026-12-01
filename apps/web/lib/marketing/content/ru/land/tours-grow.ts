@@ -622,8 +622,6 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout": "Цена показывается при оплате",
   "Room and support": "Помещение и поддержка",
   "Premium support": "Расширенная поддержка",
-  "4 hour response, WhatsApp line, quarterly review":
-    "Ответ за 4 часа, линия в WhatsApp, ежеквартальный разбор",
 
   "Data import and two trainings. Priced once": "Импорт данных и два обучения. Цена один раз",
 

@@ -317,8 +317,8 @@ export const STRINGS: Record<string, string> = {
   "An example month on Pro": "Пример месяца на Pro",
   "Pro plan": "Тариф Pro",
 
-  "Own email sender, own WhatsApp number, extra branch and 2 staff logins":
-    "Свой адрес отправителя, свой номер WhatsApp, дополнительный филиал и 2 входа для сотрудников",
+  "White label, own email sender, extra branch and 2 staff logins":
+    "White label, свой адрес отправителя, дополнительный филиал и 2 входа для сотрудников",
 
   "Payroll and WPS for 19 employees": "Зарплаты и WPS для 19 сотрудников",
 

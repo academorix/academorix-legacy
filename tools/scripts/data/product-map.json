@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21844,
+   "lines": 21859,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 3008,
    "source": 1080,
    "tests": 154,
-   "lines": 298536,
+   "lines": 298796,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 695,
    "source": 398,
    "tests": 285,
-   "lines": 161446,
+   "lines": 161447,
    "database": null,
    "tables": []
   },
@@ -2502,7 +2502,7 @@
     "files": 8022,
     "source": 4059,
     "tests": 1638,
-    "lines": 1198766
+    "lines": 1199041
    },
    "care": {
     "files": 496,
@@ -2556,7 +2556,7 @@
     "files": 4858,
     "source": 2564,
     "tests": 1369,
-    "lines": 710339
+    "lines": 710340
    },
    "shop": {
     "files": 69,
@@ -2732,7 +2732,7 @@
     "files": 14331,
     "source": 7452,
     "tests": 2891,
-    "lines": 2106884
+    "lines": 2107160
    },
    "os:verification": {
     "files": 58,

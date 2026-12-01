@@ -56,6 +56,7 @@ describe("M5: followers are checked when the notice is sent", () => {
                 athleteId,
                 enrolledOn: null,
                 active: false,
+                canPickUp: true,
               })),
             }
           : real(req, opts as never),

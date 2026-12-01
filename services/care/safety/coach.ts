@@ -106,8 +106,9 @@ import { getOrm } from "./orm";
 import {
   isLiveCode,
   isSuspendedPerson,
-  linkedInPeople,
+  pickupLinkInPeople,
   standingGuardians,
+  type PeoplePickupLink,
 } from "./pickup-standing";
 import {
   alertView,
@@ -697,8 +698,11 @@ interface VerifyPickupRequest {
  * STILL linked to the child. A code whose issuer (or a person whose adder) no longer stands in
  * safety's read model is refused at once, and a live code from a removed issuer is cancelled; a
  * release about to happen is checked again with people, the owner of guardian links, so a late,
- * lost or stale-overtaken "unlinked" event cannot leave a removed guardian able to collect. A
- * people call that fails refuses (fail closed). The refusal is neutral: no reason, no name.
+ * lost or stale-overtaken "unlinked" event cannot leave a removed guardian able to collect. The
+ * same people answer carries the link's pickup switch (`canPickUp`): a guardian whose pickup is
+ * off is never released, from the list, by a code naming them, or by a code they issued that names
+ * nobody (c1). A people call that fails refuses (fail closed). The refusal is neutral: no reason,
+ * no name.
  */
 async function stillStands(
   em: Em,
@@ -721,11 +725,12 @@ async function stillStands(
     alert: true,
   });
   const standing = (await standingGuardians(em, [athleteId])).get(athleteId);
-  // true / false: people's answer; null: people did not answer (the gate refuses all the same).
-  const linked = async (userId: string | null | undefined): Promise<boolean | null> => {
-    if (!userId) return false;
+  // people's answer for one guardian of this child; null: people did not answer (the gate refuses
+  // all the same).
+  const inPeople = async (userId: string | null | undefined): Promise<PeoplePickupLink | null> => {
+    if (!userId) return { linked: false, canPickUp: false };
     try {
-      return await linkedInPeople(tenantId, userId, athleteId);
+      return await pickupLinkInPeople(tenantId, userId, athleteId);
     } catch (e) {
       warn("pickup gate: people did not answer; refusing", {
         tenant: tenantId,
@@ -733,6 +738,17 @@ async function stillStands(
       });
       return null;
     }
+  };
+  const linked = async (userId: string | null | undefined): Promise<boolean | null> => {
+    const l = await inPeople(userId);
+    return l ? l.linked : null;
+  };
+  // A guardian who is released themself (their own row, from the list or named by a code) must be
+  // linked AND have pickup on in people right now (c1): a guardian whose pickup is off is never
+  // released. A failed call refuses (fail closed).
+  const mayCollect = async (userId: string | null | undefined): Promise<boolean> => {
+    const l = await inPeople(userId);
+    return !!l && l.linked && l.canPickUp;
   };
   const { considered: c, auths, at } = ctx;
   if (presented.kind === "code" && c) {
@@ -753,16 +769,22 @@ async function stillStands(
       return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
     }
     if (decision.outcome !== "released") return decision;
-    const issuer = await linked(c.issuedBy);
-    if (issuer !== true) {
+    const issuer = await inPeople(c.issuedBy);
+    if (!issuer?.linked) {
       // Only people's "no" cancels the code; a failed call refuses it this once.
-      if (issuer === false) c.cancelledAt = at;
+      if (issuer) c.cancelledAt = at;
       return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
     }
-    // people decides for the named person as well: the guardian themself, or whoever added them.
+    // A code that names nobody releases to whoever holds it, the issuer included: it stands only
+    // while the issuer's own pickup is on in people (c1). Not cancelled: the switch can come back.
+    if (!person && !issuer.canPickUp) return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
+    // people decides for the named person as well: a guardian themself (linked, pickup on), or
+    // whoever added a pickup person (linked).
     if (
       person &&
-      (await linked(person.isGuardian ? person.guardianUserId : person.addedBy)) !== true
+      !(person.isGuardian
+        ? await mayCollect(person.guardianUserId)
+        : (await linked(person.addedBy)) === true)
     )
       return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
     return decision;
@@ -772,7 +794,11 @@ async function stillStands(
     if (!auth) return decision;
     if (isSuspendedPerson(auth, standing)) return neutral("list", PICKUP_NOT_ON_LIST);
     if (decision.outcome !== "released") return decision;
-    if ((await linked(auth.isGuardian ? auth.guardianUserId : auth.addedBy)) !== true)
+    if (
+      !(auth.isGuardian
+        ? await mayCollect(auth.guardianUserId)
+        : (await linked(auth.addedBy)) === true)
+    )
       return neutral("list", PICKUP_NOT_ON_LIST);
   }
   return decision;

@@ -981,7 +981,17 @@ export const guardianChildrenInternal = api(
      */
     includePending?: boolean;
   }): Promise<{
-    links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
+    links: {
+      userId: string;
+      athleteId: string;
+      enrolledOn: string | null;
+      active: boolean;
+      /**
+       * May this guardian collect the child (the link's pickup switch)? Safety's gate reads it at
+       * every release decision (ACA-2769): a guardian whose pickup is off is never released.
+       */
+      canPickUp: boolean;
+    }[];
   }> =>
     guard(async () => {
       if (req.userId) fromPublicId("user", req.userId);
@@ -1014,6 +1024,7 @@ export const guardianChildrenInternal = api(
               athleteId: r.athleteId,
               enrolledOn: x ? x.createdAt.toISOString().slice(0, 10) : null,
               active: req.inactive ? false : athletes ? !!x && x.status !== "archived" : true,
+              canPickUp: r.canPickUp,
             };
           }),
         };

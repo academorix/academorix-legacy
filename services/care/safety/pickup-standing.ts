@@ -9,7 +9,10 @@
  *   - the gate (`verifyPickup`) checks again at release, against safety's own read model AND
  *     people (the owner of guardian links): an "unlinked" event that is late, lost or overtaken by
  *     a stale "linked" must not leave a removed guardian able to collect. If people does not answer,
- *     the gate refuses (fail closed) and the lead is alerted, as for an unknown code.
+ *     the gate refuses (fail closed) and the lead is alerted, as for an unknown code;
+ *   - the gate also honours people's pickup switch (`canPickUp` on the guardian link), read at the
+ *     same moment: a guardian whose pickup is off is never released, from the list or by a code
+ *     that names them or names nobody (c1).
  * Ids only cross service lines here; never a name.
  */
 import { people } from "~encore/clients";
@@ -58,6 +61,28 @@ export function isSuspendedPerson(
   return !row.isGuardian && !(standing?.has(row.addedBy) ?? false);
 }
 
+/** What people (the owner of guardian links) says right now about one guardian of one child. */
+export interface PeoplePickupLink {
+  /** An ACTIVE guardian link exists. */
+  linked: boolean;
+  /** That link's pickup switch is on (false when not linked). */
+  canPickUp: boolean;
+}
+
+/**
+ * Read this guardian's link to this athlete from people at decision time (ids only). Throws when
+ * people does not answer: the caller refuses (fail closed).
+ */
+export async function pickupLinkInPeople(
+  tenantId: string,
+  userId: string,
+  athleteId: string,
+): Promise<PeoplePickupLink> {
+  const { links } = await people.guardianChildrenInternal({ tenantId, userId });
+  const link = links.find((l) => l.athleteId === athleteId && l.userId === userId);
+  return { linked: !!link, canPickUp: link?.canPickUp === true };
+}
+
 /**
  * Does people (the owner of guardian links) hold an ACTIVE guardian link between this user and
  * this athlete right now? Throws when people does not answer: the caller refuses (fail closed).
@@ -67,8 +92,7 @@ export async function linkedInPeople(
   userId: string,
   athleteId: string,
 ): Promise<boolean> {
-  const { links } = await people.guardianChildrenInternal({ tenantId, userId });
-  return links.some((l) => l.athleteId === athleteId && l.userId === userId);
+  return (await pickupLinkInPeople(tenantId, userId, athleteId)).linked;
 }
 
 /**

@@ -3,12 +3,13 @@
  * who is STILL linked to the child. Removal, suspension and account erasure cancel the guardian's
  * live codes; the people they added are suspended until a standing guardian saves them again; the
  * gate checks again against people (the owner of guardian links), so a racing, late, lost or stale
- * event cannot release a child; and the refusal is neutral (no reason, no name).
+ * event cannot release a child; the gate honours people's pickup switch (`canPickUp`) at decision
+ * time, failing closed when people does not answer; and the refusal is neutral (no reason, no name).
  */
 import { newPublicId, withTenant } from "@academorix/db";
 import { PICKUP_CODE_NO_LONGER_VALID, PICKUP_NOT_ON_LIST } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
-import { safety } from "~encore/clients";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { people, safety } from "~encore/clients";
 
 import { GuardianLinkRow } from "../../academy/people/entities";
 import { getOrm as peopleOrm } from "../../academy/people/orm";
@@ -59,6 +60,18 @@ async function peopleLink(userId: string, athleteId: string, status: "suspended"
     if (!row) return;
     if (status === null) em.remove(row);
     else row.status = status;
+    await em.flush();
+  });
+}
+
+/** The link's pickup switch in people (`canPickUp`), as the family or the desk sets it. */
+async function peoplePickup(userId: string, athleteId: string, canPickUp: boolean) {
+  await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+    const row = await em.findOneOrFail(GuardianLinkRow, {
+      userId: userId as never,
+      athleteId: athleteId as never,
+    });
+    row.canPickUp = canPickUp;
     await em.flush();
   });
 }
@@ -301,6 +314,86 @@ describe("pickup codes from a removed guardian (ACA-2769)", () => {
     );
     // The issuer's own code still releases.
     expect(await verify(eventId, { kind: "code", code: own.code }, kid)).toMatchObject({
+      outcome: "released",
+    });
+  });
+
+  it("a guardian whose pickup is off in people is never released, by code, from the list or as the person a code names (c1)", async () => {
+    const kid = w.u10.athletes[2]!;
+    const off = await newGuardian(kid, "Pickupoff Parisa");
+    const other = await newGuardian(kid, "Other Yusuf");
+    const ov = await safety.pickupOverview({ athleteId: kid }, { authData: other });
+    const offRow = ov.people.find((p) => p.isGuardian && p.name === "Pickupoff Parisa")!;
+    // Issued while pickup was on: a code that names nobody, and one another guardian issued FOR them.
+    const own = await issue(off, kid);
+    const forOff = await issue(other, kid, offRow.id);
+    const names = ["Parisa", "Yusuf"];
+
+    await peoplePickup(off.userID, kid, false);
+    const eventId = await arrivedSession([kid]);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: own.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: forOff.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    expectNeutral(
+      await verify(eventId, { kind: "person", authorisationId: offRow.id }, kid),
+      PICKUP_NOT_ON_LIST,
+      names,
+    );
+    // Refused, not cancelled: the switch can come back on.
+    expect((await codeRow(own.codeId)).cancelledAt).toBeNull();
+    expect((await codeRow(forOff.codeId)).cancelledAt).toBeNull();
+
+    // Pickup on again: each path releases (a fresh session each, one release per session).
+    await peoplePickup(off.userID, kid, true);
+    const s1 = await arrivedSession([kid]);
+    expect(await verify(s1, { kind: "person", authorisationId: offRow.id }, kid)).toMatchObject({
+      outcome: "released",
+    });
+    const s2 = await arrivedSession([kid]);
+    expect(await verify(s2, { kind: "code", code: own.code }, kid)).toMatchObject({
+      outcome: "released",
+    });
+    const s3 = await arrivedSession([kid]);
+    expect(await verify(s3, { kind: "code", code: forOff.code }, kid)).toMatchObject({
+      outcome: "released",
+    });
+  });
+
+  it("people unreachable at the gate: every code and list release is refused, with an alert (c1)", async () => {
+    const kid = w.u10.athletes[2]!;
+    const g = await newGuardian(kid, "Unreached Uma");
+    const ov = await safety.pickupOverview({ athleteId: kid }, { authData: g });
+    const row = ov.people.find((p) => p.isGuardian && p.name === "Unreached Uma")!;
+    const c = await issue(g, kid);
+    const eventId = await arrivedSession([kid]);
+    const down = vi
+      .spyOn(people, "guardianChildrenInternal")
+      .mockRejectedValue(new Error("people is down"));
+    try {
+      expectNeutral(
+        await verify(eventId, { kind: "code", code: c.code }, kid),
+        PICKUP_CODE_NO_LONGER_VALID,
+        ["Uma"],
+      );
+      expectNeutral(
+        await verify(eventId, { kind: "person", authorisationId: row.id }, kid),
+        PICKUP_NOT_ON_LIST,
+        ["Uma"],
+      );
+      expect(down).toHaveBeenCalled();
+    } finally {
+      down.mockRestore();
+    }
+    // A failed call refuses this once; it does not cancel the code.
+    expect((await codeRow(c.codeId)).cancelledAt).toBeNull();
+    expect(await verify(eventId, { kind: "code", code: c.code }, kid)).toMatchObject({
       outcome: "released",
     });
   });

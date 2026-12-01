@@ -406,21 +406,6 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "approveOperatorStarterVersion",
         file: "./modules/ops/actions/ops-starter-policies.action",
       },
-      // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
-      {
-        export: "operatorRequirementsQueue",
-        file: "./modules/operator_roster/actions/requirements.action",
-      },
-      // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
-      {
-        export: "operatorRequirement",
-        file: "./modules/operator_roster/actions/requirements.action",
-      },
-      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): gate()
-      {
-        export: "operatorDecideRequirement",
-        file: "./modules/operator_roster/actions/requirements.action",
-      },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
       {
         export: "operatorSafeguardingLeadConfirmations",

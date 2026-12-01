@@ -192,22 +192,24 @@ test("the repository today: staging has exactly the four hosts the CTO found, al
       staging.pending.some((p) => p.startsWith(`${host} is also a Custom Domain of academorix-`)),
       host,
     );
-  // Production (ACA-2928, the maintenance move): console. and ops. are owned and wait for their
-  // detach (the 24-hour watch); nothing else may wait, and a listed host must be an owned one.
+  // Production (ACA-2928, the maintenance move; owner 1 Dec): console., auth. and go. are owned;
+  // console. and auth. are Custom Domains of the console and wait for their detach (the 24-hour
+  // watch). go. has no Custom Domain, so it never waits. Nothing else may wait, and a listed host
+  // must be an owned one.
   const production = checkStatic("production");
   assert.deepEqual(production.errors, []);
   assert.equal(production.pending.length, 2);
   for (const [host, worker] of [
+    ["auth.academorix.com", "academorix-console"],
     ["console.academorix.com", "academorix-console"],
-    ["ops.academorix.com", "academorix-operator"],
   ])
     assert.ok(
       production.pending.some((p) => p.startsWith(`${host} is also a Custom Domain of ${worker}`)),
       host,
     );
   assert.deepEqual([...DETACH_PENDING.production].sort(), [
+    "auth.academorix.com",
     "console.academorix.com",
-    "ops.academorix.com",
   ]);
   for (const env of ["staging", "production"]) {
     const ownedHosts = new Set(OWNED[env].map(hostOf));

@@ -575,9 +575,20 @@ test("staging: the edge owns every staging host whose Worker exists, and no reti
       assert.equal(OWNED[e].includes(r.pattern), false, `${e}: ${r.pattern} is retired`);
 });
 
-// ACA-2928 (CTO ruling 30 Nov): the maintenance move. Maintenance mode is answered by the edge, so
-// console. and ops. may move first, ahead of help and sites; they never pull another host with them.
-const MAINTENANCE_MOVE = ["console.academorix.com/*", "ops.academorix.com/*"];
+// ACA-2928 (CTO ruling 30 Nov; owner 1 Dec "yes, prod edge"): the maintenance move. Maintenance mode is
+// answered by the edge, so the console's hosts console., auth. and go. may move first, ahead of help and
+// sites; they never pull another host with them.
+const MAINTENANCE_MOVE = [
+  "console.academorix.com/*",
+  "auth.academorix.com/*",
+  "go.academorix.com/*",
+];
+// go. has no Custom Domain: the console's catch-all serves it, so its route hands back to the console.
+const ROUTE_FALLBACK: Record<string, string | null> = {
+  "console.academorix.com/*": null,
+  "auth.academorix.com/*": null,
+  "go.academorix.com/*": "academorix-console",
+};
 
 test("production moves follow the order help → sites → the rest (Oversight has no production route)", () => {
   assert.equal(
@@ -597,18 +608,22 @@ test("production moves follow the order help → sites → the rest (Oversight h
   }
 });
 
-test("production: the maintenance move owns console. and ops. only, each with its Custom Domain on the 24-hour watch (ACA-2928)", () => {
+test("production: the maintenance move owns console., auth. and go. only; the two with a Custom Domain are on the 24-hour watch (ACA-2928)", () => {
   for (const p of MAINTENANCE_MOVE)
     assert.ok(
-      ROUTES.production.some((r) => r.pattern === p && r.fallback === null && !r.excluded),
-      `${p} is a production route handed back to its Custom Domain`,
+      ROUTES.production.some(
+        (r) => r.pattern === p && r.fallback === ROUTE_FALLBACK[p] && !r.excluded,
+      ),
+      `${p} is a production route handed back to ${ROUTE_FALLBACK[p] ?? "its Custom Domain"}`,
     );
-  // Nothing else is attached in production yet: auth., go., the academy hosts and the catch-alls
-  // move in their own change, after the watch.
+  // Nothing else is attached in production yet: ops., the academy hosts and the catch-alls move in
+  // their own change, after the watch.
   assert.deepEqual([...OWNED.production].sort(), [...MAINTENANCE_MOVE].sort());
   assert.deepEqual(
     [...DETACH_PENDING.production].sort(),
-    MAINTENANCE_MOVE.map((p) => p.slice(0, -2)).sort(),
+    MAINTENANCE_MOVE.filter((p) => ROUTE_FALLBACK[p] === null)
+      .map((p) => p.slice(0, -2))
+      .sort(),
   );
   // The two catch-alls stay with the console: the edge never takes academy hosts by accident.
   for (const p of ["*.academorix.com/*", "*/*"])
@@ -616,7 +631,8 @@ test("production: the maintenance move owns console. and ops. only, each with it
   // The hosts resolve to their apps in the production table.
   for (const [host, app] of [
     ["console.academorix.com", "console"],
-    ["ops.academorix.com", "ops"],
+    ["auth.academorix.com", "console"],
+    ["go.academorix.com", "console"],
   ] as const) {
     const hit = resolveHost(host, TABLES.production);
     assert.equal(hit.kind, "app", host);

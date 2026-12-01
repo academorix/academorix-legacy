@@ -26,6 +26,11 @@ import { outageLang } from "../functions/outage.ts";
 import { BINDINGS, type EdgeEnv, PENDING_WORKERS, TABLES } from "../functions/table.function.ts";
 
 const appsDir = join(import.meta.dirname, "..", "..", "..", "..", "..", "apps");
+// Window B layout: the edge lives in workers/platform/edge, the Ops Worker in apps/academorix/ops.
+const WRANGLER_DIRS: Record<string, string> = {
+  edge: join(import.meta.dirname, "..", ".."),
+  operator: join(appsDir, "academorix", "ops"),
+};
 
 /** JSONC → JSON (comments and trailing commas out; strings respected). */
 function parseJsonc(text: string): any {
@@ -46,7 +51,9 @@ function parseJsonc(text: string): any {
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 }
 const wrangler = (dir: string) =>
-  parseJsonc(readFileSync(join(appsDir, dir, "wrangler.jsonc"), "utf8"));
+  parseJsonc(
+    readFileSync(join(WRANGLER_DIRS[dir] ?? join(appsDir, dir), "wrangler.jsonc"), "utf8"),
+  );
 
 /** An in-memory KV namespace that counts reads. */
 function memoryKv(seed: Record<string, string> = {}) {

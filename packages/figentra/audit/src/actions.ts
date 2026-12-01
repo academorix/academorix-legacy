@@ -2805,6 +2805,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-683 #8d: an upload into a slot families see matched (exact decoded-image hash) a staff
+  // photo not cleared for families (pending, waiting for the notice, withdrawn): refused, nothing
+  // kept. The refused file id and the matched staff photo file ids only; never a hash or a name.
+  "file.staff_photo_match_refused": a(
+    "Upload refused: it matches a staff photo not cleared for families",
+    "athletes",
+    "file",
+    "delete",
+    "security",
+  ),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(
     "File cleanup stuck",

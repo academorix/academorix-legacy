@@ -144,6 +144,23 @@
   Showcase holds its published outputs' community copies through `noticeHoldShowcaseOutputs` (the
   output files themselves never). Audited `file.notice_held` / `file.notice_restored`, file ids
   only. A sweep never changes a hold on an answer it didn't get (flag store or tenancy down).
+- Staff photo content match (ACA-683 promotion #8d, d1; `staff-photo-hash.ts` pure,
+  `staff-photo-hashes.ts`; the same flag, OFF everywhere until the adversarial verify passes).
+  Every upload into a slot families or the public see (`hashCheckedUpload`: every image purpose
+  not in `UNCHECKED_UPLOAD_PURPOSES`, which lists the staff photo slot, staff / finance / support /
+  review files, Activity attachments, assistant attachments and the safety records) is hashed from
+  its stored bytes after `completeUpload` left `pending` (and on the reuse path from the bytes in
+  hand): SHA-256 of the DECODED pixels (sharp for JPEG / PNG / WebP / GIF first frame / AVIF /
+  TIFF, no orientation applied, ICC ignored, 8-bit sRGB + alpha; `heic-decode` for HEIC / HEIF;
+  SVG never; an undecodable image by its byte hash). A match with a staff photo that is not shown
+  and acknowledged (pending, waiting, withdrawn, replaced, rejected, purged, not attached, staff
+  member left, or an unknown state) is refused with `files_upload_matches_staff_photo`: the row,
+  its scan entry and its object go, audited `file.staff_photo_match_refused` (file ids only).
+  Staff photo hashes live in `staff_photo_hashes` (original + each derived width, recorded at
+  upload, copy and derive, whatever the flag; they outlive the file so a withdrawn photo keeps
+  matching) and are backfilled by `files-staff-photo-hash-backfill` (15 minutes) and on demand
+  before each check. Exact only: a crop, resize or lossy re-encode passes (perceptual hashing is a
+  phase-2 item); no face detection or recognition.
 
 ## PII
 
@@ -161,6 +178,7 @@
 | A coach's spoken note on a match (ACA-1430; a voice recording ≤ 5 min / ≤ 5 MB that may name a child) | `files` (`match_note`), private bucket | special-category risk | audio only (the voice-note types); owned by one video-analysis match for good; never downloadable by the generic route (its recorder included, who can poll its status); signed only through video-analysis (`ownedFileUrl`) for the team's coaches and the staff who may open the match, behind `video.matchNote`; deleted with the match or when the coach records again |
 | Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
 | Staff photo notice holds (ACA-683 #8c) | `files` (`notice_held_at`) + audit `file.notice_held` / `file.notice_restored` | internal | ids and times only (the held file, the staff photo or output file it carries); never a name; nothing deleted |
+| Staff photo content hashes (ACA-683 #8d) | `staff_photo_hashes` (RLS ENABLE + FORCE) + audit `file.staff_photo_match_refused` | internal (derived from a staff member's photo) | a file id, a width word and two SHA-256 hashes (decoded pixels, bytes) per staff photo image; no name, staff, person or user id, never the image; kept after the photo is deleted (a withdrawn photo must keep matching); deleted with the academy; the audit carries file ids only, never a hash |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |
 | Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

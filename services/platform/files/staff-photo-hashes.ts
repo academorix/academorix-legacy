@@ -1,0 +1,392 @@
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { warn } from "encore.dev/log";
+import { config, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { coded, guard } from "../../lib/errors";
+import { recordAudit } from "./audit-publish";
+import { careFiles, errorClass, isObjectNotFound, variantKey, variantMime } from "./bucket";
+import { FileRow } from "./entities";
+import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
+import { getOrm } from "./orm";
+import {
+  hashCheckedUpload,
+  imageHashes,
+  matchVerdict,
+  ORIGINAL,
+  type ImageHashes,
+  type StaffPhotoMatch,
+} from "./staff-photo-hash";
+
+/*
+ * Staff photo content match (ACA-683 promotion #8d, d1), the I/O part; the rules are pure in
+ * `staff-photo-hash.ts`. Behind the platform flag `staffPhoto.hideUnacknowledgedPublished` (the
+ * #8c flag, off everywhere until the adversarial verify passes).
+ *
+ *   - Hash store: every staff official photo's decoded-image hash and byte hash, for its original
+ *     and for each derived width (256 / 1024 px WebP, the only copies anyone is ever handed), in
+ *     `staff_photo_hashes` (migration 15; tenant-owned, RLS ENABLE + FORCE). A row holds a file id,
+ *     a width word and two hashes: no name, no staff or user id, no image. It is written when the
+ *     photo is uploaded (`completeUpload`, the reuse path, `copyStaffPhoto`, i.e. before it is
+ *     submitted, so before any approval) and when its widths are derived, and it outlives the file,
+ *     so a withdrawn, replaced, rejected or purged photo keeps matching. Recording does not depend
+ *     on the flag (a photo withdrawn while the flag is off must still match once it is on).
+ *   - Backfill: the `files-staff-photo-hash-backfill` cron (every 15 minutes, per academy, under
+ *     the academy's own RLS context) hashes every staff photo file (original and widths) that has
+ *     none yet, and the check below does the same for its academy first, so the store is complete
+ *     before any comparison. Photos deleted before this shipped are gone and cannot be hashed.
+ *   - Check: an upload into a family-visible slot (`hashCheckedUpload`) is hashed from the STORED
+ *     bytes once they can no longer change (after `completeUpload` moved the row out of `pending`,
+ *     so no upload link stores into it again) and compared; a match with any staff photo that is
+ *     not a shown, acknowledged one is refused with `files_upload_matches_staff_photo`: the row,
+ *     its object and its scan entry go, nothing is kept. Audited `file.staff_photo_match_refused`
+ *     with the refused file id and the matched staff photo file ids only (never a hash, a name or
+ *     an image). With the flag off nothing is downloaded, decoded or compared.
+ */
+
+const TABLE = "staff_photo_hashes";
+/** Staff photo files hashed on demand per check at most (the rest is the backfill's). */
+const ON_DEMAND_LIMIT = 50;
+/** Staff photo files hashed per academy per backfill run at most. */
+const BACKFILL_LIMIT = 200;
+/** Uploads above this are refused by `completeUpload` anyway (its own size check). */
+const MAX_BYTES = 10 * 1024 * 1024;
+/** A width whose object is gone: nothing to compare; a row stops the retry. Never a real hash. */
+const NOTHING = "";
+/** tenancy's `staffPhotosShown` answers at most this many items a call. */
+const ASK_MAX = 500;
+
+export const MATCH_CODE = "files_upload_matches_staff_photo";
+export const MATCH_MESSAGE =
+  "This photo is a staff member's official photo that isn't cleared for families yet, so it can't be used here.";
+
+/** The flag as the platform reads it; null when the store did not answer (counts as on). */
+export async function matchFlagOn(): Promise<boolean | null> {
+  try {
+    const f = await config.platformCapabilityFlag({ key: NOTICE_HIDE_FLAG });
+    return f.source === "store" ? f.on : null;
+  } catch (e) {
+    warn("files: the staff photo notice flag could not be read", { error: errorClass(e) });
+    return null;
+  }
+}
+
+const fileUuid = (id: string) => fromPublicId("file", id);
+
+/** Write one image's hashes for a staff photo file (a row already there is kept). */
+async function writeHash(
+  em: EntityManager,
+  tenantId: string,
+  fileId: string,
+  variant: string,
+  h: { pixel: string | null; bytes: string },
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO ${TABLE} (tenant_id, file_id, variant, pixel_sha256, byte_sha256, recorded_at)
+     VALUES (?::uuid, ?::uuid, ?, ?, ?, now())
+     ON CONFLICT (tenant_id, file_id, variant) DO NOTHING`,
+    [fromPublicId("tenant", tenantId), fileUuid(fileId), variant, h.pixel, h.bytes],
+  );
+}
+
+/**
+ * Record a staff photo image's hashes (its original: `variant` ORIGINAL; a derived width: its size
+ * word). Best effort: a failure is logged and the backfill picks the file up again.
+ */
+export async function noteStaffPhotoHash(
+  tenantId: string,
+  fileId: string,
+  variant: string,
+  bytes: Uint8Array,
+  mime: string,
+): Promise<void> {
+  try {
+    const h = await imageHashes(bytes, mime);
+    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      writeHash(em, tenantId, fileId, variant, h),
+    );
+  } catch (e) {
+    warn("files: a staff photo hash could not be recorded; the backfill retries", {
+      error: errorClass(e),
+    });
+  }
+}
+
+/** A staff photo file (scanning or clean) that misses a hash: its original's or a width's. */
+const MISSING_WHERE = `
+   f.purpose = '${STAFF_PHOTO_PURPOSE}'
+   AND f.status IN ('scanning', 'clean')
+   AND (NOT EXISTS (SELECT 1 FROM ${TABLE} h
+                     WHERE h.tenant_id = f.tenant_id AND h.file_id = f.id AND h.variant = '')
+        OR EXISTS (SELECT 1 FROM unnest(f.variants) v
+                    WHERE NOT EXISTS (SELECT 1 FROM ${TABLE} h
+                                       WHERE h.tenant_id = f.tenant_id AND h.file_id = f.id
+                                         AND h.variant = v)))`;
+
+/** The current academy's staff photo files missing a hash, with the widths already hashed. */
+const MISSING_SQL = `
+  SELECT f.id::text AS id, f.object_key, f.mime, f.variants,
+         ARRAY(SELECT h.variant FROM ${TABLE} h
+                WHERE h.tenant_id = f.tenant_id AND h.file_id = f.id) AS done
+    FROM files f
+   WHERE ${MISSING_WHERE}`;
+
+interface MissingRow {
+  id: string;
+  object_key: string;
+  mime: string;
+  variants: string[];
+  done: string[];
+}
+
+/**
+ * Hash this academy's staff photo files that have no hash yet (originals and widths), at most
+ * `limit` files. `incomplete` when a stored object could not be read (other than gone) or more
+ * files are left: the store is then not known to be complete.
+ */
+export async function hashMissingStaffPhotos(
+  tenantId: string,
+  limit: number,
+): Promise<{ hashed: number; incomplete: boolean }> {
+  const orm = await getOrm();
+  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<MissingRow[]>(`${MISSING_SQL} ORDER BY f.created_at LIMIT ?`, [limit + 1]),
+  );
+  let incomplete = rows.length > limit;
+  let hashed = 0;
+  for (const r of rows.slice(0, limit)) {
+    const fileId = toPublicId("file", r.id);
+    const want = [ORIGINAL, ...(r.variants ?? [])].filter((v) => !(r.done ?? []).includes(v));
+    for (const v of want) {
+      const key = v === ORIGINAL ? r.object_key : variantKey(r.object_key, v);
+      const mime = v === ORIGINAL ? r.mime : variantMime(v);
+      let h: ImageHashes;
+      try {
+        const bytes = await careFiles.download(key);
+        h = await imageHashes(bytes, mime);
+      } catch (e) {
+        if (!isObjectNotFound(e)) {
+          warn("files: a staff photo could not be read for its hash", { error: errorClass(e) });
+          incomplete = true;
+          continue;
+        }
+        // Gone from the bucket: nothing anyone can download to compare; stop retrying it.
+        h = { pixel: null, bytes: NOTHING };
+      }
+      await withTenant(orm, { tenantID: tenantId }, (em) => writeHash(em, tenantId, fileId, v, h));
+      hashed++;
+    }
+  }
+  return { hashed, incomplete };
+}
+
+/** Whether the academy has, or ever had, a staff photo to compare with (no decode otherwise). */
+async function hasStaffPhotos(tenantId: string): Promise<boolean> {
+  const [r] = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ any: boolean }[]>(
+      `SELECT (EXISTS (SELECT 1 FROM ${TABLE})
+               OR EXISTS (SELECT 1 FROM files WHERE purpose = '${STAFF_PHOTO_PURPOSE}')) AS any`,
+    ),
+  );
+  return r?.any === true;
+}
+
+/** The staff photo hash rows these hashes match, with whether their file is still there. */
+async function matchesOf(tenantId: string, h: ImageHashes): Promise<StaffPhotoMatch[]> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ file_id: string; live: boolean; owner_id: string | null }[]>(
+      `SELECT DISTINCT h.file_id::text AS file_id,
+              (f.id IS NOT NULL AND f.status IN ('pending', 'scanning', 'clean')) AS live,
+              f.owner_id
+         FROM ${TABLE} h
+         LEFT JOIN files f
+           ON f.id = h.file_id AND f.tenant_id = h.tenant_id AND f.purpose = '${STAFF_PHOTO_PURPOSE}'
+        WHERE (h.pixel_sha256 = ? OR h.byte_sha256 = ?)`,
+      // An undecodable upload compares by its bytes only; '' never equals a stored hash.
+      [h.pixel ?? NOTHING, h.bytes],
+    ),
+  );
+  return rows.map((r) => ({
+    fileId: toPublicId("file", r.file_id),
+    live: r.live === true,
+    ownerId: r.owner_id ?? null,
+  }));
+}
+
+/**
+ * The live, attached matches that are shown to families right now: tenancy's shown photos
+ * (approved, staff member still here) minus those waiting for the notice acknowledgement. Null when
+ * tenancy did not answer.
+ */
+async function clearedOf(
+  tenantId: string,
+  matches: readonly StaffPhotoMatch[],
+): Promise<Set<string> | null> {
+  const items = matches.flatMap((m) =>
+    m.live && m.ownerId ? [{ fileId: m.fileId, ownerId: m.ownerId }] : [],
+  );
+  const out = new Set<string>();
+  try {
+    for (let i = 0; i < items.length; i += ASK_MAX) {
+      const r = await tenancy.staffPhotosShown({
+        tenantId,
+        items: items.slice(i, i + ASK_MAX),
+        forFamilies: true,
+      });
+      const waiting = new Set(r.noticePending);
+      for (const id of r.fileIds) if (!waiting.has(id)) out.add(id);
+    }
+    return out;
+  } catch (e) {
+    warn("files: the staff photo state could not be read; the upload is refused", {
+      error: errorClass(e),
+    });
+    return null;
+  }
+}
+
+/**
+ * The verdict on these bytes for an upload of `purpose` / `mime` (see `matchVerdict`). Never
+ * throws: anything that fails on the way, with the flag on, is an unknown state and refuses.
+ */
+export async function staffPhotoMatch(
+  tenantId: string,
+  purpose: string,
+  mime: string,
+  bytes: () => Promise<Uint8Array>,
+): Promise<{ refused: boolean; fileIds: string[] }> {
+  const none = { refused: false, fileIds: [] };
+  if (!hashCheckedUpload(purpose, mime)) return none;
+  const flagOn = await matchFlagOn();
+  if (flagOn === false) return none;
+  try {
+    if (!(await hasStaffPhotos(tenantId))) return none;
+    const fill = await hashMissingStaffPhotos(tenantId, ON_DEMAND_LIMIT);
+    const h = await imageHashes(await bytes(), mime);
+    const matches = await matchesOf(tenantId, h);
+    const cleared = matches.some((m) => m.live && m.ownerId)
+      ? await clearedOf(tenantId, matches)
+      : new Set<string>();
+    return matchVerdict({ flagOn, purpose, mime, matches, cleared, incomplete: fill.incomplete });
+  } catch (e) {
+    warn("files: the staff photo match failed; the upload is refused", { error: errorClass(e) });
+    return { refused: true, fileIds: [] };
+  }
+}
+
+/** Audit a refusal (ids only) and throw the refusal. */
+async function refuse(
+  a: AuthData & { tenantID: string },
+  fileId: string,
+  purpose: string,
+  matched: readonly string[],
+  idempotencyKey: string,
+): Promise<never> {
+  await recordAudit(a, a.tenantID, {
+    action: "file.staff_photo_match_refused",
+    scopePath: a.grantedPaths[0] ?? "",
+    // The purpose word only, never a file name; the matched staff photos by file id only.
+    target: { type: "file", id: fileId, label: purpose },
+    changes: [
+      { field: "matchedStaffPhotos", after: matched.join(","), class: "internal" },
+      { field: "stateUnknown", after: matched.length === 0, class: "internal" },
+    ],
+    idempotencyKey,
+  });
+  throw coded.failedPrecondition(MATCH_CODE, MATCH_MESSAGE);
+}
+
+/**
+ * `completeUpload`'s check, after its transaction moved the row out of `pending` (the stored bytes
+ * can no longer change). Refused: the row, its scan entry and its object go, then the refusal is
+ * audited and thrown. A staff photo upload records its hash here instead (whatever the flag).
+ */
+export async function staffPhotoUploadGate(
+  a: AuthData & { tenantID: string },
+  f: { fileId: string; objectKey: string; purpose: string; mime: string },
+  idempotencyKey: string,
+): Promise<void> {
+  if (f.purpose === STAFF_PHOTO_PURPOSE) {
+    const bytes = await careFiles.download(f.objectKey).catch(() => null);
+    if (bytes) await noteStaffPhotoHash(a.tenantID, f.fileId, ORIGINAL, bytes, f.mime);
+    return;
+  }
+  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => {
+    const bytes = await careFiles.download(f.objectKey);
+    if (bytes.length > MAX_BYTES) throw new Error("upload larger than the slot allows");
+    return bytes;
+  });
+  if (!v.refused) return;
+  await withTenant(await getOrm(), a, (em) => em.nativeDelete(FileRow, { id: f.fileId as never }));
+  // The scan queue entry (as `scan.ts` dequeueScan; not imported: scan → derive → here).
+  await withGlobal(await getOrm(), (em) =>
+    em.execute("DELETE FROM scan_queue WHERE object_key = ?", [f.objectKey]),
+  ).catch(() => undefined);
+  await careFiles.remove(f.objectKey).catch(() => undefined);
+  await refuse(a, f.fileId, f.purpose, v.fileIds, idempotencyKey);
+}
+
+/**
+ * The reuse path's check (`requestUpload` reusing the caller's identical earlier upload): the
+ * bytes are in hand, nothing is stored yet. Refused: audited and thrown, no copy is made.
+ */
+export async function refuseStaffPhotoBytes(
+  a: AuthData & { tenantID: string },
+  f: { fileId: string; purpose: string; mime: string; bytes: Uint8Array },
+  idempotencyKey: string,
+): Promise<void> {
+  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => f.bytes);
+  if (v.refused) await refuse(a, f.fileId, f.purpose, v.fileIds, idempotencyKey);
+}
+
+// --- backfill ----------------------------------------------------------------------------------------
+
+/** The academies with a staff photo file still missing a hash (read across academies). */
+async function backfillTenants(): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ tenant_id: string }[]>(
+      `SELECT DISTINCT f.tenant_id::text AS tenant_id FROM files f WHERE ${MISSING_WHERE}`,
+    ),
+  );
+  return rows.map((r) => toPublicId("tenant", r.tenant_id));
+}
+
+/** One backfill run over every academy (cron; also safe to trigger by hand). */
+export async function backfillStaffPhotoHashes(): Promise<{
+  tenants: number;
+  hashed: number;
+  incomplete: number;
+}> {
+  const out = { tenants: 0, hashed: 0, incomplete: 0 };
+  for (const tenantId of await backfillTenants()) {
+    try {
+      const r = await hashMissingStaffPhotos(tenantId, BACKFILL_LIMIT);
+      out.tenants += 1;
+      out.hashed += r.hashed;
+      if (r.incomplete) out.incomplete += 1;
+    } catch (e) {
+      warn("files: a staff photo hash backfill failed for an academy", {
+        tenant: tenantId,
+        error: errorClass(e),
+      });
+      out.incomplete += 1;
+    }
+  }
+  return out;
+}
+
+/** Internal (cron): hash the staff photos that have no hash yet. */
+export const staffPhotoHashBackfill = api(
+  { expose: false, method: "POST", path: "/internal/files/staff-photo-hash-backfill" },
+  async (): Promise<{ tenants: number; hashed: number; incomplete: number }> =>
+    guard(() => backfillStaffPhotoHashes()),
+);
+
+export const _staffPhotoHashBackfill = new CronJob("files-staff-photo-hash-backfill", {
+  title: "Hash staff official photos that have no content hash yet",
+  every: "15m",
+  endpoint: staffPhotoHashBackfill,
+});

@@ -2456,9 +2456,13 @@ export const CAPABILITY_FLAGS = {
    * (its community copy is signed for nobody; never deleted) and comes back by itself once they
    * acknowledge, and (b) the media library refuses to copy their photo into a slot families see
    * (a community post), while posts already copied are hidden the same way. Hide and restore are
-   * audited with ids only. OFF everywhere, platform only (crons read it, no member behind them):
-   * HIGH risk, it stays off until the adversarial verify passes. Off releases every hold within
-   * one sweep (5 minutes).
+   * audited with ids only. Promotion #8d (d1) adds (c): an upload into any slot families or the
+   * public see whose DECODED pixels exactly match a staff photo that is not shown and acknowledged
+   * (pending, waiting for the notice, withdrawn, replaced) is refused
+   * (`files_upload_matches_staff_photo`, services/platform/files/staff-photo-hashes.ts); off,
+   * nothing is decoded or compared (staff photo hashes are still recorded). OFF everywhere,
+   * platform only (crons read it, no member behind them): HIGH risk, it stays off until the
+   * adversarial verify passes. Off releases every hold within one sweep (5 minutes).
    */
   "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
     "Staff photos: hide published family-visible copies until the notice is acknowledged",

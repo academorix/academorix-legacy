@@ -48,6 +48,13 @@ import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from ".
 import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { STAFF_PHOTO_PURPOSE } from "./notice-hold";
+import { ORIGINAL } from "./staff-photo-hash";
+import {
+  noteStaffPhotoHash,
+  refuseStaffPhotoBytes,
+  staffPhotoUploadGate,
+} from "./staff-photo-hashes";
 import { VENUE_RECORDING_PURPOSE } from "./venue-recording-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { CLIP_OUTPUT_FILE, readJobOutput } from "./video-job-files";
@@ -394,6 +401,13 @@ async function reuseEarlier(
     // download must be a PDF) checks the identical bytes again before the copy is made.
     if (needsPdfMagic(req.purpose) && !hasPdfMagic(bytes))
       throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
+    // ACA-683 #8d: a reuse into a slot families see is compared with the staff photos like an
+    // upload (the earlier file may predate the staff photo); refused, no copy is made.
+    await refuseStaffPhotoBytes(
+      a,
+      { fileId: id, purpose: req.purpose, mime: req.mime, bytes },
+      req.idempotencyKey,
+    );
     const f = await withTenant(orm, a, async (em) => {
       if (allowance !== null)
         assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
@@ -435,6 +449,9 @@ async function reuseEarlier(
       ],
       idempotencyKey: req.idempotencyKey,
     });
+    // ACA-683 #8d: a staff photo keeps its content hash from the moment it exists.
+    if (f.purpose === STAFF_PHOTO_PURPOSE)
+      await noteStaffPhotoHash(a.tenantID, f.id as string, ORIGINAL, bytes, f.mime);
     if (isDerivable(f))
       await fileDerive.publish({
         version: 1,
@@ -650,6 +667,12 @@ export const completeUpload = api(
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
       let refusedKey = null as string | null;
+      let gated = null as {
+        fileId: string;
+        objectKey: string;
+        purpose: string;
+        mime: string;
+      } | null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID)
@@ -706,6 +729,12 @@ export const completeUpload = api(
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
+        gated = {
+          fileId: f.id as string,
+          objectKey: f.objectKey,
+          purpose: f.purpose,
+          mime: f.mime,
+        };
         // Same transaction as the status: a file is never `scanning` without a queue row, so a
         // lost publish or a crash here still reaches the sweeper (and its overdue alert).
         await enqueueScan(a.tenantID, f.id, f.objectKey, em);
@@ -736,6 +765,11 @@ export const completeUpload = api(
         await careFiles.remove(refusedKey).catch(() => undefined);
         throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       }
+      // ACA-683 #8d: compared with the academy's staff photos on the stored bytes, which can no
+      // longer change (the row left `pending`, so no upload link stores into it again). Refused:
+      // the row, its scan entry and its object go before the refusal is thrown (nothing is kept,
+      // no scan event). A staff photo upload records its own hash here instead.
+      if (gated) await staffPhotoUploadGate(a, gated, req.idempotencyKey);
       if (event) await fileUploaded.publish(event);
       return out!;
     }),

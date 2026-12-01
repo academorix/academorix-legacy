@@ -17567,6 +17567,7 @@
   "error.code.files_media_purpose_not_in_library": "A biblioteca de mídia guarda apenas fotos da comunidade, de metas e da equipe.",
   "error.code.files_media_staff_photo_notice_pending": "Esta foto não pode ir para onde as famílias a veem até que o membro da equipe nela confirme o aviso de fotos.",
   "error.code.files_media_takedown_reason_required": "Diga por que esta foto está sendo retirada.",
+  "error.code.files_upload_matches_staff_photo": "Esta foto é a foto oficial de um membro da equipe que ainda não foi liberada para as famílias, por isso não pode ser usada aqui.",
   "nav.item.media-library": "Biblioteca de mídia",
   "nav.desc.media-library": "Fotos com consentimento e sua retirada",
   "console.media.intro": "Fotos que a academia já guarda com consentimento: publicações da comunidade, registros de metas e fotos aprovadas da equipe. Somente proprietários e administradores veem esta página.",

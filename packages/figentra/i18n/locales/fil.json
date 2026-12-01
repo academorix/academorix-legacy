@@ -26914,6 +26914,7 @@
   "error.code.files_media_purpose_not_in_library": "Mga larawan lang ng community, goal at staff ang laman ng media library.",
   "error.code.files_media_staff_photo_notice_pending": "Hindi mapupunta ang larawang ito kung saan ito nakikita ng mga pamilya hangga't hindi kinikilala ng staff na nasa larawan ang abiso sa larawan.",
   "error.code.files_media_takedown_reason_required": "Sabihin kung bakit inaalis ang larawang ito.",
+  "error.code.files_upload_matches_staff_photo": "Ito ang opisyal na larawan ng isang staff na hindi pa pinapayagang makita ng mga pamilya, kaya hindi ito magagamit dito.",
   "nav.item.media-library": "Media library",
   "nav.desc.media-library": "Mga larawang may pahintulot, at ang pag-aalis ng mga ito",
   "console.media.intro": "Mga larawang hawak na ng akademya na may pahintulot: mga community post, goal check-in at aprubadong larawan ng staff. Mga may-ari at admin lang ang nakakakita ng page na ito.",

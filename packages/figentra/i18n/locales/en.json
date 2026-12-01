@@ -24644,6 +24644,7 @@
   "error.code.files_media_purpose_not_in_library": "The media library holds community, goal and staff photos only.",
   "error.code.files_media_staff_photo_notice_pending": "This photo can't go where families see it until the staff member in it acknowledges the photo notice.",
   "error.code.files_media_takedown_reason_required": "Say why this photo is being taken down.",
+  "error.code.files_upload_matches_staff_photo": "This photo is a staff member's official photo that isn't cleared for families yet, so it can't be used here.",
   "nav.item.media-library": "Media library",
   "nav.desc.media-library": "Consented photos, and taking them down",
   "console.media.intro": "Photos the academy already holds with consent: community posts, goal check-ins and approved staff photos. Only owners and admins see this page.",

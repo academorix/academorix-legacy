@@ -33742,6 +33742,7 @@
   "console.settings.modules.state.on": "चालू",
   "console.website.publish.refusal.add_contact": "{place} में एक ईमेल, फ़ोन नंबर या पता जोड़ें।",
   "error.code.files_media_takedown_reason_required": "बताएँ कि यह फ़ोटो क्यों हटाई जा रही है।",
+  "error.code.files_upload_matches_staff_photo": "यह किसी स्टाफ़ सदस्य की आधिकारिक फ़ोटो है, जिसे अभी परिवारों के लिए मंज़ूरी नहीं मिली है, इसलिए इसका यहाँ उपयोग नहीं किया जा सकता।",
   "console.website.start.previewLabel": "लाइव पूर्वावलोकन",
   "console.website.start.backToLook": "लुक पर वापस",
   "ops.words.descriptionCount": "अकादमी की वेबसाइट और विजेट के लिए पंद्रह भाषाओं में {count, plural, one {# वाक्यांश} other {# वाक्यांश}}। अकादमियाँ अपने एडिटर में किसी वाक्यांश को बदल सकती हैं।",

@@ -24644,6 +24644,7 @@
   "error.code.files_media_purpose_not_in_library": "تضم مكتبة الوسائط صور المجتمع والأهداف وصور الموظفين فقط.",
   "error.code.files_media_staff_photo_notice_pending": "لا يمكن نشر هذه الصورة حيث تراها العائلات حتى يُقرّ الموظف الظاهر فيها بإشعار الصور.",
   "error.code.files_media_takedown_reason_required": "اذكر سبب إزالة هذه الصورة.",
+  "error.code.files_upload_matches_staff_photo": "هذه الصورة هي الصورة الرسمية لأحد الموظفين ولم تُعتمد بعد لتراها العائلات، لذا لا يمكن استخدامها هنا.",
   "nav.item.media-library": "مكتبة الوسائط",
   "nav.desc.media-library": "الصور المُوافَق عليها وإزالتها",
   "console.media.intro": "صور تحتفظ بها الأكاديمية بموافقة أصحابها: منشورات المجتمع ومتابعات الأهداف وصور الموظفين المعتمدة. لا يرى هذه الصفحة إلا المالكون والمشرفون.",

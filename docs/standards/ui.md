@@ -61,7 +61,9 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Web: glass on the floating tier only (the sticky top stack, the command bar and shell popovers, the floating bulk and phone foot bars, Coach Studio's floating tools, the scrim), drawn by the one `glass` utility; solid under reduced transparency, opaque with an edge under more contrast. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-on-the-floating-tier-only) |
 | MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
-| MUST | Landing: the sub-nav is attached directly under the header in the one sticky glass stack; never below the hero or any other section | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
+| MUST | Landing: the header is one glass bar with one bottom hairline (dark glass in dark mode); the sub-nav is a centred floating glass pill under it in the one sticky stack (a chip row with the switcher pinned on phones); never a second full-width band, never below the hero or any other section | [Sub-nav pill](#floating-sub-nav-pill-landing) |
+| MUST | Landing: one lime action in view; while the page's primary CTA is on screen the header's Book a demo is ghost, and it turns lime once that CTA scrolls out, on every landing page | [Sub-nav pill](#floating-sub-nav-pill-landing) |
+| MUST | Landing mega menus: neutral `surface-tertiary` tiles with a hairline and a `mark` pictogram; only the current page is lime (Ink pictogram); one hover look, one current look, one tile size per column; no black bands in dark | [Mega-menu tiles](#mega-menu-tiles-landing-both-themes) |
 | MUST | Landing: two hero types, standard (contained, on the ground) and immersive (full bleed under the glass header and sub-nav, tone `media`, moving layers below the bars); immersive only on home, AI, Studio, Sites and Enterprise | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
 | MUST | Landing: a Night or Volt band is always inset, with equal gaps on both sides and to its neighbours, one gap value per page; never edge to edge, never mixed | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
 | MUST | Landing: standard section rhythm, no large gap between a section title and its content | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
@@ -2791,6 +2793,9 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **MUST** In Arabic, Urdu and Persian the phone status bar mirrors, as iOS and Android do: the time on the right,
+  signal, Wi-Fi and battery on the left. The device never mirrors: Dynamic Island, notch, camera and buttons stay
+  where they are (CTO, 1 Dec).
 - **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
   site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
   detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;
@@ -3196,11 +3201,11 @@ layout: sub-nav, hero types and inset bands".
 - **MUST** Hiding is a transform: the stack slides up by its height and the pinned sub-nav slides up into
   its place by the same amount, on `--motion-sweep` / `--ease-press`. No `top`, `height` or margin
   changes, so nothing under the stack moves. Under reduced motion the change is instant.
-- **MUST** The header and the pinned sub-nav meet with no gap, shown, hidden and in the middle of a
-  slide, in every tone: the stack travels exactly its own height (`-100%`, nothing extra), the same
-  distance and curve as the sub-nav, and `--ld-stack-h` is the stack's real height snapped _down_ to a
-  device pixel, so the sub-nav's top is at most a fraction of a device pixel under the header's foot,
-  never below it. One hairline between them: the header's edge. ACA-2449, Safari seam, 26 Nov.
+- **MUST** The header and the floating sub-nav pill keep one fixed gap (`--ld-pill-gap`), shown, hidden
+  and in the middle of a slide, in every tone: the stack travels exactly its own height (`-100%`, nothing
+  extra), the pill the same distance and curve, and `--ld-stack-h` is the stack's real height snapped
+  _down_ to a device pixel. The only line is the header's own bottom edge; the pill draws none ("Floating
+  sub-nav pill (landing)", ACA-2939, 30 Nov; replaces the attached bar of ACA-2449, 26 Nov).
 - **MUST** No `:has()` whose subject is a bare tag or a broad attribute (`div:not(:has(ul))`,
   `span[aria-hidden]:has(+ h2)`) and no sibling `:has()` inside `:is()`: Chromium then re-styles the
   whole page on every DOM change a reel, an entrance or a count-up makes, about 30 full-page restyles
@@ -3243,6 +3248,91 @@ layout: sub-nav, hero types and inset bands".
   only and blurred small text. Add it only behind `@supports` and only if text stays AA.
 - At rest at the top of a page the header has the hero's ground (header and hero are one surface); the
   glass starts once the page scrolls.
+
+### Floating sub-nav pill (landing)
+
+The product sub-nav is a detached, centred floating pill under a one-bar header. CTO decision with the owner,
+30 Nov 2026 (ACA-2939): the sub-nav as a second full-width band drew a double line and a gap under the header
+("there is a small space between the header and the nav. Remove it, or detach the nav from the header and make it a
+centred pill"). Boards: `LandSubnavPillDark`, `LandSubnavPillLight`, `LandSubnavPillPhone`, `LandSubnavPillFallback`
+and `LandMegaTiles` on the website canvas (`academorix-site-canvas`). The owner approves the board before the build
+(w11 of the landing-fix lane); if he picks the fallback, this section is rewritten to the merged block first. At
+the top of a page the header keeps the hero's ground with no line ("The landing's top stack"); the glass and its
+hairline start once the page scrolls, while the pill floats from the start. Until
+that build lands, the attached bar in `apps/web` is the known gap.
+
+**The header: one glass bar.**
+
+- **MUST** The site header is one glass bar with one hairline at its bottom edge only. No second band is attached
+  under it, there is no gap band, and no line other than its own edge.
+- **MUST** In dark mode the header (and the pill) take the dark recipe of "The landing's top stack" (94 % `--night`
+  tint in oklab, blur 24 px, saturate 1.5, brightness 0.6, a Chalk 6 % in Night hairline). A light section or a white
+  product shot scrolled under it never shows as a bright patch. Light mode keeps the light recipe unchanged.
+- **MUST** One lime action in view (DH-0003), on every landing page. While the page's primary CTA (the hero's, marked
+  `data-primary-cta`) is on screen, the header's Book a demo is the ghost button; once that CTA has scrolled out of view,
+  the header's turns lime (the primary button). Scrolling back brings the ghost back. One `IntersectionObserver` on the
+  primary CTA drives it, with no layout shift (the two buttons have the same size). The swap runs on `--motion-quick` / `--ease-press`;
+  under reduced motion it is instant. A page with no primary CTA in its hero keeps the header button lime from the start.
+  The phone header has no Book a demo, so the hero's is the page's one action. CTO, 1 Dec 2026 (ACA-2940); boards
+  `LandSubnavPillDark` and `LandSubnavPillLight` show both header states.
+
+**The pill.**
+
+- **MUST** On product, solution, sport, resource and add-on pages the sub-nav is one pill, centred on the page column,
+  `--ld-pill-gap` (12 px) under the header's hairline. It is a floating part of the one sticky stack: the same glass
+  recipe as the header for the tone under it, plus the one floating shadow (`--overlay-shadow`, `is-floating` in
+  "Glass, on the floating tier only"), full radius (`--radius-full`), 48 px high with a 4 px inner padding. It is
+  never a full-width bar, and it draws no hairline band of its own.
+- **MUST** Order, in reading direction: the product switcher (the slanted mark, the product name, a chevron) first, a
+  1 px separator, the section links, a separator, then Help with the new-tab mark. In Arabic the order mirrors by
+  logical properties only: the switcher stays at the start (the right), the new-tab arrow mirrors, the chevron does not.
+- **MUST** The current section is a filled chip: `--default` fill, `--foreground` text at weight 600, a 4 × 10 px
+  slanted `--mark` bar at its start and `aria-current="location"`. Never lime text on grey, never a lime fill (the one
+  lime action stays "Book a demo"), never colour alone. Hover is the row tint (`--surface-row-hover`); focus is the
+  shared ring.
+- **MUST** The pill hugs its content up to the page column (1200 px). Links that do not fit go into a More item before
+  Help; the pill never wraps to two lines and never scrolls on desktop.
+- **MUST** It stays in view on scroll. When the header slides away (the controller of "The landing's top stack"), the
+  pill slides up by the same distance and curve and rests `--ld-pill-gap` under the top edge; transforms only. Anchor
+  targets get `scroll-margin-top: calc(var(--ld-stack-h) + var(--ld-pill-h) + 2 * var(--ld-pill-gap))`, so the pill
+  never covers a section title.
+- **MUST** Phones (768 px and narrower): the pill becomes a full-width chip row of the page column (the screen less the
+  gutters), the same glass and radius. The switcher chip is pinned at the start and never scrolls; the section chips
+  scroll sideways under a fade at the end edge, 36 px high with 44 px targets; the current chip is filled as above. The
+  switcher opens the sibling pages as a bottom sheet.
+- **MUST** Text on the pill holds 4.5:1 over the darkest and lightest content that can pass under it (white, black,
+  Ink, Volt) in both modes; the glass tokens of "Glass, on the floating tier only" do this. Fallbacks as the header:
+  no `backdrop-filter` or reduced transparency → the tone's ground, opaque; more contrast → opaque plus a `--border`
+  edge.
+- **MUST** Keyboard and focus order stay banner, header, pill, page. The switcher is a menu button; the links are a
+  `nav` landmark named after the product.
+
+**Fallback (only if the owner picks it at the board).** Header and sub-nav are one glass block: one surface, one
+hairline at the block's foot, no line or gap between the two rows. The sub-nav row (48 px) sits inside the block on the
+page column, with the same order and the same filled chip. On phones the row is the same pinned-switcher chip row inside
+the block.
+
+#### Mega-menu tiles (landing, both themes)
+
+Owner, 30 Nov 2026 ("color issues on dark", ACA-2939): in dark the olive `--accent-soft` tile reads khaki, twenty
+tinted tiles compete with the one lime action, hover and current had two looks each, and tiles of two sizes made
+ragged columns.
+
+- **MUST** Every item's pictogram sits on a neutral tile: `--surface-tertiary` with a 1 px `--border` hairline inside
+  it, the pictogram in `--mark` (lime in dark, `--volt-700` in light). Never `--accent-soft` in a mega menu.
+- **MUST** Only the current page is lime: its tile is `--accent` with the pictogram in `--accent-foreground` (Ink; Volt
+  is a fill with Ink on it), its title at weight 600 and `aria-current="page"`. The row itself has no fill.
+- **MUST** One hover look and one current look. Hover and focus give the row the row tint (`--surface-row-hover`;
+  focus adds the shared ring); current is the lime tile above. Hover on the current row shows both.
+- **MUST** One tile size per column: 40 px tiles with a 20 px pictogram in every column of the panel. A named product
+  (Pay, Sites, Shop, Studio) keeps its own glyph, not a bigger tile.
+- **MUST** No black band in dark: the strip above an open menu is the header's glass, and a band inside the panel (the
+  Oversight band) is the lifted `--surface-tertiary` with a hairline, never Night on the panel.
+- **MUST** The panel fits the page column at 1280 and 1440 px with no horizontal scroll: four item columns on the page
+  grid, no title wrapping (board `LandMegaTiles`).
+- **MUST** The featured card shows only when every title fits on one line at 1280; otherwise it drops and its product
+  keeps a normal tile. Today the Product panel drops it: Studio keeps its normal tile in "Coaching and the app" (CTO, 1 Dec
+  2026, ACA-2939).
 
 ### The record timeline
 
@@ -3949,13 +4039,14 @@ every landing page (`apps/web`); academy websites follow the same shape where th
 or a dark band. The top stack's own behaviour (one controller, transform-only hide, adaptive glass) stays in
 5e "The landing's top stack and its adaptive glass"; this section says where things go.
 
-- **MUST** A page's sub-nav (the product bar, or the add-on navigation) is attached directly under the site
-  header, in the one sticky glass stack (banner, header, sub-nav). It never sits below the hero or below any
-  other section, it is never a second sticky bar of its own, and it never scrolls away on its own: it leaves
-  only by the stack's own slide (5e "The landing's top stack").
+- **MUST** A page's sub-nav (the product bar, or the add-on navigation) is the floating pill under the site
+  header, in the one sticky glass stack (banner, header, sub-nav; 5e "Floating sub-nav pill (landing)",
+  ACA-2939). It never sits below the hero or below any other section, it is never a second full-width bar,
+  and it never scrolls away on its own: it moves only with the stack's own slide (5e "The landing's top
+  stack").
 - **MUST** A hero is one of two types, and a page uses one:
   - **Standard.** Contained in the page column (content 1200, 5g.2 "Page widths") on the page ground. At rest
-    the header and the hero are one surface (the header has the hero's ground), and the sub-nav sits right
+    the header and the hero are one surface (the header has the hero's ground), and the sub-nav pill floats
     under the header, above the hero's content. This is the default for every page.
   - **Immersive.** A full-bleed image or scene that runs under the glass header and sub-nav. The hero declares
     `data-tone="media"` (5e "Glass"), so the bars take the media recipe and their text stays AA over the
@@ -5031,6 +5122,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
+| 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |
 | 1 Dec 2026 | System status banner (ACA-2938): `status` goes second in the app strip (it joins `STRIP_ORDER` with the console build), seven states on the console strip and the phone banner, the localised line per stage in fifteen languages (`status.banner.*`), the posted title as secondary text only; boards on signin-canvas (5e "System status banner") |
 | 30 Nov 2026 | Email-unlock notice (ACA-2901 f4, CTO): an unlock or step-up with the emailed code by a member with a passkey or an app is audited and told by email and inbox with **This wasn't me**, whose page (`/security/wasnt-me`) ends every session after a fresh second factor and stays on its confirmation; behind `identity.emailStepUpForEnrolled` ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Ops never offers "Code by email" (ACA-2901 f3, CTO): Ops lists it only when the server's factor answer (`emailCode`) allows it, never for an operator; the console still always lists it; an operator with no other way sees "Ask another operator for help", never an empty choice ("Lock screen (console and Ops)") |

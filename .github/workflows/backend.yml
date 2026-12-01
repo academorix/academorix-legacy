@@ -201,7 +201,7 @@ jobs:
         run: |
           set -euo pipefail
           # The full suite's shard count, from the same module that plans it (packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs).
-          full=$(node --input-type=module -e 'import { FULL_SHARDS } from "./packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs"; console.log(FULL_SHARDS)')
+          full=$(node --input-type=module -e 'import { FULL_SHARDS } from "./packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs"; console.log(FULL_SHARDS)')
           [[ "$full" =~ ^[0-9]+$ ]] || { echo "::error::no FULL_SHARDS in packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs"; exit 1; }
           prove() {
             [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]] || { echo "no previous main commit"; return 1; }

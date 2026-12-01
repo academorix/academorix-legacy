@@ -34,7 +34,10 @@ set -uo pipefail
 #   GIT_NO_REPLACE_OBJECTS=1 git cat-file blob "$base:packages/academorix/cli/src/core/scripts/ci/full-checks.sh" >"$t/full-checks.sh"
 #   FULL_CHECKS_ROOT="$PWD" SECRETS_BASE="$base" GITLEAKS=<absolute path to the gitleaks binary> \
 #     bash "$t/full-checks.sh" secrets
-root="${FULL_CHECKS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+# Without FULL_CHECKS_ROOT the repository is the one holding this script: git names its top folder, at any depth
+# (a fixed climb broke when the script moved; ACA-2958 wb2). Outside a repository the run stops.
+root="${FULL_CHECKS_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)}" || exit 1
+[ -n "$root" ] || exit 1
 cd "$root" || exit 1
 
 failed=()

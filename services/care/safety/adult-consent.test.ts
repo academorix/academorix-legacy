@@ -149,3 +149,69 @@ describe("consent from 18 (R6)", () => {
     expect(await outcome(x.decide(x.self, "photo", false))).toMatch(/^not_found:/);
   });
 });
+
+/*
+ * h5 / h5v: under 18 the athlete's own login decides no consent, whatever else it is: a login that
+ * also holds staff grants, or one linked as the athlete's own guardian (one account for the child
+ * and the parent). It still reads as a guardian; the athlete's other guardian still decides. From
+ * 18 the same login decides as the athlete themself.
+ */
+describe("the athlete's own login under 18, with a staff grant or linked as their own guardian (h5v)", () => {
+  /** An athlete whose own login holds `grants` and is also one of their guardians. */
+  const selfGuardian = (grants: ReturnType<typeof grant>[]) => {
+    const id = newPublicId("athlete");
+    const self = authAs({ tenantID: w.tenantId, grants, name: "Lina Haddad" });
+    const sync = (dateOfBirth: string) =>
+      safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Lina",
+          lastName: "Haddad",
+          dateOfBirth,
+          athleteUserId: self.userID,
+          guardians: [
+            { userId: w.guardian.userID, name: "Sara Parent", isPrimary: true },
+            { userId: self.userID, name: "Lina Haddad", isPrimary: false },
+          ],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+    const decide = (who: typeof w.guardian, kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: who },
+      );
+    return { id, self, sync, decide };
+  };
+
+  it("under 18 decides no kind, yes or no, and no row is written; reads; the other guardian decides", async () => {
+    const x = selfGuardian([grant("athlete", w.rootPath), grant("admin", w.rootPath)]);
+    await x.sync(`${new Date().getUTCFullYear() - 16}-03-20`);
+    for (const kind of CONSENT_CENTER_KINDS)
+      for (const granted of [true, false])
+        expect(await outcome(x.decide(x.self, kind, granted))).toMatch(/^not_found:/);
+    expect(await rowsOf(x.id)).toEqual([]);
+    expect(await outcome(safety.consentCenter({ athleteId: x.id }, { authData: x.self }))).toBe(
+      "ok",
+    );
+    expect(await outcome(x.decide(w.guardian, "photo", true))).toBe("ok");
+  });
+
+  it("the day before the 18th birthday refused, on it the same login decides as the athlete (UTC)", async () => {
+    const x = selfGuardian([grant("athlete", w.rootPath)]);
+    await x.sync(dob18(1));
+    expect(await outcome(x.decide(x.self, "photo", true))).toMatch(/^not_found:/);
+    await x.sync(dob18(0));
+    expect(await outcome(x.decide(x.self, "photo", true))).toBe("ok");
+    expect(await outcome(x.decide(w.guardian, "photo", false))).toBe(REFUSED);
+  });
+
+  it("no birth date: the self-linked login decides nothing", async () => {
+    const x = selfGuardian([grant("athlete", w.rootPath)]);
+    await x.sync("");
+    expect(await outcome(x.decide(x.self, "photo", true))).toMatch(/^not_found:/);
+    expect(await rowsOf(x.id)).toEqual([]);
+  });
+});

@@ -204,6 +204,10 @@ export async function requireConsentDecider(
   fromPublicId("athlete", athleteId);
   if (await isGuardianOf(em, a.userID, athleteId)) {
     const athlete = await athleteOr404(em, athleteId);
+    // h5v: the athlete's own login linked as their own guardian still reads as one, but decides
+    // nothing as a guardian: the decision is their own, taken only from 18 (below).
+    if (kind !== null && athlete.athleteUserId === a.userID)
+      return requireSelfDecider(em, a, athleteId, kind);
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
     if (kind === "ai" && ageOf(athlete) >= 18)
       throw coded.failedPrecondition("safety_adult_decides_ai", ADULT_DECIDES_AI);
@@ -212,6 +216,16 @@ export async function requireConsentDecider(
     if (kind !== null) refuseGuardianDecisionForAdult(athlete);
     return { athlete, asSelf: false };
   }
+  return requireSelfDecider(em, a, athleteId, kind);
+}
+
+/** The athlete themself, from their own login: reads and decides only from 18, else not_found. */
+async function requireSelfDecider(
+  em: Em,
+  a: Caller,
+  athleteId: string,
+  kind: string | null,
+): Promise<{ athlete: Athlete; asSelf: boolean }> {
   if ((await selfAthleteOf(em, a.userID)) === athleteId) {
     const athlete = await athleteOr404(em, athleteId);
     if (

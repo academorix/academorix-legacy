@@ -256,3 +256,69 @@ describe("an athlete who is also staff, under 18 (h5)", () => {
     ).toBe("ok");
   });
 });
+
+/*
+ * h5v: the athlete's own login linked as their own guardian (one account for the child and the
+ * parent, or a link made by mistake) is still the child's login: under 18 it records no consent as
+ * a guardian, staff can't record one in its name, and a link to it takes no ticks. The athlete's
+ * other guardians and staff for them still record (unchanged).
+ */
+describe("the athlete's own login linked as their own guardian, under 18 (h5v)", () => {
+  it("records no consent as a guardian, and staff record none in its name", async () => {
+    const x = await athleteBorn(`${new Date().getUTCFullYear() - 16}-04-12`);
+    // The guardian's account is also linked as the athlete's own login.
+    await people.linkAthleteLogin(
+      { athleteId: x.athleteId, userId: x.guardianId },
+      { authData: W.owner },
+    );
+    const before = await people.athleteProfile({ id: x.athleteId }, { authData: W.owner });
+    for (const granted of [true, false])
+      expect(
+        await refusal(
+          people.setConsents(
+            { idempotencyKey: idem(), athleteId: x.athleteId, consents: { photo: granted } },
+            { authData: x.guardian },
+          ),
+        ),
+      ).toMatch(/^permission_denied:people_only_athlete_s_guardians:/);
+    expect(
+      await refusal(
+        people.setConsents(
+          {
+            idempotencyKey: idem(),
+            athleteId: x.athleteId,
+            consents: { transport: true },
+            guardianUserId: x.guardianId,
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toMatch(/^permission_denied:people_only_athlete_s_guardians:/);
+    // Staff linking that login again with ticks: the link stands, the ticks are not recorded.
+    const again = await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: x.athleteId,
+        guardian: { userId: x.guardianId },
+        relationship: "mother",
+        consents: { photo: true, transport: true },
+      } as never,
+      { authData: W.frontDesk },
+    );
+    expect(again.consents).toMatchObject({ transport: false });
+    const after = await people.athleteProfile({ id: x.athleteId }, { authData: W.owner });
+    expect(after.consents).toEqual(before.consents);
+    // Another guardian's link for the child still takes their ticks (unchanged).
+    const other = await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: x.athleteId,
+        guardian: { firstName: "Omar", lastName: "Haddad", email: `omar.${letters()}@example.com` },
+        relationship: "father",
+        consents: { transport: true },
+      } as never,
+      { authData: W.frontDesk },
+    );
+    expect(other.consents).toMatchObject({ transport: true });
+  });
+});

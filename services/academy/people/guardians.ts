@@ -149,7 +149,9 @@ export async function saveGuardianLinkAs(
         "people_your_role_cannot_manage_guardians",
         "your role can't manage guardians",
       );
-    ownRecord = v.selfAthleteId === athleteInner3.id;
+    ownRecord =
+      v.selfAthleteId === athleteInner3.id ||
+      (athleteInner3.userId != null && athleteInner3.userId === a.userID);
     return athleteInner3;
   });
   const g = await resolveGuardian(
@@ -190,7 +192,11 @@ export async function saveGuardianLinkAs(
         consents: req.consents as Partial<Record<ConsentKind, boolean>>,
         // R6: from 18 (or unknown age) the link's consent ticks are not recorded; h5: nor on the
         // caller's own athlete record (no birth date passed = no ticks, fails closed).
-        athleteDateOfBirth: ownRecord ? null : athlete.dateOfBirth,
+        // h5v: nor on a link whose guardian is the athlete's own login.
+        athleteDateOfBirth:
+          ownRecord || (athlete.userId != null && athlete.userId === g.userId)
+            ? null
+            : athlete.dateOfBirth,
       },
       actorOf(a),
     );
@@ -360,8 +366,14 @@ export const setConsents = api(
             if (!guardianDecidesConsent(athleteInner.dateOfBirth))
               throw coded.failedPrecondition("people_adult_decides_consent", ADULT_DECIDES_CONSENT);
             // h5: a staff grant never lets a child record a guardian's consent on their own record
-            // (an athlete who is also staff, e.g. a 17-year-old assistant coach).
-            if (as === "staff" && v.selfAthleteId === athleteInner.id)
+            // (an athlete who is also staff, e.g. a 17-year-old assistant coach). h5v: nor does a
+            // guardian link to themself, and no one records it as the athlete's own login's.
+            const ownLogin = athleteInner.userId ?? null;
+            if (
+              v.selfAthleteId === athleteInner.id ||
+              (ownLogin !== null &&
+                (ownLogin === a.userID || (as === "staff" && req.guardianUserId === ownLogin)))
+            )
               throw coded.permissionDenied(
                 "people_only_athlete_s_guardians",
                 "only the athlete's guardians or other staff can record consent",

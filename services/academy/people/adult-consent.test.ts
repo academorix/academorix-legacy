@@ -130,3 +130,55 @@ describe("guardian consents from 18 (R6)", () => {
     expect(p.consents).toMatchObject({ transport: { granted: true }, photo: { granted: false } });
   });
 });
+
+/*
+ * h1v: the other ways a guardian's consent ticks reach a link — the create flow (console
+ * register, quick-add, guests, imports) and "Link guardian" (`upsertGuardianLink`, also the
+ * guardian CSV import and the API) — take them only for a child. For an athlete of 18 or over the
+ * ticks are not recorded (the link is still made) and what is already on a link stays.
+ */
+describe("guardian consent ticks on a link from 18 (R6)", () => {
+  const linkAs = (athleteId: string, guardian: Record<string, unknown>, consents: object) =>
+    people.upsertGuardianLink(
+      { idempotencyKey: idem(), athleteId, guardian, relationship: "father", consents } as never,
+      { authData: W.frontDesk },
+    );
+
+  it("the create flow records no guardian tick for an adult, and does for a child", async () => {
+    // `draft` sends photo + medical yes with the guardian.
+    const adult = await athleteBorn(`${new Date().getUTCFullYear() - 20}-01-15`);
+    const a = await people.athleteProfile({ id: adult.athleteId }, { authData: W.owner });
+    expect(a.consents).toMatchObject({ photo: { granted: false }, medical: { granted: false } });
+    const child = await athleteBorn(`${new Date().getUTCFullYear() - 12}-06-30`);
+    const c = await people.athleteProfile({ id: child.athleteId }, { authData: W.owner });
+    expect(c.consents).toMatchObject({ photo: { granted: true }, medical: { granted: true } });
+  });
+
+  it("the create flow on the birthday boundary: not recorded on the 18th birthday, recorded the day before (UTC)", async () => {
+    const onBirthday = await athleteBorn(dob18(0));
+    const on = await people.athleteProfile({ id: onBirthday.athleteId }, { authData: W.owner });
+    expect(on.consents).toMatchObject({ photo: { granted: false } });
+    const dayBefore = await athleteBorn(dob18(1));
+    const before = await people.athleteProfile({ id: dayBefore.athleteId }, { authData: W.owner });
+    expect(before.consents).toMatchObject({ photo: { granted: true } });
+  });
+
+  it("Link guardian: an adult's new or existing link takes no tick, a child's does", async () => {
+    const adult = await athleteBorn(`${new Date().getUTCFullYear() - 19}-02-10`);
+    const second = await linkAs(
+      adult.athleteId,
+      { firstName: "Omar", lastName: "Haddad", email: `omar.${letters()}@example.com` },
+      { photo: true, transport: true },
+    );
+    expect(second.consents).toMatchObject({ photo: false, transport: false });
+    const again = await linkAs(adult.athleteId, { userId: adult.guardianId }, { transport: true });
+    expect(again.consents).toMatchObject({ transport: false });
+    const child = await athleteBorn(`${new Date().getUTCFullYear() - 11}-02-10`);
+    const childLink = await linkAs(
+      child.athleteId,
+      { userId: child.guardianId },
+      { transport: true },
+    );
+    expect(childLink.consents).toMatchObject({ transport: true });
+  });
+});

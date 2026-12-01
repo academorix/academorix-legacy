@@ -581,6 +581,8 @@ export async function placeChild(
         canPickUp: g.draft.canPickUp,
         communication: g.draft.communication as never,
         via: g.via,
+        // R6: an adult's (or unknown-age) guardian consent ticks are not recorded.
+        athleteDateOfBirth: input.profile.dateOfBirth,
       },
       by,
     );

@@ -184,6 +184,8 @@ export async function saveGuardianLinkAs(
         canPickUp: req.canPickUp,
         communication: req.communication as CommunicationPrefs | undefined,
         consents: req.consents as Partial<Record<ConsentKind, boolean>>,
+        // R6: from 18 (or unknown age) the link's consent ticks are not recorded.
+        athleteDateOfBirth: athlete.dateOfBirth,
       },
       actorOf(a),
     );

@@ -24,8 +24,10 @@ promotion) also runs **backend** (**encore tests**, CTO 1 Dec, option b). The he
 that lands a change, and every trimmed workflow keeps a run by hand (`workflow_dispatch`). **e2e** runs on no pull
 request and no push at all (t3, CTO 1 Dec): by hand, and once a week on `development`. For a pull request into
 `main`, **Lukas dispatches `e2e` once on the pull request's head** before the owner merges it
-(`gh workflow run e2e.yml --ref <head branch>`), and gives the owner the run's link and result. The deploy guards
-(`approve-production`, `environment-gate-check`, the deploy jobs' `if`s) are unchanged.
+(`gh workflow run e2e.yml --ref <head branch>`), and gives the owner the run's link and result. **e2e** runs on our
+self-hosted runners by default (t4, CTO 1 Dec): the dispatch input `runner` is `self-hosted` unless someone picks
+`hosted` for one run, and the weekly run is always self-hosted, so e2e costs **0 hosted minutes** by default (§6a).
+The deploy guards (`approve-production`, `environment-gate-check`, the deploy jobs' `if`s) are unchanged.
 `packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs` pins this table's triggers.
 
 | Workflow | When it runs | Why |
@@ -38,7 +40,7 @@ request and no push at all (t3, CTO 1 Dec): by hand, and once a week on `develop
 | `plumbing-tests` | pull request touching `.github/actions/**`, `backend.yml`, the CLI's shell tests, `ci-*.sh`, `cost-gate.sh`, `encore-test-db-reset.sh` (else skipped); by hand | the CI plumbing's stub tests; not required |
 | `video-worker-tests` | pull request / push into `main` touching `workers/vision/video-analysis/**` (else skipped); by hand | the worker's CPU pytest |
 | `backend` (**encore tests**) | pull request into `main` (the full suite; never deploys); push to `main`, `development`, `integrate/**` (not `integrate/train-*`) touching what an Encore test reads; by hand. **Not on pull requests into `development`** or any other branch | the full Encore suite before a promotion and once per landing; `main` → staging deploy, `integrate/launch` → dev deploy, prod by hand after `/approve` (unchanged) |
-| `e2e` | by hand; **once a week** on `development` (Sunday 02:37 UTC). **Not on pull requests, not on a push.** Lukas dispatches it once on the head of every pull request into `main` before the owner merges | the Playwright suites before a promotion and once a week; a daily run would cost about 230 hosted minutes × 30 = 6,900 a month |
+| `e2e` | by hand; **once a week** on `development` (Sunday 02:37 UTC). **Not on pull requests, not on a push.** Lukas dispatches it once on the head of every pull request into `main` before the owner merges. **On our self-hosted runners** (`vars.CI_TEST_RUNNER` / `vars.CI_RUNNER`, backend.yml's labels); GitHub-hosted only with the dispatch input `runner=hosted` | the Playwright suites before a promotion and once a week; **0 hosted minutes** by default (t4). A hosted run costs about 91–230 minutes, so a daily hosted run would have been about 6,900 a month (§6a) |
 | `api-e2e` | by hand (unchanged; never was on pull requests) | the ~45-minute API sweep |
 | `backend memory` | push to `main`, `development` touching `services/**`, `packages/**`, the lockfile or its scripts; by hand. **Not on pull requests** | the backend's memory budget |
 | `desktop-e2e` | push to `main`, `development` touching `apps/academorix/console/src-tauri/**`; by hand. **Not on pull requests** | the Tauri shell smoke (macOS / Windows minutes) |
@@ -343,13 +345,30 @@ time, set the wall clock. Fewer shards per pull request is the main saving.
 
 ## 6a. Hosted runners for e2e, and their minutes (ACA-2112, CTO ruling 23 Nov)
 
-On train 20i most of the wall time was queueing: the console e2e shards waited 32–61 minutes for one of our runners
-and then ran for 8–12, and the seven backend rows ran one at a time (`max-parallel: 1`, shared ports on a shared
-machine). Every job of `e2e.yml` (a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) now runs
-on GitHub-hosted `ubuntu-latest`: a fresh VM per job with Docker (Encore's Postgres) and passwordless sudo
-(`playwright install --with-deps chromium`), the Encore CLI from the shared `encore-cli` action, and only the HeroUI /
-Uniwind Pro licence secrets. No deploy credential (`pnpm academorix ci prod-jobs-hosted`);
-`packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
+**Since CI trim t4 (CTO 1 Dec, FIG-88), e2e runs on our self-hosted runners by default.** Every job of `e2e.yml`
+(a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) has the same `runs-on`:
+`inputs.runner == 'hosted'` → `ubuntu-latest`, otherwise `vars.CI_TEST_RUNNER || vars.CI_RUNNER`, the labels
+`backend.yml`'s `encore test` shards already run on (7 runners online: box 2 has 3, the runner box 4). The dispatch
+input `runner` defaults to `self-hosted`; the weekly schedule has no inputs, so it is always self-hosted. With neither
+variable set the run fails at start instead of quietly spending hosted minutes.
+
+On our machines several runners share one machine, so the jobs do what they did before ACA-2112: Chromium's system
+libraries install under the machine-wide apt lock (`/tmp/academorix-ci-apt.lock`) and the browser goes into the
+runner's own temp folder, and the seven backend rows run **one at a time** (`max-parallel: 1`; 7 with
+`runner=hosted`). A backend row's console sits on :3200 or :4200, the only local origins the API accepts, and the
+Encore daemon holds fixed ports (9400, 9500) per machine: rows that ran together on one machine collided on 17 Nov.
+At most 3 `e2e` rows and the demo world run together, then one backend row, so `backend.yml`'s shards still find
+runners. Wall time on our machines, from train 20i's row times: the demo world about 18 minutes (a11y and landing
+beside it), then the backend rows one after another, 9 + 11 + 8 + 13 + 11 + 4 + 2 = 58, so **about 80 minutes** plus
+any queueing, longer if the machines are busy. That is fine for a weekly run and one run per promotion.
+
+**`runner=hosted` (one run, chosen by hand).** The ACA-2112 shape: a fresh GitHub-hosted VM per job with Docker
+(Encore's Postgres) and passwordless sudo (`playwright install --with-deps chromium`), all seven backend rows at
+once. On train 20i the console shards waited 32–61 minutes for one of our runners, which is why e2e moved to hosted
+runners then; with e2e off pull requests and pushes (t3), minutes matter more than queueing. Either way: the Encore
+CLI from the shared `encore-cli` action, and only the HeroUI / Uniwind Pro licence secrets. No deploy credential
+(`pnpm academorix ci prod-jobs-hosted`); `packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs` pins the runners,
+the cap and the input (its name is from ACA-2112). The Encore test shards stay on our machines except shards 8–9 (§2).
 
 **Hosted minutes of a run or a commit.** GitHub bills each hosted job from its start to its end, rounded up to the
 whole minute (queueing is free), times the OS multiplier (Linux 1, Windows 2, macOS 10); our own runners are free.
@@ -363,11 +382,14 @@ pnpm academorix ci hosted-minutes --sha <commit> --json      # machine-readable
 It only reads (`gh api` GETs): locally `gh auth login`; in a workflow, `GH_TOKEN: ${{ github.token }}` with
 `actions: read` (and `pull-requests: read` for `--pr`).
 
-Estimate per train, from train 20i's measured run times of the moved jobs (each rounded up): demo world 18, console
-9 + 11 + 8 + 13, journeys 11 + 4, landing 7 + 4, a11y 4, mobile-contract 2 = **91 minutes** of e2e; plus the two
-hosted Encore shards, 2 × 14 (about 115 / 9 minutes of tests and setup) to 2 × 23 (20i's 204 shard-minutes / 9) =
-28–46. About **120–140 hosted Linux minutes per train run**, more on a re-run or if a hosted VM is slower than our
-machines (a standard runner loaded the demo world in 15–30 minutes).
+**Minutes estimate (t4).** e2e on our runners (the default, and every weekly run): **0 hosted minutes**. A run with
+`runner=hosted`: from train 20i's measured run times of the jobs (each rounded up), demo world 18, console
+9 + 11 + 8 + 13, journeys 11 + 4, landing 7 + 4, a11y 4, mobile-contract 2 = **91 minutes**; the CTO's budget for a
+slow hosted run is about 230 (a standard runner loaded the demo world in 15–30 minutes). Per promotion into `main`
+(one dispatch by Lukas) and per week: 0 by default, 91–230 only if someone picks `hosted`. The `backend` full suite
+still runs 2 of its 9 shards on hosted runners: 2 × 14 (about 115 / 9 minutes of tests and setup) to 2 × 23 (20i's
+204 shard-minutes / 9) = **28–46 hosted Linux minutes** per full run (a push that lands a change, a pull request into
+`main`). Before t3 and t4, e2e added its 91 hosted minutes to every such run (about 120–140 together).
 
 ## 7. One automatic retry of a machine fault (owner, 18 Nov 2026: "factory OK")
 
@@ -886,7 +908,8 @@ and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
 Before the owner merges a pull request into `main` (the change that later reaches production), Lukas dispatches
 `e2e` once on that pull request's head (`gh workflow run e2e.yml --ref <head branch>`) and gives the owner the run's
 link and result. No deploy job needs `e2e`, so a deploy never waits for it: the owner reads its result before the
-merge.
+merge. The run uses our self-hosted runners (the input `runner` defaults to `self-hosted`, t4, §6a), so it costs no
+hosted minutes; `-f runner=hosted` is for one run when our runners are down or saturated.
 
 ### What is gated
 

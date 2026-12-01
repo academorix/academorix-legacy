@@ -1,8 +1,10 @@
 # e2e — the Playwright browser and contract suites against a real, locally started Encore backend.
 #
 #   Run by hand (workflow_dispatch), plus ONE scheduled run a week on `development` (Sunday 02:37 UTC). No
-#   pull_request and no push trigger (CI trim t3, CTO 1 Dec, FIG-88): a daily run would cost about 230 hosted
-#   minutes x 30 = 6,900 a month.
+#   pull_request and no push trigger (CI trim t3, CTO 1 Dec, FIG-88): on GitHub-hosted runners a daily run would
+#   cost about 230 hosted minutes x 30 = 6,900 a month.
+#   Runs on OUR self-hosted runners by default (CI trim t4): 0 hosted minutes. The dispatch input `runner` picks
+#   `hosted` (GitHub's ubuntu-latest, billed) only when someone chooses it; the weekly run is always self-hosted.
 #   Pull requests into `main`: Lukas dispatches this workflow ONCE on the pull request's head before the owner
 #   merges it (`gh workflow run e2e.yml --ref <head branch>`), and the owner reads that run's result before the
 #   merge (apps/academorix/docs/src/internal/runbooks/ci.md §0, §1, "Production approval").
@@ -32,19 +34,30 @@
 # every job finds its Postgres container by its own Encore namespace only, and removes the app, the
 # container and the namespace at its end (`if: always()`, so also after a cancel).
 #
-# Runners (ACA-2112, CTO ruling 23 Nov): every job here runs on a GitHub-hosted `ubuntu-latest`, a fresh VM per
-# job with Docker and passwordless sudo. On train 20i the console shards waited 32-61 minutes for one of our
-# self-hosted runners and then ran for 8-12; the backend rows also ran one at a time, because rows sharing a
-# machine shared the console's :3200 / :4200 (the only local origins the API accepts) and the Encore daemon's
-# fixed ports. One VM per row shares nothing, so all seven backend rows now start together (no `max-parallel`).
+# Runners (CI trim t4, CTO 1 Dec, FIG-88). Every job's `runs-on` is the same expression:
+#   inputs.runner == 'hosted' -> `ubuntu-latest` (GitHub-hosted, billed; a fresh VM per job with passwordless sudo)
+#   otherwise (the default, and the weekly schedule, which has no inputs) -> vars.CI_TEST_RUNNER || vars.CI_RUNNER,
+#   the labels backend.yml's `encore test` shards already run on (its ENCORE_SELF_RUNNER; 7 runners online: box 2
+#   has 3, the runner box 4). There is no silent hosted fallback: with neither variable set, the run fails at start
+#   instead of spending hosted minutes.
+# On our machines several runners share one machine: Chromium's system libraries install under one machine-wide
+# apt lock and the browser goes into the runner's own temp folder (the `Chromium` steps, as before ACA-2112), and
+# the seven backend rows run ONE AT A TIME (`max-parallel: 1` on self-hosted, 7 = every row at once on hosted):
+# a backend row's console sits on :3200 or :4200, the only local origins the API accepts, and the Encore daemon
+# holds fixed ports (9400, 9500) per machine, so two rows on one machine collided ("encore run exited before
+# /health answered", 17 Nov). The cap also leaves runners free: at most 3 rows of `e2e` + the demo world, then 1
+# backend row, of 7, so backend.yml's shards still find runners.
+# History (ACA-2112, CTO ruling 23 Nov): every job ran on GitHub-hosted `ubuntu-latest` because the console shards
+# waited 32-61 minutes for one of our runners on train 20i. With e2e off pull requests and pushes (t3), queueing
+# matters less than minutes; `runner: hosted` brings that shape back for one run.
 # No job here holds a deploy credential (packages/academorix/cli/src/core/scripts/ci/prod-jobs-hosted.script.mjs); the only secrets are the HeroUI /
 # Uniwind Pro licence tokens, as ci.yml's hosted-production-path passes them. packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs pins
-# this shape. Hosted minutes of a run: `node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <id>` (apps/academorix/docs/src/internal/runbooks/ci.md).
+# this shape (its name is from ACA-2112). Hosted minutes of a run: `node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <id>` (apps/academorix/docs/src/internal/runbooks/ci.md).
 #
 # Ports: a row without a backend gets its own console / landing port (E2E_CONSOLE_PORT, E2E_LANDING_PORT),
 # a backend row its own API port (`encore run --port`) and Encore namespace (its own Postgres cluster);
-# the backend refuses to start on a port something already listens on. On one VM per job these never clash;
-# they stay so that apps/e2e/scripts/ci/backend.sh behaves the same on a developer's machine.
+# the backend refuses to start on a port something already listens on. The console's :3200 / :4200 and the Encore
+# daemon's ports are the shared ones, hence the backend rows' cap above.
 name: e2e
 
 on:
@@ -54,9 +67,17 @@ on:
   # merges it; the weekly schedule checks development. packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs
   # pins it (no pull request, no push, a run by hand, exactly one weekly schedule).
   workflow_dispatch:
+    inputs:
+      runner:
+        # CI trim t4: our machines by default (0 hosted minutes); `hosted` only when chosen for one run.
+        description: "Where the jobs run: self-hosted (our runners, default) or hosted (GitHub ubuntu-latest, billed)"
+        type: choice
+        options: [self-hosted, hosted]
+        default: self-hosted
   schedule:
     # Weekly, NOT daily. GitHub starts a schedule from the default branch (development); every checkout below also
     # names `development` for a scheduled run, so the run tests development whatever the default branch becomes.
+    # A schedule has no inputs, so it always runs on our self-hosted runners.
     - cron: "37 2 * * 0" # Sunday 02:37 UTC (06:37 UAE)
 
 concurrency:
@@ -70,7 +91,8 @@ permissions:
 jobs:
   e2e:
     name: e2e ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    # Our runners (backend.yml's labels) unless the run was dispatched with runner=hosted (header).
+    runs-on: ${{ inputs.runner == 'hosted' && 'ubuntu-latest' || vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     # The rows without a backend (a11y, landing), each on its own ports. The backend rows run in `e2e-backend`.
     timeout-minutes: 45
     strategy:
@@ -96,8 +118,20 @@ jobs:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Chromium
-        # A hosted VM is this job's alone and has passwordless sudo: the browser and its system libraries in one go.
-        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+        shell: bash
+        # Our runners share one machine: parallel jobs fought over apt's lock ("Could not get lock
+        # /var/lib/apt/lists/lock", exit 100) and over the shared browser folder. There the system libraries
+        # install under one machine-wide lock and the browser goes into this runner's own temp folder.
+        # A hosted VM is the job's alone, with passwordless sudo: the plain install.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
       - name: Playwright ${{ matrix.name }}
         # The config starts the console / landing server itself where the project needs one
         # (webServer, keyed on E2E_ONLY), and retries twice in CI.
@@ -115,10 +149,9 @@ jobs:
   # The demo world, loaded once: its databases' rows are the artifact the backend rows restore.
   e2e-world:
     name: e2e demo world
-    # GitHub-hosted (ACA-2112). The owner's 18 Nov decision put this job on a 4-core larger runner through the variable
-    # RUN_JOBS_RUNNER, which today names our own machines (academorix-ci), so this job no longer reads it; full-checks.yml's
-    # pilot still does. Once a hosted larger runner exists, its label replaces `ubuntu-latest` here (one line).
-    runs-on: ubuntu-latest
+    # Our runners unless dispatched with runner=hosted (header; CI trim t4). RUN_JOBS_RUNNER (the owner's 18 Nov larger
+    # runner) is not read here; full-checks.yml's pilot still reads it.
+    runs-on: ${{ inputs.runner == 'hosted' && 'ubuntu-latest' || vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the dump.
     timeout-minutes: 90
     env:
@@ -131,7 +164,7 @@ jobs:
       # (never another job's), and removes it at the end.
       E2E_ENCORE_NAMESPACE: e2e-world-${{ github.run_id }}-${{ github.run_attempt }}
       # The seed of the made-up demo world, measured at 15 to 30 minutes. Two CI-only switches, set on THIS job only (the demo
-      # seed's own bounds protect a 512 MiB production instance; a hosted box has no instance to protect): 8 internal RPCs in
+      # seed's own bounds protect a 512 MiB production instance; a CI machine has no instance to protect): 8 internal RPCs in
       # flight instead of 2 (the box has 4 cores and one Postgres; 16 only if 8 is clean and the job's CPU and memory lines
       # show headroom), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
       # environment (services/platform/service-kit/seed/breathe.ts: fail closed).
@@ -208,14 +241,18 @@ jobs:
   e2e-backend:
     name: e2e ${{ matrix.name }}
     needs: e2e-world
-    runs-on: ubuntu-latest
+    # Our runners unless dispatched with runner=hosted (header; CI trim t4).
+    runs-on: ${{ inputs.runner == 'hosted' && 'ubuntu-latest' || vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     # Setup + start + restore (~15 min) + the shard's tests; the 45-minute seed is in `e2e-world`.
     timeout-minutes: 80
     strategy:
       fail-fast: false
-      # All seven rows at once: each row is its own hosted VM, so the console's :3200 / :4200 and the Encore daemon's
-      # fixed ports (9400, 9500) are never shared. On our shared machines they collided ("encore run exited before
-      # /health answered", 17 Nov), which is why these rows ran one at a time (max-parallel: 1) until ACA-2112.
+      # On our runners ONE row at a time (1). A backend row's console is on :3200 or :4200, the only local origins the
+      # API accepts, and the Encore daemon holds fixed ports (9400, 9500) per machine; several runners share one
+      # machine (box 2: 3, the runner box: 4), so rows that ran together collided ("encore run exited before /health
+      # answered", 17 Nov: console 3/4 and 4/4, journeys 1/2 and 2/2, mobile-contract). A row that has not started holds
+      # no runner, which a lock inside the job would. On hosted VMs (runner=hosted) nothing is shared: all 7 at once.
+      max-parallel: ${{ inputs.runner == 'hosted' && 7 || 1 }}
       matrix:
         include:
           - { name: "journeys (1/2)", id: journeys-1, only: journeys, projects: "--project=journeys", shard: "1/2", console_dev: true, browser: true, api_port: 4001 }
@@ -249,8 +286,18 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Chromium
         if: matrix.browser
-        # As in `e2e` above: the VM is this job's alone, with passwordless sudo.
-        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+        shell: bash
+        # As in `e2e` above: on our runners apt under one machine-wide lock and the browser in this runner's own temp
+        # folder; on a hosted VM the plain install.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
       - name: Encore CLI
         # Pinned to the lockfile's encore.dev version and cached per version (shared action).
         uses: ./.github/actions/encore-cli

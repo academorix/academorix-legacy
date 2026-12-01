@@ -29,6 +29,7 @@ import { copyChain, noticeHideOn, sourcePhotoRow } from "./notice-holds";
 import { copyRefusedForNotice, copySourceOf, familyVisibleTarget } from "./notice-hold";
 import { getOrm } from "./orm";
 import { sha256Of } from "./reuse";
+import { refuseStaffPhotoCopy } from "./staff-photo-hashes";
 import { DEFAULT_MEDIA_TAKEDOWN_DAYS, MEDIA_TAKEDOWN_DAYS_RANGE } from "./settings-definitions";
 
 /*
@@ -61,7 +62,9 @@ import { DEFAULT_MEDIA_TAKEDOWN_DAYS, MEDIA_TAKEDOWN_DAYS_RANGE } from "./settin
  * while the staff photo it carries (the item, or the original a copy chain starts at) waits for its
  * staff member's notice acknowledgement, or when anything in its chain is held
  * (`files_media_staff_photo_notice_pending`). Copies already made are held by `notice-holds.ts`
- * until the acknowledgement; a held item is offered to no family-facing use (Showcase).
+ * until the acknowledgement; a held item is offered to no family-facing use (Showcase). The bytes
+ * a family-visible copy would carry are also compared with the staff photos' content hashes
+ * (#8d d3, `refuseStaffPhotoCopy`: `files_upload_matches_staff_photo`), as an upload is.
  */
 
 /** The consented purposes the library lists, and nothing else. */
@@ -583,6 +586,15 @@ export const copyLibraryMedia = api(
             );
           const bytes = Buffer.from(await careFiles.download(variantKey(src.objectKey, variant)));
           const mime = variantMime(variant);
+          // ACA-683 #8d d3: what the copy carries is compared with the staff photos like an
+          // upload (a chain says nothing about a photo uploaded before it was someone's staff
+          // photo, or the same picture cleared on another staff record). Flag off: no check.
+          if (familyVisibleTarget(req.purpose))
+            await refuseStaffPhotoCopy(
+              a,
+              { sourceId: src.id as string, purpose: req.purpose, mime, bytes },
+              req.idempotencyKey,
+            );
           const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;

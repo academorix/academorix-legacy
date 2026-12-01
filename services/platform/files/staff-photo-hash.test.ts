@@ -6,11 +6,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   byteHash,
+  decodedImageForms,
   decodedImageHash,
   hashCheckedUpload,
   hashesMatch,
   imageHashes,
   matchVerdict,
+  MAX_FRAMES,
+  pixelCandidates,
   UNCHECKED_UPLOAD_PURPOSES,
   type ImageHashes,
   type StaffPhotoMatch,
@@ -51,6 +54,8 @@ async function store(...images: { bytes: Buffer; mime: string; fileId: string }[
   for (const i of images) {
     const h = await imageHashes(i.bytes, i.mime);
     rows.push({ fileId: i.fileId, pixelSha256: h.pixel, byteSha256: h.bytes });
+    // An original with an EXIF orientation also keeps its oriented form (no stored bytes).
+    if (h.oriented) rows.push({ fileId: i.fileId, pixelSha256: h.oriented, byteSha256: "" });
   }
   return rows;
 }
@@ -300,5 +305,117 @@ describe("the verdict on an upload (ACA-683 #8d)", () => {
       matchVerdict({ ...base, purpose: "incident_attachment", matches: [pending("fil_staff")] })
         .refused,
     ).toBe(false);
+  });
+});
+
+/*
+ * ACA-683 #8d d3, the adversarial verify: each way of re-uploading a staff photo that should still
+ * be caught, and the ones that are expected to pass (the perceptual gap, filed for phase 2).
+ */
+describe("adversarial re-uploads (ACA-683 #8d d3)", () => {
+  const base = {
+    flagOn: true as boolean | null,
+    purpose: "community_media",
+    cleared: new Set<string>() as ReadonlySet<string> | null,
+    incomplete: false,
+  };
+  const refusedFor = async (
+    rows: Awaited<ReturnType<typeof store>>,
+    bytes: Buffer,
+    mime: string,
+  ) => {
+    const ids = matched(rows, await imageHashes(bytes, mime));
+    return matchVerdict({ ...base, mime, matches: ids.map(pending) }).refused;
+  };
+
+  /** A phone portrait: landscape sensor pixels and an orientation tag (6: rotate 90 clockwise). */
+  async function phonePortrait() {
+    const rgb = Buffer.alloc(40 * 30 * 3);
+    for (let i = 0; i < rgb.length; i++) rgb[i] = (i * 37 + 11) % 256;
+    return sharp(rgb, { raw: { width: 40, height: 30, channels: 3 } })
+      .jpeg({ quality: 90 })
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+  }
+
+  it("metadata stripped with the orientation baked in (auto-orient + strip, lossless) is refused", async () => {
+    const original = await phonePortrait();
+    const rows = await store({ bytes: original, mime: "image/jpeg", fileId: "fil_staff" });
+    // What `-auto-orient -strip` or a canvas export to PNG does: rotated pixels, no tag.
+    const stripped = await sharp(original).rotate().png().toBuffer();
+    expect((await sharp(stripped).metadata()).orientation).toBeUndefined();
+    expect(await decodedImageHash(stripped, "image/png")).not.toBe(
+      await decodedImageHash(original, "image/jpeg"),
+    );
+    expect(await refusedFor(rows, stripped, "image/png")).toBe(true);
+  });
+
+  it("metadata stripped without rotating (the tag only dropped) is refused", async () => {
+    const original = await phonePortrait();
+    const rows = await store({ bytes: original, mime: "image/jpeg", fileId: "fil_staff" });
+    const stripped = await sharp(original).png().toBuffer();
+    expect(await refusedFor(rows, stripped, "image/png")).toBe(true);
+  });
+
+  it("rotated pixels re-tagged to display as the original are refused", async () => {
+    const rows = await store({ bytes: staffPng, mime: "image/png", fileId: "fil_staff" });
+    // Pixels turned 90 degrees anticlockwise, tagged 6 so a viewer turns them back.
+    const turned = await sharp(staffPng)
+      .rotate(270)
+      .png()
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    expect(await refusedFor(rows, turned, "image/png")).toBe(true);
+  });
+
+  it("a staff photo hidden behind another first frame of an animation is refused", async () => {
+    const rows = await store({ bytes: staffPng, mime: "image/png", fileId: "fil_staff" });
+    const blank = await raw(Buffer.alloc(W * H * 4, 200))
+      .png()
+      .toBuffer();
+    const animated = await sharp([blank, staffPng], { join: { animated: true } })
+      .webp({ lossless: true })
+      .toBuffer();
+    const forms = await decodedImageForms(animated, "image/webp");
+    expect(forms.frames).toHaveLength(1);
+    expect(forms.pixel).not.toBe(await decodedImageHash(staffPng, "image/png"));
+    expect(await refusedFor(rows, animated, "image/webp")).toBe(true);
+  });
+
+  it("a still image has no further frames, and frames are bounded", async () => {
+    expect((await decodedImageForms(staffPng, "image/png")).frames).toEqual([]);
+    expect(MAX_FRAMES).toBeGreaterThan(1);
+  });
+
+  it("a PNG declared as HEIC is decoded by its bytes, not its label, and refused", async () => {
+    const rows = await store({ bytes: staffPng, mime: "image/png", fileId: "fil_staff" });
+    const relabelled = await sharp(staffPng).png({ compressionLevel: 1 }).toBuffer();
+    expect(await decodedImageHash(relabelled, "image/heic")).toBe(
+      await decodedImageHash(staffPng, "image/png"),
+    );
+    expect(await refusedFor(rows, relabelled, "image/heic")).toBe(true);
+  });
+
+  it("a 1 px crop, a resize or a lossy re-encode passes (the perceptual gap, phase 2)", async () => {
+    const rows = await store({ bytes: staffPng, mime: "image/png", fileId: "fil_staff" });
+    const crop = await sharp(staffPng)
+      .extract({ left: 1, top: 0, width: W - 1, height: H })
+      .png()
+      .toBuffer();
+    const smaller = await sharp(staffPng)
+      .resize(W - 2)
+      .png()
+      .toBuffer();
+    const lossy = await sharp(staffPng).jpeg({ quality: 70 }).toBuffer();
+    expect(await refusedFor(rows, crop, "image/png")).toBe(false);
+    expect(await refusedFor(rows, smaller, "image/png")).toBe(false);
+    expect(await refusedFor(rows, lossy, "image/jpeg")).toBe(false);
+  });
+
+  it("a form with no stored file ('' bytes) never matches by bytes", () => {
+    expect(
+      hashesMatch({ pixel: null, bytes: "" }, { pixelSha256: "px1:other", byteSha256: "" }),
+    ).toBe(false);
+    expect(pixelCandidates({ pixel: null, oriented: null, frames: [], bytes: "x" })).toEqual([]);
   });
 });

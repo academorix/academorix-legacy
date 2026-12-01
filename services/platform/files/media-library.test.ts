@@ -63,7 +63,10 @@ async function seed(
     return f;
   });
   await careFiles.upload(row.objectKey, Buffer.from("orig"));
-  for (const v of variants) await careFiles.upload(variantKey(row.objectKey, v), Buffer.from("v"));
+  // Each file's widths carry their own bytes: a library copy is compared with the staff photos'
+  // content hashes (ACA-683 #8d d3), so two seeded files must never look like the same picture.
+  for (const v of variants)
+    await careFiles.upload(variantKey(row.objectKey, v), Buffer.from(`v:${r.file.id}:${v}`));
   await files.attachFiles({ fileIds: [r.file.id], ownerId, readers: [] }, { authData: w.owner });
   return { id: r.file.id, ownerId, key: row.objectKey };
 }
@@ -785,5 +788,89 @@ describe("staff photo copies held by source photo state (ACA-683 #8d d2)", () =>
     notShown.add(staffB.id);
     await noticeHoldTenant(A.tenantId, true);
     expect(await held(B, cB.id)).toBe(false);
+  });
+});
+
+/*
+ * ACA-683 #8d d3 (adversarial verify): a library copy into a family-visible slot is compared with
+ * the staff photos' content hashes like an upload, so a community photo or goal photo that IS a
+ * staff photo not cleared for families (uploaded before it was one, or before the check existed)
+ * can't be copied into a post, whatever its chain says. Written for the test track (not run on
+ * box 1).
+ */
+describe("a library copy carrying a staff photo's bytes (ACA-683 #8d d3)", () => {
+  const waiting = new Set<string>();
+  const flag = (on: boolean) =>
+    vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({ on, source: "store" });
+
+  beforeEach(() => {
+    waiting.clear();
+    _mediaOwners.noticePending = async (_tenant, items) =>
+      items.filter((i) => waiting.has(i.fileId)).map((i) => i.fileId);
+    vi.spyOn(tenancy, "staffPhotosShown").mockImplementation(async (req) => ({
+      fileIds: req.items.map((i) => i.fileId),
+      noticePending: req.items.filter((i) => waiting.has(i.fileId)).map((i) => i.fileId),
+    }));
+  });
+
+  /** A community photo whose 1024 px copy is byte for byte the staff photo's. */
+  async function lookalike(w: OpsWorld, staff: { key: string }) {
+    const photo = await seed(w, "community_media");
+    const bytes = await careFiles.download(variantKey(staff.key, "1024"));
+    await careFiles.upload(variantKey(photo.key, "1024"), Buffer.from(bytes));
+    return photo;
+  }
+
+  const copyInto = (w: OpsWorld, fileId: string) =>
+    files.copyLibraryMedia(
+      { idempotencyKey: idem(), fileId, purpose: "community_media" },
+      { authData: w.owner },
+    );
+
+  it("refuses the copy while the staff photo waits, audited with ids only; allowed once cleared", async () => {
+    flag(true);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const photo = await lookalike(A, staff);
+    waiting.add(staff.id);
+    const sent = vi.spyOn(auditRecorded, "publish");
+    await expect(copyInto(A, photo.id)).rejects.toMatchObject({ code: "failed_precondition" });
+    const audit = sent.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.action === "file.staff_photo_match_refused" && m.target.id === photo.id);
+    expect(audit?.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "matchedStaffPhotos", after: staff.id }),
+      ]),
+    );
+    expect(JSON.stringify(audit)).not.toContain(FILE_NAME);
+    waiting.delete(staff.id);
+    await expect(copyInto(A, photo.id)).resolves.toBeTruthy();
+  });
+
+  it("a withdrawn staff photo's bytes stay refused after its file is gone", async () => {
+    flag(true);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const photo = await lookalike(A, staff);
+    // The hash is recorded first (as the upload or the backfill does), then the photo goes.
+    await expect(copyInto(A, photo.id)).resolves.toBeTruthy();
+    await withTenant(await getOrm(), A.owner, (em) =>
+      em.nativeDelete(FileRow, { id: toPublicId("file", fromPublicId("file", staff.id)) }),
+    );
+    await expect(copyInto(A, photo.id)).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("a staff-only slot and the flag off are never checked", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const photo = await lookalike(A, staff);
+    waiting.add(staff.id);
+    flag(true);
+    await expect(
+      files.copyLibraryMedia(
+        { idempotencyKey: idem(), fileId: photo.id, purpose: "activity_attachment" },
+        { authData: A.owner },
+      ),
+    ).resolves.toBeTruthy();
+    flag(false);
+    await expect(copyInto(A, photo.id)).resolves.toBeTruthy();
   });
 });

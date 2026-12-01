@@ -172,6 +172,17 @@
   matching) and are backfilled by `files-staff-photo-hash-backfill` (15 minutes) and on demand
   before each check. Exact only: a crop, resize or lossy re-encode passes (perceptual hashing is a
   phase-2 item); no face detection or recognition.
+- Adversarial verify fixes (ACA-683 #8d d3). The decoder is chosen by the bytes (`ftyp` brand),
+  never the declared type alone (a PNG declared as HEIC is still compared by its pixels). Every
+  decoded form of an upload is compared (`decodedImageForms`): the stored pixels, the pixels with
+  the EXIF orientation applied (a stripper that bakes the rotation in), and each further frame of
+  an animation (up to `MAX_FRAMES`); a staff photo original with an orientation tag also keeps its
+  oriented form (`staff_photo_hashes` variant `oriented`, byte hash ''). `copyLibraryMedia` into a
+  family-visible slot compares the bytes the copy would carry the same way
+  (`refuseStaffPhotoCopy`: `files_upload_matches_staff_photo`, audited with the library item's id
+  and the matched staff photo ids only), so a library item whose chain says nothing (uploaded
+  before it was a staff photo, or the same picture cleared on another staff record) can't carry a
+  staff photo that is not cleared.
 
 ## PII
 

@@ -16,7 +16,9 @@ import {
   hashCheckedUpload,
   imageHashes,
   matchVerdict,
+  ORIENTED,
   ORIGINAL,
+  pixelCandidates,
   type ImageHashes,
   type StaffPhotoMatch,
 } from "./staff-photo-hash";
@@ -76,19 +78,27 @@ export async function matchFlagOn(): Promise<boolean | null> {
 
 const fileUuid = (id: string) => fromPublicId("file", id);
 
-/** Write one image's hashes for a staff photo file (a row already there is kept). */
+/**
+ * Write one image's hashes for a staff photo file (a row already there is kept). An original with
+ * an EXIF orientation also keeps its oriented form (`ORIENTED`, #8d d3: a stripper that bakes the
+ * rotation in must still match), in the same statement, so the backfill never sees one without
+ * the other.
+ */
 async function writeHash(
   em: EntityManager,
   tenantId: string,
   fileId: string,
   variant: string,
-  h: { pixel: string | null; bytes: string },
+  h: ImageHashes,
 ): Promise<void> {
+  const tenant = fromPublicId("tenant", tenantId);
+  const rows: [string, string | null, string][] = [[variant, h.pixel, h.bytes]];
+  if (variant === ORIGINAL && h.oriented) rows.push([ORIENTED, h.oriented, NOTHING]);
   await em.execute(
     `INSERT INTO ${TABLE} (tenant_id, file_id, variant, pixel_sha256, byte_sha256, recorded_at)
-     VALUES (?::uuid, ?::uuid, ?, ?, ?, now())
+     VALUES ${rows.map(() => "(?::uuid, ?::uuid, ?, ?, ?, now())").join(", ")}
      ON CONFLICT (tenant_id, file_id, variant) DO NOTHING`,
-    [fromPublicId("tenant", tenantId), fileUuid(fileId), variant, h.pixel, h.bytes],
+    rows.flatMap(([v, px, b]) => [tenant, fileUuid(fileId), v, px, b]),
   );
 }
 
@@ -204,9 +214,10 @@ async function matchesOf(tenantId: string, h: ImageHashes): Promise<StaffPhotoMa
          FROM ${TABLE} h
          LEFT JOIN files f
            ON f.id = h.file_id AND f.tenant_id = h.tenant_id AND f.purpose = '${STAFF_PHOTO_PURPOSE}'
-        WHERE (h.pixel_sha256 = ? OR h.byte_sha256 = ?)`,
-      // An undecodable upload compares by its bytes only; '' never equals a stored hash.
-      [h.pixel ?? NOTHING, h.bytes],
+        WHERE (h.pixel_sha256 = ANY(?::text[]) OR (h.byte_sha256 = ? AND h.byte_sha256 <> ''))`,
+      // Every decoded form of the upload (as stored, oriented, each frame); an undecodable upload
+      // compares by its bytes only, and '' (a form with no stored file) never matches bytes.
+      [pixelCandidates(h), h.bytes],
     ),
   );
   return rows.map((r) => ({
@@ -327,6 +338,23 @@ export async function staffPhotoUploadGate(
   ).catch(() => undefined);
   await careFiles.remove(f.objectKey).catch(() => undefined);
   await refuse(a, f.fileId, f.purpose, v.fileIds, idempotencyKey);
+}
+
+/**
+ * The media library's check (#8d d3, adversarial verify): the bytes a library copy into a
+ * family-visible slot would carry (the item's derived WebP) are compared like an upload, so a copy
+ * whose chain says nothing (a community photo or a goal photo uploaded before the staff photo
+ * existed, or the same picture made another staff member's photo and cleared there) can't carry a
+ * staff photo that is not cleared. Refused: audited with the library item's id and the matched
+ * staff photo ids only, and thrown with `files_upload_matches_staff_photo`; nothing is copied.
+ */
+export async function refuseStaffPhotoCopy(
+  a: AuthData & { tenantID: string },
+  f: { sourceId: string; purpose: string; mime: string; bytes: Uint8Array },
+  idempotencyKey: string,
+): Promise<void> {
+  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => f.bytes);
+  if (v.refused) await refuse(a, f.sourceId, f.purpose, v.fileIds, idempotencyKey);
 }
 
 /**

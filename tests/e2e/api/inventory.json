@@ -139729,7 +139729,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:525"
+   "source": "services/platform/files/media-library.ts:528"
   },
   {
    "service": "files",
@@ -139800,7 +139800,7 @@
     ],
     "name": "MediaTakedownWire"
    },
-   "source": "services/platform/files/media-library.ts:445"
+   "source": "services/platform/files/media-library.ts:448"
   },
   {
    "service": "files",
@@ -139897,7 +139897,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:346"
+   "source": "services/platform/files/media-library.ts:349"
   },
   {
    "service": "files",
@@ -141368,7 +141368,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/media-library.ts:795"
+   "source": "services/platform/files/media-library.ts:807"
   },
   {
    "service": "files",
@@ -141465,7 +141465,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:716"
+   "source": "services/platform/files/media-library.ts:728"
   },
   {
    "service": "files",
@@ -141532,7 +141532,7 @@
      "noticePending"
     ]
    },
-   "source": "services/platform/files/media-library.ts:739"
+   "source": "services/platform/files/media-library.ts:751"
   },
   {
    "service": "files",
@@ -141593,7 +141593,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:662"
+   "source": "services/platform/files/media-library.ts:674"
   },
   {
    "service": "files",
@@ -143048,7 +143048,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:1007"
+   "source": "services/platform/files/media-library.ts:1019"
   },
   {
    "service": "files",
@@ -143100,7 +143100,7 @@
      "objects"
     ]
    },
-   "source": "services/platform/files/media-library.ts:901"
+   "source": "services/platform/files/media-library.ts:913"
   },
   {
    "service": "files",
@@ -143204,7 +143204,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:852"
+   "source": "services/platform/files/media-library.ts:864"
   },
   {
    "service": "files",
@@ -143797,7 +143797,7 @@
      "incomplete"
     ]
    },
-   "source": "services/platform/files/staff-photo-hashes.ts:382"
+   "source": "services/platform/files/staff-photo-hashes.ts:410"
   },
   {
    "service": "files",

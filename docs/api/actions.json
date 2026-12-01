@@ -42601,6 +42601,7 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
+    "file.staff_photo_match_refused",
     "file.uploaded"
    ],
    "resource": null,

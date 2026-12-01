@@ -24,10 +24,20 @@ import { SVG_MIME } from "./svg-sanitize";
  *     orientation tag nor the colour profile, both metadata, changes the hash; the pixels are
  *     brought to 8-bit sRGB with an alpha channel (`RGBA`), so a palette, greyscale or opaque
  *     image without an alpha channel hashes the same as the same pixels stored as RGBA;
- *   - HEIC / HEIF: `heic-decode` (libheif WASM, as `derive.ts`), already RGBA.
+ *   - HEIC / HEIF: `heic-decode` (libheif WASM, as `derive.ts`), already RGBA, chosen by the
+ *     bytes' `ftyp` brand (a declared type is a claim: a PNG declared as HEIC still decodes
+ *     through sharp, and a HEIC whose brand is unknown but declared so still tries heic-decode).
  * The hash is SHA-256 over `px1:<width>x<height>:rgba8:` followed by the pixel bytes.
  * SVG is never decoded (it is accepted for an academy logo only and carries no staff photo);
  * an image no decoder reads is compared by the SHA-256 of its bytes only.
+ *
+ * Other forms of the same pixels (#8d d3, adversarial verify; `decodedImageForms`):
+ *   - with its EXIF orientation APPLIED, when it has a tag other than 1 (`oriented`): a metadata
+ *     stripper that bakes the orientation in (ImageMagick `-auto-orient -strip`, a canvas export
+ *     to PNG) turns a phone portrait's stored pixels into the rotated ones, so a staff photo's
+ *     original keeps this form too, and an upload's both forms are compared;
+ *   - each further frame of an animated upload (WebP, GIF; `frames`, up to `MAX_FRAMES`), as
+ *     displayed: a staff photo hidden behind a blank first frame still matches.
  *
  * Every staff official photo keeps these hashes (its original and each derived width the academy
  * ever serves, 256 and 1024 px WebP, since those are the only copies anyone can download) in
@@ -48,8 +58,17 @@ export const PIXEL_HASH_PREFIX = "px1";
 /** Pixels per decode at most (as `derive.ts`): a decompression bomb is refused, not decoded. */
 export const MAX_DECODE_PIXELS = 64_000_000;
 
+/** Frames of an animated upload compared at most (each one as displayed). */
+export const MAX_FRAMES = 100;
+
 /** The variant key of an original in `staff_photo_hashes` (a derived width is its size word). */
 export const ORIGINAL = "";
+
+/**
+ * The variant key of an original's form with its EXIF orientation applied (only when it has a tag
+ * other than 1; its byte hash is '' since no such file is stored).
+ */
+export const ORIENTED = "oriented";
 
 /**
  * Upload purposes only staff, operators or a machine ever read, so a staff photo there reaches no
@@ -100,6 +119,11 @@ export function pixelHash(p: { width: number; height: number; data: Uint8Array }
 /** HEIC / HEIF by declared type or by its `ftyp` brand (iOS sometimes mislabels the type). */
 export function looksHeic(bytes: Uint8Array, mime: string): boolean {
   if (mime === "image/heic" || mime === "image/heif") return true;
+  return heicBrand(bytes);
+}
+
+/** The bytes carry a HEIC / HEIF `ftyp` brand (whatever type was declared). */
+export function heicBrand(bytes: Uint8Array): boolean {
   if (bytes.length < 12) return false;
   const b = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return (
@@ -108,48 +132,129 @@ export function looksHeic(bytes: Uint8Array, mime: string): boolean {
   );
 }
 
-/**
- * The decoded-image hash (see the header for the formats and the decode), or null when no decoder
- * reads the bytes (the caller then compares the byte hash only). Never throws for bad input.
- */
-export async function decodedImageHash(bytes: Uint8Array, mime: string): Promise<string | null> {
-  if (mime === SVG_MIME) return null;
-  try {
-    if (looksHeic(bytes, mime)) {
-      const decode = await loadHeicDecode();
-      const { width, height, data } = await decode({ buffer: bytes });
-      if (width * height > MAX_DECODE_PIXELS) return null;
-      return pixelHash({
-        width,
-        height,
-        data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
-      });
+/** Every decoded form of one image the match compares (see the header). */
+export interface DecodedForms {
+  /** The first frame's pixels as stored (no orientation applied); null when undecodable. */
+  pixel: string | null;
+  /** The same with its EXIF orientation applied; null when it has none (or it is 1). */
+  oriented: string | null;
+  /** Each further frame of an animation, as displayed (empty for a still image). */
+  frames: string[];
+}
+
+const NO_FORMS: DecodedForms = { pixel: null, oriented: null, frames: [] };
+
+async function heicForms(bytes: Uint8Array): Promise<DecodedForms> {
+  const decode = await loadHeicDecode();
+  const { width, height, data } = await decode({ buffer: bytes });
+  if (width * height > MAX_DECODE_PIXELS) return NO_FORMS;
+  const pixel = pixelHash({
+    width,
+    height,
+    data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+  });
+  // libheif applies the container's own rotation / mirror: nothing else to orient.
+  return { pixel, oriented: null, frames: [] };
+}
+
+async function sharpForms(bytes: Uint8Array): Promise<DecodedForms> {
+  const sharp = await loadSharp();
+  const open = (pages: number) =>
+    sharp(bytes, { limitInputPixels: MAX_DECODE_PIXELS, ignoreIcc: true, pages });
+  const rgba = (img: ReturnType<typeof open>) =>
+    img.toColourspace("srgb").ensureAlpha().raw({ depth: "uchar" }).toBuffer({
+      resolveWithObject: true,
+    });
+  const meta = await open(1).metadata();
+  const first = await rgba(open(1));
+  if (first.info.channels !== 4) return NO_FORMS;
+  const pixel = pixelHash({ width: first.info.width, height: first.info.height, data: first.data });
+  let oriented: string | null = null;
+  if (meta.orientation !== undefined && meta.orientation > 1) {
+    const o = await rgba(open(1).rotate());
+    if (o.info.channels === 4)
+      oriented = pixelHash({ width: o.info.width, height: o.info.height, data: o.data });
+  }
+  const frames: string[] = [];
+  const pages = Math.min(meta.pages ?? 1, MAX_FRAMES);
+  if (pages > 1) {
+    try {
+      const all = await rgba(open(pages));
+      const h = all.info.pageHeight ?? meta.pageHeight ?? 0;
+      const w = all.info.width;
+      const frameBytes = w * h * 4;
+      if (h > 0 && all.info.channels === 4 && all.data.length >= frameBytes * pages)
+        for (let i = 1; i < pages; i++)
+          frames.push(
+            pixelHash({
+              width: w,
+              height: h,
+              data: all.data.subarray(i * frameBytes, (i + 1) * frameBytes),
+            }),
+          );
+    } catch {
+      // Too many pixels across the frames, or a broken frame: the first frame still counts.
     }
-    const sharp = await loadSharp();
-    const { data, info } = await sharp(bytes, {
-      limitInputPixels: MAX_DECODE_PIXELS,
-      ignoreIcc: true,
-      pages: 1,
-    })
-      .toColourspace("srgb")
-      .ensureAlpha()
-      .raw({ depth: "uchar" })
-      .toBuffer({ resolveWithObject: true });
-    if (info.channels !== 4) return null;
-    return pixelHash({ width: info.width, height: info.height, data });
+  }
+  return { pixel, oriented, frames };
+}
+
+/**
+ * Every decoded form of these bytes (see the header for the formats and the decode). Never throws
+ * for bad input: an image no decoder reads answers no forms (the caller compares its bytes).
+ */
+export async function decodedImageForms(bytes: Uint8Array, mime: string): Promise<DecodedForms> {
+  if (mime === SVG_MIME) return NO_FORMS;
+  // The bytes decide the decoder, never the declared type alone.
+  if (heicBrand(bytes)) {
+    try {
+      return await heicForms(bytes);
+    } catch {
+      return NO_FORMS;
+    }
+  }
+  try {
+    return await sharpForms(bytes);
   } catch {
-    return null;
+    if (!looksHeic(bytes, mime)) return NO_FORMS;
+  }
+  try {
+    return await heicForms(bytes);
+  } catch {
+    return NO_FORMS;
   }
 }
 
-/** Both hashes of one image: the pixels (null when undecodable) and the bytes. */
+/**
+ * The decoded-image hash of the first frame as stored (see the header), or null when no decoder
+ * reads the bytes (the caller then compares the byte hash only). Never throws for bad input.
+ */
+export async function decodedImageHash(bytes: Uint8Array, mime: string): Promise<string | null> {
+  return (await decodedImageForms(bytes, mime)).pixel;
+}
+
+/**
+ * Both hashes of one image: the pixels (null when undecodable), its other decoded forms
+ * (orientation applied, further frames) and the bytes.
+ */
 export interface ImageHashes {
   pixel: string | null;
+  /** The pixels with the EXIF orientation applied, when the image has a tag other than 1. */
+  oriented?: string | null;
+  /** Each further animation frame's pixels. */
+  frames?: readonly string[];
   bytes: string;
 }
 
 export async function imageHashes(bytes: Uint8Array, mime: string): Promise<ImageHashes> {
-  return { pixel: await decodedImageHash(bytes, mime), bytes: byteHash(bytes) };
+  const f = await decodedImageForms(bytes, mime);
+  return { pixel: f.pixel, oriented: f.oriented, frames: f.frames, bytes: byteHash(bytes) };
+}
+
+/** Every pixel hash an upload is compared by (its forms, without duplicates). */
+export function pixelCandidates(h: ImageHashes): string[] {
+  const all = [h.pixel, h.oriented ?? null, ...(h.frames ?? [])];
+  return [...new Set(all.filter((x): x is string => typeof x === "string" && x.length > 0))];
 }
 
 /** A staff photo hash row an upload matched: its file, whether the file still exists, its owner. */
@@ -161,12 +266,16 @@ export interface StaffPhotoMatch {
   ownerId: string | null;
 }
 
-/** Whether a stored hash row matches these hashes (pixels, else exactly the same bytes). */
+/**
+ * Whether a stored hash row matches these hashes: any decoded form of the upload equals the row's
+ * pixels, else exactly the same bytes (a row of a form with no stored file has '' bytes).
+ */
 export const hashesMatch = (
   upload: ImageHashes,
   row: { pixelSha256: string | null; byteSha256: string },
 ): boolean =>
-  (upload.pixel !== null && row.pixelSha256 === upload.pixel) || row.byteSha256 === upload.bytes;
+  (row.pixelSha256 !== null && pixelCandidates(upload).includes(row.pixelSha256)) ||
+  (row.byteSha256 !== "" && row.byteSha256 === upload.bytes);
 
 /**
  * The verdict on one upload. Refused (with the matched staff photo file ids, for the audit) when:

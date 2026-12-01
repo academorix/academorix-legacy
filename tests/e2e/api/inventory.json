@@ -11383,7 +11383,7 @@
     ],
     "name": "ChannelLinks"
    },
-   "source": "services/insights/assistant/channels/link.ts:960"
+   "source": "services/insights/assistant/channels/link.ts:948"
   },
   {
    "service": "assistant",
@@ -11468,7 +11468,7 @@
     ],
     "name": "ChannelLinks"
    },
-   "source": "services/insights/assistant/channels/link.ts:1004"
+   "source": "services/insights/assistant/channels/link.ts:992"
   },
   {
    "service": "assistant",
@@ -11482,7 +11482,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -11516,7 +11515,7 @@
     ],
     "name": "ChannelLinkCode"
    },
-   "source": "services/insights/assistant/channels/link.ts:892"
+   "source": "services/insights/assistant/channels/link.ts:886"
   },
   {
    "service": "assistant",
@@ -11530,7 +11529,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -11687,7 +11685,7 @@
     ],
     "name": "ChannelLinks"
    },
-   "source": "services/insights/assistant/channels/link.ts:1296"
+   "source": "services/insights/assistant/channels/link.ts:1266"
   },
   {
    "service": "assistant",
@@ -11755,7 +11753,7 @@
     ],
     "name": "ChatStartStatus"
    },
-   "source": "services/insights/assistant/channels/link.ts:1272"
+   "source": "services/insights/assistant/channels/link.ts:1242"
   },
   {
    "service": "assistant",
@@ -11769,7 +11767,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -11820,7 +11817,7 @@
     ],
     "name": "ChatStartWire"
    },
-   "source": "services/insights/assistant/channels/link.ts:1228"
+   "source": "services/insights/assistant/channels/link.ts:1204"
   },
   {
    "service": "assistant",
@@ -11834,7 +11831,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -11860,7 +11856,7 @@
     ],
     "name": "ChannelStepUpDone"
    },
-   "source": "services/insights/assistant/channels/link.ts:1142"
+   "source": "services/insights/assistant/channels/link.ts:1124"
   },
   {
    "service": "assistant",
@@ -11874,7 +11870,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -11922,7 +11917,7 @@
     ],
     "name": "ChannelStepUpView"
    },
-   "source": "services/insights/assistant/channels/link.ts:1118"
+   "source": "services/insights/assistant/channels/link.ts:1106"
   },
   {
    "service": "assistant",
@@ -11995,7 +11990,7 @@
     ],
     "name": "ChannelLinks"
    },
-   "source": "services/insights/assistant/channels/link.ts:951"
+   "source": "services/insights/assistant/channels/link.ts:939"
   },
   {
    "service": "assistant",
@@ -12289,7 +12284,7 @@
      "grant"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:496"
+   "source": "services/insights/assistant/connectors.ts:490"
   },
   {
    "service": "assistant",
@@ -12398,7 +12393,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:476"
+   "source": "services/insights/assistant/connectors.ts:470"
   },
   {
    "service": "assistant",
@@ -12412,7 +12407,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -16558,7 +16552,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -16684,7 +16677,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -20301,7 +20293,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:645"
+   "source": "services/insights/assistant/connectors.ts:639"
   },
   {
    "service": "assistant",
@@ -20343,7 +20335,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:611"
+   "source": "services/insights/assistant/connectors.ts:605"
   },
   {
    "service": "assistant",
@@ -20386,7 +20378,7 @@
      "scopes"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:572"
+   "source": "services/insights/assistant/connectors.ts:566"
   },
   {
    "service": "assistant",
@@ -28127,7 +28119,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -28165,12 +28156,11 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/calendar-sync/workers.ts:104"
+   "source": "services/academy/calendar-sync/workers.ts:98"
   },
   {
    "service": "calendar-sync",
@@ -28471,7 +28461,7 @@
      "failed"
     ]
    },
-   "source": "services/academy/calendar-sync/workers.ts:331"
+   "source": "services/academy/calendar-sync/workers.ts:319"
   },
   {
    "service": "calendar-sync",
@@ -31049,7 +31039,7 @@
      "stripe"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:1240"
+   "source": "services/money/commerce/api-connect.ts:1241"
   },
   {
    "service": "commerce",
@@ -31065,7 +31055,6 @@
    "tags": [
     "financial"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -31312,7 +31301,6 @@
    "tags": [
     "financial"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -31529,7 +31517,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:423"
+   "source": "services/money/commerce/api-connect.ts:424"
   },
   {
    "service": "commerce",
@@ -31679,7 +31667,7 @@
      "hasMore"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:937"
+   "source": "services/money/commerce/api-connect.ts:936"
   },
   {
    "service": "commerce",
@@ -31718,7 +31706,7 @@
     ],
     "name": "ConnectPayoutsCsvWire"
    },
-   "source": "services/money/commerce/api-connect.ts:855"
+   "source": "services/money/commerce/api-connect.ts:854"
   },
   {
    "service": "commerce",
@@ -31994,7 +31982,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:831"
+   "source": "services/money/commerce/api-connect.ts:830"
   },
   {
    "service": "commerce",
@@ -32170,7 +32158,7 @@
     ],
     "name": "ConnectStatusWire"
    },
-   "source": "services/money/commerce/api-connect.ts:344"
+   "source": "services/money/commerce/api-connect.ts:345"
   },
   {
    "service": "commerce",
@@ -35825,7 +35813,6 @@
    "tags": [
     "financial"
    ],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -42341,7 +42328,6 @@
     "financial",
     "read-only-exempt"
    ],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -42403,7 +42389,7 @@
     ],
     "name": "TerminalPaymentWire"
    },
-   "source": "services/money/commerce/terminal.ts:422"
+   "source": "services/money/commerce/terminal.ts:421"
   },
   {
    "service": "commerce",
@@ -46137,7 +46123,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1516"
+   "source": "services/money/commerce/api-billing.ts:1509"
   },
   {
    "service": "commerce",
@@ -56344,7 +56330,6 @@
    "tags": [
     "financial"
    ],
-   "sensitive": true,
    "pathParams": [
     "entityId"
    ],
@@ -57299,7 +57284,7 @@
      "messages"
     ]
    },
-   "source": "services/money/commerce/api-zatca.ts:519"
+   "source": "services/money/commerce/api-zatca.ts:518"
   },
   {
    "service": "commerce",
@@ -57384,7 +57369,7 @@
      "submissions"
     ]
    },
-   "source": "services/money/commerce/api-zatca.ts:463"
+   "source": "services/money/commerce/api-zatca.ts:462"
   },
   {
    "service": "commerce",
@@ -57400,7 +57385,6 @@
    "tags": [
     "financial"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -57715,7 +57699,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:942"
+   "source": "services/money/commerce/api-family.ts:941"
   },
   {
    "service": "commerce",
@@ -57953,7 +57937,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:855"
+   "source": "services/money/commerce/api-family.ts:854"
   },
   {
    "service": "commerce",
@@ -58190,7 +58174,7 @@
      "cases"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:831"
+   "source": "services/money/commerce/api-family.ts:830"
   },
   {
    "service": "commerce",
@@ -58473,7 +58457,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:881"
+   "source": "services/money/commerce/api-family.ts:880"
   },
   {
    "service": "commerce",
@@ -60421,7 +60405,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -60462,7 +60445,7 @@
     ],
     "name": "ReminderPayLinkWire"
    },
-   "source": "services/money/commerce/pay-links.ts:386"
+   "source": "services/money/commerce/pay-links.ts:384"
   },
   {
    "service": "commerce",
@@ -60479,7 +60462,6 @@
     "financial",
     "read-only-exempt"
    ],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -60519,7 +60501,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/money/commerce/pay-links.ts:264"
+   "source": "services/money/commerce/pay-links.ts:263"
   },
   {
    "service": "commerce",
@@ -61462,7 +61444,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/api-family.ts:1031"
+   "source": "services/money/commerce/api-family.ts:1030"
   },
   {
    "service": "commerce",
@@ -61775,7 +61757,7 @@
      "memberships"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:989"
+   "source": "services/money/commerce/api-family.ts:988"
   },
   {
    "service": "commerce",
@@ -63915,7 +63897,7 @@
     ],
     "name": "PayLinkIntentWire"
    },
-   "source": "services/money/commerce/pay-links.ts:606"
+   "source": "services/money/commerce/pay-links.ts:599"
   },
   {
    "service": "commerce",
@@ -64001,7 +63983,7 @@
     ],
     "name": "PayLinkViewWire"
    },
-   "source": "services/money/commerce/pay-links.ts:465"
+   "source": "services/money/commerce/pay-links.ts:458"
   },
   {
    "service": "commerce",
@@ -64075,7 +64057,7 @@
     ],
     "name": "PayLinkIntentWire"
    },
-   "source": "services/money/commerce/pay-links.ts:581"
+   "source": "services/money/commerce/pay-links.ts:574"
   },
   {
    "service": "commerce",
@@ -64159,7 +64141,7 @@
     ],
     "name": "PayLinkViewWire"
    },
-   "source": "services/money/commerce/pay-links.ts:450"
+   "source": "services/money/commerce/pay-links.ts:443"
   },
   {
    "service": "commerce",
@@ -64872,7 +64854,6 @@
     "financial",
     "read-only-exempt"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -65918,7 +65899,7 @@
     ],
     "name": "RefundOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:693"
+   "source": "services/money/commerce/api-family.ts:692"
   },
   {
    "service": "commerce",
@@ -66140,7 +66121,7 @@
     ],
     "name": "ReturnOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:744"
+   "source": "services/money/commerce/api-family.ts:743"
   },
   {
    "service": "commerce",
@@ -66375,7 +66356,6 @@
    "tags": [
     "financial"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -72362,7 +72342,7 @@
      "deleted"
     ]
    },
-   "source": "services/money/commerce/guest-invoice.ts:338"
+   "source": "services/money/commerce/guest-invoice.ts:336"
   },
   {
    "service": "commerce",
@@ -72376,7 +72356,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -72527,7 +72506,7 @@
     ],
     "name": "GuestInvoiceWire"
    },
-   "source": "services/money/commerce/guest-invoice.ts:273"
+   "source": "services/money/commerce/guest-invoice.ts:272"
   },
   {
    "service": "commerce",
@@ -72576,7 +72555,7 @@
      "voided"
     ]
    },
-   "source": "services/money/commerce/guest-invoice.ts:294"
+   "source": "services/money/commerce/guest-invoice.ts:292"
   },
   {
    "service": "commerce",
@@ -72592,7 +72571,6 @@
    "tags": [
     "writes-as-caller"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -77767,7 +77745,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -90542,7 +90519,7 @@
      "canShare"
     ]
    },
-   "source": "services/academy/competition/scoreboard-links.ts:287"
+   "source": "services/academy/competition/scoreboard-links.ts:286"
   },
   {
    "service": "competition",
@@ -90556,7 +90533,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "fixtureId"
    ],
@@ -95646,7 +95622,7 @@
      "revoked"
     ]
    },
-   "source": "services/academy/competition/scoreboard-links.ts:312"
+   "source": "services/academy/competition/scoreboard-links.ts:311"
   },
   {
    "service": "competition",
@@ -97369,7 +97345,7 @@
      "scoreboard"
     ]
    },
-   "source": "services/academy/competition/scoreboard-links.ts:446"
+   "source": "services/academy/competition/scoreboard-links.ts:445"
   },
   {
    "service": "config",
@@ -113317,7 +113293,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -113370,7 +113345,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -117869,7 +117843,7 @@
     ],
     "name": "PublicShareWire"
    },
-   "source": "services/coaching/development/api-shares.ts:449"
+   "source": "services/coaching/development/api-shares.ts:443"
   },
   {
    "service": "documents",
@@ -130610,7 +130584,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "recordingId"
    ],
@@ -130650,7 +130623,7 @@
      "stored"
     ]
    },
-   "source": "services/academy/facilities/recorder-device.ts:679"
+   "source": "services/academy/facilities/recorder-device.ts:673"
   },
   {
    "service": "facilities",
@@ -130838,7 +130811,7 @@
     ],
     "name": "RecorderRecordingWire"
    },
-   "source": "services/academy/facilities/recorder-device.ts:477"
+   "source": "services/academy/facilities/recorder-device.ts:471"
   },
   {
    "service": "facilities",
@@ -130852,7 +130825,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -139550,7 +139522,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -141039,7 +141010,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/erasure-certificate.ts:133"
+   "source": "services/platform/files/erasure-certificate.ts:128"
   },
   {
    "service": "files",
@@ -141053,7 +141024,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -141870,7 +141840,7 @@
      "restored"
     ]
    },
-   "source": "services/platform/files/notice-holds.ts:397"
+   "source": "services/platform/files/notice-holds.ts:400"
   },
   {
    "service": "files",
@@ -143393,7 +143363,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/files/notice-holds.ts:435"
+   "source": "services/platform/files/notice-holds.ts:438"
   },
   {
    "service": "files",
@@ -144047,7 +144017,7 @@
     ],
     "name": "StaffPhotoHashCronResult"
    },
-   "source": "services/platform/files/staff-photo-hashes.ts:531"
+   "source": "services/platform/files/staff-photo-hashes.ts:534"
   },
   {
    "service": "files",
@@ -158633,7 +158603,6 @@
    "tags": [
     "safety-always"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -162947,7 +162916,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/reception.ts:482"
+   "source": "services/academy/front-desk/reception.ts:475"
   },
   {
    "service": "frontdesk",
@@ -167871,7 +167840,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -168924,7 +168892,6 @@
    "tags": [
     "personal"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -169807,7 +169774,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:948"
+   "source": "services/platform/identity/sso.ts:941"
   },
   {
    "service": "identity",
@@ -169823,7 +169790,6 @@
    "tags": [
     "authority"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -169853,7 +169819,7 @@
      "token"
     ]
    },
-   "source": "services/platform/identity/scim.ts:93"
+   "source": "services/platform/identity/scim.ts:87"
   },
   {
    "service": "identity",
@@ -169883,7 +169849,7 @@
      "startUrl"
     ]
    },
-   "source": "services/platform/identity/sso.ts:984"
+   "source": "services/platform/identity/sso.ts:977"
   },
   {
    "service": "identity",
@@ -170209,7 +170175,6 @@
    "tags": [
     "authority"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -171656,7 +171621,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:1009"
+   "source": "services/platform/identity/sso.ts:1002"
   },
   {
    "service": "identity",
@@ -171684,7 +171649,7 @@
      "startUrl"
     ]
    },
-   "source": "services/platform/identity/sso.ts:1030"
+   "source": "services/platform/identity/sso.ts:1023"
   },
   {
    "service": "identity",
@@ -171992,7 +171957,7 @@
      "connection"
     ]
    },
-   "source": "services/platform/identity/sso.ts:990"
+   "source": "services/platform/identity/sso.ts:983"
   },
   {
    "service": "identity",
@@ -172006,7 +171971,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -172462,7 +172426,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:996"
+   "source": "services/platform/identity/sso.ts:989"
   },
   {
    "service": "identity",
@@ -173097,7 +173061,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -173131,7 +173094,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -173232,7 +173194,7 @@
     ],
     "name": "ExchangeResponse"
    },
-   "source": "services/platform/identity/custom-host-sign-in.ts:303"
+   "source": "services/platform/identity/custom-host-sign-in.ts:291"
   },
   {
    "service": "identity",
@@ -174744,7 +174706,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -174950,7 +174911,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -175103,7 +175063,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -175407,7 +175366,7 @@
      "locked"
     ]
    },
-   "source": "services/platform/identity/step-up.ts:642"
+   "source": "services/platform/identity/step-up.ts:641"
   },
   {
    "service": "identity",
@@ -175421,7 +175380,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -175576,7 +175534,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -175723,7 +175680,7 @@
     ],
     "name": "NativePasskeyVerifyResponse"
    },
-   "source": "services/platform/identity/security.ts:475"
+   "source": "services/platform/identity/security.ts:469"
   },
   {
    "service": "identity",
@@ -176214,7 +176171,6 @@
     "lock-open",
     "session-rotate"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -176248,7 +176204,7 @@
     ],
     "name": "RotateResponse"
    },
-   "source": "services/platform/identity/session-rotation.ts:174"
+   "source": "services/platform/identity/session-rotation.ts:164"
   },
   {
    "service": "identity",
@@ -176298,7 +176254,7 @@
     ],
     "name": "SendStepUpCodeResponse"
    },
-   "source": "services/platform/identity/step-up.ts:490"
+   "source": "services/platform/identity/step-up.ts:489"
   },
   {
    "service": "identity",
@@ -176389,7 +176345,6 @@
     "personal",
     "lock-open"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -176569,7 +176524,6 @@
     "personal",
     "lock-open"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -176626,7 +176580,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -176677,7 +176630,7 @@
     ],
     "name": "ForgottenTrustedDeviceWire"
    },
-   "source": "services/platform/identity/trusted-devices.ts:280"
+   "source": "services/platform/identity/trusted-devices.ts:274"
   },
   {
    "service": "identity",
@@ -176691,7 +176644,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -176731,7 +176683,7 @@
     ],
     "name": "ForgottenTrustedDevicesWire"
    },
-   "source": "services/platform/identity/trusted-devices.ts:320"
+   "source": "services/platform/identity/trusted-devices.ts:308"
   },
   {
    "service": "identity",
@@ -176745,7 +176697,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -176898,7 +176849,6 @@
    "tags": [
     "personal"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -177905,7 +177855,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -178198,7 +178147,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -178237,7 +178185,7 @@
     ],
     "name": "AuthorizeResponse"
    },
-   "source": "services/platform/identity/custom-host-sign-in.ts:195"
+   "source": "services/platform/identity/custom-host-sign-in.ts:189"
   },
   {
    "service": "identity",
@@ -178299,7 +178247,7 @@
     ],
     "name": "ExchangeResponse"
    },
-   "source": "services/platform/identity/custom-host-sign-in.ts:319"
+   "source": "services/platform/identity/custom-host-sign-in.ts:307"
   },
   {
    "service": "identity",
@@ -178885,7 +178833,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -180904,7 +180851,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -182022,7 +181968,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/platform/identity/api.ts:403"
+   "source": "services/platform/identity/api.ts:401"
   },
   {
    "service": "identity",
@@ -182117,7 +182063,7 @@
     ],
     "name": "AddMembershipResponse"
    },
-   "source": "services/platform/identity/api.ts:338"
+   "source": "services/platform/identity/api.ts:336"
   },
   {
    "service": "identity",
@@ -182251,7 +182197,7 @@
      "memberships"
     ]
    },
-   "source": "services/platform/identity/api.ts:280"
+   "source": "services/platform/identity/api.ts:278"
   },
   {
    "service": "identity",
@@ -182302,7 +182248,7 @@
     ],
     "name": "OAuthClientFacts"
    },
-   "source": "services/platform/identity/oauth/grants.ts:253"
+   "source": "services/platform/identity/oauth/grants.ts:247"
   },
   {
    "service": "identity",
@@ -182316,7 +182262,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -182824,7 +182769,7 @@
      "clients"
     ]
    },
-   "source": "services/platform/identity/oauth/grants.ts:337"
+   "source": "services/platform/identity/oauth/grants.ts:331"
   },
   {
    "service": "identity",
@@ -182880,7 +182825,7 @@
      "revoked"
     ]
    },
-   "source": "services/platform/identity/oauth/grants.ts:263"
+   "source": "services/platform/identity/oauth/grants.ts:257"
   },
   {
    "service": "identity",
@@ -182927,7 +182872,7 @@
     ],
     "name": "WriteStepUp"
    },
-   "source": "services/platform/identity/oauth/grants.ts:329"
+   "source": "services/platform/identity/oauth/grants.ts:323"
   },
   {
    "service": "identity",
@@ -184386,7 +184331,7 @@
      "buttons"
     ]
    },
-   "source": "services/platform/identity/sso.ts:1099"
+   "source": "services/platform/identity/sso.ts:1092"
   },
   {
    "service": "identity",
@@ -184422,7 +184367,7 @@
      "kept"
     ]
    },
-   "source": "services/platform/identity/sso.ts:1957"
+   "source": "services/platform/identity/sso.ts:1950"
   },
   {
    "service": "identity",
@@ -184469,7 +184414,7 @@
      "ready"
     ]
    },
-   "source": "services/platform/identity/sso.ts:1118"
+   "source": "services/platform/identity/sso.ts:1111"
   },
   {
    "service": "identity",
@@ -184842,7 +184787,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -184926,7 +184870,7 @@
      "personId"
     ]
    },
-   "source": "services/platform/identity/api.ts:453"
+   "source": "services/platform/identity/api.ts:451"
   },
   {
    "service": "identity",
@@ -185182,7 +185126,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -185680,7 +185623,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -185761,7 +185703,7 @@
      "startUrl"
     ]
    },
-   "source": "services/platform/identity/sso.ts:975"
+   "source": "services/platform/identity/sso.ts:968"
   },
   {
    "service": "identity",
@@ -186095,7 +186037,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -186798,7 +186739,7 @@
     ],
     "name": "DiscoverWire"
    },
-   "source": "services/platform/identity/sso.ts:1072"
+   "source": "services/platform/identity/sso.ts:1065"
   },
   {
    "service": "identity",
@@ -186895,7 +186836,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/identity/scim.ts:363"
+   "source": "services/platform/identity/scim.ts:350"
   },
   {
    "service": "identity",
@@ -188021,7 +187962,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:771"
+   "source": "services/comms/marketing/site-widget-connect.ts:751"
   },
   {
    "service": "marketing",
@@ -188049,7 +187990,7 @@
      "tenants"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1237"
+   "source": "services/comms/marketing/site-widget-keys.ts:1236"
   },
   {
    "service": "marketing",
@@ -223311,7 +223252,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -270647,7 +270587,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -270733,7 +270672,7 @@
     ],
     "name": "WidgetConnectionWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:461"
+   "source": "services/comms/marketing/site-widget-connect.ts:453"
   },
   {
    "service": "marketing",
@@ -270747,7 +270686,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -270781,7 +270719,7 @@
      "declined"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:579"
+   "source": "services/comms/marketing/site-widget-connect.ts:565"
   },
   {
    "service": "marketing",
@@ -270795,7 +270733,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -270873,7 +270810,7 @@
     ],
     "name": "WidgetConnectPreviewWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:401"
+   "source": "services/comms/marketing/site-widget-connect.ts:399"
   },
   {
    "service": "marketing",
@@ -271160,7 +271097,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:636"
+   "source": "services/comms/marketing/site-widget-connect.ts:616"
   },
   {
    "service": "marketing",
@@ -282027,7 +281964,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -282861,7 +282797,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -283024,7 +282959,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:711"
+   "source": "services/comms/marketing/site-widget-connect.ts:691"
   },
   {
    "service": "marketing",
@@ -283038,7 +282973,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -283108,7 +283042,7 @@
     ],
     "name": "WidgetConnectPollWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:301"
+   "source": "services/comms/marketing/site-widget-connect.ts:300"
   },
   {
    "service": "marketing",
@@ -283122,7 +283056,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -283192,7 +283125,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -286918,7 +286850,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "key"
    ],
@@ -288884,7 +288815,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -288903,7 +288833,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -289746,7 +289675,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -293121,7 +293049,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -296374,7 +296301,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -296490,7 +296416,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -296622,7 +296547,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -296714,7 +296638,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -308492,7 +308415,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1700"
+   "source": "services/platform/notifications/api.ts:1699"
   },
   {
    "service": "notifications",
@@ -308814,7 +308737,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1724"
+   "source": "services/platform/notifications/api.ts:1723"
   },
   {
    "service": "notifications",
@@ -309147,7 +309070,7 @@
      "delivered"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1684"
+   "source": "services/platform/notifications/api.ts:1683"
   },
   {
    "service": "notifications",
@@ -309272,7 +309195,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1636"
+   "source": "services/platform/notifications/api.ts:1635"
   },
   {
    "service": "notifications",
@@ -314015,7 +313938,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1199"
+   "source": "services/platform/notifications/api.ts:1198"
   },
   {
    "service": "notifications",
@@ -314121,7 +314044,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:1081"
+   "source": "services/platform/notifications/api.ts:1080"
   },
   {
    "service": "notifications",
@@ -314204,7 +314127,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1159"
+   "source": "services/platform/notifications/api.ts:1158"
   },
   {
    "service": "notifications",
@@ -314335,7 +314258,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1556"
+   "source": "services/platform/notifications/api.ts:1555"
   },
   {
    "service": "notifications",
@@ -314532,7 +314455,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1446"
+   "source": "services/platform/notifications/api.ts:1445"
   },
   {
    "service": "notifications",
@@ -315598,7 +315521,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:908"
+   "source": "services/platform/notifications/api.ts:907"
   },
   {
    "service": "notifications",
@@ -315966,7 +315889,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:932"
+   "source": "services/platform/notifications/api.ts:931"
   },
   {
    "service": "notifications",
@@ -316608,7 +316531,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1344"
+   "source": "services/platform/notifications/api.ts:1343"
   },
   {
    "service": "notifications",
@@ -317588,7 +317511,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:783"
+   "source": "services/platform/notifications/api.ts:782"
   },
   {
    "service": "notifications",
@@ -317629,7 +317552,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:764"
+   "source": "services/platform/notifications/api.ts:763"
   },
   {
    "service": "notifications",
@@ -317645,7 +317568,6 @@
    "tags": [
     "safety-always"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -317887,7 +317809,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -317910,7 +317831,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/notifications/whatsapp.ts:302"
+   "source": "services/platform/notifications/whatsapp.ts:296"
   },
   {
    "service": "notifications",
@@ -340907,7 +340828,6 @@
    "expose": true,
    "raw": true,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -363227,7 +363147,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1304"
+   "source": "services/care/safety/coach.ts:1303"
   },
   {
    "service": "safety",
@@ -365943,7 +365863,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:828"
+   "source": "services/care/safety/family.ts:825"
   },
   {
    "service": "safety",
@@ -366054,7 +365974,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:939"
+   "source": "services/care/safety/console.ts:932"
   },
   {
    "service": "safety",
@@ -369916,7 +369836,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/console.ts:885"
+   "source": "services/care/safety/console.ts:878"
   },
   {
    "service": "safety",
@@ -370077,7 +369997,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/console.ts:988"
+   "source": "services/care/safety/console.ts:981"
   },
   {
    "service": "safety",
@@ -370336,7 +370256,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:1008"
+   "source": "services/care/safety/console.ts:1001"
   },
   {
    "service": "safety",
@@ -370352,7 +370272,6 @@
    "tags": [
     "safety-read"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -370615,7 +370534,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:1067"
+   "source": "services/care/safety/family.ts:1064"
   },
   {
    "service": "safety",
@@ -370706,7 +370625,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:1037"
+   "source": "services/care/safety/family.ts:1034"
   },
   {
    "service": "safety",
@@ -370862,7 +370781,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1174"
+   "source": "services/care/safety/coach.ts:1173"
   },
   {
    "service": "safety",
@@ -372780,7 +372699,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:602"
+   "source": "services/care/safety/family.ts:599"
   },
   {
    "service": "safety",
@@ -374690,7 +374609,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:636"
+   "source": "services/care/safety/family.ts:633"
   },
   {
    "service": "safety",
@@ -375955,7 +375874,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1671"
+   "source": "services/care/safety/console.ts:1664"
   },
   {
    "service": "safety",
@@ -376324,7 +376243,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1476"
+   "source": "services/care/safety/console.ts:1469"
   },
   {
    "service": "safety",
@@ -376705,7 +376624,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1589"
+   "source": "services/care/safety/console.ts:1582"
   },
   {
    "service": "safety",
@@ -377074,7 +376993,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1443"
+   "source": "services/care/safety/console.ts:1436"
   },
   {
    "service": "safety",
@@ -377434,7 +377353,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1401"
+   "source": "services/care/safety/coach.ts:1400"
   },
   {
    "service": "safety",
@@ -377774,7 +377693,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:1252"
+   "source": "services/care/safety/console.ts:1245"
   },
   {
    "service": "safety",
@@ -378180,7 +378099,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1320"
+   "source": "services/care/safety/console.ts:1313"
   },
   {
    "service": "safety",
@@ -378255,7 +378174,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:1170"
+   "source": "services/care/safety/console.ts:1163"
   },
   {
    "service": "safety",
@@ -379294,7 +379213,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:913"
+   "source": "services/care/safety/family.ts:910"
   },
   {
    "service": "safety",
@@ -379350,7 +379269,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:942"
+   "source": "services/care/safety/family.ts:939"
   },
   {
    "service": "safety",
@@ -379637,7 +379556,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:1042"
+   "source": "services/care/safety/console.ts:1035"
   },
   {
    "service": "safety",
@@ -379915,7 +379834,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:1083"
+   "source": "services/care/safety/coach.ts:1082"
   },
   {
    "service": "safety",
@@ -380203,7 +380122,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:981"
+   "source": "services/care/safety/family.ts:978"
   },
   {
    "service": "safety",
@@ -380472,7 +380391,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:886"
+   "source": "services/care/safety/family.ts:883"
   },
   {
    "service": "safety",
@@ -380834,7 +380753,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:922"
+   "source": "services/care/safety/coach.ts:921"
   },
   {
    "service": "safety",
@@ -380970,7 +380889,6 @@
    "tags": [
     "safety-always"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -381057,7 +380975,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:524"
+   "source": "services/care/safety/family.ts:522"
   },
   {
    "service": "safety",
@@ -381073,7 +380991,6 @@
    "tags": [
     "safety-always"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -381161,7 +381078,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:444"
+   "source": "services/care/safety/family.ts:443"
   },
   {
    "service": "safety",
@@ -381177,7 +381094,6 @@
    "tags": [
     "safety-read"
    ],
-   "sensitive": true,
    "pathParams": [
     "athleteId"
    ],
@@ -381546,7 +381462,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:398"
+   "source": "services/care/safety/family.ts:397"
   },
   {
    "service": "safety",
@@ -381735,7 +381651,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:283"
+   "source": "services/care/safety/family.ts:282"
   },
   {
    "service": "safety",
@@ -381751,7 +381667,6 @@
    "tags": [
     "safety-always"
    ],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -384690,7 +384605,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:574"
+   "source": "services/care/safety/family.ts:571"
   },
   {
    "service": "safety",
@@ -385086,7 +385001,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -418349,7 +418263,7 @@
      "released"
     ]
    },
-   "source": "services/platform/support/academy-invites.ts:285"
+   "source": "services/platform/support/academy-invites.ts:279"
   },
   {
    "service": "support",
@@ -418389,7 +418303,7 @@
      "revoked"
     ]
    },
-   "source": "services/platform/support/academy-invites.ts:252"
+   "source": "services/platform/support/academy-invites.ts:246"
   },
   {
    "service": "support",
@@ -418479,7 +418393,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -421067,7 +420980,7 @@
     ],
     "name": "FoundingPlacesWire"
    },
-   "source": "services/platform/support/academy-invites.ts:231"
+   "source": "services/platform/support/academy-invites.ts:225"
   },
   {
    "service": "support",
@@ -427567,7 +427480,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -429171,7 +429083,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -429369,7 +429280,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -429569,7 +429479,7 @@
     ],
     "name": "StatusNoticeSentWire"
    },
-   "source": "services/platform/support/status-notice.ts:148"
+   "source": "services/platform/support/status-notice.ts:142"
   },
   {
    "service": "support",
@@ -436367,7 +436277,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -436441,14 +436350,6 @@
    "response": {
     "type": "object",
     "properties": {
-     "setCookie": {
-      "type": "string",
-      "in": "header",
-      "wireName": "Set-Cookie"
-     },
-     "sessionToken": {
-      "type": "string"
-     },
      "tenantId": {
       "type": "string"
      },
@@ -436817,7 +436718,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/organizations.ts:372"
+   "source": "services/platform/tenancy/organizations.ts:373"
   },
   {
    "service": "tenancy",
@@ -441172,7 +441073,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -446218,7 +446118,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -446292,7 +446191,7 @@
      "deleted"
     ]
    },
-   "source": "services/platform/tenancy/erasure-certificate.ts:240"
+   "source": "services/platform/tenancy/erasure-certificate.ts:235"
   },
   {
    "service": "tenancy",
@@ -453889,7 +453788,7 @@
     ],
     "name": "OrganizationWire"
    },
-   "source": "services/platform/tenancy/organizations.ts:400"
+   "source": "services/platform/tenancy/organizations.ts:407"
   },
   {
    "service": "tenancy",
@@ -453903,7 +453802,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -453988,14 +453886,6 @@
    "response": {
     "type": "object",
     "properties": {
-     "setCookie": {
-      "type": "string",
-      "in": "header",
-      "wireName": "Set-Cookie"
-     },
-     "sessionToken": {
-      "type": "string"
-     },
      "tenantId": {
       "type": "string"
      },
@@ -454602,7 +454492,7 @@
     ],
     "name": "OrganizationHomeWire"
    },
-   "source": "services/platform/tenancy/organizations.ts:823"
+   "source": "services/platform/tenancy/organizations.ts:830"
   },
   {
    "service": "tenancy",
@@ -454957,7 +454847,7 @@
     ],
     "name": "OrganizationMemberChangeWire"
    },
-   "source": "services/platform/tenancy/organizations.ts:774"
+   "source": "services/platform/tenancy/organizations.ts:781"
   },
   {
    "service": "tenancy",
@@ -455111,7 +455001,7 @@
     ],
     "name": "OrganizationMemberChangeWire"
    },
-   "source": "services/platform/tenancy/organizations.ts:699"
+   "source": "services/platform/tenancy/organizations.ts:706"
   },
   {
    "service": "tenancy",
@@ -455200,7 +455090,7 @@
      "members"
     ]
    },
-   "source": "services/platform/tenancy/organizations.ts:557"
+   "source": "services/platform/tenancy/organizations.ts:564"
   },
   {
    "service": "tenancy",
@@ -455362,7 +455252,7 @@
     ],
     "name": "OrganizationMemberChangeWire"
    },
-   "source": "services/platform/tenancy/organizations.ts:592"
+   "source": "services/platform/tenancy/organizations.ts:599"
   },
   {
    "service": "tenancy",
@@ -459618,7 +459508,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -459746,14 +459635,6 @@
    "response": {
     "type": "object",
     "properties": {
-     "setCookie": {
-      "type": "string",
-      "in": "header",
-      "wireName": "Set-Cookie"
-     },
-     "sessionToken": {
-      "type": "string"
-     },
      "tenantId": {
       "type": "string"
      },
@@ -460122,7 +460003,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:306"
+   "source": "services/platform/tenancy/signup.ts:216"
   },
   {
    "service": "tenancy",
@@ -460155,7 +460036,7 @@
     ],
     "name": "SignupDataRegionsWire"
    },
-   "source": "services/platform/tenancy/signup.ts:173"
+   "source": "services/platform/tenancy/signup.ts:165"
   },
   {
    "service": "tenancy",
@@ -460213,7 +460094,7 @@
     ],
     "name": "SlugAvailabilityWire"
    },
-   "source": "services/platform/tenancy/signup.ts:147"
+   "source": "services/platform/tenancy/signup.ts:139"
   },
   {
    "service": "tenancy",
@@ -499073,7 +498954,6 @@
    "expose": false,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -499210,7 +499090,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -499391,7 +499270,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -502473,7 +502351,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -502802,7 +502679,6 @@
    "expose": true,
    "raw": false,
    "tags": [],
-   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [

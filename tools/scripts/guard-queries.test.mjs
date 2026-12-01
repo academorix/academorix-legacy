@@ -1,6 +1,16 @@
 // node tools/scripts/guard-queries.test.mjs  (pnpm queries:test)
 import assert from "node:assert/strict";
-import { directQueries, isEndpointFile, MIN_COVERED_FILES } from "./guard-queries.mjs";
+import {
+  applyAllow,
+  ARRAY_PARAM_ALLOW,
+  arrayParamProblems,
+  directQueries,
+  isEndpointFile,
+  loadTypeScript,
+  MIN_COVERED_FILES,
+  MIN_EXECUTE_CALLS,
+  placeholders,
+} from "./guard-queries.mjs";
 
 // A planted direct query fails, wherever it sits.
 assert.deepEqual(
@@ -53,3 +63,190 @@ console.log("guard-queries self-test passed");
 
 // The floor is the coverage of 17 Nov 2026: a smaller one would let a rename switch the guard off.
 assert.equal(MIN_COVERED_FILES, 63);
+
+// ---- Rule 2, array-param-into-raw-sql (ACA-683 #8d d6) -------------------------------------
+// Planted sources, type-checked in memory against a stub of the MikroORM surface the rule reads.
+
+const ts = loadTypeScript();
+const ORM = `
+export declare class Connection { execute<T = unknown>(sql: string, params?: unknown[]): Promise<T>; }
+export declare class EntityManager {
+  execute<T = unknown>(sql: string, params?: unknown[]): Promise<T>;
+  getConnection(): Connection;
+}
+export declare const pgArrayLiteral: (xs: readonly string[]) => string;
+export declare class Runner { execute(name: string, args?: unknown[]): Promise<void>; }
+`;
+const options = {
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ES2022,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  strict: true,
+  noEmit: true,
+  types: [],
+  lib: ["lib.es2022.d.ts"],
+};
+
+/** The rule's problems (line + message) in one planted source. */
+function planted(body) {
+  const files = new Map([
+    ["/planted/orm.ts", ORM],
+    [
+      "/planted/case.ts",
+      `import { EntityManager, Runner, pgArrayLiteral } from "./orm";\n` +
+        `declare const em: EntityManager;\ndeclare const runner: Runner;\n${body}\n`,
+    ],
+  ]);
+  const host = ts.createCompilerHost(options);
+  const read = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, lang, ...rest) =>
+    files.has(name) ? ts.createSourceFile(name, files.get(name), lang) : read(name, lang, ...rest);
+  const exists = host.fileExists.bind(host);
+  host.fileExists = (f) => files.has(f) || exists(f);
+  const readFile = host.readFile.bind(host);
+  host.readFile = (f) => files.get(f) ?? readFile(f);
+  const dirExists = host.directoryExists?.bind(host);
+  host.directoryExists = (d) => d === "/planted" || (dirExists ? dirExists(d) : false);
+  const program = ts.createProgram({ rootNames: ["/planted/case.ts"], options, host });
+  // The planted source type-checks (so the stub resolved and no receiver is `any`).
+  const diagnostics = ts
+    .getPreEmitDiagnostics(program)
+    .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+  assert.deepEqual(diagnostics, [], body);
+  const r = arrayParamProblems(
+    ts,
+    program.getTypeChecker(),
+    program.getSourceFile("/planted/case.ts"),
+  );
+  return { ...r, lines: r.problems.map((p) => p.line - 3) };
+}
+
+// FAIL: a JS array bound into ANY(?::type[]) (the matchesOf / sourcesBySha shape); line numbers
+// below count from the first planted line.
+assert.deepEqual(
+  planted(
+    `const ids: string[] = [];\nem.execute("SELECT 1 FROM t WHERE id = ANY(?::uuid[])", [ids]);`,
+  ).lines,
+  [2],
+);
+// ... next to a scalar (the second param is the array).
+assert.deepEqual(
+  planted(
+    `function matchesOf(xs: string[], b: string) {\n  return em.execute(\n    "SELECT 1 FROM h WHERE p = ANY(?::text[]) OR b = ?",\n    [xs, b],\n  );\n}`,
+  ).problems.map((p) => [p.line - 3, p.fn]),
+  [[4, "matchesOf"]],
+);
+// ... readonly, nullable, a tuple, a generic, and a Set spread into an array: all arrays.
+for (const decl of [
+  "declare const xs: readonly string[];",
+  "declare const xs: string[] | null;",
+  "declare const xs: [string, string];",
+  "const xs = [...new Set(['a'])];",
+])
+  assert.deepEqual(
+    planted(`${decl}\nem.execute("SELECT 1 WHERE x = ANY(?::text[])", [xs]);`).lines,
+    [2],
+    decl,
+  );
+assert.deepEqual(
+  planted(
+    `function f<T extends string[]>(xs: T) {\n  return em.execute("SELECT 1 WHERE x = ANY(?::text[])", [xs]);\n}`,
+  ).lines,
+  [2],
+);
+// ... through getConnection(), a params variable, and a spread of arrays.
+assert.deepEqual(
+  planted(
+    `const xs = ["a"];\nem.getConnection().execute("SELECT 1 WHERE x = ANY(?::text[])", [xs]);`,
+  ).lines,
+  [2],
+);
+assert.deepEqual(
+  planted(`const params = [["a"]];\nem.execute("SELECT 1 WHERE x = ANY(?::text[])", params);`)
+    .lines,
+  [2],
+);
+assert.deepEqual(
+  planted(`const all = [["a"]];\nem.execute("SELECT 1 WHERE x = ANY(?::text[])", [...all]);`).lines,
+  [2],
+);
+// FAIL: ANY(?) without a cast (the api-connect shape), even with a string param.
+assert.deepEqual(
+  planted(`em.execute("SELECT 1 FROM t WHERE r = ANY(?)", ["{a}"]);`).problems.map(
+    (p) => p.message,
+  ),
+  ["ANY(?) without a ::<type>[] cast"],
+);
+assert.equal(
+  planted(`em.execute("SELECT 1 FROM t WHERE r <> ALL( ? )", ["{a}"]);`).lines.length,
+  1,
+);
+// FAIL: an array interpolated into ANY(${…}).
+assert.deepEqual(
+  planted("const ids = ['a'];\nem.execute(`SELECT 1 FROM t WHERE id = ANY(${ids})`);").lines,
+  [2],
+);
+// FAIL: a constant with its own `?` is read, so the array is still numbered right.
+assert.deepEqual(
+  planted(
+    "const WHERE = `a = ?`;\nconst ids = ['x'];\nem.execute(`SELECT 1 FROM t WHERE ${WHERE} AND id = ANY(?::uuid[])`, [1, ids]);",
+  ).lines,
+  [3],
+);
+
+// PASS: pgArrayLiteral, a scalar against an array column, IN (?) (the comma list SQL wants),
+// no params, another class's execute, unknown params, and a constant `?` before an IN (?).
+for (const body of [
+  `const ids = ["a"];\nem.execute("SELECT 1 FROM t WHERE id = ANY(?::uuid[])", [pgArrayLiteral(ids)]);`,
+  `em.execute("SELECT 1 FROM t WHERE ? = ANY(tags)", ["x"]);`,
+  `const ids = ["a", "b"];\nem.execute("SELECT 1 FROM t WHERE id IN ( ? )", [ids]);`,
+  `em.execute("SELECT 1 FROM t WHERE id = ANY('{}'::uuid[])");`,
+  `runner.execute("x = ANY(?::text[])", [["a"]]);`,
+  `const params: unknown[] = [];\nem.execute("SELECT 1 WHERE x = ANY(?::text[])", params);`,
+  "const W = `a = ?`;\nconst ids = ['x'];\nem.execute(`SELECT 1 FROM t WHERE ${W} AND id IN (?)`, [1, ids]);",
+])
+  assert.deepEqual(planted(body).problems, [], body);
+// Every planted execute on an EntityManager counts as a checked call; another class's does not.
+assert.equal(planted(`em.execute("SELECT 1");\nrunner.execute("x");`).calls, 1);
+
+// Placeholders: ?? and \? are not placeholders; numbering stops being sure at unknown text.
+assert.deepEqual(placeholders("a = ? AND b IN (?) AND ?? = ? AND c = \\?").list, [
+  { inList: false },
+  { inList: true },
+  { inList: false },
+]);
+assert.equal(placeholders("a = ? \u0001 b = ?").reliable, 1);
+
+// The allow-list: every entry names a file, a function and a reason; an entry drops only its own
+// function's problems, and an entry that matches nothing is reported.
+for (const a of ARRAY_PARAM_ALLOW) {
+  assert.match(a.file, /^services\/.+\.ts$/);
+  assert.ok(a.fn.length > 0 && a.reason.length > 10, a.file);
+}
+// The scan's three hits are fixed: none of them may come back through the allow-list.
+for (const fn of ["matchesOf", "sourcesBySha", "connectPayoutPayments"])
+  assert.ok(!ARRAY_PARAM_ALLOW.some((a) => a.fn === fn), fn);
+{
+  const allow = [
+    { file: "services/a.ts", fn: "f", reason: "a planted reason" },
+    { file: "services/b.ts", fn: "g", reason: "a planted reason" },
+  ];
+  const r = applyAllow(
+    [
+      { file: "services/a.ts", fn: "f", line: 1, message: "m" },
+      { file: "services/a.ts", fn: "other", line: 2, message: "m" },
+    ],
+    allow,
+  );
+  assert.deepEqual(
+    r.kept.map((p) => p.fn),
+    ["other"],
+  );
+  assert.deepEqual(
+    r.unused.map((a) => a.file),
+    ["services/b.ts"],
+  );
+}
+assert.equal(MIN_EXECUTE_CALLS, 2100);
+
+console.log("guard-queries array-param self-test passed");

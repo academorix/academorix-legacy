@@ -6,41 +6,41 @@
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
   "catalogue": 3079,
-  "tools": 424,
-  "generated": 419,
+  "tools": 426,
+  "generated": 421,
   "hand": 5,
   "byKind": {
-   "action": 265,
+   "action": 267,
    "query": 159
   },
   "byRisk": {
-   "L0": 104,
+   "L0": 105,
    "L1": 105,
-   "L2": 215
+   "L2": 216
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 419
+   "wire": 421
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 98,
    "hand": 5,
-   "handler": 256
+   "handler": 258
   },
   "outputBySource": {
-   "derived": 419
+   "derived": 421
   },
   "outputDropped": {
    "bank": 1,
    "contact": 108,
    "free_text": 391,
    "health": 9,
-   "media": 70,
-   "person_name": 933,
+   "media": 74,
+   "person_name": 936,
    "personal": 56,
    "safety_line": 46,
-   "secret": 11,
+   "secret": 13,
    "unkeyed_cell": 6,
    "unknown": 55
   },
@@ -55,11 +55,12 @@
    "export": 4,
    "message_send": 2,
    "not_member_endpoint": 1352,
+   "pickup": 1,
    "risk_never": 540,
    "risk_unread": 517,
    "secret": 5,
-   "sensitive": 25,
-   "service_never": 71,
+   "sensitive": 20,
+   "service_never": 73,
    "special_category": 1,
    "tenant_argument": 13,
    "write_unread": 17
@@ -4841,6 +4842,76 @@
      "players[].played",
      "players[].position",
      "players[].won"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "competition.createScoreboardLink",
+   "kind": "action",
+   "source": "generated",
+   "module": "competition",
+   "class": "createScoreboardLink",
+   "permission": "competitions.match.score",
+   "permissions": [
+    "competitions.match.score",
+    "teams.view"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "A coach or scorer of the match's team (`competitions.match.score`) makes a link. Refused for a cancelled match, a team under 9, a team whose scores the website rule hides (switched off, or an unreadable age group not shown by hand), a match over for more than three hours, or a sixth live link.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "fixtureId": {
+      "type": "string"
+     },
+     "ttlHours": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "showOpponent": {
+      "type": "boolean"
+     },
+     "locale": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fixtureId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/scoreboard-links"
+   },
+   "tool": {
+    "name": "competition_create_scoreboard_link",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "link.createdAt",
+     "link.createdByYou",
+     "link.expiresAt",
+     "link.fixtureId",
+     "link.id",
+     "link.showOpponent"
     ],
     "outputSource": "derived"
    },
@@ -22725,6 +22796,87 @@
     },
     "fields": [
      "chased"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "scheduling.createCalendarFeed",
+   "kind": "action",
+   "source": "generated",
+   "module": "scheduling",
+   "class": "createCalendarFeed",
+   "permission": "teams.view",
+   "permissions": [
+    "teams.view"
+   ],
+   "risk": "L0",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Subscribe: a new link for the same owner replaces (revokes) the caller's old one.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "owner": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string"
+       },
+       "userId": {
+        "type": "string"
+       },
+       "athleteId": {
+        "type": "string"
+       },
+       "staffId": {
+        "type": "string"
+       },
+       "teamId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     }
+    },
+    "required": [
+     "owner"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/calendar/feeds"
+   },
+   "tool": {
+    "name": "scheduling_create_calendar_feed",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "feed.active",
+     "feed.createdAt",
+     "feed.id",
+     "feed.lastFetchedAt",
+     "feed.owner.athleteId",
+     "feed.owner.kind",
+     "feed.owner.staffId",
+     "feed.owner.teamId",
+     "feed.owner.userId",
+     "feed.revokedAt"
     ],
     "outputSource": "derived"
    },

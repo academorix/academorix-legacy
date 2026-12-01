@@ -68,8 +68,8 @@ dashboard with the owner, who places them as `TurnstileSecretKey`; they are neve
 
 | Environment | Site key (public) | Domains | Var-file | State |
 | --- | --- | --- | --- | --- |
-| staging | `0x4AAAAAAGadA3p20OQ_2Oga` | 9 (`envs/staging.tfvars`) | `envs/staging.tfvars` | `envs/staging.gcs.tfbackend` |
-| production | `0x4AAAAAAGadBc0t0oLsuume` | 7 (`envs/production.tfvars`) | `envs/production.tfvars` | `envs/production.gcs.tfbackend` |
+| staging | `0x4AAAAAAGadA3p20OQ_2Oga` | 10 (`envs/staging.tfvars`), the most a widget takes | `envs/staging.tfvars` | `envs/staging.gcs.tfbackend` |
+| production | `0x4AAAAAAGadBc0t0oLsuume` | 8 (`envs/production.tfvars`) | `envs/production.tfvars` | `envs/production.gcs.tfbackend` |
 
 The import id is `<account id>/<site key>`; the account id comes from the same variable as the plan.
 
@@ -78,13 +78,13 @@ cd infra/cloudflare
 export CLOUDFLARE_API_TOKEN=…            # the f1 token below; from the CTO's own vault, never a file
 export TF_VAR_cloudflare_account_id=…    # the Academorix account id (not the Figentra account)
 
-# Staging (9 domains)
+# Staging (10 domains)
 terraform init -reconfigure -backend-config=envs/staging.gcs.tfbackend
 terraform import -var-file=envs/staging.tfvars \
   cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/0x4AAAAAAGadA3p20OQ_2Oga"
 terraform plan -var-file=envs/staging.tfvars -out=staging.tfplan
 
-# Production (7 domains)
+# Production (8 domains)
 terraform init -reconfigure -backend-config=envs/production.gcs.tfbackend
 terraform import -var-file=envs/production.tfvars \
   cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/0x4AAAAAAGadBc0t0oLsuume"
@@ -312,7 +312,7 @@ Monitoring is zone-wide: every proxied host of the zone is sampled.
 | Zone | Carries | Public sites on it |
 | --- | --- | --- |
 | `academorix.online` | `staging-aws` (test data only) | landing `academorix.online`, `www`; Help Centre `help`; console `app`, `auth`, `console` |
-| `academorix.com` | `staging` and `prod` | landing `academorix.com`, `www`, `staging`; Help Centre `help`, `docs`, `staging.help`; console `app`, `auth`, `console`, `staging.console`; academy sites |
+| `academorix.com` | `staging` and `prod` | landing `academorix.com`, `www`, `apps`, `staging`; Help Centre `help`, `docs`, `staging.help`; console `app`, `auth`, `console`, `staging.console`; academy sites |
 
 The test checks every landing, Help Centre and console route host in the apps' `wrangler.jsonc` against
 this table.

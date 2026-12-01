@@ -1012,6 +1012,23 @@ export const CAPABILITY_FLAGS = {
    * rate-limited, always told; "This wasn't me" in the notice only while this flag is on). Global
    * only.
    */
+  /**
+   * Cloudflare Turnstile on password sign-in and password reset (ACA-2952 wave 2;
+   * `services/platform/identity/password-turnstile-rule.ts`): while on, a browser's password
+   * sign-in (`/auth/sign-in/email`), reset request (`POST /identity/password/forgot`, Better Auth's
+   * `/request-password-reset` and `/forget-password`) and reset confirm (`POST /identity/password/reset`,
+   * `/reset-password`) need a Turnstile token (actions `password-sign-in`, `password-reset`,
+   * `password-reset-confirm`). FAIL CLOSED once asked: no token, a failed check, another form or
+   * host, an unreachable Cloudflare or an unset `TurnstileSecretKey` refuse. Asked only of a request
+   * with an `Origin` that is not the Ops origin (the native apps send none and are bounded by the
+   * per-address and per-network limits, as for the sign-in link). An unreadable flag keeps the last
+   * reading, else off, so a config outage never stops sign-in. Off in every environment (inert)
+   * until the CTO has applied infra/cloudflare and the owner has placed the keys. Global only.
+   */
+  "identity.turnstile.passwordForms": offEverywhere(
+    "Cloudflare Turnstile on password sign-in and password reset",
+    false,
+  ),
   "identity.emailStepUpForEnrolled": {
     label: "Code by email for members with a passkey or app",
     kind: "capability",

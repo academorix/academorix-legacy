@@ -16,6 +16,7 @@ type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infe
 export const signupAvailabilityFixture: Res<identity.ServiceClient, "signupAvailability"> = {
   open: false,
   captcha: false,
+  passwordCaptcha: false,
 };
 
 /** `GET /dev/signup-outbox` (identity.signupOutbox) */

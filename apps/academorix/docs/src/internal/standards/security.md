@@ -111,8 +111,11 @@ When the check fails:
   redirect, or an API route kept only for installed apps or the deploy window, each with its end.
 - **Workers Logs** (R2): the website and sites Workers keep their own log lines but no invocation
   log (`logs.invocation_logs: false`), pinned by `packages/academorix/cli/__tests__/ci/workers-invocation-logs.test.mjs`.
-- **Open**: `academorix://support/enter?token=` (audit row 14) moves to the fragment; its builder is not
-  in this repository.
+- **Moved in ACA-2989**: the app's support link `academorix://support/enter#token=` (audit row 14). The app
+  reads the fragment, holds the token in memory only (`supportEnterPathOf`; no route param, path or query
+  carries it) and still reads the older `?token=` form (class `legacy`, ends 30 days after the app release).
+  The builder is not in this repository: the operator side that signs the link builds the fragment form only
+  while `identity.appLinksInFragment` is on (OFF in production until the app release is live).
 - **Legacy with an end date** (`removeAfter`): the query token on Better Auth's `/reset-password` and
   `/verify-email` stays accepted for 30 days after the app release, then the read is removed. The date
   is set at release; after it the check prints the entry as overdue.

@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  clearSupportToken,
   formatCountdown,
   isSupportSessionEnded,
   onSupportSessionEnded,
+  peekSupportToken,
   reportRequestError,
+  supportEnterPathOf,
   supportTokenFrom,
 } from "../support-session.function";
 
@@ -61,5 +64,74 @@ describe("reportRequestError", () => {
     off();
     reportRequestError({ code: "unauthenticated", message: "support access ended" });
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("supportEnterPathOf (ACA-2989: the token rides in the fragment)", () => {
+  const TOKEN = "eyJhbGciOi.payload-part_1.sig~part";
+
+  it("opens the bare route and holds the token in memory, never in the path or query", () => {
+    clearSupportToken();
+    const next = supportEnterPathOf(`academorix://support/enter#token=${TOKEN}`);
+    expect(next).toBe("/support/enter");
+    expect(next).not.toContain(TOKEN);
+    expect(next).not.toContain("?");
+    expect(next).not.toContain("#");
+    expect(peekSupportToken()).toBe(TOKEN);
+    clearSupportToken();
+    expect(peekSupportToken()).toBeNull();
+  });
+
+  it("reads a percent-encoded fragment value and ignores other fragment keys", () => {
+    clearSupportToken();
+    expect(supportEnterPathOf("academorix://support/enter/#a=1&token=abc%2Edef")).toBe(
+      "/support/enter",
+    );
+    expect(peekSupportToken()).toBe("abc.def");
+    clearSupportToken();
+  });
+
+  it("never leaves a token in the rewritten route for any form it matches", () => {
+    for (const link of [
+      `academorix://support/enter#token=${TOKEN}`,
+      `ACADEMORIX://support/enter/#token=${TOKEN}`,
+      `academorix://support/enter?x=1#token=${TOKEN}`,
+    ]) {
+      clearSupportToken();
+      const next = supportEnterPathOf(link);
+      expect(next, link).toBe("/support/enter");
+      expect(next, link).not.toContain(TOKEN);
+    }
+    clearSupportToken();
+  });
+
+  it("opens the route with nothing held when the fragment has no usable token", () => {
+    for (const link of [
+      "academorix://support/enter#",
+      "academorix://support/enter#token=",
+      "academorix://support/enter#token=a%20b",
+      "academorix://support/enter#token=%E0%A4%A",
+      `academorix://support/enter#token=${"x".repeat(4097)}`,
+    ]) {
+      clearSupportToken();
+      expect(supportEnterPathOf(link), link).toBe("/support/enter");
+      expect(peekSupportToken(), link).toBeNull();
+    }
+  });
+
+  it("leaves the older query form and every other link alone", () => {
+    clearSupportToken();
+    expect(supportEnterPathOf(`academorix://support/enter?token=${TOKEN}`)).toBeNull();
+    expect(supportEnterPathOf("academorix://support/other#token=abc")).toBeNull();
+    expect(supportEnterPathOf("https://academorix.com/support/enter#token=abc")).toBeNull();
+    expect(supportEnterPathOf("/support/enter")).toBeNull();
+    expect(peekSupportToken()).toBeNull();
+  });
+
+  it("forgets a held token after its short life", () => {
+    clearSupportToken();
+    supportEnterPathOf(`academorix://support/enter#token=${TOKEN}`);
+    expect(peekSupportToken(Date.now() + 61_000)).toBeNull();
+    clearSupportToken();
   });
 });

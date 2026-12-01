@@ -191,6 +191,16 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      # IndexNow (ACA-2874 item 2): the landing's production sitemap, saved BEFORE the deploy so the
+      # ping after it can submit only what changed. A GET, production and the landing (web/all) only;
+      # a miss just means no ping
+      # (apps/academorix/landing/src/functions/marketing/indexnow.function.ts).
+      - if: >-
+          steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'prod' &&
+          contains(fromJSON('["all","web"]'), inputs.target || 'all')
+        name: IndexNow snapshot of the production sitemap
+        continue-on-error: true
+        run: curl -fsS --max-time 30 -A academorix-indexnow https://academorix.com/sitemap.xml -o "$RUNNER_TEMP/indexnow-before.xml"
       - if: steps.guard.outputs.ok == 'true' && inputs.target != 'sites'
         name: Build + deploy
         env:
@@ -230,6 +240,19 @@ jobs:
             *) echo "::notice::no post-deploy smoke for target $TARGET_APPS"; exit 0 ;;
           esac
           node infra/platform/scripts/post-deploy-smoke.mjs "$SMOKE_ENV" --surface "$surfaces"
+      # IndexNow ping (ACA-2874 item 2): after the smoke passed, submit the landing's changed URLs (the
+      # sitemap before this deploy against the live one) to the IndexNow endpoint. Production and the
+      # landing (web/all) only: never dev, staging or a preview; the script refuses any env but "prod"
+      # again (apps/academorix/landing/src/functions/marketing/indexnow.function.ts). Best effort: a
+      # failed ping never fails the deploy.
+      - if: >-
+          steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'prod' &&
+          contains(fromJSON('["all","web"]'), inputs.target || 'all')
+        name: IndexNow ping (landing, production only)
+        continue-on-error: true
+        env:
+          INDEXNOW_ENV: ${{ env.DEPLOY_TARGET }}
+        run: node apps/academorix/landing/scripts/indexnow-ping.mjs --env "$INDEXNOW_ENV" --site https://academorix.com --before "$RUNNER_TEMP/indexnow-before.xml"
       - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'dev'
         name: Dev URLs
         run: |

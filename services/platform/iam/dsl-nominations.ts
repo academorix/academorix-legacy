@@ -124,7 +124,7 @@ import {
   type GrantSqlRow,
   type NominationRow,
 } from "./dsl-store";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { assertStaffLoginRoom } from "./founder";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
@@ -877,6 +877,22 @@ export const acceptSafeguardingLead = api(
               ],
             );
             if (!done) closed("accepted");
+            // ACA-2929: safety's rota (and every other grant-changed subscriber) learns both changes
+            // from events that commit with them (iam's outbox), published right after the commit.
+            if (given)
+              await stageGrantChange(em, a.tenantID, "given", {
+                id: given,
+                subjectUserId: a.userID,
+                role: DSL_ROLE,
+                scopePath: root.path,
+              });
+            if (replaced)
+              await stageGrantChange(em, a.tenantID, "revoked", {
+                id: replaced.grantId,
+                subjectUserId: replaced.userId,
+                role: DSL_ROLE,
+                scopePath: replaced.scopePath,
+              });
             return {
               kind: "done",
               row: done,
@@ -898,6 +914,7 @@ export const acceptSafeguardingLead = api(
               req.idempotencyKey,
             );
           const { row, grantId, admins, replaced } = out;
+          if (grantId || replaced) await publishGrantChangesSoon(a.tenantID);
           const f = factOf(row);
           const names = await namesOf([
             f.nomineeUserId,
@@ -922,12 +939,6 @@ export const acceptSafeguardingLead = api(
               reason: `Accepted the safeguarding lead request ${f.id}`,
               idempotencyKey: req.idempotencyKey,
             });
-            await publishGrant(a.tenantID, "given", {
-              id: grantId,
-              subjectUserId: a.userID,
-              role: DSL_ROLE,
-              scopePath: root.path,
-            });
           }
           if (replaced) {
             // Ids, the role and the reason only: never a case or a child.
@@ -941,12 +952,6 @@ export const acceptSafeguardingLead = api(
               ],
               reason: `Replaced as ${f.position === "deputy" ? "deputy safeguarding lead" : "safeguarding lead"} by the request ${f.id}`,
               dedupeKey: `grant.revoked:${replaced.grantId}`,
-            });
-            await publishGrant(a.tenantID, "revoked", {
-              id: replaced.grantId,
-              subjectUserId: replaced.userId,
-              role: DSL_ROLE,
-              scopePath: replaced.scopePath,
             });
             await sendIntents(
               (r, o) => notifications.emitIntents(r, o),

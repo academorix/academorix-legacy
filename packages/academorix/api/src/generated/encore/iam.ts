@@ -7,6 +7,7 @@
 /*jslint-disable*/
 
 import { BROWSER, makeRecord, mustBeSet, BaseClient } from "./base";
+import type { contracts } from "./contracts";
 
 /**
  * iam — grants (a role or one permission on a scope path), the grants cache behind the
@@ -65,6 +66,18 @@ export namespace iam {
 
         createdAt: string
         updatedAt: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
     }
 
     /**
@@ -258,6 +271,19 @@ export namespace iam {
      */
     export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired"
 
+    export interface OfferRequest {
+        idempotencyKey: string
+        /**
+         * The admin offered ownership (`usr_…`).
+         */
+        toUserId: string
+
+        /**
+         * admin (default): keep admin afterwards; leave: every role held here directly goes.
+         */
+        afterwards?: string
+    }
+
     /**
      * One Ops confirmation, with the academy it was for (read from the record, for the trail).
      */
@@ -409,14 +435,17 @@ export namespace iam {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptOwnership = this.acceptOwnership.bind(this)
             this.acceptSafeguardingLead = this.acceptSafeguardingLead.bind(this)
             this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
+            this.cancelOwnership = this.cancelOwnership.bind(this)
             this.cancelSafeguardingLeadNomination = this.cancelSafeguardingLeadNomination.bind(this)
             this.check = this.check.bind(this)
             this.confirmSafeguardingLeadGrant = this.confirmSafeguardingLeadGrant.bind(this)
             this.createCustomRole = this.createCustomRole.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
+            this.declineOwnership = this.declineOwnership.bind(this)
             this.declineSafeguardingLead = this.declineSafeguardingLead.bind(this)
             this.deleteCustomRole = this.deleteCustomRole.bind(this)
             this.exchangeStaffInvite = this.exchangeStaffInvite.bind(this)
@@ -426,6 +455,9 @@ export namespace iam {
             this.listGrants = this.listGrants.bind(this)
             this.mySafeguardingLeadOffer = this.mySafeguardingLeadOffer.bind(this)
             this.nominateSafeguardingLead = this.nominateSafeguardingLead.bind(this)
+            this.offerOwnership = this.offerOwnership.bind(this)
+            this.ownershipCandidates = this.ownershipCandidates.bind(this)
+            this.ownershipView = this.ownershipView.bind(this)
             this.pendingStaffInvite = this.pendingStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
@@ -433,6 +465,25 @@ export namespace iam {
             this.staffInvites = this.staffInvites.bind(this)
             this.updateCustomRole = this.updateCustomRole.bind(this)
             this.updateGrant = this.updateGrant.bind(this)
+        }
+
+        /**
+         * `POST /iam/ownership/transfers/:id/accept` — the person offered it accepts, from their own
+         * session, with a fresh strong second factor. They must still be an admin with a verified address
+         * and an active member, and the person who offered it must still own it directly. In one
+         * transaction: their owner grant, the old owner's direct owner grant (and the permissions that move
+         * with ownership, so the billing contacts follow) revoked, admin kept or every direct role gone.
+         * Both get a security mail on their own account.
+         */
+        public async acceptOwnership(id: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers/${encodeURIComponent(id)}/accept`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
         }
 
         /**
@@ -486,6 +537,20 @@ export namespace iam {
     role: string
     active: boolean
 }
+        }
+
+        /**
+         * `POST /iam/ownership/transfers/:id/cancel` — the owner who offered it withdraws it.
+         */
+        public async cancelOwnership(id: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
         }
 
         /**
@@ -616,6 +681,20 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites`, JSON.stringify(body), {headers})
             return await resp.json() as StaffInviteWire
+        }
+
+        /**
+         * `POST /iam/ownership/transfers/:id/decline` — the person offered it says no.
+         */
+        public async declineOwnership(id: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers/${encodeURIComponent(id)}/decline`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
         }
 
         /**
@@ -779,6 +858,53 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/nominations`, JSON.stringify(body), {headers})
             return await resp.json() as DslNominationWire
+        }
+
+        /**
+         * `POST /iam/ownership/transfers` — offer the academy to an admin. Nothing changes until they
+         * accept; the offer lapses after 7 days. A direct owner with a fresh strong second factor; the
+         * person is told (in-app + email), the owner gets a security mail on their own account.
+         */
+        public async offerOwnership(params: OfferRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                afterwards: params.afterwards,
+                toUserId:   params.toUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
+         * `GET /iam/ownership/candidates` — who the caller may offer ownership to: the academy's admins
+         * (over the whole academy) with a verified address who are active members, not owners, not
+         * themself. A direct owner only; anyone else is refused before anything about a person is read.
+         */
+        public async ownershipCandidates(): Promise<{
+    candidates: contracts.OwnershipCandidateWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/ownership/candidates`)
+            return await resp.json() as {
+    candidates: contracts.OwnershipCandidateWire[]
+}
+        }
+
+        /**
+         * `GET /iam/ownership` — the open offer, for the owner who made it, the person offered it and the
+         * academy's other owners (null for anyone else), and whether the caller may make an offer now.
+         */
+        public async ownershipView(): Promise<contracts.OwnershipViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/ownership`)
+            return await resp.json() as contracts.OwnershipViewWire
         }
 
         /**

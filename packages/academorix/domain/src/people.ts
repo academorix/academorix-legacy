@@ -86,6 +86,12 @@ export interface Me {
    * server has emptied `grants` (`consoleRole` is kept) until they enrol (BL 3.1).
    */
   factorEnrolmentDue?: boolean;
+  /**
+   * The realm in use (the active academy, or its organization) doesn't accept how this session
+   * signed in, or it is too old or idle there (ACA-2778): the server withheld the academy and the
+   * app sends the person to that realm's sign-in. `slug` is the academy's; null for an organization.
+   */
+  realmSignIn?: { kind: string; id: string; slug: string | null } | null;
 }
 
 export type Gender = "male" | "female";
@@ -163,6 +169,12 @@ export interface GuardianLink {
   order: number;
   /** Free-text custody arrangement visible to staff (e.g. "Collect only by mother on weekdays"). */
   custodyNote: string | null;
+  /**
+   * The academy's record under its custody notes: false when this guardian holds no parental
+   * authority (they can't help the child back into their own login, ACA-2776). Staff only; absent
+   * reads as true.
+   */
+  parentalAuthority?: boolean;
   /** May collect the athlete from sessions. */
   canPickUp: boolean;
   communication: CommunicationPrefs;

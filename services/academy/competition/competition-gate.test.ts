@@ -30,7 +30,13 @@ import { world, type World } from "./test-world";
 const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
 const file = (name: string) => join(__dirname, name);
-const FILES = ["api.ts", "endpoints.ts", "ladders.ts", "match-events.ts"].map(file);
+const FILES = [
+  "api.ts",
+  "endpoints.ts",
+  "ladders.ts",
+  "match-events.ts",
+  "scoreboard-links.ts",
+].map(file);
 const ALL = [...FILES, file("past-matches-import.ts"), file("site-results.ts")];
 const FIXTURE = "fix_01JGATEGATEGATEGATEGATEGA";
 
@@ -45,6 +51,7 @@ const DIRECT = [
   "confirmFullTime",
   "createCompetition",
   "createLadder",
+  "createScoreboardLink",
   "enterFixtureResult",
   "enterLadderResult",
   "forfeitLadderChallenge",
@@ -55,6 +62,8 @@ const DIRECT = [
   "removeLadderPlayer",
   "reorderLadder",
   "rescheduleFixture",
+  "revokeScoreboardLink",
+  "scoreboardLinks",
   "syncMatchEvents",
   "updateLadder",
   "voidMatchEvent",
@@ -67,6 +76,8 @@ const OPEN = [
   "fixture",
   "fixtures",
   "importPastMatches",
+  // public: the token is the credential; it answers null (never module_off) while the module is off
+  "publicScoreboardLink",
   "saveTeamSite",
   "siteResultTeams",
   "teamSite",

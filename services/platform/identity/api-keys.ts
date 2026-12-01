@@ -18,8 +18,11 @@ import {
   toIamGrants,
 } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { requireFresh, type FreshKind } from "../../lib/step-up";
+import { recordAccountChange } from "./account-change";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
+import { accountHasFactor } from "./member-factor-guard";
 import { getOrm } from "./orm";
 
 /*
@@ -28,6 +31,9 @@ import { getOrm } from "./orm";
  *   GET  /identity/api-keys                 the academy's keys (never a secret)
  *   POST /identity/api-keys                 create one; the secret is in this answer only
  *   PUT  /identity/api-keys/:keyId/revoke   stop a key at once (a second call is a no-op)
+ *
+ *   ACA-2769: create and rotate need a fresh strong "Confirm it's you", revoke a fresh one of any
+ *   kind (`confirmedFor` below).
  *
  * A key is `amx_` + 32 random bytes (base64url). Only its SHA-256 is stored, with a short prefix
  * to recognise it in the list. Presented as `Authorization: Bearer amx_…`, the authHandler
@@ -111,6 +117,23 @@ function manager(): AuthData & { tenantID: string } {
 }
 
 /**
+ * ACA-2769: "Confirm it's you" before a key changes (lib/step-up.ts `requireFresh`), after the
+ * permission check so a member without it learns nothing. Making or rotating a key mints a
+ * credential that acts as its creator: a `strong` act (passkey, authenticator code or backup code;
+ * never the emailed code). Revoking only stops one: a `standard` act (a member's emailed code
+ * counts). A member with nothing but the mailbox is told to turn on a factor
+ * (`step_up_authenticator_required`). A key itself never steps up: an API key caller has no person
+ * to prove a factor, so it is refused here too (keys are managed by people).
+ */
+async function confirmedFor(a: AuthData, kind: FreshKind): Promise<void> {
+  if (a.method === "api_key")
+    throw coded.permissionDenied("step_up_required", "manage API keys signed in as yourself");
+  await requireFresh(a, kind, {
+    enrolled: async () => ({ enrolled: await accountHasFactor(fromPublicId("user", a.userID)) }),
+  });
+}
+
+/**
  * The audit entry for a created key. The audit is published after the key is committed (a
  * different system, so not the same transaction); every entry carries a stable `dedupeKey`, so a
  * retry with the same `Idempotency-Key` re-publishes it and the audit consumer seals it exactly
@@ -137,6 +160,24 @@ async function auditCreated(a: AuthData & { tenantID: string }, r: Row, key: str
     ],
     idempotencyKey: key,
     dedupeKey: `api_key.created:${key}`,
+  });
+  await tellKeyCreated(a, r.id, "create");
+}
+
+/**
+ * ACA-2772: a key acts as its creator, so making one is an account change (`api_key.created` in
+ * the account-event table): the security event, the security email and the push to the creator.
+ * The audit line is the academy's own, above. Keyed by the key's id; never the secret or its prefix.
+ */
+async function tellKeyCreated(a: AuthData, keyUuid: string, via: "create" | "rotate") {
+  await recordAccountChange({
+    event: "api_key.created",
+    userUuid: fromPublicId("user", a.userID),
+    dedupe: keyUuid,
+    actor: a.actingFor
+      ? { userId: a.actingFor.operatorUserID, name: a.actingFor.operatorName }
+      : undefined,
+    details: { via },
   });
 }
 
@@ -171,6 +212,7 @@ async function auditRotated(
     idempotencyKey: `${key}:created`,
     dedupeKey: `api_key.rotated:${key}:created`,
   });
+  await tellKeyCreated(a, fresh.id, "rotate");
 }
 
 /** Whether the caller manages the academy's keys: settings.tenant.edit on the academy root. */
@@ -256,6 +298,7 @@ export const createApiKey = api(
   async (req: CreateApiKeyRequest): Promise<{ key: ApiKeyView; secret: string }> =>
     guard(async () => {
       const a = manager();
+      await confirmedFor(a, "strong");
       const name = req.name?.trim() ?? "";
       if (!name || name.length > 60)
         throw coded.invalidArgument(
@@ -328,6 +371,7 @@ export const revokeApiKey = api(
   async (req: { keyId: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<ApiKeyView> =>
     guard(async () => {
       const a = manager();
+      await confirmedFor(a, "standard");
       let uuid: string;
       try {
         uuid = fromPublicId("apiKey", req.keyId);
@@ -378,6 +422,7 @@ export const rotateApiKey = api(
   }): Promise<{ key: ApiKeyView; secret: string; revoked: ApiKeyView }> =>
     guard(async () => {
       const a = manager();
+      await confirmedFor(a, "strong");
       if (!req.idempotencyKey)
         throw coded.invalidArgument(
           "identity_idempotency_key_is_required",

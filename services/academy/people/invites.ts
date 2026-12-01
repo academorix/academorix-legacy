@@ -43,7 +43,13 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { holdWhileNotLive } from "./held-rule";
+import {
+  acceptOwnLoginInTx,
+  afterOwnLoginAccepted,
+  ownLoginAcceptChecks,
+} from "./own-login-accept";
 import { sendInviteText } from "./invite-text";
+import { inviteRef } from "./own-login-gate";
 import { limitPublic } from "./rate-limit";
 import { gate } from "./gate";
 
@@ -198,6 +204,24 @@ async function academyOf(tenantId: string) {
   };
 }
 
+/**
+ * ACA-2776: an invite by text only (a guardian's help sends the athlete's new sign-in invite to the
+ * number their own account verified; notifications reads it and decides, as for every invite text).
+ * The channel it went by, or null when the academy's texts are off or it could not be queued.
+ */
+export async function deliverText(
+  tenantId: string,
+  invite: FamilyInviteEntity,
+  token: string,
+): Promise<string | null> {
+  if (isLocal()) devTokens.set(invite.id, token);
+  return sendInviteText(
+    tenantId,
+    invite,
+    `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`,
+  );
+}
+
 /** The join email (best effort: a delivery outage never undoes the invite — staff can resend). */
 export async function deliver(
   tenantId: string,
@@ -205,6 +229,12 @@ export async function deliver(
   token: string,
 ): Promise<void> {
   if (isLocal()) devTokens.set(invite.id, token);
+  // ACA-2776: a guardian's help sends the athlete's new sign-in invite by text only, to the number
+  // their own account verified (notifications reads it at send time); no email goes.
+  if (invite.channel === "sms") {
+    await deliverText(tenantId, invite, token);
+    return;
+  }
   if (invite.channel !== "email") return;
   // NS11: the same link by SMS / WhatsApp where the academy turned it on (notifications decides).
   await sendInviteText(
@@ -232,6 +262,8 @@ export async function deliver(
       joinUrl,
       expiresInDays: TTL_DAYS,
       locale: academy.locale,
+      // ACA-2775: an athlete's own login reads as theirs, not as a guardian's.
+      forAthlete: invite.kind === "athlete_self",
     });
     const r = await notifications.sendTransactionalEmail({
       to: invite.guardianEmail,
@@ -583,7 +615,14 @@ export const acceptFamilyInvite = api(
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
           const now = new Date();
-          const { inv, fresh, scopePath } = await retryOnDeadlock(() =>
+          // ACA-2775: an athlete's own login is checked against the academy's age rule on its own
+          // day; read before the transaction (no RPC while rows are locked).
+          const kind = await withTenant(orm, bound, (em) =>
+            em.findOne(FamilyInviteRow, { id: inviteRef(req.id) }),
+          ).then((i) => i?.kind ?? null);
+          const ownLogin =
+            kind === "athlete_self" ? await ownLoginAcceptChecks(tenantId, now) : null;
+          const { inv, fresh, scopePath, self, linked } = await retryOnDeadlock(() =>
             withTenant(orm, bound, async (em) => {
               const invite = await em.findOne(FamilyInviteRow, { id: req.id as never });
               if (!invite || invite.guardianUserId !== a.userID)
@@ -594,8 +633,16 @@ export const acceptFamilyInvite = api(
                 { filters: { scope: false } },
               );
               const athletesScope = athletes[0]?.scopePath ?? "";
+              if (invite.kind === "athlete_self" && !ownLogin)
+                throw coded.notFound("people_invite_not_found", "invite not found");
               if (invite.status === "accepted")
-                return { inv: invite, fresh: false, scopePath: athletesScope };
+                return {
+                  inv: invite,
+                  fresh: false,
+                  scopePath: athletesScope,
+                  self: null,
+                  linked: false,
+                };
               if (effectiveStatus(invite, now) !== "sent") {
                 if (invite.status === "sent") {
                   invite.status = "expired";
@@ -615,6 +662,17 @@ export const acceptFamilyInvite = api(
                   "people_that_date_of_birth_does_not",
                   "That date of birth doesn't match our records",
                 );
+              // ACA-2775: the athlete's own login is linked, never a guardian link claimed.
+              if (needsDob && ownLogin) {
+                const own = await acceptOwnLoginInTx(em, invite, athletes, a.userID, ownLogin, now);
+                return {
+                  inv: invite,
+                  fresh: true,
+                  scopePath: athletesScope,
+                  self: own.athlete,
+                  linked: own.linked,
+                };
+              }
               // Every pending claim of this address here — siblings invited separately too. Their
               // athlete rows are locked in id order first (a link write locks its athlete row).
               const pending = await em.find(GuardianLinkRow, {
@@ -639,9 +697,28 @@ export const acceptFamilyInvite = api(
                 o.updatedAt = now;
               }
               await em.flush();
-              return { inv: invite, fresh: true, scopePath: athletesScope };
+              return {
+                inv: invite,
+                fresh: true,
+                scopePath: athletesScope,
+                self: null,
+                linked: false,
+              };
             }),
           );
+          if (inv.kind === "athlete_self") {
+            if (fresh && self) {
+              // ACA-2776: a guardian's help re-invites the login the athlete already has (not linked anew).
+              await afterOwnLoginAccepted(a, tenantId, inv, self, req.idempotencyKey, linked);
+              await liveInvite(tenantId, self.scopePath, inv.id);
+            }
+            return {
+              inviteId: inv.id,
+              tenantId,
+              athleteIds: inv.athleteIds.map((u) => toPublicId("athlete", u)),
+              status: "active",
+            };
+          }
           if (fresh) {
             const activated = await confirmLinks(tenantId, a.userID);
             await alertCoGuardians(tenantId, a.userID, activated);

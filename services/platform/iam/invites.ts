@@ -48,7 +48,7 @@ import {
 import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { GrantRow } from "./entities";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { staffLoginUserIds } from "./founder";
 import { bumpVersion, restrictedIn, type GrantWire } from "./grants";
 import { academyGrantShape, assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
@@ -881,8 +881,11 @@ export const acceptStaffInvite = api(
               [fromPublicId("user", a.userID), inv.id, tenantUuid],
             );
             await bumpVersion(em, fromPublicId("tenant", tenantId), fromPublicId("user", a.userID));
+            // ACA-2929: the events commit with the grants (iam's outbox), published just below.
+            for (const g of out) await stageGrantChange(em, tenantId, "given", g);
             return out;
           });
+          await publishGrantChangesSoon(tenantId);
           for (const g of grants) {
             await recordAudit(bound, tenantId, {
               action: "grant.given",
@@ -895,7 +898,6 @@ export const acceptStaffInvite = api(
               ],
               reason: "Staff invite accepted",
             });
-            await publishGrant(tenantId, "given", g);
           }
           // Their staff record, as themselves now that they hold the role.
           // A custom role (ADR 0032) is presented as its permissions, as the resolver does.

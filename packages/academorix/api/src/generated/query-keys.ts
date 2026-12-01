@@ -2359,6 +2359,7 @@ export const endpointSpecs = {
         "guardian",
         "isPrimary",
         "order",
+        "parentalAuthority",
         "relationship",
       ],
       invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
@@ -4516,12 +4517,30 @@ export const endpointSpecs = {
     },
   },
   hire: {
+    /** `POST /facilities/hire/quotes/:quoteId/approve` (facilities.approvePackageQuote) */
+    approvePackageQuote: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
     /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
     createHireExtra: {
       resource: "hireExtras",
       op: "create",
       method: "POST",
       invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/packages` (facilities.createHirePackage) */
+    createHirePackage: {
+      resource: "hirePackages",
+      op: "create",
+      method: "POST",
+      invalidates: ["hirePackages", "facilities", "audit"],
       idempotent: true,
     },
     /** `POST /facilities/hire/quotes` (facilities.createHireQuote) */
@@ -4536,6 +4555,12 @@ export const endpointSpecs = {
     /** `GET /facilities/hire/extras` (facilities.hireExtras) */
     hireExtras: {
       resource: "hireExtras",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /facilities/hire/packages` (facilities.hirePackages) */
+    hirePackages: {
+      resource: "hirePackages",
       op: "list",
       method: "GET",
     },
@@ -4571,6 +4596,16 @@ export const endpointSpecs = {
       idempotent: true,
       sensitive: true,
     },
+    /** `POST /facilities/hire/quotes/:quoteId/pay-link` (facilities.sendPackagePayLink) */
+    sendPackagePayLink: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
     /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
     setHireExtraActive: {
       resource: "hireExtras",
@@ -4578,6 +4613,15 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["extraId"],
       invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/packages/:packageId/active` (facilities.setHirePackageActive) */
+    setHirePackageActive: {
+      resource: "hirePackages",
+      op: "action",
+      method: "PUT",
+      params: ["packageId"],
+      invalidates: ["hirePackages", "facilities", "audit"],
       idempotent: true,
     },
     /** `PUT /facilities/hire/quotes/:quoteId/status` (facilities.setHireQuoteStatus) */
@@ -4616,6 +4660,25 @@ export const endpointSpecs = {
       params: ["extraId"],
       invalidates: ["hireExtras", "facilities", "audit"],
       idempotent: true,
+    },
+    /** `PUT /facilities/hire/packages/:packageId` (facilities.updateHirePackage) */
+    updateHirePackage: {
+      resource: "hirePackages",
+      op: "update",
+      method: "PUT",
+      params: ["packageId"],
+      invalidates: ["hirePackages", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/quotes/:quoteId/pay-link/withdraw` (facilities.withdrawPackagePayLink) */
+    withdrawPackagePayLink: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
   },
   identity: {
@@ -5464,7 +5527,7 @@ export const endpointSpecs = {
       resource: "messages",
       op: "action",
       method: "POST",
-      params: ["body", "fileIds", "subject", "teamId"],
+      params: ["body", "fileIds", "namePrefix", "subject", "teamId"],
       invalidates: ["messages", "notifications", "audit"],
       idempotent: true,
     },
@@ -5482,7 +5545,16 @@ export const endpointSpecs = {
       resource: "messages",
       op: "action",
       method: "POST",
-      params: ["athleteId", "body", "fileIds", "mentions", "subject", "teamId", "userIds"],
+      params: [
+        "athleteId",
+        "body",
+        "fileIds",
+        "mentions",
+        "namePrefix",
+        "subject",
+        "teamId",
+        "userIds",
+      ],
       invalidates: ["messages", "notifications", "audit"],
       idempotent: true,
     },
@@ -7322,6 +7394,66 @@ export const endpointSpecs = {
       paginated: "cursor",
       key: ["security", "signIns"],
     },
+    /** `DELETE /identity/me/email/change` (identity.cancelMyEmailChange) */
+    cancelMyEmailChange: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/email/change` (identity.changeMyEmail) */
+    changeMyEmail: {
+      resource: "security",
+      op: "create",
+      method: "POST",
+      params: ["newEmail"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/password` (identity.changeMyPassword) */
+    changeMyPassword: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["currentPassword", "newPassword", "signOutOtherDevices"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/email/confirm` (identity.confirmMyEmail) */
+    confirmMyEmail: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["security", "me"],
+      idempotent: true,
+    },
+    /** `DELETE /identity/me/trusted-devices/:id` (identity.forgetMyTrustedDevice) */
+    forgetMyTrustedDevice: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      params: ["id", "cookie"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `DELETE /identity/me/trusted-devices` (identity.forgetMyTrustedDevices) */
+    forgetMyTrustedDevices: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      params: ["cookie"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `GET /identity/me/email/change` (identity.myEmailChange) */
+    myEmailChange: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      key: ["security", "emailChange"],
+    },
     /** `GET /identity/me/security` (identity.mySecurity) */
     mySecurity: {
       resource: "security",
@@ -7337,6 +7469,67 @@ export const endpointSpecs = {
       params: ["cursor", "limit"],
       paginated: "cursor",
       key: ["security", "history"],
+    },
+    /** `GET /identity/me/trusted-devices` (identity.myTrustedDevices) */
+    myTrustedDevices: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      params: ["cookie", "deviceToken"],
+      key: ["security", "trustedDevices"],
+    },
+    /** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail) */
+    proposeStaffEmail: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["userId", "newEmail"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep) */
+    resetStaffSecondStep: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["userId", "reason"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `GET /identity/staff/:userId/email/proposal` (identity.staffEmailProposal) */
+    staffEmailProposal: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      params: ["userId"],
+      key: ["security", "staffEmailProposal"],
+    },
+    /** `POST /identity/me/trusted-devices` (identity.trustThisDevice) */
+    trustThisDevice: {
+      resource: "security",
+      op: "create",
+      method: "POST",
+      invalidates: ["security"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /identity/email/undo` (identity.undoEmailChange) */
+    undoEmailChange: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["token"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `DELETE /identity/staff/:userId/email/proposal` (identity.withdrawStaffEmailProposal) */
+    withdrawStaffEmailProposal: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      params: ["userId"],
+      invalidates: ["security"],
+      idempotent: true,
     },
   },
   sessionLock: {
@@ -7705,12 +7898,61 @@ export const endpointSpecs = {
         "coaches",
         "level",
         "name",
+        "namePrefix",
         "seasonId",
         "sportKey",
         "status",
         "teamId",
       ],
       invalidates: ["staffAdmin", "invite", "admin", "myTeams", "team"],
+      idempotent: true,
+    },
+  },
+  staffStatus: {
+    /** `POST /workforce/status/mine/clear` (workforce.clearMyStatus) */
+    clearMyStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "POST",
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+    /** `GET /workforce/status` (workforce.listStatus) */
+    staffStatusList: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /workforce/status/mine` (workforce.myStatus) */
+    myStaffStatus: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+      key: ["staffStatus", "mine"],
+    },
+    /** `GET /workforce/status/reachable` (workforce.reachable) */
+    reachableStaff: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+      key: ["staffStatus", "reachable"],
+    },
+    /** `PUT /workforce/status/mine/auto` (workforce.setMyAutoStatus) */
+    setMyAutoStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "PUT",
+      params: ["autoFromSchedule"],
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+    /** `PUT /workforce/status/mine` (workforce.setMyStatus) */
+    setMyStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "PUT",
+      params: ["until", "word"],
+      invalidates: ["staffStatus"],
       idempotent: true,
     },
   },
@@ -11090,6 +11332,7 @@ export const endpointKeys = {
   },
   hire: {
     hireExtras: () => endpointKey(endpointSpecs.hire.hireExtras),
+    hirePackages: () => endpointKey(endpointSpecs.hire.hirePackages),
     hireQuote: (quoteId: unknown) => endpointKey(endpointSpecs.hire.hireQuote, { quoteId }),
     hireQuotes: (params: object = {}) => endpointKey(endpointSpecs.hire.hireQuotes, params),
     hireTerms: () => endpointKey(endpointSpecs.hire.hireTerms),
@@ -11276,9 +11519,12 @@ export const endpointKeys = {
   security: {
     academySignInsPage: (params: object = {}) => endpointKey(endpointSpecs.security.academySignInsPage, params),
     infiniteAcademySignInsPage: (params: object = {}) => infiniteKey(endpointSpecs.security.academySignInsPage, params),
+    myEmailChange: () => endpointKey(endpointSpecs.security.myEmailChange),
     mySecurity: () => endpointKey(endpointSpecs.security.mySecurity),
     mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
     infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
+    myTrustedDevices: (params: object = {}) => endpointKey(endpointSpecs.security.myTrustedDevices, params),
+    staffEmailProposal: (userId: unknown) => endpointKey(endpointSpecs.security.staffEmailProposal, { userId }),
   },
   sessionLock: {
     sessionLockState: () => endpointKey(endpointSpecs.sessionLock.sessionLockState),
@@ -11308,6 +11554,11 @@ export const endpointKeys = {
     pendingStaffInvite: () => endpointKey(endpointSpecs.staffAdmin.pendingStaffInvite),
     staffInvites: () => endpointKey(endpointSpecs.staffAdmin.staffInvites),
     branchStaffFor: (params: object = {}) => endpointKey(endpointSpecs.staffAdmin.branchStaffFor, params),
+  },
+  staffStatus: {
+    staffStatusList: () => endpointKey(endpointSpecs.staffStatus.staffStatusList),
+    myStaffStatus: () => endpointKey(endpointSpecs.staffStatus.myStaffStatus),
+    reachableStaff: () => endpointKey(endpointSpecs.staffStatus.reachableStaff),
   },
   studio: {
     athleteEventMap: (athleteId: unknown) => endpointKey(endpointSpecs.studio.athleteEventMap, { athleteId }),
@@ -11554,6 +11805,7 @@ export const resourceRoots = {
   heldInvites: ["invites"],
   highlights: ["highlights"],
   hireExtras: ["hireExtras"],
+  hirePackages: ["hirePackages"],
   hireQuotes: ["hireQuotes"],
   hireTerms: ["hireTerms"],
   invites: ["invites"],
@@ -11608,6 +11860,7 @@ export const resourceRoots = {
   staffAdmin: ["admin", "invite"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  staffStatus: ["staffStatus"],
   streamCameras: ["streamCameras"],
   structure: ["admin"],
   studio: ["studio"],

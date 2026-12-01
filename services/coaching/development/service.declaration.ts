@@ -109,6 +109,8 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
   ],
   handWritten: {
     endpoints: [
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "athleteSeasonRecords", file: "./season-records" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 3 transactions
       { export: "createCardAvatar", file: "./api-avatars" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared

@@ -21,6 +21,13 @@
  *     point the simulation does not show (INSPECTION-WAVE-4.md, open items).
  */
 
+import {
+  passkeyFailure,
+  passkeyFailureReport,
+  type PasskeyFailure,
+  type PasskeyFailureReport,
+} from "@academorix/oversight-api";
+
 export interface DeviceKey {
   /** The id of the new key; the server stores this and the public half, never the key. */
   publicKeyId: string;
@@ -62,4 +69,24 @@ export function makeBinding(bindingId: string): DeviceKey {
 export function signChallenge(input: { challenge: string; deviceId: string }): string {
   if (!installed) throw deviceProofUnavailable();
   return installed.sign(input);
+}
+
+/**
+ * A failed proof in plain words and its value-free report (ACA-2765): the ONE shared map every app
+ * reads (`passkeyFailure`, `@academorix/domain`), so an official's passkey failing in a browser says
+ * what it says in Ops, the console and the app, and is reported the same way (`app: "oversight"`,
+ * the ceremony a step-up on the session they already have). `otherWay`: the official has another
+ * way to confirm here (never "use another way" without one). A build with no proof
+ * (`device_proof_unavailable`) is not a passkey failure: it reads as a browser that can't use one.
+ */
+export function proofFailure(
+  e: unknown,
+  otherWay: boolean,
+): { failure: PasskeyFailure; report: PasskeyFailureReport } {
+  const reason = e !== null && typeof e === "object" ? Reflect.get(e, "reason") : undefined;
+  const failure = passkeyFailure(
+    reason === "device_proof_unavailable" ? { name: "NotSupportedError" } : e,
+    { ceremony: "step_up", otherWay, surface: "browser" },
+  );
+  return { failure, report: passkeyFailureReport(failure.name, "step_up", "oversight") };
 }

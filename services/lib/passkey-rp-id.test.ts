@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { configFor, DEV_ENCORE_ENV, STAGING_AWS_ENCORE_ENV } from "./env-config";
@@ -90,5 +92,33 @@ describe("passkey relying party per environment", () => {
     const dev = configFor("staging", API, DEV_ENCORE_ENV);
     expect(rpIdCovers(dev.consoleUrl, dev.passkeyRpId)).toBe(true);
     expect(rpIdCovers(dev.opsUrl, dev.passkeyRpId)).toBe(false);
+  });
+});
+
+/*
+ * ACA-2766: the mobile app lists each environment's relying party in its `webcredentials:`
+ * entitlement (apps/mobile/app.config.ts `PASSKEY_RP_BY_API`, chosen by EXPO_PUBLIC_API_URL). That
+ * table must name, for every API origin, the same rp id this file pins, or a build's native passkey
+ * ceremony is refused by iOS. Read as text: the app config is not importable from services.
+ */
+describe("the mobile app's webcredentials follow each environment's rp id", () => {
+  const source = readFileSync(new URL("../../apps/mobile/app.config.ts", import.meta.url), "utf8");
+  const block = source.slice(
+    source.indexOf("export const PASSKEY_RP_BY_API"),
+    source.indexOf("};", source.indexOf("export const PASSKEY_RP_BY_API")),
+  );
+  const table = Object.fromEntries(
+    [...block.matchAll(/"(https:\/\/[^"]+)":\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]),
+  );
+
+  it("names every deployed environment's API with its rp id, and nothing else", () => {
+    const expected = Object.fromEntries(
+      [
+        configFor("production", API),
+        configFor("staging", API, "staging"),
+        configFor("staging", API, STAGING_AWS_ENCORE_ENV),
+      ].map((c) => [c.apiBaseUrl, c.passkeyRpId]),
+    );
+    expect(table).toEqual(expected);
   });
 });

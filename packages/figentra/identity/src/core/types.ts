@@ -95,7 +95,16 @@ export interface LookupResult {
 /** Outcome of a sign-in attempt. */
 export type SignInOutcome =
   | { status: "signed_in"; session: IdentitySession }
-  | { status: "two_factor_required"; factors: readonly SecondFactor[] }
+  | {
+      status: "two_factor_required";
+      factors: readonly SecondFactor[];
+      /**
+       * ACA-2770: how many days "Don't ask again on this device" may offer for this account (the
+       * realm policy; 0 or absent: show no box). A device the account trusted already skipped this
+       * step, so it never reaches here.
+       */
+      rememberDays?: number;
+    }
   | { status: "redirect"; url: string };
 
 export interface SessionSummary {

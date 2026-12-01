@@ -43,4 +43,14 @@ export const MATCH_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "approveMatchReport">, Out<"approveMatchReport">>>(true),
   discardMatchReport:
     fits<Serves<Wire<"assistant", "discardMatchReport">, Out<"discardMatchReport">>>(true),
+  createScoreboardLink:
+    fits<Serves<Wire<"competition", "createScoreboardLink">, Out<"createScoreboardLink">>>(true),
+  scoreboardLinks:
+    fits<Serves<Wire<"competition", "scoreboardLinks">, Out<"scoreboardLinks">>>(true),
+  revokeScoreboardLink:
+    fits<Serves<Wire<"competition", "revokeScoreboardLink">, Out<"revokeScoreboardLink">>>(true),
+  publicScoreboard:
+    fits<
+      Serves<Wire<"competition", "publicScoreboardLink">["scoreboard"], Out<"publicScoreboard">>
+    >(true),
 } as const;

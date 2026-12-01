@@ -43,6 +43,11 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `GET /video/fixtures/:fixtureId/summary` | guardian (own child), adult athlete (self), coach | approved, confident numbers |
 | `GET /video/matches/:id/moment?tMs=` | coach | who is where at a moment: ours, theirs, the ball; names only for confirmed, consented players (`video.studioMoment`) |
 | `POST /video/matches/:id/moment/board` | coach | a new Coach Studio board for the team at that moment, shirt numbers only (no athlete id or name), through `studio.saveStudioBoard` as the coach (`video.studioMoment`) |
+| `GET /video/matches/:id/pass-map?fromMs=&toMs=` | coach | the pass map, pass patterns and quadrant chart from the match's pass events; a number or name only for a confirmed, consented track (`video.passMap`) |
+| `GET /video/matches/:id/note` | coach, staff who may open the match | the match's spoken note (length, when, whether it is yours) or none (`video.matchNote`) |
+| `PUT /video/matches/:id/note` | coach | keep the caller's own clean `match_note` recording with the match, replacing an earlier one |
+| `DELETE /video/matches/:id/note` | coach | take the note away; its file is deleted |
+| `POST /video/matches/:id/note/play` | coach, staff who may open the match | a five-minute signed link to the recording; every opening audited |
 | `POST /internal/video/match-events` | coach (via the assistant) | the event list and stats for `video_match_events` (`ai.video.ask`) |
 | `POST /internal/video/jobs/:id/result` | internal | a job's `VideoResultV1` (validated against the shared schema) |
 | `POST /internal/video/match-stats` | internal | the assistant's `video.match_summary` read (same persona rules) |

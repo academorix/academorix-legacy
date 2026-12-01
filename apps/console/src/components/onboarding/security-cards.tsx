@@ -98,6 +98,7 @@ export function ProtectedMethods({ totp }: { totp: boolean }) {
         </div>
       ) : null}
       {backup && actions.addBackup ? <TwoFactorCard /> : null}
+      {addPasskey.codes}
       {addPasskey.dialog}
     </div>
   );

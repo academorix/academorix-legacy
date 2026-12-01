@@ -873,6 +873,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-security-add-passkey
+- openLink: academorix://security/backup-codes
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-security-backup-codes
 - openLink: academorix://security/identity-checks
 - runFlow:
     when:

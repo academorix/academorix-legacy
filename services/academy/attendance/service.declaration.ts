@@ -99,6 +99,7 @@ redelivery deletes zero rows.`,
       { export: "checkedInCountsFor", file: "./checked-in" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "checkedInAthletesFor", file: "./checked-in" },
+      { export: "athleteSeasonAttendance", file: "./season-attendance" },
       { export: "listCredentials", file: "./credentials" },
       { export: "issueCredential", file: "./credentials" },
       { export: "activateCredential", file: "./credentials" },

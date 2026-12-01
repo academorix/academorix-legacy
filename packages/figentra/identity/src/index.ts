@@ -29,6 +29,13 @@ export type {
 } from "./core/types";
 export { IdentityError, isIdentityError, type IdentityErrorCode } from "./core/errors";
 export { memoryTokenStore, type IdentityClient, type TokenStore } from "./core/client";
+// ACA-2783: rotating refresh tokens for an installed app (phone, desktop), shell-neutral.
+export {
+  rotatingBearer,
+  TRADE_RETRY_MS,
+  type RotatingBearer,
+  type RotatingBearerAuth,
+} from "./core/rotating-bearer";
 export {
   DEFAULT_PHONE_CODE_LENGTH,
   phoneCodeLengthOf,
@@ -65,8 +72,39 @@ export {
   uaePassUiLocale,
   type UaePassUiLocale,
 } from "./core/uae-pass";
-export { isPasskeyCancel, passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
+export {
+  isPasskeyCancel,
+  isPasskeyCeremonyFailure,
+  nativePasskeyErrorName,
+  PASSKEY_APPS,
+  PASSKEY_CEREMONIES,
+  PASSKEY_ERROR_NAMES,
+  PASSKEY_FAILURE_COPY_KEYS,
+  passkeyBreadcrumb,
+  passkeyErrorName,
+  passkeyFailure,
+  passkeyFailureCopyKey,
+  passkeyFailureLine,
+  passkeyFailureReport,
+  passkeyFailureRole,
+  type PasskeyApp,
+  type PasskeyBreadcrumb,
+  type PasskeyCeremony,
+  type PasskeyErrorName,
+  type PasskeyFailure,
+  type PasskeyFailureCopyKey,
+  type PasskeyFailureLine,
+  type PasskeyFailureReport,
+  type PasskeySurface,
+} from "./core/passkey-errors";
 export { twoFactorEnrolStart } from "./core/two-factor-start";
+export {
+  BACKUP_CODE_COUNT,
+  BACKUP_CODES_LOW,
+  backupCodesView,
+  type BackupCodesStatusInput,
+  type BackupCodesView,
+} from "./core/backup-codes";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {
   ACADEMY_MIN_LENGTH_CEILING,

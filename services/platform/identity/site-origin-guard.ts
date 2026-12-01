@@ -122,8 +122,15 @@ export function queryFields(url: string | undefined): Record<string, string> {
   }
 }
 
-/** Better Auth plugin: every route refuses a site Origin and a site callback (body or query). */
-export function siteOriginGuardPlugin(): BetterAuthPlugin {
+/**
+ * Better Auth plugin: every route refuses a site Origin and a site callback (body or query).
+ * `origins` and `denied` default to this environment's (injectable so a test can run a real Better
+ * Auth instance with another environment's lists, ACA-2766).
+ */
+export function siteOriginGuardPlugin(
+  origins: () => readonly string[] = authTrustedOrigins,
+  denied: () => readonly string[] = () => envConfig().untrustedHosts,
+): BetterAuthPlugin {
   return {
     id: "academorix-site-origin-guard",
     hooks: {
@@ -131,12 +138,16 @@ export function siteOriginGuardPlugin(): BetterAuthPlugin {
         {
           matcher: () => true,
           handler: createAuthMiddleware(async (ctx) => {
-            const refusal = siteRefusal({
-              origin: ctx.headers?.get("origin"),
-              cookie: ctx.headers?.get("cookie"),
-              body: ctx.body,
-              query: ctx.query,
-            });
+            const refusal = siteRefusal(
+              {
+                origin: ctx.headers?.get("origin"),
+                cookie: ctx.headers?.get("cookie"),
+                body: ctx.body,
+                query: ctx.query,
+              },
+              denied(),
+              origins(),
+            );
             if (!refusal) return;
             throw new APIError("FORBIDDEN", {
               message: refusal === "origin" ? SITE_ORIGIN_REFUSAL : SITE_CALLBACK_REFUSAL,

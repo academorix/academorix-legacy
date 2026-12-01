@@ -108,6 +108,7 @@ export const athleteProfileFixture: Res<people.ServiceClient, "athleteProfile"> 
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -250,6 +251,7 @@ export const createAthleteFixture: Res<people.ServiceClient, "createAthlete"> = 
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -332,6 +334,7 @@ export const getAthleteFixture: Res<people.ServiceClient, "getAthlete"> = {
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -679,6 +682,7 @@ export const quickAddAthleteFixture: Res<people.ServiceClient, "quickAddAthlete"
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],

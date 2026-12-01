@@ -1,12 +1,14 @@
+/**
+ * @file realm-session-rule.ts
+ * @description Pure: a realm sign-in policy's verdict on a session (sign-in by realm, step e). Moved
+ * out of realm-policy.ts (which re-exports it) so the OAuth consent (ACA-2715,
+ * oauth/realm-rules.ts) judges a session with the very same rule the authHandler applies on a
+ * realm's own hosts, and the realm entry rule (realm-entry-rule.ts, ACA-2778) reuses it on every
+ * host; all of them are tested without an Encore primitive.
+ */
 import { isSignInMethod, type SignInPolicy } from "@academorix/domain";
 
-/*
- * The pure half of a realm's sign-in policy on a session (sign-in by realm, step e): kept apart
- * from realm-policy.ts, which reads the policies, so the OAuth consent (ACA-2715,
- * oauth/realm-rules.ts) judges a session with the very same rule the authHandler applies on a
- * realm's own hosts, and both are tested without Encore. realm-policy.ts re-exports all of it.
- */
-
+/** What a realm policy judges a session by. */
 export interface RealmSessionFacts {
   createdAt: string | null;
   lastActiveAt: string | null;
@@ -17,6 +19,7 @@ export interface RealmSessionFacts {
   providerMfa: boolean;
 }
 
+/** A realm policy's verdict on a session. */
 export type RealmVerdict =
   | { ok: false; reason: "absolute" | "idle" | "method" }
   | { ok: true; factorDue: boolean; stepUpMinutes: number };
@@ -27,6 +30,9 @@ export type RealmVerdict =
  * step-up (`secondFactor = email_code`, step-up.ts) is a mailbox-only proof and is NOT a second
  * factor here (as `requireEnrolledSecondFactor`, lib/step-up.ts, already says). A stamp with no
  * label (`secondFactorAt` alone, an older session) still counts.
+ *
+ * @param s - The session's second-factor facts.
+ * @returns True when the realm accepts the session's second factor.
  */
 export function realmFactorProved(
   s: Pick<RealmSessionFacts, "secondFactor" | "secondFactorAt" | "providerMfa">,
@@ -36,7 +42,14 @@ export function realmFactorProved(
   return !!s.secondFactorAt;
 }
 
-/** Pure: the realm policy's verdict on a session at `now`. */
+/**
+ * Pure: the realm policy's verdict on a session at `now`.
+ *
+ * @param policy - The realm's sign-in policy.
+ * @param s - The session's facts.
+ * @param now - The time to judge at (ms since the epoch).
+ * @returns `ok` with the factor and step-up window, or the reason the session is refused.
+ */
 export function judgeRealmSession(
   policy: SignInPolicy,
   s: RealmSessionFacts,

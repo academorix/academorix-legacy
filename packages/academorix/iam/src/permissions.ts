@@ -428,6 +428,25 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
   // permission (any staff role, tenancy/staff-photos.ts).
   "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
+  // Reset a staff member's second step (ACA-2767, services/platform/identity/staff-factor-reset.ts):
+  // owners and admins of the whole academy, through "*". Role-only (role-only.ts): never in a custom
+  // role, a direct permission grant or an API key.
+  "staff.security.reset": {
+    group: "Staff",
+    label: "Reset a staff member's second step",
+    description:
+      "Removes their passkeys, authenticator app and backup codes and signs them out everywhere. Needs your own fresh second step and a reason; recorded in the audit log.",
+  },
+  // Propose a staff member's new sign-in address (ACA-2771,
+  // services/platform/identity/email-change-proposal.ts): owners and admins of the whole academy,
+  // through "*". Role-only (role-only.ts): never in a custom role, a direct permission grant or an
+  // API key. The address changes only when the staff member confirms it from the new mailbox.
+  "staff.email.propose": {
+    group: "Staff",
+    label: "Propose a staff member's new sign-in email",
+    description:
+      "Sends a code to the new address; nothing changes until the staff member confirms it themselves. Needs your own fresh second step; recorded in the audit log.",
+  },
   // Workforce (services/academy/workforce): the duty rota, swaps, availability, leave and
   // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
   "workforce.view": {
@@ -444,6 +463,12 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "See and manage your own duty shifts, availability, leave, swaps and clock events",
     description:
       "Acts only on the signed-in person's own records; the staff member is never taken from the request.",
+  },
+  "workforce.status.view": {
+    group: "Staff",
+    label: "See who is reachable: a staff member's status word, never a place",
+    description:
+      "The status word only (on the pitch, in a session, off today, at a tournament). A family sees the staff of their own children's teams; staff and the front desk see every staff member. Never a location, a shift or a reason.",
   },
 
   // --- facilities + bookings (M11) ----------------------------------------------------------

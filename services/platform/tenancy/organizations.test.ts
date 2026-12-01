@@ -1,7 +1,8 @@
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem, testSlug } from "../../lib/testing";
 import {
   AcademyRollupRow,
@@ -259,8 +260,9 @@ describe("organizations", () => {
       ).rejects.toMatchObject({ code: "already_exists" });
     });
 
-    it("refuses an owner with chosen academies and a foreign academy", async () => {
+    it("refuses an owner by an add (ACA-2774: only a transfer) and a foreign academy", async () => {
       const p = await person("bad-reach");
+      // The owner role is never given by an add, whatever its reach (org-ownership-transfer.ts).
       await expect(
         tenancy.addOrganizationMember(
           {
@@ -273,7 +275,7 @@ describe("organizations", () => {
           },
           { authData: owner.auth },
         ),
-      ).rejects.toMatchObject({ code: "invalid_argument" });
+      ).rejects.toMatchObject({ code: "permission_denied" });
       await expect(
         tenancy.addOrganizationMember(
           {
@@ -345,6 +347,115 @@ describe("organizations", () => {
         tenancy.organizationHome({ id: "acc_doesnotexist" }, auth),
       ).rejects.toMatchObject({ code: "not_found" });
       expect((await tenancy.myOrganizations(auth)).organizations).toEqual([]);
+    });
+  });
+
+  describe("single sign-on rule (ACA-2778)", () => {
+    it("refuses a member the rule refuses under every spelling of the organization's id", async () => {
+      // The authHandler lists the organization by its canonical id; the database also finds it
+      // by its body in upper case and by the raw uuid behind it, so the guards must refuse those.
+      const refused = { authData: { ...owner.auth, orgSignInRequired: [orgId] } };
+      const mine = async () =>
+        (await tenancy.myOrganizations({ authData: owner.auth })).organizations.find(
+          (o) => o.id === orgId,
+        );
+      const before = await mine();
+      expect(before).toMatchObject({ role: "owner" });
+      const uuid = fromPublicId("account", orgId);
+      const refusal = {
+        code: "failed_precondition",
+        message: expect.stringMatching(/single sign-on/),
+      };
+      for (const id of [orgId, `acc_${orgId.slice(4).toUpperCase()}`, uuid, uuid.toUpperCase()]) {
+        await expect(tenancy.organizationHome({ id }, refused)).rejects.toMatchObject(refusal);
+        await expect(
+          tenancy.renameOrganization({ idempotencyKey: idem(), id, name: "Loosened" }, refused),
+        ).rejects.toMatchObject(refusal);
+        await expect(
+          tenancy.updateOrganizationMember(
+            { idempotencyKey: idem(), id, userId: owner.userId, academyIds: [first.tenantId] },
+            refused,
+          ),
+        ).rejects.toMatchObject(refusal);
+        // The organization-wide guard (org-guard.ts) too.
+        await expect(
+          tenancy.endOrganizationSessions(
+            { idempotencyKey: idem(), id, includeMine: false },
+            refused,
+          ),
+        ).rejects.toMatchObject(refusal);
+      }
+      // Nothing changed: same name, the owner still reaches every academy.
+      const after = await mine();
+      expect(after?.name).toBe(before?.name);
+      expect(after?.role).toBe("owner");
+      expect(after?.academies.map((x) => x.id)).toEqual(before?.academies.map((x) => x.id));
+    });
+
+    it("refuses an academy API key whose creator owns the organization, and nothing changes", async () => {
+      // D5: an amx_ key acts as its creator but is the academy's credential, never judged by the
+      // organization's single sign-on rule; every organization guard refuses it outright.
+      const key: AuthData = {
+        ...owner.auth,
+        method: "api_key",
+        tenantID: first.tenantId,
+        apiKeyId: newPublicId("apiKey"),
+        apiKeyAccess: "write",
+      };
+      const denied = { code: "permission_denied", message: expect.stringMatching(/API keys/) };
+      const members = async () =>
+        (await tenancy.organizationMembersList({ id: orgId }, { authData: owner.auth })).members
+          .map((m) => [m.userId, m.role, m.updatedAt].join(" "))
+          .sort();
+      const named = async () =>
+        (await tenancy.myOrganizations({ authData: owner.auth })).organizations.find(
+          (o) => o.id === orgId,
+        )?.name;
+      const before = { members: await members(), name: await named() };
+      await expect(
+        tenancy.updateOrganizationMember(
+          { idempotencyKey: idem(), id: orgId, userId: owner.userId, academyIds: [first.tenantId] },
+          { authData: key },
+        ),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        tenancy.addOrganizationMember(
+          {
+            idempotencyKey: idem(),
+            id: orgId,
+            email: `${testSlug("keyed")}@example.test`,
+            name: "Keyed Owner",
+            role: "owner",
+            academyIds: null,
+          },
+          { authData: key },
+        ),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        tenancy.removeOrganizationMember({ id: orgId, userId: owner.userId }, { authData: key }),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        tenancy.renameOrganization(
+          { idempotencyKey: idem(), id: orgId, name: "Keyed" },
+          { authData: key },
+        ),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        tenancy.organizationMembersList({ id: orgId }, { authData: key }),
+      ).rejects.toMatchObject(denied);
+      // The organization-wide guard (org-guard.ts) too.
+      await expect(
+        tenancy.endOrganizationSessions(
+          { idempotencyKey: idem(), id: orgId, includeMine: false },
+          { authData: key },
+        ),
+      ).rejects.toMatchObject(denied);
+      // An organization that doesn't exist gets the same answer: nothing to learn.
+      await expect(
+        tenancy.organizationHome({ id: newPublicId("account") }, { authData: key }),
+      ).rejects.toMatchObject(denied);
+      // Nothing changed: same members and roles, same name.
+      expect({ members: await members(), name: await named() }).toEqual(before);
     });
   });
 

@@ -156,6 +156,26 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface AskAccountMergeOpsRequest {
+        /**
+         * A, the account that stays (`usr_…`).
+         */
+        keptUserId: string
+
+        /**
+         * B, the account that is merged into A and closed (`usr_…`).
+         */
+        mergedUserId: string
+
+        /**
+         * Which address stays primary: A's own (`kept`) or B's (`merged`).
+         */
+        keepEmail: "kept" | "merged"
+
+        reason: string
+        idempotencyKey: string
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
@@ -270,9 +290,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -280,10 +301,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -507,6 +527,41 @@ export namespace support {
         reason?: string
         until?: string
         streak?: number
+    }
+
+    /**
+     * Spelled out for Encore's parser; identity's AccountMergeStatusWire words.
+     */
+    export type OperatorAccountMergeStatus = "awaiting_proof" | "proved" | "pending_approval" | "waiting" | "done" | "declined" | "cancelled" | "lapsed"
+
+    export interface OperatorAccountMergeView {
+        /**
+         * Presentation only (identity decides again): this operator may approve or decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+        /**
+         * Presentation only: this operator may stop it now (until it runs).
+         */
+        canCancel: boolean
+
+        id: string
+        status: OperatorAccountMergeStatus
+        keptUserId: string
+        keptName: string
+        keptEmail: string
+        mergedUserId: string
+        mergedName: string
+        mergedEmail: string
+        keepEmail: "kept" | "merged"
+        requestedById: string
+        reason: string
+        createdAt: string
+        expiresAt: string | null
+        approvedById: string | null
+        dueAt: string | null
+        endedAt: string | null
     }
 
     /**
@@ -879,6 +934,61 @@ export namespace support {
         erasedAt: string | null
         reported: string[]
         waiting: string[]
+    }
+
+    export interface OperatorFactorResetDecisionResult {
+        status: OperatorFactorResetStatus
+        /**
+         * An approval reopened the target's 7-day set-up window. False for a decline or a withdrawal, and
+         * when the roster write failed after identity cleared the factors (ask again and approve to reopen).
+         */
+        enrolmentReopened: boolean
+
+        /**
+         * What an approval cleared (null for a decline or a withdrawal).
+         */
+        reset: {
+            totpRemoved: boolean
+            passkeysRemoved: number
+            backupCodesRemoved: number
+            sessionsEnded: number
+        } | null
+    }
+
+    /**
+     * Spelled out for Encore's parser; the same words as identity's FactorResetStatus.
+     */
+    export type OperatorFactorResetStatus = "pending" | "approved" | "declined" | "cancelled" | "lapsed"
+
+    export interface OperatorFactorResetView {
+        id: string
+        status: OperatorFactorResetStatus
+        targetId: string
+        targetName: string
+        requestedById: string
+        requestedByName: string
+        /**
+         * The asker's reason.
+         */
+        reason: string
+
+        createdAt: string
+        /**
+         * It can be approved until this time (ISO).
+         */
+        expiresAt: string
+
+        decidedAt: string | null
+        /**
+         * Presentation only (the server decides again): this operator may approve / decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+        /**
+         * Presentation only: this operator asked for it and may withdraw it now.
+         */
+        canCancel: boolean
     }
 
     export interface OperatorFeeTotalWire {
@@ -2071,7 +2181,7 @@ export namespace support {
 
     export interface RecoveryRequestView {
         id: string
-        status: "pending" | "approved" | "declined" | "used" | "lapsed"
+        status: "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
         requesterId: string
         requesterName: string
         createdAt: string
@@ -2398,11 +2508,13 @@ export namespace support {
         /**
          * The operator session policy for this session (null when not an operator): `idle` = locked
          * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
-         * the operator maximum age (it signs out). The server refuses every operator route in both
-         * states; this only tells the app which screen to show and when to lock itself.
+         * the operator maximum age (it signs out), `enrol` = the operator has one second factor or no
+         * unused backup codes (ACA-2764: Ops opens with two factors plus codes; the app asks for what is
+         * missing). The server refuses every operator route in these states; this only tells the app
+         * which screen to show and when to lock itself.
          */
         operatorSession: {
-            state: "active" | "idle" | "expired"
+            state: "active" | "idle" | "expired" | "enrol"
             /**
              * When the session passes the operator maximum age, ISO 8601.
              */
@@ -2560,6 +2672,27 @@ export namespace support {
         aiGenerated: boolean
     }
 
+    export interface TokenRevocationCheckView {
+        flagOn: boolean
+        /**
+         * Whether the authHandler runs the check right now.
+         */
+        enforced: boolean
+
+        pause: {
+            id: string
+            pausedAt: string
+            resumesAt: string
+        } | null
+        /**
+         * The answering instance's stale-while-error reads since it started.
+         */
+        staleReads: {
+            stamps: number
+            session: number
+        }
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
@@ -2607,6 +2740,7 @@ export namespace support {
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
+            this.askOperatorAccountMerge = this.askOperatorAccountMerge.bind(this)
             this.cancelOperatorErasure = this.cancelOperatorErasure.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
@@ -2615,6 +2749,8 @@ export namespace support {
             this.createOperatorProposal = this.createOperatorProposal.bind(this)
             this.createSalesLead = this.createSalesLead.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.decideOperatorAccountMerge = this.decideOperatorAccountMerge.bind(this)
+            this.decideOperatorFactorReset = this.decideOperatorFactorReset.bind(this)
             this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
             this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
             this.deleteSalesLead = this.deleteSalesLead.bind(this)
@@ -2639,6 +2775,7 @@ export namespace support {
             this.moveOperatorProposal = this.moveOperatorProposal.bind(this)
             this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
+            this.operatorAccountMerges = this.operatorAccountMerges.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
             this.operatorAiProviderSwitch = this.operatorAiProviderSwitch.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
@@ -2649,6 +2786,7 @@ export namespace support {
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
+            this.operatorFactorResets = this.operatorFactorResets.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -2664,6 +2802,7 @@ export namespace support {
             this.operatorMaintenanceSwitch = this.operatorMaintenanceSwitch.bind(this)
             this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
             this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
+            this.operatorPauseTokenRevocationCheck = this.operatorPauseTokenRevocationCheck.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorProposal = this.operatorProposal.bind(this)
             this.operatorProposals = this.operatorProposals.bind(this)
@@ -2675,6 +2814,7 @@ export namespace support {
             this.operatorRequirement = this.operatorRequirement.bind(this)
             this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorResumeTokenRevocationCheck = this.operatorResumeTokenRevocationCheck.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRetryKitPutBack = this.operatorRetryKitPutBack.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
@@ -2690,6 +2830,7 @@ export namespace support {
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTicketAiTriage = this.operatorTicketAiTriage.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
+            this.operatorTokenRevocationCheck = this.operatorTokenRevocationCheck.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
@@ -2855,6 +2996,28 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorStarterVersionWire
+        }
+
+        /**
+         * `POST /support/operator/account-merges` — ask (see the header).
+         */
+        public async askOperatorAccountMerge(params: AskAccountMergeOpsRequest): Promise<OperatorAccountMergeView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                keepEmail:    params.keepEmail,
+                keptUserId:   params.keptUserId,
+                mergedUserId: params.mergedUserId,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/account-merges`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAccountMergeView
         }
 
         public async cancelOperatorErasure(id: string, params: OperatorErasureCancelRequest): Promise<OperatorErasureCancelWire> {
@@ -3039,6 +3202,57 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `PUT /support/operator/account-merges/:id/decision` — approve, decline or cancel (see the header).
+         */
+        public async decideOperatorAccountMerge(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline" | "cancel"
+    reason: string
+}): Promise<OperatorAccountMergeView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/account-merges/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAccountMergeView
+        }
+
+        /**
+         * `PUT /support/operator/factor-resets/:id/decision` — approve, decline or withdraw one request,
+         * with a reason. A capability first (`not_found` without `roster` or `platform_config`), then the
+         * fresh second factor (`operator_step_up_required`: Ops asks "Confirm it's you" and sends the same
+         * request again); identity refuses the asker approving (single approver) and the target deciding.
+         */
+        public async decideOperatorFactorReset(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline" | "cancel"
+    reason: string
+}): Promise<OperatorFactorResetDecisionResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/factor-resets/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorFactorResetDecisionResult
         }
 
         /**
@@ -3512,6 +3726,19 @@ export namespace support {
 }
         }
 
+        /**
+         * `GET /support/operator/account-merges` — unfinished and recent requests, newest first.
+         */
+        public async operatorAccountMerges(): Promise<{
+    requests: OperatorAccountMergeView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/account-merges`)
+            return await resp.json() as {
+    requests: OperatorAccountMergeView[]
+}
+        }
+
         public async operatorAiFeedback(params: {
     days?: number
 }): Promise<assistant.OperatorFeedbackWire> {
@@ -3665,6 +3892,19 @@ export namespace support {
             return await resp.json() as {
     url: string
     expiresAt: string
+}
+        }
+
+        /**
+         * `GET /support/operator/factor-resets` — pending and recent reset requests, newest first.
+         */
+        public async operatorFactorResets(): Promise<{
+    requests: OperatorFactorResetView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/factor-resets`)
+            return await resp.json() as {
+    requests: OperatorFactorResetView[]
 }
         }
 
@@ -3838,6 +4078,39 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}`)
             return await resp.json() as OperatorCopyDetailWire
+        }
+
+        public async operatorPauseTokenRevocationCheck(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    pause: {
+        id: string
+        pausedAt: string
+        resumesAt: string
+    }
+    alreadyPaused: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/token-revocation-check/pause`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    pause: {
+        id: string
+        pausedAt: string
+        resumesAt: string
+    }
+    alreadyPaused: boolean
+}
         }
 
         /**
@@ -4017,6 +4290,29 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tickets/${encodeURIComponent(id)}/resolve`, undefined, {headers})
             return await resp.json() as OperatorTicketWire
+        }
+
+        public async operatorResumeTokenRevocationCheck(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    resumed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/token-revocation-check/resume`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    resumed: boolean
+}
         }
 
         /**
@@ -4232,6 +4528,12 @@ export namespace support {
     items: OperatorTicketWire[]
     nextCursor: string | null
 }
+        }
+
+        public async operatorTokenRevocationCheck(): Promise<TokenRevocationCheckView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/token-revocation-check`)
+            return await resp.json() as TokenRevocationCheckView
         }
 
         public async operatorTrail(params: {
@@ -4485,21 +4787,20 @@ export namespace support {
         }
 
         /**
-         * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
-         * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
-         * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
-         * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
-         * Identity deletes the factors and ends the target's sessions and tells them by email; the
-         * action is written to the operator trail (target name + reason, never an address or a factor).
+         * "Reset second step" for an operator who lost their second factor (backlog D9; ACA-2707 wave 0):
+         * an operator holding `roster` ASKS, with a reason (`ops.reason.*` length) and a fresh factor of
+         * their own. Nothing is cleared yet: ANOTHER operator holding `roster` or `platform_config` approves
+         * it (operator-factor-reset.ts, `decideOperatorFactorReset`), and only that approval clears the
+         * target's passkeys, authenticator and backup codes, ends their sessions and reopens their
+         * enrolment window. Never for someone off the roster (`not_found`, so a non-operator's account cannot
+         * be probed), never for oneself (`failed_precondition`: ask a colleague). Asking again while one is
+         * pending for that operator returns it. The ask is written to the operator trail (target name +
+         * reason, never an address or a factor) and the possible second operators are emailed.
          */
         public async resetOperatorFactor(userId: string, params: {
     idempotencyKey: string
     reason: string
-}): Promise<{
-    totpRemoved: boolean
-    passkeysRemoved: number
-    sessionsEnded: number
-}> {
+}): Promise<OperatorFactorResetView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4512,11 +4813,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/reset-factor`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    totpRemoved: boolean
-    passkeysRemoved: number
-    sessionsEnded: number
-}
+            return await resp.json() as OperatorFactorResetView
         }
 
         public async resolveCountryReview(id: string, params: BillingReviewRequest): Promise<{

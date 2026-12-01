@@ -74,7 +74,14 @@ import {
   type FamilyContext,
 } from "./family-copy";
 import { staffCopy } from "./templates";
-import { kindOnlyPush, pushNotice, smsText, textNotice } from "./text-copy";
+import {
+  isMemberRecoveryNotice,
+  kindOnlyPush,
+  memberRecoveryTextLink,
+  pushNotice,
+  smsText,
+  textNotice,
+} from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -1207,6 +1214,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.ownership_transfer",
   "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
@@ -1303,6 +1311,19 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    // ACA-2774: an ownership offer moved; words only (never a name). The console's Settings holds it.
+    case "account.ownership_transfer":
+      return {
+        kind:
+          d.stage === "declined"
+            ? "ownership_declined"
+            : d.stage === "cancelled"
+              ? "ownership_cancelled"
+              : "ownership_offered",
+        detail: null,
+        path: "/settings",
+        mandatory: true,
+      };
     case "account.requirement_requested":
       // The kind of document asked for (a system value), never the reviewer's reason.
       return {
@@ -1542,6 +1563,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.ownership_transfer":
     case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":
@@ -2051,6 +2073,9 @@ async function messageText(
   const invite = (n.data as { link?: unknown }).link;
   if (`${n.category}.${n.kind}` === "announcements.family_invite")
     return withShortLink(body, typeof invite === "string" ? invite : null);
+  // ACA-2768: a member's recovery text carries its own "This wasn't me" page (a credential: a
+  // secure short link that lapses with the notice), never the app's notification screen.
+  if (isMemberRecoveryNotice(n)) return withShortLink(body, await recoveryLink(em, n, channel));
   const pay = await reminderPayLink(tenantId, n);
   if (!n.deepLink && !pay) return body;
   try {
@@ -2066,6 +2091,33 @@ async function messageText(
       error: e instanceof Error ? e.message : "unknown",
     });
     return body;
+  }
+}
+
+/**
+ * The secure short link of a member's recovery text (ACA-2768), or the page's own link when the
+ * shortener fails (the same credential, longer: the member must still be able to stop it). Null
+ * when the notice's link isn't the sign-in host's recovery page. Never logs the link.
+ */
+async function recoveryLink(
+  em: EntityManager,
+  n: NotificationE,
+  channel: "sms" | "whatsapp",
+): Promise<string | null> {
+  const link = memberRecoveryTextLink(n.data, envConfig().authUrl, new Date());
+  if (!link) return null;
+  try {
+    return await shorten(em, {
+      target: link.target,
+      channel,
+      expiresAt: link.expiresAt,
+      secure: true,
+    });
+  } catch (e) {
+    warn("recovery short link failed; sending the page's own link", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return link.target;
   }
 }
 

@@ -1,7 +1,7 @@
 import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
-import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
+import { useAnalyticsOverview, useFlag, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
 import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
@@ -39,6 +39,7 @@ import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
 import { useIsKiosk } from "../studio/kiosk-privacy";
+import { HandoverTodayWidget } from "../workforce/handover-today-widget";
 import { StaffTodayWidget } from "../workforce/staff-today-widget";
 
 /*
@@ -134,6 +135,7 @@ export function AcademyDashboard() {
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
   const defaults = useMemo(() => overviewLayoutFor(role), [role]);
+  const handoverOn = useFlag("workforce.handover") === true;
 
   // This dashboard's widget registry. A widget the role may not see says so (`permission`).
   const widgets = useMemo<DashboardWidget[]>(
@@ -181,6 +183,17 @@ export function AcademyDashboard() {
         permission: "workforce.view",
         render: () => <StaffTodayWidget />,
       },
+      // Shift handovers written today (ACA-1507): only while the academy has `workforce.handover` on.
+      ...(handoverOn
+        ? [
+            {
+              id: "academy.handoverToday",
+              label: t("console.home.workforce.handover.title"),
+              permission: "workforce.view",
+              render: () => <HandoverTodayWidget />,
+            },
+          ]
+        : []),
       {
         id: "academy.branches",
         label: t("console.analytics.branches.title"),
@@ -197,7 +210,7 @@ export function AcademyDashboard() {
         render: () => <EngagementWidget />,
       },
     ],
-    [t],
+    [t, handoverOn],
   );
 
   return (

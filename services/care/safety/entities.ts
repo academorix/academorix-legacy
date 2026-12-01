@@ -345,6 +345,30 @@ export const CredentialRow = defineEntity({
     verifiedBy: publicIdRef("user").nullable(),
     recordedAt: ts(),
     remindedDays: p.json<number[]>().defaultRaw("'[]'"),
+    /** Minutes of training the credential needs in its cycle (ACA-1507); null = no target. */
+    trainingMinutesRequired: p.integer().nullable(),
+  },
+});
+
+/**
+ * Training hours logged against a credential (ACA-1507, flag `safety.trainingHours`): minutes, a
+ * course title, the day and an optional certificate file. Deleted with its credential.
+ */
+export const TrainingRow = defineEntity({
+  name: "TrainingRow",
+  tableName: "credential_training",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("credentialTraining"),
+    ...tenantColumns(),
+    credentialId: publicIdRef("credential"),
+    staffId: publicIdRef("staff"),
+    minutes: p.integer(),
+    title: p.text(),
+    doneOn: p.text(),
+    certificateFileId: publicIdRef("file").nullable(),
+    loggedBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
   },
 });
 
@@ -498,6 +522,7 @@ export const ENTITIES = [
   CaseRow,
   CounterRow,
   CredentialRow,
+  TrainingRow,
   IncidentRow,
   BroadcastRow,
   RecipientRow,
@@ -510,6 +535,7 @@ export type Code = InferEntity<typeof CodeRow>;
 export type PickupEventEntity = InferEntity<typeof PickupEventRow>;
 export type Case = InferEntity<typeof CaseRow>;
 export type Credential = InferEntity<typeof CredentialRow>;
+export type Training = InferEntity<typeof TrainingRow>;
 export type Incident = InferEntity<typeof IncidentRow>;
 export type Broadcast = InferEntity<typeof BroadcastRow>;
 export type Recipient = InferEntity<typeof RecipientRow>;

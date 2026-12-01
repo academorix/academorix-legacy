@@ -4,7 +4,7 @@
   "serviceId": "custom-domain",
   "serviceName": "Academorix custom domain",
   "version": 1,
-  "logoUrl": "https://academorix.com/logo.svg",
+  "logoUrl": "https://academorix.com/brand/wordmark.light.svg",
   "description": "Connects a subdomain of yours to your Academorix workspace: a TXT record that proves you own it and a CNAME that routes it to us.",
   "variableDescription": "txtValue is the ownership token shown in the console; target is the Academorix host the CNAME points at.",
   "syncBlock": false,

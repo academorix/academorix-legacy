@@ -344,6 +344,9 @@ export * from "./wallet-passes";
 export * from "./workforce-board";
 export * from "./workforce";
 export * from "./inspection-handshake";
+export * from "./workforce-handover";
+export * from "./staff-claims";
+export * from "./staff-status";
 export * from "./webhooks";
 export * from "./forms";
 
@@ -368,6 +371,7 @@ export * from "./operator-recovery";
 export * from "./oauth";
 export * from "./assistant-approvals";
 export * from "./assistant-brief";
+export * from "./member-recovery";
 export * from "./ops-console";
 export * from "./website-control";
 export * from "./website-content-hooks";

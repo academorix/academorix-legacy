@@ -88,6 +88,32 @@ describe("scrubBreadcrumb", () => {
     expect(scrubBreadcrumb({ category: "console", message: "sam@example.com" })).toBeNull();
     expect(scrubBreadcrumb({ category: "fetch", data: { url: "https://x/y?z=1" } })).toBeNull();
   });
+
+  it("keeps a passkey failure as its three plain facts only (ACA-2765)", () => {
+    expect(
+      scrubBreadcrumb({
+        category: "passkey",
+        message: "sam@example.com could not sign in",
+        data: {
+          ceremony: "sign_in",
+          name: "SecurityError",
+          app: "console",
+          credentialId: "Y3JlZC0x",
+          email: "sam@example.com",
+        },
+      }),
+    ).toEqual({
+      category: "passkey",
+      message: "passkey.client_failed",
+      data: { ceremony: "sign_in", name: "SecurityError", app: "console" },
+    });
+    // A fact that is not a plain word (an address, an id with digits, a URL) is dropped.
+    const crumb = scrubBreadcrumb({
+      category: "passkey",
+      data: { ceremony: "https://x/y", name: "ath_12ab", app: "sam@example.com" },
+    });
+    expect(crumb?.data).toEqual({});
+  });
 });
 
 describe("scrubErrorEvent", () => {

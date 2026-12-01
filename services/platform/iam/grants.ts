@@ -2,6 +2,8 @@ import {
   academorixIam,
   grantStatus,
   isAuthorityOnlyPermission,
+  isOwnerOnlyPermission,
+  isRoleOnlyPermission,
   type AcademorixGrant,
 } from "@academorix/iam";
 import { withTenant } from "@academorix/db";
@@ -110,6 +112,13 @@ export function validateGrant(g: GrantWire): string[] {
       ? ["The end must be after the start"]
       : [];
   }
+  // ACA-2767: a role-only permission (`staff.security.reset`) comes only with the owner or admin
+  // role, never as a grant of its own (@academorix/iam role-only.ts).
+  if (g.permission && isRoleOnlyPermission(g.permission))
+    return ["This permission comes only with the owner or admin role"];
+  // ACA-2774: the owner-only permission comes only with the owner role (an ownership transfer).
+  if (g.permission && isOwnerOnlyPermission(g.permission))
+    return ["This permission comes only with the owner role"];
   return academorixIam.validateGrant(asIamGrant(g));
 }
 
@@ -252,7 +261,11 @@ export async function resolveGrants(userId: string, tenantId: string): Promise<R
       if (ids.length)
         for (const cr of await em.find(CustomRoleRow, { id: { $in: ids as never[] } }))
           roles.set(cr.id, resolvable(cr.permissions));
-      grants = rows.flatMap((r) => expandCustom(grantData(r), roles));
+      // ACA-2774 (defence in depth): a direct grant of an owner-only permission, given before it
+      // was refused, confers nothing; it comes only with the owner role.
+      grants = rows
+        .filter((r) => !(r.permission && isOwnerOnlyPermission(r.permission)))
+        .flatMap((r) => expandCustom(grantData(r), roles));
       try {
         await grantsCache.set(
           { tenant: tenantId, user: userId },

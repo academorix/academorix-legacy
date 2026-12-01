@@ -47,6 +47,7 @@ import { afterMatchApproved, removeMatchHighlights } from "./highlights";
 import { rebuildSeason } from "./aggregates";
 import { afterApprovedPlatform } from "./tracking-jobs";
 import { deleteTrackingFile } from "./tracking-store";
+import { removeMatchNote } from "./match-note-files";
 import { getOrm } from "./orm";
 import {
   excludeUnlinked,
@@ -671,6 +672,7 @@ export const deleteVideoMatch = api(
         await removeMatchHighlights(a, m.id);
         // Its tracking file goes before the record (strict removal; ADR 0080).
         await deleteTrackingFile(a.tenantID, String(m.id), "retention");
+        await removeMatchNote(a, m.id);
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeDelete(VideoMatchRow, { id: m.id as never });
           // Its aggregate rows went with it: the team's season is rebuilt without them.

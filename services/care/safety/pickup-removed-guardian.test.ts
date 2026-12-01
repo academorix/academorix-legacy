@@ -476,3 +476,48 @@ describe("issuing takes the athlete's lock (ACA-2769)", () => {
     expect(await code(issue(g, child))).toBe("not_found");
   });
 });
+
+// CTO (1 Dec ~09:40Z, P1 c3 pin): a code naming ANOTHER guardian is honoured only on THAT
+// guardian's own standing (linked in people, own row unrevoked, own canPickUp on); the issuer's
+// pickup switch doesn't matter. On development a guardian whose pickup is off issues no code at
+// all (d1v), so both codes here are made while the issuer's pickup is still on.
+describe("a code naming another guardian stands on that guardian's own standing (ACA-2769)", () => {
+  /** Staff switch a guardian's pickup on or off in people (no event to safety). */
+  const setCanPickUp = async (userId: string, athleteId: string, canPickUp: boolean) =>
+    withTenant(await peopleOrm(), { tenantID: w.tenantId }, (em) =>
+      em.nativeUpdate(
+        GuardianLinkRow,
+        { athleteId: athleteId as never, userId: userId as never },
+        { canPickUp, updatedAt: new Date() },
+      ),
+    );
+
+  it("the issuer's pickup off: released while the named guardian may collect, refused once they can't", async () => {
+    const child = w.u10.athletes[2]!;
+    const issuer = await guardianOf("Ilham Issuer", [child]);
+    const named = await guardianOf("Basma Named", [child]);
+    const namedRow = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOne(AuthorisationRow, {
+        athleteId: child as never,
+        guardianUserId: named.userID as never,
+      }),
+    );
+    expect(namedRow?.id).toBeTruthy();
+    const first = await issue(issuer, child, namedRow!.id);
+    const second = await issue(issuer, child, namedRow!.id);
+
+    // The issuer's pickup off, the named guardian's on: the code releases (to the named guardian).
+    await setCanPickUp(issuer.userID, child, false);
+    expect(
+      (await verify(await sessionWith(child), child, { kind: "code", code: first.code })).outcome,
+    ).toBe("released");
+
+    // The named guardian's pickup off too: refused, neutral, and the code is not cancelled.
+    await setCanPickUp(named.userID, child, false);
+    expectNeutralRefusal(
+      await verify(await sessionWith(child), child, { kind: "code", code: second.code }),
+      ["Basma", "Named", "Ilham", "Issuer"],
+    );
+    expect(await codeState(second.codeId)).toBe("live");
+  });
+});

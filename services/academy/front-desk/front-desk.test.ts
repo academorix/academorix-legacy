@@ -5,7 +5,7 @@ import { onGuardianLinked as onSafetyGuardianLinked } from "../../care/safety/in
 import { onRosterChanged } from "../../care/safety/wiring";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft, linkFamily, type TestWorld } from "../people/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VisitorRow } from "./entities";
 import { getOrm } from "./orm";
@@ -148,6 +148,9 @@ describe("reception board", () => {
       childCount: 1,
       occurredAt: new Date().toISOString(),
     });
+
+    // The same link in people, which the gate and savePickupPerson ask (ACA-2769).
+    await linkFamily(w.tenantId, w.guardian.userID, [a2!]);
 
     // 1. Unknown person for a1 → blocked (and alerted).
     const blocked = await frontdesk.deskVerifyPickup(

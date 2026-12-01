@@ -321,3 +321,86 @@ describe("keys from a key map or a string prop are drawn marked where they show 
     );
   });
 });
+
+/*
+ * i1v3 (D1): the AI connect sheet built its consent keys with a local helper
+ * (`key = (k) => \`${C}.${k}\``) and handed them, with the assistant's name, to AiPoster's string-only
+ * title and body, so Urdu and Persian showed the approved English unmarked. AiPoster now takes
+ * `titleKey` / `bodyKey` and draws `<FallbackText>`; the strings stay its plain words.
+ */
+describe("the AI connect consent sheet marks its consent title and intro (AiPoster keys)", () => {
+  const KEYS = ["mobile.ai.connectors.consentTitle", "mobile.ai.connectors.consentIntro"];
+  const values = { name: "Claude" };
+
+  /** Each key drawn as AiPoster draws it: `<FallbackText k text={t(k, { name })}>`. */
+  function drawn(locale: string, keys: readonly string[]): string[] {
+    function Rows() {
+      const { t } = useI18n();
+      return createElement(
+        Fragment,
+        null,
+        ...keys.map((k) =>
+          createElement("cell", { key: k }, createElement(FallbackText, { k, text: t(k, values) })),
+        ),
+      );
+    }
+    const html = renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        {
+          catalogs,
+          locale,
+          locales: ACADEMORIX_LOCALES,
+          renderFallback: markFallbackNative,
+        } as I18nProviderProps<string>,
+        createElement(Rows),
+      ),
+    );
+    return [...html.matchAll(/<cell>(.*?)<\/cell>/gs)].map((m) => m[1] ?? "");
+  }
+
+  it("both keys are listed, in English only", () => {
+    for (const k of KEYS) {
+      expect(listed.has(k), k).toBe(true);
+      expect(en[k], k).toContain("{name}");
+      for (const code of RTL_UNAPPROVED)
+        expect(catalogs[code]?.[k], `${code} ${k}`).toBeUndefined();
+    }
+  });
+
+  it.each(RTL_UNAPPROVED)(
+    "%s: each is a nested Text, en, ltr, with the name in its run",
+    (code) => {
+      const english = drawn("en", KEYS);
+      const out = drawn(code, KEYS);
+      expect(out).toHaveLength(KEYS.length);
+      out.forEach((cell, i) => {
+        const key = KEYS[i] ?? "";
+        expect(english[i], key).toContain("Claude");
+        expect(english[i], key).not.toContain("rn-text");
+        expect(cell, `${code} ${key}`).toBe(
+          `<rn-text data-lang="en" data-dir="ltr">${english[i] ?? ""}</rn-text>`,
+        );
+        expect(cell).not.toMatch(BIDI_CONTROLS);
+      });
+    },
+  );
+
+  it("a string Urdu translates is drawn unchanged", () => {
+    const ur = catalogs.ur ?? {};
+    const own =
+      ["common.cancel", "common.save", "common.close"].find(
+        (k) => ur[k] !== undefined && ur[k] !== en[k] && !/[{}&<>"']/.test(ur[k] ?? ""),
+      ) ?? "common.cancel";
+    expect(drawn("ur", [own])).toEqual([ur[own]]);
+  });
+
+  it("the sheet hands AiPoster the keys and AiPoster draws them through FallbackText", () => {
+    const sheet = read("apps/mobile/app/ai/connect.tsx");
+    expect(sheet).toMatch(/titleKey=\{c \? key\("consentTitle"\) : key\("title"\)\}/);
+    expect(sheet).toMatch(/bodyKey: key\("consentIntro"\)/);
+    const poster = read("apps/mobile/components/ai/ai-poster.tsx");
+    expect(poster).toMatch(/titleKey \? <FallbackText k=\{titleKey\} text=\{title\} \/> : title/);
+    expect(poster).toMatch(/bodyKey \? <FallbackText k=\{bodyKey\} text=\{body\} \/> : body/);
+  });
+});

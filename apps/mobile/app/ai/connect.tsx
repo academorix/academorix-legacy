@@ -404,7 +404,10 @@ function TokenConsentSheet({ client, name: asked }: { client: string; name: stri
         testID="ai-connect-poster"
         eyebrow={t("mobile.ai.name")}
         title={c ? t(key("consentTitle"), { name }) : t(key("title"))}
-        {...(c && !token && !retired ? { body: t(key("consentIntro"), { name }) } : {})}
+        titleKey={c ? key("consentTitle") : key("title")}
+        {...(c && !token && !retired
+          ? { body: t(key("consentIntro"), { name }), bodyKey: key("consentIntro") }
+          : {})}
       />
 
       {retired ? (

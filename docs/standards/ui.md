@@ -4654,7 +4654,8 @@ Plain words and voice: section 6. These are the formats.
   "en" and `writingDirection` "ltr"; a component that takes such a text (a title, a description, a notice) takes a
   node; a shared piece whose prop stays a string (it also names the piece for a screen reader or a test id) takes the
   key beside it (`titleKey`, `labelKey`, `descriptionKey`) and draws it marked (`<FallbackText>` on the phone), and a
-  key reached through a key map is drawn with `tn(map.key)`, never `t(map.key)`.
+  key reached through a key map is drawn with `tn(map.key)`, never `t(map.key)`; a key a local prefix helper builds
+  (`key("consentTitle")`) is handed on the same way (`titleKey={key("consentTitle")}`).
   **MUST NOT** add bidi control characters to a translated string: `t()` stays plain for attributes, placeholders,
   accessible names, toasts and native alerts, and each such use of a listed key is counted in
   `packages/figentra/i18n/fallback-isolation.json` with its reason (ACA-3020, checked by

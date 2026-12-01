@@ -28,9 +28,13 @@ import {
  *      same cross-instance advisory lock as every other call, so it refreshes only when the stored
  *      access token is near expiry or the GET answered 401, exactly as a normal call would, and
  *      never burns a refresh token a real refresh is using (the store is re-read inside the lock).
- *      No 429 / 503 back-off inside the probe; every request has `REVOKE_PROBE_TIMEOUT_MS`.
- *   2. Footbar answers 401 (after the one forced refresh) or the refresh answers `invalid_grant`:
- *      the revoke is real. Purge (as before: status revoked, tokens null, user row deleted, the
+ *      No 429 / 503 back-off inside the probe. The GET has `REVOKE_PROBE_TIMEOUT_MS`; a refresh is
+ *      never aborted (an aborted refresh Footbar already rotated would lose the one-time refresh
+ *      token, and the next probe would read `invalid_grant` and purge on a forged claim): the probe
+ *      stops waiting at its overall bound and the refresh finishes and saves inside the lock.
+ *   2. Footbar answers 401 to the GET (after the one forced refresh) or the refresh answers
+ *      `invalid_grant`: the revoke is real. A token endpoint failing with no OAuth error (a 401 or
+ *      5xx without `{"error": ...}`, say a rotated client secret) is not proof: unreachable. Purge (as before: status revoked, tokens null, user row deleted, the
  *      "revoked" event and the audit line), unless the connection was reconnected after the check
  *      began.
  *   3. Footbar answers 2xx (even a body we can't parse: the token was accepted): the claim is
@@ -227,9 +231,23 @@ function within<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * The token endpoint failed with no OAuth error body (a 401, 5xx, ... without `{"error": ...}`).
+ * It answers about our client as much as about the stored token (a rotated or misconfigured
+ * client secret, a proxy), so it never proves a revoke: only `invalid_grant` does (ACA-2981 g2).
+ */
+export class ProbeRefreshUnanswered extends Error {
+  constructor(readonly status: number) {
+    super(`Footbar token endpoint answered ${status} with no OAuth error`);
+    this.name = "ProbeRefreshUnanswered";
+  }
+}
+
 /** Footbar's answer from what the probe threw (`invalidGrant`: the refresh said so). */
 export function classifyProbeError(e: unknown, invalidGrant: boolean): RevokeProbeAnswer {
   if (invalidGrant) return "revoked";
+  // Before the HTTP check: a token-endpoint 401 is about the client, not the stored token.
+  if (e instanceof ProbeRefreshUnanswered) return "unreachable";
   if (e instanceof FootbarOAuthError)
     return e.error === "invalid_grant" ? "revoked" : "unreachable";
   if (e instanceof FootbarHttpError) return e.status === 401 ? "revoked" : "unreachable";
@@ -244,7 +262,8 @@ export function classifyProbeError(e: unknown, invalidGrant: boolean): RevokePro
  * One read-only call with the stored token (`GET /v1/session/list/`, page 1, response dropped).
  * The token manager refreshes once when the access token is near expiry or the GET answered 401;
  * its `invalid_grant` path is caught here (nothing is flagged or purged by the probe itself: the
- * claim decides). Never throws.
+ * claim decides). Only the GET carries the per-request timeout: the refresh runs to its end like a
+ * normal refresh (and saves the rotated tokens) even after the probe stopped waiting. Never throws.
  */
 export async function probeStoredToken(w: ProbeWiring): Promise<RevokeProbeAnswer> {
   const timeoutMs = w.timeoutMs ?? REVOKE_PROBE_TIMEOUT_MS;
@@ -262,13 +281,17 @@ export async function probeStoredToken(w: ProbeWiring): Promise<RevokeProbeAnswe
         },
       },
       lock: w.lock,
+      // Never aborted (see the header), and a non-OAuth failure is not a revoke.
       refresh: (refreshToken) =>
         refreshTokens({
-          fetch: timed,
+          fetch: w.fetch,
           clientId: w.clientId,
           clientSecret: w.clientSecret,
           refreshToken,
           baseUrl: w.baseUrl,
+        }).catch((e: unknown) => {
+          if (e instanceof FootbarHttpError) throw new ProbeRefreshUnanswered(e.status);
+          throw e;
         }),
     });
     const client = createFootbarClient({
@@ -281,7 +304,7 @@ export async function probeStoredToken(w: ProbeWiring): Promise<RevokeProbeAnswe
       },
       retry: { maxAttempts: 1 },
     });
-    // A refresh and a GET at most, each with its own timeout; plus slack for the lock.
+    // A refresh and a GET at most, plus slack for the lock; a refresh still running finishes.
     await within(client.sessions(1), timeoutMs * 3);
     return "valid";
   } catch (e) {

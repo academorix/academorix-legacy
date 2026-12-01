@@ -15,6 +15,7 @@ import {
 import {
   classifyProbeError,
   probeStoredToken,
+  ProbeRefreshUnanswered,
   refusedRevokeClaim,
   retryRevokeClaim,
   revokeStepMode,
@@ -335,6 +336,7 @@ describe("the probe: one read-only call with the stored token", () => {
   it("classifies only 401 and invalid_grant as revoked", () => {
     expect(classifyProbeError(new Error("x"), true)).toBe("revoked");
     expect(classifyProbeError(new Error("AbortError"), false)).toBe("unreachable");
+    expect(classifyProbeError(new ProbeRefreshUnanswered(401), false)).toBe("unreachable");
   });
 });
 
@@ -374,5 +376,137 @@ describe("the probe racing a real token refresh", () => {
     expect(answer).toBe("valid");
     expect(refreshes).toBe(1);
     expect(box.tokens?.refreshToken).toBe("fixture-refresh-2");
+  });
+});
+
+// --- g2 adversarial verify (ACA-2981): each attempt to break the check, pinned -------------------
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("adversarial: a forged revoke never purges a live connection", () => {
+  it("a token endpoint 401 with no OAuth error (a rotated client secret) is not a revoke", async () => {
+    // Before g2 this was FootbarHttpError 401 and classified "revoked": a forged claim during a
+    // client-secret slip would purge every connection it named.
+    for (const answer of [
+      json({ detail: "Authentication credentials were not provided." }, 401),
+      new Response("<html>", { status: 401 }),
+    ]) {
+      const fb = fakeFootbar(
+        () => json({ detail: "no" }, 401),
+        () => answer,
+      );
+      const { w, box } = wiring(fb.fetch);
+      expect(await probeStoredToken(w)).toBe("unreachable");
+      expect(box.tokens?.refreshToken).toBe("fixture-refresh-1");
+    }
+    // An expired access token, the same answer from the token endpoint: unreachable too.
+    const fb = fakeFootbar(
+      () => json(SESSION_LIST),
+      () => json({ detail: "no" }, 401),
+    );
+    expect(
+      await probeStoredToken(wiring(fb.fetch, stored({ expiresAt: Date.now() - 1000 })).w),
+    ).toBe("unreachable");
+  });
+
+  it("a slow refresh is never aborted: the rotation is kept, the next probe is valid, no purge", async () => {
+    // Footbar rotates the one-time refresh token on receipt, then answers slowly (past the probe's
+    // bound). Had the probe aborted it, the new refresh token would be lost and the retry would
+    // read invalid_grant: a forged claim turned into a purge.
+    const used = new Set<string>();
+    const fb = fakeFootbar(
+      (auth) =>
+        auth === "Bearer fixture-access-2" ? json(SESSION_LIST) : json({ detail: "no" }, 401),
+      () => json({}),
+    );
+    const fetch: ProbeWiring["fetch"] = async (input, init) => {
+      if (new URL(input).pathname !== "/oauth/token/") return fb.fetch(input, init);
+      const rt = new URLSearchParams(String(init?.body ?? "")).get("refresh_token") ?? "";
+      const reused = used.has(rt);
+      used.add(rt);
+      return new Promise((resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        setTimeout(
+          () => resolve(reused ? json(INVALID_GRANT, 400) : json(REFRESHED_TOKEN_RESPONSE)),
+          300,
+        );
+      });
+    };
+    const { w, box } = wiring(fetch, stored({ expiresAt: Date.now() - 1000 }));
+    expect(await probeStoredToken(w)).toBe("unreachable"); // the probe stopped waiting (150 ms)
+    await sleep(400); // the refresh finished in the background, inside the lock
+    expect(box.tokens?.refreshToken).toBe("fixture-refresh-2");
+    expect(await probeStoredToken(w)).toBe("valid"); // the redelivery: the token works
+    expect(used.size).toBe(1);
+  });
+
+  it("the timeout loop: the GET hanging on every redelivery never purges, then gives up", async () => {
+    const hang: ProbeWiring["fetch"] = (_input, init) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    const { w: conn, fx } = world([]);
+    const real: RevokeClaimEffects = { ...fx, probe: () => probeStoredToken(wiring(hang).w) };
+    const outcomes: RevokeClaimOutcome[] = [];
+    for (let i = 0; i < REVOKE_CHECK_MAX_ATTEMPTS + 1; i++) {
+      outcomes.push(await runRevokeClaim("footbar:4812:deauth:t1", real));
+      conn.now += 60_000;
+    }
+    expect(outcomes).toEqual([
+      ...Array(REVOKE_CHECK_MAX_ATTEMPTS - 1).fill("pending"),
+      "gave_up",
+      "gave_up",
+    ]);
+    expect(conn.purges).toBe(0);
+    expect(conn.tokens).toBe("sealed-token-blob");
+  });
+});
+
+describe("adversarial: floods and replays", () => {
+  it("a flood of forged claims while a check is pending: one probe, nothing purged, nothing counted", async () => {
+    const { w, fx } = world(["unreachable", "valid"]);
+    expect(await runRevokeClaim("footbar:4812:deauth:t0", fx)).toBe("pending");
+    for (let i = 1; i <= 50; i++)
+      expect(await runRevokeClaim(`footbar:4812:deauth:t${i}`, fx)).toBe("in_progress");
+    expect(w.probes).toBe(1);
+    // The owner's redelivery finishes the check: the token is valid, the claim refused.
+    w.now += 30_000;
+    expect(await runRevokeClaim("footbar:4812:deauth:t0", fx)).toBe("refused");
+    expect(w.probes).toBe(2);
+    expect(w.purges).toBe(0);
+    expect(w.refusals).toEqual(["token_valid"]);
+  });
+
+  it("a flood after a 'valid' answer: every claim in the cooldown is refused unprobed and counted", async () => {
+    const { w, fx } = world(["valid"]);
+    await runRevokeClaim("footbar:4812:deauth:t0", fx);
+    for (let i = 1; i <= 20; i++) {
+      w.now += 1_000;
+      expect(await runRevokeClaim(`footbar:4812:deauth:t${i}`, fx)).toBe("refused_cooldown");
+    }
+    expect(w.probes).toBe(1);
+    expect(w.refusals.filter((r) => r === "cooldown")).toHaveLength(20);
+    expect(w.purges).toBe(0);
+  });
+
+  it("a replayed delivery (same key) after a refusal is not counted or probed again", async () => {
+    const { w, fx } = world(["valid"]);
+    await runRevokeClaim("footbar:4812:deauth:t1", fx);
+    for (let i = 0; i < 5; i++)
+      expect(await runRevokeClaim("footbar:4812:deauth:t1", fx)).toBe("refused");
+    expect(w.probes).toBe(1);
+    expect(w.refusals).toEqual(["token_valid"]);
+  });
+
+  it("a replayed delivery after giving up stays given up: no new probe chain on the same key", async () => {
+    const { w, fx } = world([]);
+    for (let i = 0; i < REVOKE_CHECK_MAX_ATTEMPTS; i++) {
+      await runRevokeClaim("footbar:4812:deauth:t1", fx);
+      w.now += 60_000;
+    }
+    expect(w.probes).toBe(REVOKE_CHECK_MAX_ATTEMPTS);
+    expect(await runRevokeClaim("footbar:4812:deauth:t1", fx)).toBe("gave_up");
+    expect(w.probes).toBe(REVOKE_CHECK_MAX_ATTEMPTS);
+    expect(w.purges).toBe(0);
   });
 });

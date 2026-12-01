@@ -4,6 +4,7 @@
 export * from "../schedule";
 export * from "../seasons";
 export * from "../structure";
+export * from "../naming-rules";
 export * from "../athletes";
 export * from "../staff-assignments";
 export * from "../staff-photos";
@@ -22,3 +23,4 @@ export * from "../facilities";
 export * from "../competition";
 export * from "../match";
 export * from "../attendance-register";
+export * from "../staff-status";

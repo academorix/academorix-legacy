@@ -126,6 +126,11 @@
   `files.media.takedownDays` (default 30). `copyLibraryMedia` copies the derived WebP into a
   `community_media` or `activity_attachment` slot for the caller with `media_source_id`, so a
   take-down of the source reaches the copy. Never add a purpose to the library without a ruling.
+  Showcase's uses reach families (ACA-683 promotion #8b): `showcaseLibrary` leaves out a staff
+  photo whose staff member has not acknowledged the photo notice line (tenancy's
+  `staffPhotosShown` with `forFamilies`), `libraryMediaShown` names it in `noticePending` (kept in
+  `items` so Showcase's take-down sweep never reads the wait as a take-down) and
+  `libraryMediaContent` refuses its bytes.
 
 ## PII
 
@@ -140,6 +145,7 @@
 | Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |
 | Match tracking file (every track's position per analysed frame, Parquet; children on the pitch; ADR 0080) | `files` (`video_tracking`, owner = the match), private bucket | special-category risk (children's positions) | copied from a remote match job's outputs by video-analysis (`storeVideoJobOutput`: Parquet only, ≤ 128 MB); sealed: never downloadable or owned-URL signed, the uploader included; the only reader is the Doha CPU job's tracking work (`videoJobTrackingInputUrl`, 15 minutes, clean file of that match only); strict removal; deleted with the raw video (30 days), the match, a rewrite after a consent withdrawal (fail closed: the whole file when a rewrite can't finish) and the academy |
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
+| A coach's spoken note on a match (ACA-1430; a voice recording ≤ 5 min / ≤ 5 MB that may name a child) | `files` (`match_note`), private bucket | special-category risk | audio only (the voice-note types); owned by one video-analysis match for good; never downloadable by the generic route (its recorder included, who can poll its status); signed only through video-analysis (`ownedFileUrl`) for the team's coaches and the staff who may open the match, behind `video.matchNote`; deleted with the match or when the coach records again |
 | Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |

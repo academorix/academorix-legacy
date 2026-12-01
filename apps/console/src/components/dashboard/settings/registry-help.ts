@@ -41,7 +41,7 @@ const BY_DOMAIN: Record<SettingsDomain, readonly string[]> = {
     "integrations",
   ],
   safety: ["safeguarding", "security", "privacy", "audit"],
-  data: ["general", "locations", "calendar", "ai", "modules"],
+  data: ["general", "locations", "calendar", "ai", "modules", "layout"],
 };
 
 export const SETTINGS_DOMAIN: Readonly<Record<string, SettingsDomain>> = Object.fromEntries(

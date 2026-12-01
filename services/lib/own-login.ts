@@ -26,3 +26,18 @@ export const ownLoginOf = (
   dateOfBirth: unknown,
   now: Date = new Date(),
 ): string | null => (userId && ownLoginAgeReached(dateOfBirth, now) ? (userId as string) : null);
+
+/**
+ * ACA-2775: the platform flag behind an athlete's own login and the 18th-birthday handover (people
+ * gates its invite, approval, re-share and handover paths on it; safety gates the consent owner).
+ * Each service reads it in its own file (`config.platformCapabilityFlag`); off, or a store that
+ * cannot be read, reads as off.
+ */
+export const ATHLETE_OWN_LOGIN_FLAG = "identity.athleteOwnLogin";
+
+/**
+ * ACA-2776: the platform flag behind a guardian helping a minor back into their own login (people
+ * gates `POST /people/athletes/:athleteId/own-login/help` on it, identity its internal half). Each
+ * service reads it in its own file; off, or a store that cannot be read, reads as off.
+ */
+export const GUARDIAN_LOGIN_HELP_FLAG = "identity.guardianLoginHelp";

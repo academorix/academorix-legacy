@@ -8,6 +8,7 @@ import {
   redirectUriAllowed,
   redirectUriRegistrable,
 } from "../../../insights/assistant/security/deputy-rules";
+import { presentSecret } from "../../../lib/secret-sentinel";
 
 /*
  * The OAuth 2.1 authorization server's pure rules (ACA-2714; threat CD in
@@ -888,13 +889,43 @@ function isEd25519PrivateJwk(v: unknown): v is Ed25519PrivateJwk {
   );
 }
 
-/** Parses one stored key, or null when unset or malformed (never throws, never logs the value). */
-export function parseSigningJwk(raw: string | undefined): Ed25519PrivateJwk | null {
-  if (!raw) return null;
+/**
+ * Parses one stored key, or null when unset (empty or the reserved "unset", ACA-2736) or malformed
+ * (never throws, never logs the value).
+ */
+export function parseSigningJwk(raw: string | null | undefined): Ed25519PrivateJwk | null {
+  const present = presentSecret(raw);
+  if (!present) return null;
   try {
-    const v: unknown = JSON.parse(raw);
+    const v: unknown = JSON.parse(present);
     return isEd25519PrivateJwk(v) ? v : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Which signing keys the server has (ACA-2714, ACA-2736), from `OAuthSigningKey` and
+ * `OAuthSigningKeyPrevious` as read (raw) and whether this is a local run or a test:
+ * - `configured`: the current key, and the previous one when it is set and well formed;
+ * - `local`: no current key in a local run or a test, a key of the process is made;
+ * - `unavailable`: no current key anywhere else, so the server answers "temporarily unavailable"
+ *   and issues nothing (fail closed).
+ * A key reading the reserved "unset" is no key: a current "unset" fails closed outside local runs,
+ * and a previous "unset" means there is no previous key. Never holds or returns a raw value.
+ */
+export type SigningKeyPlan =
+  | { kind: "configured"; current: Ed25519PrivateJwk; previous: Ed25519PrivateJwk | null }
+  | { kind: "local" }
+  | { kind: "unavailable" };
+
+/** The signing key plan for these two values as read (see `SigningKeyPlan`). */
+export function signingKeyPlan(read: {
+  current: string | null | undefined;
+  previous: string | null | undefined;
+  local: boolean;
+}): SigningKeyPlan {
+  const current = parseSigningJwk(read.current);
+  if (current) return { kind: "configured", current, previous: parseSigningJwk(read.previous) };
+  return read.local ? { kind: "local" } : { kind: "unavailable" };
 }

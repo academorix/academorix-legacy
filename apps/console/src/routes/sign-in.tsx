@@ -1,4 +1,4 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, stableErrorCode } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
 import {
   themingKeys,
@@ -6,12 +6,16 @@ import {
   useDiscoverSignIn,
   useFlag,
   useSignupAvailability,
+  useStartMemberRecovery,
+  useVerifyMemberRecovery,
 } from "@academorix/api/react";
 import {
   isIdentityError,
   isPasskeyCancel,
   isUaePassSop1Error,
   passkeyErrorName,
+  passkeyFailureCopyKey,
+  passkeyFailureLine,
   routeLookup,
   uaePassAuthorizationParams,
   validateTenantSwitch,
@@ -46,6 +50,7 @@ import {
   type Step,
 } from "@/components/auth/sign-in/model";
 import { PasskeyOffer, passkeyOfferDue } from "@/components/auth/sign-in/passkey-offer";
+import { RecoveryCodeStep, RecoveryStartStep } from "@/components/auth/sign-in/recovery-steps";
 import {
   AuthorityStep,
   HelpStep,
@@ -55,7 +60,7 @@ import {
 import { notify } from "@/components/platform/notify";
 import type { CodeStatus } from "@/components/platform";
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
-import { isDesktop } from "@/lib/desktop-env";
+import { isTauriShell } from "@/lib/desktop-env";
 import { academyThemeInput } from "@/lib/academy-theme";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { useAuthRealm } from "@/lib/auth-realm";
@@ -67,6 +72,7 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 import { isNetworkFailure } from "@/lib/network-error";
+import { newRecoveryVerifier, recoveryChallengeOf, recoveryFailure } from "@/lib/member-recovery";
 import { pendingInvite } from "@/lib/invite-flow";
 import { markUaePassSession } from "@/lib/uae-pass-session";
 import {
@@ -128,7 +134,7 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  */
 
 /**
- * The desktop app's window is not a web origin: a passkey fails in it (NotAllowedError), a
+ * The Tauri app's window is not a web origin: a passkey fails in it (NotAllowedError), a
  * provider's page and an emailed link finish in the browser, and the API's session cookie
  * cannot belong to it, so no method can finish in the window. The app therefore never shows
  * this page's methods at any step: its one action is "Sign in with your browser"
@@ -136,7 +142,8 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  */
 export default function SignInPage() {
   useSignedOutToast();
-  if (DesktopBrowserSignIn && isDesktop())
+  // The Electron app's sign-in is built on its auth seam (apps/desktop README "The auth seam").
+  if (DesktopBrowserSignIn && isTauriShell())
     return (
       <Suspense fallback={null}>
         <DesktopBrowserSignIn />
@@ -191,6 +198,13 @@ function WebSignInPage() {
   // The quick methods above the email field (Google, Apple, passkey first) change how people sign
   // in, so they ship behind `earlyAccess` (off in every environment); off = the layout as before.
   const quick = useFlag("earlyAccess");
+  // ACA-2768: a member who lost every second factor asks for recovery from "Can't use any of
+  // these?" or "Can't sign in?", while the platform switch is on (the server checks it again).
+  const recoveryOn = useFlag("identity.memberRecovery") === true;
+  const startRecovery = useStartMemberRecovery();
+  const verifyRecovery = useVerifyMemberRecovery();
+  /** The recovery code works only with this tab's verifier: kept in memory, never stored. */
+  const recoveryVerifier = useRef<string | null>(null);
 
   const hint = currentWorkspaceHint();
   // Board AuthRealmStates E: the platform's own sign-in lands on "Choose where to go", which goes
@@ -214,6 +228,9 @@ function WebSignInPage() {
   const [code, setCode] = useState("");
   const [codeStatus, setCodeStatus] = useState<CodeStatus>("idle");
   const [trust, setTrust] = useState(false);
+  // ACA-2770: how long "Don't ask again on this device" may offer, from the server's answer to the
+  // password (0: no box; a device it already trusts never reaches the second step).
+  const [rememberDays, setRememberDays] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
   const returned = params.get("error");
@@ -303,6 +320,88 @@ function WebSignInPage() {
     setCodeStatus("idle");
     setStep(to);
   };
+
+  /** One line for a refused recovery step: a lost connection, a rate limit, a refused account. */
+  const recoveryError = (e: unknown): string => {
+    const errorCode = stableErrorCode(e) ?? null;
+    const kind = recoveryFailure({
+      network: isNetworkFailure(e),
+      rateLimited: errorCode === "rate_limited" || isApiError(e, "resource_exhausted"),
+      code: errorCode,
+    });
+    if (errorCode === "identity_enter_valid_email_address") return t("auth.recovery.emailInvalid");
+    return t(
+      kind === "network"
+        ? "auth.error.network"
+        : kind === "rate_limited"
+          ? "console.signIn.codeRateLimited"
+          : kind === "not_available"
+            ? "auth.recovery.notAvailable"
+            : "console.signIn.codeWrong",
+    );
+  };
+
+  /**
+   * ACA-2768: email a recovery code. The server answers the same for every address, so the next
+   * step follows whatever the address is; the code works only with this tab's verifier.
+   */
+  async function sendRecoveryCode(address: string, from: "help" | "two-factor") {
+    const target = address.trim();
+    if (!target) return setError(t("auth.recovery.emailInvalid"));
+    if (busy === "recover") return;
+    setBusy("recover");
+    setError(null);
+    const verifier = newRecoveryVerifier();
+    try {
+      await startRecovery.mutateAsync({
+        email: target,
+        challenge: await recoveryChallengeOf(verifier),
+        locale,
+      });
+      recoveryVerifier.current = verifier;
+      setCode("");
+      setCodeStatus("idle");
+      setStep({ kind: "recover-code", email: target, sentAt: Date.now(), from });
+    } catch (e) {
+      setError(recoveryError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /**
+   * ACA-2768: the emailed code opens the waiting request. Nothing is removed yet: the sign-in's
+   * first step says when it can be, and that every address and device on the account was told.
+   */
+  async function confirmRecoveryCode(
+    target: { email: string; from: "help" | "two-factor" },
+    value: string,
+  ) {
+    const verifier = recoveryVerifier.current;
+    if (!codeComplete(value) || busy === "recover-code") return;
+    if (!verifier) return backTo({ kind: "recover", from: target.from });
+    setBusy("recover-code");
+    setError(null);
+    setCodeStatus("verifying");
+    try {
+      const r = await verifyRecovery.mutateAsync({ email: target.email, code: value, verifier });
+      recoveryVerifier.current = null;
+      setCodeStatus("valid");
+      backTo({ kind: "identify" });
+      setNotice(
+        t("auth.recovery.requested", {
+          time: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+            new Date(r.waitUntil),
+          ),
+        }),
+      );
+    } catch (e) {
+      setCodeStatus(isNetworkFailure(e) ? "idle" : "invalid");
+      setError(recoveryError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   /**
    * The server refused the sign-in: the account's organization signs in only through its single
@@ -426,6 +525,7 @@ function WebSignInPage() {
       if (out.status === "two_factor_required") {
         setCode("");
         setCodeStatus("idle");
+        setRememberDays(out.rememberDays ?? 0);
         setStep({
           kind: "two-factor",
           factor: "totp",
@@ -445,7 +545,9 @@ function WebSignInPage() {
       if (refused) setError(refused);
       else if (isPasskeyCancel(name)) setNotice(t("auth.realm.authority.passkeyNotUsed"));
       else if (isNetworkFailure(e)) setError(t("auth.error.network"));
-      else setError(t(`auth.passkey.error.${name}`));
+      // A real failure: one plain sentence from the one shared map (ACA-2765).
+      else
+        setError(t(passkeyFailureCopyKey(passkeyFailureLine(name, "sign_in"), { otherWay: true })));
     } finally {
       setBusy(null);
     }
@@ -532,11 +634,15 @@ function WebSignInPage() {
         setPassword("");
         setCode("");
         setCodeStatus("idle");
+        setRememberDays(r.rememberDays);
         setStep({ kind: "two-factor", factor: "totp", ...target });
         step$("two_factor", "totp", "shown");
       } else if (r.reason === "passkey") {
-        // Spec 044, 4.3: a real failure says why in plain words (no error name, ui.md 5g.8).
-        setError(t(`auth.passkey.error.${r.errorName}`));
+        // Spec 044, 4.3: a real failure says why in plain words from the one shared map (no error
+        // name, ui.md 5g.8, ACA-2765); the email is the other way in.
+        setError(
+          t(passkeyFailureCopyKey(passkeyFailureLine(r.errorName, "sign_in"), { otherWay: true })),
+        );
       } else if (r.reason === "cancelled") {
         // A closed passkey prompt is not an error (ui.md 5g.8): back to the email field with one
         // neutral line; the address typed so far stays.
@@ -567,7 +673,11 @@ function WebSignInPage() {
     setBusy("two-factor");
     setError(null);
     setCodeStatus("verifying");
-    const r = await completeTwoFactor({ factor, code: value, trustDevice: trust });
+    const r = await completeTwoFactor({
+      factor,
+      code: value,
+      trustDevice: trust && rememberDays > 0,
+    });
     setBusy(null);
     const screen = factor === "totp" ? "two_factor" : "backup_code";
     if (!r.ok) {
@@ -609,7 +719,11 @@ function WebSignInPage() {
     setCodeStatus("verifying");
     const screen = factor === "totp" ? "two_factor" : "backup_code";
     try {
-      const out = await identity.verify2FA({ factor, code: value, trustDevice: trust });
+      const out = await identity.verify2FA({
+        factor,
+        code: value,
+        trustDevice: trust && rememberDays > 0,
+      });
       if (out.status !== "signed_in") throw new Error("no session");
       setCodeStatus("valid");
       step$(screen, factor, "success");
@@ -795,9 +909,11 @@ function WebSignInPage() {
         const r = await signIn({ email: "", method: "google_token", idToken });
         setBusy(null);
         if (r.ok) await enter(anonymous);
-        else if (r.reason === "two_factor")
+        else if (r.reason === "two_factor") {
+          setRememberDays(r.rememberDays);
           setStep({ kind: "two-factor", factor: "totp", ...anonymous });
-        else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
+        } else if (r.reason === "no_console")
+          setError(t("auth.signIn.useMobile", { name: r.name }));
         else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
         else setError(t("auth.signIn.error.social"));
       })();
@@ -821,8 +937,10 @@ function WebSignInPage() {
       const r = await signIn({ email: "", method: "passkey", autoFill: true });
       if (!live) return;
       if (r.ok) await enter(anonymous);
-      else if (r.reason === "two_factor")
+      else if (r.reason === "two_factor") {
+        setRememberDays(r.rememberDays);
         setStep({ kind: "two-factor", factor: "totp", ...anonymous });
+      }
       // The server's refusal is said; any other end (dismissed, superseded by the button, no
       // passkey) is quiet by design.
       else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
@@ -917,6 +1035,44 @@ function WebSignInPage() {
         ways={ways}
         onBack={() => backTo({ kind: "identify" })}
         onFind={() => setStep({ kind: "find" })}
+        onRecover={
+          recoveryOn && ways.console ? () => backTo({ kind: "recover", from: "help" }) : undefined
+        }
+      />,
+    );
+
+  if (step.kind === "recover")
+    return frame(
+      <RecoveryStartStep
+        busy={busy === "recover"}
+        email={email}
+        error={error}
+        onBack={() => backTo(step.from === "help" ? { kind: "help" } : { kind: "identify" })}
+        onEmail={(v) => {
+          setEmail(v);
+          setError(null);
+        }}
+        onSend={() => void sendRecoveryCode(email, step.from)}
+      />,
+    );
+
+  if (step.kind === "recover-code")
+    return frame(
+      <RecoveryCodeStep
+        busy={busy === "recover-code" || busy === "recover"}
+        code={code}
+        email={step.email}
+        error={error}
+        sentAt={step.sentAt}
+        status={codeStatus}
+        onBack={() => backTo({ kind: "recover", from: step.from })}
+        onCode={(v) => {
+          setCode(v);
+          setError(null);
+          setCodeStatus("idle");
+        }}
+        onResend={() => void sendRecoveryCode(step.email, step.from)}
+        onVerify={(v) => void confirmRecoveryCode(step, v)}
       />,
     );
 
@@ -982,6 +1138,7 @@ function WebSignInPage() {
         error={error}
         factor={step.factor}
         status={codeStatus}
+        rememberDays={rememberDays}
         trust={trust}
         onBack={() => backTo(ways.console ? { kind: "method", ...chosen } : { kind: "identify" })}
         onCode={(v) => {
@@ -999,6 +1156,14 @@ function WebSignInPage() {
         }}
         onTrust={setTrust}
         onVerify={(v) => void verifyFactor(chosen, step.factor, v)}
+        onCantUse={
+          recoveryOn && ways.console
+            ? () => {
+                setEmail(step.email);
+                backTo({ kind: "recover", from: "two-factor" });
+              }
+            : undefined
+        }
       />,
     );
   }

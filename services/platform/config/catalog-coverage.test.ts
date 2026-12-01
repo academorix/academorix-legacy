@@ -102,6 +102,16 @@ function undeclared(src: string, known: Set<string>): string[] {
  * Reserve a flag when intentionally unread (e.g., a future capability).
  */
 const RESERVED: Record<string, string> = {
+  "apps.payments.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.adsConnector.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.liveStreaming.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.payrollWps.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.brandedStoreApp.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
   // services/platform/ai/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
   "ai.anthropic.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
   "ai.anthropic.smallModel":
@@ -155,6 +165,16 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
   "facilities.hireIncome":
     "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/academy/facilities/hire-shared.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
+  // Desk hardware's Ops switches (ACA-2792): read by the desktop app's Electron main from GET /me/config
+  // `flags.values` (apps/desktop/src/peripherals, PERIPHERAL_SWITCHES), a folder this scan does not read.
+  "peripherals.barcodeScanner":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  "peripherals.receiptPrinter":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  "peripherals.cashDrawer":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  "peripherals.labelPrinter":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
 };
 
 describe("flag catalogue coverage", () => {

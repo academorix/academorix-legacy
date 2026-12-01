@@ -1,0 +1,2 @@
+bucket = "figentra-ops-tfstate"
+prefix = "cloudflare-access"

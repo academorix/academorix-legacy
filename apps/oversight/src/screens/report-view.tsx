@@ -8,9 +8,8 @@ import { createPortal } from "react-dom";
 import { useParams } from "react-router";
 
 import { ExportStatusSheet, useExportRun } from "@/components/export-run";
-import { EmptyState } from "@/components/kit-console/empty-state";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { EmptyState, PageShell } from "@academorix/console-kit";
+import { SubPageHeader } from "@/components/sub-page-header";
 import { LoadError, Loading } from "@/components/kit";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";

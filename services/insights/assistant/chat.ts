@@ -114,6 +114,8 @@ export type ChatGenerate = (req: {
   system: string;
   prompt: string;
   contextRecords: number;
+  /** The person's quality mode (ACA-1515); the engine decides and enforces the lock. */
+  qualityMode?: string | null;
 }) => Promise<ChatAttempt>;
 
 /** What one `ask` needs from outside; the handler passes the live ones, tests pass fakes. */
@@ -128,7 +130,7 @@ export interface ChatDeps {
 }
 
 /** The live engine call: one `ai.stream` generation, collected whole. */
-const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) => {
+const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords, qualityMode }) => {
   const up = await ai.stream();
   try {
     await up.send({
@@ -138,6 +140,7 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
       prompt,
       maxOutputTokens: 1200,
       contextRecords,
+      ...(qualityMode ? { qualityMode } : {}),
     });
     let text = "";
     for await (const out of up) {
@@ -203,7 +206,13 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
     const prompt = chatPrompt(transcript(f, ENGINE_MAX_PROMPT - chatPrompt("", ctx).length), ctx);
     const system = systemPrompt(locale);
     return await checkedAnswer(
-      () => deps.generate({ system, prompt, contextRecords: ctx?.records ?? 0 }),
+      () =>
+        deps.generate({
+          system,
+          prompt,
+          contextRecords: ctx?.records ?? 0,
+          ...(f.qualityMode ? { qualityMode: f.qualityMode } : {}),
+        }),
       prompt,
       locale,
     );

@@ -57,6 +57,7 @@ import { SITE_REVAMP_ROUTES } from "./routes-site-revamp";
 import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
 import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
 import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
+import { APP_INSTALL_ROUTES } from "./routes-app-install";
 import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
 import { WEBSITE_WORDS_ROUTES } from "./routes-website-words";
 import { INVITES_ROUTES } from "./routes-invites";
@@ -73,6 +74,9 @@ import { WALLET_ROUTES } from "./routes-wallet";
 import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WORKFORCE_ROUTES } from "./routes-workforce";
 import { INSPECTION_HANDSHAKE_ROUTES } from "./routes-inspection-handshake";
+import { WORKFORCE_HANDOVER_ROUTES } from "./routes-workforce-handover";
+import { STAFF_CLAIMS_ROUTES } from "./routes-staff-claims";
+import { STAFF_STATUS_ROUTES } from "./routes-staff-status";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 import { HIRE_ROUTES } from "./routes-hire";
@@ -353,8 +357,16 @@ export const HTTP_ROUTES: HttpRoutes = {
   },
   reportPasskeyFailure: {
     service: "identity",
-    endpoint: "POST /identity/me/step-up/passkey/failed",
-    impl: (c) => (input) => wire(c.enc.identity.reportPasskeyFailure({ code: input.code })),
+    endpoint: "POST /identity/passkey/client-failed",
+    // ACA-2765: the three value-free facts only; never a credential id, an email or a message.
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.reportPasskeyClientFailure({
+          ceremony: input.ceremony,
+          name: input.name,
+          app: input.app,
+        }),
+      ),
   },
   // Operator recovery (ACA-2707): the requester's own side; the Ops side is in routes-support.ts.
   myOperatorRecovery: {
@@ -367,6 +379,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /identity/me/operator-recovery",
     impl: (c) => (input) =>
       wire(c.enc.identity.requestOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
+  },
+  cancelMyOperatorRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/me/operator-recovery/cancel",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.cancelMyOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
   },
   saveMyProfile: {
     service: "identity",
@@ -457,6 +475,27 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "POST /identity/password/reset",
     impl: (c) => (input) => wire(c.enc.identity.resetPassword(input)),
+  },
+  // A member's self-serve recovery (ACA-2768): public, the person can't sign in.
+  startMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/start",
+    impl: (c) => (input) => wire(c.enc.identity.startMemberRecovery(input)),
+  },
+  verifyMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/verify",
+    impl: (c) => (input) => wire(c.enc.identity.verifyMemberRecovery(input)),
+  },
+  memberRecoveryStatus: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/status",
+    impl: (c) => (input) => wire(c.enc.identity.memberRecoveryStatus(input)),
+  },
+  cancelMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/cancel",
+    impl: (c) => (input) => wire(c.enc.identity.cancelMemberRecovery(input)),
   },
   signupOutbox: {
     service: "identity",
@@ -728,6 +767,116 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
+  },
+  resetStaffSecondStep: {
+    service: "identity",
+    endpoint: "POST /identity/staff/:userId/second-step/reset",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.resetStaffSecondStep(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  // --- account changes (ACA-2771, services/platform/identity/{password-change,email-change*}.ts) ---
+  changeMyPassword: {
+    service: "identity",
+    endpoint: "POST /identity/me/password",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.changeMyPassword({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.currentPassword !== undefined ? { currentPassword: i.currentPassword } : {}),
+          newPassword: i.newPassword,
+          ...(i.signOutOtherDevices !== undefined
+            ? { signOutOtherDevices: i.signOutOtherDevices }
+            : {}),
+        }),
+      ),
+  },
+  myEmailChange: {
+    service: "identity",
+    endpoint: "GET /identity/me/email/change",
+    impl: (c) => () => wire(c.enc.identity.myEmailChange()),
+  },
+  changeMyEmail: {
+    service: "identity",
+    endpoint: "POST /identity/me/email/change",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.changeMyEmail({ idempotencyKey: i.idempotencyKey, newEmail: i.newEmail }),
+      ),
+  },
+  confirmMyEmail: {
+    service: "identity",
+    endpoint: "POST /identity/me/email/confirm",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.confirmMyEmail({ idempotencyKey: i.idempotencyKey, code: i.code })),
+  },
+  cancelMyEmailChange: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/email/change",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.cancelMyEmailChange({ idempotencyKey: i.idempotencyKey })),
+  },
+  undoEmailChange: {
+    service: "identity",
+    endpoint: "POST /identity/email/undo",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.undoEmailChange({ idempotencyKey: i.idempotencyKey, token: i.token })),
+  },
+  proposeStaffEmail: {
+    service: "identity",
+    endpoint: "POST /identity/staff/:userId/email/propose",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.proposeStaffEmail(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          newEmail: i.newEmail,
+        }),
+      ),
+  },
+  staffEmailProposal: {
+    service: "identity",
+    endpoint: "GET /identity/staff/:userId/email/proposal",
+    impl: (c) => (userId) => wire(c.enc.identity.staffEmailProposal(userId)),
+  },
+  withdrawStaffEmailProposal: {
+    service: "identity",
+    endpoint: "DELETE /identity/staff/:userId/email/proposal",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.withdrawStaffEmailProposal(i.userId, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  // --- trusted devices (ACA-2770, services/platform/identity/trusted-devices.ts) -----------------
+  trustThisDevice: {
+    service: "identity",
+    endpoint: "POST /identity/me/trusted-devices",
+    impl: (c) => (i) => wire(c.enc.identity.trustThisDevice({ idempotencyKey: i.idempotencyKey })),
+  },
+  myTrustedDevices: {
+    service: "identity",
+    endpoint: "GET /identity/me/trusted-devices",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.myTrustedDevices(
+          i?.deviceToken !== undefined ? { deviceToken: i.deviceToken } : {},
+        ),
+      ),
+  },
+  forgetMyTrustedDevice: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/trusted-devices/:id",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.forgetMyTrustedDevice(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  forgetMyTrustedDevices: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/trusted-devices",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.forgetMyTrustedDevices({ idempotencyKey: i.idempotencyKey })),
   },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
@@ -1044,6 +1193,36 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "facilities",
     endpoint: "GET /facilities/venues/:venueId/versions",
     impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
+  },
+  venueTour: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/tour",
+    impl: (c) => (q) => wire(c.enc.facilities.venueTour(q.venueId)),
+  },
+  setVenueTour: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/tour",
+    impl: (c) => (i) => wire(c.enc.facilities.setVenueTour(i.venueId, w(i))),
+  },
+  venueCameraPlan: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/camera-plan",
+    impl: (c) => (q) => wire(c.enc.facilities.venueCameraPlan(q.venueId)),
+  },
+  addPlannedCamera: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/camera-plan/cameras",
+    impl: (c) => (i) => wire(c.enc.facilities.addPlannedCamera(i.venueId, w(i))),
+  },
+  updatePlannedCamera: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId",
+    impl: (c) => (i) => wire(c.enc.facilities.updatePlannedCamera(i.venueId, i.cameraId, w(i))),
+  },
+  removePlannedCamera: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId/remove",
+    impl: (c) => (i) => wire(c.enc.facilities.removePlannedCamera(i.venueId, i.cameraId, w(i))),
   },
   venueImagery: {
     service: "facilities",
@@ -2029,6 +2208,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SITE_OFFERS_ROUTES,
   ...SITE_TEAMS_ROUTES,
   ...WEBSITE_ASKS_ROUTES,
+  ...APP_INSTALL_ROUTES,
   ...WEBSITE_WORDS_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
@@ -2073,6 +2253,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFORCE_BOARD_ROUTES,
   ...WORKFORCE_ROUTES,
   ...INSPECTION_HANDSHAKE_ROUTES,
+  ...WORKFORCE_HANDOVER_ROUTES,
+  ...STAFF_CLAIMS_ROUTES,
+  ...STAFF_STATUS_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).

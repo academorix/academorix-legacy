@@ -367,6 +367,68 @@ export const PresenceProofRow = defineEntity({
   },
 });
 
+/**
+ * A shift handover note left at clock-out (ACA-1507, flag `workforce.handover`): four checks and a
+ * short note for the next person. One per person per shift; kept 90 days (`expiresAt`), then the
+ * daily purge deletes it. The note never holds a child's health (refused by the server).
+ */
+export const HandoverRow = defineEntity({
+  name: "HandoverRow",
+  tableName: "workforce_handovers",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceHandover"),
+    ...tenantColumns(),
+    shiftId: publicIdRef("workforceShift").nullable(),
+    venueId: publicIdRef("resource").nullable(),
+    fromStaffId: publicIdRef("user").nullable(),
+    /** The next person; null with `toNextShift` = whoever runs the venue's next shift. */
+    toStaffId: publicIdRef("user").nullable(),
+    /**
+     * Sent with no recipient, to the venue's next shift (migration 8). Never set by the erasure, so
+     * a named recipient's erased link never re-addresses the handover to the next shift.
+     */
+    toNextShift: p.boolean().default(false),
+    /** The author's clock-out on the shift, when there was one before the handover. */
+    clockEventId: publicIdRef("workforceClockEvent").nullable(),
+    keysReturned: p.boolean(),
+    pickupsDone: p.boolean(),
+    issueReported: p.boolean(),
+    equipmentBack: p.boolean(),
+    note: p.text().nullable(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    readAt: ts().nullable(),
+    readBy: publicIdRef("user").nullable(),
+  },
+});
+
+/**
+ * One staff member's status in one academy (ACA-1837): the word they show now with the instant it
+ * clears itself, and their own choice to have a status worked out from the schedule and the
+ * clock-in. A word is one of four closed words, never free text, never a place. All three of
+ * `word`, `setAt` and `clearsAt` are null or none is (the migration enforces it). Nothing worked
+ * out is stored. Deleted with the account.
+ */
+export const StatusRow = defineEntity({
+  name: "StatusRow",
+  tableName: "workforce_staff_status",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceStatus"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user"),
+    /** on_the_pitch | in_a_session | off_today | at_a_tournament, or null (no word). */
+    word: p.text().nullable(),
+    setAt: ts().nullable(),
+    clearsAt: ts().nullable(),
+    autoFromSchedule: p.boolean().default(false),
+    createdAt: ts(),
+    updatedAt: ts(),
+    version: p.integer().default(1),
+  },
+});
+
 export const ENTITIES = [
   ShiftRow,
   TemplateRow,
@@ -382,6 +444,8 @@ export const ENTITIES = [
   DeviceRow,
   PresenceChallengeRow,
   PresenceProofRow,
+  HandoverRow,
+  StatusRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
 export type TemplateEntity = InferEntity<typeof TemplateRow>;
@@ -397,3 +461,5 @@ export type TaskTemplateEntity = InferEntity<typeof TaskTemplateRow>;
 export type DeviceEntity = InferEntity<typeof DeviceRow>;
 export type PresenceChallengeEntity = InferEntity<typeof PresenceChallengeRow>;
 export type PresenceProofEntity = InferEntity<typeof PresenceProofRow>;
+export type HandoverEntity = InferEntity<typeof HandoverRow>;
+export type StatusEntity = InferEntity<typeof StatusRow>;

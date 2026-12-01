@@ -9,7 +9,7 @@ import { Tabs } from "@heroui/react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { LifecycleChip, StatusChip, type Lifecycle } from "@/components/kit-console/status-chip";
+import { LifecycleChip, StatusChip, type Lifecycle } from "@academorix/console-kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useSessionContext } from "@/lib/session";

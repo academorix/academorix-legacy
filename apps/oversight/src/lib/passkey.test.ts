@@ -7,6 +7,7 @@ import {
   hasDeviceProof,
   installDeviceProof,
   makeBinding,
+  proofFailure,
   signChallenge,
 } from "./passkey.ts";
 
@@ -57,4 +58,31 @@ test("an installed proof is what signs and binds, and removing it takes it away 
   installCodeDeriver(null);
   assert.equal(hasDeviceProof(), false);
   assert.throws(() => signChallenge({ challenge: "c", deviceId: "d" }));
+});
+
+test("a failed proof reads through the one shared passkey map and reports value-free (ACA-2765)", () => {
+  const dom = (name: string) => Object.assign(new Error("a detail the page never sends"), { name });
+  const cancel = proofFailure(dom("NotAllowedError"), true);
+  assert.equal(cancel.failure.cancelled, true);
+  assert.equal(cancel.failure.role, "status");
+  assert.equal(cancel.failure.copyKey, "passkey.failure.notUsedOther");
+  assert.equal(
+    proofFailure(dom("NotAllowedError"), false).failure.copyKey,
+    "passkey.failure.notUsed",
+  );
+  const other = proofFailure(dom("SecurityError"), false);
+  assert.equal(other.failure.copyKey, "passkey.failure.otherAddress");
+  assert.equal(other.failure.role, "alert");
+  assert.deepEqual(other.report, { ceremony: "step_up", name: "SecurityError", app: "oversight" });
+  // A build with no proof is a browser that can't use one, never "use another way" without one.
+  assert.equal(
+    proofFailure(deviceProofUnavailable(), false).failure.copyKey,
+    "passkey.failure.notSupported",
+  );
+  assert.equal(
+    proofFailure(deviceProofUnavailable(), true).failure.copyKey,
+    "passkey.failure.notSupportedOther",
+  );
+  // The report carries the three facts only.
+  assert.deepEqual(Object.keys(other.report).sort(), ["app", "ceremony", "name"]);
 });

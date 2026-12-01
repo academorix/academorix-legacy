@@ -1,6 +1,13 @@
 import type { BiometricGate, BiometricKind, BiometricResult } from "../core/biometric";
 import type { TokenStore } from "../core/client";
 
+export {
+  rotatingBearer,
+  TRADE_RETRY_MS,
+  type RotatingBearer,
+  type RotatingBearerAuth,
+} from "../core/rotating-bearer";
+
 /*
  * @academorix/identity/native — the Expo app.
  *
@@ -12,7 +19,9 @@ import type { TokenStore } from "../core/client";
  *   const store = secureTokenStore(SecureStore, "academorix.session");
  *   // live (Better Auth, bearer) — a separate subpath so fixture builds don't bundle better-auth:
  *   import { createNativeIdentityClient } from "@academorix/identity/native/live";
- *   const identity = createNativeIdentityClient({ baseURL, storage: store });
+ *   const credentials = rotatingBearer({ apiBaseURL, authBaseURL, storage: store });
+ *   const identity = createNativeIdentityClient({ baseURL, storage: credentials.store });
+ *   // the API client: createHttpClient({ baseURL, auth: credentials.auth })
  *
  * Face ID unlock / payment re-auth: `localAuthBiometricGate(LocalAuthentication)` — the app
  * passes `expo-local-authentication` in, the same way it passes SecureStore.
@@ -103,6 +112,8 @@ export function localAuthBiometricGate(
 
 /**
  * Bearer auth for the Encore API from the session token in secure storage (`secureTokenStore`).
+ * The phone app now uses `rotatingBearer` (ACA-2783), which falls back to exactly this path when the
+ * server does not rotate; this stays for a caller that only ever holds a session token.
  *
  * Requests carry a short-lived JWT (`GET /auth/token`, Better Auth's jwt plugin — verified by the
  * backend against JWKS, no DB call), minted from the session token and cached until a minute

@@ -35,6 +35,7 @@ export namespace frontdesk {
             this.openTill = this.openTill.bind(this)
             this.raiseApprovalRequest = this.raiseApprovalRequest.bind(this)
             this.receptionBoard = this.receptionBoard.bind(this)
+            this.receptionScreen = this.receptionScreen.bind(this)
             this.recordTillMovement = this.recordTillMovement.bind(this)
             this.redeemDayPass = this.redeemDayPass.bind(this)
             this.reviewTill = this.reviewTill.bind(this)
@@ -372,6 +373,19 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/board`, undefined, {query})
             return await resp.json() as front_desk.ReceptionBoardWire
+        }
+
+        public async receptionScreen(params: {
+    branchScopeId?: string
+}): Promise<front_desk.ReceptionScreenWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/reception-screen`, undefined, {query})
+            return await resp.json() as front_desk.ReceptionScreenWire
         }
 
         /**

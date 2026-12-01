@@ -324,6 +324,129 @@ export interface VenueVersionRow {
   live: boolean;
 }
 
+/** A space of the published plan a manager can show in the virtual tour (its model id, never a schedule id). */
+export interface VenueTourSpace {
+  id: string;
+  name: string;
+  kind: string;
+}
+
+/**
+ * The virtual tour of a venue on the academy's website (LV9, ACA-1496; flag `facilities.venueTour`): which spaces of
+ * the published plan the website shows and whether the map pin is shown. Places only, never a person.
+ */
+export interface VenueTourShape {
+  venueId: Id<"resource">;
+  name: string;
+  /** Shown on the academy's website. */
+  published: boolean;
+  /** The plan's space ids chosen, each once. */
+  spaceIds: string[];
+  showLocation: boolean;
+  /** 0 while the venue has no tour yet. */
+  version: number;
+  /** A tour is built from the published plan: false while the venue has none. */
+  venuePublished: boolean;
+  /** The published plan's spaces to choose from. */
+  spaces: VenueTourSpace[];
+  /** Chosen ids a later plan removed: they drop out of the tour. */
+  missing: string[];
+  /** What the website shows (no schedule link, gate note, fixture name or, unless chosen, pin); null = nothing. */
+  preview: VenueModel | null;
+  canManage: boolean;
+  updatedAt: Iso | null;
+}
+
+/**
+ * A camera planned on a venue's published plan (LV13, ACA-1499; flag `facilities.cameraPlan`): where it would stand,
+ * how it would look and the space it is meant for. Planning only: nothing records or connects, no person.
+ */
+export interface PlannedCameraShape {
+  id: Id<"plannedCamera">;
+  /** The academy's own name for it ("Pitch 1 north"). */
+  name: string;
+  /** The plan space it is meant for (a model space id, not a schedule id). */
+  spaceId: string;
+  /** That space's name in the published plan; null when a later plan removed it. */
+  spaceName: string | null;
+  /** Plan metres from the plan's left edge. */
+  x: number;
+  /** Plan metres from the plan's top edge. */
+  y: number;
+  heightM: number;
+  /** Down from level, degrees. */
+  tiltDeg: number;
+  /** Clockwise from the plan's up, degrees. */
+  headingDeg: number;
+  /** The compass bearing it looks at (the plan's north applied); null without a published plan. */
+  bearingDeg: number | null;
+  /** N | NE | E | SE | S | SW | W | NW; null without a published plan. */
+  compass: string | null;
+  /** The lens's horizontal angle of view, degrees. */
+  lensDeg: number;
+  /** recorder | own_stream | phone: how its picture would travel once the camera is real. */
+  feed: string;
+  /** What it would be mounted on, or null. */
+  mountedOn: string | null;
+  /** Ground along its centre line, metres. */
+  nearM: number;
+  farM: number;
+  /** Percent of its space this camera alone would see; null when the published plan no longer has the space. */
+  coverage: number | null;
+  /** Its spot is off the latest plan's drawing. */
+  outsidePlot: boolean;
+  version: number;
+  updatedAt: Iso;
+}
+
+/** A space of the published plan with the planned cameras meant for it and their joint coverage. */
+export interface CameraPlanSpace {
+  id: string;
+  name: string;
+  kind: string;
+  cameraIds: Id<"plannedCamera">[];
+  /** Percent in view of at least one of them; null with none. */
+  coverage: number | null;
+}
+
+/** The camera plan of a venue (LV13): the published plan's spaces, the planned cameras and what they would see. */
+export interface VenueCameraPlanShape {
+  venueId: Id<"resource">;
+  name: string;
+  /** Cameras are planned on the published plan: false while the venue has none. */
+  venuePublished: boolean;
+  /** The published plan's drawing (metres) and the compass bearing of its up; null while it has none. */
+  plot: { width: number; depth: number; bearingDeg: number } | null;
+  spaces: CameraPlanSpace[];
+  cameras: PlannedCameraShape[];
+  /** The most cameras one venue may plan. */
+  limit: number;
+  canManage: boolean;
+}
+
+/** What a person enters for a planned camera. */
+export interface PlannedCameraInput {
+  /** 1 to 60 characters; no email address or phone number. */
+  name: string;
+  /** A space id of the venue's published plan. */
+  spaceId: string;
+  /** Plan metres, on the plan's drawing. */
+  x: number;
+  y: number;
+  /** 0.5 to 40 m. */
+  heightM: number;
+  /** 0 to 90 degrees down from level. */
+  tiltDeg: number;
+  /** 0 to below 360 degrees clockwise from the plan's up. */
+  headingDeg: number;
+  /** 20 to 170 degrees. */
+  lensDeg: number;
+  /** recorder | own_stream | phone */
+  feed: string;
+  /** At most 160 characters; empty or left out = none. */
+  mountedOn?: string | null;
+}
+
 /** One drawn space's live state: counts and the name of what is on, never a person. */
 export interface VenueLiveSpaceState {
   status: VenueLiveStatus;
@@ -411,6 +534,47 @@ export interface FacilitiesApi {
       plotHint?: { width: number; depth: number };
     },
   ): Promise<VenueDraft>;
+  /**
+   * The virtual tour of a venue on the academy's website (LV9): the choice, the spaces of the published plan and what
+   * the website shows. `facilities.manage` at the venue; with the flag `facilities.venueTour` off it answers not_found.
+   */
+  venueTour(query: { venueId: Id<"resource"> }): Promise<VenueTourShape>;
+  /** Set the tour (`facilities.manage` at the venue; `version` 0 for a venue with no tour yet; a stale one is aborted). */
+  setVenueTour(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      version: number;
+      published: boolean;
+      spaceIds: string[];
+      showLocation: boolean;
+    },
+  ): Promise<VenueTourShape>;
+  /**
+   * The camera plan of a venue (LV13): the published plan's spaces, the planned cameras and how much of each space they
+   * would see. `facilities.view` at the venue; with the flag `facilities.cameraPlan` off it answers not_found.
+   */
+  venueCameraPlan(query: { venueId: Id<"resource"> }): Promise<VenueCameraPlanShape>;
+  /** Plan a camera on the published plan (`facilities.manage` at the venue; at most `limit` per venue, names unique). */
+  addPlannedCamera(
+    input: Idempotent & PlannedCameraInput & { venueId: Id<"resource"> },
+  ): Promise<PlannedCameraShape>;
+  /** Move, turn or change a planned camera (`facilities.manage`; a stale `version` is aborted). */
+  updatePlannedCamera(
+    input: Idempotent &
+      PlannedCameraInput & {
+        venueId: Id<"resource">;
+        cameraId: Id<"plannedCamera">;
+        version: number;
+      },
+  ): Promise<PlannedCameraShape>;
+  /** Take a planned camera off the plan (`facilities.manage`; a stale `version` is aborted). */
+  removePlannedCamera(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      cameraId: Id<"plannedCamera">;
+      version: number;
+    },
+  ): Promise<{ removed: true }>;
   /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
   venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
   /**

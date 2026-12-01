@@ -1,5 +1,6 @@
 import {
   Document,
+  Image,
   Page,
   registerFonts,
   renderPdf,
@@ -9,14 +10,25 @@ import {
 } from "@academorix/pdf";
 
 import { FONT_DATA } from "../../../money/commerce/pdf/font-data";
+import type { InvoicePdfData } from "../../../money/commerce/pdf/invoice-document";
 import type { CertificateViewWire } from "../wire";
 
 /*
  * Award certificates as one printable PDF (row 2.34): one landscape A4 page per certificate,
  * framed in the template's accent. The brand fonts are the ones the invoice uses (SIL OFL,
  * embedded); a Latin name renders in Barlow and an Arabic one falls back to Tajawal per glyph.
- * Built in memory per request, never stored.
+ * Spec 057 §4.5 / V.19 (ACA-2517): an entitled academy's certificate carries its letterhead
+ * (logo, name, a rule in the academy's colour), the same answer the invoice letterhead reads;
+ * without one the page keeps the academy name line it always had. Built in memory per request,
+ * never stored.
  */
+
+/**
+ * The academy letterhead a certificate prints: the invoice's V.19 letterhead (tenancy
+ * `brandingFor` through `letterheadOf`, logo bytes through `letterheadLogo`). Null = no
+ * academy branding, so the page keeps its plain academy name line.
+ */
+export type CertificateLetterhead = NonNullable<InvoicePdfData["academy"]>;
 
 // sRGB renderings of the console's certificate tokens (styles.css `--certificate-*`).
 const ACCENT: Record<string, string> = {
@@ -28,6 +40,8 @@ const ACCENT: Record<string, string> = {
 const INK = "#1F211C";
 const MUTED = "#5C6157";
 const PAPER = "#FAFBF6";
+// The kit's night (invoice `C.night`): the tile a logo made for dark backgrounds sits on.
+const NIGHT = "#0C0D0B";
 
 const BODY = ["Barlow", "Tajawal-ar"];
 const DISPLAY = ["BarlowCondensed", "Tajawal-ar"];
@@ -58,7 +72,90 @@ const certificateFonts = (): FontFace[] => [
   face("Tajawal-ar", "tajawal-arabic-700", 900, "italic"),
 ];
 
-function CertificatePage({ c }: { c: CertificateViewWire }) {
+/**
+ * Pure: the letterhead's colours on the certificate's light paper. The rule is the academy's
+ * band colour (its primary, darkened until white text passes AA, so it always reads on paper);
+ * an academy without a usable theme gets the template's frame accent. A logo sits on a tile of
+ * the background it was made for, whatever the paper.
+ */
+export function letterheadColours(
+  lh: Pick<CertificateLetterhead, "palette" | "logo">,
+  accent: string,
+): { rule: string; logoGround: string | null } {
+  return {
+    rule: lh.palette?.band ?? accent,
+    logoGround: lh.logo ? (lh.logo.on === "dark" ? NIGHT : PAPER) : null,
+  };
+}
+
+/** The head of the page: the academy letterhead, or the plain academy name line without one. */
+function CertificateHead({
+  c,
+  accent,
+  letterhead,
+}: {
+  c: CertificateViewWire;
+  accent: string;
+  letterhead: CertificateLetterhead | null;
+}) {
+  if (!letterhead)
+    return (
+      <Text
+        style={{
+          fontFamily: BODY,
+          fontSize: 12,
+          fontWeight: 600,
+          letterSpacing: 2,
+          color: MUTED,
+          textTransform: "uppercase",
+        }}
+      >
+        {c.academyName}
+      </Text>
+    );
+  const colours = letterheadColours(letterhead, accent);
+  const logo = letterhead.logo;
+  return (
+    <View style={{ alignItems: "center" }}>
+      {logo && colours.logoGround ? (
+        <View
+          style={{
+            backgroundColor: colours.logoGround,
+            borderRadius: 4,
+            padding: 4,
+            marginBottom: 8,
+          }}
+        >
+          <Image
+            src={{ data: logo.data, format: logo.format }}
+            style={{ height: 36, maxWidth: 160, objectFit: "contain" }}
+          />
+        </View>
+      ) : null}
+      <Text
+        style={{
+          fontFamily: BODY,
+          fontSize: 14,
+          fontWeight: 700,
+          letterSpacing: 1,
+          color: INK,
+          textAlign: "center",
+        }}
+      >
+        {letterhead.name}
+      </Text>
+      <View style={{ width: 96, height: 3, backgroundColor: colours.rule, marginTop: 8 }} />
+    </View>
+  );
+}
+
+function CertificatePage({
+  c,
+  letterhead,
+}: {
+  c: CertificateViewWire;
+  letterhead: CertificateLetterhead | null;
+}) {
   const accent = ACCENT[c.accent] ?? ACCENT.gold!;
   const meta = [c.level, c.period].filter(Boolean).join(" · ");
   return (
@@ -74,18 +171,7 @@ function CertificatePage({ c }: { c: CertificateViewWire }) {
           justifyContent: "space-between",
         }}
       >
-        <Text
-          style={{
-            fontFamily: BODY,
-            fontSize: 12,
-            fontWeight: 600,
-            letterSpacing: 2,
-            color: MUTED,
-            textTransform: "uppercase",
-          }}
-        >
-          {c.academyName}
-        </Text>
+        <CertificateHead c={c} accent={accent} letterhead={letterhead} />
         <View style={{ alignItems: "center" }}>
           <Text
             style={{
@@ -151,15 +237,19 @@ function CertificatePage({ c }: { c: CertificateViewWire }) {
   );
 }
 
-/** Every certificate in `certs`, one page each, as PDF bytes. */
+/**
+ * Every certificate in `certs`, one page each, as PDF bytes; with the academy `letterhead` at
+ * the head of each page when the academy has one (spec 057 V.19), else the plain name line.
+ */
 export async function renderCertificatesPdf(
   certs: readonly CertificateViewWire[],
+  letterhead: CertificateLetterhead | null = null,
 ): Promise<Uint8Array> {
   registerFonts(certificateFonts());
   return renderPdf(
     <Document title="Certificates">
       {certs.map((c) => (
-        <CertificatePage key={c.awardId} c={c} />
+        <CertificatePage key={c.awardId} c={c} letterhead={letterhead} />
       ))}
     </Document>,
   );

@@ -13,11 +13,14 @@ import {
   forwardHeaders,
   readAskBody,
   relayAnswer,
+  relayStatus,
+  TURNSTILE_TOKEN_MAX,
 } from "../lib/assistant-proxy.mjs";
 import {
   answerParagraphs,
   askAssistant,
   assistantEnabled,
+  assistantStatus,
   ASSISTANT_ROUTE,
   cleanAskQuestion,
   offersAsk,
@@ -25,6 +28,13 @@ import {
   readAssistantResult,
   sourceHref,
 } from "../lib/assistant.mjs";
+import { CONTENT_SECURITY_POLICY } from "../lib/edge.mjs";
+import {
+  DOCS_TURNSTILE_ACTION,
+  TURNSTILE_ORIGIN,
+  TURNSTILE_SCRIPT_URL,
+  turnstileLanguage,
+} from "../lib/turnstile.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(app, p), "utf8");
@@ -225,4 +235,91 @@ test("the Assistant's words exist in every language, Arabic sources with the Ara
   ])
     assert.equal(copy.match(new RegExp(`\\n      ${key}:`, "g"))?.length, 3, key);
   assert.match(copy, /`المصدر \$\{n\}: صفحة في مركز المساعدة، \$\{title\}`/);
+});
+
+// --- Cloudflare Turnstile (ACA-2952 wave f1): inert until the backend asks, fail closed after ---
+
+const SITE = "0x4AAAAAAAtestSiteKey00"; // shape only: not a real key
+
+test("the route forwards a Turnstile token only when one came, and never an oversized one", () => {
+  assert.deepEqual(readAskBody({ question: "How?", locale: "en", turnstileToken: "tok" }), {
+    question: "How?",
+    locale: "en",
+    turnstileToken: "tok",
+  });
+  assert.deepEqual(readAskBody({ question: "How?", turnstileToken: "" }), {
+    question: "How?",
+    locale: "en",
+  });
+  assert.deepEqual(readAskBody({ question: "How?", turnstileToken: 42 }), {
+    question: "How?",
+    locale: "en",
+  });
+  assert.deepEqual(
+    readAskBody({ question: "How?", turnstileToken: "x".repeat(TURNSTILE_TOKEN_MAX + 1) }),
+    { question: "How?", locale: "en" },
+  );
+});
+
+test("the status reaches the browser with a site key only while on and in Cloudflare's shape", () => {
+  assert.deepEqual(relayStatus(true, { enabled: true }), { enabled: true });
+  assert.deepEqual(relayStatus(true, { enabled: true, turnstileSiteKey: SITE }), {
+    enabled: true,
+    turnstileSiteKey: SITE,
+  });
+  assert.deepEqual(relayStatus(true, { enabled: false, turnstileSiteKey: SITE }), {
+    enabled: false,
+  });
+  assert.deepEqual(relayStatus(false, { enabled: true, turnstileSiteKey: SITE }), {
+    enabled: false,
+  });
+  assert.deepEqual(relayStatus(true, { enabled: true, turnstileSiteKey: '"><img>' }), {
+    enabled: true,
+  });
+  assert.deepEqual(relayStatus(true, null), { enabled: false });
+});
+
+test("the browser reads the site key from the status and sends the token with the question", async () => {
+  const withKey = async () =>
+    new Response(JSON.stringify({ enabled: true, turnstileSiteKey: SITE }), { status: 200 });
+  assert.deepEqual(await assistantStatus(withKey), { enabled: true, siteKey: SITE });
+  const noKey = async () => new Response(JSON.stringify({ enabled: true }), { status: 200 });
+  assert.deepEqual(await assistantStatus(noKey), { enabled: true, siteKey: null });
+  const broken = async () => {
+    throw new TypeError("offline");
+  };
+  assert.deepEqual(await assistantStatus(broken), { enabled: false, siteKey: null });
+
+  const seen = [];
+  const ok = async (url, init) => {
+    seen.push({ url, init });
+    return new Response(JSON.stringify({ outcome: "not_found" }), { status: 200 });
+  };
+  await askAssistant("How?", "en", ok, undefined, "tok-1");
+  assert.deepEqual(JSON.parse(seen[0].init.body), {
+    question: "How?",
+    locale: "en",
+    turnstileToken: "tok-1",
+  });
+  await askAssistant("How?", "en", ok);
+  assert.equal("turnstileToken" in JSON.parse(seen[1].init.body), false);
+});
+
+test("the widget is Cloudflare's, for the docs-help action, and the page policy allows that one origin", () => {
+  assert.equal(DOCS_TURNSTILE_ACTION, "docs-help");
+  assert.equal(TURNSTILE_ORIGIN, "https://challenges.cloudflare.com");
+  assert.ok(TURNSTILE_SCRIPT_URL.startsWith(`${TURNSTILE_ORIGIN}/turnstile/v0/`));
+  assert.equal(turnstileLanguage("ar"), "ar");
+  assert.equal(turnstileLanguage("de"), "auto");
+  const directives = Object.fromEntries(
+    CONTENT_SECURITY_POLICY.split("; ").map((d) => {
+      const [name, ...values] = d.split(" ");
+      return [name, values];
+    }),
+  );
+  assert.ok(directives["script-src"].includes(TURNSTILE_ORIGIN));
+  assert.deepEqual(directives["frame-src"], [TURNSTILE_ORIGIN]);
+  // Nothing else is widened: data still goes to this site only.
+  assert.deepEqual(directives["connect-src"], ["'self'"]);
+  assert.deepEqual(directives["frame-ancestors"], ["'none'"]);
 });

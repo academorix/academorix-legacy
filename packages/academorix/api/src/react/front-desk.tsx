@@ -187,6 +187,21 @@ function useDeskWrite<K extends keyof AcademorixClient>(
   return useMutation(deskWriteOptions(api, qc, method, extra, gcTime, options));
 }
 
+/**
+ * The reception screen's read (L-C1; `frontDesk.receptionScreen`, not_found while off). No person
+ * on it. Refreshed every 30 seconds while the screen is shown.
+ */
+export const useReceptionScreen = (branchScopeId?: Id<"scope"> | null, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["frontDesk", "receptionScreen", branchScopeId ?? "all"] as const,
+    queryFn: () => api.receptionScreen(branchScopeId ? { branchScopeId } : undefined),
+    refetchInterval: 30_000,
+    enabled,
+    retry: false,
+  });
+};
+
 const DEFAULT_BRANCH_KEY = "frontDesk.defaultBranch";
 const KIOSK_SIGN_OUT_KEY = "frontDesk.kiosk.autoSignOutMinutes";
 

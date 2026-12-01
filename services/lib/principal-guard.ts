@@ -2,6 +2,13 @@ import { getAuthData } from "~encore/auth";
 import { middleware } from "encore.dev/api";
 
 import { coded } from "./errors";
+import { refusedForSessionRotation, SESSION_ROTATION_DUE } from "./principal-guard-rule";
+
+export {
+  refusedForSessionRotation,
+  SESSION_ROTATE_TAG,
+  SESSION_ROTATION_DUE,
+} from "./principal-guard-rule";
 
 /*
  * The principal guard (sign-in by realm, step c; docs/plans/signin-by-realm-2026-11-16.md).
@@ -71,6 +78,12 @@ export const principalGuard = middleware(
       throw coded.permissionDenied(
         "session_locked",
         "this session is locked: unlock it with your second factor to continue",
+      );
+    // A role changed since this token was issued: only the rotation answers it (ACA-2769).
+    if (refusedForSessionRotation({ due: a?.sessionRotationDue, tags }))
+      throw coded.permissionDenied(
+        SESSION_ROTATION_DUE,
+        "this session needs a new token: the app gets one and tries again",
       );
     if (refusedForRealmFactor({ factorDue: a?.realmFactorDue, tags }))
       throw coded.failedPrecondition(

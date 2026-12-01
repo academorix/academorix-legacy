@@ -1,4 +1,5 @@
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
+import { storeOpen, storeOrigin, storeRedirects, storeRewrites } from "./lib/apps-store/hosts.mjs";
 
 /**
  * The language prefixes (`lib/i18n/locale.ts` LOCALES minus English; scripts/locale-table.test.mjs
@@ -40,6 +41,13 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_CONSOLE_URL?.replace(/\/$/, "") ||
       (process.env.NODE_ENV === "development" ? "http://localhost:3200" : undefined);
     return [
+      // ACA-2603: `/store` on the landing's host → the Apps store host, once the build has a store
+      // origin (staging, production) and the store is open there (lib/apps-store/hosts.mjs).
+      ...storeRedirects(
+        PREFIXES,
+        storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL),
+        storeOpen(process.env.NEXT_PUBLIC_APP_ENV),
+      ),
       // www → apex (the Worker serves both hosts), production and staging (academorix.online).
       {
         source: "/:path*",
@@ -210,6 +218,9 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        // ACA-2603: on the Apps store host every address is the store's route group
+        // (`/<locale>/store/...`); first, so the English rewrite below never sees them.
+        ...storeRewrites(PREFIXES),
         // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
         { source: "/", destination: "/en" },
         // Map unprefixed non-static paths to /en/... (excluding every language prefix, /api, /_next,

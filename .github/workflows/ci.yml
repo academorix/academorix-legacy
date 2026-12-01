@@ -195,7 +195,7 @@ jobs:
         # recorder:test runs its node --test suite (lease, offline catch-up, outbound only, unpaired) and its tsc.
         env:
           MIGRATION_ORDER_BASE: HEAD^1
-        run: pnpm ci:scripts:test && pnpm recorder:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+        run: pnpm ci:scripts:test && pnpm recorder:test && pnpm peripherals:imports:check && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
       - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
         # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
         run: pnpm layout:check

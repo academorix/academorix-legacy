@@ -35,6 +35,7 @@
     "@academorix/iam": "workspace:^",
     "@academorix/identity": "workspace:^",
     "@academorix/logic": "workspace:^",
+    "@academorix/peripherals": "workspace:^",
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@academorix/ui": "workspace:^",

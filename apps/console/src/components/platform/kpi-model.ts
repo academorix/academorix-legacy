@@ -42,6 +42,18 @@ export function kpiIsInteractive(
   return Boolean(target.href || target.onPress);
 }
 
+/**
+ * How a tile writes its value (ui.md 5g.1 and "Numbers"): a big figure in the display face (a number,
+ * "AED 1,250", "87%", "3 weeks"); words in the body face ("Not being used"); anything else, such as
+ * a status chip, as it is, in its own type. The condensed italic capitals name a place or a big
+ * number, never words or a chip ("NOT BEING USED", "PARTLY ELIGIBLE" on the boards' review).
+ */
+export function kpiValueKind(value: unknown): "figure" | "words" | "node" {
+  if (typeof value === "number" || typeof value === "bigint") return "figure";
+  if (typeof value === "string") return /\d/.test(value) ? "figure" : "words";
+  return "node";
+}
+
 /** "Attendance: 87%, up 3 pts vs previous 30 days" — parts that are empty are dropped. */
 export function kpiSummary(parts: readonly (string | null | undefined | false)[]): string {
   return parts.filter(Boolean).join(", ");

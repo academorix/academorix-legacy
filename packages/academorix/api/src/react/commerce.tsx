@@ -116,6 +116,8 @@ export const commerceKeys = {
   financeAlerts: ["commerce", "admin", "finance-alerts"] as const,
   /** The order payer's saved cards for "Card on file" at the desk (ACA-2442). */
   deskSavedCards: (orderId: string) => ["commerce", "admin", "deskSavedCards", orderId] as const,
+  /** The academy's card terminal (Stripe Terminal, ACA-2792 wave h5). */
+  terminal: ["commerce", "admin", "terminal"] as const,
   invoicePayments: (invoiceId: string) =>
     ["commerce", "admin", "invoice-payments", invoiceId] as const,
   // Schools that pay (ACA-783): under "commerce", so every money write refreshes them.
@@ -291,6 +293,33 @@ export const useRecordDeskPayment = () =>
  * On an open till use `useTakeTillPayment` with `card_on_file` (the till keeps the receipt).
  */
 export const useChargeDeskCardOnFile = () => useCommerceWrite("chargeDeskCardOnFile");
+/**
+ * The academy's card terminal (Stripe Terminal, ACA-2792 wave h5): the Ops switch, whether Stripe offers Terminal in
+ * the academy's Stripe account country (not the UAE or Qatar today), the account and the reader location. The desk
+ * offers "Tap to Pay" only while `ready`; the server decides, the app never recomputes it.
+ */
+export const useTerminalStatus = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.terminal,
+    queryFn: () => api.terminalStatus(),
+    enabled,
+  });
+};
+/** Payment settings: set the card terminal's reader location on the academy's Stripe account (`finance.manage`). */
+export const useSetTerminalLocation = () => useCommerceWrite("setTerminalLocation");
+/**
+ * The connection token the desk hardware home hands the Stripe Terminal SDK whenever the SDK asks (a fresh key per
+ * ask). A bearer secret: cache time zero, refreshes nothing, tried at once.
+ */
+export const useTerminalConnectionToken = () =>
+  useIdempotentWrite("terminalConnectionToken", { roots: [], gcTime: 0, networkMode: "always" });
+/**
+ * Reception: start a card-present payment for an order's amount due; the answer's client secret goes to the Stripe
+ * Terminal SDK only (cache time zero). The invoice settles when the provider confirms.
+ */
+export const useStartTerminalPayment = () =>
+  useCommerceWrite("startTerminalPayment", { gcTime: 0, networkMode: "always" });
 /**
  * Reception: a hosted pay link / QR for an open invoice (a fresh key per press). Its URL is a bearer
  * secret: cache time zero, so the settled answer leaves the mutation cache as soon as nothing watches

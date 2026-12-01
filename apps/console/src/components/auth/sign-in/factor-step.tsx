@@ -10,10 +10,15 @@ import { StepCard } from "./parts";
 
 /*
  * The second step, when the server asks: the authenticator's code in the shared `CodeField`, or a
- * backup code typed as printed. "Trust this device" stays here. The switch between them is the
- * shared "Use another way" (`OtherWays`, ACA-2707), the same one as the lock screen and every
- * "Confirm it's you". The server asks this step only of an account with an authenticator app, and
- * backup codes are issued with every authenticator enrolment, so these are the two ways it has.
+ * backup code typed as printed. "Don't ask again on this device for N days" (board AuthFactor,
+ * ACA-2770) shows only with the app's code and only while the realm policy offers it
+ * (`rememberDays` > 0, from the server; never for an operator, an official or an "always ask"
+ * role). The switch between the two ways is the shared "Use another way" (`OtherWays`, ACA-2707),
+ * the same one as the lock screen and every "Confirm it's you". The server asks this step only of
+ * an account with an authenticator app, and backup codes are issued with every authenticator
+ * enrolment, so these are the two ways it has.
+ * "Can't use any of these?" (`onCantUse`, while member recovery is switched on) opens the
+ * self-serve recovery request (ACA-2768).
  */
 export function FactorStep({
   factor,
@@ -23,10 +28,12 @@ export function FactorStep({
   error,
   trust,
   onTrust,
+  rememberDays,
   busy,
   onVerify,
   onSwitch,
   onBack,
+  onCantUse,
 }: {
   factor: "totp" | "backup_code";
   code: string;
@@ -35,10 +42,14 @@ export function FactorStep({
   error: string | null;
   trust: boolean;
   onTrust: (value: boolean) => void;
+  /** How many days the box may offer (0: no box). */
+  rememberDays: number;
   busy: boolean;
   onVerify: (value: string) => void;
   onSwitch: () => void;
   onBack: () => void;
+  /** "Can't use any of these?": the member recovery request (absent while it is switched off). */
+  onCantUse?: () => void;
 }) {
   const t = useT();
   const totp = factor === "totp";
@@ -81,19 +92,28 @@ export function FactorStep({
           onChange={onCode}
           onComplete={verify}
         />
-        <Checkbox isSelected={trust} onChange={onTrust}>
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <span className="type-small">{t("auth.twoFactor.trust")}</span>
-          </Checkbox.Content>
-        </Checkbox>
+        {totp && rememberDays > 0 ? (
+          <Checkbox isSelected={trust} onChange={onTrust}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span className="type-small">
+                {t("auth.twoFactor.trustDays", { days: rememberDays })}
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
+        ) : null}
         <Button fullWidth isPending={busy} type="submit">
           {t("auth.twoFactor.verify")}
         </Button>
       </form>
-      <OtherWays isDisabled={busy} ways={[totp ? "backup" : "totp"]} onPick={onSwitch} />
+      <OtherWays
+        isDisabled={busy}
+        ways={[totp ? "backup" : "totp"]}
+        onCantUse={onCantUse}
+        onPick={onSwitch}
+      />
     </StepCard>
   );
 }

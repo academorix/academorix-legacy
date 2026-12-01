@@ -10,9 +10,14 @@ import type { SecondFactor } from "../../lib/auth-data";
  *   /two-factor/verify-backup-code  … finished with a backup code
  *   /passkey/verify-authentication  a passkey sign-in
  *
- * Every other path records none — a password sign-in without a challenge (no 2FA, or a trusted
- * device), magic link, social, sign-up, the 2FA enable / disable re-issue, dev sign-in and
- * impersonation (a raw insert). Fail closed: an unknown path or stored value is "none".
+ * Every other path records none — a password sign-in without a challenge (no 2FA), magic link,
+ * social, sign-up, the 2FA enable / disable re-issue, dev sign-in and impersonation (a raw insert).
+ * Fail closed: an unknown path or stored value is "none".
+ *
+ * ACA-2770: `/trusted-device/sign-in` (trusted-device-plugin.ts) is one of those on purpose: a
+ * device the account trusted skips the sign-in's second step, and the session it makes proved NO
+ * factor, so every step-up, the Ops gate, a realm's "factor due" and the operator rules ask as for a
+ * password alone. It must never be added to BY_PATH (second-factor.test.ts pins it).
  *
  * `email_code` is the one label that no sign-in endpoint records: the emailed step-up code
  * (step-up.ts) stamps it on a live session. It must stay readable here, or a session stamped by

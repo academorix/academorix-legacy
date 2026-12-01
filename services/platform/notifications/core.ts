@@ -29,9 +29,9 @@ import {
   renderEmail,
   type Academy,
   type AcademyContact,
-  type EmailCopy,
   type EmailLocale,
   type EventNoticeKind,
+  type FullCopy,
   type RenderedEmail,
   type SafeguardingNoticeKind,
   type StaffTaskKind,
@@ -71,10 +71,18 @@ import {
   familyCopy,
   hasFamilyCopy,
   inLocale,
+  localeTag,
   type FamilyContext,
 } from "./family-copy";
 import { staffCopy } from "./templates";
-import { kindOnlyPush, pushNotice, smsText, textNotice } from "./text-copy";
+import {
+  isMemberRecoveryNotice,
+  kindOnlyPush,
+  memberRecoveryTextLink,
+  pushNotice,
+  smsText,
+  textNotice,
+} from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -1067,19 +1075,54 @@ function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return s ?? "";
   const d = new Date(`${s.slice(0, 10)}T12:00:00Z`);
   return applyDigits(
-    new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(d),
+    new Intl.DateTimeFormat(
+      locale === "ar" ? "ar" : locale === "en" ? "en-GB" : localeTag(locale),
+      {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      },
+    ).format(d),
     digits,
   );
 }
 
-// English is what a language without its own words reads (ACA-2072).
-const FAMILY: EmailCopy<string> = { en: "your family", ar: "عائلتك", ru: "ваша семья" };
-const CHILD: EmailCopy<string> = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" };
+// The stand-in when a notice carries no name, in all fifteen (ACA-2072, LANG-L04).
+const FAMILY: FullCopy<string> = {
+  en: "your family",
+  ar: "عائلتك",
+  hi: "आपका परिवार",
+  ur: "آپ کا خاندان",
+  bn: "আপনার পরিবার",
+  ml: "നിങ്ങളുടെ കുടുംബം",
+  fil: "iyong pamilya",
+  fa: "خانوادهٔ شما",
+  ru: "ваша семья",
+  "zh-Hans": "您的家庭",
+  fr: "votre famille",
+  es: "su familia",
+  "pt-BR": "sua família",
+  de: "Ihre Familie",
+  tr: "aileniz",
+};
+const CHILD: FullCopy<string> = {
+  en: "your child",
+  ar: "طفلك",
+  hi: "आपका बच्चा",
+  ur: "آپ کا بچہ",
+  bn: "আপনার সন্তান",
+  ml: "നിങ്ങളുടെ കുട്ടി",
+  fil: "iyong anak",
+  fa: "فرزند شما",
+  ru: "ваш ребёнок",
+  "zh-Hans": "您的孩子",
+  fr: "votre enfant",
+  es: "su hijo o hija",
+  "pt-BR": "seu filho ou filha",
+  de: "Ihr Kind",
+  tr: "çocuğunuz",
+};
 
 /**
  * The email for a notification: a purpose-built template where one fits, else the announcement
@@ -1207,6 +1250,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.ownership_transfer",
   "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
@@ -1303,6 +1347,19 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    // ACA-2774: an ownership offer moved; words only (never a name). The console's Settings holds it.
+    case "account.ownership_transfer":
+      return {
+        kind:
+          d.stage === "declined"
+            ? "ownership_declined"
+            : d.stage === "cancelled"
+              ? "ownership_cancelled"
+              : "ownership_offered",
+        detail: null,
+        path: "/settings",
+        mandatory: true,
+      };
     case "account.requirement_requested":
       // The kind of document asked for (a system value), never the reviewer's reason.
       return {
@@ -1542,6 +1599,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.ownership_transfer":
     case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":
@@ -1823,7 +1881,7 @@ export function fallbackHopsFor(
 }
 
 /** The email provider this environment sends through (envConfig), as a rate-limit key. */
-const emailProviderKey = (): ProviderKey =>
+export const emailProviderKey = (): ProviderKey =>
   envConfig().email.provider === "ses" ? "ses" : "resend";
 
 /** An SMS provider's rate-limit key (null: not paced). */
@@ -1834,7 +1892,7 @@ const smsProviderKey = (p: string): ProviderKey | null =>
  * One provider call inside the provider's limit (rate-limits.ts): wait for its token, send, and
  * let a "too many requests" / server-error answer pause the provider for the sends after it.
  */
-async function limited<T extends { status: string; error?: string }>(
+export async function limited<T extends { status: string; error?: string }>(
   p: ProviderKey,
   send: () => Promise<T>,
 ): Promise<T> {
@@ -2051,6 +2109,9 @@ async function messageText(
   const invite = (n.data as { link?: unknown }).link;
   if (`${n.category}.${n.kind}` === "announcements.family_invite")
     return withShortLink(body, typeof invite === "string" ? invite : null);
+  // ACA-2768: a member's recovery text carries its own "This wasn't me" page (a credential: a
+  // secure short link that lapses with the notice), never the app's notification screen.
+  if (isMemberRecoveryNotice(n)) return withShortLink(body, await recoveryLink(em, n, channel));
   const pay = await reminderPayLink(tenantId, n);
   if (!n.deepLink && !pay) return body;
   try {
@@ -2066,6 +2127,33 @@ async function messageText(
       error: e instanceof Error ? e.message : "unknown",
     });
     return body;
+  }
+}
+
+/**
+ * The secure short link of a member's recovery text (ACA-2768), or the page's own link when the
+ * shortener fails (the same credential, longer: the member must still be able to stop it). Null
+ * when the notice's link isn't the sign-in host's recovery page. Never logs the link.
+ */
+async function recoveryLink(
+  em: EntityManager,
+  n: NotificationE,
+  channel: "sms" | "whatsapp",
+): Promise<string | null> {
+  const link = memberRecoveryTextLink(n.data, envConfig().authUrl, new Date());
+  if (!link) return null;
+  try {
+    return await shorten(em, {
+      target: link.target,
+      channel,
+      expiresAt: link.expiresAt,
+      secure: true,
+    });
+  } catch (e) {
+    warn("recovery short link failed; sending the page's own link", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return link.target;
   }
 }
 

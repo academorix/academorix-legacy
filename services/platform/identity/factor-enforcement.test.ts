@@ -6,6 +6,7 @@ import { iam, identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
+import { issueBackupCodes } from "./backup-codes";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { resetFactorEnforcement } from "./factor-enforcement";
@@ -51,13 +52,24 @@ async function member(academy: Academy, role: string) {
     { idempotencyKey: idem(), subjectUserId: u.userId, role, scopeId: academy.rootScopeId },
     { authData: academy.owner },
   );
-  const { token } = await getAuth().api.signInEmail({ body: { email, password } });
-  const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-  await identity.switchTenant(
+  const signedInToken = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+  const signedIn = await resolveAuth({ authorization: `Bearer ${signedInToken}` });
+  const switched = await identity.switchTenant(
     { idempotencyKey: idem(), tenantId: academy.tenantId },
     { authData: signedIn },
   );
-  return { userId: u.userId, token, auth: () => resolveAuth({ authorization: `Bearer ${token}` }) };
+  // A switch replaces the session's token (ACA-2769): `adopt` keeps the newest one.
+  const held = { token: switched.sessionToken ?? signedInToken };
+  return {
+    userId: u.userId,
+    get token() {
+      return held.token;
+    },
+    adopt(answer: { sessionToken?: string }) {
+      held.token = answer.sessionToken ?? held.token;
+    },
+    auth: () => resolveAuth({ authorization: `Bearer ${held.token}` }),
+  };
 }
 
 // The default (owner decisions 2026-10-18 and P-10) is a floor: a tenant value may only add roles.
@@ -75,8 +87,15 @@ async function setPolicy(academy: Academy, requireFor: string[], graceDays: numb
   resetFactorEnforcement();
 }
 
-const enrolTotp = (userId: string) =>
+/** Two-step on, without codes (an account enrolled before ACA-2764, or one that used them all). */
+const totpOnly = (userId: string) =>
   db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${fromPublicId("user", userId)}`;
+
+/** Two-step on and backup codes made: the requirement met (ACA-2764). */
+const enrolTotp = async (userId: string) => {
+  await totpOnly(userId);
+  await issueBackupCodes(fromPublicId("user", userId));
+};
 
 describe("identity: second-factor enforcement (BL 3.1)", () => {
   let A: Academy;
@@ -126,6 +145,47 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
     expect(after.permissions.length).toBeGreaterThan(0);
   });
 
+  it("ACA-2764: a factor without unused backup codes is still due; making codes opens the academy", async () => {
+    await setPolicy(A, DEFAULT_ROLES, 0);
+    const admin = await member(A, "admin");
+    await totpOnly(admin.userId);
+    const blocked = await admin.auth();
+    expect(blocked).toMatchObject({ factorEnrolmentDue: true, grants: [] });
+    expect(await identity.mySecurity({ authData: blocked })).toMatchObject({
+      requirement: "required",
+      totp: true,
+      backupCodesRemaining: 0,
+      backupCodesNeeded: true,
+      enrolmentDue: true,
+    });
+
+    await issueBackupCodes(fromPublicId("user", admin.userId));
+    const after = await admin.auth();
+    expect(after.factorEnrolmentDue).toBeUndefined();
+    expect(after.grants.map((g) => g.role)).toContain("admin");
+    expect(await identity.mySecurity({ authData: after })).toMatchObject({
+      backupCodesRemaining: 10,
+      backupCodesNeeded: false,
+      enrolmentDue: false,
+      graceEndsAt: null,
+    });
+  });
+
+  it("ACA-2764: during the grace period a factor without codes is not blocked, but told", async () => {
+    await setPolicy(A, DEFAULT_ROLES, 14);
+    const admin = await member(A, "admin");
+    await totpOnly(admin.userId);
+    const a = await admin.auth();
+    expect(a.factorEnrolmentDue).toBeUndefined();
+    const s = await identity.mySecurity({ authData: a });
+    expect(s).toMatchObject({
+      requirement: "required",
+      backupCodesNeeded: true,
+      enrolmentDue: false,
+    });
+    expect(s.graceEndsAt).not.toBeNull();
+  });
+
   it("roles the policy doesn't name are unaffected", async () => {
     await setPolicy(A, DEFAULT_ROLES, 0);
     const coach = await member(A, "coach");
@@ -150,9 +210,11 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
       { authData: B.owner },
     );
     expect((await both.auth()).factorEnrolmentDue).toBe(true);
-    await identity.switchTenant(
-      { idempotencyKey: idem(), tenantId: B.tenantId },
-      { authData: await both.auth() },
+    both.adopt(
+      await identity.switchTenant(
+        { idempotencyKey: idem(), tenantId: B.tenantId },
+        { authData: await both.auth() },
+      ),
     );
     const inBoth = await both.auth();
     expect(inBoth.tenantID).toBe(B.tenantId);

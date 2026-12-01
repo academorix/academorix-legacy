@@ -184,11 +184,16 @@ export const STRINGS: Record<string, string> = {
     "Мы покажем ваш сайт, собранный в учебной академии с вашими видами спорта и филиалами.",
   "The trial needs no card. No VAT on Academorix prices.":
     "Для пробного периода карта не нужна. НДС с цен Academorix не взимается.",
-  "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
-    "Рассылки по почте, push и СМС только опекунам и взрослым спортсменам, которые согласились, и никогда детям: каждое «да» и «нет» хранится в журнале, а согласие проверяется дважды.",
   "Stop messaging families who never said yes": "Хватит писать семьям, которые не соглашались",
-  "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
-    "Academorix отправляет рассылки по почте, push и СМС только опекунам и взрослым спортсменам, которые согласились, никогда не пишет детям и хранит каждое «да» и «нет» в журнале. Вы планируете, утверждаете и отправляете, а система дважды проверяет согласие.",
+  "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
+    "Рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, и никогда детям: каждое «да» и «нет» хранится в журнале, а согласие проверяется дважды.",
+  "Academorix sends campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
+    "Academorix отправляет рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, никогда не пишет детям и хранит каждое «да» и «нет» в журнале. Вы планируете, утверждаете и отправляете, а система дважды проверяет согласие.",
+  "Website and ad numbers, next to your campaigns":
+    "Цифры сайта и рекламы рядом с вашими кампаниями",
+  "Each connection names the provider; you keep your own accounts. Google Analytics and the ad channels are coming. Works with, not endorsed by.":
+    "Каждое подключение называет поставщика, а аккаунты остаются вашими. Google Analytics и рекламные каналы появятся позже. Работает с этими сервисами, но не одобрен ими.",
+  "Ads, reviews and search": "Реклама, отзывы и поиск",
   Unifonic: "Unifonic",
   Twilio: "Twilio",
   WhatsApp: "WhatsApp",
@@ -255,16 +260,10 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards: families who referred a friend and the rewards given":
     "Рекомендации и награды: семьи, пригласившие друга, и выданные награды.",
   "On the way": "Уже в пути",
-  "Social, ads and website numbers, next to your campaigns":
-    "Соцсети, реклама и цифры сайта рядом с вашими кампаниями",
-  "Social, ads and reviews": "Соцсети, реклама и отзывы",
   "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.":
     "Спроектировано и в пути, в продукте пока нет. Всё только для чтения, рядом с вашими заявками, чтобы вы видели, что привело семью.",
   "Each one is read-only next to your enquiries, so you see what brought a family in.":
     "Всё только для чтения, рядом с вашими заявками, чтобы вы видели, что привело семью.",
-  "Social posting and numbers": "Публикации и цифры соцсетей",
-  "Plan posts and see each channel next to your enquiries.":
-    "Планируйте посты и смотрите каждый канал рядом с заявками.",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming":
     "Соцсети: Instagram, Facebook и другие каналы с подписчиками, охватом и вовлечённостью академии. Скоро",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy":
@@ -283,8 +282,6 @@ export const STRINGS: Record<string, string> = {
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке. Скоро",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке.",
-  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.":
-    "Рекламные, соцсети и поисковые каналы, которыми вы уже пользуетесь. Каждое подключение называет поставщика, а аккаунты остаются вашими.",
   Instagram: "Instagram",
   "Google Analytics": "Google Analytics",
   "Ad results beside your own numbers": "Результаты рекламы рядом с вашими цифрами",
@@ -341,7 +338,6 @@ export const STRINGS: Record<string, string> = {
   "Text cost shown in message parts": "Стоимость СМС в частях сообщения",
   "In-app messages: inbox card, app banner, website bar":
     "Сообщения в приложении: карточка во входящих, баннер в приложении, полоса на сайте",
-  "WhatsApp promotions": "Акции в WhatsApp",
   "Grow and measure": "Растите и измеряйте",
   "Saved audiences you reuse": "Сохранённые аудитории для повторного использования",
   "Automations: trigger, wait, send": "Автоматизации: триггер, ожидание, отправка",
@@ -350,7 +346,6 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards in the app": "Рекомендации и награды в приложении",
   "Templates and a second approver above 200 people":
     "Шаблоны и второй утверждающий свыше 200 человек",
-  "Posting to your social channels from Academorix": "Публикации в соцсетях прямо из Academorix",
   "The Ads app and hashed audiences": "Приложение «Реклама» и аудитории в виде хешей",
   "Reviews inbox and reply drafts": "Входящие отзывы и черновики ответов",
   "Search visibility": "Видимость в поиске",
@@ -580,8 +575,6 @@ export const STRINGS: Record<string, string> = {
   "Own WhatsApp number": "Собственный номер WhatsApp",
   "On Academorix's WhatsApp account": "В аккаунте WhatsApp Academorix",
 
-  "Set-up {{price:addon.whatsapp_number.starter.setup}} once. Your own WhatsApp account stays a free connection":
-    "Настройка {{price:addon.whatsapp_number.starter.setup}} один раз. Подключение вашего аккаунта WhatsApp остаётся бесплатным",
   "500 minutes stored, 10,000 delivered": "500 минут хранения, 10,000 доставлено",
 
   "1,000 stored, 20,000 delivered": "1,000 хранения, 20,000 доставлено",
@@ -629,8 +622,6 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout": "Цена показывается при оплате",
   "Room and support": "Помещение и поддержка",
   "Premium support": "Расширенная поддержка",
-  "4 hour response, WhatsApp line, quarterly review":
-    "Ответ за 4 часа, линия в WhatsApp, ежеквартальный разбор",
 
   "Data import and two trainings. Priced once": "Импорт данных и два обучения. Цена один раз",
 
@@ -697,13 +688,6 @@ export const STRINGS: Record<string, string> = {
   Freshdesk: "Freshdesk",
   "Tawk.to": "Tawk.to",
   "Browse all integrations": "Все интеграции",
-  // ACA-2608: the page's one link to the directory, and the "Open the Apps store" band.
-  "Browse every integration": "Все интеграции",
-  "The Apps store": "Магазин Apps",
-  "Every app, with its price and permissions": "Каждое приложение — с ценой и разрешениями",
-  "The store is in your console. Every app shows what it costs a month and what it reads before anyone adds it. Connections to your own Stripe, Unifonic or Twilio account are free.":
-    "Магазин — в вашей консоли. Каждое приложение показывает, сколько оно стоит в месяц и что читает, ещё до того, как его кто-то добавит. Подключить собственный аккаунт Stripe, Unifonic или Twilio бесплатно.",
-  "Open the Apps store": "Открыть магазин Apps",
   "Upgrade governance": "Управление обновлениями",
   "You stay in charge of every change": "Каждое изменение остаётся за вами",
   "The price comes first": "Сначала цена",
@@ -1186,7 +1170,7 @@ export const STRINGS: Record<string, string> = {
   "Wallet credit first, then card": "Сначала бонусы кошелька, затем карта",
   "Or added to the family's next invoice": "Или добавляется в следующий счёт семьи",
   "Family prices with VAT included": "Цены для семей с учётом НДС",
-  "A tax invoice for every order": "Налоговый счёт на каждый заказ",
+  "An invoice for every order": "Счёт на каждый заказ",
   "Refunds go back the way they paid": "Возвраты идут тем же способом, которым платили",
   "Guests pay by card and become enquiries": "Гости платят картой и становятся заявками",
   "Not in the first version": "Не в первой версии",
@@ -1210,6 +1194,37 @@ export const STRINGS: Record<string, string> = {
   "See an order from size to collection": "Заказ от размера до получения",
   "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.":
     "Мы покажем каталог, заказ и выдачу в учебной академии с вашими видами спорта и вашей формой, а затем ответим на ваши вопросы.",
+  // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
+  "Add what you need, on one bill": "Добавляйте нужное в одном счёте",
+  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
+    "Apps — это магазин внутри вашей консоли. Включите дополнение, выберите сервис, с которым оно работает, и оно попадёт в счёт Academorix, который вы уже получаете, с одной ценой в {{currency}}.",
+  "Open the Apps store": "Открыть магазин приложений",
+  "Priced once, in {{currency}}": "Одна цена в {{currency}}",
+  "Your add-ons, a month on {plan}": "Ваши дополнения в месяц на тарифе {plan}",
+  "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.":
+    "Приложений на полке: {count}. Включены: {names}, {total} в месяц на тарифе {plan}.",
+  "{count} apps on the shelf.": "Приложений на полке: {count}.",
+  "The store is in your console. Every app shows its price and what it reads before anyone adds it.":
+    "Магазин находится в вашей консоли. Каждое приложение показывает цену и то, что оно читает, ещё до добавления.",
+  "Find it by what you need": "Ищите по задаче",
+  "Categories, and a search that knows services by name.":
+    "Категории и поиск, который знает сервисы по названию.",
+  "Search knows the services inside each app": "Поиск знает сервисы внутри каждого приложения",
+  "A month, in {{currency}}, before you add it, for the plan you are on.":
+    "В месяц, в {{currency}}, до добавления, для вашего тарифа.",
+  "Paid apps wait for an owner. No app reads medical, safeguarding or messages.":
+    "Платные приложения ждут решения владельца. Ни одно приложение не читает медицинские данные, данные защиты детей или сообщения.",
+  Mariam: "Мариам",
+  "{name} asks for {app}": "{name} просит {app}",
+  "Mariam Saleh, admin · today 10:12": "Мариам Салех, администратор · сегодня 10:12",
+  "Price on {plan}": "Цена на тарифе {plan}",
+  "Review and add": "Проверить и добавить",
+  Decline: "Отклонить",
+  "The Apps store": "Магазин приложений",
+  "Every app, with its price and permissions": "Каждое приложение с ценой и разрешениями",
+  "Browse the store before you sign in. {apps} apps in {categories} categories, priced in {{currency}}.":
+    "Смотрите магазин до входа. Приложений: {apps}, категорий: {categories}, цены в {{currency}}.",
+  "Every app with its price": "Каждое приложение с ценой",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -1225,8 +1240,8 @@ export const MARKS: Record<string, string> = {
   "Your own tools can listen, and ask": "и спрашивать",
   "Twelve things the store takes care of": "заботится магазин",
   "One store. One bill.": "Один счёт.",
-  "Every app, with its price and permissions": "с ценой и разрешениями",
   "Leave the spreadsheet. Keep every row.": "не теряя ни одной строки",
   "Start with the file you already have": "уже есть",
   "Kit sorted before the first session": "до первого занятия",
+  "Add what you need, on one bill": "одном счёте",
 };

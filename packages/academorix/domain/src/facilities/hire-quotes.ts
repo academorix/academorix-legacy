@@ -191,31 +191,44 @@ export function hireQuoteLines(input: {
     unitMinor: l.hourlyMinor,
     amountMinor: roundToStepMinor(l.amountMinor, step),
   }));
-  for (const { extra, count } of input.extras) {
-    const n = count === undefined ? 1 : count;
-    // never charged as a "1" by rounding: 0, a negative, a fraction, NaN or a non-number is a refusal
-    if (!Number.isInteger(n) || n < 1 || n > MAX_EXTRA_COUNT)
-      throw new Error(
-        `An extra's count is a whole number from 1 to ${MAX_EXTRA_COUNT} (${extra.name || extra.id})`,
-      );
-    if (extra.unit === "hour")
-      // hours times the count; the amount is rounded once on the line (never per hour), so quantity x unit is the amount
-      // to within half a minor unit
-      lines.push({
-        key: `extra:${extra.id}`,
-        quantity: (q.minutes / 60) * n,
-        unitMinor: extra.priceMinor,
-        amountMinor: roundToStepMinor(Math.round((extra.priceMinor * q.minutes * n) / 60), step),
-      });
-    else
-      lines.push({
-        key: `extra:${extra.id}`,
-        quantity: n,
-        unitMinor: extra.priceMinor,
-        amountMinor: roundToStepMinor(extra.priceMinor * n, step),
-      });
-  }
+  for (const { extra, count } of input.extras)
+    lines.push(extraQuoteLine(extra, count, q.minutes, step));
   return { lines, minutes: q.minutes };
+}
+
+/**
+ * One extra's line on a quote of `minutes` (a hire's window or an event package's length): an hourly extra is hours x
+ * count, rounded once on the line (never per hour), a per-booking extra is the count. `count` (default 1) must be a whole
+ * number from 1 to `MAX_EXTRA_COUNT`; anything else throws, so a bad count is never rounded into a charge. `step` is the
+ * currency's card step (`providerStepMinor`).
+ */
+export function extraQuoteLine(
+  extra: HireExtra,
+  count: number | undefined,
+  minutes: number,
+  step: number,
+): HireQuoteLine {
+  const n = count === undefined ? 1 : count;
+  // never charged as a "1" by rounding: 0, a negative, a fraction, NaN or a non-number is a refusal
+  if (!Number.isInteger(n) || n < 1 || n > MAX_EXTRA_COUNT)
+    throw new Error(
+      `An extra's count is a whole number from 1 to ${MAX_EXTRA_COUNT} (${extra.name || extra.id})`,
+    );
+  if (extra.unit === "hour")
+    // hours times the count; the amount is rounded once on the line (never per hour), so quantity x unit is the amount
+    // to within half a minor unit
+    return {
+      key: `extra:${extra.id}`,
+      quantity: (minutes / 60) * n,
+      unitMinor: extra.priceMinor,
+      amountMinor: roundToStepMinor(Math.round((extra.priceMinor * minutes * n) / 60), step),
+    };
+  return {
+    key: `extra:${extra.id}`,
+    quantity: n,
+    unitMinor: extra.priceMinor,
+    amountMinor: roundToStepMinor(extra.priceMinor * n, step),
+  };
 }
 
 export interface QuoteMoney {

@@ -134,6 +134,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_grace_days_0_60",
   "commerce_guest_invoice_input_is_invalid",
   "commerce_guest_invoice_is_already_paid",
+  "commerce_guest_invoice_link_window_passed",
   "commerce_guest_invoice_link_try_again",
   "commerce_guest_invoice_refunds_go_to_the_card",
   "commerce_guest_invoice_total_differs_from_the_quote",
@@ -412,6 +413,7 @@ export const SERVICE_ERROR_CODES = [
   "development_say_why_you_re_dropping_it",
   "development_say_why_you_re_rejecting_it",
   "development_scouting_is_restricted_to_coaching_staff",
+  "development_season_window_invalid",
   "development_session_not_found",
   "development_share_link_not_found",
   "development_since_is_not_date",
@@ -527,6 +529,11 @@ export const SERVICE_ERROR_CODES = [
   "finance_wps_file_not_ready",
   "finance_you_cannot_pay_your_own_reimbursement",
   "finance_your_role_cannot_use_finance",
+  // mileage claims from the staff app (ACA-1507, flag finance.mileageClaims)
+  "finance_mileage_off",
+  "finance_mileage_rate_unset",
+  "finance_mileage_invalid",
+  "finance_mileage_claim_not_found",
   // marketing
   // the Meta ad-account connector and Boost (ACA-1521)
   "marketing_boost_account_changed",
@@ -760,6 +767,12 @@ export const SERVICE_ERROR_CODES = [
   "marketing_import_file_too_large",
   "marketing_import_file_has_no_rows",
   "marketing_import_too_many_rows",
+  // academy quick reactions, community and messaging (lib/quick-reactions.ts, ACA-1839)
+  "comms_quick_reactions_invalid",
+  "comms_quick_reactions_off",
+  // the academy crest as a reaction, community and messaging (lib/crest-reaction.ts, ACA-1840)
+  "comms_crest_reaction_off",
+  "comms_crest_reaction_unavailable",
   // messaging
   "messaging_api_invalid_input",
   "messaging_api_not_allowed_now",
@@ -798,6 +811,7 @@ export const SERVICE_ERROR_CODES = [
   "reports_finance_reports_are_for_owners_admins",
   "reports_give_report_name",
   "reports_keep_name_under_80_characters",
+  "reports_layout_overview_off",
   "reports_not_recipient_of_this_schedule",
   "reports_only_person_who_saved_it_can",
   "reports_only_person_who_saved_it_can_2",
@@ -921,6 +935,9 @@ export const SERVICE_ERROR_CODES = [
   "wearables_consent_wording_changed",
   "wearables_data_sharing_consent_is_required",
   "wearables_family_consent_required",
+  "wearables_adult_athlete_decides",
+  "wearables_guardian_decides",
+  "wearables_consent_giver_unknown",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",
   "wearables_footbar_is_not_configured_for_this_environment",
@@ -1043,6 +1060,14 @@ export const SERVICE_ERROR_CODES = [
   "commerce_card_amount_not_accepted",
   "commerce_card_could_not_be_started_try_again",
   "commerce_card_was_not_charged_try_another_card",
+  "commerce_card_terminal_switched_off",
+  "commerce_card_terminal_needs_stripe_account",
+  "commerce_card_terminal_not_offered_in_country",
+  "commerce_card_terminal_needs_active_account",
+  "commerce_card_terminal_needs_location",
+  "commerce_card_terminal_location_invalid",
+  "commerce_card_terminal_location_country_mismatch",
+  "commerce_card_terminal_payment_not_started",
   "commerce_choose_at_most_days_at_time",
   "commerce_choose_period_from_and_to_as_yyyy",
   "commerce_connect_account_already_linked",
@@ -1106,6 +1131,7 @@ export const SERVICE_ERROR_CODES = [
   "assistant_brief_channel_invalid",
   "assistant_brief_locale_invalid",
   "assistant_brief_channel_unavailable",
+  "assistant_confirmation_unavailable",
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "assistant_add_photo_or_clip",
   "assistant_add_result",
@@ -1125,6 +1151,10 @@ export const SERVICE_ERROR_CODES = [
   "assistant_connector_invalid_input",
   "assistant_connector_token_already_shown",
   "assistant_connector_token_retired",
+  // ACA-2952: Cloudflare Turnstile on the public AI (public-turnstile.ts)
+  "assistant_turnstile_failed",
+  "assistant_turnstile_required",
+  "assistant_turnstile_unavailable",
   // AI data residency (services/insights/assistant/residency.ts, ACA-2747): one per refusal
   "assistant_residency_region_unknown",
   "assistant_residency_region_not_open",
@@ -1284,4 +1314,13 @@ export const SERVICE_ERROR_CODES = [
   "showcase_alt_text_required",
   "showcase_piece_rendering",
   "showcase_version_conflict",
+  "showcase_staff_photo_notice_pending",
+  // video analysis: the season in review reel for families (L-C1, ACA-1452, video.seasonReel)
+  "video_season_reel_ask_a_guardian",
+  "video_season_reel_consent_text_changed",
+  "video_season_reel_needs_consent",
+  "video_season_reel_needs_family_consent",
+  "video_season_reel_no_season",
+  "video_season_reel_not_found",
+  "video_season_reel_too_few_sessions",
 ] as const;

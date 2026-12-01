@@ -31,6 +31,13 @@ encore secret set --type local      <Name>   # only when you want the real thing
 Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
 A new value only reaches running code after the next deploy.
 
+**Feature off: the reserved value `unset`.** A secret whose feature is off may hold the exact text `unset`; the code
+reads it as missing, exactly like empty (ACA-2736, `services/lib/secret-sentinel.ts`). Only the exact lower-case
+value counts. The assistant and OAuth secrets (`OAuthSigningKey`, `OAuthSigningKeyPrevious`,
+`AssistantApprovalLinkKey`, `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`,
+`WhatsAppAssistantAccessToken`, `AppleMessagesWebhookSecret`) stay `unset` in staging and production until their
+feature is switched on ([infisical.md](infisical.md) 3.2).
+
 Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
 (written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
 
@@ -75,7 +82,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `DeployGuardToken` | the only key of `GET /internal/deploy/migrations` (config, ACA-2851): the deploy-time migration-order guard sends it in `X-Deploy-Guard-Token` to read every database's applied migration versions, so no deploy path holds a database credential. One value per environment, 32+ random characters (`openssl rand -base64 32`), in Infisical `/services/backend` (synced to Encore) and the SAME value as `DEPLOY_GUARD_TOKEN` in `/ci` (GitHub Environments, hand deploy) and `/box/deploy` (box 1, `tools/box/deploy-guard-env`); `docs/runbooks/ci.md` 8a | unset or shorter: the endpoint answers 404 and the guard warns (advisory) or refuses every roll (blocking); a placeholder is enough to deploy. Rotate: new value in all three Infisical places, sync, then deploy (the guard warns or refuses until both sides match) |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
 | `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
-| `TurnstileSecretKey` | Cloudflare Turnstile secret key (ACA-2430): the server half of the sign-up and sign-in-link check. Cloudflare dashboard -> Turnstile -> the widget (managed mode; hostnames per environment) gives a site key (public: console build var `VITE_TURNSTILE_SITE_KEY`) and this secret. Put it in Infisical first, then sync with `sync-to-encore.sh`; a placeholder is enough to deploy. The check is off until the platform setting `security.turnstile.enforce` is turned on per environment | with the setting on and no secret, web sign-up and the web sign-in link are refused (fail closed); the mobile apps are not asked. Rotate: new secret in Cloudflare, Infisical, sync |
+| `TurnstileSecretKey` | Cloudflare Turnstile secret key (ACA-2430): the server half of the sign-up and sign-in-link check. Cloudflare dashboard -> Turnstile -> the widget (managed mode; hostnames per environment) gives a site key (public: console build var `VITE_TURNSTILE_SITE_KEY`) and this secret. Put it in Infisical first, then sync with `sync-to-encore.sh`; a placeholder is enough to deploy. The check is off until the platform setting `security.turnstile.enforce` is turned on per environment. The same widget and keys guard the public AI (ACA-2952: the landing help chat and the Help Centre Assistant, flag `ai.publicHelp.turnstile`; the backend hands those pages `TurnstileSiteKey`). Since ACA-2952 the widget is code: `infra/cloudflare` (README: apply, import of a hand-made widget, the one-job token) | with the setting on and no secret, web sign-up and the web sign-in link are refused (fail closed); the mobile apps are not asked. With `ai.publicHelp.turnstile` on and either key unset (or `unset`), the public AI is hidden and every question refused (fail closed). Rotate: new secret in Cloudflare, Infisical, sync |
 
 **Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
 (identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),

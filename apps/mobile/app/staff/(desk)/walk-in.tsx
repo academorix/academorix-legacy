@@ -9,6 +9,8 @@ import { DeskWalkInMatch } from "@/components/front-desk/desk-walk-in-match";
 import { Empty } from "@/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { FormScreen } from "@/components/ui/form-screen";
+import { PermissionGateState, usePermissionGate } from "@/components/ui/permission-gate";
+import { gateWaits } from "@/components/ui/permission-gate-model";
 import { Rise } from "@/components/ui/rise";
 import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
@@ -30,6 +32,10 @@ export default function WalkInScreen() {
   const policy = useSharedDesk();
   const reception = useCan("reception.checkin");
   const allowed = reception && deskActionAllowed(policy, "checkIn");
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(reception);
+  if (gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!allowed)
     return (
       <View className="flex-1 bg-background">

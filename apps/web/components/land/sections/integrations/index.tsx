@@ -3,12 +3,13 @@ import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
 import { IntegrationAlike, IntegrationBody, IntegrationHero } from "./detail";
+import { IntegrationsControls, IntegrationsDirectory, IntegrationsHero } from "./directory";
 import {
-  IntegrationsControls,
-  IntegrationsDirectory,
-  IntegrationsHero,
-  IntegrationsReach,
-} from "./directory";
+  IntegrationsAppsBlock,
+  IntegrationsHubBlock,
+  IntegrationsReachBlock,
+  IntegrationsRequestBlock,
+} from "./hub";
 import { IntegrationsClose, IntegrationsNext, IntegrationsWords } from "./parts";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
@@ -16,9 +17,12 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   integrationsHero: IntegrationsHero,
   integrationsDirectory: IntegrationsDirectory,
   integrationsControls: IntegrationsControls,
-  integrationsReach: IntegrationsReach,
+  integrationsReach: IntegrationsReachBlock,
   integrationsNext: IntegrationsNext,
   integrationsClose: IntegrationsClose,
+  integrationsHub: IntegrationsHubBlock,
+  integrationsApps: IntegrationsAppsBlock,
+  integrationsRequest: IntegrationsRequestBlock,
   integrationHero: IntegrationHero,
   integrationBody: IntegrationBody,
   integrationAlike: IntegrationAlike,

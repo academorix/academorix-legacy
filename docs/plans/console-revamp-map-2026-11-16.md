@@ -581,7 +581,7 @@ R1-87, R1-99, R1-101 and R1-110 to R1-114 were added on 16 Nov, when the owner p
 | `StationSetup` | /front-desk/kiosk | d/front-desk/*; d/settings/* | R1-79 | registering a shared device and who may unlock: the PIN lives in the webview (ADR 0036); a server register of stations to check |
 | `SettingsStepUp` | p/security-prompt.ts | d/settings/* | R1-79 |  |
 | `BranchesMap` | /settings/structure (map) | d/structure-view.tsx; d/map/* | R1-78 |  |
-| `SupportPremium` | new | c/help/* | R1-80 | Premium support add-on (promise, WhatsApp line): no entitlement |
+| `SupportPremium` | new | c/help/* | R1-80 | Premium support add-on (4-hour response, quarterly review; no WhatsApp line, corrected 1 Dec 2026, ACA-2971): no entitlement |
 | `DevApi` | /settings/integrations (webhooks) | d/dev-workbench/ | R1-80 | requests meter: no meter |
 | `ModulesOff` | module flags | d/settings/* | R1-81 |  |
 | `EnrolmentFields` | /settings/forms, /settings/forms/:key, fields/* | d/settings/* | R1-81 |  |

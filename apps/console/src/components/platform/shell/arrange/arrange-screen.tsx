@@ -37,13 +37,18 @@ interface Draft {
   topbar: string[];
 }
 
-export default function ArrangeScreen() {
+export default function ArrangeScreen({
+  initialRole,
+}: {
+  /** The role whose default is picked first (Settings › Layout's role rows); else the caller's. */
+  initialRole?: string;
+} = {}) {
   const t = useT();
   const label = useLabel();
   const canOpen = useCanOpen();
   const data = useConsoleLayout();
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [roleFor, setRoleFor] = useState<string>(data.role ?? "owner");
+  const [roleFor, setRoleFor] = useState<string>(initialRole ?? data.role ?? "owner");
 
   const rail = useMemo(() => buildRail({ canOpen }), [canOpen]);
   const saved: Draft = useMemo(

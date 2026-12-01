@@ -11,7 +11,12 @@ import {
   senderHash,
   type ControlOutcome,
 } from "./control-rule";
-import { signApprovalLink } from "./link-signature";
+import {
+  approvalLinkKeyFrom,
+  approvalLinkSignatureValid,
+  DEV_APPROVAL_LINK_KEY,
+  signApprovalLink,
+} from "./link-signature";
 import {
   issueControls,
   redeemControl,
@@ -620,5 +625,52 @@ describe("viewLink (the email page)", () => {
     expect(w.sets.get(set)?.usedAt).toBeNull();
     expect(w.confirmations.get(w.k(A, token))?.pressedBy).toBeNull();
     expect(w.audits).toHaveLength(0);
+  });
+});
+
+// --- ACA-2736: the reserved "unset" link key ------------------------------------------------------
+
+describe('AssistantApprovalLinkKey reading "unset" (ACA-2736)', () => {
+  const PROD = { cloud: "aws", type: "production" };
+  const STAGING = { cloud: "gcp", type: "development" };
+  const LOCAL = { cloud: "local", type: "development" };
+
+  it("is no key in a deployed environment: no email links are offered", async () => {
+    expect(approvalLinkKeyFrom("unset", PROD)).toBeNull();
+    expect(approvalLinkKeyFrom("unset", STAGING)).toBeNull();
+    expect(approvalLinkKeyFrom("", PROD)).toBeNull();
+    expect(approvalLinkKeyFrom(undefined, PROD)).toBeNull();
+    const w = world({ linkKey: approvalLinkKeyFrom("unset", PROD) });
+    const out = await issueControls(w.deps, A, w.input(A, "email"));
+    expect(out).toEqual({ kind: "in_app", text: APPROVAL_WORDS.en.inApp, reason: "no_link" });
+    expect(w.sets.size).toBe(0);
+  });
+
+  it("a really set key is used as it is; only the exact value is the sentinel", () => {
+    expect(approvalLinkKeyFrom(KEY, PROD)).toBe(KEY);
+    expect(approvalLinkKeyFrom("Unset", PROD)).toBe("Unset");
+    expect(approvalLinkKeyFrom(" unset", PROD)).toBe(" unset");
+  });
+
+  it("local runs and tests fall back to the development key, never to the sentinel", () => {
+    expect(approvalLinkKeyFrom("unset", LOCAL)).toBe(DEV_APPROVAL_LINK_KEY);
+    expect(approvalLinkKeyFrom("unset", { cloud: "aws", type: "test" })).toBe(
+      DEV_APPROVAL_LINK_KEY,
+    );
+  });
+
+  it('"unset" never signs, and nothing verifies under it (no forged link)', async () => {
+    const w = world();
+    const { ids, expiresAt } = await emailSet(w, A);
+    expect(() => signApprovalLink("unset", ids.approve, "approve", expiresAt)).toThrow(
+      "no approval link key",
+    );
+    const forged = signApprovalLink(DEV_APPROVAL_LINK_KEY, ids.approve, "approve", expiresAt);
+    expect(approvalLinkSignatureValid("unset", ids.approve, "approve", expiresAt, forged)).toBe(
+      false,
+    );
+    expect(
+      approvalLinkSignatureValid(DEV_APPROVAL_LINK_KEY, ids.approve, "approve", expiresAt, forged),
+    ).toBe(true);
   });
 });

@@ -61,7 +61,7 @@ export const syncSsoOrganizationMember = api(
       if (!reach) {
         if (!row) return { role: null, changed: false };
         // Access first, then the row: a failure halfway is retried with the row still there.
-        await applyMemberAccess(actor, req.accountId, req.userId, null);
+        await applyMemberAccess(actor, req.accountId, req.userId, null, "deprovisioned");
         await withGlobal(orm, async (em) => {
           const r = await em.findOne(AccountMemberRow, {
             accountId: req.accountId as never,
@@ -106,7 +106,7 @@ export const syncSsoOrganizationMember = api(
           await em.flush();
         });
       // Every time (idempotent), so a failure after the row changed heals on the next call.
-      await applyMemberAccess(actor, req.accountId, req.userId, reach);
+      await applyMemberAccess(actor, req.accountId, req.userId, reach, "deprovisioned");
       if (!same)
         info("organization member synced by single sign-on", {
           accountId: req.accountId,

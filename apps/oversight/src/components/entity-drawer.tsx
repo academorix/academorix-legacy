@@ -14,7 +14,7 @@ import { Button } from "@heroui/react";
 import { useCallback, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, RecordPagerControl } from "@academorix/console-kit";
 import {
   CaseStepChip,
   CaseTimeline,
@@ -50,7 +50,6 @@ import {
 } from "@/components/kit";
 import { Stat } from "@/components/kpi";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
-import { RecordPagerControl } from "@/components/kit-console/record-pager";
 import { DetailsHead } from "@/components/work-surface/selection-aside";
 import { RECORD_LISTS, useDrawers } from "@/lib/drawer";
 import { useSurfaceActive } from "@/lib/surface-selection";

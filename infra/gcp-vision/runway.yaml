@@ -60,5 +60,7 @@ legacy:
 notes:
   - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it. infra-gcp-vision.yml applies it (runbook docs/runbooks/gcp-vision.md).
   - Kept apart from infra-gcp.yml (the infra-gcp unit) on purpose - its own identities, its own switch (GCP_VISION_APPLY, the owner's yes; agents never set it) and its own approval track.
-  - Data - the video store holds academy session video (personal) in me-central1; the GPU job in europe-west4 only processes it (the owner exception of 12 Nov allows AI processing in the EU or the US; the root file names it for AWS regions only, so D1 asks for a ruling on GCP regions).
+  - Data - the video store holds academy session video (personal) in me-central1; the GPU job in europe-west4 only processes it.
+  - "Residency (30 Nov 2026, ACA-96): the vision video store is in Doha. Children's raw video, frames, job outputs, weights and keys are stored in GCP me-central1 only, staging included (variables.tf refuses any other region; ADR 0073). Staging is meant to take synthetic or openly licensed adult video only; this unit still declares it personal, the stricter class."
+  - "The GPU job (europe-west4, an optional us-central1 fallback, both off by default and off in production) PROCESSES a blurred derived copy through a signed URL and stores nothing there (ADR 0073 addendum, owner 27 Nov); it is processing, not storage, so it is not an environment of this file."
   - The workflow's images run (workflow_dispatch with images ticked) builds the CPU and GPU worker images and opens the pull request that pins their digests in envs/staging.tfvars; it never applies.

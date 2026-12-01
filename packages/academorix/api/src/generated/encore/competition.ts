@@ -126,6 +126,24 @@ export namespace competition {
         athleteIds: string[]
     }
 
+    export interface CreateScoreboardLinkRequest {
+        idempotencyKey: string
+        /**
+         * Whole hours, 1 to 48; default until three hours after the match's planned end.
+         */
+        ttlHours?: number | null
+
+        /**
+         * Show the other club's name on the page (off unless chosen).
+         */
+        showOpponent?: boolean
+
+        /**
+         * en | ar | ru: the page's language in the returned link.
+         */
+        locale?: string
+    }
+
     export interface EnterResultOutcomeWire {
         fixture: FixtureDetailWire
         personalBests: RecordedPersonalBestWire[]
@@ -627,6 +645,45 @@ export namespace competition {
         created: string[]
     }
 
+    export interface PublicScoreboardGoalWire {
+        side: "ours" | "theirs"
+        minute: number
+        period: number
+    }
+
+    /**
+     * What the public page shows: counts and team names only, never a person.
+     */
+    export interface PublicScoreboardWire {
+        teamName: string
+        /**
+         * The other club's name, only when the coach chose to show it.
+         */
+        opponent: string | null
+
+        sportKey: string
+        startsAt: string
+        /**
+         * Null when the team's age group hides scores in public.
+         */
+        ours: number | null
+
+        theirs: number | null
+        /**
+         * not_started | live | break | full_time
+         */
+        phase: string
+
+        period: number
+        minute: number
+        goals: PublicScoreboardGoalWire[]
+        scoresHidden: boolean
+        /**
+         * When the link stops working.
+         */
+        expiresAt: string
+    }
+
     export interface RecordedPersonalBestWire {
         athleteId: string
         athleteName: string
@@ -667,6 +724,31 @@ export namespace competition {
     export interface ScorePairWire {
         home: number
         away: number
+    }
+
+    /**
+     * A new link: the raw token and its page, returned this once.
+     */
+    export interface ScoreboardLinkCreatedWire {
+        token: string
+        url: string
+        link: ScoreboardLinkWire
+    }
+
+    /**
+     * One live link as the team's staff see it: never the token or its hash.
+     */
+    export interface ScoreboardLinkWire {
+        id: string
+        fixtureId: string
+        /**
+         * The other club's name is shown on the page.
+         */
+        showOpponent: boolean
+
+        createdAt: string
+        expiresAt: string
+        createdByYou: boolean
     }
 
     export interface ScorerWire {
@@ -781,6 +863,7 @@ export namespace competition {
             this.confirmFullTime = this.confirmFullTime.bind(this)
             this.createCompetition = this.createCompetition.bind(this)
             this.createLadder = this.createLadder.bind(this)
+            this.createScoreboardLink = this.createScoreboardLink.bind(this)
             this.enterFixtureResult = this.enterFixtureResult.bind(this)
             this.enterLadderResult = this.enterLadderResult.bind(this)
             this.fixture = this.fixture.bind(this)
@@ -791,10 +874,13 @@ export namespace competition {
             this.ladders = this.ladders.bind(this)
             this.matchEventLog = this.matchEventLog.bind(this)
             this.matchLive = this.matchLive.bind(this)
+            this.publicScoreboardLink = this.publicScoreboardLink.bind(this)
             this.removeLadderPlayer = this.removeLadderPlayer.bind(this)
             this.reorderLadder = this.reorderLadder.bind(this)
             this.rescheduleFixture = this.rescheduleFixture.bind(this)
+            this.revokeScoreboardLink = this.revokeScoreboardLink.bind(this)
             this.saveTeamSite = this.saveTeamSite.bind(this)
+            this.scoreboardLinks = this.scoreboardLinks.bind(this)
             this.siteResultTeams = this.siteResultTeams.bind(this)
             this.syncMatchEvents = this.syncMatchEvents.bind(this)
             this.teamSite = this.teamSite.bind(this)
@@ -1021,6 +1107,30 @@ export namespace competition {
         }
 
         /**
+         * A coach or scorer of the match's team (`competitions.match.score`) makes a link. Refused for a
+         * cancelled match, a team under 9, a team whose scores the website rule hides (switched off, or an
+         * unreadable age group not shown by hand), a match over for more than three hours, or a sixth
+         * live link.
+         */
+        public async createScoreboardLink(fixtureId: string, params: CreateScoreboardLinkRequest): Promise<ScoreboardLinkCreatedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:       params.locale,
+                showOpponent: params.showOpponent,
+                ttlHours:     params.ttlHours,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/fixtures/${encodeURIComponent(fixtureId)}/scoreboard-links`, JSON.stringify(body), {headers})
+            return await resp.json() as ScoreboardLinkCreatedWire
+        }
+
+        /**
          * Score + scorers, tennis sets, or gala swims — validated by the sport's rules, optimistic
          * lock on `version`. Gala times of our swimmers go to development (performance-test history →
          * PBs → card suggestions); a decided knockout round draws the next one.
@@ -1175,6 +1285,21 @@ export namespace competition {
         }
 
         /**
+         * PUBLIC BY DESIGN: the landing's `/live/<token>` page reads it without credentials, every few
+         * seconds while the match runs. The token in the path is the credential (256 bits, hashed at rest,
+         * expiring, revocable); the answer is the person-free view or null, never a reason.
+         */
+        public async publicScoreboardLink(token: string): Promise<{
+    scoreboard: PublicScoreboardWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/scoreboard/${encodeURIComponent(token)}`)
+            return await resp.json() as {
+    scoreboard: PublicScoreboardWire | null
+}
+        }
+
+        /**
          * A player leaves: their open challenges are withdrawn and everyone below moves up one.
          */
         public async removeLadderPlayer(id: string, playerId: string, params: RemoveLadderPlayerRequest): Promise<LadderDetailWire> {
@@ -1228,6 +1353,26 @@ export namespace competition {
         }
 
         /**
+         * Stops a link at once: its maker, or a coach or scorer of the team. Idempotent.
+         */
+        public async revokeScoreboardLink(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    revoked: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/scoreboard-links/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as {
+    revoked: true
+}
+        }
+
+        /**
          * `PUT /competition/teams/:teamId/site` — both switches as the member sees them. An under-9
          * team's scores stay hidden: asking to show them is refused, never stored.
          */
@@ -1246,6 +1391,21 @@ export namespace competition {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/teams/${encodeURIComponent(teamId)}/site`, JSON.stringify(body), {headers})
             return await resp.json() as TeamSiteWire
+        }
+
+        /**
+         * The match's live links for the team's coaches, scorers and staff (never a token or a hash).
+         */
+        public async scoreboardLinks(fixtureId: string): Promise<{
+    links: ScoreboardLinkWire[]
+    canShare: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/fixtures/${encodeURIComponent(fixtureId)}/scoreboard-links`)
+            return await resp.json() as {
+    links: ScoreboardLinkWire[]
+    canShare: boolean
+}
         }
 
         /**

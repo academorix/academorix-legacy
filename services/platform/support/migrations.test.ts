@@ -37,6 +37,8 @@ describe("support migrations (criterion 8.1)", () => {
         // ACA-1015: Ops proposals to lead academies and their history, operators only.
         "ops_proposal_events",
         "ops_proposals",
+        // ACA-2636: Ops sales leads, operators with `support` only (a prospect, not an academy's row).
+        "sales_leads",
       ].sort(),
     );
   });

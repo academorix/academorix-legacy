@@ -58,8 +58,6 @@ export const STRINGS: Record<string, string> = {
     "يبني لوحة التحكم والتطبيقات وفحوصات السلامة التي تقف وراءها.",
   "Imports your families and sets up your first branch with you.":
     "يستورد عائلاتك ويجهّز معك فرعك الأول.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج. والبيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر.",
   Russian: "Русский",
   Places: "المناطق",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -93,8 +91,6 @@ export const STRINGS: Record<string, string> = {
     "شكراً لك. سيردّ عليك شخص على {email} خلال يوم عمل واحد.",
   "Choose what you are asking about.": "اختر موضوع سؤالك.",
   "Write a few words so we know how to help.": "اكتب بضع كلمات لنعرف كيف نساعدك.",
-  "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.":
-    "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق، والردود من الأحد إلى الخميس.",
   "Ways to reach us": "طرق التواصل معنا",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "أكاديميات مستقلة ومجموعات متعددة الفروع ومدارس وخطط المؤسسات. نعرض لك المنتج بالرياضات التي تقدّمها أنت.",
@@ -112,8 +108,8 @@ export const STRINGS: Record<string, string> = {
   "Interviews, partnerships and pictures of the product for articles.":
     "المقابلات والشراكات وصور المنتج للمقالات.",
   "Where we work": "أين نعمل",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
+  "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
+    "خيارات محلية للإمارات والسعودية: الفوترة بالدرهم الإماراتي أو الريال السعودي، مع إضافة ضريبة القيمة المضافة حيث يفرضها القانون.",
   [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_AR.long} ${DL_AR.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
@@ -252,8 +248,8 @@ export const STRINGS: Record<string, string> = {
   "SVG · one page": "SVG · صفحة واحدة",
   Copied: "تم النسخ",
   "Press contact": "جهة الاتصال للصحافة",
-  "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.":
-    "المقابلات وأسئلة المنتج وصور المقالات. يردّ عليك شخص خلال يوم عمل واحد، من الأحد إلى الخميس.",
+  "Interviews, product questions and pictures for articles. A person answers within one working day, Monday to Friday.":
+    "المقابلات وأسئلة المنتج وصور المقالات. يردّ عليك شخص خلال يوم عمل واحد، من الاثنين إلى الجمعة.",
   "Thanks, {name}. Your message is with us.": "شكراً يا {name}. رسالتك وصلت إلينا.",
   "A person on our team replies within one working day, to {email}.":
     "سيردّ عليك شخص من فريقنا خلال يوم عمل واحد على {email}.",
@@ -440,7 +436,7 @@ export const STRINGS: Record<string, string> = {
   // Contact page revamp (ACA-2339).
   "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.":
     "أخبرنا من أنت، وسنريك بمن تتواصل. يقرأ كل رسالة شخصٌ من فريقنا.",
-  "We reply within one working day, Sunday to Thursday": "نردّ خلال يوم عمل واحد، من الأحد إلى الخميس",
+  "We reply within one working day, Monday to Friday": "نردّ خلال يوم عمل واحد، من الاثنين إلى الجمعة",
   "I am…": "أنا…",
   "Your choice sets the topic of the form below. You can change it any time.":
     "اختيارك يحدّد موضوع رسالتك أدناه. يمكنك تغييره في أي وقت.",
@@ -477,9 +473,9 @@ export const STRINGS: Record<string, string> = {
     "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق.",
   "GMT+4": "GMT+4",
   "When we reply": "متى نردّ",
-  "Within one working day. Our working week is Sunday to Thursday.":
-    "خلال يوم عمل واحد. أسبوع عملنا من الأحد إلى الخميس.",
-  "Working days: Sunday to Thursday": "أيام العمل: من الأحد إلى الخميس",
+  "Within one working day. Our working week is Monday to Friday.":
+    "خلال يوم عمل واحد. أسبوع عملنا من الاثنين إلى الجمعة.",
+  "Working days: Monday to Friday": "أيام العمل: من الاثنين إلى الجمعة",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
   Night: "ليلي",

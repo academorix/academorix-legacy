@@ -261,10 +261,14 @@ export interface MemberAnswerWire {
 /**
  * The only keys `memberAnswers` reads. It answers as the system for any member of an academy, so
  * the list is closed: a key joins it only when a service has to read other members' own answers
- * to it (the website reads each coach's "Show me on the academy website"). Never a consent,
- * privacy, medical or AI key.
+ * to it (the website reads each coach's "Show me on the academy website"; tenancy reads which
+ * staff members acknowledged the staff photo notice line, ACA-683, before a family sees their
+ * photo). Never a consent, privacy, medical or AI key.
  */
-export const MEMBER_ANSWER_KEYS = ["marketing.website.showMe"] as const;
+export const MEMBER_ANSWER_KEYS = [
+  "marketing.website.showMe",
+  "staff.photo.noticeAcknowledged",
+] as const;
 
 /** True when `memberAnswers` may read `key` (an exact match: no prefix, no case folding). */
 export const memberAnswerKeyAllowed = (key: unknown): boolean =>

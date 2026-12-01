@@ -123,7 +123,8 @@ const CATEGORY: Record<IntegrationCategory, { name: string; lede: string }> = {
   },
   messaging: {
     name: "Messaging",
-    lede: "Reach families where they read: texts, WhatsApp and email.",
+    // WhatsApp is Coming: production has no WhatsApp number yet (ACA-2971).
+    lede: "Reach families where they read: texts and email. WhatsApp is coming.",
   },
   accounting: {
     name: "Accounting",
@@ -173,15 +174,17 @@ const BLURB: Record<string, string> = {
 
 /**
  * The card's line of a provider whose add-on is not on sale yet (the Ads connector is off sale until
- * it connects something, CTO 28 Nov): Coming, in the future tense.
+ * it connects something, CTO 28 Nov), or of a Coming provider that has one (WhatsApp: production has
+ * no WhatsApp number yet, ACA-2971): Coming, in the future tense.
  */
 const COMING_BLURB: Record<string, string> = {
   meta: "Coming: Facebook and Instagram audiences, lead forms and results will reach your console.",
+  whatsapp: "Coming: families will get messages on your own WhatsApp account, billed by Meta.",
   tiktok: "Coming: TikTok will join Facebook and Instagram in the same Ads connector.",
 };
 
 function blurb(e: IntegrationEntry): string {
-  const coming = offSale(e) ? COMING_BLURB[e.slug] : undefined;
+  const coming = offSale(e) || e.status === "coming" ? COMING_BLURB[e.slug] : undefined;
   if (coming) return coming;
   return e.slug === "webhooks-api" && ADD_ONS.developer_api.minimumPlan
     ? `Signed events with retries and a delivery log, and an API from ${PLAN(ADD_ONS.developer_api.minimumPlan)}.`
@@ -219,23 +222,16 @@ const DIRECTORY_CLOSE: IntegrationsCloseSection = {
   fine: FINE,
 };
 
-/* ─── /integrations ─────────────────────────────────────────────────────────────────────── */
+/* ─── /integrations: the integrations hub (ACA-2609, boards AppsStoreHub v94) ──────────────── */
 
-const comingNames = INTEGRATION_DIRECTORY.filter(
-  (e) => e.status === "coming" && e.category !== "ads",
-).map((e) => e.name);
-
-const connectorShot: ProductShot = {
-  frame: "browser",
-  src: "/shots/integrations/connector-footbar.webp",
-  width: 1600,
-  height: 726,
-  url: "console.academorix.com",
-  bar: "address",
-  alt: "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected",
-  caption:
-    "A connector's own page in the console: what it can see, who connected it, and what happens on disconnect.",
-};
+/**
+ * The page is the hub of the AppsStoreHub boards: the hero beside the drift-and-connect drawing of
+ * every connection, the directory "Every connection, by what it does", and the store's request slab
+ * (its words are the store's own, so this document carries none for it). Which connections there
+ * are, their status, marks, places and the app each lives in are the catalogue's
+ * (`lib/apps-store/hub.ts`); these are the words.
+ */
+const HOW_APPS_WORKS = { label: "How Apps works", href: "/product/apps" };
 
 const directory: PageDoc = {
   _type: "page",
@@ -244,100 +240,62 @@ const directory: PageDoc = {
   path: "/integrations",
   title: "Integrations",
   seo: {
-    title: "Integrations: Stripe, WhatsApp, accounting and more",
+    title: "Integrations: Stripe, texts, email, calendars and more",
     description:
       "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.",
   },
+  // The hub opens the page (the dataset's older copy, which opened with the words, is then not
+  // served until the owner imports the change set: content/shape.ts rule 2).
   sections: [
-    WORDS,
     {
-      _type: "integrationsHero",
-      _key: "hero",
+      _type: "integrationsHub",
+      _key: "hub",
       anchor: "overview",
       eyebrow: "Integrations",
-      summary: "{count} connections, one directory",
-      title: "Does it work with Stripe, WhatsApp, our calendar?",
+      summary: "{count} connections",
+      title: "Does it work with Stripe, our texts, our calendar?",
       titleMark: "our calendar?",
       body: "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.",
-      primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: "How Apps works", href: "/product/apps" },
-      hubLabel: "Providers an academy can connect, by what they do",
-      groups: [
-        { label: "Payments", providers: ["stripe"] },
-        { label: "Messaging", providers: ["twilio", "whatsapp", "resend"] },
-        { label: "Accounting", providers: ["quickbooks", "xero", "odoo"] },
-        { label: "Calendar", providers: ["google-calendar"] },
-        { label: "Ads and social", providers: ["meta", "tiktok"] },
-        { label: "Support desks", providers: ["zendesk", "freshdesk", "tawk-to"] },
-        { label: "Automation", providers: ["zapier"] },
-      ],
+      demo: { label: "Book a demo", href: DEMO_HREF },
+      store: "Open the Apps store",
+      storeClosed: HOW_APPS_WORKS,
       liveKey: "Live today: {count}",
       comingKey: "Coming: {count}",
       worksWith: "Works with, not endorsed by",
-      pointsLabel: "How connections work",
-      points: [
-        {
-          icon: "tag",
-          title: "What it costs, said first",
-          body: "Each connection's page says what it costs. Your provider bills you for its own service.",
-        },
-        {
-          icon: "shield",
-          title: "Told before, logged after",
-          body: "What it reads, what it changes and where it runs, in plain words.",
-        },
-        {
-          icon: "key",
-          title: "Yours to switch off",
-          body: "Disconnect any time. The screen says what stops and what stays.",
-        },
-      ],
+      pause: "Pause animation",
+      play: "Play animation",
     },
+    WORDS,
     {
-      _type: "integrationsDirectory",
-      _key: "directory",
+      _type: "integrationsApps",
+      _key: "apps",
       anchor: "directory",
-      filterLabel: "Filter integrations",
-      viewTitle: "View",
-      searchLabel: "Search integrations",
-      allCategories: "All categories",
-      categoryLabel: "Category",
-      categoryTrigger: "Show categories",
-      statusLabel: "Status",
-      allStatus: "All {count}",
-      liveStatus: "Live {count}",
-      comingStatus: "Coming {count}",
-      categoriesLabel: "Categories",
-      note: "Every connection here is built and kept up by Academorix.",
-      help: {
-        title: "Build your own",
-        body: "Webhooks and the developer API are live. Send events to any tool, or read your own data.",
-        link: { label: "Developer tools", href: "/integrations/webhooks-api" },
-      },
-      empty: {
-        title: "No integration matches",
-        body: "Try another name, or show every category.",
-        reset: "Show all integrations",
-      },
-      resultCount: "{count} integrations shown",
-    },
-    {
-      _type: "integrationsControls",
-      _key: "controls",
-      anchor: "controls",
-      eyebrow: "The same controls everywhere",
-      title: "Every connection is yours to read and switch off",
-      titleMark: "yours to read and switch off",
-      checks: [
-        "Each connection's page says what it costs, and your provider bills you for its own service.",
-        "Each connection lists what it can read, what it can change, and where it is processed.",
-        "The audit log records who connected it and when.",
-        "Disconnecting shows what stops and what stays, before you confirm.",
-        `Apps that process data ${DL_EN.outside} need an owner's yes first, and name their country.`,
-        "Children's details, medical notes, safeguarding cases and messages are never sent to an accounting or advertising connection.",
+      title: "Every connection, by what it does",
+      lede: "Each one lives inside an app of the store, with its price and what it reads.",
+      store: "Open the Apps store",
+      storeClosed: HOW_APPS_WORKS,
+      inApp: "In the app: {app}.",
+      apps: [
+        { key: "payments", name: "Payments" },
+        { key: "text-messages", name: "Text messages" },
+        { key: "email-delivery", name: "Email delivery" },
+        { key: "whatsapp", name: "WhatsApp" },
+        { key: "accounting", name: "Accounting" },
+        { key: "calendar", name: "Calendar" },
+        { key: "wearables", name: "Wearables" },
+        { key: "ads-connector", name: "Ads connector" },
+        { key: "sign-in", name: "Sign-in, every plan" },
+        { key: "support-desk", name: "Support desk" },
+        { key: "automation", name: "Automation" },
+        { key: "developer-api", name: "Developer API" },
       ],
-      shot: connectorShot,
     },
+    // What to do when a tool is not listed (CTO ruling, 30 Nov, ACA-2609 r3): each box is drawn only
+    // where it is true when the page renders (`hubReachItems`): Zapier and the developer API while
+    // their connection reads Live there, writing to us where the store's request slab is not served.
+    // Every claim here is the product's today: the webhook events (services/platform/webhooks
+    // `WEBHOOK_EVENTS`: invoices, registrations, attendance), its retries and delivery log, and the
+    // developer API's keys and requests meter with its plan from the price book.
     {
       _type: "integrationsReach",
       _key: "reach",
@@ -355,13 +313,14 @@ const directory: PageDoc = {
         {
           icon: "code",
           title: "The developer API",
-          body: `Keys, a requests meter and private apps your academy builds. ${apiTerms()}`,
+          body: `Keys and a requests meter, to read your own data from your own tools. ${apiTerms()}`,
           statusOf: "webhooks-api",
+          link: { label: "Developer tools", href: "/integrations/webhooks-api" },
         },
         {
           icon: "checklist",
           title: "Tell us which tool",
-          body: `${andList(comingNames)} are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.`,
+          body: "Write to hello@academorix.com with the tool you need.",
           link: {
             label: "Suggest an integration",
             href: "mailto:hello@academorix.com?subject=Integration%20request",
@@ -369,21 +328,7 @@ const directory: PageDoc = {
         },
       ],
     },
-    {
-      _type: "integrationsNext",
-      _key: "next",
-      title: "Keep exploring the platform",
-      link: { label: "Platform overview", href: "/product" },
-      previousLabel: "Previous",
-      nextLabel: "Next",
-      prev: { title: "Apps and add-ons", body: "Connect the tools you use", href: "/product/apps" },
-      next: {
-        title: "Branding and white label",
-        body: "Your crest, colours, domain",
-        href: "/white-label",
-      },
-    },
-    { ...DIRECTORY_CLOSE, quiet: true },
+    { _type: "integrationsRequest", _key: "request", anchor: "ask" },
   ],
 };
 
@@ -438,6 +383,7 @@ const CONSOLE = {
       "The delivery log and campaign reports stay. Your own provider keys are deleted, never shown.",
   },
   whatsapp: {
+    // Shown only on the Coming WhatsApp page (ACA-2971): what it will do once it opens.
     does: ["Reminders and announcements on WhatsApp", "Replies land in your inbox"],
   },
   // Resend is Academorix's own email provider (owner, 2026-11-16): the page says what it does for

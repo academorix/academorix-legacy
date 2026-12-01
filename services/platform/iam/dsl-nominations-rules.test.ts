@@ -10,14 +10,17 @@
  * which grant a Change takes back, and the training filter. ACA-2885 B2: what counts as giving a
  * grant more time (an ended grant brought back, a later or open end; never an earlier one).
  * ACA-2894: an owner made in the last 90 days by someone in the grant is not a different owner
- * (`selfMadeOwners`), through a chain too, with a mutation per fact. Runs without Encore (no
- * database, no clients).
+ * (`selfMadeOwners`), through a chain too, with a mutation per fact. ACA-2910: only an academy-wide,
+ * unconditioned `dsl` grant in force is a lead (`holdsDslRole`, `isDslHolderGrant`, candidates),
+ * and a restricted grant's conditions change only with the right to give it, never to widen it
+ * (`conditionChangeRefusal`). Runs without Encore (no database, no clients).
  *
  * Purpose: pin each rule of dsl-nominations-rules.ts on its own, including mutation-style cases
  * that flip a single fact and expect the opposite answer.
  * Boundary: imports only the pure rules file; never a service, a client or the database.
  * Runtime: vitest (node).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885; ACA-2886; ACA-2894.
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885; ACA-2886; ACA-2894;
+ * ACA-2910.
  */
 import { describe, expect, it } from "vitest";
 
@@ -25,6 +28,7 @@ import {
   academyWide,
   CONFIRM_WINDOW_DAYS,
   CONFIRMATION_DAYS,
+  conditionChangeRefusal,
   confirmationExpiresAt,
   confirmerRefusal,
   confirmRefusal,
@@ -37,6 +41,7 @@ import {
   expiresAtFrom,
   holdsDslRole,
   isActiveStaff,
+  isDslHolderGrant,
   isOpen,
   isRoundTrip,
   isUpstream,
@@ -88,11 +93,17 @@ const offer = (
   decidedAt: null,
 });
 
+/** The academy root the lead checks read (ACA-2910: a holder's `dsl` grant sits on it). */
+const ROOT_PATH = "t_root";
+
+/** A grant of role `r` on the academy root, in force and unconditioned unless told otherwise. */
 const role = (r: string | null, over: Partial<GrantFact> = {}): GrantFact => ({
   role: r,
   startsAt: null,
   expiresAt: null,
   revokedAt: null,
+  scopePath: ROOT_PATH,
+  conditions: [],
   ...over,
 });
 
@@ -321,9 +332,52 @@ describe("active staff and leads", () => {
   });
 
   it("a dsl grant in force makes a lead; a revoked one does not", () => {
-    expect(holdsDslRole([role("dsl")], NOW)).toBe(true);
-    expect(holdsDslRole([role("dsl", { revokedAt: EARLIER })], NOW)).toBe(false);
-    expect(holdsDslRole([role("coach")], NOW)).toBe(false);
+    expect(holdsDslRole([role("dsl")], ROOT_PATH, NOW)).toBe(true);
+    expect(holdsDslRole([role("dsl", { revokedAt: EARLIER })], ROOT_PATH, NOW)).toBe(false);
+    expect(holdsDslRole([role("coach")], ROOT_PATH, NOW)).toBe(false);
+  });
+
+  it("ACA-2910: a conditioned dsl grant never makes a lead (mutation: drop the condition)", () => {
+    for (const c of ["own-records", "own-teams", "own-children"])
+      expect(holdsDslRole([role("dsl", { conditions: [c] })], ROOT_PATH, NOW), c).toBe(false);
+    expect(
+      holdsDslRole([role("dsl", { conditions: ["own-records", "own-teams"] })], ROOT_PATH, NOW),
+    ).toBe(false);
+    expect(holdsDslRole([role("dsl", { conditions: [] })], ROOT_PATH, NOW)).toBe(true);
+    // The same person counts once they also hold it without a condition.
+    expect(
+      holdsDslRole([role("dsl", { conditions: ["own-records"] }), role("dsl")], ROOT_PATH, NOW),
+    ).toBe(true);
+  });
+
+  it("ACA-2910: only a dsl grant on the academy root is in reach; a branch one is not", () => {
+    expect(holdsDslRole([role("dsl", { scopePath: `${ROOT_PATH}.north` })], ROOT_PATH, NOW)).toBe(
+      false,
+    );
+    // Mutation: a path that merely starts with the root's is still not the root.
+    expect(holdsDslRole([role("dsl", { scopePath: `${ROOT_PATH}x` })], ROOT_PATH, NOW)).toBe(false);
+    // Another academy's root is never this one's.
+    expect(holdsDslRole([role("dsl", { scopePath: "t_other" })], ROOT_PATH, NOW)).toBe(false);
+  });
+
+  it("ACA-2910: an ended or not yet started dsl grant is not a lead either", () => {
+    expect(holdsDslRole([role("dsl", { expiresAt: NOW })], ROOT_PATH, NOW)).toBe(false);
+    expect(holdsDslRole([role("dsl", { startsAt: LATER })], ROOT_PATH, NOW)).toBe(false);
+    expect(
+      holdsDslRole([role("dsl", { startsAt: EARLIER, expiresAt: LATER })], ROOT_PATH, NOW),
+    ).toBe(true);
+  });
+
+  it("ACA-2910: isDslHolderGrant reads the role, the node, the conditions and the dates", () => {
+    expect(isDslHolderGrant(role("dsl"), ROOT_PATH, NOW)).toBe(true);
+    expect(isDslHolderGrant(role("admin"), ROOT_PATH, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { conditions: ["own-records"] }), ROOT_PATH, NOW)).toBe(
+      false,
+    );
+    expect(isDslHolderGrant(role("dsl", { scopePath: `${ROOT_PATH}.a` }), ROOT_PATH, NOW)).toBe(
+      false,
+    );
+    expect(isDslHolderGrant(role("dsl", { revokedAt: EARLIER }), ROOT_PATH, NOW)).toBe(false);
   });
 });
 
@@ -734,6 +788,7 @@ describe("candidates: active members holding a staff role", () => {
       activeMembers: members,
       nominations: [offer("usr_upstream", "usr_me", "accepted")],
       dslGrants: [],
+      rootPath: ROOT_PATH,
       now: NOW,
     });
     expect(ids).toEqual(["usr_coach"]);
@@ -744,6 +799,7 @@ describe("candidates: active members holding a staff role", () => {
       activeMembers: new Set([...members, "usr_removed"]),
       nominations: [offer("usr_upstream", "usr_me", "accepted")],
       dslGrants: [],
+      rootPath: ROOT_PATH,
       now: NOW,
     });
     expect(back.sort()).toEqual(["usr_coach", "usr_removed"]);
@@ -756,10 +812,28 @@ describe("candidates: active members holding a staff role", () => {
       activeMembers: new Set([...members, "usr_removed"]),
       nominations: [],
       dslGrants: [gave("usr_upstream", "usr_me")],
+      rootPath: ROOT_PATH,
       now: NOW,
     });
     for (const id of ["usr_me", "usr_lead", "usr_parent", "usr_upstream"])
       expect(ids, id).not.toContain(id);
+  });
+
+  it("ACA-2910: a conditioned or branch dsl grant is not a lead, so its holder is offered", () => {
+    const ids = eligibleCandidates({
+      caller: "usr_me",
+      grantsByUser: new Map([
+        ["usr_narrow", [role("coach"), role("dsl", { conditions: ["own-records"] })]],
+        ["usr_branch", [role("coach"), role("dsl", { scopePath: `${ROOT_PATH}.north` })]],
+        ["usr_lead", [role("coach"), role("dsl")]],
+      ]),
+      activeMembers: new Set(["usr_narrow", "usr_branch", "usr_lead"]),
+      nominations: [],
+      dslGrants: [],
+      rootPath: ROOT_PATH,
+      now: NOW,
+    });
+    expect(ids.sort()).toEqual(["usr_branch", "usr_narrow"]);
   });
 });
 
@@ -804,6 +878,7 @@ describe("one open request per position (ACA-2886)", () => {
       activeMembers: new Set(["usr_b", "usr_c"]),
       nominations: [offer("usr_x", "usr_b")],
       dslGrants: [],
+      rootPath: ROOT_PATH,
       now: NOW,
     });
     expect(ids).toEqual(["usr_c"]);
@@ -1046,5 +1121,77 @@ describe("ACA-2894: an owner made lately by someone in the grant is not a differ
         ownerGrant("usr_o", "usr_other", 200, { expiresAt: EARLIER }),
       ]).has("usr_o"),
     ).toBe(true);
+  });
+});
+
+// --- ACA-2910: changing the conditions of a restricted grant ------------------------------------
+
+describe("changing a restricted grant's conditions (ACA-2910)", () => {
+  const CASE_READ = "safeguarding.cases.read";
+  const holds =
+    (...perms: string[]) =>
+    (p: string) =>
+      perms.includes(p);
+  const change = (
+    before: readonly string[],
+    after: readonly string[],
+    giverHolds: (p: string) => boolean,
+    conferred: readonly string[] = [CASE_READ],
+  ) => conditionChangeRefusal({ conferred, before, after, giverHolds });
+
+  it("a non-holder can't swap the condition (own-records to own-teams)", () => {
+    expect(change(["own-records"], ["own-teams"], holds())).toEqual({
+      kind: "unheld",
+      permission: CASE_READ,
+    });
+  });
+
+  it("a non-holder can't add, drop or reorder-and-add a condition either", () => {
+    expect(change(["own-records"], ["own-records", "own-teams"], holds())?.kind).toBe("unheld");
+    expect(change(["own-records"], [], holds())?.kind).toBe("unheld");
+    expect(change([], ["own-records"], holds())?.kind).toBe("unheld");
+  });
+
+  it("the authority answers first: a non-holder widening is told they can't give it", () => {
+    expect(change(["own-records", "own-teams"], ["own-teams"], holds())?.kind).toBe("unheld");
+  });
+
+  it("a holder can't widen it: a swap or a removal is refused", () => {
+    expect(change(["own-records"], ["own-teams"], holds(CASE_READ))).toEqual({
+      kind: "widened",
+      permission: CASE_READ,
+    });
+    expect(change(["own-records", "own-teams"], ["own-teams"], holds(CASE_READ))?.kind).toBe(
+      "widened",
+    );
+    expect(change(["own-records"], [], holds(CASE_READ))?.kind).toBe("widened");
+  });
+
+  it("a holder may narrow it (add a condition), and an unconditioned grant gain one", () => {
+    expect(change(["own-records"], ["own-records", "own-teams"], holds(CASE_READ))).toBeNull();
+    expect(change([], ["own-records"], holds(CASE_READ))).toBeNull();
+  });
+
+  it("unchanged conditions are never refused (order and repeats ignored)", () => {
+    expect(change(["own-records", "own-teams"], ["own-teams", "own-records"], holds())).toBeNull();
+    expect(change(["own-records"], ["own-records", "own-records"], holds())).toBeNull();
+    expect(change([], [], holds())).toBeNull();
+  });
+
+  it("a grant conferring nothing restricted is never refused here", () => {
+    expect(change(["own-teams"], [], holds(), [])).toBeNull();
+    expect(change(["own-records"], ["own-teams"], holds(), [])).toBeNull();
+  });
+
+  it("names the first restricted permission the giver lacks, in the order conferred", () => {
+    expect(change(["own-records"], ["own-teams"], holds("a"), ["a", "b", "c"])).toEqual({
+      kind: "unheld",
+      permission: "b",
+    });
+    // Mutation: holding every one turns the refusal into the widening one.
+    expect(change(["own-records"], ["own-teams"], holds("a", "b", "c"), ["a", "b", "c"])).toEqual({
+      kind: "widened",
+      permission: "a",
+    });
   });
 });

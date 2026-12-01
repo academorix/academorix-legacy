@@ -11,6 +11,18 @@ import { VIDEO_ROUTES } from "./routes-video";
 
 const match = { id: "vma_1", fixtureId: "fix_1", status: "draft" };
 
+/**
+ * Looks up a video route by its client method and fails the test when it is missing, so the
+ * new cases need no non-null assertion.
+ */
+function route<K extends keyof typeof VIDEO_ROUTES>(
+  name: K,
+): NonNullable<(typeof VIDEO_ROUTES)[K]> {
+  const found = VIDEO_ROUTES[name];
+  if (!found) throw new Error(`no video route ${String(name)}`);
+  return found;
+}
+
 function ctx() {
   const fake = {
     createVideoMatch: vi.fn(async () => match),
@@ -43,17 +55,13 @@ function ctx() {
     deleteVideoPlaylist: vi.fn(async () => ({ ok: true })),
     addVideoEvent: vi.fn(async () => ({ id: "vme_1" })),
     updateVideoEvent: vi.fn(async () => ({ id: "vme_1" })),
+    videoPassMap: vi.fn(async () => ({ passes: [] })),
+    videoMatchNote: vi.fn(async () => ({ matchId: "vma_1", note: null })),
+    setVideoMatchNote: vi.fn(async () => ({ matchId: "vma_1", note: null })),
+    removeVideoMatchNote: vi.fn(async () => ({ ok: true })),
+    playVideoMatchNote: vi.fn(async () => ({ url: "https://example.test/n", durationS: 42 })),
   };
   return { v: fake, c: { enc: { video_analysis: fake } } as unknown as RouteContext };
-}
-
-/** A registered route, or a failure naming the missing one (the routes map is partial). */
-function route<K extends keyof typeof VIDEO_ROUTES>(
-  name: K,
-): NonNullable<(typeof VIDEO_ROUTES)[K]> {
-  const found = VIDEO_ROUTES[name];
-  if (!found) throw new Error(`missing route ${String(name)}`);
-  return found;
 }
 
 describe("video routes", () => {
@@ -270,6 +278,48 @@ describe("video routes", () => {
     expect(v.searchVideoMoments).toHaveBeenCalledWith({ teamId: "tea_1", q: "overlap", limit: 5 });
     const sent = JSON.stringify(v.searchVideoMoments.mock.calls);
     expect(sent).not.toMatch(/tenant|scope/i);
+  });
+
+  it("pass map and spoken note: the match id in the path, a whole-millisecond range, the key and the file", async () => {
+    const { v, c } = ctx();
+    await route("videoPassMap").impl(c)({ id: "vma_1" });
+    expect(v.videoPassMap).toHaveBeenLastCalledWith("vma_1", {});
+    await route("videoPassMap").impl(c)({ id: "vma_1", fromMs: 1000.4, toMs: 300_000.6 });
+    expect(v.videoPassMap).toHaveBeenLastCalledWith("vma_1", { fromMs: 1000, toMs: 300_001 });
+    await route("videoPassMap").impl(c)({ id: "vma_1", fromMs: 0 });
+    expect(v.videoPassMap).toHaveBeenLastCalledWith("vma_1", { fromMs: 0 });
+
+    await route("videoMatchNote").impl(c)("vma_1");
+    expect(v.videoMatchNote).toHaveBeenCalledWith("vma_1");
+    await route("setVideoMatchNote").impl(c)({
+      idempotencyKey: "k8",
+      id: "vma_1",
+      fileId: "fil_1",
+    });
+    expect(v.setVideoMatchNote).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "k8",
+      fileId: "fil_1",
+    });
+    await route("removeVideoMatchNote").impl(c)({ idempotencyKey: "k9", id: "vma_1" });
+    expect(v.removeVideoMatchNote).toHaveBeenCalledWith("vma_1", { idempotencyKey: "k9" });
+    await route("playVideoMatchNote").impl(c)("vma_1");
+    expect(v.playVideoMatchNote).toHaveBeenCalledWith("vma_1");
+    // A tenant or scope is never a parameter.
+    for (const call of [
+      v.videoPassMap.mock.calls,
+      v.setVideoMatchNote.mock.calls,
+      v.removeVideoMatchNote.mock.calls,
+    ])
+      expect(JSON.stringify(call)).not.toMatch(/tenant|scope/i);
+  });
+
+  it("the spoken note and pass map endpoints exist on the generated client", () => {
+    const client = video_analysis.ServiceClient.prototype;
+    expect(typeof client.videoPassMap).toBe("function");
+    expect(typeof client.videoMatchNote).toBe("function");
+    expect(typeof client.setVideoMatchNote).toBe("function");
+    expect(typeof client.removeVideoMatchNote).toBe("function");
+    expect(typeof client.playVideoMatchNote).toBe("function");
   });
 
   it("the generated client has every endpoint the routes call", () => {

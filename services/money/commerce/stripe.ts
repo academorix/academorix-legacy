@@ -89,6 +89,12 @@ export interface PaymentProvider {
      * the app, the charge is on-session and may answer `requires_action` (3-D Secure).
      */
     offSession?: boolean;
+    /**
+     * A card-present payment at the desk (ACA-2792 wave h5): `payment_method_types[]=card_present`,
+     * captured automatically. The staff app's Stripe Terminal SDK retrieves it with the client secret,
+     * collects the card on the reader (or Tap to Pay) and confirms it; the card never reaches us.
+     */
+    cardPresent?: boolean;
   }): Promise<CreatedIntent>;
   /** A Stripe Customer for a payer on `accountRef` (null: platform); ids + metadata only. */
   createCustomer(p: {
@@ -228,6 +234,37 @@ export interface PaymentProvider {
     bytes: Uint8Array;
     idempotencyKey: string;
   }): Promise<{ id: string }>;
+
+  // --- Stripe Terminal (ACA-2792 wave h5): always ON the academy's connected account ---
+  /**
+   * A connection token for the staff app's Stripe Terminal SDK, limited to the reader location
+   * `locationRef` (`tml_…`) on the account. Short-lived and handed to the SDK once: never stored,
+   * logged or audited by us.
+   */
+  createTerminalConnectionToken(p: {
+    accountRef: string;
+    locationRef: string;
+    idempotencyKey: string;
+  }): Promise<{ secret: string }>;
+  /** A Stripe Terminal location (the desk's address, which Stripe needs for readers) on the account. */
+  createTerminalLocation(p: {
+    accountRef: string;
+    displayName: string;
+    address: TerminalLocationAddress;
+    metadata: Record<string, string>;
+    idempotencyKey: string;
+  }): Promise<{ id: string }>;
+}
+
+/** The address of a Stripe Terminal location: the academy's desk, never a person's address. */
+export interface TerminalLocationAddress {
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  postalCode: string | null;
+  /** ISO 3166 alpha-2, upper case. */
+  country: string;
 }
 
 export interface ChargeAccount {
@@ -620,6 +657,13 @@ export const fakeProvider: PaymentProvider = {
   async uploadDisputeFile(p) {
     return { id: fakeId("file", p.idempotencyKey) };
   },
+  async createTerminalConnectionToken(p) {
+    // A placeholder in Stripe's `pst_` shape, never a real secret; one per request key.
+    return { secret: fakeId("pst_test", `${p.accountRef}:${p.locationRef}:${p.idempotencyKey}`) };
+  },
+  async createTerminalLocation(p) {
+    return { id: fakeId("tml", `${p.accountRef}:${p.idempotencyKey}`) };
+  },
 };
 
 /** Our evidence kinds → Stripe's dispute text fields; anything else is `uncategorized_text`. */
@@ -826,7 +870,11 @@ export function stripeProvider(key: string): PaymentProvider {
           // payer paying in the app is on-session: `requires_action` comes back with the client
           // secret and the device finishes the authentication.
           off_session: p.paymentMethodRef && p.offSession ? true : undefined,
-          "automatic_payment_methods[enabled]": p.paymentMethodRef ? undefined : true,
+          // A desk card-present payment: the reader's types only, captured at once (Terminal).
+          "payment_method_types[0]": p.cardPresent ? "card_present" : undefined,
+          capture_method: p.cardPresent ? "automatic" : undefined,
+          "automatic_payment_methods[enabled]":
+            p.paymentMethodRef || p.cardPresent ? undefined : true,
           application_fee_amount: p.onAccount?.applicationFeeMinor || undefined,
           metadata: p.metadata,
         }),
@@ -989,6 +1037,32 @@ export function stripeProvider(key: string): PaymentProvider {
       if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
       checkLivemode(json);
       return { id: json.id };
+    },
+    async createTerminalConnectionToken(p) {
+      const token = await call<{ secret: string }>(
+        "terminal/connection_tokens",
+        form({ location: p.locationRef }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { secret: token.secret };
+    },
+    async createTerminalLocation(p) {
+      const address: Record<string, string> = {
+        line1: p.address.line1,
+        city: p.address.city,
+        country: p.address.country,
+      };
+      if (p.address.line2) address["line2"] = p.address.line2;
+      if (p.address.state) address["state"] = p.address.state;
+      if (p.address.postalCode) address["postal_code"] = p.address.postalCode;
+      const location = await call<{ id: string }>(
+        "terminal/locations",
+        form({ display_name: p.displayName, address, metadata: p.metadata }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { id: location.id };
     },
     async listPayouts(accountRef, limit) {
       const r = await get<{

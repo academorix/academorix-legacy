@@ -1,7 +1,7 @@
 /**
  * @file endpoints.ts
  * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
- * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts). Owner rank (the owner role, an owner-only permission, a custom role holding one) is given only by an owner over that node in their own session, never an admin, and a refusal is audited (ACA-2894, owner-rank.ts, flag `iam.ownerRank`); a restricted grant's end is never moved later, its refusal in plain catalogue words (`iam_grant_more_time_refused`).
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts). Owner rank (the owner role, an owner-only permission, a custom role holding one) is given only by an owner over that node in their own session, never an admin, and a refusal is audited (ACA-2894, owner-rank.ts, flag `iam.ownerRank`); a restricted grant's end is never moved later, its refusal in plain catalogue words (`iam_grant_more_time_refused`). A restricted grant's conditions change only for someone who holds what it gives at its node, and never by removing or swapping a condition, holder or not (ACA-2910, `conditionChangeRefusal`, `iam_you_cannot_give`, nothing written).
  * Runtime: Encore service (iam); listed in service.declaration.ts handWritten (api.ts is generated).
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
@@ -18,10 +18,13 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, notifications, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { sendIntents } from "../../lib/notify-intents";
+import { requireFreshStrongSecondFactor, secondFactorRuleApplies } from "../../lib/step-up";
 import { roleChangeIntents } from "./role-notices";
 import { scopeChanged, type ScopeChangedV1 } from "../tenancy/events";
 import { recordAudit } from "./audit-publish";
@@ -36,7 +39,7 @@ import { raw } from "@mikro-orm/core";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { GrantRow } from "./entities";
+import { GrantRow, type Grant } from "./entities";
 import {
   bumpVersion,
   grantWire,
@@ -55,17 +58,139 @@ import {
   spendConfirmation,
   type GuardResult,
 } from "./dsl-confirmations";
-import { isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
+import { conditionChangeRefusal, isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
 import { dslFacts, lockAcademy } from "./dsl-store";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { assertStaffLoginRoom } from "./founder";
 import { assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
 import { getOrm } from "./orm";
+import {
+  grantInForce,
+  ownerGrantEditProblem,
+  ownerGrantGiveProblem,
+  ownerGrantRevokeProblem,
+  ownersAt,
+  type GrantFact,
+  type OwnerGrantRefusal,
+} from "./ownership-grants";
+import { refuseNonPerson } from "./ownership-transfer";
 import { givesOwnerRank, ownerRankRefusal } from "./owner-rank";
 import { ownerRankOn } from "./owner-rank-flag";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
+
+/*
+ * ACA-2774: the owner role is guarded on every grant path (ownership-grants.ts). Only an owner gives
+ * it (a co-owner), edits it or takes it away; it never ends by a date or narrows by a condition; the
+ * academy's last owner is never removed (ownership is handed over with a transfer,
+ * ownership-transfer.ts); the owner-only permission is never a grant of its own. Before, an admin
+ * (who holds iam.grants.manage) could give themself the owner role or take the owner's away.
+ *
+ * Giving, editing or removing an owner grant asks what a transfer asks (`requireOwnerChangeProof`):
+ * a person signed in as themself with a fresh strong second factor. A given or removed owner grant
+ * is told by security mail to the person and to every other owner (`tellOwnerChange`), so a stolen
+ * owner session can neither add an owner and remove the real one quietly nor do it at all without
+ * the owner's own authenticator or passkey.
+ */
+
+/**
+ * ACA-2774: the proof an owner-role change needs, as an ownership transfer's offer and accept do: a
+ * person signed in as themself (never a support session, an API key, a read-only or a job's
+ * AuthData: `iam_ownership_person_only`), with a fresh strong second factor (an authenticator code,
+ * a backup code or a passkey, never the emailed code: `step_up_required`, or
+ * `step_up_authenticator_required` when the account has none to prove). AuthData the server built
+ * itself (a seed, a test world: a session method with no session id, which the authHandler never
+ * produces) has no person to prove a factor and passes, as for the enrolment rule
+ * (lib/step-up.ts `secondFactorRuleApplies`). Called after the permission and owner checks, so a
+ * caller who may not change the owner role learns nothing about it.
+ */
+async function requireOwnerChangeProof(a: AuthData): Promise<void> {
+  refuseNonPerson(a);
+  if (!secondFactorRuleApplies(a)) return;
+  await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+}
+
+/** The users who own the academy now (an active owner grant on its root, either way). */
+async function rootOwnerIds(a: { tenantID: string }, rootId: string): Promise<string[]> {
+  const rows = await withTenant(await getOrm(), a, (em) =>
+    em.find(GrantRow, { role: "owner", revokedAt: null }, { filters: { scope: false } }),
+  );
+  return [...ownersAt(rows.map(factOfRow), rootId, new Date())];
+}
+
+/**
+ * ACA-2774: an owner grant given or removed, told on the accounts it touches by security mail
+ * (identity ownership-change.ts): the person it was given to on the root ("received") or taken from
+ * ("removed"), and every other owner of the academy ("owners_changed"). Best effort, after the
+ * change committed: a failed hand-off never fails the grant. The grant's id and the change are the
+ * dedupe, so a retry tells once.
+ */
+async function tellOwnerChange(
+  a: { tenantID: string; userID: string },
+  change: "given" | "revoked",
+  g: { id: string; subjectUserId: string; scopeId: string },
+  rootId: string,
+): Promise<void> {
+  const dedupe = `${g.id}:${change}`;
+  const tellOne = async (userId: string, event: "received" | "removed" | "owners_changed") => {
+    try {
+      await identity.ownershipChange({ userId, event, dedupe, actorUserId: a.userID });
+    } catch (e) {
+      warn("owner grant: account change not told", {
+        event,
+        error: e instanceof Error ? e.name : "error",
+      });
+    }
+  };
+  if (g.scopeId === rootId)
+    await tellOne(g.subjectUserId, change === "given" ? "received" : "removed");
+  let owners: string[] = [];
+  try {
+    owners = await rootOwnerIds(a, rootId);
+  } catch (e) {
+    warn("owner grant: owners not read", { error: e instanceof Error ? e.name : "error" });
+  }
+  for (const u of owners) if (u !== g.subjectUserId) await tellOne(u, "owners_changed");
+}
+const OWNER_GRANT_REFUSALS: Record<OwnerGrantRefusal, () => Error> = {
+  owner_by_transfer_only: () =>
+    coded.failedPrecondition(
+      "iam_owner_by_transfer_only",
+      "the right to hand the academy over comes only with the owner role",
+    ),
+  owner_change_needs_owner: () =>
+    coded.permissionDenied(
+      "iam_owner_change_needs_owner",
+      "only an owner can change or remove an owner's access",
+    ),
+  owner_never_ends: () =>
+    coded.invalidArgument(
+      "iam_owner_never_ends",
+      "the owner role has no end date or conditions: hand ownership over instead",
+    ),
+  last_owner: () =>
+    coded.failedPrecondition(
+      "iam_last_owner",
+      "an academy needs an owner: hand ownership over before removing this one",
+    ),
+};
+
+/** A grant row as the ownership rules read it. */
+function factOfRow(g: Grant): GrantFact {
+  return {
+    id: g.id,
+    subjectUserId: g.subjectUserId,
+    role: g.role ?? null,
+    permission: g.permission ?? null,
+    scopeId: g.scopeId,
+    scopePath: g.scopePath,
+    originAccountId: g.originAccountId ?? null,
+    startsAt: g.startsAt ?? null,
+    expiresAt: g.expiresAt ?? null,
+    revokedAt: g.revokedAt ?? null,
+  };
+}
 
 interface ListGrantsRequest {
   subjectUserId?: Query<"subjectUserId">;
@@ -164,7 +289,19 @@ export const createGrant = api(
           "give exactly one of role or permission",
         );
       const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
+      // ACA-2774: the owner role is given only by an owner (a co-owner), never an admin; the
+      // owner-only permission never as a grant of its own.
+      const ownerProblem = ownerGrantGiveProblem({
+        role: req.role ?? null,
+        permission: req.permission ?? null,
+        callerOwns: can(a, "settings.ownership.transfer", scope.path),
+        expiresAt: req.expiresAt ?? null,
+        conditions: req.conditions ?? [],
+      });
+      if (ownerProblem) throw OWNER_GRANT_REFUSALS[ownerProblem]();
       requirePermission(a, "iam.grants.manage", scope.path);
+      // A co-owner hands control of the academy: a person with a fresh strong second factor.
+      if (req.role === "owner") await requireOwnerChangeProof(a);
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
       let customPermissions: string[] | null = null;
@@ -371,8 +508,11 @@ export const createGrant = api(
               fromPublicId("tenant", a.tenantID),
               fromPublicId("user", req.subjectUserId),
             );
+            // ACA-2929: the event commits with the grant (iam's outbox), published just below.
+            await stageGrantChange(em, a.tenantID, "given", row);
             return row;
           });
+          await publishGrantChangesSoon(a.tenantID);
           await recordAudit(a, a.tenantID, {
             action: "grant.given",
             scopePath: g.scopePath,
@@ -389,8 +529,9 @@ export const createGrant = api(
             reason: req.note ?? null,
             idempotencyKey: req.idempotencyKey,
           });
-          await publishGrant(a.tenantID, "given", g);
           await tellSubject(a, "granted", g, `grant.given:${g.id}`);
+          if (g.role === "owner")
+            await tellOwnerChange(a, "given", g, (await tenancy.rootScope()).id);
           return grantWire(g);
         },
       );
@@ -408,6 +549,8 @@ interface UpdateGrantRequest {
 /**
  * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. A restricted grant
  * is never widened by dropping a condition (B1) nor given more time (B2): revoke it and give a new one.
+ * Its conditions change only for someone who could give it, and never by removing or swapping one
+ * (ACA-2910, `conditionChangeRefusal`).
  */
 export const updateGrant = api(
   { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
@@ -422,6 +565,19 @@ export const updateGrant = api(
       );
       if (!held) throw coded.notFound("iam_grant_not_found", "grant not found");
       requirePermission(a, "iam.grants.manage", held.scopePath);
+      const editProblem = ownerGrantEditProblem({
+        role: held.role ?? null,
+        callerOwns: can(a, "settings.ownership.transfer", held.scopePath),
+        expiresAt:
+          req.expiresAt === undefined
+            ? (held.expiresAt ?? null)
+            : req.expiresAt
+              ? new Date(req.expiresAt)
+              : null,
+        conditions: req.conditions ?? held.conditions,
+      });
+      if (editProblem) throw OWNER_GRANT_REFUSALS[editProblem]();
+      if (held.role === "owner") await requireOwnerChangeProof(a);
       return idempotent(
         idempotencyStore,
         {
@@ -436,6 +592,25 @@ export const updateGrant = api(
             const gInner2 = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
             if (!gInner2) throw coded.notFound("iam_grant_not_found", "grant not found");
             const beforeInner = grantWire(gInner2);
+            // ACA-2910: changing a restricted grant's conditions needs the right to give it (a
+            // non-holder can't swap `own-records` for `own-teams` on a dsl grant), and never
+            // widens it, for a holder either (removing a condition; revoke and give a new grant).
+            // Answered before anything is changed or validated; nothing is written.
+            if (req.conditions !== undefined) {
+              const refusal = conditionChangeRefusal({
+                conferred: restrictedConferred(beforeInner),
+                before: beforeInner.conditions,
+                after: req.conditions,
+                giverHolds: (p) => can(a, p as AcademorixPermission, beforeInner.scopePath),
+              });
+              if (refusal)
+                throw coded.permissionDenied(
+                  "iam_you_cannot_give",
+                  refusal.kind === "unheld"
+                    ? "Only someone who holds this access can change its conditions."
+                    : "Removing or swapping a condition would widen this access. Revoke the grant and give a new one instead.",
+                );
+            }
             if (req.expiresAt !== undefined)
               gInner2.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
             if (req.note !== undefined) gInner2.note = req.note;
@@ -530,11 +705,49 @@ export const revokeGrant = api(
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
+      const root = await tenancy.rootScope();
+      // An owner grant asks for the proof before anything changes (a grant's role never changes, so
+      // the read before the transaction holds); the owner rules are checked again inside it.
+      const live: Record<string, unknown> = { id, revokedAt: null };
+      const held = await withScope(orm, a, (em) => em.findOne(GrantRow, live));
+      if (held?.role === "owner") {
+        requirePermission(a, "iam.grants.manage", held.scopePath);
+        if (!can(a, "settings.ownership.transfer", held.scopePath))
+          throw OWNER_GRANT_REFUSALS.owner_change_needs_owner();
+        await requireOwnerChangeProof(a);
+      }
       const { g, changed } = await withScope(orm, a, async (em) => {
         const gInner = await em.findOne(GrantRow, { id: id as never });
         if (!gInner) throw coded.notFound("iam_grant_not_found", "grant not found");
         requirePermission(a, "iam.grants.manage", gInner.scopePath);
         if (gInner.revokedAt) return { g: gInner, changed: false };
+        if (gInner.role === "owner") {
+          // ACA-2774: only an owner takes an owner grant away, and never the academy's last one.
+          const now = new Date();
+          const owners = (
+            await em.find(
+              GrantRow,
+              { role: "owner", revokedAt: null },
+              { filters: { scope: false } },
+            )
+          ).map(factOfRow);
+          const self = factOfRow(gInner);
+          const problem = ownerGrantRevokeProblem({
+            role: self.role,
+            onRoot: self.scopeId === root.id,
+            callerOwns: can(a, "settings.ownership.transfer", self.scopePath),
+            owners: ownersAt(owners, root.id, now),
+            holderId: self.subjectUserId,
+            holderOwnsOtherwise: owners.some(
+              (o) =>
+                o.id !== self.id &&
+                o.subjectUserId === self.subjectUserId &&
+                o.scopeId === root.id &&
+                grantInForce(o, now),
+            ),
+          });
+          if (problem) throw OWNER_GRANT_REFUSALS[problem]();
+        }
         gInner.revokedAt = new Date();
         gInner.revokedBy = a.userID as never;
         gInner.updatedAt = gInner.revokedAt;
@@ -544,8 +757,11 @@ export const revokeGrant = api(
           fromPublicId("tenant", a.tenantID),
           fromPublicId("user", gInner.subjectUserId),
         );
+        // ACA-2929: the event commits with the revocation (iam's outbox), published just below.
+        await stageGrantChange(em, a.tenantID, "revoked", gInner);
         return { g: gInner, changed: true };
       });
+      if (changed) await publishGrantChangesSoon(a.tenantID);
       if (changed)
         await recordAudit(a, a.tenantID, {
           action: "grant.revoked",
@@ -555,8 +771,8 @@ export const revokeGrant = api(
           dedupeKey: `grant.revoked:${g.id}`,
         });
       if (changed) {
-        await publishGrant(a.tenantID, "revoked", g);
         await tellSubject(a, "revoked", g, `grant.revoked:${g.id}`);
+        if (g.role === "owner") await tellOwnerChange(a, "revoked", g, root.id);
       }
       return grantWire(g);
     }),

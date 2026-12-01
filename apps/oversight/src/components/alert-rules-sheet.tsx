@@ -11,9 +11,8 @@ import { useEffect, useState } from "react";
 
 import { useCaseWords } from "@/components/case-kit";
 import { LevelChip, QueryState, useSafetyText } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip, LockedReason } from "@academorix/console-kit";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { LockedReason } from "@/components/kit-console/inline-help";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";

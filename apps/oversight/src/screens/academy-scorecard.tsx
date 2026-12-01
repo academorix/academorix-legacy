@@ -10,7 +10,7 @@ import { ChartFigure } from "@/components/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { AsOfLine, BandChip, Panel, PillarLine, QueryState, SafetyValue } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { ActionLink, Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";

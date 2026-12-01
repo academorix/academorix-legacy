@@ -57,6 +57,16 @@
       "keyword": "\"ok\":true"
     },
     {
+      "key": "pubsub",
+      "env": "prod",
+      "surface": "api",
+      "name": "Academorix Pub/Sub delivery",
+      "url": "https://api.academorix.com/health/pubsub",
+      "type": "keyword",
+      "keyword": "\"ok\":true",
+      "$comment": "ACA-2933: the canary published every 5 minutes reached its subscriber within 15 minutes (platform/config/pubsub-canary.ts). Unknown (nothing delivered yet, a fresh deploy) answers ok."
+    },
+    {
       "key": "ops",
       "env": "prod",
       "surface": "ops",
@@ -125,6 +135,15 @@
       "keyword": "\"ok\":true"
     },
     {
+      "key": "pubsub",
+      "env": "staging",
+      "surface": "api",
+      "name": "Academorix Pub/Sub delivery (staging)",
+      "url": "https://staging.api.academorix.com/health/pubsub",
+      "type": "keyword",
+      "keyword": "\"ok\":true"
+    },
+    {
       "key": "ops",
       "env": "staging",
       "surface": "ops",
@@ -168,6 +187,50 @@
       "name": "Academorix scheduled jobs",
       "secret": "BetterStackHeartbeatScheduler",
       "period": 3600,
+      "grace": 600
+    },
+    {
+      "$comment": "ACA-2933: critical crons ping after every finished run (lib/heartbeat.ts runThenBeat); the Pub/Sub canary's subscriber pings when a canary arrives within 15 minutes. Production only, URLs set by a human.",
+      "name": "Academorix late pickup check",
+      "secret": "BetterStackHeartbeatLatePickups",
+      "period": 300,
+      "grace": 300
+    },
+    {
+      "name": "Academorix payments outbox relay",
+      "secret": "BetterStackHeartbeatCommerceRelay",
+      "period": 60,
+      "grace": 300
+    },
+    {
+      "name": "Academorix Stripe reconciliation",
+      "secret": "BetterStackHeartbeatReconcile",
+      "period": 86400,
+      "grace": 3600
+    },
+    {
+      "name": "Academorix account erasure",
+      "secret": "BetterStackHeartbeatAccountErase",
+      "period": 3600,
+      "grace": 900
+    },
+    {
+      "name": "Academorix medical alert flags",
+      "secret": "BetterStackHeartbeatMedicalFlags",
+      "period": 3600,
+      "grace": 900
+    },
+    {
+      "name": "Academorix message retention",
+      "secret": "BetterStackHeartbeatMessagingRetention",
+      "period": 86400,
+      "grace": 3600
+    },
+    {
+      "$comment": "ACA-2933 promotion #7 r2: the canary pings only when BOTH hold: the canary reached its subscriber on time AND safety-dsl-rota (the Designated Safeguarding Lead rota) has no routing delay, retrying message or dead letter past its limit (platform/config/pubsub-canary.ts, care/safety/dsl-rota-delivery.ts). Down = Pub/Sub delivery OR safeguarding routing: check the DSL rota first (docs/runbooks/incident.md §5b).",
+      "name": "Academorix Pub/Sub delivery canary",
+      "secret": "BetterStackHeartbeatPubsubCanary",
+      "period": 300,
       "grace": 600
     }
   ],

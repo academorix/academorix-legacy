@@ -232,6 +232,13 @@ export interface AssistantFeaturesWire {
    * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
    */
   attachments: boolean;
+  /**
+   * Assistant quality as named modes (`ai.assistant.qualityModes`, ACA-1515): the composer shows
+   * the Fast / Balanced / Smart picker (`GET /ai/quality-modes` says the academy's default and
+   * lock). On only while the operator's `ai.routing.smallModel` is on too. The engine decides the
+   * mode of every question again.
+   */
+  qualityModes: boolean;
 }
 
 /** The boolean flag behind each simple feature (webSearch and studio have their own rules). */
@@ -253,7 +260,10 @@ const FEATURE_FLAG = {
   stories: "stories.auto",
   video: "video.analysis",
 } as const satisfies Record<
-  Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio" | "videoAsk" | "attachments">,
+  Exclude<
+    keyof AssistantFeaturesWire,
+    "webSearch" | "studio" | "videoAsk" | "attachments" | "qualityModes"
+  >,
   string
 >;
 
@@ -282,6 +292,8 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
       "stories.auto",
       "video.analysis",
       "ai.oauth",
+      "ai.assistant.qualityModes",
+      "ai.routing.smallModel",
     ],
   });
   const staff = profileOf(a).staff;
@@ -300,6 +312,8 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
   f.studio = await studioOn(a as Parameters<typeof studioOn>[0]);
   f.videoAsk = staff && (await videoAskOn(a));
   f.attachments = await attachmentsOn(a, CAPABILITY);
+  // ACA-1515: modes are in effect only with the deep and fast tiers on (the engine's rule too).
+  f.qualityModes = on["ai.assistant.qualityModes"] === true && on["ai.routing.smallModel"] === true;
   return f;
 }
 

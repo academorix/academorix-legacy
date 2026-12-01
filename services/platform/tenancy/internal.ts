@@ -8,7 +8,14 @@ import {
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  newPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -175,6 +182,38 @@ export const tenantSummaries = api(
             accountId: t.accountId,
           })),
         };
+      });
+    }),
+);
+
+/** The academies a platform-wide notice goes to: every one that is not closing down or erased. */
+const NOTICE_STATUSES = ["active", "setup", "suspended"];
+
+/**
+ * Internal (ACA-2919 kill switch): the academies a platform-wide notice to owners goes to, a page
+ * at a time in id order (ids only). identity's incident pause tells every academy's owners; it
+ * resolves the owners inside each academy itself. `after` is the last id of the previous page.
+ */
+export const academiesForNotice = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/academies-for-notice" },
+  async (req: {
+    after?: string | null;
+    limit?: number;
+  }): Promise<{ ids: string[]; next: string | null }> =>
+    guard(async () => {
+      const limit = Math.max(1, Math.min(500, Math.trunc(req.limit ?? 200)));
+      const after = req.after && tryFromPublicId("tenant", req.after) ? req.after : null;
+      return withGlobal(await getOrm(), async (em) => {
+        const rows = await em.find(
+          TenantRow,
+          {
+            status: { $in: NOTICE_STATUSES },
+            ...(after ? { id: { $gt: after as never } } : {}),
+          },
+          { orderBy: { id: "asc" }, limit },
+        );
+        const ids = rows.map((r) => r.id as string);
+        return { ids, next: rows.length === limit ? (ids[ids.length - 1] ?? null) : null };
       });
     }),
 );

@@ -24,6 +24,11 @@ import {
 } from "../../../plan-facts";
 
 import { NOT_ON_SALE_TEXT } from "../../../prices/book";
+import {
+  PRODUCTION_ADD_ON_CONFIG,
+  isAddOnNotConfigured,
+  type AddOnEnvConfig,
+} from "../../../production-config";
 import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
@@ -114,6 +119,15 @@ const comingId = (slug: AddOnSlug): AddOnId | null => {
   return id && isAddOnComing(id) ? id : null;
 };
 
+/**
+ * Add-on pages the price book sells but production cannot run yet, because their production
+ * configuration is not set (`lib/marketing/production-config.ts`, ACA-2971): Own WhatsApp number.
+ * The site shows them as Coming whatever an Ops record says, and they stay listed with their price.
+ */
+export const NOT_CONFIGURED_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter((s) =>
+  isAddOnNotConfigured(ADDON_OF[s]),
+);
+
 /* ─── what the price book says about one add-on ─────────────────────────────────────────── */
 
 const plansWhere = (id: AddOnId, kind: "included" | "price" | "not_sold" | "contract") =>
@@ -158,7 +172,9 @@ function needsLine(id: AddOnId | null, fallback: string): string {
  * (`lib/website/status.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
  * `live` for it: the two then agree on their own.
  */
-export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter((s) => !comingId(s));
+export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter(
+  (s) => !comingId(s) && !NOT_CONFIGURED_SLUGS.includes(s),
+);
 
 /** The status chip key of an add-on page in the Ops status record. */
 export const addOnChipKey = (slug: string): string => `/pricing/add-ons/${slug}`;
@@ -168,16 +184,23 @@ type RecordStatus = "live" | "beta_invite" | "coming";
 /**
  * The launch state of an add-on on the site. Order: the price book's Coming first (an add-on off
  * sale, the Ads connector since 28 Nov, is Coming whatever a record says: the website service caps
- * its chip too); then the Ops status record (`record`, the chip of `addOnChipKey(slug)` when the
+ * its chip too); then an add-on production is not configured for (`NOT_CONFIGURED_SLUGS`, Coming
+ * whatever a record says, ACA-2971); then the Ops status record (`record`, the chip of `addOnChipKey(slug)` when the
  * website endpoint answered); then the owner's Live list above; then the price book; then the
  * content file's own state.
+ *
+ * `config` is the environment whose configuration decides "not configured": production's for the
+ * landing (the default, in every environment); the Apps store passes its own environment's
+ * (`addOnStatus`, ACA-2971 lt5).
  */
 export function statusOf(
   slug: AddOnSlug,
   fallback: "live" | "beta" | "coming",
   record?: RecordStatus | null,
+  config: AddOnEnvConfig = PRODUCTION_ADD_ON_CONFIG,
 ): ShipStatus {
   if (comingId(slug)) return "coming";
+  if (isAddOnNotConfigured(ADDON_OF[slug], config)) return "coming";
   if (record) return record === "live" ? "shipped" : record === "beta_invite" ? "beta" : "coming";
   if (OWNER_LIVE_SLUGS.includes(slug)) return "shipped";
   const id = ADDON_OF[slug];
@@ -188,9 +211,15 @@ export function statusOf(
   return fallback === "live" ? "shipped" : fallback;
 }
 
-/** What decided the status: the owner's Live list, the price book, or the content file. */
-export function statusSource(slug: AddOnSlug): "site-record" | "price-book" | "content" {
+/**
+ * What decided the status: the owner's Live list, the price book, the production configuration
+ * (`NOT_CONFIGURED_SLUGS`), or the content file.
+ */
+export function statusSource(
+  slug: AddOnSlug,
+): "site-record" | "price-book" | "production-config" | "content" {
   if (comingId(slug)) return "price-book";
+  if (NOT_CONFIGURED_SLUGS.includes(slug)) return "production-config";
   if (OWNER_LIVE_SLUGS.includes(slug)) return "site-record";
   const id = ADDON_OF[slug];
   const state = id ? ADD_ONS[id].launchState : null;

@@ -4,6 +4,8 @@ import { defineStrings } from "./i18n";
 export const providersStrings = defineStrings(
   {
     title: "Providers and integrations",
+    about:
+      "The providers and subprocessors the site names. The product list decides the status; you decide the wording the site uses.",
     description:
       "{total, plural, one {# provider} other {# providers}} in {groups, plural, one {# group} other {# groups}}, {subs} of them subprocessors. The product list decides the status. You decide the wording the site uses.",
     previewTrust: "Preview the trust page",
@@ -168,6 +170,8 @@ export const providersStrings = defineStrings(
   },
   {
     title: "المزوّدون والتكاملات",
+    about:
+      "المزوّدون والمعالجون الفرعيون الذين يذكرهم الموقع. قائمة المنتجات تحدد الحالة، وأنت تحدد الصياغة التي يستخدمها الموقع.",
     description:
       "المزوّدون: {total} · المجموعات: {groups} · المعالجون الفرعيون: {subs}. قائمة المنتج تحدد الحالة، وأنت تحدد الصياغة التي يستخدمها الموقع.",
     previewTrust: "معاينة صفحة الثقة",

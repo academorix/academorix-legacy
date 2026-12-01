@@ -29,4 +29,6 @@
 | Collector name on a pickup notice | `pickup-notice`, props | Special category (safeguarding); the name is as on the authorised list, never a photo |
 | Staff display name (recorded by) | `pickup-notice`, props | Staff identity on the safeguarding record |
 | Sign-in details (device, location, time) | `new-sign-in`, `session-change` props | Security alert content; no session token |
+| One-time code for a new sign-in address; an academy name for a proposal (ACA-2771) | `email-change-code` props | sent to the new address only; the code is a credential (never logged); no address |
+| Undo link of an email change (ACA-2771) | `account-change` `recoveryUrl` with `undoDays` | to the previous address only; a single-use credential that restores the address (never logged); never a sign-in link |
 | Account email and magic-link or reset URL | `verify-email`, `magic-link`, `reset-password` props | One-time link; never logged or reused |

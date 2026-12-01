@@ -41,6 +41,16 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "PUT /ai/settings",
     impl: (c) => (i) => wire(c.enc.ai.updateAiSettings(i)),
   },
+  aiQualityModes: {
+    service: "ai",
+    endpoint: "GET /ai/quality-modes",
+    impl: (c) => () => wire(c.enc.ai.aiQualityModes()),
+  },
+  updateAiQualityModes: {
+    service: "ai",
+    endpoint: "PUT /ai/quality-modes",
+    impl: (c) => (i) => wire(c.enc.ai.updateAiQualityModes(i)),
+  },
   myAssistantJobs: {
     service: "assistant",
     endpoint: "GET /assistant/jobs",

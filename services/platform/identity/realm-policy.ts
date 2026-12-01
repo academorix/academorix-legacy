@@ -6,7 +6,8 @@ import { db } from "./db";
 import { academySignInPolicy, signInFloor } from "./sign-in-policy";
 import { academyHostPolicy, tightenToFloor } from "./sign-in-policy-rules";
 
-// The pure verdict lives in realm-session-rule.ts (the OAuth consent judges a session with it too).
+// The pure verdict lives in realm-session-rule.ts: the OAuth consent (ACA-2715) and the realm entry
+// rule on every host (ACA-2778) judge a session with it too.
 export {
   judgeRealmSession,
   realmFactorProved,

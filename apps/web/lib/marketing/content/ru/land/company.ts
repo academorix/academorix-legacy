@@ -64,8 +64,6 @@ export const STRINGS: Record<string, string> = {
     "Создаёт панель управления, приложения и проверки безопасности, которые за ними стоят.",
   "Imports your families and sets up your first branch with you.":
     "Переносит ваши семьи и вместе с вами настраивает первый филиал.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
-    "Академии в ОАЭ, Саудовской Аравии и по всему Заливу. Персональные данные размещены в Google Cloud в Дохе (Катар).",
   Russian: "Русский",
   Places: "Регионы",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -100,8 +98,6 @@ export const STRINGS: Record<string, string> = {
   "Choose what you are asking about.": "Выберите, о чём ваш вопрос.",
   "Write a few words so we know how to help.":
     "Напишите несколько слов, чтобы мы поняли, чем помочь.",
-  "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.":
-    "Figentra Technologies FZ-LLC. Визиты по записи, ответы с воскресенья по четверг.",
   "Ways to reach us": "Как с нами связаться",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "Отдельные академии, группы с несколькими филиалами, школы и тарифы Enterprise. Покажем продукт на ваших видах спорта.",
@@ -119,8 +115,8 @@ export const STRINGS: Record<string, string> = {
   "Interviews, partnerships and pictures of the product for articles.":
     "Интервью, партнёрства и изображения продукта для статей.",
   "Where we work": "Где мы работаем",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
-    "Академии в ОАЭ, Саудовской Аравии и по всему Заливу, на английском, арабском и русском.",
+  "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
+    "Местные варианты для ОАЭ и Саудовской Аравии: счета в AED или SAR; НДС добавляется там, где этого требует закон.",
   [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_RU.long} ${DL_RU.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix — бренд компании Figentra Technologies FZ-LLC, ОАЭ.",
@@ -263,8 +259,8 @@ export const STRINGS: Record<string, string> = {
   "SVG · one page": "SVG · одна страница",
   Copied: "Скопировано",
   "Press contact": "Контакт для прессы",
-  "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.":
-    "Интервью, вопросы о продукте и изображения для статей. Человек ответит в течение одного рабочего дня, с воскресенья по четверг.",
+  "Interviews, product questions and pictures for articles. A person answers within one working day, Monday to Friday.":
+    "Интервью, вопросы о продукте и изображения для статей. Человек ответит в течение одного рабочего дня, с понедельника по пятницу.",
   "Thanks, {name}. Your message is with us.": "Спасибо, {name}. Ваше сообщение у нас.",
   "A person on our team replies within one working day, to {email}.":
     "Сотрудник нашей команды ответит в течение одного рабочего дня на {email}.",
@@ -457,8 +453,8 @@ export const STRINGS: Record<string, string> = {
   // Contact page revamp (ACA-2339).
   "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.":
     "Расскажите, кто вы, и мы покажем, к кому обратиться. Каждое сообщение читает человек из нашей команды.",
-  "We reply within one working day, Sunday to Thursday":
-    "Отвечаем в течение одного рабочего дня, с воскресенья по четверг",
+  "We reply within one working day, Monday to Friday":
+    "Отвечаем в течение одного рабочего дня, с понедельника по пятницу",
   "I am…": "Я…",
   "Your choice sets the topic of the form below. You can change it any time.":
     "Ваш выбор задаёт тему формы ниже. Его можно изменить в любой момент.",
@@ -496,9 +492,9 @@ export const STRINGS: Record<string, string> = {
     "Figentra Technologies FZ-LLC. Визиты по предварительной записи.",
   "GMT+4": "GMT+4",
   "When we reply": "Когда мы отвечаем",
-  "Within one working day. Our working week is Sunday to Thursday.":
-    "В течение одного рабочего дня. Наша рабочая неделя — с воскресенья по четверг.",
-  "Working days: Sunday to Thursday": "Рабочие дни: с воскресенья по четверг",
+  "Within one working day. Our working week is Monday to Friday.":
+    "В течение одного рабочего дня. Наша рабочая неделя — с понедельника по пятницу.",
+  "Working days: Monday to Friday": "Рабочие дни: с понедельника по пятницу",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
   Night: "Ночь",

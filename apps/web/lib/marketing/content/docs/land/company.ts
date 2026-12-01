@@ -553,7 +553,9 @@ const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.",
+        // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly (the data location
+        // stays in the details below).
+        body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
         languages: ["English", "Arabic", "Russian"],
         details: [
@@ -605,7 +607,7 @@ const CONTACT: PageDoc = {
       title: "Talk to us",
       titleMark: "us",
       body: "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.",
-      reply: "We reply within one working day, Sunday to Thursday",
+      reply: "We reply within one working day, Monday to Friday",
       notice: {
         text: SAFEGUARDING_NOTICE,
         link: { label: "How concerns are handled", href: "/safety#safeguarding" },
@@ -799,24 +801,27 @@ const CONTACT: PageDoc = {
       items: [
         {
           title: "When we reply",
-          body: "Within one working day. Our working week is Sunday to Thursday.",
+          body: "Within one working day. Our working week is Monday to Friday.",
           icon: "clock",
           week: {
-            label: "Working days: Sunday to Thursday",
+            label: "Working days: Monday to Friday",
+            // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
             days: [
-              { name: "Sun", on: true },
               { name: "Mon", on: true },
               { name: "Tue", on: true },
               { name: "Wed", on: true },
               { name: "Thu", on: true },
-              { name: "Fri" },
+              { name: "Fri", on: true },
               { name: "Sat" },
+              { name: "Sun" },
             ],
           },
         },
         {
           title: "Where we work",
-          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.",
+          // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly. Never VAT, tax or
+          // e-invoices here: Figentra is not VAT-registered and ZATCA e-invoicing is Coming.
+          body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
           flags: ["AE", "SA"],
           icon: "globe",
         },
@@ -1347,7 +1352,7 @@ const PRESS: PageDoc = {
       },
       contact: {
         heading: "Press contact",
-        body: "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.",
+        body: "Interviews, product questions and pictures for articles. A person answers within one working day, Monday to Friday.",
         email: HELLO,
       },
     },

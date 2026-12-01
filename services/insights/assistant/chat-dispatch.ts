@@ -48,6 +48,13 @@ export interface ChatInFrame {
    */
   attachments?: string[];
   /**
+   * ask / regenerate (`ai.assistant.qualityModes` on, ACA-1515): the person's mode for this
+   * question, "fast", "balanced" or "smart" (never a model). Absent = the academy's default. The
+   * engine refuses a mode the academy locked out (`ai_quality_mode_locked`) before anything is
+   * stored or spent; while modes are off it is ignored.
+   */
+  qualityMode?: string | null;
+  /**
    * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
    * starts a new one. A regenerate with it re-runs that conversation's last question.
    */

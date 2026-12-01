@@ -102,6 +102,10 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `recordDeskPayment` (internal: via frontdesk `takeTillPayment`, open till required)   | POST               | `/commerce/admin/orders/:id/desk-payment`                | payments.record_desk                                                                                      |
 | `deskSavedCards` (the payer's saved cards: brand, last 4, expiry)                     | GET                | `/commerce/admin/orders/:id/saved-cards`                 | payments.record_desk                                                                                      |
 | `chargeDeskCardOnFile` (card on file, payer consent recorded; ACA-2442)               | POST               | `/commerce/admin/orders/:id/card-on-file`                | payments.record_desk                                                                                      |
+| `terminalStatus` (card terminal: switch, Stripe availability, account, location; ACA-2792 h5) | GET        | `/commerce/admin/terminal`                               | payments.record_desk or finance.manage                                                                    |
+| `setTerminalLocation` (the reader's Stripe location on the academy's account)        | PUT                | `/commerce/admin/terminal/location`                      | finance.manage                                                                                            |
+| `terminalConnectionToken` (Stripe Terminal SDK token, never stored)                  | POST               | `/commerce/terminal/connection-token`                    | payments.record_desk                                                                                      |
+| `startTerminalPayment` (card-present intent for the amount due)                      | POST               | `/commerce/admin/orders/:id/terminal-payment`            | payments.record_desk                                                                                      |
 | `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
 | `adminInvoice`                                                                      | GET                | `/commerce/admin/invoices/:id`                           | finance.manage, or the desk under a scope where it may take a payment; withScope; one list row           |
 | `adminRefunds` / `issueRefund` / `decideRefunds`                                    | GET / POST         | `/commerce/admin/refunds[/decide]`                       | refunds.request / invoices.refund                                                                         |
@@ -272,6 +276,16 @@ posts as `platform_fee` and Stripe's processing fee (from the balance transactio
 `payout.paid` / `payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the
 ledger's `cash` account (`GET /commerce/admin/connect/balance`: gross, Stripe fee, Academorix fee,
 refunds, payouts, net); payouts are listed from Stripe.
+
+Card terminal (ACA-2792 wave h5, `terminal.ts`, our StripeTerminalServer): the staff app's Stripe Terminal SDK (a
+Bluetooth reader, Stripe Reader M2 / BBPOS WisePad 3, or Tap to Pay on the phone) gets its connection tokens and its
+reader location from here, both ON the academy's connected account (the tenant from the session, the account from
+`connect_accounts`, the location from `terminal_locations`; never from the request). A desk card-present payment is a
+direct charge like any other (`payment_method_types[]=card_present`, captured at once); the SDK collects and confirms
+it on the reader and the signed `payment_intent.succeeded` settles the invoice. **Off**: the academy's Ops switch
+`peripherals.cardTerminal` is off in every environment, and even when on, every call refuses while Stripe does not
+offer Terminal in the account's country (`stripeTerminalAvailability`, domain `commerce/stripe-terminal.ts`, checked
+29 Nov 2026): the UAE and Qatar are not offered, so it stays off for every academy we serve. Not certified on a device.
 
 ## Cross-service
 

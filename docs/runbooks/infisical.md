@@ -123,7 +123,7 @@ Sources: the workflows named in the "Consumed by" column, `infra/platform/script
 | `/ci` | Stg, Prod (optional) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `LINUX_GPG_PRIVATE_KEY`, `LINUX_GPG_PASSPHRASE` | `desktop-release.yml` | Windows ships unsigned at launch (owner decision) |
 | `/ci` | Stg, Prod | `R2_DOWNLOADS_ACCESS_KEY_ID`, `R2_DOWNLOADS_SECRET_ACCESS_KEY` | `desktop-release.yml` publish job (`desktop-staging`, `desktop-production`) | R2 token limited to bucket `academorix-downloads`. Header says "GitHub secrets of the environment": to confirm the source is `/ci` |
 | `/ci` | Prod, Dev | `EXPO_TOKEN` | `release.yml` mobile-build (`mobile-production`); `previews.yml` mobile (`preview`) | Expo robot token. `docs/blueprints/mobile-app-publishing.md` says absent today: to confirm |
-| `/ci` | Stg | `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA` | `mobile-e2e.yml`; exported and masked by `vault-secrets` | Staging persona sign-in. The job has no `environment:`: to confirm how GitHub gets them |
+| `/ci` | Stg | `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA`, `EMAIL_REEM` | `mobile-e2e.yml`; exported and masked by `vault-secrets` | Staging persona sign-in. The job has no `environment:`: to confirm how GitHub gets them |
 | `/ci` | Stg | `TURBO_API`, `TURBO_TEAM`, `TURBO_READ_TOKEN` | `ci.yml` remote cache step (off unless `TURBO_REMOTE_CACHE=true`) | Docs (`infra-platform.md` 10, checklist step 9) say `TURBO_TOKEN_READ`; `ci.yml` reads `TURBO_READ_TOKEN`. **Name drift: to confirm** |
 | `/ci/cache-write` | Stg | `TURBO_API_WRITE`, `TURBO_TOKEN_WRITE` | push jobs on `main` and `integrate/*` only (proposed) | Proposed folder, own identity bound to those refs. Not built: to confirm |
 | `/ci` | Stg, Prod (optional) | `SANITY_DEPLOY_TOKEN` | Sanity Studio deploys | `docs/staging.md`. To confirm it is set |
@@ -146,6 +146,28 @@ undefined, so an **empty value is allowed and synced** ("provider off").
 
 The live list of names is the `secret("…")` declarations in `services/`. List them (names only) with
 `node tools/scripts/secrets/doctor.mjs`. If this table and that list differ, the code wins.
+
+#### The reserved value `unset` (feature off, ACA-2736)
+
+Where a value can't be left empty, a secret whose feature is off holds the exact text `unset` (lower case,
+nothing around it). `readAppSecret()` reads it as missing, exactly like an empty value
+(`services/lib/secret-sentinel.ts`), so it never authenticates a webhook, signs a token or a link, or makes a
+channel look ready: the channel's readiness names it as missing even where its `ai.*` flag is on. Only the exact
+value counts: `Unset` or ` unset` would be read as a real secret, so copy it exactly. It is never logged, and no
+user-facing error names it.
+
+The owner's plan: these seven are `unset` in Staging and Production until their feature is switched on, then
+replaced by the real value (and synced) before the flag goes on:
+
+| NAME | Feature (flag) | Real value when switched on |
+| --- | --- | --- |
+| `OAuthSigningKey` | outside assistants' OAuth (`ai.oauth`) | Ed25519 private JWK (`{"kty":"OKP","crv":"Ed25519","d":…,"x":…}`); `unset`: the authorization server answers "temporarily unavailable" and issues nothing |
+| `OAuthSigningKeyPrevious` | key rotation of the above | the previous Ed25519 private JWK during a rotation; `unset`: there is no previous key |
+| `AssistantApprovalLinkKey` | assistant approval links by email | 32 random bytes, base64 (`openssl rand -base64 32`); `unset`: no email links are offered (approve in the app) |
+| `TelegramAssistantBotToken` | `ai.channels.telegram` | the BotFather token (`integrations-and-secrets.md`, Telegram); `unset`: the webhook processes nothing |
+| `TelegramAssistantWebhookSecret` | `ai.channels.telegram` | `openssl rand -hex 32`; `unset`: every webhook request is refused |
+| `WhatsAppAssistantAccessToken` | `ai.channels.whatsapp` (assistant number) | the assistant number's system-user token; `unset`: the assistant sender is not used |
+| `AppleMessagesWebhookSecret` | `ai.channels.apple` | the MSP's webhook signing secret (after ACA-2757); `unset`: every webhook request is refused |
 
 ### 3.3 Other folders
 

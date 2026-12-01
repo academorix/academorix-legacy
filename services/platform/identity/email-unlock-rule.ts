@@ -9,9 +9,11 @@ import type { EmailLocale } from "@academorix/emails";
  * The Encore side is email-unlock.ts.
  *
  *   - A notice is due for every successful unlock or step-up with the emailed code by a member who
- *     has a passkey or an authenticator app. That is only possible while the platform flag
- *     `identity.emailStepUpForEnrolled` is on (step-up-email-rule.ts), so with the flag off
- *     (production) nothing here runs.
+ *     has a passkey or an authenticator app. That is possible while the platform flag
+ *     `identity.emailStepUpForEnrolled` is on (step-up-email-rule.ts), and, whatever the flag, for
+ *     the lock screen's escape of a passkey-only member (CTO ruling 30 Nov): its notice is always
+ *     sent and audited, and carries "This wasn't me" only while the flag is on (the link's
+ *     endpoint, wasnt-me.ts, answers only then).
  *   - The surface is where the code was used: the idle lock (`idle_lock`) or a "Confirm it's you"
  *     step-up (`step_up`).
  *   - The link is `wm1.<payload>.<signature>`: the payload names a random link id, the member and
@@ -44,11 +46,18 @@ export interface EmailUnlockFacts {
   enrolled: boolean;
   /** The flag `identity.emailStepUpForEnrolled` was read and is on for this call. */
   forEnrolled: boolean;
+  /** The lock screen's escape of a passkey-only member was used (step-up-email-rule.ts). */
+  lockEscape?: boolean;
 }
 
 /** Whether this confirmation sends the email-unlock notice (and writes its audit line). */
 export function emailUnlockNoticeDue(f: EmailUnlockFacts): boolean {
-  return f.factor === "email_code" && f.enrolled && f.forEnrolled;
+  return f.factor === "email_code" && f.enrolled && (f.forEnrolled || f.lockEscape === true);
+}
+
+/** Whether the notice carries the "This wasn't me" link: only while the flag is on. */
+export function wasntMeLinkDue(f: Pick<EmailUnlockFacts, "forEnrolled">): boolean {
+  return f.forEnrolled;
 }
 
 /** How long a "This wasn't me" link works: a notice may be read days later. */

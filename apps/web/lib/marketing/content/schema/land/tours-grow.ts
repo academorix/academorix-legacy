@@ -10,7 +10,8 @@
  * - `growHero`      the page's own hero, words on the start side and the scene beside them: label
  *                   (+ note) or the product's "by Academorix" lockup (+ a chip), h1, lead, actions, a fine line (optionally behind a status chip),
  *                   "works with" tile rows, anchor chips, and an optional wide screen under the
- *                   words that the hero's bottom edge cuts (Apps).
+ *                   words that the hero's bottom edge cuts (Apps); or, in place of the scene, the
+ *                   reach stage (`reach`, Marketing, ACA-2940).
  * - `growSplit`     words beside a scene (bleeding off the band, or in a tray): the pain and what
  *                   Academorix provides as two labelled blocks, checks, file-type tiles, numbered
  *                   steps, links. `layout: "stack"` puts the words in a row and the scene under
@@ -50,6 +51,80 @@ export interface GrowTile {
 /** A product of the "by Academorix" family whose lockup a hero may carry (brand-family README). */
 export type GrowLockup = "sites" | "shop";
 
+/**
+ * A channel of the reach stage: the four a campaign really sends on today (`MARKETING_CHANNELS` in
+ * `@academorix/domain`: email, push, in-app, text). Written out, never computed from a list.
+ */
+export type GrowReachKind = "email" | "push" | "inApp" | "sms";
+
+/** How a check line of the reach stage's composer reads: done, left out, or the under-18 guard. */
+export type GrowReachCheckKind = "ok" | "out" | "guard";
+
+/** One check line of the composer ("Checked now, and again at send time"). */
+export interface GrowReachCheck {
+  kind: GrowReachCheckKind;
+  text: string;
+}
+
+/** One row of the email tile's inbox. */
+export interface GrowReachMail {
+  from: string;
+  time: string;
+  subject: string;
+  /** The new message: a dot and a tinted row. */
+  unread?: boolean;
+}
+
+/** One row of a guardian's consent record: the channel, its name, the answer and its date. */
+export interface GrowReachRecordRow {
+  kind: GrowReachKind;
+  label: string;
+  /** The answer and its date ("Yes · 14 Nov"). */
+  value: string;
+  /** A yes (a check) or a no (a minus); the words say it too. */
+  yes: boolean;
+}
+
+/**
+ * The hero's reach stage (ACA-2940, "One yes, every channel"; boards LandHeroMktADark / Light /
+ * Phone): one campaign in a composer, lines to the channels it is sent on and to what it brought
+ * in, the consent record and the unsubscribe beside them, and the two "no" chips. Every word is
+ * here; the drawing is the component's. Only channels Marketing sends today are drawn: a channel
+ * that is Coming never gets a tile or a line here (it stays in the hero's "Coming" row).
+ */
+export interface GrowReach {
+  /** The whole stage described for a screen reader (the stage is one picture). */
+  label: string;
+  academy: string;
+  /** The short time on the channel tiles ("now"). */
+  now: string;
+  /** The composer's status chip ("Draft"). */
+  draft: string;
+  /** The campaign's title, also the push, in-app and website banner title. */
+  campaign: string;
+  when: string;
+  /** How many said yes ("412") and what they are ("guardians said yes"). */
+  yesCount: string;
+  yesLabel: string;
+  checks: GrowReachCheck[];
+  /** The composer's own button, part of the frame ("Send for approval"). */
+  approve: string;
+  push: { label: string; clock: string; date: string; body: string };
+  email: { label: string; folder: string; rows: GrowReachMail[] };
+  sms: { label: string; body: string };
+  inApp: { label: string; body: string; link: string };
+  /** One guardian's record of yes and no, per channel. */
+  record: { label: string; rows: GrowReachRecordRow[]; note: string };
+  unsubscribe: { label: string; body: string; chip: string };
+  site: { label: string; host: string; link: string };
+  results: { label: string; count: string; countLabel: string; amount: string; note: string };
+  /** The two "no" chips: the people left out, and the under-18 rule. */
+  leftOut: string;
+  child: string;
+  /** The phone's label over the parts it shows as chips ("Also"). */
+  more: string;
+}
+
 export interface GrowHeroSection extends SectionBase {
   _type: "growHero";
   title: string;
@@ -80,6 +155,11 @@ export interface GrowHeroSection extends SectionBase {
   shot: ProductShot;
   /** The phone composition of the scene (shown below 768 px). */
   phoneShot?: ProductShot;
+  /**
+   * The reach stage in place of the scene (ACA-2940): drawn from these words on the page, with the
+   * phone's own composition; `shot` stays for the share picture and an older dataset.
+   */
+  reach?: GrowReach;
   /** A wide screen under the words, cut by the hero's bottom edge. */
   wide?: ProductShot;
   wideStatus?: ShipStatus;

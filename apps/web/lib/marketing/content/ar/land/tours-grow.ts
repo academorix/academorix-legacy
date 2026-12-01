@@ -186,7 +186,7 @@ export const STRINGS: Record<string, string> = {
   "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
     "حملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق، تصل فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا تصل أبداً إلى طفل، مع حفظ كل موافقة ورفض في السجل وفحص الموافقة مرتين.",
   "Academorix sends campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
-    "ترسل Academorix الحملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا ترسلها أبداً إلى طفل، وتحفظ كل موافقة ورفض في السجل. أنت تخطط وتعتمد وترسل، والنظام يفحص الموافقة مرتين.",
+    "ترسل أكاديموريكس الحملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا ترسلها أبداً إلى طفل، وتحفظ كل موافقة ورفض في السجل. أنت تخطط وتعتمد وترسل، والنظام يفحص الموافقة مرتين.",
   "Website and ad numbers, next to your campaigns": "أرقام الموقع والإعلانات، بجانب حملاتك",
   "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.":
     "كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك. قنوات الإعلان قادمة مع موصّل الإعلانات. يعمل مع هذه الجهات دون أن تزكيه.",
@@ -196,6 +196,43 @@ export const STRINGS: Record<string, string> = {
   WhatsApp: "WhatsApp",
   Meta: "Meta",
   TikTok: "TikTok",
+  // ACA-2940: the Marketing hero's reach stage (hero A, "One yes, every channel").
+  "One campaign, Holiday camp is back, waiting to be sent for approval to the 412 guardians who said yes. Lines run from it to push, email, text and a message in the app, then to the academy website and a results card with 14 places booked for AED 17,640.00. Beside them, one guardian's consent on record and the unsubscribe every message carries. 38 people are left out, and it never goes to a child.":
+    "حملة واحدة، عاد مخيم العطلة، جاهزة لإرسالها للموافقة إلى 412 من أولياء الأمور الذين وافقوا. تمتد منها خطوط إلى الإشعار والبريد والرسالة النصية ورسالة في التطبيق، ثم إلى موقع الأكاديمية وبطاقة نتائج فيها 14 مكاناً محجوزاً بقيمة AED 17,640.00. وبجانبها موافقة ولي أمر في السجل، ورابط إلغاء الاشتراك في كل رسالة. استُبعد 38 شخصاً، ولا تصل أبداً إلى طفل.",
+  "Holiday camp is back": "عاد مخيم العطلة",
+  "21 to 31 Dec · ages 6 to 14": "من 21 إلى 31 ديسمبر · من 6 إلى 14 سنة",
+  "guardians said yes": "من أولياء الأمور وافقوا",
+  "Checked now, and again at send time": "فُحصت الآن، وتُفحص مرة أخرى عند الإرسال",
+  "38 left out: no yes on this channel": "استُبعد 38: لا موافقة على هذه القناة",
+  "Never to a child, on any channel": "لا تصل أبداً إلى طفل، على أي قناة",
+  Push: "إشعار",
+  "Tuesday 1 December": "الثلاثاء 1 ديسمبر",
+  "Nine days, Monday to Friday, 08:30 to 13:00.":
+    "تسعة أيام، من الاثنين إلى الجمعة، من 08:30 إلى 13:00.",
+  "Holiday camp is back: 21 to 31 Dec": "عاد مخيم العطلة: 21 إلى 31 ديسمبر",
+  "Your November invoice is ready": "فاتورة نوفمبر جاهزة",
+  Text: "رسالة نصية",
+  "Elite Sports Academy: Holiday camp 21-31 Dec, 08:30-13:00, ages 6-14. Book: go.academorix.com/h7Kc2":
+    "Elite Sports Academy: مخيم العطلة 21-31 ديسمبر، 08:30-13:00، من 6 إلى 14 سنة. احجز: go.academorix.com/h7Kc2",
+  "Nine days, Monday to Friday, for ages 6 to 14.":
+    "تسعة أيام، من الاثنين إلى الجمعة، من 6 إلى 14 سنة.",
+  "Book a place": "احجز مكاناً",
+  "Consent on record": "الموافقة في السجل",
+  "Yes · 14 Nov": "نعم · 14 نوفمبر",
+  "No · 2 Oct": "لا · 2 أكتوبر",
+  "One guardian's record. Append-only: the latest answer wins.":
+    "سجل ولي أمر واحد. لا يُعدَّل ما فيه: آخر إجابة هي المعتمدة.",
+  Unsubscribe: "إلغاء الاشتراك",
+  "In every message: a link in email, STOP in a text, a setting in the app.":
+    "في كل رسالة: رابط في البريد، وكلمة STOP في الرسالة النصية، وإعداد في التطبيق.",
+  "One tap, on the record": "بنقرة واحدة، وفي السجل",
+  "Academy website": "موقع الأكاديمية",
+  "places booked": "مكاناً محجوزاً",
+  "AED 17,640.00": "AED 17,640.00",
+  "within 14 days of a message": "خلال 14 يوماً من رسالة",
+  "38 left out": "استُبعد 38",
+  "Under 18: never": "دون 18: أبداً",
+  Also: "وأيضاً",
   "A campaign composer for the Autumn term offer, sent to 412 guardians who said yes to email with 38 left out, the campaign email on a phone and the Campaigns page behind":
     "منشئ حملة عرض الفصل الخريفي، يُرسل إلى 412 من أولياء الأمور وافقوا على البريد مع استبعاد 38، ورسالة الحملة على هاتف وصفحة الحملات خلفها",
   "The Autumn term offer campaign with its audience and consent count, and the email on a phone":

@@ -467,6 +467,89 @@ const MARKETING: PageDoc = {
         1443,
         "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
       ),
+      // Hero A, "One yes, every channel" (ACA-2940, boards LandHeroMktADark / Light / Phone): only the
+      // channels a campaign sends on today get a tile and a line (MARKETING_CHANNELS); the ad
+      // channels stay in the Coming row above, never on the stage. The academy, people and figures
+      // are invented and match the other Marketing frames (412 yes, 38 left out, 14 places).
+      reach: {
+        label:
+          "One campaign, Holiday camp is back, waiting to be sent for approval to the 412 guardians who said yes. Lines run from it to push, email, text and a message in the app, then to the academy website and a results card with 14 places booked for AED 17,640.00. Beside them, one guardian's consent on record and the unsubscribe every message carries. 38 people are left out, and it never goes to a child.",
+        academy: "Elite Sports Academy",
+        now: "now",
+        draft: "Draft",
+        campaign: "Holiday camp is back",
+        when: "21 to 31 Dec · ages 6 to 14",
+        yesCount: "412",
+        yesLabel: "guardians said yes",
+        checks: [
+          { kind: "ok", text: "Checked now, and again at send time" },
+          { kind: "out", text: "38 left out: no yes on this channel" },
+          { kind: "guard", text: "Never to a child, on any channel" },
+        ],
+        approve: "Send for approval",
+        push: {
+          label: "Push",
+          clock: "9:41",
+          date: "Tuesday 1 December",
+          body: "Nine days, Monday to Friday, 08:30 to 13:00.",
+        },
+        email: {
+          label: "Email",
+          folder: "Inbox",
+          rows: [
+            {
+              from: "Elite Sports Academy",
+              time: "09:12",
+              subject: "Holiday camp is back: 21 to 31 Dec",
+              unread: true,
+            },
+            {
+              from: "Elite Sports Academy",
+              time: "Mon",
+              subject: "Your November invoice is ready",
+            },
+          ],
+        },
+        sms: {
+          label: "Text",
+          body: "Elite Sports Academy: Holiday camp 21-31 Dec, 08:30-13:00, ages 6-14. Book: go.academorix.com/h7Kc2",
+        },
+        inApp: {
+          label: "In the app",
+          body: "Nine days, Monday to Friday, for ages 6 to 14.",
+          link: "Book a place",
+        },
+        record: {
+          label: "Consent on record",
+          rows: [
+            { kind: "email", label: "Email", value: "Yes · 14 Nov", yes: true },
+            { kind: "push", label: "Push", value: "Yes · 14 Nov", yes: true },
+            { kind: "inApp", label: "In the app", value: "Yes · 14 Nov", yes: true },
+            { kind: "sms", label: "Text", value: "No · 2 Oct", yes: false },
+          ],
+          note: "One guardian's record. Append-only: the latest answer wins.",
+        },
+        unsubscribe: {
+          label: "Unsubscribe",
+          body: "In every message: a link in email, STOP in a text, a setting in the app.",
+          chip: "One tap, on the record",
+        },
+        site: {
+          label: "Academy website",
+          host: "elitesports.academorix.com",
+          link: "Book a place",
+        },
+        results: {
+          label: "Results",
+          count: "14",
+          countLabel: "places booked",
+          amount: "AED 17,640.00",
+          note: "within 14 days of a message",
+        },
+        leftOut: "38 left out",
+        child: "Under 18: never",
+        more: "Also",
+      },
     },
     {
       _type: "moduleOverview",

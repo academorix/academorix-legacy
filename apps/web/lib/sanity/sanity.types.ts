@@ -1160,6 +1160,35 @@ export type RunSplitCard = {
   link?: LinkRef;
 };
 
+export type Reach = {
+  label: string;
+  academy: string;
+  now: string;
+  draft: string;
+  campaign: string;
+  when: string;
+  yesCount: string;
+  yesLabel: string;
+  checks: Array<{
+    kind: "ok" | "out" | "guard";
+    text: string;
+    _type: "growReachCheck";
+    _key: string;
+  }>;
+  approve: string;
+  push?: Push;
+  email?: ReachEmail;
+  sms?: Sms;
+  inApp?: InApp;
+  record?: ReachRecord;
+  unsubscribe?: Unsubscribe;
+  site?: Site;
+  results?: ReachResults;
+  leftOut: string;
+  child: string;
+  more: string;
+};
+
 export type Pain = {
   label?: string;
   title?: string;
@@ -1900,7 +1929,7 @@ export type Check = {
 };
 
 export type Mock = {
-  site?: Site;
+  site?: MockSite;
 };
 
 export type WlRemoveTable = {
@@ -6444,6 +6473,70 @@ export type PlatformIndexItemChip = {
   label: string;
 };
 
+export type Push = {
+  label: string;
+  clock: string;
+  date: string;
+  body: string;
+};
+
+export type ReachEmail = {
+  label: string;
+  folder: string;
+  rows: Array<{
+    from: string;
+    time: string;
+    subject: string;
+    unread?: boolean;
+    _type: "growReachMail";
+    _key: string;
+  }>;
+};
+
+export type Sms = {
+  label: string;
+  body: string;
+};
+
+export type InApp = {
+  label: string;
+  body: string;
+  link: string;
+};
+
+export type ReachRecord = {
+  label: string;
+  rows: Array<{
+    kind: "email" | "push" | "inApp" | "sms";
+    label: string;
+    value: string;
+    yes?: boolean;
+    _type: "growReachRecordRow";
+    _key: string;
+  }>;
+  note: string;
+};
+
+export type Unsubscribe = {
+  label: string;
+  body: string;
+  chip: string;
+};
+
+export type Site = {
+  label: string;
+  host: string;
+  link: string;
+};
+
+export type ReachResults = {
+  label: string;
+  count: string;
+  countLabel: string;
+  amount: string;
+  note: string;
+};
+
 export type GrowPriceRowStatus = {
   kind: "live" | "coming" | "beta";
   label: string;
@@ -6591,7 +6684,7 @@ export type WlPlaceRowLift = {
   alt: string;
 };
 
-export type Site = {
+export type MockSite = {
   name: string;
   initial: string;
   sharedUrl: string;
@@ -14859,6 +14952,7 @@ export type GrowHero = {
   }>;
   shot: ProductShot;
   phoneShot?: ProductShot;
+  reach?: Reach;
   wide?: ProductShot;
   wideStatus?: "shipped" | "beta" | "coming";
 };
@@ -26312,6 +26406,7 @@ export type AllSanitySchemaTypes =
   | Phone
   | PlatformDuoLead
   | RunSplitCard
+  | Reach
   | Pain
   | Provides
   | Files
@@ -26736,6 +26831,14 @@ export type AllSanitySchemaTypes =
   | PlatformProviderChip
   | PlatformLayerCardsPlatformCardChip
   | PlatformIndexItemChip
+  | Push
+  | ReachEmail
+  | Sms
+  | InApp
+  | ReachRecord
+  | Unsubscribe
+  | Site
+  | ReachResults
   | GrowPriceRowStatus
   | Progress
   | StudioBlockProgress
@@ -26754,7 +26857,7 @@ export type AllSanitySchemaTypes =
   | Subject
   | WlPlaceRowCard
   | WlPlaceRowLift
-  | Site
+  | MockSite
   | AboutRowStatus
   | Proof
   | AboutProofRowStatus

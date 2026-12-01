@@ -11,6 +11,7 @@ import { SmartLink } from "../../util/smart-link";
 import { MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
 import { Chip, GrowLabel, sectionId, Tile } from "./parts";
+import { ReachStage } from "./reach";
 
 /**
  * `growHero` — a capability page's own hero (boards LandModuleWebsites / Marketing / Reports /
@@ -21,6 +22,10 @@ import { Chip, GrowLabel, sectionId, Tile } from "./parts";
  *
  * Motion (PAGE-TYPES 8 and 13): the marked word of the h1 sweeps once the line is in, the scene
  * wipes in behind the speed bars and then plays its one live moment (`styles/land/tours-grow.css`).
+ *
+ * A hero with `reach` (Marketing, ACA-2940, hero A "One yes, every channel") draws the reach stage
+ * from its own words in place of the captured scene (`./reach.tsx`). A Coming tile of the works
+ * rows carries its Coming chip and is dimmed: a channel that is Coming is never drawn as sending.
  */
 export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
   const id = sectionId(section);
@@ -32,7 +37,7 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
       id={id}
     >
       <MotionRuntime />
-      <div className="ld-wrap tg-hero-grid">
+      <div className={cn("ld-wrap tg-hero-grid", section.reach && "has-reach")}>
         <div className="mod-hero-t tg-hero-t" data-motion="mark">
           {section.lockup ? (
             <span className="tg-hero-lockup">
@@ -94,7 +99,7 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
                   <ul aria-label={row.label} className="tg-tiles">
                     {row.tiles.map((t) => (
                       <li key={t.name}>
-                        <Tile settings={settings} tile={{ name: t.name }} />
+                        <Tile settings={settings} tile={t} />
                       </li>
                     ))}
                   </ul>
@@ -115,20 +120,26 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
             </ul>
           ) : null}
         </div>
-        <div className="tg-hero-scene">
-          <Wipe
-            also={["live"]}
-            bg="var(--background)"
-            className={cn(section.phoneShot && "max-md:hidden")}
-          >
-            <Pic priority shot={section.shot} sizes="(max-width: 1279px) 60vw, 820px" />
-          </Wipe>
-          {section.phoneShot ? (
-            <Wipe also={["live"]} bg="var(--background)" className="md:hidden">
-              <Pic priority shot={shotForLocale(section.phoneShot, site.locale)} sizes="94vw" />
+        {section.reach ? (
+          <div className="tg-hero-scene is-reach">
+            <ReachStage reach={section.reach} />
+          </div>
+        ) : (
+          <div className="tg-hero-scene">
+            <Wipe
+              also={["live"]}
+              bg="var(--background)"
+              className={cn(section.phoneShot && "max-md:hidden")}
+            >
+              <Pic priority shot={section.shot} sizes="(max-width: 1279px) 60vw, 820px" />
             </Wipe>
-          ) : null}
-        </div>
+            {section.phoneShot ? (
+              <Wipe also={["live"]} bg="var(--background)" className="md:hidden">
+                <Pic priority shot={shotForLocale(section.phoneShot, site.locale)} sizes="94vw" />
+              </Wipe>
+            ) : null}
+          </div>
+        )}
       </div>
       {section.wide ? (
         <div className="ld-wrap">

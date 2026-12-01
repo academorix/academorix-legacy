@@ -486,6 +486,16 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-add-on-whatsapp-number",
     "page-pricing-add-ons",
   ],
+  // ACA-2940 (owner approved the boards, CTO go 1 Dec 2026, risk normal): the Marketing hero is hero A,
+  // "One yes, every channel": the hero gains `reach` (the stage's words: the composer, the four
+  // channels a campaign is sent on today, the consent record, the unsubscribe, the website, the
+  // results and the two "no" chips); the ad channels stay in the Coming row, never on the stage, and
+  // the Arabic lead writes the name in Arabic letters. Deploy the Studio schema first (`growHero.reach`).
+  // English, Arabic and Russian written; the twelve languages show English for the stage's words
+  // until their translation delta. Import after change-2026-12-01-marketing-channels.ndjson and
+  // change-2026-12-01-whatsapp-ads.ndjson; diff the live page-product-marketing first: `--replace`
+  // discards Studio edits made since the last import.
+  "change-2026-12-01-marketing-hero.ndjson": ["page-product-marketing"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

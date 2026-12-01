@@ -2,7 +2,9 @@
 
 - Status: Proposed. The owner decided the move on 1 Dec 2026 (~11:45Z, through the CTO: "we will migrate all
   things from Google to AWS"). This ADR plans it; nothing is created, copied or switched by it. It lands after
-  the Window B merge.
+  the Window B merge. Revised the same day (~15:00Z) with the CTO's rulings: the T3 trace check defined
+  (section 4.3), the tracking issue FIG-92, the secrets appendix (appendix A) and the cutover preconditions
+  (section 4.1).
 - Date: 2026-12-01
 - Deciders: the owner (the decision); Idris (CTO, the brief and the data-loss question to the owner); drafted by
   Claude
@@ -16,9 +18,11 @@
   [backups-and-restore.md](../runbooks/backups-and-restore.md), [gcp-infra.md](../runbooks/gcp-infra.md),
   [gcp-vision.md](../runbooks/gcp-vision.md), [infisical.md](../runbooks/infisical.md) and the
   migration-order gate (`packages/academorix/cli/src/core/scripts/check/migration-order-lib.mjs`).
-- Linear: FIG-88 (the decision log); ACA-96 ("6.1 Recreate staging and create production in the UAE account
-  (KS)", Done on 30 Nov, although no `staging-aws` or `prod-aws` environment exists in Encore today, see
-  section 1.1). No new issue is invented here; the follow-ups in section 9 go to the orchestrator.
+- Linear: FIG-88 (the decision log); **FIG-92** ("Encore AWS environments in KS (staging-aws,
+  production-aws)", created 1 Dec 2026, a child of FIG-88, related to ACA-96) tracks the environments, the
+  owner steps and the preconditions of section 4.1; ACA-96 ("6.1 Recreate staging and create production in
+  the UAE account (KS)", Done on 30 Nov, although no `staging-aws` or `prod-aws` environment exists in Encore
+  today, see section 1.1) is not reopened. The follow-ups in section 9 go to the orchestrator.
 - Runbook: [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md) (steps only).
 
 ## Context
@@ -104,7 +108,7 @@ and [infrastructure overview](https://encore.dev/docs/platform/infrastructure/in
 | Object storage | S3 buckets with unique names, per-service permissions; **CloudFront** in front of public buckets | `care-files`, `account-exports` private; `brand-assets` public behind CloudFront. The signed-URL model does not change: private objects are read and written only through short signed URLs the service makes |
 | Pub/Sub | SNS topics + SQS queues, dead-letter queues | 127 topics, 282 queues; all at-least-once, which SNS/SQS gives |
 | Cron | "Encore Platform Managed": signed HTTP calls to the endpoint, no infrastructure | **not EventBridge**: Encore calls the 116 cron endpoints itself, as it does on GCP |
-| Secrets | AWS Secrets Manager, injected at runtime | the **same 124 names**; values from Infisical by the existing sync, set by the owner (section 5, B5) |
+| Secrets | AWS Secrets Manager, injected at runtime | the **same names**; of the 124, 111 are needed as they are, 5 are not needed and 8 can be replaced by the service's IAM role ([appendix A](#appendix-a-secret-names-on-aws)); values from Infisical by the existing sync, set by the owner (section 5, B5) |
 
 **Postgres: one instance with per-service databases (recommended) or one instance per database.**
 
@@ -123,7 +127,7 @@ and [infrastructure overview](https://encore.dev/docs/platform/infrastructure/in
 Secrets Manager of `prod-aws`. Cloudflare-first is unchanged: Cloudflare runs everything that stores no
 personal data and the edge (Workers, maintenance mode, Access); signed-in AI stays in Encore. Allowed
 processing outside the UAE stays as decided (AI in the EU or the US, `runway.yaml` line 115; the GPU, section
-6). What leaves me-central-1, as on GCP: CloudFront serves the public `brand-assets` bucket (academy logos)
+6; the SafeSearch photo check in the EU, precondition P3). What leaves me-central-1, as on GCP: CloudFront serves the public `brand-assets` bucket (academy logos)
 from its global edge; Encore's own traces and logs are on Encore's platform (where is open question Q3, already
 raised in uae-environment-checklist.md, rule 2).
 
@@ -133,12 +137,18 @@ when you connect the account ([own cloud](https://encore.dev/docs/platform/deplo
 me-central-1 is an opt-in region (the checklist checks `get-region-opt-status`, step 1); `cache.m6g.large`,
 Encore's starting cache node, has **no ElastiCache price in me-central-1** (uae-environment-checklist.md,
 section (b)), so the cache must be sized to a node type offered there; the connection needs an IAM role with
-an external ID ("Require external ID", own-cloud page). Encore is asked to confirm full support (Q1).
+an external ID ("Require external ID", own-cloud page). Encore's AWS page says each Fargate task gets its own
+role with access to "assigned AWS resources like S3 buckets and SQS queues"; it does not say whether we may add
+our own permissions to those roles (appendix A, class c). Encore is asked to confirm full support and the role
+question (Q1).
 
 ### 3. Data plan
 
 **Principle: same commit, schema by Encore, data by us.** `prod-aws` is first deployed at **the exact commit
-running on production-gcp** (`a69f0d87c1`, deployed 28 Nov 20:01Z, Encore `env_list`), with no data. Encore
+running on production-gcp** at the time of the window, with no data. Today that is `a69f0d87c1` (deployed
+28 Nov 20:01Z, Encore `env_list`), which has none of the preconditions of section 4.1. The write freeze (P2)
+must run on production-gcp to freeze it, so production-gcp is first deployed at a commit that carries P1 to
+P4 (possible only once B1 brings the project back), and `prod-aws` at that same commit. Encore
 creates every database, its roles and the full schema by running every migration, so ownership, grants, RLS
 policies and `schema_migrations` are Encore's own. Only rows are then copied. Encore records one version per
 database in `schema_migrations` and runs only higher numbers (`migration-order-lib.mjs` lines 4 and 423), so
@@ -191,8 +201,8 @@ Encore creates (their names come from the new environment's infra listing):
   and total bytes per prefix. Google's Storage Transfer Service is not usable while billing is closed.
 - Keys, content types and cache headers are kept; signed URLs are made per request, so nothing in the
   database names a bucket. Absolute public URLs on `storage.googleapis.com` that were stored or sent (emails,
-  cached site pages) are searched for after the load (Q8); the GCS copy stays readable for the 7 days of
-  section 4.
+  cached site pages) are found and rewritten or kept reachable before any GCP deletion (precondition P7); the
+  GCS copy stays readable for the 7 days of section 4.
 - `account-exports` holds files that expire within days: copied anyway, then left to its purge cron.
 - Vision buckets: nothing to copy (never applied, section 1.2).
 
@@ -200,6 +210,12 @@ Encore creates (their names come from the new environment's infra listing):
 sequence logs). The strict cluster holds rate windows and worker nonces only; losing them during a freeze is
 safe. Pub/Sub is drained before the freeze ends: every subscription's backlog must be zero on GCP before the
 copy starts (at-least-once handlers, so a redelivery after the cutover is harmless; a lost message is not).
+
+**Writes allowed during the freeze.** The write freeze (precondition P2) still lets safeguarding and
+emergency writes through, and every one of them is also appended to an encrypted write-ahead replay journal.
+After the final copy, the journal is replayed into `prod-aws` (idempotent, keyed by id, counts and checksums
+verified); the cutover is not complete until the journal shows 0 pending. Sign-ins stay possible during the
+freeze, but the session rows they write are not copied: everyone signs in again after the cutover.
 
 **Rollback.** Until production traffic writes to `prod-aws`, rollback is "point the domain back and lift the
 freeze": GCP has not been written to. After the switch, writes on AWS would be lost by a rollback, so the
@@ -209,33 +225,86 @@ pre-cutover state while the GCP project is kept.
 
 ### 4. Cutover
 
+#### 4.1 Preconditions
+
+The cutover (step 1 of section 4.2 for `staging-aws` excepted) cannot start until every line below is done.
+Each line names who builds or decides it and the issue that tracks it. FIG-92 lists them as its cutover
+preconditions.
+
+| # | Precondition | Done when | Who | Issue |
+| --- | --- | --- | --- | --- |
+| P1 | **A cloud-independent safeguarding backlog alert.** Today the alert is a Cloud Monitoring policy on the `safety-dsl-rota` subscription's oldest unacknowledged age (`infra/gcp-app/monitoring.tf` lines 22 to 31), and it went down with GCP. Its replacement is app-level: an Encore cron in the safety service measures the oldest waiting DSL-rota item, alerts Better Stack and notifies the DSL rota through the existing safeguarding path, with neutral text and no child or case detail; a healthy run pings a heartbeat, so a dead cron or a failed measurement alerts too | landed on `development`, running on production-gcp and on `staging-aws`, and a test alert seen in Better Stack from `staging-aws` | agent lane `fix/safeguarding-backlog-alert-2026-12-01` (CTO-promoted 1 Dec, HIGH); lands through Lukas; the threshold matches the GCP policy's `dsl_rota_backlog_threshold_seconds` | the safeguarding issue that lane names; FIG-92 |
+| P2 | **The API write-freeze switch.** A flag-guarded read-only mode: writes answer `503` with `Retry-After`, reads are served, health endpoints work. Webhooks answer `503` too (providers retry onto AWS after the cutover). Safeguarding and emergency writes are never refused, and each is also appended to an encrypted write-ahead replay journal that is replayed into `prod-aws` after the final copy (section 3). Sign-in stays open; its session rows are dropped. Crons pause during the freeze except the safety crons, whose writes are journaled. Only the platform operator can switch it, and each switch is audited. The edge maintenance switch (ACA-2928) still covers the console, Ops and Oversight hosts | landed with its replay tool, deployed to production-gcp with the flag OFF, switched on and off once on `staging-aws` | agent lane `feat/api-write-freeze-2026-12-01` (HIGH; ships with its flag off in production; lands after Window B with the migration) | FIG-88, ACA-96; FIG-92 |
+| P3 | **SafeSearch on AWS: decided, Amazon Rekognition `DetectModerationLabels` in eu-west-1 (Ireland).** Rekognition is **not offered in me-central-1** (nor in me-south-1). AWS's [Rekognition endpoints page](https://docs.aws.amazon.com/general/latest/gr/rekognition.html), read 1 Dec 2026, lists no Middle East region except il-central-1 (moderation only). eu-west-1 is chosen because today's check already runs in the EU (Google Vision's EU endpoint, `safesearch.ts` lines 13 to 22, disclosed as EU processing), and eu-west-1 has the highest default rate (50 transactions per second). **What crosses:** the photo's bytes only, in the request body. No name, user id, academy id, caption or file key goes with it, and only the moderation labels come back. A community photo can show identifiable people, children among them, so the image is personal data. The data stays in the EU, with a new processor: AWS replaces Google. The KS account's AWS Organizations AI services opt-out policy must cover Rekognition, so that images are not kept to improve the service. **Consent and DPIA:** no new consent, because EU processing of the photo check is already disclosed. The DPIA and the sub-processor list change from Google Vision (EU) to AWS Rekognition (eu-west-1). The hold policy (LIKELY or VERY_LIKELY adult, violence or racy content holds) maps to Rekognition's top-level categories and a confidence threshold, set in the rehearsal. **No fail-closed photo hold at cutover:** the provider must be live and verified on `staging-aws` before the window, or every community photo would wait for a moderator. Credentials: the service's role if Encore allows it (Q1), else a new secret pair through the normal secret process | the provider is built and selected for the AWS environments, a clean photo and a held test image are checked on `staging-aws`, the DPIA line and the sub-processor list are updated, the opt-out policy is set | an agent lane builds it; the owner and the privacy lead sign off the DPIA and the sub-processor change (Q13) | FIG-92 |
+| P4 | **The vision store and jobs move.** The video store moves from GCS (`gcs-video.function.ts`) to an S3 bucket in me-central-1, and the CPU job runner moves from the Cloud Run Admin API client (`cloudrun-client.function.ts`) to an ECS task on Fargate in me-central-1. The GPU runs on Modal until the AWS G and VT quota is granted (section 6); production's runner stays `fake` until then | S3 store and ECS runner landed, a synthetic clip analysed end to end on `staging-aws` | agent lane (to be started); the owner raises the quota (B3) | FIG-92 |
+| P5 | **A backups-and-restore runbook for RDS.** [backups-and-restore.md](../runbooks/backups-and-restore.md) covers Cloud SQL only. The RDS version covers automated backups and PITR retention (7 days or more, as on Cloud SQL), manual snapshots before the window, a restore into a NEW instance, and a restore drill on `staging-aws` with the restore check (`restore-check.script.mjs`) | runbook landed, one restore drill on `staging-aws` recorded with its timings | agent lane (docs) writes it; the owner runs the drill commands | FIG-92 |
+| P6 | **Rename the `video-batch-poll` cron title**, because the AWS Batch stack was retired on 27 Nov. It is **already done in code**: commit `d9bcf93051` (28 Nov) titles it "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)" (`services/vision/video-analysis/src/infra/cron.ts` line 24, the Ops cron catalogue line 901). Production-gcp still runs `a69f0d87c1`, which has the old "reconcile AWS Batch jobs" title | the AWS environments run a commit that contains `d9bcf93051` (true of any commit carrying P1 and P2) | none left to build; checked in the `prod-aws` cron listing | FIG-92 |
+| P7 | **A scan for stored `storage.googleapis.com` URLs before ANY GCP deletion.** The known source is public `brand-assets` URLs (`brand-assets.function.ts` lines 41 and 42: academy logos and site share images), which can sit in database columns, Sanity documents, cached site pages and sent emails. The scan is read-only: every text and JSON column of every database, read through the `BYPASSRLS` role, plus the Sanity datasets. **Plan:** stored URLs are rewritten in the freeze, after the copy, from the GCS prefix to the new public URL of the S3 bucket behind CloudFront, column by column, with a count of 0 left as the check. Sent emails cannot be rewritten, so the GCS `brand-assets` bucket stays publicly readable until the owner decides (Q14), and its deletion waits for that answer | scan result recorded (counts per column, no values), rewrite rehearsed on `staging-aws` | agent lane (script, read-only on production); the owner decides how long the old public bucket stays | FIG-92 |
+
+#### 4.2 Steps
+
 1. **`staging-aws` first.** Create, connect, size, sync secrets, deploy the current `development` commit,
    load seed and synthetic data only (staging-gcp data is test data, so it is not migrated; Q6 asks whether
    any of it is needed). Smoke: `/health`, sign-in, one write per service area, a file upload and signed
    download, a Pub/Sub round trip (the pub/sub canary heartbeat), a cron tick (the Better Stack scheduler
-   heartbeat), the maintenance switch, then **the T3 trace check** (ACA-2952: traces of the new environment
-   carry no request or response body of a sensitive endpoint).
+   heartbeat), the maintenance switch, the write freeze on and off (P2), a SafeSearch check (P3), then
+   **the T3 trace check** (section 4.3).
 2. **Rehearse the data plan on `staging-aws`** with a copy of staging-gcp (if readable) or a synthetic
    dataset of production's shape: timings per database, the `BYPASSRLS` question, the checksum script, the
-   bucket copy. The rehearsal's timings set the production window.
-3. **Production, in a write-freeze window** announced in advance (status page, academies):
-   - maintenance mode on for the console, Ops and Oversight hosts (the edge switch, ACA-2928); the API itself
-     is not covered by that switch, so the freeze also stops writes at the API (Q9);
-   - Pub/Sub backlogs at zero; crons paused or allowed to finish;
-   - Postgres and buckets copied and verified (section 3);
+   bucket copy, the journal replay (P2), the URL rewrite (P7). The rehearsal's timings set the production
+   window.
+3. **Production, in a write-freeze window** announced in advance (status page, academies), once P1 to P7
+   are done:
+   - maintenance mode on for the console, Ops and Oversight hosts (the edge switch, ACA-2928), and the API
+     write freeze on for production-gcp (P2); the status page says that everyone signs in again afterwards;
+   - Pub/Sub backlogs at zero; crons paused except the safety crons (P2);
+   - Postgres and buckets copied and verified (section 3), stored URLs rewritten (P7), then the replay
+     journal replayed into `prod-aws` until it shows 0 pending;
    - `prod-aws` already deployed at the same commit before the window, through backend.yml with
      `PROD_ENCORE_ENV=prod-aws` (from then on production-gcp takes no further deploys), secrets synced,
-     smoke-tested with no traffic.
+     smoke-tested with no traffic, T3 passed.
 4. **Switch.** Encore: move the custom domain `api.academorix.com` from `production-gcp` to `prod-aws`; the
    Cloudflare record stays a DNS-only CNAME to `custom-domain.encr.app` unless Encore gives a new target, in
    which case the record changes in Cloudflare (owner's DNS token). Web
    apps call `api.academorix.com` (`API_ORIGIN` in the console's `wrangler.jsonc`), so no frontend deploys.
 5. Smoke on production (as step 1, read-mostly, a test academy for the writes), the T3 trace check, Better
-   Stack heartbeats green, then maintenance off. The decision point: from here on, rollback loses writes.
+   Stack heartbeats green (the safeguarding backlog heartbeat of P1 included), then maintenance off. The
+   decision point: from here on, rollback loses writes.
 6. **GCP stays read-only for 7 days** (no writes reach it once the domain has moved; nobody deletes
-   anything). After 7 days, and **only on the owner's word**, the projects are deleted (Encore: delete the
-   environments and approve the infrastructure deletion, which Encore never does by itself; then the
-   projects).
+   anything). After 7 days, and **only on the owner's word** and after P7's answer, the projects are deleted
+   (Encore: delete the environments and approve the infrastructure deletion, which Encore never does by
+   itself; then the projects).
+
+#### 4.3 The T3 trace check
+
+T3 proves that the new environment's traces keep no secret or personal value from a request. It runs on
+`staging-aws` (step 1), on `prod-aws` before any traffic (step 3) and on production after the switch
+(step 5). It has two parts, and both must pass. It reads traces through the Encore Cloud API (the trace list
+and the trace details of the environment) with a read-only Encore Cloud key that the person running it holds.
+No trace content is copied anywhere; only the counts below are recorded.
+
+- **(a) Planted values never appear.** A fresh random marker per run (`t3-` and 32 hex characters; not
+  personal data) is planted in three places on every probe request to the deployed environment:
+  - a dummy header `X-T3-Probe: <marker>`;
+  - a dummy cookie `t3_probe=<marker>`, next to the real session cookie;
+  - a dummy query value `?t3_probe=<marker>`.
+
+  The probe requests are a public endpoint, an authenticated read and an authenticated write of the test
+  academy, and one `sensitive` endpoint. After the traces are ingested (wait up to 5 minutes), every trace of
+  the environment in the probe window is listed and every span's details are read. The marker, its
+  URL-encoded form and its base64 form are searched for. **Pass:** 0 hits, and the probe requests' own traces
+  were found. If no probe trace is found, the result is "inconclusive", which is not a pass.
+- **(b) No body of a `sensitive` endpoint in any trace.** The list of `sensitive` endpoints comes from the
+  deployed commit's app metadata (on the Window B tip, `sensitive: true` appears 304 times in 165 service source files, tests excluded). The static gate
+  `check-sensitive-credential-fields.mjs` must report 0 at that commit. The smoke calls the reachable
+  `sensitive` endpoints with test data, with a second marker in a string field. Then every span in the window
+  whose endpoint is `sensitive` is checked: its request and response payloads must be absent or redacted, and
+  the second marker must not appear in any span of any trace. **Pass:** 0 `sensitive` spans with a payload,
+  and 0 marker hits.
+
+Recorded per run: environment, commit, time window, traces read, spans read, hits for (a) and (b). Any hit
+stops the cutover at that step. T3 belongs with ACA-2952 (traces of a deployed environment carry no request
+or response body of a sensitive endpoint).
 
 ### 5. Blockers and owner steps
 
@@ -245,7 +314,7 @@ pre-cutover state while the GCP project is kept.
 | B2 | **CloudFront verification**, AWS Support case 179495047400871 | owner, AWS Support | Encore creates a CloudFront distribution for `brand-assets`; without it the first deploy fails (it did on 18 Nov) |
 | B3 | **me-central-1 quotas.** Standard on-demand EC2 is 8 vCPU; G and VT is 0 | owner asks AWS | Ask: Fargate on-demand vCPU for two environments with headroom (check its own quota; Encore runs on Fargate), standard EC2 to cover the migration runner and DMS, G and VT for the video GPU (section 6) |
 | B4 | **Encore AWS environments.** Create `staging-aws` and `prod-aws` in Encore Cloud (Fargate, RDS), connect the KS account through the IAM role with Encore's external ID, region me-central-1, right-size (uae-environment-checklist.md steps 11, 11b, 12) | owner | The role is the only cross-account access; agents never run `aws` or `encore` against the account |
-| B5 | **Secrets per environment.** 124 names; only the 17 with `type:production` follow a new production environment, the other 107 are bound to `production-gcp`'s id and must be set for `prod-aws`; staging the same for `staging-aws` | owner (values), the sync script | Infisical → Encore sync (infisical.md); values never typed by hand; the keys in section 3 must be identical |
+| B5 | **Secrets per environment.** 124 names ([appendix A](#appendix-a-secret-names-on-aws)): 5 are not needed; 14 needed ones carry `type:production` and follow a new production environment by themselves; the other 105 needed ones are bound to `production-gcp`'s id and must be set for `prod-aws` (97 if the 8 AWS key secrets of class c are replaced by roles); staging the same for `staging-aws` | owner (values), the sync script | Infisical → Encore sync (infisical.md); values never typed by hand; the keys in section 3 must be identical |
 | B6 | Encore confirms me-central-1 support and node types (Q1) | owner or CTO with Encore | |
 | B7 | Privacy: the move from Doha to the UAE changes the stated storage location | owner, privacy lead | Privacy notice, DPIAs (video, venue recorder), records of processing; the UAE was always the stated target (`runway.yaml` line 17) |
 
@@ -259,7 +328,7 @@ pre-cutover state while the GCP project is kept.
   EU region instead of europe-west4.
 - **Until then:** the runner stays `fake` in production, as it is today on GCP (ADR 0073, Context). The CPU
   path moves from a Cloud Run job to an ECS task on Fargate in me-central-1, and the store from GCS to S3
-  (code follow-up, section 9).
+  (precondition P4).
 
 ### 7. Costs (estimate)
 
@@ -302,42 +371,44 @@ For the owner:
 - **Q6** Any staging-gcp data worth keeping, or start `staging-aws` from seed data only?
 - **Q11** Delete figentra-ops on GCP, or move Chatwoot, Twenty and GlitchTip to the AWS stacks of
   `infra/platform` that already describe them (ADR 0044)? Was figentra-ops ever applied?
+- **Q13** (with the privacy lead) Approve Amazon Rekognition in eu-west-1 as the SafeSearch processor in
+  place of Google Vision's EU endpoint, and the matching DPIA and sub-processor changes (P3).
+- **Q14** How long the old public `brand-assets` bucket on GCS stays readable for links in emails already
+  sent (P7).
 
 For the CTO (and Encore):
 
-- **Q1** Encore: full support for me-central-1 (Fargate, RDS, ElastiCache node types, CloudFront), and how an
-  environment's region and size are changed later.
+- **Q1** Encore: full support for me-central-1 (Fargate, RDS, ElastiCache node types, CloudFront), how an
+  environment's region and size are changed later, and whether we may add permissions (Textract, SES, S3
+  outside Encore, Rekognition) to the task roles Encore creates (appendix A, class c; P3).
 - **Q2** Which GPU instance types (G4dn, G5, G6) are offered in me-central-1?
 - **Q3** Where Encore stores traces and logs for an environment in our own AWS account.
 - **Q4** `BYPASSRLS` migration role on Cloud SQL and on RDS (section 3, step 3).
 - **Q5** Database and bucket sizes, which set the window length and DMS versus `pg_dump`.
 - **Q7** Is there a BigQuery billing export or any other Google service outside the repository?
-- **Q8** Are absolute `storage.googleapis.com` URLs stored anywhere (database columns, Sanity, sent emails)?
-- **Q9** How the API is frozen for writes during the window (a read-only switch in the backend, or stopping
-  the GCP service); the edge maintenance switch does not cover the API.
+- Q8 (stored `storage.googleapis.com` URLs) and Q9 (the API write freeze) are answered by preconditions P7
+  and P2.
 
 ### 9. Follow-ups (not built by this ADR)
 
-Code and docs the move needs, handed to the orchestrator for the Backlog:
+The code and docs the cutover depends on are now the preconditions P1 to P7 (section 4.1), tracked by FIG-92.
+Left for the orchestrator's Backlog:
 
-- SafeSearch photo checks depend on Google's metadata server; on AWS they would fail closed and hold every
-  community photo for a moderator. A provider on AWS (Amazon Rekognition, if offered in the region) or a
-  Google key secret.
-- The vision store (`gcs-video.function.ts`) and job client (`cloudrun-client.function.ts`) need S3 and ECS
-  versions; `infra/gcp-vision` gets an AWS twin.
-- The safeguarding backlog alert (`monitoring.tf`) becomes a CloudWatch alarm on the `safety-dsl-rota`
-  queue's oldest-message age, routed to Better Stack.
-- [backups-and-restore.md](../runbooks/backups-and-restore.md) rewritten for RDS (snapshots, PITR, the
-  restore check).
-- `runway.yaml`, `services/runway.yaml` and the `infra-gcp*` units updated, then retired with the projects.
+- `runway.yaml`, `services/runway.yaml` and the `infra-gcp*` units updated, then retired with the projects;
+  `infra/gcp-vision` gets an AWS twin with P4.
+- The T3 trace check (section 4.3) has no script yet; until one exists it is run by hand from section 4.3.
 
 ## Consequences
 
-- One provider for the backend, the scan, the ops tools and the video store; personal data in the UAE only.
+- One provider for the backend, the scan, the ops tools and the video store; personal data stored in the UAE
+  only (processing outside it stays as disclosed: the AI routes, the GPU, the SafeSearch check in the EU).
 - Production answers 503 today (billing closed) and comes back either on GCP (billing restored) or on AWS once
-  B1 to B5 are done; the order is fixed by the blockers, not by engineering.
+  B1 to B5 and P1 to P7 are done; the order is fixed by the blockers, not by engineering.
 - Encore keeps owning the infrastructure, so the move is mostly configuration; the real work is the data copy
-  and the four Google-bound code paths in section 9.
+  and the preconditions of section 4.1 (the safeguarding alert, the write freeze, SafeSearch, the vision
+  store and jobs).
+- The owner's secret step shrinks to 105 names for `prod-aws` (97 if Encore allows the task roles), out of
+  124 (appendix A).
 - Production costs about US$280 to 385 a month right-sized, plus staging and the platform stacks (section 7).
   Encore's default sizes would cost about US$1,070 for production alone, so right-sizing is part of B4.
 
@@ -345,3 +416,165 @@ Code and docs the move needs, handed to the orchestrator for the Backlog:
 
 Revisit if Encore cannot run in me-central-1 (Q1), if AWS refuses the quotas (B3), or if the owner restores
 Google Cloud as the production home.
+
+## Appendix A. Secret names on AWS
+
+The 124 secret **names** of `production-gcp`, from Encore Cloud's read-only secret listing on 1 Dec 2026 (names,
+selectors and dates only; no value was read or is written here). Each name is checked against the
+`secret("…")` declarations under `services/` on the Window B tip. "Bound to" is the Encore selector: a
+`type:production` secret follows any production environment, so `prod-aws` gets it without a step; a secret
+bound to the production-gcp environment id must be set again for `prod-aws`.
+
+Classes:
+
+- **(a) needed on AWS as it is:** the same name, the same value from Infisical.
+- **(b) not needed after the move.** None of the 124 is GCP-specific: every Google Cloud access (Cloud
+  Vision, the GCS video store, the Cloud Run job client, the deploy) is keyless, through the metadata server
+  or Workload Identity, so no Encore secret exists for it. The names in (b) are the ones no code declares on
+  the tip any more; they are not set on AWS and go with the GCP project.
+- **(c) replaced by an AWS equivalent:** static AWS key pairs that the backend uses today from outside AWS.
+  Inside the KS account, the service's own task role can replace them, **if** Encore lets us grant those
+  roles the extra permissions (Q1). Until Encore confirms it, they are set like class (a).
+
+**Counts: (a) 111, (b) 5, (c) 8; 124 in all.** The owner's step for `prod-aws`: 14 needed names follow by
+their `type:production` selector; 105 must be set (the sync does it from Infisical), or 97 if class (c) is
+replaced by roles.
+
+### A.1 Class (a): needed on AWS as it is (111)
+
+| # | Name | Bound to | Note |
+| --- | --- | --- | --- |
+| 1 | `AnthropicApiKey` | production-gcp id |  |
+| 2 | `AppStoreConnectApiKey` | production-gcp id |  |
+| 3 | `AppleClientSecret` | production-gcp id |  |
+| 4 | `AppleMessagesWebhookSecret` | `type:production` |  |
+| 5 | `AppleSignInKeyId` | production-gcp id |  |
+| 6 | `AppleSignInPrivateKey` | production-gcp id |  |
+| 7 | `AppleTeamId` | production-gcp id |  |
+| 8 | `AppleWalletCertificate` | production-gcp id |  |
+| 9 | `AppleWalletPassTypeId` | production-gcp id |  |
+| 10 | `AppleWalletPrivateKey` | production-gcp id |  |
+| 11 | `AppleWalletTeamId` | production-gcp id |  |
+| 12 | `AppleWalletWwdrCertificate` | production-gcp id |  |
+| 13 | `AssistantApprovalLinkKey` | `type:production` | **same value** as production-gcp (section 3) |
+| 14 | `BedrockApiKey` | production-gcp id | Bedrock in eu-north-1, outside the KS region: stays a key |
+| 15 | `BetterAuthApiKey` | production-gcp id |  |
+| 16 | `BetterAuthSecret` | production-gcp id | **same value** as production-gcp (section 3) |
+| 17 | `BetterStackHeartbeatAccountErase` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 18 | `BetterStackHeartbeatCommerceRelay` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 19 | `BetterStackHeartbeatEmergency` | production-gcp id | the same heartbeat; only one environment runs the job at a time |
+| 20 | `BetterStackHeartbeatLatePickups` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 21 | `BetterStackHeartbeatMedicalFlags` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 22 | `BetterStackHeartbeatMessagingRetention` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 23 | `BetterStackHeartbeatNotifications` | production-gcp id | the same heartbeat; only one environment runs the job at a time |
+| 24 | `BetterStackHeartbeatPubsubCanary` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 25 | `BetterStackHeartbeatReconcile` | `type:production` | the same heartbeat; only one environment runs the job at a time |
+| 26 | `BetterStackHeartbeatScheduler` | production-gcp id | the same heartbeat; only one environment runs the job at a time |
+| 27 | `CalendarTokenEncryptionKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 28 | `CloudflareApiToken` | production-gcp id |  |
+| 29 | `CloudflareStream` | production-gcp id |  |
+| 30 | `CloudflareWorkersReadToken` | production-gcp id |  |
+| 31 | `ContextDevApiKey` | production-gcp id |  |
+| 32 | `DemoAccountPassword` | production-gcp id |  |
+| 33 | `DeployGuardToken` | production-gcp id |  |
+| 34 | `DiditApiKey` | production-gcp id |  |
+| 35 | `DiditKybWorkflowId` | production-gcp id |  |
+| 36 | `DiditKycWorkflowId` | production-gcp id |  |
+| 37 | `DiditWebhookSecret` | production-gcp id |  |
+| 38 | `EdgeWorkerSharedSecret` | production-gcp id |  |
+| 39 | `EsriApiKey` | production-gcp id |  |
+| 40 | `ExpoAccessToken` | production-gcp id |  |
+| 41 | `FootbarClientSecret` | production-gcp id |  |
+| 42 | `FootbarTokenEncryptionKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 43 | `FootbarWebhookPathToken` | production-gcp id |  |
+| 44 | `Ga4MeasurementProtocolSecret` | production-gcp id | GA4, not Google Cloud hosting |
+| 45 | `GoogleAdsDeveloperToken` | production-gcp id | Google Ads API |
+| 46 | `GoogleAdsOAuthClientSecret` | production-gcp id | Google Ads API |
+| 47 | `GoogleAdsRefreshToken` | production-gcp id | Google Ads API |
+| 48 | `GoogleCalendarClientSecret` | production-gcp id | Google Calendar API, not Google Cloud hosting |
+| 49 | `GoogleClientSecret` | production-gcp id | Google sign-in, not Google Cloud hosting |
+| 50 | `GoogleWalletIssuerId` | production-gcp id | Google Wallet API, not Google Cloud hosting |
+| 51 | `GoogleWalletPrivateKey` | production-gcp id | Google Wallet API, not Google Cloud hosting |
+| 52 | `GoogleWalletServiceAccountEmail` | production-gcp id | Google Wallet API, not Google Cloud hosting |
+| 53 | `InspectionHandshakeSecret` | production-gcp id |  |
+| 54 | `LeadUnsubscribeSigningKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 55 | `MetaAdsAppSecret` | production-gcp id |  |
+| 56 | `MetaAdsTokenEncryptionKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 57 | `MetaConversionsApiToken` | production-gcp id |  |
+| 58 | `MicrosoftCalendarClientSecret` | production-gcp id |  |
+| 59 | `MicrosoftClientSecret` | production-gcp id |  |
+| 60 | `OAuthSigningKey` | `type:production` | **same value** as production-gcp (section 3) |
+| 61 | `OAuthSigningKeyPrevious` | `type:production` | **same value** as production-gcp (section 3) |
+| 62 | `OpsBootstrapOperators` | production-gcp id |  |
+| 63 | `OpsClaimSecret` | production-gcp id |  |
+| 64 | `OversightDeviceKeyEncryptionKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 65 | `PhoneHashKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 66 | `PickupCodePepper` | production-gcp id | **same value** as production-gcp (section 3) |
+| 67 | `PlayServiceAccountKey` | production-gcp id | Google Play, not Google Cloud hosting |
+| 68 | `ProviderCredentialKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 69 | `RecordQrSigningKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 70 | `ResendApiKey` | production-gcp id |  |
+| 71 | `ResendWebhookSecret` | production-gcp id |  |
+| 72 | `SanityOpsToken` | production-gcp id |  |
+| 73 | `SeedKey` | production-gcp id |  |
+| 74 | `SettingsEnvelopeKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 75 | `ShortLinkSigningKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 76 | `SitesFormSigningKey` | production-gcp id | **same value** as production-gcp (section 3) |
+| 77 | `SitesFormsToken` | production-gcp id |  |
+| 78 | `SitesRevalidateToken` | production-gcp id |  |
+| 79 | `SlackOpsWebhook` | production-gcp id |  |
+| 80 | `SsoSecretKeyring` | production-gcp id | **same value** as production-gcp (section 3) |
+| 81 | `StripeBillingWebhookSecret` | production-gcp id |  |
+| 82 | `StripeConnectClientId` | production-gcp id |  |
+| 83 | `StripeConnectWebhookSecret` | production-gcp id |  |
+| 84 | `StripeSecretKey` | production-gcp id |  |
+| 85 | `StripeTestConnectWebhookSecret` | production-gcp id | as on GCP |
+| 86 | `StripeTestSecretKey` | production-gcp id | test-mode key kept beside the live one, as on GCP |
+| 87 | `StripeTestWebhookSecret` | production-gcp id | as on GCP |
+| 88 | `StripeWebhookSecret` | production-gcp id |  |
+| 89 | `TelegramAssistantBotToken` | `type:production` |  |
+| 90 | `TelegramAssistantWebhookSecret` | `type:production` |  |
+| 91 | `TurnstileSecretKey` | production-gcp id |  |
+| 92 | `TurnstileSiteKey` | production-gcp id |  |
+| 93 | `TwentyApiKey` | production-gcp id |  |
+| 94 | `TwentyBaseUrl` | production-gcp id | the value changes only if Twenty moves (Q11) |
+| 95 | `TwilioAccountSid` | production-gcp id |  |
+| 96 | `TwilioApiKeySecret` | production-gcp id |  |
+| 97 | `TwilioApiKeySid` | production-gcp id |  |
+| 98 | `TwilioAuthToken` | production-gcp id |  |
+| 99 | `TwilioVerifyServiceSid` | production-gcp id |  |
+| 100 | `UaePassClientId` | production-gcp id |  |
+| 101 | `UaePassClientSecret` | production-gcp id |  |
+| 102 | `UnifonicAppSid` | production-gcp id |  |
+| 103 | `UnifonicWebhookSecret` | production-gcp id |  |
+| 104 | `VideoWorkerCallbackSecret` | production-gcp id |  |
+| 105 | `WebPushVapidPrivateKey` | production-gcp id |  |
+| 106 | `WebhookSecretKeyring` | production-gcp id | **same value** as production-gcp (section 3) |
+| 107 | `WhatsAppAccessToken` | production-gcp id |  |
+| 108 | `WhatsAppAppSecret` | production-gcp id |  |
+| 109 | `WhatsAppAssistantAccessToken` | `type:production` |  |
+| 110 | `WhatsAppWebhookVerifyToken` | production-gcp id |  |
+| 111 | `ZatcaCredentialKey` | production-gcp id | **same value** as production-gcp (section 3) |
+
+### A.2 Class (b): not needed after the move (5)
+
+| # | Name | Bound to | Note |
+| --- | --- | --- | --- |
+| 1 | `BetterStackHeartbeatErasure` | `type:production` | no `secret()` declares it on the Window B tip |
+| 2 | `BetterStackHeartbeatOutbox` | `type:production` | no `secret()` declares it on the Window B tip |
+| 3 | `BetterStackHeartbeatPaymentsWebhook` | `type:production` | no `secret()` declares it on the Window B tip |
+| 4 | `ChatwootIdentityValidationToken` | production-gcp id | no `secret()` declares it on the Window B tip (only a structure codemod mentions it) |
+| 5 | `IntercomIdentitySecret` | production-gcp id | no `secret()` declares it on the Window B tip |
+
+### A.3 Class (c): replaced by an AWS equivalent (8)
+
+| # | Name | Bound to | Note |
+| --- | --- | --- | --- |
+| 1 | `OcrAwsAccessKeyId` | production-gcp id | Textract key pair (`services/platform/ocr/src/infra/secrets.ts`) → the `ocr` service's task role |
+| 2 | `OcrAwsSecretAccessKey` | production-gcp id | as above |
+| 3 | `ScanAwsAccessKeyId` | production-gcp id | GuardDuty scan-staging copy (`scan.action.ts`; used on AWS, not on GCP, where ClamAV scans) → the `files` service's task role, scan-staging bucket in me-central-1 |
+| 4 | `ScanAwsSecretAccessKey` | production-gcp id | as above |
+| 5 | `SesAccessKeyId` | production-gcp id | SES key pair (`services/platform/notifications/src/infra/secrets.ts`) → the `notifications` service's task role |
+| 6 | `SesSecretAccessKey` | production-gcp id | as above |
+| 7 | `VideoBucketAwsAccessKeyId` | production-gcp id | S3 video bucket key pair (`video-bucket.service.ts`) → the `files` service's task role (P4) |
+| 8 | `VideoBucketAwsSecretAccessKey` | production-gcp id | as above |

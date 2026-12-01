@@ -19,18 +19,22 @@ import {
   useWaitWords,
 } from "@/components/evidence-kit/evidence-kit";
 import { Loading, Panel } from "@/components/kit/kit";
-import { StatusChip, EmptyState, PageHeader, PageShell } from "@academorix/console-kit";
-import { Stat } from "@/components/kpi/kpi";
-import { ErrorState } from "@/components/kit-console/error-state";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
+  StatusChip,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  ALL,
+  type ResourceFilter,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { inServerOrder } from "@/functions/cursor-list.function";
+  inServerOrder,
+} from "@academorix/console-kit";
+import { Stat } from "@/components/kpi/kpi";
+import { ErrorState } from "@/components/error-state/error-state";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { useKeyedState } from "@/functions/keyed-state.function";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { ActionLink } from "@/components/pressable/pressable";

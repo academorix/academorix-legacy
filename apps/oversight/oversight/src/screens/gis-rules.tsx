@@ -12,8 +12,13 @@ import { Copy, CircleXmark } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo, type ReactNode } from "react";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { IconButton, PageHeader, PageShell } from "@academorix/console-kit";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  IconButton,
+  PageHeader,
+  PageShell,
+} from "@academorix/console-kit";
 import { StandardsTabs } from "@/components/standards-kit/standards-kit";
 import { Ltr } from "@/components/case-kit/case-kit";
 import { AsOfLine, Panel, QueryState } from "@/components/kit/kit";

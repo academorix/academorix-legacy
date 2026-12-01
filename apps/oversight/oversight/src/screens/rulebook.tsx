@@ -21,11 +21,16 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  StatusChip,
+  PageHeader,
+  PageShell,
+} from "@academorix/console-kit";
 import { ExportMenu } from "@/components/export-menu/export-menu";
 import { AsOfLine, Fact, Facts, Loading, Panel, QueryState } from "@/components/kit/kit";
-import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";

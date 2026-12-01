@@ -32,8 +32,16 @@ import { useSearchParams } from "react-router";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
 import { PersonAvatar, QueryState, useFindingsText, VisitChip } from "@/components/kit/kit";
-import { StatusChip, EmptyState, IconButton, PageHeader, PageShell } from "@academorix/console-kit";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
+import {
+  StatusChip,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  PageShell,
+  ALL,
+  Filters,
+  type ResourceFilter,
+} from "@academorix/console-kit";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { ActionLink } from "@/components/pressable/pressable";

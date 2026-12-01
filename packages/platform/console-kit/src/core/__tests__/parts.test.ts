@@ -35,18 +35,19 @@ describe("hasInAppPrevious", () => {
 });
 
 describe("requireKitText", () => {
-  const text: ConsoleKitText = {
+  // Only the words this test reads; the rest of the catalogue plays no part in it.
+  const text = {
     back: "Back",
     pagerLabel: "Previous and next record",
     pagerPrevious: "Previous record",
     pagerNext: "Next record",
-    pagerPosition: (index, total) => `${index} of ${total}`,
-    helpAbout: (label) => `About ${label}`,
+    pagerPosition: (index: number, total: number) => `${index} of ${total}`,
+    helpAbout: (label: string) => `About ${label}`,
     helpChanges: "What it changes",
     helpExample: "Example",
     helpLearnMore: "Learn more",
-    lockedWhy: (label) => `Why ${label} is not available`,
-  };
+    lockedWhy: (label: string) => `Why ${label} is not available`,
+  } as ConsoleKitText;
 
   it("hands back the provider's words", () => {
     expect(requireKitText(text)).toBe(text);

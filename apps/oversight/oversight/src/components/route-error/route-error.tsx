@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useEffect } from "react";
 import { useRouteError } from "react-router";
 
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { ActionLink } from "@/components/pressable/pressable";
 import { reportError } from "@/functions/error-reporting.function";
 import { useI18n } from "@/components/i18n/i18n";

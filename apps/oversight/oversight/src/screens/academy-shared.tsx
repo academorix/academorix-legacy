@@ -18,10 +18,9 @@ import { useState, type ReactNode } from "react";
 
 import { DocStatusChip } from "@/screens/academy-licence";
 import { Ltr } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState, StatusChip } from "@academorix/console-kit";
 import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { EmptyState, StatusChip } from "@academorix/console-kit";
 import {
   AsOfLine,
   Fact,

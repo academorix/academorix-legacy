@@ -31,7 +31,7 @@ import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { Fact, Facts, Loading, OrgTile, Panel } from "@/components/kit/kit";
 import { OpenFileButton } from "@/components/signed-link/signed-link";
 import { EmptyState, IconButton, PageShell } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";

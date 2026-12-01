@@ -22,10 +22,9 @@ import { Button } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
 import { useState } from "react";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState } from "@academorix/console-kit";
 import { QueryState } from "@/components/kit/kit";
-import { EmptyState } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";

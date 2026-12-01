@@ -36,6 +36,15 @@
  * A module switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and
  * the mobile app; a typed console link to it says it is switched off. Never demo data.
  *
+ * Installed by default (ACA-2564): every module here is installed and listed for every academy
+ * (Settings > Modules), whatever its flag. The flag is the module's switch, and a module is active
+ * only when the switch is on AND every requirement that blocks it is met (`MODULE_REQUIREMENTS` in
+ * ./module-install.ts, read from the Requirements centre). A switched-on module that still owes a
+ * requirement reads "Installed, needs setup"; one waiting for Academorix's own part (a signed
+ * privacy assessment, an engine not wired yet) reads "Coming". The defaults below do not change:
+ * a module off in production stays off until its platform part is done and an operator switches it
+ * on, and the server keeps enforcing every gate.
+ *
  * Ops can flip a single module without a code change through the apps' env (`…_MODULES_ON`,
  * `…_MODULES_OFF`: comma lists of keys), e.g. when a backend agent lands a module early or a
  * launch-day fault means one must be pulled.

@@ -3,6 +3,8 @@
  * loaded so far are, what the foot says, and when the next page is asked for by itself. The
  * cursor is the server's: this never reads, builds or compares one; a changed filter, sort or
  * search is a changed query key, so its list starts again at the first page (`listKeyOf`).
+ * Moved from apps/oversight/oversight/src/functions/cursor-list.function.ts (ACA-1292), which now
+ * re-exports it.
  */
 
 export interface PageOf<T> {

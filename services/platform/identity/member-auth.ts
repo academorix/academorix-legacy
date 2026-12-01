@@ -1,3 +1,4 @@
+import { slimAuthData } from "@academorix/backend-kit/auth-data";
 import { fromPublicId, tryFromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
@@ -110,7 +111,7 @@ export const memberAuthData = api(
         ...a,
         operator: false,
         actingFor: null,
-        sessionID: null,
+        sessionRef: null,
         ...(mark
           ? { readOnly: false, aiChannelWrite: { channel: mark.channel, linkId: mark.linkId } }
           : { purpose: req.purpose, readOnly: true }),
@@ -132,6 +133,7 @@ export const memberAuthData = api(
           ],
         }),
       );
-      return { authData: issued };
+      // Ids only (ACA-2952): the job's calls carry it in x-encore-meta-authdata and their traces.
+      return { authData: slimAuthData(issued) };
     }),
 );

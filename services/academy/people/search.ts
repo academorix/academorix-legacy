@@ -54,7 +54,7 @@ const fullNameMatches = (pattern: string) => ({
 
 /** `GET /people/search?q=` — up to `limit` (1–10, default 5) hits per kind. `athletes.view`. */
 export const search = api(
-  { expose: true, auth: true, method: "GET", path: "/people/search" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/search" },
   async (req: SearchRequest): Promise<SearchResponseWire> =>
     guard(async () => {
       const a = tenantCaller();

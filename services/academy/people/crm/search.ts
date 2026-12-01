@@ -29,7 +29,7 @@ export interface LeadSearchHitWire {
 
 /** `GET /people/search/leads?q=` — up to `limit` (1–10, default 5) leads, latest activity first. */
 export const searchLeads = api(
-  { expose: true, auth: true, method: "GET", path: "/people/search/leads" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/search/leads" },
   async (req: {
     q: Query<"q">;
     limit?: Query<number, "limit">;

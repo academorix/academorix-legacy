@@ -83,7 +83,6 @@ describe("operator feedback review", () => {
       ...W.owner,
       actingFor: {
         operatorUserID: newPublicId("user"),
-        operatorName: "Support Agent",
         grantID: "sag_test",
         grantScope: "academy",
         sessionID: "ims_test",

@@ -212,7 +212,7 @@ export interface ShowcaseHomeWire {
 }
 
 export const showcaseHome = api(
-  { expose: true, auth: true, method: "GET", path: "/showcase/home" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/showcase/home" },
   async (): Promise<ShowcaseHomeWire> =>
     guard(async () => {
       const a = editCaller();
@@ -239,7 +239,7 @@ export const showcaseHome = api(
 // --- list -----------------------------------------------------------------------------------------
 
 export const listPieces = api(
-  { expose: true, auth: true, method: "GET", path: "/showcase/pieces" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/showcase/pieces" },
   async (req: {
     cursor?: Query<string>;
     limit?: Query<number>;
@@ -292,7 +292,7 @@ export const listPieces = api(
 // --- create -------------------------------------------------------------------------------------
 
 export const createPiece = api(
-  { expose: true, auth: true, method: "POST", path: "/showcase/pieces" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/showcase/pieces" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -376,7 +376,7 @@ export const createPiece = api(
 // --- read ---------------------------------------------------------------------------------------
 
 export const getPiece = api(
-  { expose: true, auth: true, method: "GET", path: "/showcase/pieces/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/showcase/pieces/:id" },
   async ({ id }: { id: string }): Promise<PieceDetailWire> =>
     guard(async () => {
       const a = editCaller();
@@ -413,7 +413,7 @@ interface UpdatePieceRequest {
 }
 
 export const updatePiece = api(
-  { expose: true, auth: true, method: "PATCH", path: "/showcase/pieces/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/showcase/pieces/:id" },
   async (req: UpdatePieceRequest): Promise<PieceDetailWire> =>
     guard(async () => {
       const a = editWriter();
@@ -614,7 +614,7 @@ export const updatePiece = api(
 // --- delete -------------------------------------------------------------------------------------
 
 export const deletePiece = api(
-  { expose: true, auth: true, method: "DELETE", path: "/showcase/pieces/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/showcase/pieces/:id" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -686,7 +686,13 @@ async function reinherit(
 }
 
 export const addPieceSource = api(
-  { expose: true, auth: true, method: "POST", path: "/showcase/pieces/:id/sources" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/showcase/pieces/:id/sources",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -785,7 +791,13 @@ export const addPieceSource = api(
 );
 
 export const removePieceSource = api(
-  { expose: true, auth: true, method: "DELETE", path: "/showcase/pieces/:id/sources/:sourceId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/showcase/pieces/:id/sources/:sourceId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -862,7 +874,7 @@ export interface ShowcaseMediaItemWire {
  * through the same consent checks, without `media.manage` and with no take-down.
  */
 export const showcaseMedia = api(
-  { expose: true, auth: true, method: "GET", path: "/showcase/media" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/showcase/media" },
   async (req: {
     purpose?: Query<string>;
     cursor?: Query<string>;

@@ -95,7 +95,13 @@ async function listed(canEdit: boolean): Promise<OperatorStarterPoliciesWire> {
 }
 
 export const operatorStarterPolicies = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/starter-policies" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/starter-policies",
+  },
   async (): Promise<OperatorStarterPoliciesWire> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -113,6 +119,7 @@ interface DraftWrite extends Idem {
 export const saveOperatorStarterDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/starter-policies/:kind/draft",
@@ -158,6 +165,7 @@ interface DiscardWrite extends Idem {
 export const discardOperatorStarterDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/starter-policies/:kind/discard",
@@ -203,6 +211,7 @@ interface ApproveWrite extends Idem {
 export const approveOperatorStarterVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/starter-policies/:kind/approve",

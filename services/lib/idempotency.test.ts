@@ -131,7 +131,6 @@ describe("idempotent", () => {
       method: "bearer",
       actingFor: {
         operatorUserID: "usr_op",
-        operatorName: "Op",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",

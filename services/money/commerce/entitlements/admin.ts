@@ -46,7 +46,13 @@ export interface ListPlayersRequest {
 
 /** `GET /commerce/admin/entitlements/players` — every athlete with units, latest activity first. */
 export const listEntitlementPlayers = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/entitlements/players" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/entitlements/players",
+  },
   async (req: ListPlayersRequest): Promise<{ players: EntitlementPlayerRowWire[] }> =>
     guard(async () => {
       const a = me();
@@ -142,6 +148,7 @@ export interface PlayerEntitlementsWire {
 export const playerEntitlements = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/entitlements/players/:athleteId",

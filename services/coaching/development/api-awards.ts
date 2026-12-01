@@ -61,6 +61,7 @@ import { renderCertificatesPdf, type CertificateLetterhead } from "./pdf/certifi
 import { letterheadLogo, letterheadOf } from "../../money/commerce/pdf/invoice-document";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 const canManageAwards = (a: Caller) => mayHave(a, "awards.manage");
 
@@ -215,7 +216,13 @@ interface SaveTemplateRequest {
 }
 
 export const saveAwardTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/development/award-templates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/award-templates",
+  },
   async (req: SaveTemplateRequest): Promise<AwardTemplateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -292,7 +299,7 @@ export const saveAwardTemplate = api(
 
 /** Awards the caller may see; families see live awards only (staff see revoked ones too). */
 export const awards = api(
-  { expose: true, auth: true, method: "GET", path: "/development/awards" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/development/awards" },
   async (req: {
     athleteId?: Query<"athleteId">;
     templateId?: Query<"templateId">;
@@ -337,7 +344,7 @@ interface IssueAwardRequest {
 
 /** The athlete's coaches (`awards.issue` own-teams) or academy staff. */
 export const issueAward = api(
-  { expose: true, auth: true, method: "POST", path: "/development/awards" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/awards" },
   async (req: IssueAwardRequest): Promise<AwardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -418,7 +425,7 @@ export const issueAward = api(
               reason: req.reason?.trim() || null,
               issuedAt: new Date(),
               issuedBy: a.userID as never,
-              issuedByName: a.displayName,
+              issuedByName: await callerName(a),
               revokedAt: null,
               revokedReason: null,
               autoKey: null,
@@ -470,7 +477,13 @@ interface RevokeAwardRequest {
 }
 
 export const revokeAward = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/awards/:awardId/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/awards/:awardId/revoke",
+  },
   async (req: RevokeAwardRequest): Promise<AwardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -652,7 +665,13 @@ interface CertificatesPdfRequest {
  * Built in memory, never stored; the export is audited (count only, never a name).
  */
 export const exportCertificatesPdf = api(
-  { expose: true, auth: true, method: "POST", path: "/development/awards/certificates/pdf" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/awards/certificates/pdf",
+  },
   async (req: CertificatesPdfRequest): Promise<CertificatesPdfWire> =>
     guard(async () => {
       const a = tenantCaller();

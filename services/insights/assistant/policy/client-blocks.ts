@@ -122,6 +122,7 @@ async function trail(o: PlatformOperator, action: "blocked" | "unblocked", body:
 export const operatorAiClientBlocks = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/assistant/operator/ai-clients/blocks",
@@ -146,6 +147,7 @@ interface AiClientBlockRequest {
 export const blockAiClient = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/operator/ai-clients/block",
@@ -203,6 +205,7 @@ export const blockAiClient = api(
 export const unblockAiClient = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/operator/ai-clients/unblock",

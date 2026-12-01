@@ -145,7 +145,7 @@ interface ListConsentRequest {
  * is dropped by people's recipient rule. No evidence text. Names are read per request.
  */
 export const marketingConsentLedger = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/consent" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/consent" },
   async (req: ListConsentRequest): Promise<ConsentLedgerPageWire> =>
     guard(async () => {
       const a = me();
@@ -263,7 +263,7 @@ export const marketingConsentLedger = api(
 
 /** `GET /marketing/consent/:userId` — a guardian / adult athlete's consent and history. */
 export const personMarketingConsent = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/consent/:userId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/consent/:userId" },
   async ({ userId }: { userId: string }): Promise<PersonConsentViewWire> =>
     guard(async () => {
       const a = me();
@@ -297,7 +297,7 @@ interface ConsentCaptureWire extends Idem {
  * withdrawal stays open to staff because honouring a stop request is never a consent.
  */
 export const recordMarketingConsent = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/consent" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/consent" },
   async (req: ConsentCaptureWire): Promise<PersonConsentViewWire> =>
     guard(async () => {
       const a = me();
@@ -386,7 +386,7 @@ async function myView(em: EntityManager, a: Caller): Promise<MyConsentWire> {
 
 /** `GET /me/marketing-consent` — the caller's own consent per channel with dates (6.6). */
 export const myMarketingConsent = api(
-  { expose: true, auth: true, method: "GET", path: "/me/marketing-consent" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/me/marketing-consent" },
   async (): Promise<MyConsentWire> =>
     guard(async () => {
       const a = me();
@@ -402,7 +402,7 @@ interface MyConsentInputWire extends Idem {
 
 /** `PUT /me/marketing-consent` — the recipient's own toggle (mobile; source `mobile_self`). */
 export const setMyMarketingConsent = api(
-  { expose: true, auth: true, method: "PUT", path: "/me/marketing-consent" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/me/marketing-consent" },
   async (req: MyConsentInputWire): Promise<MyConsentWire> =>
     guard(async () => {
       const a = me();

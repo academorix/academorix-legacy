@@ -152,7 +152,7 @@ async function seedOpsFor(tenants: readonly string[]): Promise<{ seeded: number 
 }
 
 export const seedOps = api(
-  { expose: true, auth: false, method: "POST", path: "/dev/seed-ops" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/dev/seed-ops" },
   async (): Promise<{ seeded: number }> => {
     // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
     if (!openDevSeedAllowed(appMeta().environment))

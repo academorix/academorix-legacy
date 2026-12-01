@@ -38,6 +38,7 @@ import { academyAddOnList, startAddOn, type AcademyAddOnWire } from "./add-ons";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
+import { callerName } from "./caller-name";
 
 /*
  * Installing an app of the Apps store from the console (ACA-2606, board AppsStore F4). The store's
@@ -405,7 +406,13 @@ export async function buildQuote(
 
 /** `GET /tenancy/add-ons/:addOn/install` — the drawer's quote for the caller's academy. */
 export const addOnInstallQuote = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/add-ons/:addOn/install" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/add-ons/:addOn/install",
+  },
   async (req: { addOn: string }): Promise<InstallQuoteWire> =>
     guard(async () => {
       assertAppsStoreOpen();
@@ -417,7 +424,13 @@ export const addOnInstallQuote = api(
 
 /** `POST /tenancy/add-ons/:addOn/install` — add it, re-checking everything on the server. */
 export const installAddOn = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/add-ons/:addOn/install" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/add-ons/:addOn/install",
+  },
   async (req: InstallAddOnRequest): Promise<InstallAddOnResponse> =>
     guard(async () => {
       assertAppsStoreOpen();
@@ -511,7 +524,13 @@ async function namesOf(userIds: readonly string[]): Promise<Map<string, string>>
  * it, with the price the server quotes now. Asking again while a request waits returns that one.
  */
 export const requestAddOn = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/add-ons/:addOn/requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/add-ons/:addOn/requests",
+  },
   async (req: RequestAddOnRequest): Promise<AddOnRequestWire> =>
     guard(async () => {
       assertAppsStoreOpen();
@@ -560,7 +579,9 @@ export const requestAddOn = api(
               [tenant, id, a.userID],
             );
           });
-          const wire = rows[0] ? requestWire(rows[0], new Map([[a.userID, a.displayName]])) : null;
+          const wire = rows[0]
+            ? requestWire(rows[0], new Map([[a.userID, await callerName(a)]]))
+            : null;
           if (!wire) throw coded.notFound("tenancy_add_on_request_not_found", "request not found");
           return wire;
         },
@@ -570,7 +591,7 @@ export const requestAddOn = api(
 
 /** `GET /tenancy/add-on-requests` — the academy's pending requests, newest first (owners). */
 export const addOnRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/add-on-requests" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/add-on-requests" },
   async (): Promise<{ requests: AddOnRequestWire[] }> =>
     guard(async () => {
       assertAppsStoreOpen();
@@ -596,7 +617,13 @@ export const addOnRequests = api(
 
 /** `POST /tenancy/add-on-requests/:id/decline` — decline a pending request (owners). */
 export const declineAddOnRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/add-on-requests/:id/decline" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/add-on-requests/:id/decline",
+  },
   async (req: DeclineAddOnRequestRequest): Promise<AddOnRequestWire> =>
     guard(async () => {
       assertAppsStoreOpen();

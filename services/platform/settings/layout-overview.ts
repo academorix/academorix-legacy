@@ -92,7 +92,7 @@ async function requireOverviewFlag(): Promise<void> {
 
 /** `GET /settings/overview/layout`: the counts of the academy's layout changes. */
 export const layoutOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/overview/layout" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/settings/overview/layout" },
   async (): Promise<LayoutOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();

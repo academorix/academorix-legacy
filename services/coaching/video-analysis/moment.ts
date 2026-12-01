@@ -120,7 +120,7 @@ async function momentFor(a: Caller, id: string, tMsRaw: number) {
 
 /** Who is where at a moment of the match (the coach's preview before opening it in Studio). */
 export const matchMoment = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/moment" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id/moment" },
   async (req: { id: string; tMs: Query<number> }): Promise<VideoMomentWire> =>
     guard(async () => {
       const a = await momentCaller();
@@ -134,7 +134,13 @@ export const matchMoment = api(
  * "Match moment 12:34").
  */
 export const openMomentInStudio = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/moment/board" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/moment/board",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

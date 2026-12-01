@@ -337,7 +337,7 @@ async function vatInclusive(
 
 /** `GET /commerce/admin/exceptions` — entitlements.view; open first, 200 at most. */
 export const listEntitlementExceptions = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/exceptions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/exceptions" },
   async (
     req: ListExceptionsRequest,
   ): Promise<{
@@ -522,6 +522,7 @@ export interface ResolveExceptionRequest extends Idem {
 export const resolveEntitlementException = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/exceptions/:id/resolve",
@@ -554,6 +555,7 @@ export interface ResolveExceptionsRequest extends Idem {
 export const resolveEntitlementExceptions = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/exceptions/resolve",

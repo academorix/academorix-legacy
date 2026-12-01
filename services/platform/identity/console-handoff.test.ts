@@ -63,7 +63,7 @@ describe("console handoff (row 4.39)", () => {
     const web = await resolveAuth({ authorization: `Bearer ${out!.sessionToken}` });
     expect(web.userID).toBe(phone.userID);
     expect(web.tenantID).toBe(tenantId);
-    expect(web.sessionID).not.toBe(phone.sessionID);
+    expect(web.sessionRef).not.toBe(phone.sessionRef);
 
     expect(await redeemHandoff(h.token)).toBeNull(); // single use
   });

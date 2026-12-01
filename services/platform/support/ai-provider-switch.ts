@@ -76,7 +76,13 @@ const bodyOf = (changes: readonly SwitchChange[], reason: string) =>
   `${changes.map((c) => `${c.field} = ${c.after === null ? "default" : String(c.after)}`).join(", ")} — ${reason}`;
 
 export const operatorAiProviderSwitch = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/ai/provider-switch" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/ai/provider-switch",
+  },
   async (): Promise<OperatorAiProviderSwitchWire> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -89,7 +95,13 @@ export const operatorAiProviderSwitch = api(
 );
 
 export const setOperatorAiProviderSwitch = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/ai/provider-switch" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/ai/provider-switch",
+  },
   async (req: AiProviderSwitchWrite): Promise<OperatorAiProviderSwitchWire> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });

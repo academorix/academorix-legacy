@@ -469,6 +469,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "ACA-2919 revoked-before check, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2919 passes, then ON. Once on it goes off only through the Ops incident pause (60 minutes, then on again by itself). identity.emailStepUpForEnrolled (ACA-2901 f3/f4) and identity.academyRemoval (ACA-2773) go on in production only after this one is on (CTO FIG-88, 30 Nov)",
   },
+  "identity.socketRevocationCheck": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2769 sync sockets re-check their credential before each write batch (at most every 60 s) and close with signed_out once it ends, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2769 passes, then ON",
+  },
   "care.safeguardingTypeMinimum": {
     owner: "safety",
     expires: "2027-03-31",

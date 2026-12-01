@@ -338,7 +338,7 @@ export async function restoreTrialArchive(tenantId: string): Promise<boolean> {
 
 /** `GET /tenancy/close` — the academy's closure state (owner only; a read, so it works while read-only). */
 export const closureStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/close" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/close" },
   async (): Promise<ClosureWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -359,7 +359,7 @@ export const closureStatus = api(
 );
 
 export const closeAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/close" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/close" },
   async (req: CloseRequest): Promise<ClosureWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -422,6 +422,7 @@ export const closeAcademy = api(
 export const cancelClosing = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/tenancy/close/cancel",

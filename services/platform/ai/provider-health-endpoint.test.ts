@@ -157,7 +157,6 @@ describe("GET /ai/operator/providers (ACA-1389)", () => {
       ...operator,
       actingFor: {
         operatorUserID: "usr_op",
-        operatorName: "Op",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",

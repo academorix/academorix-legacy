@@ -1,8 +1,9 @@
 import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { ai } from "~encore/clients";
+import { ai, identity } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { ConnectionGuard, guardFrames, type SocketRefusal } from "../../lib/realtime/sync-socket";
 import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
@@ -222,6 +223,19 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
   }
 }
 
+/** ACA-2769: what a chat whose credential ended is told before it closes. */
+const CHAT_REFUSALS: Record<SocketRefusal, { code: string; message: string }> = {
+  signed_out: { code: "unauthenticated", message: "the session ended; sign in again" },
+  unavailable: { code: "unavailable", message: "the assistant is unavailable; try again" },
+};
+
+/**
+ * ACA-2769: a chat socket can run agent tools that write as the member, so it follows the sync
+ * sockets' rules (lib/realtime/sync-socket.ts): it closes after 30 minutes, and identity is asked
+ * before the first frame, before each later one and while quiet on each expiry (at most every 60 s)
+ * whether the credential still stands; revoked = the frame is dropped, `error` `unauthenticated`,
+ * closed.
+ */
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
   { expose: true, auth: true, path: "/assistant/chat", sensitive: true },
   async (stream) => {
@@ -241,10 +255,28 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       },
       logTurn,
     );
+    let stopGuard: () => void = () => undefined;
     try {
       const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
+      const openedAt = Date.now();
+      // Asked as the member (the stream's AuthData rides along); the open time only narrows it.
+      const guarded = guardFrames(
+        {
+          frames: stream,
+          refuse: (code) => void write({ t: "error", ...CHAT_REFUSALS[code] }),
+          close: () => {
+            try {
+              void Promise.resolve(stream.close()).catch(() => undefined);
+            } catch {
+              // already closed by the client
+            }
+          },
+        },
+        new ConnectionGuard(async () => (await identity.connectionLive({ openedAt })).verdict),
+      );
+      stopGuard = guarded.stop;
       const agent = agentSession(a, send);
-      await dispatchChat(inAppInbound(inAppAdapter, stream, send), send, {
+      await dispatchChat(inAppInbound(inAppAdapter, guarded.frames, send), send, {
         // Read per frame: an operator can turn the agent off mid-session.
         agentOn: () => agentFlag(a).catch(() => false),
         v1: (f) => answerAsk(f),
@@ -252,6 +284,8 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       });
     } catch {
       // dropped connection / no tenant
+    } finally {
+      stopGuard();
     }
   },
 );

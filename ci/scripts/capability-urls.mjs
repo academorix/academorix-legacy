@@ -260,7 +260,13 @@ export async function checkEvidence(root, evidence, where = "") {
       );
     return "ok";
   }
-  assert.match(text, evidence.has, `${where} ${evidence.file}: ${evidence.says}`);
+  // An endpoint's options object may be written over several lines (the formatter breaks it once it
+  // grows, as `sensitive: true` did on every exposed endpoint, ACA-2952): the evidence also matches
+  // the file with its white space folded.
+  assert.ok(
+    evidence.has.test(text) || evidence.has.test(text.replace(/\s+/g, " ")),
+    `${where} ${evidence.file}: ${evidence.says}`,
+  );
   return "ok";
 }
 

@@ -35,6 +35,7 @@ import { asSecondFactor } from "./second-factor";
 import { isLocal } from "./secrets";
 import { sessionMaxAgeHoursFor } from "./security-settings";
 import { DESKTOP_APP_LABEL, deviceLabel, MOBILE_APP_LABEL, sendSignInAlert } from "./sign-in-alert";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Sign-in for the desktop app through the system browser (backlog 3D.4, ADR 0013).
@@ -470,7 +471,8 @@ export async function authorizeDesktopFrom(
       "identity_not_available_in_support_session",
       "not available in a support session",
     );
-  if (a.method !== "session_cookie" || !a.sessionID)
+  const sessionId = sessionIdOf(a);
+  if (a.method !== "session_cookie" || !sessionId)
     throw coded.unauthenticated("sign_in_required", "sign in on the web to continue");
   if (!(await desktopOriginAllowed(origin, a)))
     throw coded.permissionDenied(
@@ -494,7 +496,7 @@ export async function authorizeDesktopFrom(
   const uid = fromPublicId("user", a.userID);
   await hit(signupAttempts, DESKTOP_AUTHORIZE_LIMIT, a.userID);
   const again = () => coded.unauthenticated("sign_in_required", "sign in again to continue");
-  const chain = await sessionChain(a.sessionID, uid);
+  const chain = await sessionChain(sessionId, uid);
   const self = chain[0];
   // The row decides, not the header that carried the credential.
   if (!self || !isBrowserSignIn(chain)) throw again();
@@ -516,7 +518,7 @@ export async function authorizeDesktopFrom(
     INSERT INTO desktop_sign_in_codes
       (code_hash, session_id, tenant_id, state_hash, code_challenge, signed_in_at,
        custom_host, expires_at, redirect_uri)
-    VALUES (${desktopHash(code)}, ${a.sessionID}, ${a.tenantID}, ${desktopHash(req.state)},
+    VALUES (${desktopHash(code)}, ${sessionIdOf(a)}, ${a.tenantID}, ${desktopHash(req.state)},
             ${req.codeChallenge}, ${new Date(signedInAt)}, ${self.customHost}, ${expiresAt},
             ${desktopCallbackFor(env)})`;
   // Housekeeping: expired codes are useless; keep the table small.
@@ -682,7 +684,7 @@ export const exchangeDesktop = api(
  * the mobile app sign out through Better Auth as before.
  */
 export const signOutDesktop = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/desktop/sign-out" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/desktop/sign-out" },
   async (): Promise<{ ok: true }> =>
     guard(async () => {
       const a = caller();
@@ -691,14 +693,14 @@ export const signOutDesktop = api(
           "identity_not_available_in_support_session",
           "not available in a support session",
         );
-      if (!a.sessionID)
+      if (!sessionIdOf(a))
         throw coded.failedPrecondition(
           "identity_only_desktop_app_signs_out_here",
           "only the desktop app signs out here",
         );
       const gone = await db.queryRow<{ id: string }>`
         DELETE FROM "session"
-        WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
+        WHERE id = ${sessionIdOf(a)} AND "userId" = ${fromPublicId("user", a.userID)}
           AND "client" = 'desktop'
         RETURNING id`;
       if (!gone)

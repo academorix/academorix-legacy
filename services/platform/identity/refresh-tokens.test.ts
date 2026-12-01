@@ -164,7 +164,7 @@ describe("start: the app trades its session token for a family", () => {
     // The access JWT authenticates; the session token no longer does, as a bearer or a cookie.
     const a = await resolveAuth({ authorization: `Bearer ${p.pair.accessToken}` });
     expect(a.method).toBe("jwt");
-    expect(a.sessionID).toBe(p.sessionId);
+    expect(a.sessionRef).toBe(p.sessionId);
     expect(await codeOf(resolveAuth({ authorization: `Bearer ${p.token}` }))).toBe(
       "unauthenticated",
     );

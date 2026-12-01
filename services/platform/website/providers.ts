@@ -105,7 +105,7 @@ function wire(def: (typeof PROVIDERS)[number], r: Row | undefined): ProviderWire
 }
 
 export const websiteProviders = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/providers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/providers" },
   async (): Promise<{
     groups: string[];
     providers: ProviderWire[];
@@ -134,7 +134,13 @@ export interface ProviderInput {
 }
 
 export const setWebsiteProvider = api(
-  { expose: true, auth: true, method: "PUT", path: "/website/operator/providers/:key" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/website/operator/providers/:key",
+  },
   async (
     req: ProviderInput & { idempotencyKey: Header<"Idempotency-Key">; key: string; reason: string },
   ): Promise<ProviderWire> =>
@@ -225,7 +231,13 @@ export const setWebsiteProvider = api(
 );
 
 export const websiteProviderHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/providers-history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/providers-history",
+  },
   async (req: { key?: Query<string> }): Promise<{ changes: (ChangeWire & { key: string })[] }> =>
     guard(async () => {
       await operatorToRead();

@@ -283,7 +283,7 @@ async function myView(a: Caller, staffId: string, now: Date): Promise<MyStatusWi
 // --- the person's own status ---------------------------------------------------------------------------
 
 export const myStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/status/mine" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/status/mine" },
   async (): Promise<MyStatusWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -305,7 +305,7 @@ interface SetStatusRequest {
 }
 
 export const setMyStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/workforce/status/mine" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/workforce/status/mine" },
   async (req: SetStatusRequest): Promise<MyStatusWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -395,7 +395,13 @@ interface ClearStatusRequest {
 }
 
 export const clearMyStatus = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/status/mine/clear" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/status/mine/clear",
+  },
   async (req: ClearStatusRequest): Promise<MyStatusWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -447,7 +453,7 @@ interface AutoStatusRequest {
 }
 
 export const setMyAutoStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/workforce/status/mine/auto" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/workforce/status/mine/auto" },
   async (req: AutoStatusRequest): Promise<MyStatusWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -521,7 +527,7 @@ export const setMyAutoStatus = api(
  * Staff-level: a branch manager's venue reach does not narrow it (a status holds no venue).
  */
 export const listStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/status" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/status" },
   async (): Promise<StatusListWire> =>
     guard(async () => {
       const a = viewerCaller();
@@ -547,7 +553,7 @@ export const listStatus = api(
  * The person and the word: no source, no time, no place.
  */
 export const reachable = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/status/reachable" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/status/reachable" },
   async (): Promise<ReachableWire> =>
     guard(async () => {
       const a = statusViewerCaller();

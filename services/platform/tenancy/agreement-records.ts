@@ -81,7 +81,13 @@ async function archiveOf(
 
 /** `GET /tenancy/agreements/acceptances` — the archive: every acceptance the academy recorded. */
 export const agreementAcceptances = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/agreements/acceptances" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/agreements/acceptances",
+  },
   async (): Promise<AgreementArchiveWire> =>
     guard(async () => (await archiveOf(ownerOrAdmin())).archive),
 );
@@ -99,7 +105,13 @@ function acceptanceNotFound(): never {
  * answer, so nothing says whether it exists elsewhere).
  */
 export const agreementAcceptance = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/agreements/acceptances/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/agreements/acceptances/:id",
+  },
   async ({ id }: { id: string }): Promise<AgreementRecordWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
@@ -126,7 +138,7 @@ interface ExportAgreementProofRequest {
  * `tenancy_agreements_unknown_format`.
  */
 export const exportAgreementProof = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/agreements/proof" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/agreements/proof" },
   async (req: ExportAgreementProofRequest): Promise<AgreementProofWire> =>
     guard(async () => {
       const a = ownerOrAdmin();

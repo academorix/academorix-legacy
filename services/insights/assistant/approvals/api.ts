@@ -70,7 +70,13 @@ function member(): AuthData & { tenantID: string; userID: string } {
 
 /** `POST /assistant/approvals/link/view` — what the page shows for one email link. Reads only. */
 export const approvalLinkView = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/approvals/link/view" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/approvals/link/view",
+  },
   async (req: ApprovalLinkRequest): Promise<ApprovalLinkViewResponse> =>
     guard(async () => {
       const a = member();
@@ -107,7 +113,13 @@ export const approvalLinkView = api(
  * answer says to approve in the app.
  */
 export const approvalLinkPress = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/approvals/link/press" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/approvals/link/press",
+  },
   async (req: ApprovalLinkRequest): Promise<ApprovalLinkPressResponse> =>
     guard(async () => {
       member(); // still a signed-in member only: the answer is the same for everyone

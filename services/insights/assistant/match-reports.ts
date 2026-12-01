@@ -145,7 +145,13 @@ interface GenerateRequest {
 }
 
 export const generateMatchReports = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/match-reports/generate" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/match-reports/generate",
+  },
   async (req: GenerateRequest): Promise<MatchReportsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -306,7 +312,7 @@ export const generateMatchReports = api(
 // --- read -------------------------------------------------------------------------------------------
 
 export const matchReports = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/match-reports" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/match-reports" },
   async (req: { fixtureId?: string }): Promise<MatchReportsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -518,7 +524,13 @@ async function decide(
 }
 
 export const approveMatchReport = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/match-reports/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/match-reports/:id/approve",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -529,7 +541,13 @@ export const approveMatchReport = api(
 );
 
 export const discardMatchReport = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/match-reports/:id/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/match-reports/:id/discard",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

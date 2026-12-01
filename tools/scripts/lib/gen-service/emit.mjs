@@ -143,9 +143,11 @@ export function auditPublish(d, id) {
   const im = imports();
   im.add(events, "auditRecorded");
   im.add(`${servicesPrefix(id)}lib/kit/audit`, "makeAuditRecorders");
+  // the actor's name is fetched per write from identity (AuthData carries ids only, ACA-2952)
+  im.add("~encore/clients", "identity");
   return join(
     im.render(),
-    `const recorders = makeAuditRecorders((m) => auditRecorded.publish(m));`,
+    `const recorders = makeAuditRecorders((m) => auditRecorded.publish(m), (req) => identity.callerNames(req));`,
     d.audit.recorders.map((r) => `export const ${r} = recorders.${r};`).join("\n"),
   );
 }
@@ -297,9 +299,12 @@ const opExpr = (op) => (op.includes("{") ? `\`${op.replace(OP_PLACEHOLDER, "${$1
 
 function endpoint(e, d) {
   // `http.tags`: written after the path, as declared (lib/read-only.ts reads them); then
-  // `http.sensitive` (Encore keeps the request and response out of traces)
+  // `sensitive: true` (Encore keeps the request, its headers and the response out of traces).
+  // Sensitive by default (ACA-2952 trace leak lane 1): an exposed endpoint is always `auth: true`, so
+  // it receives the Authorization header or the session cookie, and is always sensitive; an internal
+  // one only when the declaration says `http.sensitive`.
   const tags = e.http.tags === undefined ? "" : `, tags: [${e.http.tags.map(q).join(", ")}]`;
-  const sensitive = e.http.sensitive === true ? ", sensitive: true" : "";
+  const sensitive = e.http.sensitive === true || e.http.expose !== false ? ", sensitive: true" : "";
   // an internal endpoint or a cron target (`expose: false`) writes `auth` only when the declaration does
   const exposure =
     e.http.expose === false

@@ -23,6 +23,10 @@
 //   services/endpoints.json        resource and invalidations of the registered endpoints
 //   packages/academorix/iam/src/permission-risk.ts   the risk level per permission (F5)
 //   tools/scripts/data/service-apps.json                      service -> ADR 0047 app key
+//   tools/scripts/data/tool-sensitive-endpoints.json          the endpoints whose data keeps them off
+//                                  tools (`sensitive`); every exposed endpoint says Encore's
+//                                  `sensitive: true` since ACA-2952 trace leak lane 1, so the
+//                                  inventory's flag no longer says anything about the data
 //
 // Request and response shapes are not copied here: they stay in the inventory, and each row
 // carries a hash of them, which is what the compatibility check (F2) needs to see a change.
@@ -256,6 +260,9 @@ export function applyDeclaration({ row, facts, decl, riskTable = {} }) {
  *              resource, invalidates and actors from `meta`. A row with no declaration, or whose
  *              handler was not found, keeps the reading from source.
  *   findings   an array to push the declaration findings into (report-only), or null
+ *   toolSensitive  Set of "<service>.<endpoint>" keys whose data keeps them off tools
+ *              (tools/scripts/data/tool-sensitive-endpoints.json), or null to read the inventory's
+ *              Encore `sensitive` flag (fixtures; the repository always passes the list)
  * Every row gets a risk (resolveRisk): its `meta.risk`, else the highest table level of its
  * permissions, else L4 with `riskSource: "unknown"`.
  */
@@ -267,6 +274,7 @@ export function buildCatalogue({
   apps = {},
   declared = null,
   findings = null,
+  toolSensitive = null,
 }) {
   const actions = [];
   const seen = new Set();
@@ -305,7 +313,7 @@ export function buildCatalogue({
       invalidates: reg?.invalidates ?? [],
       app: apps[row.service] ?? null,
       live: facts?.live ?? false,
-      sensitive: Boolean(row.sensitive),
+      sensitive: toolSensitive ? toolSensitive.has(key) : Boolean(row.sensitive),
       tool: { name: toolName(row.service, row.endpoint), default: false },
       input: {
         type: facts?.requestType ?? null,
@@ -644,6 +652,7 @@ export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
   const riskPath = join(repoRoot, "packages/academorix/iam/src/permission-risk.ts");
   const riskTable = existsSync(riskPath) ? parseRiskTable(readFileSync(riskPath, "utf8")) : {};
   const appsDoc = readJson(join(repoRoot, "tools/scripts/data/service-apps.json"), {});
+  const toolSensitive = readToolSensitive(repoRoot, inventory);
   const read = readDeclarations(repoRoot, ts);
   const { index, duplicates } = declaredIndex(read);
   if (findings) findings.push(...declarationReadFindings(read, duplicates));
@@ -658,7 +667,25 @@ export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
     apps: appsDoc.services ?? {},
     declared: index,
     findings,
+    toolSensitive,
   });
+}
+
+/**
+ * The keys of tools/scripts/data/tool-sensitive-endpoints.json as a Set. Throws on a key that names
+ * no endpoint of the inventory (a renamed or removed endpoint: fix the list), so it never goes stale.
+ */
+export function readToolSensitive(repoRoot, inventory) {
+  const doc = readJson(join(repoRoot, "tools/scripts/data/tool-sensitive-endpoints.json"));
+  if (!doc || !Array.isArray(doc.keys))
+    throw new Error("tools/scripts/data/tool-sensitive-endpoints.json is missing or has no `keys`");
+  const known = new Set(inventory.endpoints.map((r) => `${r.service}.${r.endpoint}`));
+  const unknown = doc.keys.filter((k) => !known.has(k));
+  if (unknown.length)
+    throw new Error(
+      `tools/scripts/data/tool-sensitive-endpoints.json names no endpoint: ${unknown.join(", ")}`,
+    );
+  return new Set(doc.keys);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

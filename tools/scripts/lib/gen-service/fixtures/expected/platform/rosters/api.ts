@@ -27,7 +27,7 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 /** The rosters the caller's academy asked for. */
 export const rosterLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/rosters/links" },
+  { expose: true, auth: true, method: "GET", path: "/rosters/links", sensitive: true },
   async (): Promise<{ items: RosterWire[] }> =>
     guard(async () => {
       rosterGate();
@@ -44,7 +44,7 @@ export const rosterLinks = api(
 
 /** Register a roster: the input is judged before the permission. */
 export const registerRoster = api(
-  { expose: true, auth: true, method: "POST", path: "/rosters" },
+  { expose: true, auth: true, method: "POST", path: "/rosters", sensitive: true },
   async (req: RegisterRosterRequest): Promise<{ id: string; created: boolean }> =>
     guard(async () => {
       rosterGate();
@@ -81,7 +81,7 @@ export const registerRoster = api(
 );
 
 export const noteRoster = api(
-  { expose: true, auth: true, method: "PUT", path: "/rosters/:id/note" },
+  { expose: true, auth: true, method: "PUT", path: "/rosters/:id/note", sensitive: true },
   async (req: {
     idempotencyKey?: Header<"Idempotency-Key">;
     id: string;
@@ -109,7 +109,7 @@ export const noteRoster = api(
 );
 
 export const touchRoster = api(
-  { expose: true, auth: true, method: "PUT", path: "/rosters/:id/touch" },
+  { expose: true, auth: true, method: "PUT", path: "/rosters/:id/touch", sensitive: true },
   async (req: Idem & { id: string }): Promise<RosterWire> =>
     guard(async () => {
       rosterGate();

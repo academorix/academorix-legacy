@@ -143,7 +143,7 @@ const fieldError = (message: "invalid" | "reserved" | "taken") =>
 
 /** `PUT /tenancy/workspace-slug` — move the academy to a new `<slug>.` address. */
 export const changeWorkspaceSlug = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/workspace-slug" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/workspace-slug" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     slug: string;
@@ -238,7 +238,13 @@ export async function slugMovedTo(
 export const workspaceSlugMove = api(
   // Public on purpose: the console Worker asks before anyone signs in. It only maps one public
   // workspace address to another (both are hosts anyone can visit); no academy data leaves.
-  { expose: true, auth: false, method: "GET", path: "/public/tenancy/slug-moves/:slug" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "GET",
+    path: "/public/tenancy/slug-moves/:slug",
+  },
   async (req: { slug: string }): Promise<{ slug: string | null }> =>
     guard(async () => {
       const slug = normalizeWorkspaceSlug(req.slug ?? "");

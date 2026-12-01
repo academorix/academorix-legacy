@@ -470,7 +470,14 @@ async function reuseEarlier(
 }
 
 export const requestUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/files/uploads", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/files/uploads",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     purpose: string;
@@ -651,6 +658,7 @@ export const requestUpload = api(
 export const completeUpload = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/files/:fileId/complete",
@@ -876,7 +884,7 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
 }
 
 export const downloadUrl = api(
-  { expose: true, auth: true, method: "GET", path: "/files/:fileId/download" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/files/:fileId/download" },
   async ({
     fileId,
     variant,
@@ -931,7 +939,14 @@ export const downloadUrl = api(
  * this while a file is checked, so a file still scanning is an answer, not an error.
  */
 export const fileStatus = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/files/:fileId/status" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/files/:fileId/status",
+  },
   async ({ fileId }: { fileId: string }): Promise<StoredFileWire> =>
     guard(async () => {
       const a = tenantCaller();

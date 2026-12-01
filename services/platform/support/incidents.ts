@@ -24,6 +24,7 @@ import type {
   PlatformIncidentUpdateWire,
   PlatformIncidentWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * Platform incidents (R1-108d, ACA-1054; boards OpsIncidents, OpsIncident). An outage or a
@@ -124,7 +125,7 @@ function incidentUuid(id: string): string {
 
 /** `GET /support/operator/incidents` — open ones first, then the newest (every operator). */
 export const operatorIncidents = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/incidents" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/incidents" },
   async (req: {
     /** `open`, `resolved` or `all` (the default). */
     state?: Query<string>;
@@ -151,7 +152,13 @@ export const operatorIncidents = api(
 
 /** `GET /support/operator/incidents/:id` — one incident and its updates, oldest first. */
 export const operatorIncident = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/incidents/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/incidents/:id",
+  },
   async (req: { id: string }): Promise<PlatformIncidentDetailWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -174,7 +181,13 @@ export const operatorIncident = api(
 
 /** `POST /support/operator/incidents` — declare a platform incident (roster `support`). */
 export const declareOperatorIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/incidents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/incidents",
+  },
   async (
     req: Idem & {
       title: string;
@@ -212,7 +225,7 @@ export const declareOperatorIncident = api(
                 d.severity,
                 `{${d.areas.join(",")}}`,
                 a.userID,
-                a.displayName,
+                await callerName(a),
                 now,
                 now,
               ],
@@ -221,7 +234,7 @@ export const declareOperatorIncident = api(
               `INSERT INTO platform_incident_updates
                  (id, incident_id, status, severity, body, posted_by, posted_by_name, posted_at)
                VALUES (?::uuid, ?::uuid, 'investigating', ?, ?, ?, ?, ?)`,
-              [uuidv7(), id, d.severity, d.body, a.userID, a.displayName, now],
+              [uuidv7(), id, d.severity, d.body, a.userID, await callerName(a), now],
             );
             const [row] = await em.execute<IncidentRow[]>(
               `${SELECT_INCIDENT} WHERE i.id = ?::uuid`,
@@ -249,7 +262,13 @@ export const declareOperatorIncident = api(
 
 /** `POST /support/operator/incidents/:id/updates` — post an update (roster `support`). */
 export const postOperatorIncidentUpdate = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/incidents/:id/updates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/incidents/:id/updates",
+  },
   async (
     req: Idem & {
       id: string;
@@ -285,7 +304,16 @@ export const postOperatorIncidentUpdate = api(
               `INSERT INTO platform_incident_updates
                  (id, incident_id, status, severity, body, posted_by, posted_by_name, posted_at)
                VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?)`,
-              [uuidv7(), uuid, next.status, next.severity, next.body, a.userID, a.displayName, now],
+              [
+                uuidv7(),
+                uuid,
+                next.status,
+                next.severity,
+                next.body,
+                a.userID,
+                await callerName(a),
+                now,
+              ],
             );
             await em.execute(
               `UPDATE platform_incidents

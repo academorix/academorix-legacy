@@ -55,6 +55,7 @@ import {
   teamsByIds,
 } from "./shared";
 import { gate } from "../gate";
+import { callerName } from "../caller-name";
 
 /*
  * Leads — the acquisition pipeline before an athlete exists: the kanban board with source
@@ -117,7 +118,7 @@ interface LeadQueryRequest {
 
 /** `adminLeads` — the board: leads (newest activity first), attribution, follow-ups due. */
 export const leadBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/people/leads" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/leads" },
   async (req: LeadQueryRequest): Promise<LeadBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -157,7 +158,7 @@ export const leadBoard = api(
 
 /** `adminLead` — one lead with its activity history and registration. */
 export const getLead = api(
-  { expose: true, auth: true, method: "GET", path: "/people/leads/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/leads/:id" },
   async ({ id }: { id: string }): Promise<LeadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -199,7 +200,7 @@ function refuseStaffMarketingConsent(value: boolean | undefined): void {
 
 /** `createLead`. The lead lands on its branch (when given) or the caller's top node. */
 export const createLead = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/leads" },
   async (req: CreateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -234,7 +235,7 @@ export const createLead = api(
           requirePermission(a, "leads.manage", scope.path);
           const orm = await getOrm();
           const now = new Date();
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { l, view } = await withTenant(orm, a, async (em) => {
             const leadRow = em.create(LeadRow, {
               id: newPublicId("lead"),
@@ -261,7 +262,7 @@ export const createLead = api(
               sportKey: req.sportKey ?? null,
               branchScopeId: (req.branchScopeId ?? null) as never,
               ownerUserId: a.userID as never,
-              ownerName: a.displayName,
+              ownerName: await callerName(a),
               consent: {
                 marketing: req.marketingConsent,
                 recordedAt: now.toISOString(),
@@ -280,7 +281,14 @@ export const createLead = api(
               updatedAt: now,
               stageChangedAt: now,
             });
-            logActivity(em, a.tenantID, leadRow.id, "system", `Lead added by ${a.displayName}`, by);
+            logActivity(
+              em,
+              a.tenantID,
+              leadRow.id,
+              "system",
+              `Lead added by ${await callerName(a)}`,
+              by,
+            );
             if (req.note?.trim())
               logActivity(em, a.tenantID, leadRow.id, "note", req.note.trim(), by);
             await em.flush();
@@ -323,7 +331,7 @@ interface UpdateLeadRequest {
 
 /** `updateLead`. Marketing-consent changes are logged on the lead. */
 export const updateLead = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/leads/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/people/leads/:id" },
   async (req: UpdateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -347,7 +355,7 @@ export const updateLead = api(
         },
         async () => {
           const orm = await getOrm();
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { l, view, changes } = await withScope(orm, a, async (em) => {
             const leadRow = await leadOr404(em, req.id);
             requirePermission(a, "leads.manage", leadRow.scopePath);
@@ -393,7 +401,7 @@ export const updateLead = api(
               leadRow.ownerUserId = (p.ownerUserId ?? null) as never;
               leadRow.ownerName =
                 p.ownerUserId === a.userID
-                  ? a.displayName
+                  ? await callerName(a)
                   : p.ownerUserId
                     ? leadRow.ownerName
                     : null;
@@ -461,7 +469,7 @@ interface MoveLeadRequest {
 
 /** `moveLead` — the stage machine; lost needs a reason, trial stages follow the booking. */
 export const moveLead = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/leads/:id/stage" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/leads/:id/stage" },
   async (req: MoveLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -491,7 +499,7 @@ export const moveLead = api(
             });
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const fromStage = leadRow.stage;
-            setStage(em, leadRow, req.to as LeadStage, actorOf(a), req.note?.trim());
+            setStage(em, leadRow, req.to as LeadStage, await actorOf(a), req.note?.trim());
             if (req.to === "lost") leadRow.lostReason = req.lostReason!;
             await em.flush();
             return { l: leadRow, from: fromStage, view: await oneView(em, leadRow, a) };
@@ -526,7 +534,13 @@ interface LogActivityRequest {
 
 /** `logLeadActivity`. The first real touch moves a new lead to Contacted. */
 export const logLeadActivity = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads/:id/activities" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/leads/:id/activities",
+  },
   async (req: LogActivityRequest): Promise<LeadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -565,7 +579,7 @@ export const logLeadActivity = api(
           const { l, out } = await withScope(orm, a, async (em) => {
             const leadRow = await leadOr404(em, req.id);
             requirePermission(a, "leads.manage", leadRow.scopePath);
-            const by = actorOf(a);
+            const by = await actorOf(a);
             logActivity(em, a.tenantID, leadRow.id, req.kind, body, by);
             if (req.followUpOn !== undefined) leadRow.followUpOn = req.followUpOn;
             if (leadRow.stage === "new" && req.kind !== "note")
@@ -602,7 +616,7 @@ interface MessageLeadsRequest {
  * are skipped with a reason. Notifications delivers (`lead-message-requested`).
  */
 export const messageLeads = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads/message" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/leads/message" },
   async (req: MessageLeadsRequest): Promise<MessageLeadsResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -641,7 +655,7 @@ export const messageLeads = api(
         },
         async () => {
           const orm = await getOrm();
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { sent, skipped, recipients, scopePath } = await withScope(orm, a, async (em) => {
             const sentIds: string[] = [];
             const skippedLeads: { leadId: string; name: string; reason: string }[] = [];
@@ -745,7 +759,7 @@ async function bookedOn(em: EntityManager, eventIds: readonly string[]) {
 
 /** Trial sessions from a week ago on (scheduling owns them; this is people's read model). */
 export const trialSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/people/trial-sessions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/trial-sessions" },
   async (): Promise<{ sessions: TrialSessionViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -783,7 +797,7 @@ interface BookTrialRequest {
 
 /** `bookTrial` — rebooking cancels the previous booking; the lead moves to Trial booked. */
 export const bookTrial = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads/:id/trial" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/leads/:id/trial" },
   async (req: BookTrialRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -826,7 +840,7 @@ export const bookTrial = api(
               ? await em.findOne(TrialBookingRow, { id: leadRow.trialBookingId as never })
               : null;
             if (prev && prev.status === "booked") prev.status = "cancelled";
-            const by = actorOf(a);
+            const by = await actorOf(a);
             const bookingRow = em.create(TrialBookingRow, {
               id: newPublicId("trialBooking"),
               tenantId: a.tenantID as never,
@@ -888,7 +902,13 @@ interface RecordTrialRequest {
 
 /** `recordTrial` — attended moves the lead to Trial done; a no-show stays for rebooking. */
 export const recordTrial = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/trial-bookings/:bookingId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/trial-bookings/:bookingId",
+  },
   async (req: RecordTrialRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -934,7 +954,7 @@ export const recordTrial = api(
             bookingRow.status = req.attended ? "attended" : "no_show";
             bookingRow.outcome = req.attended ? (req.outcome ?? null) : null;
             bookingRow.note = req.note?.trim() || null;
-            const by = actorOf(a);
+            const by = await actorOf(a);
             logActivity(
               em,
               a.tenantID,

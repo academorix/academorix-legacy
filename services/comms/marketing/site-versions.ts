@@ -145,7 +145,7 @@ async function readVersion(em: EntityManager, id: string): Promise<VersionRow> {
 
 /** `GET /marketing/site/v2/versions` */
 export const siteVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/versions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/versions" },
   async (): Promise<SiteVersionListWire> =>
     guard(async () => {
       const a = editor();
@@ -169,7 +169,13 @@ export const siteVersions = api(
 
 /** `GET /marketing/site/v2/versions/:id` */
 export const siteVersion = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/versions/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/versions/:id",
+  },
   async ({ id }: { id: string }): Promise<SiteVersionWire> =>
     guard(async () => {
       const a = editor();
@@ -327,7 +333,13 @@ export interface SiteRestoreWire extends SiteEditorV2Wire {
 
 /** `POST /marketing/site/v2/versions/:id/restore` — the version becomes the draft. */
 export const restoreSiteVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/versions/:id/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/versions/:id/restore",
+  },
   async (req: RestoreRequest): Promise<SiteRestoreWire> =>
     guard(async () => {
       const a = editor();

@@ -50,6 +50,7 @@ import { isGuardianEndCause } from "./guardian-return-rule";
 import { getOrm } from "./orm";
 import { selfLoginOf } from "./self-access";
 import { eligibilityFor, today } from "./views";
+import { callerName } from "./caller-name";
 
 /*
  * Write building blocks shared by the endpoints, the CSV import and the CRM flows (accepting
@@ -62,7 +63,11 @@ export interface Actor {
   userId: string | null;
   name: string;
 }
-export const actorOf = (a: AuthData): Actor => ({ userId: a.userID, name: a.displayName });
+/** The person who acted, named per request from identity (AuthData carries ids only, ACA-2952). */
+export const actorOf = async (a: AuthData): Promise<Actor> => ({
+  userId: a.userID,
+  name: await callerName(a),
+});
 
 export interface ScopeRef {
   scopeId: string;

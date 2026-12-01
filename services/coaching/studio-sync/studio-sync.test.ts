@@ -5,13 +5,21 @@ import {
   Y,
   docFromJson,
   fromBase64,
+  parseDocClientMessage,
   readJson,
   toBase64,
   writeJson,
 } from "@academorix/collaboration";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { RoomRelay, type RelayMessage } from "../../lib/realtime/relay";
+import {
+  ConnectionGuard,
+  MAX_LIFETIME_MS,
+  REVALIDATE_MS,
+  serveGuarded,
+  type ConnectionVerdict,
+} from "../../lib/realtime/sync-socket";
 import { relayLog, relaySeq } from "./cache";
 import { BoardHub, type BoardEvent, type DocOutFrame } from "./hub";
 
@@ -197,5 +205,165 @@ describe("studio-sync hub", () => {
     expect(codes).toContain("rate_limited");
     await A.hub.close(v.conn, ID);
     await A.hub.close(e.conn, ID);
+  });
+});
+
+/*
+ * ACA-2769: the socket's credential, judged after the handshake, through the same guard the
+ * stream handler runs (lib/realtime/sync-socket.ts `serveGuarded`). identity is faked here, per
+ * trigger: platform/identity/connection-live.test.ts proves each trigger (account deletion, key
+ * revocation, sign-out, member removal) turns identity's answer to `revoked` against the real
+ * database. Studio keeps admitting the Member, so only the guard can stop the writes.
+ */
+describe("studio-sync: the socket's credential (ACA-2769)", () => {
+  type Frame = { t: string; update?: string; sv?: string };
+
+  /** A client's inbound frames, pushed one at a time; ends when the socket closes. */
+  function inbound() {
+    const queue: Frame[] = [];
+    const waiting: ((r: IteratorResult<Frame>) => void)[] = [];
+    let ended = false;
+    const flush = () => {
+      // Answer each waiting read with a frame, or with the end once the socket ended.
+      for (let w = waiting.shift(); w; w = waiting.shift()) {
+        if (queue.length) w({ done: false, value: queue.shift()! });
+        else if (ended) w({ done: true, value: undefined });
+        else {
+          waiting.unshift(w);
+          return;
+        }
+      }
+    };
+    return {
+      frames: {
+        [Symbol.asyncIterator]: () => ({
+          next: () =>
+            new Promise<IteratorResult<Frame>>((r) => {
+              waiting.push(r);
+              flush();
+            }),
+        }),
+      },
+      push: (f: Frame) => {
+        queue.push(f);
+        flush();
+      },
+      end: () => {
+        ended = true;
+        flush();
+      },
+    };
+  }
+
+  const tokenIds = (doc: Y.Doc) =>
+    (readJson<typeof board>(doc, BOARD_SHAPE).tokens as { id: string }[]).map((t) => t.id);
+
+  async function open(lifetimeMs?: number) {
+    const T = `ten_${randomUUID().slice(0, 8)}`;
+    const st = store();
+    const A = instance(st);
+    const coach = client(T, "usr_coach");
+    const watcher = client(T, "usr_watch");
+    for (const c of [coach, watcher]) {
+      expect(await A.hub.open(c.conn, ID)).toBe(true);
+      await A.hub.handle(c.conn, ID, { t: "sync1", sv: toBase64(Y.encodeStateVector(c.doc)) });
+    }
+    const clock = { now: Date.now() };
+    let verdict: ConnectionVerdict = "live";
+    let asked = 0;
+    const guard = new ConnectionGuard(
+      async () => {
+        asked++;
+        return verdict;
+      },
+      () => clock.now,
+    );
+    const io = inbound();
+    let closed = false;
+    let handled = 0;
+    const run = serveGuarded(
+      {
+        frames: io.frames,
+        refuse: (code) => coach.conn.send({ t: "error", code }),
+        close: () => {
+          closed = true;
+          io.end();
+        },
+      },
+      guard,
+      async (frame) => {
+        const m = parseDocClientMessage(frame);
+        if (m) await A.hub.handle(coach.conn, ID, m);
+        await fanout(A);
+        handled++;
+      },
+      // The quiet check runs on real timers; the window here is moved by the test's clock.
+      { quietCheckMs: MAX_LIFETIME_MS, ...(lifetimeMs ? { lifetimeMs } : {}) },
+    );
+    return {
+      A,
+      coach,
+      watcher,
+      clock,
+      io,
+      run,
+      closed: () => closed,
+      revoke: () => (verdict = "revoked"),
+      asked: () => asked,
+      handled: () => handled,
+    };
+  }
+
+  const tokenFrame = (doc: Y.Doc, id: string): Frame => ({
+    t: "update",
+    update: edit(doc, (j) => ({ ...j, tokens: [...j.tokens, tok(id)] })),
+  });
+
+  it.each(["account deletion", "key revocation", "sign-out", "member removal"])(
+    "%s: the next write after ≤ 60 s is refused and the socket closes with signed_out",
+    async () => {
+      const s = await open();
+      s.io.push(tokenFrame(s.coach.doc, "before"));
+      await vi.waitFor(() => expect(s.handled()).toBe(1));
+      expect(tokenIds(s.watcher.doc)).toContain("before");
+
+      // The trigger: identity answers `revoked` from now on; the cached answer lasts ≤ 60 s.
+      s.revoke();
+      s.clock.now += REVALIDATE_MS;
+      s.io.push(tokenFrame(s.coach.doc, "after"));
+      expect(await s.run).toBe("signed_out");
+      expect(s.handled()).toBe(1);
+      expect(s.coach.frames.at(-1)).toEqual({ t: "error", code: "signed_out" });
+      expect(s.closed()).toBe(true);
+      await fanout(s.A);
+      expect(tokenIds(s.watcher.doc)).not.toContain("after");
+      await s.A.hub.close(s.coach.conn, ID);
+      await s.A.hub.close(s.watcher.conn, ID);
+    },
+  );
+
+  it("a valid Member's writes keep working across the cache window", async () => {
+    const s = await open();
+    for (let n = 1; n <= 4; n++) {
+      s.io.push(tokenFrame(s.coach.doc, `t${n}`));
+      await vi.waitFor(() => expect(s.handled()).toBe(n));
+      s.clock.now += 45_000;
+    }
+    expect(tokenIds(s.watcher.doc)).toEqual(expect.arrayContaining(["t1", "t2", "t3", "t4"]));
+    expect(s.asked()).toBeGreaterThanOrEqual(2);
+    expect(s.coach.frames.some((f) => f.t === "error")).toBe(false);
+    s.io.end();
+    expect(await s.run).toBe("closed");
+    await s.A.hub.close(s.coach.conn, ID);
+    await s.A.hub.close(s.watcher.conn, ID);
+  });
+
+  it("closes at its lifetime with no error frame", async () => {
+    const s = await open(30);
+    expect(await s.run).toBe("lifetime");
+    expect(s.closed()).toBe(true);
+    expect(s.coach.frames.some((f) => f.t === "error")).toBe(false);
+    await s.A.hub.close(s.coach.conn, ID);
+    await s.A.hub.close(s.watcher.conn, ID);
   });
 });

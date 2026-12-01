@@ -348,7 +348,7 @@ const takedownChanges = (f: FileEntity, deleteAfter: Date, sourceOf: Map<string,
  * out); follow `nextCursor` until it is null.
  */
 export const mediaLibrary = api(
-  { expose: true, auth: true, method: "GET", path: "/files/media" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/files/media" },
   async (req: {
     purpose?: Query<"purpose">;
     cursor?: Query<"cursor">;
@@ -447,7 +447,13 @@ async function listLibrary(
  * take-down of the same item answers as the first did.
  */
 export const takeDownMedia = api(
-  { expose: true, auth: true, method: "POST", path: "/files/media/:fileId/takedown" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/files/media/:fileId/takedown",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fileId: string;
@@ -527,7 +533,7 @@ export const takeDownMedia = api(
  * service attaches it, and remembers its source so a take-down reaches it.
  */
 export const copyLibraryMedia = api(
-  { expose: true, auth: true, method: "POST", path: "/files/media/:fileId/copy" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/files/media/:fileId/copy" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fileId: string;

@@ -39,7 +39,7 @@ import { forgetSettings, quickReactionsSetting } from "./settings-read";
 const flagRead: QuickReactionsFlagRead = () => config.capabilityFlag({ key: QUICK_REACTIONS_FLAG });
 
 export const messagingQuickReactions = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/quick-reactions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/quick-reactions" },
   async (): Promise<QuickReactionsWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -59,7 +59,7 @@ interface UpdateMessagingQuickReactionsRequest {
 }
 
 export const updateMessagingQuickReactions = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/quick-reactions" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/messages/quick-reactions" },
   async (req: UpdateMessagingQuickReactionsRequest): Promise<QuickReactionsWire> =>
     guard(async () => {
       const a = await gatedCaller();

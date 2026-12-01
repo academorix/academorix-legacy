@@ -7,6 +7,7 @@ import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { PresenceOutFrame } from "./hub";
+import { callerName } from "./caller-name";
 
 /** Inbound frame (flat; narrowed by `parsePresenceClientMessage`). */
 interface PresenceInFrame {
@@ -21,7 +22,7 @@ interface PresenceInFrame {
  * mobile); the tenant is AuthData's — a frame never names one.
  */
 export const presence = api.streamInOut<PresenceInFrame, PresenceOutFrame>(
-  { expose: true, auth: true, path: "/presence" },
+  { expose: true, sensitive: true, auth: true, path: "/presence" },
   async (stream) => {
     const a = tenantCaller();
     const id = randomUUID();
@@ -29,7 +30,7 @@ export const presence = api.streamInOut<PresenceInFrame, PresenceOutFrame>(
       id,
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m) => {
         safeSend(() => stream.send(m));
       },

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FEED_LIMITS, limitedFeedIcs } from "./feeds";
 
 /*
- * `GET /feeds/:feedId/:file`: misses are counted per address (a guesser), fetches per feed id
+ * `GET /feeds/:feedId/:token`: misses are counted per address (a guesser), fetches per feed id
  * (a leaked link being hammered). Valid fetches from one shared address (Google's fetchers)
  * are not limited per address.
  */

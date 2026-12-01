@@ -30,6 +30,7 @@ import { deskDay, rememberTenant, requireDeskOrVisitors } from "./shared";
 import { recordSystemAudit } from "./system-audit";
 import type { VisitorLogWire, VisitorViewWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The visitor log (M9): a display name only (no phone / ID numbers), the "never alone with
@@ -73,7 +74,7 @@ const target = (v: Visitor) => ({ type: "visitor" as const, id: v.id, label: v.b
 
 /** A staff escort must be an active member of this academy; returns their name. */
 async function escortName(a: AuthData, userId: string): Promise<string> {
-  if (userId === a.userID) return a.displayName;
+  if (userId === a.userID) return await callerName(a);
   const { contacts } = await identity.contacts({ userIds: [userId] });
   const c = contacts[0];
   if (!c)
@@ -86,7 +87,14 @@ async function escortName(a: AuthData, userId: string): Promise<string> {
 
 /** On site, today's and recent entries (within retention), escorts and the next badge. */
 export const visitorLog = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/visitors" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/front-desk/visitors",
+  },
   async (q: { date?: Query<"date"> }): Promise<VisitorLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -102,7 +110,7 @@ export const visitorLog = api(
           { orderBy: { inAt: "desc" }, limit: 500 },
         );
         const onSite = rows.filter((v) => !v.outAt);
-        const escorts = new Map<string, string>([[a.userID, a.displayName]]);
+        const escorts = new Map<string, string>([[a.userID, await callerName(a)]]);
         for (const v of rows) {
           if (v.escortUserId && v.escortName) escorts.set(v.escortUserId, v.escortName);
           escorts.set(v.checkedInBy as string, v.checkedInByName);
@@ -140,6 +148,7 @@ interface CheckInVisitorRequest {
 export const checkInVisitor = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/visitors",
@@ -187,7 +196,7 @@ export const checkInVisitor = api(
               inAt: new Date(),
               outAt: null,
               checkedInBy: a.userID as never,
-              checkedInByName: a.displayName,
+              checkedInByName: await callerName(a),
               redactedAt: null,
             });
             await em.flush();
@@ -239,6 +248,7 @@ async function visitorWrite(
 export const checkOutVisitor = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/front-desk/visitors/:visitorId/check-out",
@@ -289,6 +299,7 @@ export const checkOutVisitor = api(
 export const assignVisitorEscort = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/front-desk/visitors/:visitorId/escort",

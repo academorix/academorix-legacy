@@ -36,6 +36,7 @@ import { logOperatorActionQuietly } from "./trail";
 export const operatorSafeguardingLeadConfirmations = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/support/operator/tenants/:id/safeguarding-lead/confirmations",
@@ -50,6 +51,7 @@ export const operatorSafeguardingLeadConfirmations = api(
 export const operatorConfirmSafeguardingLead = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/safeguarding-lead/confirmations/:confirmationId/confirm",

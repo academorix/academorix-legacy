@@ -20,10 +20,10 @@ export function officialAs(opts: {
 }): AuthData {
   return {
     userID: newPublicId("user"),
-    displayName: "Test Official",
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
+    actorLabel: "Test Official",
     tenantID: null,
     activeScopePath: null,
     grants: [],

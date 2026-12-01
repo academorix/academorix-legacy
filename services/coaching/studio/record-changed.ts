@@ -1,5 +1,6 @@
 import type { AuthData } from "../../lib/auth-data";
 import { recordChanged, type RecordChangedV1 } from "./events";
+import { callerName } from "./caller-name";
 
 /**
  * Publish `studio.record-changed` after a committed write. Best effort: the write already
@@ -21,7 +22,7 @@ export async function publishRecordChanged(
       recordId,
       recordVersion,
       byUserId: a.userID,
-      byName: a.displayName,
+      byName: await callerName(a),
       occurredAt: new Date().toISOString(),
     });
   } catch {

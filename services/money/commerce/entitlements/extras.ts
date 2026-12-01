@@ -524,7 +524,7 @@ export interface ListExtrasRequest {
 
 /** `GET /commerce/admin/extras?status=&athleteId=` — entitlements.view; newest first, 200 at most. */
 export const listExtras = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/extras" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/extras" },
   async (
     req: ListExtrasRequest,
   ): Promise<{
@@ -743,6 +743,7 @@ const decisionOf = (d: string): ExtraDecision => {
 export const decideExtraSession = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/extras/:id/decide",
@@ -767,6 +768,7 @@ export const decideExtraSession = api(
 export const decideExtraSessions = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/extras/decide",
@@ -820,7 +822,7 @@ export interface FamilyExtraWire {
  * last 90 days. The staff reason and flags stay with staff.
  */
 export const myExtras = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/extras/mine" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/extras/mine" },
   async (): Promise<{ extras: FamilyExtraWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1014,7 +1016,13 @@ export interface ListAuthorizationsRequest {
  * agreements; staff with `entitlements.view` see every payer's. Anything else is `not_found`.
  */
 export const listExtraAuthorizations = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/extras/authorizations" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/extras/authorizations",
+  },
   async (req: ListAuthorizationsRequest): Promise<{ authorizations: ExtraAuthorizationWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1139,7 +1147,13 @@ async function refuseLateApproval(
  * refused (`failed_precondition`) and the extra goes to staff review.
  */
 export const giveExtraAuthorization = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/extras/authorizations" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/extras/authorizations",
+  },
   async (req: GiveAuthorizationRequest): Promise<ExtraAuthorizationWire> =>
     guard(async () => {
       const a = me();
@@ -1228,7 +1242,13 @@ export interface RevokeAuthorizationRequest extends Idem {
  * `extras.decide` do for them). Extras already charged under it stay authorized.
  */
 export const revokeExtraAuthorization = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/extras/authorizations/:id/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/extras/authorizations/:id/revoke",
+  },
   async (req: RevokeAuthorizationRequest): Promise<ExtraAuthorizationWire> =>
     guard(async () => {
       const a = me();

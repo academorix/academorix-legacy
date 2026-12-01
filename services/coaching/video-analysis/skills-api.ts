@@ -129,7 +129,7 @@ const placedAttemptView = async (team: SkillsTeam, x: SkillAttempt, a: Caller) =
 
 /** The teams the caller coaches and the teams their own athletes play on. */
 export const skillTeams = api(
-  { expose: true, auth: true, method: "GET", path: "/video/skills/teams" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/skills/teams" },
   async (): Promise<{ teams: SkillTeamWire[] }> =>
     guard(async () => {
       const a = await caller();
@@ -160,7 +160,13 @@ export const skillTeams = api(
 
 /** A team's challenges (newest first) and, for its coach, the catalogue its sport offers. */
 export const teamSkillChallenges = api(
-  { expose: true, auth: true, method: "GET", path: "/video/skills/teams/:teamId/challenges" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/skills/teams/:teamId/challenges",
+  },
   async ({ teamId }: { teamId: string }): Promise<SkillTeamChallengesWire> =>
     guard(async () => {
       const a = await caller();
@@ -188,7 +194,7 @@ export const teamSkillChallenges = api(
 
 /** The coach sets a challenge for their team (a kind the team's sport offers). */
 export const createSkillChallenge = api(
-  { expose: true, auth: true, method: "POST", path: "/video/skills/challenges" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/skills/challenges" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     teamId: string;
@@ -248,7 +254,13 @@ export const createSkillChallenge = api(
 
 /** The coach closes a challenge: no new attempts; the leaderboard stays. */
 export const closeSkillChallenge = api(
-  { expose: true, auth: true, method: "POST", path: "/video/skills/challenges/:id/close" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/skills/challenges/:id/close",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -283,7 +295,13 @@ export const closeSkillChallenge = api(
  * (coaches: all; families: their own athletes') and who the caller may record for.
  */
 export const skillChallenge = api(
-  { expose: true, auth: true, method: "GET", path: "/video/skills/challenges/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/skills/challenges/:id",
+  },
   async ({ id }: { id: string }): Promise<SkillChallengeDetailWire> =>
     guard(async () => {
       const a = await caller();
@@ -332,7 +350,13 @@ export const skillChallenge = api(
  * challenge is open, the athlete plays on the team and has a skills challenges consent.
  */
 export const startSkillAttempt = api(
-  { expose: true, auth: true, method: "POST", path: "/video/skills/challenges/:id/attempts" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/skills/challenges/:id/attempts",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -439,7 +463,13 @@ export const requestSkillUpload = api(
 
 /** Every part is up: the clip is stored and scored (the local fake runner before the DPIA). */
 export const skillUploaded = api(
-  { expose: true, auth: true, method: "POST", path: "/video/skills/attempts/:id/uploaded" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/skills/attempts/:id/uploaded",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -487,7 +517,13 @@ export const skillUploaded = api(
  * (it leaves the leaderboard and progress).
  */
 export const reviewSkillAttempt = api(
-  { expose: true, auth: true, method: "POST", path: "/video/skills/attempts/:id/review" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/skills/attempts/:id/review",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -536,7 +572,13 @@ export const reviewSkillAttempt = api(
 
 /** Delete an attempt and its clip (the recorder, the athlete's family or the coach). */
 export const deleteSkillAttempt = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/skills/attempts/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/video/skills/attempts/:id",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

@@ -6,6 +6,7 @@ import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { handoffHash } from "./console-handoff-redeem";
 import { db } from "./db";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * "Open in console" from the mobile app (spec 054 OD-4, owner decision 2026-10-18, row 4.39).
@@ -41,7 +42,7 @@ export const createConsoleHandoff = api(
     guard(async () => {
       const a = caller();
       // A support (impersonation) session never hands itself to a browser.
-      if (!a.sessionID || a.actingFor)
+      if (!sessionIdOf(a) || a.actingFor)
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_open_console",
           "sign in again to open the console",
@@ -55,7 +56,7 @@ export const createConsoleHandoff = api(
       const expiresAt = new Date(Date.now() + HANDOFF_TTL_MS);
       await db.exec`
         INSERT INTO console_handoff_tokens (token_hash, session_id, tenant_id, expires_at)
-        VALUES (${handoffHash(token)}, ${a.sessionID}, ${a.tenantID}, ${expiresAt})`;
+        VALUES (${handoffHash(token)}, ${sessionIdOf(a)}, ${a.tenantID}, ${expiresAt})`;
       // Housekeeping: expired tokens are useless; keep the table small.
       await db.exec`DELETE FROM console_handoff_tokens WHERE expires_at < now() - interval '1 hour'`;
       return { token, expiresAt: expiresAt.toISOString() };

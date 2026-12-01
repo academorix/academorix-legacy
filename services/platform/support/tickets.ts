@@ -36,6 +36,7 @@ import type {
   SupportTicketSummaryWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { callerName } from "./caller-name";
 
 /*
  * Support Ticket lifecycle (row 2.50 / gap audit G.14).
@@ -188,7 +189,7 @@ export async function announceTicket(a: AuthData, id: string): Promise<void> {
 // --- Member side ---------------------------------------------------------------------------------
 
 export const listTickets = api(
-  { expose: true, auth: true, method: "GET", path: "/support/tickets" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/tickets" },
   async (req: {
     status?: Query<string>;
     cursor?: Query<string>;
@@ -245,7 +246,13 @@ interface PostMessageRequest {
 }
 
 export const postTicketMessage = api(
-  { expose: true, auth: true, method: "POST", path: "/support/tickets/:id/messages" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/tickets/:id/messages",
+  },
   async (req: PostMessageRequest): Promise<SupportTicketMessageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -272,7 +279,7 @@ export const postTicketMessage = api(
               ticketId: t.id as never,
               authorKind: "member",
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: msg.body,
               fileRefs: msg.fileRefs,
               createdAt: now,
@@ -288,7 +295,7 @@ export const postTicketMessage = api(
           return {
             id,
             authorKind: "member" as const,
-            authorName: a.displayName,
+            authorName: await callerName(a),
             body: msg.body,
             fileRefs: msg.fileRefs,
             createdAt: now.toISOString(),
@@ -299,7 +306,7 @@ export const postTicketMessage = api(
 );
 
 export const closeTicket = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/tickets/:id/close" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/support/tickets/:id/close" },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;
@@ -368,7 +375,7 @@ export async function privilegedTicket(id: string): Promise<Ticket> {
 }
 
 export const operatorTickets = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tickets" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/tickets" },
   async (req: {
     status?: Query<string>;
     /**
@@ -405,7 +412,13 @@ export const operatorTickets = api(
 );
 
 export const operatorTicket = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tickets/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tickets/:id",
+  },
   async (req: {
     id: string;
   }): Promise<{
@@ -430,7 +443,13 @@ export const operatorTicket = api(
 );
 
 export const operatorReply = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tickets/:id/messages" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tickets/:id/messages",
+  },
   async (req: PostMessageRequest): Promise<SupportTicketMessageWire> =>
     guard(async () => {
       const a = await requireSupportOperator();
@@ -455,7 +474,7 @@ export const operatorReply = api(
               ticketId: t.id as never,
               authorKind: "operator",
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: msg.body,
               fileRefs: msg.fileRefs,
               createdAt: now,
@@ -478,7 +497,7 @@ export const operatorReply = api(
           return {
             id,
             authorKind: "operator" as const,
-            authorName: a.displayName,
+            authorName: await callerName(a),
             body: msg.body,
             fileRefs: msg.fileRefs,
             createdAt: now.toISOString(),
@@ -489,7 +508,13 @@ export const operatorReply = api(
 );
 
 export const operatorResolveTicket = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tickets/:id/resolve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tickets/:id/resolve",
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

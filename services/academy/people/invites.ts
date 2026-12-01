@@ -70,6 +70,7 @@ import {
   guardianAttestationOn,
   type GuardianAttestationWire,
 } from "./guardian-attestation";
+import { callerName } from "./caller-name";
 
 /*
  * Family invites (spec 052, docs/specs/052-athlete-invite/plan.md). A staff-typed guardian
@@ -905,7 +906,7 @@ async function routeOf(inviteId: string, userId: string): Promise<string> {
 
 /** `GET /people/invites/mine` — the signed-in account's open invites, across academies. */
 export const myFamilyInvites = api(
-  { expose: true, auth: true, method: "GET", path: "/people/invites/mine" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/invites/mine" },
   async (): Promise<{ invites: MyInviteWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -960,7 +961,7 @@ interface AcceptRequest extends Idem {
  * when the address is verified, else `pending_confirmation` until it is. Idempotent.
  */
 export const acceptFamilyInvite = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/accept" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/invites/:id/accept" },
   async (req: AcceptRequest): Promise<InviteAcceptedWire> =>
     guard(async () => {
       const a = caller();
@@ -1211,7 +1212,7 @@ async function alertCoGuardians(tenantId: string, userId: string, athleteIds: st
  * the staff member who sent it is told. Idempotent.
  */
 export const declineFamilyInvite = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/decline" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/invites/:id/decline" },
   async (req: Idem & { id: string }): Promise<{ declined: boolean }> =>
     guard(async () => {
       const a = caller();
@@ -1323,7 +1324,13 @@ async function managedInvite(em: EntityManager, a: Caller, id: string) {
 
 /** `GET /people/athletes/:athleteId/invites` — the onboarding chip: each guardian's claim state. */
 export const athleteInvites = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:athleteId/invites" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/athletes/:athleteId/invites",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<{ guardians: GuardianInviteStateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1374,7 +1381,7 @@ export const athleteInvites = api(
  * expired unclaimed, for children the caller manages guardians of. Oldest first.
  */
 export const familiesToChase = api(
-  { expose: true, auth: true, method: "GET", path: "/people/invites/to-chase" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/invites/to-chase" },
   async (): Promise<{ invites: FamilyInviteWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1413,7 +1420,7 @@ export const familiesToChase = api(
 
 /** `PUT /people/invites/:id/resend` — a new link (the old one stops working), 7 more days. */
 export const resendFamilyInvite = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/resend" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/invites/:id/resend" },
   async (req: Idem & { id: string }): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1497,7 +1504,7 @@ export interface SendHeldInvitesResultWire {
  * counted against the five-resends-a-day limit: it was never sent.
  */
 export const sendHeldFamilyInvites = api(
-  { expose: true, auth: true, method: "POST", path: "/people/invites/send-held" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/invites/send-held" },
   async (req: Idem & { athleteIds?: string[] }): Promise<SendHeldInvitesResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1598,7 +1605,7 @@ export const sendHeldFamilyInvites = api(
 
 /** `PUT /people/invites/:id/revoke` — the link can't be used; the guardian stays unclaimed. */
 export const revokeFamilyInvite = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/invites/:id/revoke" },
   async (req: Idem & { id: string }): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1656,7 +1663,7 @@ interface ChangeEmailRequest extends Idem {
  * addresses, as PII).
  */
 export const changeFamilyInviteEmail = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/invites/:id/email" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/people/invites/:id/email" },
   async (req: ChangeEmailRequest): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1744,7 +1751,12 @@ export const changeFamilyInviteEmail = api(
             }),
           );
           for (const x of before.athletes) {
-            await inviteGuardians(a.tenantID, x.id, { userId: a.userID, name: a.displayName }, a);
+            await inviteGuardians(
+              a.tenantID,
+              x.id,
+              { userId: a.userID, name: await callerName(a) },
+              a,
+            );
             // The link moved to another address: the snapshot (photo consent) may differ.
             await publishAthleteUpdated(a.tenantID, x.id);
             await afterGuardianLinked(a.tenantID, x.id, next.userId, "linked");
@@ -1778,7 +1790,7 @@ export const changeFamilyInviteEmail = api(
  * required and audited. Access still needs the guardian's address verified at first sign-in.
  */
 export const confirmFamilyInviteOnPaper = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/paper" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/invites/:id/paper" },
   async (req: Idem & { id: string; reason: string }): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1942,6 +1954,7 @@ async function setLinkStatus(
 export const suspendGuardianLink = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/athletes/:athleteId/guardians/:userId/suspend",
@@ -1954,6 +1967,7 @@ export const suspendGuardianLink = api(
 export const reactivateGuardianLink = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/athletes/:athleteId/guardians/:userId/reactivate",
@@ -2006,7 +2020,13 @@ function returnWire(inv: FamilyInviteEntity): GuardianReturnWire {
  * held person is not_found.
  */
 export const guardianReturn = api(
-  { expose: true, auth: true, method: "GET", path: "/people/invites/:id/readmission" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/people/invites/:id/readmission",
+    sensitive: true,
+  },
   async ({ id }: { id: string }): Promise<GuardianReturnWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2025,7 +2045,13 @@ export const guardianReturn = api(
  * family membership become active). Audited: who confirmed, never a detail. Idempotent.
  */
 export const confirmGuardianReturn = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/readmission/confirm" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/invites/:id/readmission/confirm",
+    sensitive: true,
+  },
   async (req: Idem & { id: string }): Promise<GuardianReturnWire> =>
     guard(async () => {
       const a = tenantCaller();

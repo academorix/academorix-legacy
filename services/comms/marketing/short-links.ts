@@ -121,7 +121,7 @@ async function linkRow(em: EntityManager, linkId: string): Promise<LinkSqlRow | 
 
 /** `GET /marketing/short-links` — the academy's short links, newest first. */
 export const shortLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/short-links" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/short-links" },
   async (): Promise<{ items: ShortLinkWire[] }> =>
     guard(async () => {
       const a = me();
@@ -151,7 +151,7 @@ interface CreateShortLinkRequest extends Idem {
 
 /** `POST /marketing/short-links` — make a signed short link (idempotent on the key). */
 export const createShortLink = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/short-links" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/short-links" },
   async (req: CreateShortLinkRequest): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = me();
@@ -234,7 +234,13 @@ export const createShortLink = api(
 
 /** `PUT /marketing/short-links/:linkId/revoke` — stop a link resolving; a repeat is a no-op. */
 export const revokeShortLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/short-links/:linkId/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/short-links/:linkId/revoke",
+  },
   async (req: { linkId: string } & Idem): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = me();
@@ -275,7 +281,13 @@ export const revokeShortLink = api(
 
 /** `GET /marketing/short-links/:linkId/scans` — scans per UTC day, oldest first. */
 export const shortLinkScans = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/short-links/:linkId/scans" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/short-links/:linkId/scans",
+  },
   async (req: {
     linkId: string;
     days?: Query<number>;
@@ -370,7 +382,7 @@ export function shortLinkHttpStatus(r: ResolveResult): 302 | 404 | 410 {
  * cached, so revocation and scan counts take effect at once. Rate-limited per IP.
  */
 export const resolveShortLink = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/public/marketing/l/:code" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/public/marketing/l/:code" },
   (req, res) => serveShortLink(req, res),
 );
 
@@ -379,7 +391,7 @@ export const resolveShortLink = api.raw(
  * `/public/marketing/l/` address keeps working for QR codes already printed.
  */
 export const resolveShortLinkGo = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/go/l/:code" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/go/l/:code" },
   (req, res) => serveShortLink(req, res),
 );
 

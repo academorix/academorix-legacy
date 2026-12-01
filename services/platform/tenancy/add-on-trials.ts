@@ -74,7 +74,13 @@ export async function addOnTrialDays(tenantId: string): Promise<number> {
 }
 
 export const startAddOnTrial = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/add-ons/:addOn/trial" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/add-ons/:addOn/trial",
+  },
   async (req: StartAddOnTrialRequest): Promise<AddOnTrialWire> =>
     guard(async () => {
       const a = tenantCaller();

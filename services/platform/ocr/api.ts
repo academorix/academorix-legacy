@@ -11,7 +11,7 @@ import { getJobHandler, type OcrJobWire } from "./endpoints";
 import { getOrm } from "./orm";
 
 export const getJob = api(
-  { expose: true, auth: true, method: "GET", path: "/ocr/jobs/:id" },
+  { expose: true, auth: true, method: "GET", path: "/ocr/jobs/:id", sensitive: true },
   async (req: { id: string }): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -152,7 +152,13 @@ const refuse = (p: SiteLanguageReadProblem): never => {
 
 /** The fifteen languages with the native reader's record of each. */
 export const opsSiteWordLanguages = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-word-languages" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-word-languages",
+  },
   async (): Promise<{ languages: OpsWordLanguageView[] }> =>
     opsGuard(async () => {
       await websiteOperator();
@@ -169,7 +175,13 @@ interface ReadRequest extends Idem {
 
 /** Record that a native reader has read a language (a new read replaces the earlier one). */
 export const opsRecordLanguageRead = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-word-languages/read" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-word-languages/read",
+  },
   async (req: ReadRequest): Promise<{ language: OpsWordLanguageView }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -208,6 +220,7 @@ export const opsRecordLanguageRead = api(
 export const opsClearLanguageRead = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/marketing/ops/site-word-languages/read/clear",

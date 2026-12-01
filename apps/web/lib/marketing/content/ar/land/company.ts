@@ -4,8 +4,9 @@
  * translations.
  */
 import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
+import { LOCALES } from "../../../../i18n/locale";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
-import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { DATA_LOCATION, LEGAL_NAME } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_AR = DATA_LOCATION.ar;
@@ -15,6 +16,13 @@ function arSports(n: number): string {
   if (n === 1) return "رياضة واحدة";
   if (n === 2) return "رياضتان";
   return n % 100 >= 3 && n % 100 <= 10 ? `${n} رياضات` : `${n} رياضة`;
+}
+
+/** The About facts' language count: "15 لغة" (the landing's languages, Arabic number agreement). */
+function arLanguages(n: number): string {
+  if (n === 1) return "لغة واحدة";
+  if (n === 2) return "لغتان";
+  return n % 100 >= 3 && n % 100 <= 10 ? `${n} لغات` : `${n} لغة`;
 }
 
 export const STRINGS: Record<string, string> = {
@@ -34,9 +42,6 @@ export const STRINGS: Record<string, string> = {
     "بالإنجليزية والعربية والروسية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
   "United Arab Emirates, Saudi Arabia, across the Gulf":
     "الإمارات العربية المتحدة والسعودية وعموم الخليج",
-  "Built in the UAE, for academies everywhere": "بُني في الإمارات، لأكاديميات في كل مكان",
-  "Our first academies train in the United Arab Emirates and Saudi Arabia.":
-    "تتدرّب أولى أكاديمياتنا في الإمارات العربية المتحدة والمملكة العربية السعودية.",
   "The app, the console and this site, right to left in Arabic.":
     "التطبيق ولوحة التحكم وهذا الموقع، من اليمين إلى اليسار بالعربية.",
   "AED, SAR or USD": "AED أو SAR أو USD",
@@ -425,13 +430,17 @@ export const STRINGS: Record<string, string> = {
   "The person who raised it can't read it back · every read is logged":
     "رافع البلاغ لا يستطيع قراءته مجدداً · كل اطّلاع مسجَّل",
   "What we have built so far": "ما أنجزناه حتى الآن",
-  "Where Academorix stands today": "أين تقف Academorix اليوم",
-  "Building with our first academies in the Gulf.": "نبني المنصة مع أولى أكاديمياتنا في الخليج.",
+  // ACA-2945: the worldwide line; Arabic running text writes the name أكاديموريكس (new Arabic, native read).
+  "Where Academorix stands today": "أين تقف أكاديموريكس اليوم",
+  "Built in the UAE, for academies everywhere.": "بُنيت في الإمارات، لأكاديميات في كل مكان.",
+  [`${LOCALES.length} languages`]: arLanguages(LOCALES.length),
+  "Academies anywhere in the world": "أكاديميات في أي مكان في العالم",
+  // The legal company name stays Latin; the card isolates it and never breaks inside its legal form.
+  [`${LEGAL_NAME}, United Arab Emirates.`]: `${LEGAL_NAME}، الإمارات العربية المتحدة.`,
   // The sport count is the registry's (../../sport-counts.ts), so the title follows it.
   [`${REGISTRY_SPORT_COUNT} sports`]: arSports(REGISTRY_SPORT_COUNT),
   "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.":
     "مبرمجة في سجل الرياضات، لكلٍّ منها مصطلحاتها. وأي رياضة أخرى تعمل على الملف العام.",
-  "English · العربية · Русский": "English · العربية · Русский",
   "Web, desktop, phone": "الويب وسطح المكتب والهاتف",
   QA: "QA",
   "Four promises shape every screen": "أربعة التزامات تشكّل كل شاشة",
@@ -470,7 +479,6 @@ export const STRINGS: Record<string, string> = {
   "Set from your choice above.": "حُدّد من اختيارك في الأعلى.",
   "Always here": "متاحون دائماً",
   "Safety and privacy, whatever you asked": "الحماية والخصوصية، أياً كان سؤالك",
-  "From the Emirates to the Gulf's academies": "من الإمارات إلى أكاديميات الخليج",
   "Figentra Technologies FZ-LLC. Visits by appointment.":
     "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق.",
   "GMT+4": "GMT+4",
@@ -620,7 +628,6 @@ export const STRINGS: Record<string, string> = {
 export const MARKS: Record<string, string> = {
   "From the Emirates to academies everywhere": "الإمارات",
   "Safety and privacy, whatever you asked": "أياً كان",
-  "From the Emirates to the Gulf's academies": "الإمارات",
   "Building with our first academies in the Gulf": "الخليج",
   "As parents, we felt it first": "أولياء أمور",
   "One academy, five tools and a group chat": "مجموعة دردشة",

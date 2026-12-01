@@ -3384,7 +3384,8 @@ person's role and permissions. One widget replaces the separate builds (console 
 chat, Ops screen, Oversight panel): one launcher, one panel, one way to show the page, sources, consent and
 approvals. A web build (React, HeroUI and HeroUI Pro) and a native build (HeroUI Native and Native Pro); the
 package names and the page-context contract are in ADR 0083. Boards: `docs/design/ai-widget` (landing,
-console, Ops, the phone app and the landing at 390 px; Paper and Night; English and Arabic; and a states matrix).
+the Help Centre signed in, console, Ops, the phone app and the landing at 390 px; Paper and Night; English and
+Arabic; and the states matrices in all four of those combinations).
 Until a host moves onto the widget, its rules above stay as they are.
 
 - **MUST** One launcher per host, in the host's fixed place, never a second one on the same page:
@@ -3409,7 +3410,7 @@ Until a host moves onto the widget, its rules above stay as they are.
   | Open | the panel with the `ai-sidekick` illustration (120 px), one line saying what it answers from, and up to three suggestions from the host as chips; focus in the composer |
   | Page context | the "Looking at" chip: the record or page the host registered, with its icon and Remove ("Remove page from question"); a closed page (medical, safeguarding, incidents, the access log) names nothing and the chip is absent |
   | Streaming | the mark streaks, the words say what it does in a polite live region ("Reading attendance…"), the text arrives under "Academorix AI" with a caret; Stop replaces Send; nothing else in the panel moves |
-  | Approve in the app | a change proposed on a host that does not make it (landing, academy site, Help Centre): the server-built title, lines and amount, `AiStatus` "Needs your approval", the expiry, and one action, "Approve in the console" (web, opens the approval in the console in a new tab with the new-tab mark) or "Open the app to approve" (phone); never an Approve button there. On the console and the phone app the in-panel `ApprovalCard` stays |
+  | Approve in the app | a change proposed on a signed-in host that does not make it (an academy site or the Help Centre, signed in on the academy host; never the public landing): the server-built title, lines and amount, `AiStatus` "Needs your approval", the expiry, and one action, "Approve in the console" (web, opens the approval in the console in a new tab with the new-tab mark) or "Open the app to approve" (phone); never an Approve button there. On the console and the phone app the in-panel `ApprovalCard` stays |
   | Error | the stopped answer keeps its text with the danger `Notice` ("The answer stopped.", the reason, Try again); with no text yet, the `error` illustration (120 px), the reason and Try again; over the limit and switched off keep their own fixed lines and Contact us |
   | Offline | a warning `Notice` above the composer ("You're offline", "Your question stays here. Send it when you're back online."); the typed words stay, Send is disabled with the reason as its description; earlier answers stay readable; nothing is queued or sent later on its own |
 
@@ -3418,6 +3419,11 @@ Until a host moves onto the widget, its rules above stay as they are.
   Don't share personal details. For anything about a child, contact the academy." is always under the composer.
   Before the first answer a bot check runs (Turnstile); it stays invisible unless it needs the visitor, and then
   shows inside the panel above the composer. Off, there is no launcher at all.
+- **MUST** The public landing (`apps/web`) is never signed in (CTO, 1 Dec 2026): its header stays public (language,
+  Sign in, Book a demo; never "Open the console", an academy's name or a card on file) and it carries only the public
+  widget (the bot check and public answers). When a question needs the person's academy, the furthest the widget goes
+  is a fixed line and a plain "Sign in to continue" link to the sign-in host; it never prepares a purchase, a change
+  or an approval there.
 - **MUST** The page context is the host's registration, never the URL or the screen read by the widget: a route id
   and public ids only, never a name, contact detail, medical or safeguarding fact. The server re-checks scope before
   any tool reads (ADR 0083).
@@ -5186,6 +5192,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 30 Nov 2026 | The shared Assistant widget (ACA-2942, owner): one launcher per host (floating on the landing and academy sites, the top bar in the console and Ops, the header on the phone), one panel anatomy, seven states (closed, open, page context, streaming, approve in the app, error, offline), the signed-out rules and the page-context limits; boards in `docs/design/ai-widget` (5e) |
+| 1 Dec 2026 | The shared Assistant widget, board fix (ACA-2942, CTO): the public landing is never signed in (public header, the public widget only, "Sign in to continue" as its furthest step); the approve-in-app handoff is drawn on the Help Centre signed in on the academy host; boards in all four Paper / Night and English / Arabic combinations (5e) |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |
 | 1 Dec 2026 | System status banner (ACA-2938): `status` goes second in the app strip (it joins `STRIP_ORDER` with the console build), seven states on the console strip and the phone banner, the localised line per stage in fifteen languages (`status.banner.*`), the posted title as secondary text only; boards on signin-canvas (5e "System status banner") |

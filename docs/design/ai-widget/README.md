@@ -1,34 +1,99 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed 2026-12-01)
 
-The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the console, Ops and the phone app (academy
-sites follow the landing's row; their own board comes with item 5). It shows the seven states the owner asked for
-(closed launcher, open, page-context chip, streaming, the approve-in-app handoff, error, offline), Paper (light) and
-Night (dark), English and Arabic (right to left), desktop (1440 px) and 390 px. Same format as `docs/design/ai-sources`:
-each `*.dc.html` is one artboard in the canvas's Design Component format (it needs the canvas runtime, `support.js`, to
-render exactly; the markup and the stylesheet read on their own), and `canvas.json` is the layout.
+The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
+phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
+seven states the owner asked for (closed launcher, open, page-context chip, streaming, the approve-in-app handoff,
+error, offline), Paper (light) and Night (dark), English and Arabic (right to left), desktop (1440 px) and 390 px.
+Same format as `docs/design/ai-sources`: each `*.dc.html` is one artboard in the canvas's Design Component format (it
+needs the canvas runtime, `support.js`, to render exactly; the markup and the stylesheet read on their own), and
+`canvas.json` is the layout.
 
-The rules these boards draw are in `docs/standards/ui.md`, "The shared Assistant widget (ACA-2942)" (5e, added before
-these boards). Where a board and ui.md disagree, ui.md wins and the board is redrawn. The package names and the
-page-context contract belong to the ACA-2942 ADR (wave e2), not to these boards.
+The rules these boards draw are in `docs/standards/ui.md`, "The shared Assistant widget (ACA-2942)" (5e). Where a
+board and ui.md disagree, ui.md wins and the board is redrawn. The package names and the page-context contract belong
+to ADR 0083, not to these boards.
 
-These are design previews, not product code: names, prices, times and numbers are made up. Every word is live text;
-nothing is written into a picture. Colours are the theme tokens of `packages/figentra/theming/css/theme.css` (Paper and
-Night) and the `--ai-*` roles of `packages/academorix/brand/ai.css`; pictures are the brand package's own illustrations
-(`ai-sidekick`, `error`, `attendance`, `fees`, `news-feed`, light and dark) and the logo files. The stylesheet gives every
-interactive class its rest, hover, pressed, focus-visible, selected or open and disabled states. No board carries notes:
-what each one shows is listed here.
+These are design previews, not product code: names, times and numbers are made up; prices and plan names are not
+(below). Every word is live text; nothing is written into a picture. Pictures are the brand package's own
+illustrations (`ai-sidekick`, `error`, `attendance`, `fees`, `news-feed`, light and dark) and the logo files. The
+stylesheet gives every interactive class its rest, hover, pressed, focus-visible, selected or open and disabled
+states. Screen boards carry no notes: what each one shows, and every caption line, is listed here.
+
+## Fix of 1 Dec 2026 (independent brand check of 9a3ab92b6d: BLOCK)
+
+1. **Arabic writes أكاديموريكس.** Owner, 30 Nov 2026 (ACA-2947; `docs/standards/arabic-glossary.md` row 1): Arabic
+   running text, labels and accessible names write the product أكاديموريكس, and Academorix AI as أكاديموريكس AI (the
+   catalogue's form). Latin stays only in addresses, domains, the legal name, code, store app names and logo
+   lockups. ui.md's own wording (the "Words" line of 5e, 5g.9 and the launcher name) changes with ACA-2947 w17c,
+   not here; until it lands, the dated owner decision wins over that wording.
+2. **Arabic KPI values and the handoff amount are upright**, in Changa (then Tajawal), never the italic Latin display
+   face (`.scr:lang(ar) .kpi .v`, `.scr:lang(ar) .hcard .amt`).
+3. **Arabic body is 17 on a 1.8 line** (`body-ar`): answers, questions, notices, the composer, the Help Centre
+   article. Meta and secondary lines (the "who" line, the privacy line, key and value rows, table text, the "Looking
+   at" label, captions) use `small-ar`, the Arabic step ui.md's type scale already lists (15 on 1.7, from
+   `packages/academorix/brand/tokens.css`); controls (buttons, chips, suggestions, tabs in the console) read at 15.
+   Arabic never shrinks to fit: the web state panels are drawn at the panel's full height (700 px, ui.md 5e), the
+   Help Centre's navigation wraps, and on the phone's 60 % detent the open state shows two of the host's suggestions
+   (ui.md: up to three) with no "Try" label, in both languages.
+4. **True phones.** The phone matrices draw a 375 x 812 phone (the 390 x 844 safe areas scaled: 59 pt top, 34 pt
+   bottom), with the 60 % detent at 487 px and the 92 % detent at 747 px of a real height, cut by the card's bottom
+   edge at 790 px, inside the home-indicator safe area, so no text or control is cut. Never a shortened phone.
+5. **No cut line.** No text line or box is cut by a log's top edge (`.wl.end`): every log is laid out to fit its
+   panel, or the scroll offset puts the cut in the gap between turns.
+6. **The landing is public only** (CTO, never a signed-in widget on the public landing). Its header is language ·
+   Sign in · Book a demo; it has the public widget only (the invisible bot check and public answers). The Night
+   board draws the furthest the public widget goes: a question about the person's academy gets the public answer
+   (the pack's public price, with its source) and a plain "Sign in to continue" link to the sign-in host. The
+   approve-in-app handoff is redrawn on a signed-in host, the Help Centre on the academy host (`Help*` boards), and
+   StatesWeb 5 shows it there (its chip names "Help Centre · AI credits").
 
 ## The boards
 
 | Row | Boards | What it shows |
 | --- | --- | --- |
-| Landing, desktop | `Landing{Paper,Night}{En,Ar}` | The AI page of `apps/web`. Paper: signed out, the floating launcher pressed at the bottom end corner and the panel above it (400 px, no scrim): "Looking at" the page, a finished answer with its two public sources, "Written by Academorix AI from our public pages", the privacy line. Night: signed in, the approve-in-app handoff (the server-built purchase, `AiStatus` "Needs your approval", the amount, the expiry, "Approve in the console" with the new-tab mark, no Approve button), and the launcher with the marketing-only lime glow. |
+| Landing, desktop | `Landing{Paper,Night}{En,Ar}` | The AI page of `apps/web`, signed out, header language · Sign in · Book a demo (the page's one lime action). The floating launcher pressed at the bottom end corner and the panel above it (400 x 700, no scrim, no "Conversations"). Paper: "Looking at" the page, a finished answer with its two public sources, "Written by Academorix AI from our public pages", the privacy line. Night: a question about the person's academy ("Buy 2,000 more AI credits for my academy"): the public answer (it can't see or change an academy here; a pack of 2,000 credits costs AED 169.00 with its pricing source) and the plain "Sign in to continue" link to the sign-in host; the launcher with the marketing-only lime glow. |
+| Help Centre, signed in | `Help{Paper,Night}{En,Ar}` | The Help Centre on the academy host (`<slug>.academorix.com`), signed in, on the "AI credits" article (the pack and its price, where bought credits go, who approves). The panel (with "Conversations") shows the approve-in-app handoff: the server-built purchase, `AiStatus` "Needs your approval", academy and charge, the amount, the expiry, "Approve in the console" with the new-tab mark, never an Approve button. The launcher never glows on an academy host. |
 | Console | `Console{Paper,Night}{En,Ar}` | The docked slot (460 px, pushes the page) opened from the top bar's `AssistantPill` (pressed). Paper: a session page, streaming (the mark streaks, "Reading attendance…", the caret, Stop in place of Send) after an earlier answer. Night: the invoices list, the stopped answer (the kept text, the danger notice with the reason and Try again). |
-| Ops | `Ops{Paper,Night}{En,Ar}` | Paper: the academies list, the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J. Night: an academy page, offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
-| Phone app | `Phone{Paper,Night}{En,Ar}` | The coach's Today screen (390 x 844). Paper: the native form sheet at the 60 % detent over the system dimming: the page chip, the `ai-sidekick` illustration, the lead line and three suggestions, focus in the composer. Night: closed, the header's AI button (44 px, the mark in its edge). |
+| Ops | `Ops{Paper,Night}{En,Ar}` | Paper: the academies list (plans Starter, Pro, Business), the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J. Night: an academy page (plan Business; history Starter to Pro, Pro to Business), offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
+| Phone app | `Phone{Paper,Night}{En,Ar}` | The coach's Today screen (390 x 844). Paper: the native form sheet at the 60 % detent over the system dimming: the page chip, the `ai-sidekick` illustration, the lead line and two suggestions, focus in the composer. Night: closed, the header's AI button (44 px, the mark in its edge). Tab labels 11 px (Arabic 12 px). |
 | Landing, 390 px | `Landing390{Paper,Night}{En,Ar}` | Paper: closed, the launcher as the mark alone (48 px) at the bottom end corner. Night: the full-height sheet (a modal dialog over the dimmed page) over the hourly limit: the fixed line with Contact us, the composer's placeholder saying when to try again, the privacy line. |
-| States, web | `StatesWebPaperEn`, `StatesWebNightAr` | Every state of the web panel at its true 400 px width: 1 closed (the floating launcher wide and narrow, the top-bar pill wide and narrow), 2 open (signed out), 3 page context (Remove focused), 4 streaming, 5 approve in the app, 6 error before any text (the `error` illustration), 7 offline, 8 not for this role (the server's `ai.notForRole` line). |
-| States, phone | `StatesPhonePaperEn`, `StatesPhoneNightAr` | The seven states in the native sheet, each a phone cut by the card's bottom edge: closed, open (60 %), page context, streaming, approve in the app (inside the app the `ApprovalCard` stays: Approve with an impact haptic, Cancel), error (the stopped answer), offline. |
+| States, web | `StatesWeb{Paper,Night}{En,Ar}` | Every state of the web panel at its true size (400 x 700): 1 closed, the launcher in each host's place (the floating launcher from 1024 px and below, the top-bar pill from 1024 px and below); 2 open, signed out, public pages only; 3 page context, the chip with Remove focused; 4 streaming, the mark streaks, Stop; 5 approve in the app, on the Help Centre signed in, never an Approve button there; 6 error before any text (the `error` illustration); 7 offline, the question kept, Send disabled; 8 not for this role, the server's `ai.notForRole` line in place of the launcher (medical or safeguarding staff only, an athlete under 18). |
+| States, phone | `StatesPhone{Paper,Night}{En,Ar}` | The seven states in the native form sheet (the same states and words), each a true phone cut by the card's bottom edge: 1 closed, the header's AI button; 2 open at the 60 % detent with suggestions; 3 page context, the chip names the session; 4 streaming, Stop replaces Send; 5 approve in the app (inside the app the `ApprovalCard` stays: Approve with an impact haptic, Cancel); 6 error, the stopped answer keeps its text; 7 offline, earlier answers stay readable. |
+
+## Facts on the boards
+
+- **Price.** The AI credit pack is the price book's `sidekick_2000` (`packages/academorix/domain/src/ai-top-ups.ts`,
+  `SIDEKICK_PACKS`): 2,000 credits, AED 169.00 (16,900 minor units).
+- **Plans.** Plan names come from `packages/academorix/domain/src/academy-plans.ts`: Starter, Pro, Business,
+  Enterprise. They stay Latin inside Arabic text, isolated (`<bdi>`), as the catalogue writes them (خطة Pro).
+- **Money** sits in an isolated left-to-right run and never breaks across lines.
+
+## Tokens
+
+Every value comes from code or is declared here as board-local.
+
+- `.paper` carries the light block and `.night` the dark block of `packages/figentra/theming/css/theme.css`, word
+  for word (regenerate the boards' blocks from that file when it changes).
+- The AI roles are `packages/academorix/brand/ai.css`: Paper `--ai-ink: var(--grass-volt)` and `--ai-edge`
+  (grass-volt 60 % into `oklch(0.87 0.008 120)`), Night `--ai-ink: var(--volt)` and `--ai-edge` (volt 60 % into
+  `oklch(0.34 0.006 125)`). `--grass-volt` (`oklch(0.5 0.14 136)`) and `--volt` (`oklch(0.92 0.209 130)`) are the
+  brand values of `packages/academorix/brand/tokens.css`.
+- Type: `body-ar` 17 / 1.8, `small-ar` 15 / 1.7 (`packages/academorix/brand/tokens.css`).
+- Board-local (no token in code yet; each is a candidate for the theme): `--overlay-shadow` on Paper (theme.css
+  defines it for dark only), `--scrim` (the background at 55 %), `--glass` (the surface at 72 % Paper, 70 % Night),
+  `--launch-shadow` (the floating launcher's soft shadow), and the clip-poster ground `--pitch`, `--pitch-deep`,
+  `--chalk-line`.
+
+## Arabic, read by a native reader before the build
+
+- The phone matrix's form sheet is "لوحة سفلية من نظام الهاتف" (never "ورقة أصلية").
+- Seconds follow the plural rules: "استغرق ثانيتين", "استغرق 3 ثوانٍ".
+- Credits: "2,000 رصيد" (the catalogue's `other` form), "شراء 2,000 رصيد للذكاء الاصطناعي", "وكم رصيدًا…".
+- Time ranges read from start to end in reading order: "09:00 إلى 10:30", each time isolated.
+- Avatar tiles carry an Arabic initial (ن، ر، ك، خ، ه), never Latin initials.
+- The session is "تدريب تحت 10 يوم السبت" everywhere (list, chip, change card); a stopped answer ends on a whole word.
+- Mirroring, one rule on every board: right to left mirrors the AI mark, chevrons and arrows, the new-tab mark, the
+  list icon and the message icon; it never mirrors clocks, refresh, search, the send arrow (up), the shield or
+  hardware (the status bar, the Dynamic Island, key caps).
 
 ## From a board to code
 
@@ -53,15 +118,17 @@ what each one shows is listed here.
    console. The page is named in the panel's chip instead, because a marketing page's name is not a question.
 2. **Send is never lime.** The page keeps its one lime action (Book a demo, New invoice, Approve on the phone), so the
    composer's Send is the default button. The console board of ACA-1399 drew Send lime; it would follow this.
-3. **Approve in the app, on the web.** On the landing and academy sites a change is never approved in the widget: the
-   card sends the person to the console's approval in a new tab. The alternative is a signed-in Approve in the widget
-   on `*.academorix.com`; it widens where approvals can happen, so the boards do not draw it.
+3. **Approve in the app, on signed-in web hosts only.** The public landing is never signed in: its widget answers
+   from public pages and, for anything about the person's academy, stops at "Sign in to continue". On a signed-in
+   host that does not make the change (the Help Centre, an academy site) the card sends the person to the
+   console's approval in a new tab; a change is never approved in the widget there.
 4. **Offline never queues.** The typed question stays and waits for the person to press Send again; nothing is sent
    on its own when the connection comes back, because the page and the answer may have moved on.
-5. **The glow.** Drawn on the landing's Night launcher only (Academorix's own marketing pages, 5f). Academy sites, the
-   console, Ops and the phone never glow.
-6. **Arabic copy** on these boards is new where the catalogue has no string yet (the states, the handoff, offline); it
-   goes through the Arabic review with the rest. "Academorix" stays in Latin script (`docs/standards/arabic-glossary.md`).
+5. **The glow.** Drawn on the landing's Night launcher only (Academorix's own marketing pages, 5f). The Help Centre,
+   academy sites, the console, Ops and the phone never glow.
+6. **Arabic copy** on these boards is new where the catalogue has no string yet (the states, the handoff, offline,
+   the Help Centre article); it goes through the Arabic review with the rest (list above).
 
-Not on these boards: the academy site's own assistant (item 5), the signed-out bot check (item 4, Turnstile; it stays
-invisible unless it needs the visitor) and the generated read tools (item 6).
+Not on these boards: the academy site's own assistant (item 5), the signed-out bot check's visible step (item 4,
+Turnstile; it stays invisible unless it needs the visitor, then shows in the panel above the composer) and the
+generated read tools (item 6).

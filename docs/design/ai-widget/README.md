@@ -1,4 +1,4 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed twice 2026-12-01)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed three times 2026-12-01)
 
 The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
 phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
@@ -67,6 +67,27 @@ states. Screen boards carry no notes: what each one shows, and every caption lin
    below when there is no room above), and the academies page's search field follows the page title, so nothing
    sits under the tooltip in either language.
 
+## Third fix of 1 Dec 2026 (brand re-check on ec03466964: BLOCK)
+
+1. **No key cap on a button face.** The top-bar `AssistantPill` (`.apill`) on the Console, Ops and StatesWeb 1 boards
+   printed ⌘J on its face. ui.md ("Keyboard keys"): a key cap sits in menus, tooltips, the search field and the
+   shortcuts sheet only. The pill now says "Ask about <page>" and nothing else; ⌘J lives in its tooltip (Ops Paper)
+   and in `aria-keyshortcuts`. The tooltip sits beside the button, not inside it, and names it by
+   `aria-describedby`, so no key cap sits inside any button on any board.
+2. **KPI words in the body face.** The Ops Night plan tile wrote "Business" in the display face (Barlow Condensed
+   italic in English, Changa in Arabic). A KPI tile sets words and chips in the body face and only a figure in the
+   display face (ui.md 5g.1, `kpiValueKind`): the plan name is now body 20 / 600, in the board's body family. Every
+   other KPI tile on the boards holds a figure (16, 14, 2, 412, 3,140) and keeps the display face.
+3. **Invoice ages match the boards' day**, Saturday 28 November 2026, on the academy's default terms (an invoice is
+   due 7 days after it is issued: `invoicing.dueDays`, `services/money/commerce/settings-definitions.ts`). INV-2041,
+   issued 3 Nov, is overdue 18 days; INV-2066, issued 8 Nov, 13 days; INV-2090, issued 23 Nov, is due in 2 days
+   (30 Nov); the paid INV-2104 and INV-2117 were issued 24 and 26 Nov. The two overdue invoices still total
+   AED 1,730.00, as the answer says. Every other relative date on the boards was checked against 28 Nov 2026.
+4. **No undeclared colour.** The raw values the stylesheet used (the danger key's edge, the tab bar's shadow, the
+   clip poster's play button, the Dynamic Island, the system dimming) are now board-local custom properties on
+   `.scr`, each listed under Tokens below.
+5. **The search key cap (⌘K) is 11 px in both languages**, the `mono` key-cap size; the Arabic console drew it at 15.
+
 ## The boards
 
 | Row | Boards | What it shows |
@@ -86,6 +107,7 @@ states. Screen boards carry no notes: what each one shows, and every caption lin
   `SIDEKICK_PACKS`): 2,000 credits, AED 169.00 (16,900 minor units). Pack credits last 12 months and are spent after
   the plan's monthly credits, oldest-expiring first (the same file, owner decision 2026-11-12).
 - **Dates.** The boards' day is Saturday 28 November 2026; every weekday and date pair matches the 2026 calendar.
+- **Invoices** follow the default terms, due 7 days after issue (`invoicing.dueDays`), counted to 28 Nov 2026.
 - **Plans.** Plan names come from `packages/academorix/domain/src/academy-plans.ts`: Starter, Pro, Business,
   Enterprise. They stay Latin inside Arabic text, isolated (`<bdi>`), as the catalogue writes them (خطة Pro).
 - **Money** sits in an isolated left-to-right run and never breaks across lines.
@@ -105,14 +127,20 @@ Every value comes from code or is declared here as board-local.
   defines it for dark only), `--scrim` (the background at 55 %), `--glass` (the surface at 72 % Paper, 70 % Night),
   `--launch-shadow` (the floating launcher's soft shadow), and the clip-poster ground `--pitch`, `--pitch-deep`,
   `--chalk-line`.
+- Board-local, on `.scr` (raw values the theme has no token for): `--key-edge` (the danger key's bottom edge and
+  border, `--danger` 60 % into black), `--tabbar-shadow` (the phone tab bar's float shadow, black at 25 %),
+  `--play-ink` and `--play-ground` (the clip poster's play button: white on black at 45 %), `--island` (the Dynamic
+  Island, black: hardware) and `--sys-dim` (the iOS system dimming behind a form sheet, black at 30 %). No other
+  raw colour sits outside a custom property.
 
 ## Arabic, read by a native reader before the build
 
 - The phone matrix's form sheet is "لوحة سفلية من نظام الهاتف" (never "ورقة أصلية").
 - Seconds follow the plural rules: "استغرق ثانيتين", "استغرق 3 ثوانٍ".
 - Credits: "2,000 رصيد" (the catalogue's `other` form), "شراء 2,000 رصيد للذكاء الاصطناعي", "وكم رصيدًا…".
-- The credits word: the boards write «رصيد»; the glossary and the native reader settle «رصيد» against «نقاط» (not
-  changed on these boards).
+- The credits word: the boards write «رصيد», and the plural «أرصدة» on the Ops Night credits tile («أرصدة الذكاء الاصطناعي
+  المتبقية»); the glossary and the native reader settle «رصيد» and «أرصدة» against «نقاط» (not changed on these
+  boards).
 - The Help Centre article's new lines: «حزمة رصيد إضافية»، «يبقى رصيد الحزمة صالحًا 12 شهرًا من يوم الشراء. ويُستخدم
   بعد رصيد خطتك الشهري، بدءًا بالحزمة الأقرب انتهاءً.» and the question «اشترِ 2,000 رصيد إضافي.».
 - Time ranges read from start to end in reading order: "09:00 إلى 10:30", each time isolated.
@@ -131,7 +159,7 @@ Every value comes from code or is declared here as board-local.
 | On the board | In code |
 | --- | --- |
 | `.launch` (floating) | the shared web widget's launcher (React, HeroUI `Button` with the `AiAction` edge); mark-only below 1024 px |
-| `.apill` | `AssistantPill` (console and Ops top bar), unchanged |
+| `.apill` | `AssistantPill` (console and Ops top bar), unchanged: no key cap on its face; ⌘J in its tooltip (`ShortcutTip`) and `aria-keyshortcuts` |
 | `.hdrbtn` | the phone app's header AI button (`Button` isIconOnly in the `AiAction` edge, 44 px) |
 | `.wp` (the panel) | web: the shared panel (HeroUI and HeroUI Pro chat parts); phone: a native `formSheet` with HeroUI Native and Native Pro parts |
 | `.wctx`, `.ctx` | the "Looking at" chip from the host's page registration; Remove sends the next question with no page |

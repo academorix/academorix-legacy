@@ -8,6 +8,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { db } from "./db";
 import { idempotencyStore } from "./cache";
 import { accountDeletionRequested } from "./events";
+import { forgetAccountClosed } from "./account-closed";
 import { endAccountAccess } from "./account-deletion-access";
 import { sendDeletionMail } from "./account-deletion-mail";
 import { activeMembershipsOf } from "./membership-store";
@@ -81,6 +82,9 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
     WHERE id = ${userUuid} AND "deletion_requested_at" IS NULL
     RETURNING id`;
   if (!claimed) return "already_requested";
+  // ACA-2769: from here the authHandler refuses every credential of the account, whatever the
+  // revoked-before switch says (account-closed.ts); other instances see it within 5 s.
+  forgetAccountClosed(userUuid);
 
   // ACA-2919: every token issued before the request is refused within 5 s, a JWT included.
   await revokeTokensBefore({ userId: userID, cause: "account_deleted" });

@@ -122,7 +122,7 @@ export const assistantInterest = api(
 );
 
 export const assistantWaitlist = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/waitlist" },
   async (): Promise<{ notifying: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -323,7 +323,7 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
 }
 
 export const assistantAvailability = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/availability" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/availability" },
   async (): Promise<AssistantAvailabilityWire> =>
     guard(async () => {
       const a = tenantCaller();

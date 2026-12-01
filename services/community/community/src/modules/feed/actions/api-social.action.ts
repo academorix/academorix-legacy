@@ -65,7 +65,13 @@ import { requireReady } from "./api-posts.action";
 
 /** Comments on a post or a live session, oldest first, replies nested one level. */
 export const communityComments = api(
-  { expose: true, auth: true, method: "GET", path: "/community/comments/:targetType/:targetId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/community/comments/:targetType/:targetId",
+  },
   async (req: { targetType: string; targetId: string }): Promise<{ comments: CommentWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -90,7 +96,7 @@ export const communityComments = api(
 
 /** Comment on a post or a live session, or reply to a top-level comment (`parentCommentId`). */
 export const addComment = api(
-  { expose: true, auth: true, method: "POST", path: "/community/comments" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/comments" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     targetType: string;
@@ -160,7 +166,7 @@ export const addComment = api(
               holdReason: st.holdReason,
               authorUserId: a.userID as never,
               authorKind: c.actor.kind,
-              authorName: storedAuthorName(c),
+              authorName: await storedAuthorName(c),
               authorMinor: c.actor.minor,
               body: req.body.trim(),
               involvesMinor: c.actor.minor || t.involvesMinor,
@@ -243,7 +249,13 @@ export async function removeComment(em: Em, m: Comment, by: string, reason: stri
 
 /** The author deletes their comment; its record is kept for the retention period. */
 export const deleteComment = api(
-  { expose: true, auth: true, method: "DELETE", path: "/community/comments/:commentId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/community/comments/:commentId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     commentId: string;
@@ -292,7 +304,7 @@ export const deleteComment = api(
  * only while `comms.crestReaction` is on and the academy has a crest (`crest-reaction.ts`).
  */
 export const setReaction = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/reactions" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/reactions" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     targetType: string;
@@ -375,7 +387,7 @@ async function followList(em: Em, c: Ctx): Promise<{ scopePaths: string[] }> {
 
 /** The nodes the caller follows: their posts, stories and live sessions notify the caller. */
 export const communityFollows = api(
-  { expose: true, auth: true, method: "GET", path: "/community/follows" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/follows" },
   async (): Promise<{ scopePaths: string[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -385,7 +397,7 @@ export const communityFollows = api(
 
 /** Follow or unfollow a team, a branch or the academy the caller can see. */
 export const setFollow = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/follows" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/follows" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     scopePath: string;
@@ -439,7 +451,7 @@ async function blockList(em: Em, c: Ctx): Promise<{ blocked: { userId: string; a
 
 /** The members the caller blocked (ids only: names come from the posts the caller already saw). */
 export const communityBlocks = api(
-  { expose: true, auth: true, method: "GET", path: "/community/blocks" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/blocks" },
   async (): Promise<{ blocked: { userId: string; at: string }[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -452,7 +464,7 @@ export const communityBlocks = api(
  * live sessions, and they can no longer comment on the caller's posts. Moderation is unaffected.
  */
 export const setBlock = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/blocks" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/blocks" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     userId: string;
@@ -496,7 +508,7 @@ export const setBlock = api(
 
 /** Accept the community rules (once per version) before the first post or comment. */
 export const acceptRules = api(
-  { expose: true, auth: true, method: "POST", path: "/community/rules/accept" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/rules/accept" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     version: number;

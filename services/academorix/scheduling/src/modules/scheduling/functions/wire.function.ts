@@ -318,6 +318,11 @@ export interface CalendarFeedWire {
   lastFetchedAt: string | null;
   ownerName: string;
   active: boolean;
+  /**
+   * Fetched on its old path-form URL in the last 30 days (trace leak f2): "Update your calendar
+   * link" before 2027-01-31, when the old form stops.
+   */
+  oldLink?: boolean;
 }
 
 export interface CalendarFeedListWire {

@@ -62,14 +62,20 @@ const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
 
 /** A trial session's video page: the session, tracks and each trialist's clips and stats. */
 export const trialVideoSlot = api(
-  { expose: true, auth: true, method: "GET", path: "/video/trials/slots/:slotId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/trials/slots/:slotId" },
   async ({ slotId }: { slotId: string }): Promise<TrialVideoSlotWire> =>
     guard(async () => slotView(await trialDayCaller(), slotId)),
 );
 
 /** Start the trial session's video (one per trial session). */
 export const createTrialVideo = api(
-  { expose: true, auth: true, method: "POST", path: "/video/trials/slots/:slotId/session" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/trials/slots/:slotId/session",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     slotId: string;
@@ -109,7 +115,13 @@ export const requestTrialVideoUpload = api(
 
 /** Every part is up: stored for 30 days and analysed (the local fake runner only). */
 export const trialVideoUploaded = api(
-  { expose: true, auth: true, method: "POST", path: "/video/trials/sessions/:id/uploaded" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/trials/sessions/:id/uploaded",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -122,7 +134,13 @@ export const trialVideoUploaded = api(
 
 /** Which track is which trialist (consented trialists only), or clear it. */
 export const setTrialTrack = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/trials/sessions/:id/tracks/:trackId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/video/trials/sessions/:id/tracks/:trackId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -139,7 +157,13 @@ export const setTrialTrack = api(
 
 /** Cut the clips of every linked, consented trialist (each keeps only themself visible). */
 export const assessTrialVideo = api(
-  { expose: true, auth: true, method: "POST", path: "/video/trials/sessions/:id/assess" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/trials/sessions/:id/assess",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -152,7 +176,13 @@ export const assessTrialVideo = api(
 
 /** Delete the trial session's video, clips and stats. */
 export const deleteTrialVideo = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/trials/sessions/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/video/trials/sessions/:id",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -165,7 +195,7 @@ export const deleteTrialVideo = api(
 
 /** One trialist's clips and stats, by trial candidate or registration id (the review screens). */
 export const trialistVideo = api(
-  { expose: true, auth: true, method: "GET", path: "/video/trials/trialist" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/trials/trialist" },
   async (req: {
     candidateId?: Query<string>;
     registrationId?: Query<string>;
@@ -193,13 +223,13 @@ export const playTrialClipLink = api(
 
 /** The academy's retention for a closed trial's clips and stats. */
 export const trialVideoSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/video/trials/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/trials/settings" },
   async (): Promise<TrialVideoSettingsWire> =>
     guard(async () => trialSettings(await trialDayCaller())),
 );
 
 export const saveTrialVideoSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/trials/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/video/trials/settings" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     retentionDays: number;

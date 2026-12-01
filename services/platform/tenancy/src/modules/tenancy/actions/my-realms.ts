@@ -58,7 +58,7 @@ const hostOfSlug = (slug: string | null) => {
 };
 
 export const myRealms = api(
-  { expose: true, auth: true, method: "GET", path: "/me/realms" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/me/realms" },
   async (): Promise<{ realms: MyRealmWire[] }> =>
     guard(async () => {
       const a = caller();

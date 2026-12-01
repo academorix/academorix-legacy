@@ -43,6 +43,7 @@ import type {
   TillTotalsWire,
 } from "../../front_desk/functions/wire.function";
 import { gate } from "../../front_desk/functions/gate.function";
+import { callerName } from "../../../../caller-name";
 
 /*
  * Cash handling at the desk (X.71). A cashier opens a till with a float, records cash in / out,
@@ -232,7 +233,7 @@ export async function openTillHandler(
     id: newPublicId("cashierSession"),
     tenantId: a.tenantID as never,
     cashierUserId: a.userID as never,
-    cashierName: a.displayName,
+    cashierName: await callerName(a),
     status: "open",
     currency: tenant.reportingCurrency,
     floatMinor: req.floatMinor,
@@ -254,6 +255,7 @@ export async function openTillHandler(
 export const recordTillMovement = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/till/movements",
@@ -316,7 +318,7 @@ export const recordTillMovement = api(
               note,
               at: new Date(),
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
             });
             await em.flush();
             return { s, m };
@@ -348,6 +350,7 @@ export const recordTillMovement = api(
 export const takeTillPayment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/till/orders/:orderId/payment",
@@ -472,7 +475,7 @@ export const takeTillPayment = api(
               receiptNumber: receiptNumber(n, prefix),
               at: new Date(),
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
             });
             await em.flush();
             return row;
@@ -503,7 +506,14 @@ export const takeTillPayment = api(
  * over it → waits for a second person's review. Any variance needs a reason.
  */
 export const closeTill = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/till/close", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/till/close",
+    tags: ["financial"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     countedMinor: number;
@@ -571,6 +581,7 @@ export const closeTill = api(
 export const reviewTill = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/front-desk/till/:sessionId/review",
@@ -610,7 +621,7 @@ export const reviewTill = api(
             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             row.status = "closed";
             row.reviewedBy = a.userID as never;
-            row.reviewedByName = a.displayName;
+            row.reviewedByName = await callerName(a);
             row.reviewedAt = new Date();
             row.reviewNote = note;
             await em.flush();

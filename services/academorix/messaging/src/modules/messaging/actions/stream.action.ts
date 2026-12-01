@@ -21,7 +21,7 @@ const MAX_LIFETIME_MS = 30 * 60_000;
  * mobile); the tenant and user are AuthData's — the client sends nothing.
  */
 export const stream = api.streamOut<MessagingFrame>(
-  { expose: true, auth: true, path: "/messaging/stream" },
+  { expose: true, sensitive: true, auth: true, path: "/messaging/stream" },
   async (stream) => {
     const a = await gatedCaller();
     const id = randomUUID();

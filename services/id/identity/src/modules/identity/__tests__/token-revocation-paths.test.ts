@@ -121,11 +121,14 @@ describe("one revoked-before mechanism", () => {
     expect(existsSync(join(here, "../actions/academy-removal.ts"))).toBe(true);
     const src = read("academy-removal.ts");
     const body = src.slice(src.indexOf("export async function endAccess"));
-    const stamp = body.indexOf(
-      "await revokeTokensBefore({ userId, tenantId, cause: input.cause, actorId: a.userID })",
-    );
+    // ACA-2769: an account deletion (cause account_deleted) moves the every-academy stamp through
+    // the same call; every other cause names the academy.
+    const stamp = body.indexOf("await revokeTokensBefore(");
     const del = body.indexOf('DELETE FROM "session"');
     expect(stamp).toBeGreaterThan(0);
+    expect(body.slice(stamp, del)).toContain(
+      "{ userId, tenantId, cause: input.cause, actorId: a.userID }",
+    );
     expect(del).toBeGreaterThan(stamp);
     // No second revocation check beside token-revocation.ts.
     const checks = sources.filter((f) => /FROM token_revocations/.test(read(f)));

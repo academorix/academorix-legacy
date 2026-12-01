@@ -125,6 +125,6 @@ export async function summaryFor(
 }
 
 export const onboardingSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/onboarding/summary" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/onboarding/summary" },
   async (): Promise<OnboardingSummaryWire> => guard(async () => summaryFor(tenantCaller())),
 );

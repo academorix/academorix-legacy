@@ -60,7 +60,7 @@ const boardOrigin = (v: string): BoardOrigin => (v === "video" ? "video" : "stud
 
 /** Teams the caller can plan for (coach: their teams; console: every team). */
 export const studioTeams = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/teams" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/teams" },
   async (): Promise<{ teams: StudioTeamWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -77,7 +77,7 @@ export const studioTeams = api(
 
 /** A team's squad with RSVP (for a session) and coach-safe medical availability. */
 export const studioSquad = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/teams/:teamId/squad" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/teams/:teamId/squad" },
   async (q: { teamId: string; eventId?: Query<"eventId"> }): Promise<StudioSquadWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -125,7 +125,7 @@ export async function studioBoardsHandler(
 
 /** One board. */
 export const studioBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/boards/:id" },
   async (q: { id: string }): Promise<StudioBoardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -304,7 +304,7 @@ async function auditBatches(
 
 /** Create (no id) or update (id + version; `aborted` when someone saved first). */
 export const saveStudioBoard = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/boards" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/boards" },
   async (req: SaveBoardRequest): Promise<StudioBoardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -472,7 +472,7 @@ export const saveStudioBoard = api(
  * `studio_board.batch_committed` audit event. Editors of the board only.
  */
 export const recordStudioBoardBatches = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/boards/:id/batches" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/boards/:id/batches" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

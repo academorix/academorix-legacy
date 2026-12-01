@@ -19,6 +19,7 @@ import { smsProvider } from "../../providers/functions/registry.function";
 import { credentialsFor, loadSmsConfig } from "../services/sms-config.service";
 import { textSuppressed } from "../services/text-suppressions.service";
 import { callbackDataFor, sendWhatsApp } from "../../whatsapp/services/whatsapp-send.service";
+import { oneClickUrl } from "../../../../../service-kit/fragment-link";
 
 /*
  * `people.lead-message-requested` → the CRM "Message leads" email (`lead-message` template,
@@ -143,7 +144,9 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
         // RFC 8058 one-click unsubscribe on marketing mail (11.15).
         headers: unsubscribe
           ? {
-              "List-Unsubscribe": `<${unsubscribe}>`,
+              // The emailed link keeps its token in the fragment; the one-click POST can't send a
+              // fragment, so the header carries it in the query (trace leak f2, fragment-link.ts).
+              "List-Unsubscribe": `<${oneClickUrl(unsubscribe)}>`,
               "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             }
           : undefined,

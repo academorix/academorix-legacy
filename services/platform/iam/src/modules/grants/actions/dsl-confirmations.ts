@@ -375,6 +375,7 @@ export const confirmationUserIds = (r: ConfirmationRow): string[] => {
 export const confirmSafeguardingLeadGrant = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/iam/safeguarding-lead/confirmations/:confirmationId/confirm",

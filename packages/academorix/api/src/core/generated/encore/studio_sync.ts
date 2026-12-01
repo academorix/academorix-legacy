@@ -29,6 +29,11 @@ export namespace studio_sync {
         /**
          * One Live Board connection: Yjs sync + awareness for `boardId`. Admission and the edit right
          * come from studio as the signed-in Member; another tenant's board is `not_found` (5.3).
+         * 
+         * ACA-2769: the connection ends after 30 minutes (the client reconnects, the authHandler reads the
+         * credential again), and identity is asked before admission, before each frame (every write
+         * batch) and while quiet on each expiry, at most every 60 s, whether the credential still stands
+         * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
          */
         public async studioSync(boardId: string): Promise<StreamInOut<DocInFrame, DocOutFrame>> {
             return await this.baseClient.createStreamInOut(`/studio/sync/${encodeURIComponent(boardId)}`)

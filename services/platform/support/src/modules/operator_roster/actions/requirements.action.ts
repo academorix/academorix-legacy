@@ -37,7 +37,13 @@ import { logOperatorActionQuietly } from "../services/trail.service";
 const gate = (stepUp = false): Promise<AuthData> => operatorWith("verification_review", { stepUp });
 
 export const operatorRequirementsQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/requirements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/requirements",
+  },
   async (req: {
     /** Default `in_review`; any status lists what was decided. */
     status?: string;
@@ -60,7 +66,13 @@ export const operatorRequirementsQueue = api(
 );
 
 export const operatorRequirement = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/requirements/:itemId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/requirements/:itemId",
+  },
   async (req: { itemId: string }): Promise<OpsRequirementDetailWire> =>
     guard(async () => {
       await gate();
@@ -71,6 +83,7 @@ export const operatorRequirement = api(
 export const operatorDecideRequirement = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/requirements/:itemId/decision",

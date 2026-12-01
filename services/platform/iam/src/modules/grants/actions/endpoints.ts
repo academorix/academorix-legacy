@@ -209,7 +209,7 @@ interface ListGrantsRequest {
 
 /** Grants visible to the caller (under their granted paths), newest first. `iam.grants.view`. */
 export const listGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/grants" },
   async (req: ListGrantsRequest): Promise<{ items: GrantWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -254,7 +254,7 @@ export const listGrants = api(
 
 /** One grant. notFound outside the caller's tenant or granted paths. */
 export const getGrant = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/grants/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/grants/:id" },
   async ({ id }: { id: string }): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -282,7 +282,7 @@ interface CreateGrantRequest {
 
 /** Give a role (or one permission) on a scope node. `iam.grants.manage` on that node. */
 export const createGrant = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/grants" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/grants" },
   async (req: CreateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -559,7 +559,7 @@ interface UpdateGrantRequest {
  * (ACA-2910, `conditionChangeRefusal`).
  */
 export const updateGrant = api(
-  { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
   async (req: UpdateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -706,7 +706,7 @@ async function tellSubject(
 
 /** Revoke a grant (soft: the row stays for history). Idempotent: a second call is a no-op. */
 export const revokeGrant = api(
-  { expose: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
   async ({ id }: { id: string }): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -791,7 +791,7 @@ interface CheckRequest {
 
 /** `check(caller, relation, object)` — the server's answer; clients only hide UI with it. */
 export const check = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/check" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/check" },
   async (req: CheckRequest): Promise<{ allowed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();

@@ -336,7 +336,6 @@ describe("identity: an owner or admin resets a staff member's second step (ACA-2
         ...fresh(await ownerOne.auth()),
         actingFor: {
           operatorUserID: newPublicId("user"),
-          operatorName: "Sami Support",
           grantID: "sag_staff_reset_test",
           grantScope: "academy",
           sessionID: "ims_staff_reset_test",
@@ -367,7 +366,11 @@ describe("identity: an owner or admin resets a staff member's second step (ACA-2
     });
 
     it("an API key, even an owner's", async () => {
-      const key: AuthData = { ...fresh(await ownerOne.auth()), method: "api_key", sessionID: null };
+      const key: AuthData = {
+        ...fresh(await ownerOne.auth()),
+        method: "api_key",
+        sessionRef: null,
+      };
       expect(await outcomeOf(reset(key, coach.userId))).not.toBe("ok");
     });
 

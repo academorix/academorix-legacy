@@ -230,7 +230,7 @@ interface BoardRequest {
 
 /** The console agenda: sessions under the caller's grants with live conflicts. `console.access`. */
 export const scheduleBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/board" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/board" },
   async (q: BoardRequest): Promise<ScheduleBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -399,7 +399,7 @@ async function requireSessionCoachesCleared(
 
 /** What a move / resize would do (no writes). Blocking conflicts refuse; warnings need a yes. */
 export const previewSessionMove = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/move/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/move/preview" },
   async (req: MovePreviewRequest): Promise<SessionMovePreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -427,7 +427,7 @@ interface MoveRequest extends MovePreviewRequest {
 
 /** Move / resize a session (or its series, by scope). `events.manage` on the team. */
 export const moveSession = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/move" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/move" },
   async (req: MoveRequest): Promise<SessionMoveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -557,7 +557,7 @@ interface CancelRequest {
  * team, or `events.cancel` (head coaches, their own teams).
  */
 export const cancelSession = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/cancel" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/cancel" },
   async (req: CancelRequest): Promise<SessionMoveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -619,7 +619,7 @@ export const cancelSession = api(
 
 /** The stepped "New session" flow's review: every occurrence with its conflicts. */
 export const previewSessionDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/sessions/preview" },
   async (draft: SessionDraftWire): Promise<SessionDraftPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -659,7 +659,7 @@ interface CreateSessionsRequest extends SessionDraftWire {
 
 /** Create a one-off session or a series (materialised to the season's end). `events.manage`. */
 export const createSessions = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/sessions" },
   async (req: CreateSessionsRequest): Promise<SessionCreateResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -793,7 +793,13 @@ interface AssignSessionCoachResult {
  * Audited as `session.coach_assigned` with the actor, the session and the coach: ids only.
  */
 export const assignSessionCoach = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions/:eventId/coaches" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/schedule/sessions/:eventId/coaches",
+  },
   async (req: AssignSessionCoachRequest): Promise<AssignSessionCoachResult> =>
     guard(async () => {
       const a = tenantCaller();
@@ -887,7 +893,7 @@ const EVENT_KINDS = ["training", "match", "trial", "private_session"];
  * athletes see their children's / their own teams (with their RSVPs as `mine`).
  */
 export const events = api(
-  { expose: true, auth: true, method: "GET", path: "/events" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events" },
   async (q: EventsRequest): Promise<{ items: EventSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1009,7 +1015,7 @@ async function summarize(
 
 /** One session. Families see only their own children's invitations; not_found outside access. */
 export const event = api(
-  { expose: true, auth: true, method: "GET", path: "/events/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events/:id" },
   async ({ id }: { id: string }): Promise<EventDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1090,7 +1096,7 @@ const RSVP_STATUSES: readonly RsvpStatus[] = ["pending", "confirmed", "declined"
  * DECLINED; DECLINED / CANCELLED → CONFIRMED. A stale `expectedVersion` is `aborted`.
  */
 export const respondRsvp = api(
-  { expose: true, auth: true, method: "POST", path: "/events/:id/rsvp" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/events/:id/rsvp" },
   async (req: RespondRsvpRequest): Promise<RsvpWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1203,7 +1209,7 @@ export const respondRsvp = api(
 
 /** Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team. */
 export const chaseRsvps = api(
-  { expose: true, auth: true, method: "POST", path: "/events/:id/chase" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/events/:id/chase" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -1252,7 +1258,7 @@ export const chaseRsvps = api(
 
 /** Resources (spaces + coach lanes) under the caller's grants. */
 export const resources = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/resources" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/resources" },
   async (q: { branchScopeId?: Query<"branchScopeId"> }): Promise<{ items: ResourceWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1290,7 +1296,7 @@ const RESOURCE_KINDS = ["venue", "hall", "court", "pitch", "pool", "lane", "coac
 
 /** Create or update a resource on a branch. `facilities.manage` or `events.manage` there. */
 export const saveResource = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/resources" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/resources" },
   async (req: SaveResourceRequest): Promise<ResourceWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1437,7 +1443,7 @@ interface CalendarRequest {
 
 /** The academy's zone, season window and breaks. */
 export const scheduleCalendar = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/calendar" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/calendar" },
   async (): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1449,7 +1455,7 @@ export const scheduleCalendar = api(
 
 /** Set the zone, season window and term breaks / holidays. `events.manage` academy-wide. */
 export const setScheduleCalendar = api(
-  { expose: true, auth: true, method: "PUT", path: "/schedule/calendar" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/schedule/calendar" },
   async (req: CalendarRequest): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1518,7 +1524,7 @@ interface FreeBusyRequest {
  * sessions) and the free windows between them. Console staff only.
  */
 export const freeBusy = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/free-busy" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/free-busy" },
   async (
     q: FreeBusyRequest,
   ): Promise<{ busy: FreeBusyBlockWire[]; free: { start: string; end: string }[] }> =>

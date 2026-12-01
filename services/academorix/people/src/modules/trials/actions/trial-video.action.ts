@@ -137,6 +137,7 @@ interface RecordTrialVideoConsentRequest {
 export const recordTrialVideoConsent = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/video-consent",
@@ -421,6 +422,7 @@ interface SetMyTrialVideoConsentRequest {
 export const setMyTrialVideoConsent = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/video-consent/mine",
@@ -540,7 +542,13 @@ export interface MyTrialVideoConsentWire {
  * 18th birthday, R6). Flag off: not_found, like every endpoint here.
  */
 export const myTrialVideoConsents = api(
-  { expose: true, auth: true, method: "GET", path: "/people/trials/video-consents/mine" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/trials/video-consents/mine",
+  },
   async (): Promise<{ items: MyTrialVideoConsentWire[]; textVersion: string }> =>
     guard(async () => {
       const a = tenantCaller();

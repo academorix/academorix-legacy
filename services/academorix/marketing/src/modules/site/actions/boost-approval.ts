@@ -56,7 +56,7 @@ export function stepUpReference(a: Caller, now = Date.now()): StepUpReference | 
   if (!hasFreshSecondFactor(a, now) || !a.secondFactorAt) return null;
   const at = new Date(a.secondFactorAt).toISOString();
   const digest = createHash("sha256")
-    .update(`boost-approval-step-up:${a.userID}:${a.sessionID ?? ""}:${at}`)
+    .update(`boost-approval-step-up:${a.userID}:${a.sessionRef ?? ""}:${at}`)
     .digest("hex");
   return { id: `sup_${digest.slice(0, 32)}`, at, way: a.secondFactor ?? null };
 }

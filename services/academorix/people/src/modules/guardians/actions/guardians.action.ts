@@ -48,6 +48,7 @@ import { getOrm } from "../../../database/orm";
 import { guardianViews, loadBundle } from "../../athletes/services/views.service";
 import type { GuardianViewWire } from "../../people/functions/wire.function";
 import { gate } from "../../people/functions/gate.function";
+import { callerName } from "../../athletes/actions/caller-name";
 
 /*
  * Guardian links: link / edit (staff: `guardians.manage`), unlink (never the last guardian of
@@ -132,7 +133,13 @@ interface UpsertGuardianLinkRequest {
 
 /** `upsertGuardianLink` — link a guardian or edit an existing link. `guardians.manage`. */
 export const upsertGuardianLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/guardians" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/guardians",
+  },
   async (req: UpsertGuardianLinkRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -182,6 +189,9 @@ export async function saveGuardianLinkAs(
       athleteId: athlete.id as never,
       userId: g.userId as never,
     });
+    // ACA-2769 b1: re-linking a guardian whose link here ended is treated as a new link: it is
+    // made effective (or not) and invited again, never silently brought back.
+    const wasEnded = prev?.status === "ended";
     const beforeInner2 = prev
       ? {
           relationship: prev.relationship,
@@ -211,15 +221,21 @@ export async function saveGuardianLinkAs(
       communication: req.communication as CommunicationPrefs | undefined,
     });
     await em.flush();
-    return { before: beforeInner2, isNew: !prev };
+    return { before: beforeInner2, isNew: !prev || wasEnded };
   });
   // The link (its photo consent, above all) is part of the athlete snapshot: publish after commit.
   await publishAthleteUpdated(a.tenantID, athlete.id);
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
-    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
-      hold: opts.holdInvites,
-    });
+    await inviteGuardians(
+      a.tenantID,
+      athlete.id,
+      { userId: a.userID, name: await callerName(a) },
+      a,
+      {
+        hold: opts.holdInvites,
+      },
+    );
   }
   await recordAudit(a, a.tenantID, {
     action: "guardian_link.saved",
@@ -275,6 +291,7 @@ interface RemoveGuardianLinkRequest {
 export const removeGuardianLink = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/people/athletes/:athleteId/guardians/:userId",
@@ -361,7 +378,13 @@ interface SetConsentsRequest {
  * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
  */
 export const setConsents = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/consents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/consents",
+  },
   async (req: SetConsentsRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -438,7 +461,13 @@ interface SetPreferencesRequest {
 
 /** Communication channels + language for one guardian ↔ athlete link. */
 export const setGuardianPreferences = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/preferences" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/preferences",
+  },
   async (req: SetPreferencesRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();

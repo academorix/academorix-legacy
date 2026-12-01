@@ -193,7 +193,7 @@ export const auditTarget = (c: TrialCandidateEntity, t: TeamRef) => ({
 
 /** `trialBoard` — sessions from 30 days ago on with their candidates (a coach: his teams). */
 export const trialBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/people/trials" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/trials" },
   async (): Promise<TrialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -288,7 +288,7 @@ interface CreateTrialSlotRequest {
 
 /** `createTrialSlot` — a future trial session for a team (`leads.manage` at the team). */
 export const createTrialSlot = api(
-  { expose: true, auth: true, method: "POST", path: "/people/trials/slots" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/trials/slots" },
   async (req: CreateTrialSlotRequest): Promise<TrialSlotViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -368,7 +368,7 @@ interface InviteTrialCandidateRequest {
 
 /** `inviteTrialCandidate` — a child onto a future session with room (`leads.manage`). */
 export const inviteTrialCandidate = api(
-  { expose: true, auth: true, method: "POST", path: "/people/trials/candidates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/trials/candidates" },
   async (req: InviteTrialCandidateRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -495,6 +495,7 @@ interface RecordTrialAttendanceRequest {
 export const recordTrialAttendance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/attendance",
@@ -578,6 +579,7 @@ interface DecideTrialCandidateRequest {
 export const decideTrialCandidate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/decision",
@@ -657,6 +659,7 @@ interface ConvertTrialCandidateRequest {
 export const convertTrialCandidate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/convert",

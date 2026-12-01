@@ -263,7 +263,7 @@ async function loadReview(em: EntityManager, id: string): Promise<RequirementRev
 // --- Academy side ---------------------------------------------------------------------------------
 
 export const listRequirements = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/requirements" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/verification/requirements" },
   async (): Promise<{ items: AcademyRequirementWire[] }> =>
     guard(async () => {
       const a = ownerOrAdmin();
@@ -292,7 +292,7 @@ interface SubmitRequirementRequest {
 }
 
 export const submitRequirement = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/requirements" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/verification/requirements" },
   async (req: SubmitRequirementRequest): Promise<AcademyRequirementWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
@@ -417,7 +417,13 @@ interface RequirementQueueRequest {
 }
 
 export const requirementQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/requirements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/verification/review/requirements",
+  },
   async (
     req: RequirementQueueRequest,
   ): Promise<{ items: RequirementQueueItem[]; nextCursor: string | null }> =>
@@ -447,7 +453,13 @@ export const requirementQueue = api(
 );
 
 export const requirementReview = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/requirements/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/verification/review/requirements/:id",
+  },
   async (req: { id: string }): Promise<RequirementReviewWire> =>
     guard(async () => {
       const a = await requireReviewOperator();
@@ -496,6 +508,7 @@ async function openingsToday(a: AuthData, now = new Date()) {
 export const openRequirementDocument = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/open",
@@ -569,7 +582,13 @@ export const openRequirementDocument = api(
 );
 
 export const requirementOpenings = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/requirement-openings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/verification/review/requirement-openings",
+  },
   async (): Promise<{ count: number; since: string }> =>
     guard(async () => openingsToday(await requireReviewOperator())),
 );
@@ -577,6 +596,7 @@ export const requirementOpenings = api(
 export const revealRequirementReference = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/reveal",
@@ -650,6 +670,7 @@ interface RequirementDecisionRequest {
 export const decideRequirementReview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/decision",
@@ -764,6 +785,7 @@ async function noticeAsked(tenantId: string, rootPath: string, id: string, kind:
 export const askRequirement = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/review/academies/:id/requirement-asks",
@@ -915,7 +937,13 @@ export interface DecidedRequirementItem {
 }
 
 export const decidedRequirements = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/requirement-decisions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/verification/review/requirement-decisions",
+  },
   async (req: {
     cursor?: string;
     limit?: number;

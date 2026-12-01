@@ -7,12 +7,19 @@ import {
   type ViewWire,
 } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
+import { identity } from "~encore/clients";
 
 import { tenantCaller } from "#lib/authz";
 import { safeSend } from "#lib/realtime/relay";
+import {
+  ConnectionGuard,
+  guardOptionsFor,
+  serveGuarded,
+} from "../../../../../../platform/service-kit/realtime/sync-socket";
 import { hub } from "../listeners/fanout.listener";
 import type { DocOutFrame } from "../services/hub.service";
 import { gate } from "../functions/gate.function";
+import { callerName } from "../../../../caller-name";
 
 interface SyncHandshake {
   boardId: string;
@@ -34,30 +41,60 @@ interface DocInFrame {
 /**
  * One Live Board connection: Yjs sync + awareness for `boardId`. Admission and the edit right
  * come from studio as the signed-in Member; another tenant's board is `not_found` (5.3).
+ *
+ * ACA-2769: the connection ends after 30 minutes (the client reconnects, the authHandler reads the
+ * credential again), and identity is asked before admission, before each frame (every write
+ * batch) and while quiet on each expiry, at most every 60 s, whether the credential still stands
+ * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
  */
 export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame>(
-  { expose: true, auth: true, path: "/studio/sync/:boardId" },
+  { expose: true, sensitive: true, auth: true, path: "/studio/sync/:boardId" },
   async (handshake, stream) => {
     const a = tenantCaller();
     await gate.requireModule("studio", a.tenantID);
+    const openedAt = Date.now();
+    // Asked as the Member (the stream's AuthData rides along); the open time only narrows it.
+    // Under support access no outage grace: an operator's socket fails closed (ACA-2769 g2).
+    const guard = new ConnectionGuard(
+      async () => {
+        const r = await identity.connectionLive({ openedAt });
+        return r.verdict;
+      },
+      Date.now,
+      guardOptionsFor(a),
+    );
+    const close = () => {
+      safeSend(() => stream.close());
+    };
     const conn = {
       key: randomUUID(),
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m: DocOutFrame) => {
         safeSend(() => stream.send(m));
       },
     };
+    // A credential that ended between the handshake and now is never admitted.
+    const refused = await guard.verify();
+    if (refused) {
+      conn.send({ t: "error", code: refused });
+      close();
+      return;
+    }
     if (!(await hub.open(conn, handshake.boardId))) {
-      safeSend(() => stream.close());
+      close();
       return;
     }
     try {
-      for await (const frame of stream) {
-        const m = parseDocClientMessage(frame);
-        if (m) await hub.handle(conn, handshake.boardId, m);
-      }
+      await serveGuarded(
+        { frames: stream, refuse: (code) => conn.send({ t: "error", code }), close },
+        guard,
+        async (frame) => {
+          const m = parseDocClientMessage(frame);
+          if (m) await hub.handle(conn, handshake.boardId, m);
+        },
+      );
     } catch {
       // dropped connection
     } finally {

@@ -40,6 +40,7 @@ import type {
   WalkInMatchWire,
 } from "../functions/wire.function";
 import { gate } from "../functions/gate.function";
+import { callerName } from "../../../../caller-name";
 
 /*
  * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.
@@ -189,7 +190,14 @@ export function sessionRow(
  * branch's subtree.
  */
 export const receptionBoard = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/board" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/front-desk/board",
+  },
   async (q: {
     date?: Query<"date">;
     branchScopeId?: Query<"branchScopeId">;
@@ -332,6 +340,7 @@ export function observedAtOrNow(iso: string | undefined, now = Date.now()): Date
 export const deskCheckIn = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/check-in",
@@ -429,7 +438,7 @@ export async function performDeskCheckIn(
             stage: req.stage,
             source: req.source ?? "desk",
             recordedBy: a.userID as never,
-            recordedByName: a.displayName,
+            recordedByName: await callerName(a),
             recordedAt: now,
           });
         }
@@ -485,7 +494,7 @@ export const deskVerifyPickup = api(
 
 /** Find a walk-in by name, team, children or the last 4+ digits of a phone number. */
 export const walkInLookupEndpoint = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/walk-in" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/front-desk/walk-in" },
   async (q: { q: Query<"q"> }): Promise<{ matches: WalkInMatchWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

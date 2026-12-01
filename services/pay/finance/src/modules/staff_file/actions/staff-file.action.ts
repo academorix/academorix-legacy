@@ -329,7 +329,13 @@ interface SaveStaffDocumentRequest extends Idem {
 
 /** `POST /finance/staff/:staffId/documents` — add or edit an HR document (payroll.manage). */
 export const saveStaffDocument = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/staff/:staffId/documents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/staff/:staffId/documents",
+  },
   async (req: SaveStaffDocumentRequest): Promise<StaffDocumentWire> =>
     guard(async () => {
       const a = me();
@@ -425,7 +431,13 @@ interface SaveStaffExperienceRequest extends Idem {
 
 /** `POST /finance/staff/:staffId/experience` — add or edit a career entry. */
 export const saveStaffExperience = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/staff/:staffId/experience" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/staff/:staffId/experience",
+  },
   async (req: SaveStaffExperienceRequest): Promise<StaffExperienceWire> =>
     guard(async () => {
       const a = me();
@@ -514,7 +526,13 @@ interface SaveStaffBenefitRequest extends Idem {
 
 /** `POST /finance/staff/:staffId/benefits` — add or edit a benefit (payroll.manage). */
 export const saveStaffBenefit = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/staff/:staffId/benefits" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/staff/:staffId/benefits",
+  },
   async (req: SaveStaffBenefitRequest): Promise<StaffBenefitWire> =>
     guard(async () => {
       const a = me();
@@ -599,7 +617,13 @@ interface SaveStaffAchievementRequest extends Idem {
 
 /** `POST /finance/staff/:staffId/achievements` — record an achievement or milestone. */
 export const saveStaffAchievement = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/staff/:staffId/achievements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/staff/:staffId/achievements",
+  },
   async (req: SaveStaffAchievementRequest): Promise<StaffAchievementWire> =>
     guard(async () => {
       const a = me();
@@ -671,6 +695,7 @@ export const saveStaffAchievement = api(
 export const archiveStaffFileEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/finance/staff/:staffId/file/:section/:entryId/archive",

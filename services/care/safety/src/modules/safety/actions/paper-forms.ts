@@ -42,6 +42,7 @@ import {
   paperFormRef,
 } from "../../read_model/functions/views.function";
 import type { ConsentSetWire, PaperFormRecordedWire } from "../functions/wire.function";
+import { callerName } from "../functions/caller-name";
 
 /*
  * ACA-2584 (CTO ruling, 28 Nov 2026, FIG-88): staff can NEVER record a consent as if the guardian
@@ -103,6 +104,7 @@ interface RecordPaperFormRequest {
 export const recordPaperConsentForm = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/admin/consents/:athleteId/paper-forms",
@@ -203,7 +205,7 @@ export const recordPaperConsentForm = api(
               formTemplateId: req.formTemplateId,
               formVersion: req.formVersion,
               attestedBy: a.userID,
-              attestedByName: a.displayName,
+              attestedByName: await callerName(a),
               attestedAt: now,
               attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
               createdAt: now,
@@ -215,7 +217,7 @@ export const recordPaperConsentForm = api(
               kind,
               granted: true,
               byUser: a.userID,
-              byName: a.displayName,
+              byName: await callerName(a),
               at: now,
               note: null,
               textVersion: null,
@@ -637,7 +639,7 @@ export const recordOwnConsents = api(
             kind,
             granted: d.granted,
             byUser: a.userID,
-            byName: a.displayName,
+            byName: await callerName(a),
             at: now,
             note: null,
             textVersion,

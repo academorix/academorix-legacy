@@ -63,7 +63,7 @@ export async function markCardPrompt(
 
 /** The caller's children whose card prompt is due. Empty for anyone who is not a guardian. */
 export const medicalCardPrompts = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/card-prompts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/medical/card-prompts" },
   async (): Promise<{ prompts: MedicalCardPromptWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -103,7 +103,13 @@ export const medicalCardPrompts = api(
 
 /** "Later": the guardian dismisses the prompt for this child; it comes back in a week. */
 export const postponeMedicalCardPrompt = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/card-prompts/:athleteId/later" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/card-prompts/:athleteId/later",
+  },
   async (req: {
     athleteId: string;
     idempotencyKey: Header<"Idempotency-Key">;

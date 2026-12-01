@@ -109,7 +109,7 @@ export const seedDemoFiles = api(
 
 /**
  * The demo seed's bytes for a pending slot from `requestUpload`: the same checks as
- * `PUT /file-uploads/:token` (single-use token, declared type and size), without an HTTP round
+ * `PUT /file-uploads?t=<token>` (single-use token, declared type and size), without an HTTP round
  * trip to the public API host, which a test run doesn't serve (the seed got HTTP 404 there).
  * Demo environments only.
  */

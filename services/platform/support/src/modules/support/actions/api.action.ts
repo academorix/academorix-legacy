@@ -19,7 +19,13 @@ import { getTicketHandler, prepareGetTicket } from "./tickets.action";
 
 /** One key's requests, newest first, and its meter (owners / admins of the academy). */
 export const apiKeyRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/support/api-keys/:keyId/requests" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/support/api-keys/:keyId/requests",
+    sensitive: true,
+  },
   async (req: {
     keyId: string;
     /** The `nextCursor` of the previous page. */
@@ -36,7 +42,7 @@ export const apiKeyRequests = api(
 );
 
 export const getTicket = api(
-  { expose: true, auth: true, method: "GET", path: "/support/tickets/:id" },
+  { expose: true, auth: true, method: "GET", path: "/support/tickets/:id", sensitive: true },
   async (req: { id: string }): Promise<SupportTicketDetailWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -635,6 +635,7 @@ interface DisconnectRequest {
 export const disconnectWidgetConnection = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/marketing/site/widget-connections/:id/disconnect",
@@ -710,6 +711,7 @@ export const disconnectWidgetConnection = api(
 export const widgetConnectionLeft = api(
   {
     expose: true,
+    sensitive: true,
     auth: false,
     method: "POST",
     path: "/sites/connect/left",

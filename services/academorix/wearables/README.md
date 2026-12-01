@@ -61,11 +61,14 @@ before: one token compared whole, no window, no limit. A flag store that can't b
 answer (off when there is none).
 
 **Rotate the path token** (flag on; a human sets every value, generate with `openssl rand -hex 32`, never
-base64: a `/` breaks the URL path):
+base64: a `/` or `+` breaks the URL):
 
 1. Set `FootbarWebhookPathToken` to `<new>,<old>` (Infisical `/services/backend`, then sync to Encore).
 2. In the Footbar developer portal, change the app's webhook callback to
-   `{API}/integrations/footbar/webhook/<new>`.
+   `{API}/integrations/footbar/webhook?token=<new>` (trace leak f2: the token rides the QUERY of the
+   sensitive raw endpoint, which Encore never records; the old path form
+   `{API}/integrations/footbar/webhook/<token>` keeps taking deliveries until 2026-12-15 only, so a person
+   re-registers the callback in this query form before then).
 3. Watch the log line "footbar webhook on the previous path token": once it stops (and at least 24 h,
    the replay window, after step 2), set `FootbarWebhookPathToken` to `<new>` alone.
 

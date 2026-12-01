@@ -47,6 +47,7 @@ import type {
 } from "../../studio/functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate.function";
+import { callerName } from "../../studio/actions/caller-name";
 
 /*
  * Curricula (row 2.34): the academy's ordered teaching programme for a sport, optionally
@@ -244,7 +245,7 @@ interface SaveCurriculumRequest {
 
 /** Create or update a curriculum. Academy editors (`studio.academy.edit`). */
 export const saveStudioCurriculum = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/curricula" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/curricula" },
   async (req: SaveCurriculumRequest): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -311,7 +312,7 @@ export const saveStudioCurriculum = api(
               status: parsed.data.status,
               content: parsed.data.content as unknown as Record<string, unknown>,
               updatedBy: a.userID as never,
-              updatedByName: a.displayName,
+              updatedByName: await callerName(a),
               updatedAt: now,
             };
             let c: CurriculumEntity;
@@ -364,7 +365,13 @@ export const saveStudioCurriculum = api(
 
 /** Archive a curriculum (kept for the record; plans made from it stay). Idempotent. */
 export const archiveStudioCurriculum = api(
-  { expose: true, auth: true, method: "PUT", path: "/studio/curricula/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/studio/curricula/:id/archive",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -431,6 +438,7 @@ interface PlanFromUnitRequest {
 export const planFromCurriculumUnit = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/studio/curricula/:id/units/:unitId/plan",

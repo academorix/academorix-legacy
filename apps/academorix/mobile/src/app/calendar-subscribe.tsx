@@ -29,7 +29,9 @@ import { useI18n } from "@/src/components/i18n/i18n";
  * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one
  * child, the coach or a team, then hands it to the share sheet or the phone's calendar
  * (webcal://). The link is secret and shown once; a new link replaces the old one and
- * any link can be revoked here. Feeds carry first names only.
+ * any link can be revoked here. Feeds carry first names only. A link still used in its old
+ * path form (subscribed before trace leak f2) says "Update your calendar link" until the old
+ * form stops on 31 January 2027.
  *
  * Per-event "Add to calendar" needs expo-calendar (a native module) — a follow-up.
  */
@@ -217,6 +219,16 @@ export default function CalendarSubscribe() {
                               used: f.lastFetchedAt ? "true" : "false",
                             })}
                           </Text>
+                          {f.oldLink ? (
+                            // ACA-2952 trace leak f2: this link is the old path form, which stops
+                            // after 31 January 2027 (the CTO's calendar window). Words, not colour.
+                            <Text
+                              testID={`calendar.oldLink.${f.id}`}
+                              className="mt-1 font-body-semibold text-xs text-warning"
+                            >
+                              {t("mobile.calendar.oldLink")}
+                            </Text>
+                          ) : null}
                         </View>
                         <Button
                           size="sm"

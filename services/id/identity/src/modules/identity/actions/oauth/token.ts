@@ -404,12 +404,12 @@ function handler(
 }
 
 export const oauthMetadata = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/oauth/metadata" },
+  { expose: true, auth: false, method: "GET", path: "/oauth/metadata", sensitive: true },
   handler(async () => metadataAnswer(), "public, max-age=300"),
 );
 
 export const oauthJwks = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/oauth/jwks" },
+  { expose: true, auth: false, method: "GET", path: "/oauth/jwks", sensitive: true },
   handler(() => jwksAnswer(), "public, max-age=300"),
 );
 

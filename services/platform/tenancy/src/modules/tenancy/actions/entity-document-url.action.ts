@@ -20,6 +20,7 @@ import { tenantById } from "../services/tree.service";
 export const entityDocumentUrl = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/account/entities/:entityId/documents/:fileId",

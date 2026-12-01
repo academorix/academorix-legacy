@@ -81,7 +81,7 @@ interface CreateRequest extends CustomRoleInput {
 
 /** `POST /iam/custom-roles` — define a role. `iam.grants.manage` at the academy root. */
 export const createCustomRole = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/custom-roles" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/custom-roles" },
   async (req: CreateRequest): Promise<CustomRoleWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -159,7 +159,7 @@ interface UpdateRequest {
  * organization a role they may not hold.
  */
 export const updateCustomRole = api(
-  { expose: true, auth: true, method: "PATCH", path: "/iam/custom-roles/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/iam/custom-roles/:id" },
   async (req: UpdateRequest): Promise<CustomRoleWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -267,7 +267,7 @@ export const updateCustomRole = api(
 
 /** `DELETE /iam/custom-roles/:id` — refused while anyone holds it or an invite carries it. */
 export const deleteCustomRole = api(
-  { expose: true, auth: true, method: "DELETE", path: "/iam/custom-roles/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/iam/custom-roles/:id" },
   async ({ id }: { id: string }): Promise<{ deleted: true }> =>
     guard(async () => {
       const a = tenantCaller();

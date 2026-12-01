@@ -39,6 +39,7 @@ import {
 import type { Settings } from "../../safety_admin/listeners/settings-read.listener";
 import { safetyAlert, type SafetyAlertV1 } from "../../../infra/topics";
 import { pickupCodePepper as pepper } from "../../../infra/secrets";
+import { callerName } from "../../safety/functions/caller-name";
 
 /*
  * Shared helpers for safety's handlers: the read model, relationship checks, sessions (from
@@ -307,9 +308,9 @@ export async function rememberCaller(em: Em, a: Caller, kind: "staff" | "guardia
     `INSERT INTO directory (tenant_id, user_id, name, kind, office, updated_at)
      VALUES (?, ?, ?, ?, false, now())
      ON CONFLICT (tenant_id, user_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()`,
-    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), a.displayName, kind],
+    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), await callerName(a), kind],
   );
-  await renameGuardianPickupRows(em, a.userID, a.displayName);
+  await renameGuardianPickupRows(em, a.userID, await callerName(a));
 }
 
 /**
@@ -349,7 +350,7 @@ export async function enrolInRota(em: Em, a: Caller): Promise<void> {
   await em.execute(
     `INSERT INTO dsl_rota (tenant_id, user_id, name, updated_at) VALUES (?, ?, ?, now())
      ON CONFLICT (tenant_id, user_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()`,
-    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), a.displayName],
+    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), await callerName(a)],
   );
 }
 

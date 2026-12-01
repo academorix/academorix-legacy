@@ -11,8 +11,8 @@
  "summary": {
   "services": 46,
   "servicesWithClasses": 10,
-  "entities": 446,
-  "fields": 5303,
+  "entities": 447,
+  "fields": 5317,
   "classed": 1246,
   "missing": 0,
   "unknown": 0,
@@ -351,7 +351,7 @@
   "academorix/people": {
    "file": null,
    "entities": 25,
-   "fields": 354
+   "fields": 361
   },
   "academorix/reports": {
    "file": null,
@@ -510,8 +510,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 21,
-   "fields": 238
+   "entities": 22,
+   "fields": 245
   },
   "comms/showcase": {
    "file": "services/comms/showcase/src/database/entities/field-classes.ts",

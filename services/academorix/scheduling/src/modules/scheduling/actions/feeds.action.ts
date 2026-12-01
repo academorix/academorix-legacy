@@ -1,9 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import type { ServerResponse } from "node:http";
 
 import {
   buildIcs,
   feedEvents,
   feedLabel,
+  FEED_TOKEN_PARAM,
   feedUrl,
   googleSubscribeUrl,
   sport,
@@ -40,7 +42,8 @@ import {
 } from "#lib/rate-limit";
 import { allowedOn } from "#lib/relations";
 import { recordAudit } from "../functions/audit-publish.function";
-import { feedCounters, idempotencyStore } from "../../../infra/cache";
+import { legacyOpen } from "../../../../../../platform/service-kit/legacy-window";
+import { feedCounters, feedOldLinkFetches, idempotencyStore } from "../../../infra/cache";
 import {
   EventRow,
   FeedRow,
@@ -59,6 +62,7 @@ import type {
   CalendarFeedWire,
 } from "../functions/wire.function";
 import { gate } from "../functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * ICS subscription feeds. The URL carries a revocable, unguessable token; only its SHA-256
@@ -141,7 +145,10 @@ async function feedOptions(
     ).map((r) => [r.athleteId as string, r.firstName]),
   );
   if (kids.length) {
-    out.push({ owner: { kind: "family", userId: a.userID as Id<"user"> }, name: a.displayName });
+    out.push({
+      owner: { kind: "family", userId: a.userID as Id<"user"> },
+      name: await callerName(a),
+    });
     for (const k of kids)
       out.push({
         owner: { kind: "athlete", athleteId: k as Id<"athlete"> },
@@ -154,7 +161,7 @@ async function feedOptions(
       name: names.get(links.athleteId) ?? "",
     });
   for (const s of links.staffIds)
-    out.push({ owner: { kind: "coach", staffId: s as Id<"staff"> }, name: a.displayName });
+    out.push({ owner: { kind: "coach", staffId: s as Id<"staff"> }, name: await callerName(a) });
   // A team's feed publishes that team's whereabouts: `teams.view` on the team itself (CTO ruling
   // 28 Nov 2026), so a coach reaches their own teams only and a grant elsewhere (a guardian's root
   // grant, a branch) never widens it.
@@ -175,8 +182,9 @@ function ownerWire(owner: FeedOwner): OwnerWire {
   return { ...owner };
 }
 
-function feedWire(f: Feed, ownerName: string): CalendarFeedWire {
+function feedWire(f: Feed, ownerName: string, oldLink = false): CalendarFeedWire {
   return {
+    ...(oldLink ? { oldLink: true } : {}),
     id: f.id,
     owner: ownerWire(ownerFromRow(f)),
     label: f.label,
@@ -190,9 +198,24 @@ function feedWire(f: Feed, ownerName: string): CalendarFeedWire {
   };
 }
 
+/** Which of these feeds were fetched on their old path-form URL lately (best effort: a cache miss is "no"). */
+async function oldLinkFeeds(feedIds: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  await Promise.all(
+    feedIds.map(async (feedId) => {
+      try {
+        if (await feedOldLinkFetches.get({ feedId })) out.add(feedId);
+      } catch {
+        // the banner is a nudge, never a reason to fail the list
+      }
+    }),
+  );
+  return out;
+}
+
 /** The caller's feeds and what they may subscribe to. */
 export const calendarFeeds = api(
-  { expose: true, auth: true, method: "GET", path: "/calendar/feeds" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/calendar/feeds" },
   async (): Promise<CalendarFeedListWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -207,8 +230,11 @@ export const calendarFeeds = api(
           { orderBy: { createdAt: "desc" } },
         );
         const names = new Map(opts.map((o) => [ownerKey(o.owner), o.name]));
+        const old = await oldLinkFeeds(mine.filter((f) => !f.revokedAt).map((f) => f.id as string));
         return {
-          feeds: mine.map((f) => feedWire(f, names.get(ownerKey(ownerFromRow(f))) ?? "")),
+          feeds: mine.map((f) =>
+            feedWire(f, names.get(ownerKey(ownerFromRow(f))) ?? "", old.has(f.id as string)),
+          ),
           options: opts.map((o) => ({
             owner: ownerWire(o.owner),
             label: feedLabel(o.owner, o.name),
@@ -325,7 +351,7 @@ async function syncRevokedTokens(a: AuthData & { tenantID: string }) {
 
 /** Revoke one of the caller's feeds (idempotent). */
 export const revokeCalendarFeed = api(
-  { expose: true, auth: true, method: "PUT", path: "/calendar/feeds/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/calendar/feeds/:id/revoke" },
   async ({ id }: { id: string }): Promise<CalendarFeedWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -562,41 +588,95 @@ export async function limitedFeedIcs(
   return body;
 }
 
+/** Writes one feed answer: the ICS body, 404 for any miss, 429 when limited. */
+function writeFeed(res: ServerResponse, r: string | null | "limited"): void {
+  if (r === "limited") {
+    res.statusCode = 429;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Retry-After", "60");
+    res.end(RATE_LIMITED);
+    return;
+  }
+  if (!r) {
+    res.statusCode = 404;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.end("Calendar not found");
+    return;
+  }
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.end(r);
+}
+
+const admitSchedule: FeedGate = (tenantId) => gate.requireModuleForAcademy("schedule", tenantId);
+
 /**
- * PUBLIC BY DESIGN — calendar apps subscribe without credentials. The token in the path is
- * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
- * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
+ * The feed id and token of a `GET /feeds/<feedId>.ics?t=<token>` request URL (exported for tests),
+ * or null when it is not that shape. The token is read from the QUERY only.
+ */
+export function feedQueryParts(
+  requestUrl: string | undefined,
+): { feedId: string; token: string } | null {
+  const url = new URL(requestUrl ?? "", "http://feed.invalid");
+  const m = /^\/feeds\/([^/]+)\.ics$/.exec(url.pathname);
+  const token = url.searchParams.get(FEED_TOKEN_PARAM);
+  if (!m || !token) return null;
+  return { feedId: decodeURIComponent(m[1]!), token };
+}
+
+/**
+ * `GET /feeds/<feedId>.ics?t=<token>` — PUBLIC BY DESIGN: calendar apps subscribe without
+ * credentials and can only GET a URL, so the token (hashed at rest, revocable) rides the QUERY of
+ * this sensitive raw endpoint (ACA-2952 trace leak f2, CTO 1 Dec 2026). Encore records the request
+ * path (`uri.path()`: `/feeds/cal_….ics`, api/endpoint.rs:724) and writes '<redacted>' for the
+ * payload of a sensitive endpoint (trace/protocol.rs:228, :262); the query is never written. Every
+ * miss is the same 404. The feed's own academy answers the `schedule` gate (ACA-2630).
+ */
+export const calendarFeedIcsByQuery = api.raw(
+  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId", sensitive: true },
+  async (req, res) => {
+    const parts = feedQueryParts(req.url);
+    const r = await limitedFeedIcs(
+      parts?.feedId ?? "",
+      parts ? `${parts.token}.ics` : "",
+      clientIpFrom(req.headers),
+      (feedId, file) => renderFeedIcs(feedId, file, admitSchedule),
+    );
+    writeFeed(res, r);
+  },
+);
+
+/** What the old path form answers at `now` (exported for tests): serve inside the window, else 410. */
+export const legacyFeedServes = (now: Date): boolean => legacyOpen("calendarFeed", now);
+
+/**
+ * `GET /feeds/:feedId/:token` — LEGACY (trace leak f2, CTO 1 Dec 2026: a compatibility window).
+ * Subscriptions made before the query form keep this URL in the family's calendar app, which can
+ * only GET it. It keeps serving through 2027-01-31 (lib/legacy-window.ts `calendarFeed`, policy
+ * `tokenPaths.legacy`); each fetch marks the feed (`feedOldLinkFetches`, by feed id) so the app
+ * shows "Update your calendar link". After the window it answers 410 and the route is deleted. The
+ * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+ * (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
  */
 export const calendarFeedIcs = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:file", sensitive: true },
+  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:token", sensitive: true },
   async (req, res) => {
+    if (!legacyFeedServes(new Date())) {
+      res.statusCode = 410;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.end("This calendar link has ended. Open the Academorix app and add your calendar again.");
+      return;
+    }
     const parts = (req.url ?? "").split("?")[0]!.split("/").filter(Boolean);
+    const feedId = parts.at(-2) ?? "";
     const r = await limitedFeedIcs(
-      parts.at(-2) ?? "",
+      feedId,
       parts.at(-1) ?? "",
       clientIpFrom(req.headers),
-      (feedId, file) =>
-        renderFeedIcs(feedId, file, (tenantId) =>
-          gate.requireModuleForAcademy("schedule", tenantId),
-        ),
+      (id, file) => renderFeedIcs(id, file, admitSchedule),
     );
-    if (r === "limited") {
-      res.statusCode = 429;
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.setHeader("Retry-After", "60");
-      res.end(RATE_LIMITED);
-      return;
-    }
-    const body = r;
-    if (!body) {
-      res.statusCode = 404;
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.end("Calendar not found");
-      return;
-    }
-    res.statusCode = 200;
-    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-    res.setHeader("Cache-Control", "private, max-age=300");
-    res.end(body);
+    if (r && r !== "limited") await feedOldLinkFetches.set({ feedId }, 1).catch(() => undefined);
+    writeFeed(res, r);
   },
 );

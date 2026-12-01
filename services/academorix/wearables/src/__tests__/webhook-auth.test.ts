@@ -15,6 +15,8 @@ import {
   WEBHOOK_RATE_RULE,
   WEBHOOK_TOKEN_MIN_LENGTH,
   webhookPathToken,
+  webhookQueryToken,
+  WEBHOOK_TOKEN_PARAM,
   type IntakeEffects,
 } from "../modules/wearables/functions/webhook-auth.function";
 
@@ -412,5 +414,30 @@ describe("adversarial: a forged revoke at the intake (ACA-2981 g2)", () => {
     });
     expect(await runIntake(NEW, NEW, old, v2, w)).toMatchObject({ status: 200 });
     expect(w.queued).toHaveLength(0);
+  });
+});
+
+describe("trace leak f2: the webhook token rides the query, never a path segment", () => {
+  const base = "/integrations/footbar/webhook";
+
+  it("reads the token from the query of the webhook's own path only", () => {
+    expect(webhookQueryToken(`${base}?${WEBHOOK_TOKEN_PARAM}=${encodeURIComponent(NEW)}`)).toBe(
+      NEW,
+    );
+    expect(webhookQueryToken(`${base}/?token=${NEW}`)).toBe(NEW);
+    const url = new URL(`https://api.example.test${base}?token=${NEW}`);
+    for (const segment of url.pathname.split("/")) expect(segment).not.toContain(NEW);
+  });
+
+  it("a path token, another path, a missing or a repeated parameter is no token (404 + a miss)", async () => {
+    expect(webhookQueryToken(`${base}/${NEW}`)).toBe("");
+    expect(webhookQueryToken(`${base}/${NEW}?token=${NEW}`)).toBe("");
+    expect(webhookQueryToken(`/integrations/footbar/other?token=${NEW}`)).toBe("");
+    expect(webhookQueryToken(base)).toBe("");
+    expect(webhookQueryToken(`${base}?token=${NEW}&token=${OLD}`)).toBe("");
+    expect(webhookQueryToken(undefined)).toBe("");
+    expect(
+      (await runIntake(webhookQueryToken(`${base}?t=${NEW}`), NEW, body(), v2, world())).status,
+    ).toBe(404);
   });
 });

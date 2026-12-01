@@ -57,7 +57,7 @@ export async function homeQuickReactions(
 }
 
 export const communityQuickReactions = api(
-  { expose: true, auth: true, method: "GET", path: "/community/quick-reactions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/quick-reactions" },
   async (): Promise<QuickReactionsWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -77,7 +77,7 @@ interface UpdateCommunityQuickReactionsRequest {
 }
 
 export const updateCommunityQuickReactions = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/quick-reactions" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/quick-reactions" },
   async (req: UpdateCommunityQuickReactionsRequest): Promise<QuickReactionsWire> =>
     guard(async () => {
       const a = await gatedCaller();

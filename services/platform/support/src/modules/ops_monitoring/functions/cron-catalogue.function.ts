@@ -616,6 +616,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/people/crm",
   },
   {
+    name: "people-return-hold-address-key-purge",
+    title: "Clear guardian return-hold address keys 12 months after the hold opened",
+    schedule: "40 2 * * *",
+    service: "academy/people",
+  },
+  {
     name: "people-website-leads-purge",
     title: "Delete unconverted website leads after 12 months",
     schedule: "30 2 * * *",

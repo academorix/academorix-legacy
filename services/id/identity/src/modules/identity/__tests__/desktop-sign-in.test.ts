@@ -395,7 +395,9 @@ describe("POST /identity/desktop/authorize", () => {
     const cookie = await browser(token);
     expect(
       await codeOf(
-        identity.authorizeDesktop(req, { authData: { ...cookie, sessionID: null, method: "jwt" } }),
+        identity.authorizeDesktop(req, {
+          authData: { ...cookie, sessionRef: null, method: "jwt" },
+        }),
       ),
     ).toBe("unauthenticated");
     expect(
@@ -405,7 +407,6 @@ describe("POST /identity/desktop/authorize", () => {
             ...cookie,
             actingFor: {
               operatorUserID: "usr_op",
-              operatorName: "Op",
               grantID: "sag_x",
               grantScope: "account",
               sessionID: "ims_x",
@@ -604,7 +605,7 @@ describe("POST /identity/desktop/exchange", () => {
     expect(app.userID).toBe(userId);
     expect(app.tenantID).toBe(tenantId);
     expect(app.method).toBe("bearer");
-    expect(app.sessionID).not.toBe(web.sessionID);
+    expect(app.sessionRef).not.toBe(web.sessionRef);
     // Its own row, not a child of the browser's, with the app's label and a normal lifetime.
     const row = await db.queryRow<{
       userAgent: string;
@@ -615,7 +616,7 @@ describe("POST /identity/desktop/exchange", () => {
       expiresAt: Date;
     }>`
       SELECT "userAgent", "client", "parentSessionId", "customHost", "secondFactorAt", "expiresAt"
-      FROM "session" WHERE id = ${app.sessionID}`;
+      FROM "session" WHERE id = ${app.sessionRef}`;
     expect(row?.client).toBe("desktop");
     expect(row?.parentSessionId).toBeNull();
     expect(row?.customHost).toBeNull();
@@ -626,10 +627,10 @@ describe("POST /identity/desktop/exchange", () => {
     const listed = await getAuth().api.listSessions({
       headers: new Headers({ authorization: `Bearer ${token}` }),
     });
-    expect(listed.map((s) => s.id)).toContain(app.sessionID);
+    expect(listed.map((s) => s.id)).toContain(app.sessionRef);
     // The sign-in history has it as the desktop app (the new-device alert path ran).
     const seen = await db.queryRow<{ browser: string | null }>`
-      SELECT browser FROM sign_in_events WHERE user_id = ${uuid} AND session_id = ${app.sessionID}`;
+      SELECT browser FROM sign_in_events WHERE user_id = ${uuid} AND session_id = ${app.sessionRef}`;
     expect(seen?.browser).toBe(DESKTOP_APP_LABEL);
     // Audited with the person as the actor; ids only.
     const created = spy.mock.calls
@@ -638,7 +639,7 @@ describe("POST /identity/desktop/exchange", () => {
     expect(created).toMatchObject({
       tenantId,
       actor: { userId },
-      target: { type: "desktop_session", id: app.sessionID },
+      target: { type: "desktop_session", id: app.sessionRef },
     });
     expect(JSON.stringify(created)).not.toContain(out.token);
     spy.mockRestore();
@@ -759,7 +760,7 @@ describe("POST /identity/desktop/exchange", () => {
     expect(app.tenantID).toBeNull();
     expect(app.grants).toEqual([]);
     const stored = await db.queryRow<{ t: string | null }>`
-      SELECT "activeTenantId" AS t FROM "session" WHERE id = ${app.sessionID} AND "userId" = ${uuid}`;
+      SELECT "activeTenantId" AS t FROM "session" WHERE id = ${app.sessionRef} AND "userId" = ${uuid}`;
     expect(stored?.t).toBeNull();
   });
 
@@ -897,7 +898,7 @@ describe("POST /identity/desktop/exchange", () => {
         { code: m.code, codeVerifier: m.verifier, state: m.state },
         APP_UA,
       );
-      return (await resolveAuth({ authorization: `Bearer ${out.token}` })).sessionID;
+      return (await resolveAuth({ authorization: `Bearer ${out.token}` })).sessionRef;
     };
     const first = await signIn();
     // The same kind of device again: its label is known, and the member is still told.
@@ -1010,7 +1011,7 @@ describe("ending the desktop session", () => {
     expect(revoked).toMatchObject({
       tenantId,
       actor: { userId: s.userId },
-      target: { type: "desktop_session", id: app.sessionID },
+      target: { type: "desktop_session", id: app.sessionRef },
     });
     spy.mockRestore();
   });

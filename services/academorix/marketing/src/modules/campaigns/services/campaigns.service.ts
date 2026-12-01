@@ -34,6 +34,7 @@ import { notifications, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { envConfig } from "#lib/env-config";
 import { authAs } from "#lib/synthetic-auth";
+import { fragmentLinkUrl } from "../../../../../../platform/service-kit/fragment-link";
 import { randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { evaluate, resolveRecipients, type Recipient } from "./audiences.service";
 import { recordSystemAudit, rootPathOf } from "../../marketing/functions/audit-publish.function";
@@ -793,7 +794,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
             campaignId: c.id,
             sendId,
             unsubscribeUrl: token
-              ? `${envConfig().apiBaseUrl}/marketing/unsubscribe/${token}`
+              ? fragmentLinkUrl(envConfig().apiBaseUrl, "/marketing/unsubscribe", token)
               : null,
             fromName: settings.emailFromName || null,
             replyTo: settings.emailReplyTo,

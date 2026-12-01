@@ -159,7 +159,7 @@ export async function issueMissingCertificates(): Promise<number> {
  * owner recorded at closing only. Anyone else, or an academy with no certificate, gets not found.
  */
 export const closureCertificate = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/close/certificate" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/close/certificate" },
   async (): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();

@@ -414,7 +414,7 @@ async function announceGrants(
  * academy's other owners (null for anyone else), and whether the caller may make an offer now.
  */
 export const ownershipView = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/ownership" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/ownership" },
   async (): Promise<OwnershipViewWire> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -445,7 +445,7 @@ export const ownershipView = api(
  * themself. A direct owner only; anyone else is refused before anything about a person is read.
  */
 export const ownershipCandidates = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/ownership/candidates" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/ownership/candidates" },
   async (): Promise<{ candidates: OwnershipCandidateWire[] }> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -490,7 +490,7 @@ interface OfferRequest {
  * person is told (in-app + email), the owner gets a security mail on their own account.
  */
 export const offerOwnership = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/ownership/transfers" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/ownership/transfers" },
   async (req: OfferRequest): Promise<OwnershipTransferWire> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -706,7 +706,13 @@ async function decide(
  * Both get a security mail on their own account.
  */
 export const acceptOwnership = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/ownership/transfers/:id/accept" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/iam/ownership/transfers/:id/accept",
+  },
   async (req: DecideRequest): Promise<OwnershipTransferWire> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -795,13 +801,25 @@ function closeOffer(
 
 /** `POST /iam/ownership/transfers/:id/decline` — the person offered it says no. */
 export const declineOwnership = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/ownership/transfers/:id/decline" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/iam/ownership/transfers/:id/decline",
+  },
   async (req: DecideRequest): Promise<OwnershipTransferWire> => closeOffer("decline", req),
 );
 
 /** `POST /iam/ownership/transfers/:id/cancel` — the owner who offered it withdraws it. */
 export const cancelOwnership = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/ownership/transfers/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/iam/ownership/transfers/:id/cancel",
+  },
   async (req: DecideRequest): Promise<OwnershipTransferWire> => closeOffer("cancel", req),
 );
 

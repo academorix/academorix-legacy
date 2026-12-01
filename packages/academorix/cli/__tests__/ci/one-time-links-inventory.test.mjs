@@ -17,7 +17,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..
 
 /**
  * GUARDED    one-time links behind it are answered by a page on GET; only a POST consumes (tested per link type).
- * POST_ONLY  GET answers a confirmation page; only the POST changes anything (tested: GET and HEAD change nothing).
+ * POST_ONLY  GET answers a confirmation page (a dated legacy path row: one 303 to it); only the POST changes
+ *            anything (tested below on services/platform/service-kit/link-page.ts: GET and HEAD reach no write).
  * READ       reads (or redirects, or counts a multi-use scan); never spends a single-use link or starts a session.
  * OAUTH      a protocol callback bound to a state the signed-in browser started (or the start of one).
  * WEBHOOK    a provider's subscription handshake.
@@ -31,28 +32,52 @@ const PUBLIC_GET = {
     "GUARDED",
     "Better Auth: magic link, email verification, delete-account (one-time-links.ts)",
   ],
+  "* /marketing/confirm": [
+    "POST_ONLY",
+    "double opt-in confirm link of a contact import, token in the fragment (ACA-2952 f2; serveLinkPage, marketing/imports.ts)",
+  ],
   "* /marketing/confirm/:token": [
     "POST_ONLY",
-    "double opt-in confirm link of a contact import (marketing/imports.ts)",
+    "LEGACY double opt-in confirm link (ACA-2952 f2): GET answers one 303 to the fragment form, POST confirms; 410 after 2027-01-31 (serveLegacyLinkPage, marketing/imports.ts)",
+  ],
+  "* /marketing/unsubscribe": [
+    "POST_ONLY",
+    "marketing email unsubscribe, token in the fragment (ACA-2952 f2; serveLinkPage, marketing/api-consent.ts)",
   ],
   "* /marketing/unsubscribe/:token": [
     "POST_ONLY",
-    "marketing email unsubscribe (marketing.test.ts)",
+    "LEGACY marketing email unsubscribe (ACA-2952 f2): GET answers one 303 to the fragment form, POST unsubscribes; 410 after 2027-01-31 (serveLegacyLinkPage, marketing.test.ts)",
+  ],
+  "* /mcp": [
+    "READ",
+    "MCP for outside assistants: GET answers 405 (POST only, OAuth bearer in the Authorization header, a token in the address refused); spends nothing, no session (assistant/mcp/endpoint.ts)",
+  ],
+  "* /people/leads/unsubscribe": [
+    "POST_ONLY",
+    "CRM lead unsubscribe, token in the fragment (ACA-2952 f2; serveLinkPage, crm/lead-unsubscribe.ts)",
   ],
   "* /people/leads/unsubscribe/:token": [
     "POST_ONLY",
-    "CRM lead unsubscribe (lead-unsubscribe-link.test.ts)",
+    "LEGACY CRM lead unsubscribe (ACA-2952 f2): GET answers one 303 to the fragment form, POST unsubscribes; 410 after 2027-01-31 (serveLegacyLinkPage, lead-unsubscribe-link.test.ts)",
   ],
   "* /scim/v2/*path": [
     "READ",
     "SCIM with the directory's bearer token; GET reads, writes are POST/PUT/PATCH/DELETE",
+  ],
+  "GET /.well-known/oauth-protected-resource": [
+    "READ",
+    "RFC 9728 protected-resource metadata of /mcp at the bare well-known path: public facts, no link, no session",
+  ],
+  "GET /.well-known/oauth-protected-resource/mcp": [
+    "READ",
+    "RFC 9728 protected-resource metadata of /mcp: public facts, no link, no session",
   ],
   "GET /assistant/public/help/status": ["READ", "help assistant availability"],
   "GET /assistant/public/docs-help/status": ["READ", "Help Centre Assistant availability"],
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
   "GET /commerce/pay-links/:token": [
     "READ",
-    "LEGACY (ACA-2952 u5; the body form is POST /commerce/pay-links/view): shows the amount due; the payment is a POST intent + signed webhook",
+    "LEGACY (ACA-2952 u5, f2; the body form is POST /commerce/pay-links/view): answers only the moved hint (never the amount) until it is deleted after 2026-12-15; the payment is a POST intent + signed webhook",
   ],
   "GET /dev/demo-accounts": ["TEST_ENV", "the seed account list of the Dev tools drawer"],
   "GET /dev/signup-outbox": ["DEV", "the last emailed link, for local tests"],
@@ -63,8 +88,22 @@ const PUBLIC_GET = {
   "GET /signup/availability": ["READ", "whether self-serve sign-up is open"],
   "GET /signup/slug-availability": ["READ", "whether a workspace address is free"],
   "GET /config/bootstrap": ["READ", "app bootstrap; an invite token is only a branding hint"],
-  "GET /feeds/:feedId/:file": ["READ", "calendar feed (multi-use, revocable)"],
-  "GET /go/:code": ["READ", "short link redirect (multi-use)"],
+  "GET /feeds/:feedId": [
+    "READ",
+    "calendar feed `/feeds/<id>.ics?t=` (ACA-2952 f2: the token in the query of a sensitive endpoint); multi-use, revocable, reads the ICS only, no session",
+  ],
+  "GET /feeds/:feedId/:token": [
+    "READ",
+    "LEGACY calendar feed path form (ACA-2952 f2): serves the same multi-use, revocable ICS through 2027-01-31 and marks the feed for 'Update your calendar link', then 410; no session",
+  ],
+  "GET /go": [
+    "READ",
+    "the secure short link page (`go.<apex>/#c=`, ACA-2952 f2): a static page with no code on the wire; its script exchanges the fragment's code by POST /go/exchange; spends nothing on GET, no session",
+  ],
+  "GET /go/:code": [
+    "READ",
+    "short link redirect (multi-use): a public code is a name, a bare 302 or the gone text; a secure code only in its legacy window",
+  ],
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
@@ -90,21 +129,32 @@ const PUBLIC_GET = {
     "roll ledger (ACA-2851 r3): this environment's roll records behind X-Deploy-Guard-Token (404 without it); reads only, nothing consumed; no link, no session (config/deploy-guard.ts)",
   ],
   "GET /notifications/webhooks/whatsapp": ["WEBHOOK", "Meta hub.challenge verification"],
+  "GET /oauth/jwks": [
+    "READ",
+    "the OAuth server's public signing keys (identity/oauth/token.ts): public facts, no link, no session",
+  ],
+  "GET /oauth/metadata": [
+    "READ",
+    "RFC 8414 OAuth server metadata (identity/oauth/token.ts): public facts, no link, no session",
+  ],
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
   "GET /people/invites/preview/:token": [
     "READ",
-    "LEGACY invite preview for older app builds (ACA-2952 R1: the body form is POST /people/invites/preview); a hint only once identity.appLinksInFragment is on; accepting is PUT with a session",
+    "LEGACY invite preview for older app builds (ACA-2952 R1: the body form is POST /people/invites/preview); SERVES the preview until 2026-12-15 while identity.appLinksInFragment is OFF in production (CTO ruling, 0% trace sampling), the redirect hint only once it is ON; accepting is PUT with a session",
   ],
   "GET /people/public/:tenantId/registration-options": ["READ", "public registration form options"],
   "GET /public/authority/invitations/:token": [
     "READ",
-    "LEGACY invitation lookup (ACA-2952 u5; the body form is POST /public/authority/invitations/lookup); accepting is POST with a session",
+    "LEGACY invitation lookup (ACA-2952 u5, f2; the body form is POST /public/authority/invitations/lookup): answers only `unknown` until it is deleted after 2026-12-15; accepting is POST with a session",
   ],
   "GET /public/marketing/l/:code": [
     "READ",
     "marketing short link lookup, counts a scan (multi-use)",
   ],
-  "GET /public/shares/:token": ["READ", "shared card / report view (multi-use, revocable)"],
+  "GET /public/shares/:token": [
+    "READ",
+    "LEGACY shared card / report view (ACA-2952 f2; the body form is POST /public/shares/view): answers only a null snapshot until it is deleted after 2026-12-15",
+  ],
   "GET /public/sign-in/context": ["READ", "sign-in page branding"],
   "GET /public/sso/oidc/callback": ["OAUTH", "SSO OIDC callback, state-bound"],
   "GET /public/sso/saml/metadata/:id": ["READ", "SAML SP metadata"],
@@ -135,6 +185,10 @@ const PUBLIC_GET = {
   "GET /sites/search": [
     "READ",
     "academy website search (ACA-2482): the host's live published pages, a path, title and extract per hit, no person (marketing/site-search.ts)",
+  ],
+  "GET /sites/tours": [
+    "READ",
+    "academy website venue tours (marketing/site-tours.ts): the published places of a live site, no person, rate-limited",
   ],
   "GET /sites/widget-access": [
     "READ",
@@ -445,6 +499,44 @@ function publicGetEndpoints() {
 
 const { found, unreadable } = publicGetEndpoints();
 
+/** The `{ … }` block that opens at the first `{` at or after `from` in `src`, or "" when there is none. */
+function blockAt(src, from) {
+  const open = src.indexOf("{", from);
+  if (open < 0) return "";
+  const end = closeOf(src, open);
+  return end < 0 ? "" : src.slice(open, end);
+}
+
+/** The body (`{ … }`) of `function name(…)` in `src`, or "" when the file has no such function. */
+function functionBody(src, name) {
+  const at = src.search(new RegExp(`function ${name}\\s*\\(`));
+  if (at < 0) return "";
+  const params = closeOf(src, src.indexOf("(", at));
+  return params < 0 ? "" : blockAt(src, params);
+}
+
+/**
+ * The handler argument (trimmed text) of the `api.raw(` call whose options name `path`, in `src` with comments
+ * blanked, or null when no raw endpoint in it has that path.
+ */
+function rawHandlerOf(src, path) {
+  for (const m of src.matchAll(/(?<![\w$.])api\.raw\(\s*\{/g)) {
+    const open = m.index + m[0].length - 1;
+    const end = closeOf(src, open);
+    if (end < 0) continue;
+    const { props } = topLevelProps(src.slice(open + 1, end - 1));
+    if (literalString(props.get("path")) !== path) continue;
+    const close = closeOf(src, src.indexOf("(", m.index));
+    return src
+      .slice(end, close - 1)
+      .trim()
+      .replace(/^,\s*/, "")
+      .replace(/,$/, "")
+      .trim();
+  }
+  return null;
+}
+
 test("the scanner reads every endpoint call: nothing is skipped because it could not be parsed", () => {
   assert.deepEqual(
     unreadable,
@@ -496,21 +588,94 @@ test("the inventory lists nothing that is gone", () => {
   assert.deepEqual(stale, [], `remove from the inventory: ${stale.join(", ")}`);
 });
 
+/*
+ * POST_ONLY (ACA-2952 trace leak f2): every such route hands the WHOLE request to services/platform/service-kit/link-page.ts, the
+ * fragment form to `serveLinkPage` and its dated legacy path row (`<path>/:token`) to `serveLegacyLinkPage`, with the
+ * service's `LinkPage` (words, rate limit, and its one write `act`). So "a GET never writes" is proven in two parts:
+ * each route's handler is exactly that hand-off (nothing of its own runs first), and in the library GET is answered
+ * and returned before anything can write: a page with the POST form (fragment form) or one 303 to that page (legacy
+ * row); any other method but POST (HEAD included) is a 405; `act` is reached only through `write`, called once,
+ * after both. Behaviour per link type stays with the services' own tests (marketing.test.ts,
+ * lead-unsubscribe-link.test.ts) on the test track.
+ */
 test("the POST_ONLY links answer GET with a page and consume only on POST", () => {
+  const LINK_PAGE = "services/platform/service-kit/link-page.ts";
+  const lib = blankComments(readFileSync(join(repo, LINK_PAGE), "utf8"));
+  const acts = [...lib.matchAll(/\.act\(/g)];
+  assert.equal(acts.length, 1, `${LINK_PAGE}: the page's write (act) is called in one place only`);
+  assert.match(
+    functionBody(lib, "write"),
+    /\bp\.act\(token\)/,
+    `${LINK_PAGE}: act runs inside write`,
+  );
+  const serves = {
+    serveLinkPage: /fragmentForm\(/,
+    serveLegacyLinkPage: /resp\.statusCode = 303;[\s\S]*?legacyLinkLocation\(/,
+  };
+  for (const [name, getAnswer] of Object.entries(serves)) {
+    const body = functionBody(lib, name);
+    assert.ok(body, `${LINK_PAGE}: ${name}`);
+    const getAt = body.indexOf('if (req.method === "GET") {');
+    assert.ok(getAt > 0, `${name}: GET is answered on its own branch`);
+    const get = blockAt(body, getAt);
+    assert.match(get, getAnswer, `${name}: what GET answers`);
+    assert.match(get, /return;\s*\}$/, `${name}: the GET branch returns`);
+    assert.doesNotMatch(
+      body.slice(0, getAt) + get,
+      /\bwrite\(|\.act\(/,
+      `${name}: nothing writes up to GET's answer`,
+    );
+    const notPostAt = body.search(/if \(req\.method !== "POST"\) \{\s*resp\.statusCode = 405;/);
+    assert.ok(notPostAt > getAt, `${name}: every method but GET and POST (HEAD too) is a 405`);
+    const notPost = blockAt(body, notPostAt);
+    assert.match(notPost, /return;\s*\}$/, `${name}: the 405 branch returns`);
+    const writes = [...body.matchAll(/\bwrite\(/g)];
+    assert.equal(writes.length, 1, `${name}: one write`);
+    assert.ok(
+      writes[0].index > notPostAt + notPost.length,
+      `${name}: the write comes after the 405 branch`,
+    );
+  }
+  const fragment = blankComments(
+    readFileSync(join(repo, "services/platform/service-kit/fragment-link.ts"), "utf8"),
+  );
+  assert.match(
+    functionBody(fragment, "fragmentForm"),
+    /<form method="post">/,
+    "the GET page's form posts",
+  );
+
   for (const [key, [kind]] of Object.entries(PUBLIC_GET)) {
     if (kind !== "POST_ONLY") continue;
-    const file = readFileSync(join(repo, found.get(key)), "utf8");
-    // Only this route's handler: from its `path:` to the next route in the file (as the DEV test does).
-    const at = file.indexOf(`path: "${key.split(" ")[1]}"`);
-    assert.ok(at >= 0, `${key}: route not found in ${found.get(key)}`);
-    const next = file.indexOf('path: "', at + 1);
-    const src = file.slice(at, next < 0 ? undefined : next);
-    assert.match(
-      src,
-      /if \(req\.method === "GET"\) \{[\s\S]*?<form method="post">[\s\S]*?return;/,
-      key,
+    assert.ok(
+      key.startsWith("* "),
+      `${key}: a POST_ONLY link answers GET and POST on one raw route`,
     );
-    assert.match(src, /if \(req\.method !== "POST"\) \{\s*resp\.statusCode = 405;/, key);
+    const path = key.slice(2);
+    const file = found.get(key);
+    const src = blankComments(readFileSync(join(repo, file), "utf8"));
+    assert.match(src, /from\s+"(?:\.\.\/)+lib\/link-page"/, `${key}: ${file} uses ${LINK_PAGE}`);
+    const handler = rawHandlerOf(src, path);
+    assert.ok(handler !== null, `${key}: raw route not found in ${file}`);
+    const legacy = path.endsWith("/:token");
+    const m =
+      /^\(req, resp\) => (serveLinkPage|serveLegacyLinkPage)\(req, resp, ([A-Z][A-Z0-9_]*)\)$/.exec(
+        handler,
+      );
+    assert.ok(m, `${key}: the handler only hands the request to ${LINK_PAGE} (got \`${handler}\`)`);
+    assert.equal(m[1], legacy ? "serveLegacyLinkPage" : "serveLinkPage", key);
+    assert.doesNotMatch(
+      src,
+      new RegExp(`\\b${m[2]}\\.act\\(`),
+      `${key}: ${m[2]}.act is called only by ${LINK_PAGE}`,
+    );
+    const page = blockAt(src, src.search(new RegExp(`const ${m[2]}\\s*:\\s*LinkPage\\s*=\\s*\\{`)));
+    const pagePath = literalString(topLevelProps(page.slice(1, -1)).props.get("path"));
+    assert.equal(
+      pagePath,
+      legacy ? path.slice(0, -"/:token".length) : path,
+      `${key}: ${m[2]}.path`,
+    );
   }
 });
 
@@ -541,9 +706,20 @@ test("the TEST_ENV endpoints check the environment and Cloudflare Access first",
 });
 
 test("the Better Auth mount runs the one-time-link guard first", () => {
-  const src = readFileSync(join(repo, found.get("* /auth/*path")), "utf8");
-  const body = src.slice(src.indexOf('path: "/auth/*path"'));
+  const file = found.get("* /auth/*path");
+  const src = blankComments(readFileSync(join(repo, file), "utf8"));
+  const handler = rawHandlerOf(src, "/auth/*path");
+  assert.ok(handler, `the /auth/*path route in ${file}`);
+  // The route may hand the request to a named function (serveAuthMount since 29 Nov): judge that function.
+  const named = /^(?:async\s+)?\(req, resp\)\s*=>\s*([A-Za-z_$][\w$]*)\(req, resp\)$/.exec(handler);
+  const body = named ? functionBody(src, named[1]) : handler.slice(handler.indexOf("{"));
+  assert.ok(body, `${file}: the mount's body (${named?.[1] ?? "inline"})`);
+  assert.match(
+    body,
+    /^\{\s*if \(\s*await handleOneTimeLink\([\s\S]*?\)\s*\)\s*return;/,
+    "handleOneTimeLink is the mount's first step, and a handled link returns",
+  );
   const guard = body.indexOf("handleOneTimeLink(");
-  const handler = body.indexOf("toNodeHandler(");
-  assert.ok(guard > 0 && handler > guard, "handleOneTimeLink runs before Better Auth's handler");
+  const betterAuth = body.indexOf("toNodeHandler(");
+  assert.ok(betterAuth > guard, "handleOneTimeLink runs before Better Auth's handler");
 });

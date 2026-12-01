@@ -31,6 +31,7 @@ import type { AuthData } from "#lib/auth-data";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { readOnlyError, suspendedError } from "#lib/read-only";
+import { legacyOpen, movedHint } from "../../../../../service-kit/legacy-window";
 import { recordAudit } from "../functions/audit-publish.function";
 import { heartbeats, idempotencyStore } from "../../../infra/cache";
 import {
@@ -265,7 +266,14 @@ async function counts(
 
 /** `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first. */
 export const notifications = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/notifications" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/notifications",
+  },
   async (req: {
     folder?: Query<"folder">;
     category?: Query<"category">;
@@ -348,7 +356,14 @@ export const notifications = api(
 
 /** `GET /notifications/counts` — for the bell. */
 export const notificationCounts = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/notifications/counts" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/notifications/counts",
+  },
   async (): Promise<NotificationCountsWire> =>
     guard(async () => {
       const a = me();
@@ -368,6 +383,7 @@ export const notificationCounts = api(
 export const markNotifications = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-always"],
     auth: true,
     method: "POST",
@@ -436,7 +452,7 @@ export const markNotifications = api(
  * Pay only navigates (never charges); acknowledge marks read.
  */
 export const actOnNotification = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/:id/act" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/notifications/:id/act" },
   async (req: Idem & { id: string; action: string }): Promise<NotificationWire> =>
     guard(async () => {
       const a = me();
@@ -559,7 +575,7 @@ async function preferencesView(em: EntityManager, a: Caller, moduleOn: ModuleOn)
 
 /** `GET /notifications/preferences` */
 export const notificationPreferences = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/preferences" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/notifications/preferences" },
   async (): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
@@ -622,7 +638,13 @@ function checkPatch(p: PreferencePatchWire) {
 
 /** `PATCH /notifications/preferences` — locked mandatory cells refuse to turn off (invalid_argument). */
 export const updateNotificationPreferences = api(
-  { expose: true, auth: true, method: "PATCH", path: "/notifications/preferences" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/notifications/preferences",
+  },
   async (req: Idem & { patch: PreferencePatchWire }): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
@@ -778,12 +800,32 @@ export const unregisterPushDevice = api(
   async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
 );
 
+/** What the legacy revoke answers after its window: where the revoke went (never a count). */
+export const PUSH_REVOKE_MOVED = movedHint("POST /notifications/push-devices/revoke");
+
 /**
- * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5): the same revoke for app
- * builds released before the body form, which still call this path on sign-out (a revoke that
- * stopped working would keep pushing to a signed-out phone). New clients use
- * `POST /notifications/push-devices/revoke`. Remove once the minimum supported app version is past
- * the body form (allow-list class `legacy`).
+ * The legacy revoke's answer at `now` (exported for tests): inside the window the one write (the
+ * caller's own device revoked; the answer is a count of the caller's own devices, no data of
+ * anyone else); after it, only the hint.
+ */
+export async function legacyPushRevoke(
+  token: string,
+  now: Date,
+  revoke: (token: string) => Promise<{ devices: number }> = revokeOwnPushDevice,
+): Promise<{ devices: number }> {
+  if (!legacyOpen("pushDeviceRevoke", now))
+    throw coded.notFound("notifications_not_found", PUSH_REVOKE_MOVED);
+  return revoke(token);
+}
+
+/**
+ * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5, trace leak f2): the same
+ * revoke for app builds released before the body form, which still call this path on sign-out (a
+ * revoke that stopped working would keep pushing to a signed-out phone). New clients use
+ * `POST /notifications/push-devices/revoke`. Window: through 2026-12-15 (lib/legacy-window.ts
+ * `pushDeviceRevoke`, policy `tokenPaths.legacy`); after it the row answers only the hint, and the
+ * route is deleted. The path it is called on is recorded by Encore: the row's trace sampling is 0%
+ * for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
  */
 export const unregisterPushDeviceByPath = api(
   {
@@ -794,7 +836,8 @@ export const unregisterPushDeviceByPath = api(
     sensitive: true,
     tags: ["safety-always"],
   },
-  async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
+  async (req: { token: string }): Promise<{ devices: number }> =>
+    guard(() => legacyPushRevoke(req.token, new Date())),
 );
 
 /** A fallback order names each known hop at most once (13.8); an empty list turns fallback off. */
@@ -911,7 +954,13 @@ const adminView = (
 
 /** `GET /notifications/admin/settings` */
 export const adminNotificationSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/admin/settings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/admin/settings",
+  },
   async (): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
@@ -935,7 +984,13 @@ export const adminNotificationSettings = api(
 
 /** `PATCH /notifications/admin/settings` — the academy's defaults (notifications.settings.edit). */
 export const updateNotificationDefaults = api(
-  { expose: true, auth: true, method: "PATCH", path: "/notifications/admin/settings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/notifications/admin/settings",
+  },
   async (
     req: Idem & PreferencePatchWire & { fallback?: FallbackChannel[] },
   ): Promise<AdminSettingsWire> =>
@@ -1084,7 +1139,13 @@ export interface AudienceOptionsWire {
 
 /** `GET /notifications/admin/audience/options` — what the composer can target (announcements.send). */
 export const adminAudienceOptions = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/admin/audience/options" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/admin/audience/options",
+  },
   async (): Promise<AudienceOptionsWire> =>
     guard(async () => {
       const a = me();
@@ -1162,7 +1223,13 @@ async function resolveAudience(
 
 /** `POST /notifications/admin/audience/preview` — recipient count by persona. */
 export const previewAudience = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/admin/audience/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/admin/audience/preview",
+  },
   async (
     req: AudienceWire,
   ): Promise<{
@@ -1202,7 +1269,13 @@ interface AnnouncementInputWire extends Idem {
 
 /** `POST /notifications/admin/announcements` — send now or schedule (announcements.send). */
 export const sendAnnouncement = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/admin/announcements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/admin/announcements",
+  },
   async (
     req: AnnouncementInputWire,
   ): Promise<{
@@ -1347,7 +1420,13 @@ export interface AnnouncementWire {
  * Scheduled ones appear once the deliveries cron releases them; `sending` ones while they fan out.
  */
 export const announcements = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/announcements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/announcements",
+  },
   async (): Promise<{ items: AnnouncementWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1449,7 +1528,13 @@ const logRow = (
 
 /** `GET /notifications/admin/deliveries` — the delivery log with totals by status. */
 export const adminDeliveryLog = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/admin/deliveries" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/admin/deliveries",
+  },
   async (req: {
     status?: Query<"status">;
     channel?: Query<"channel">;
@@ -1559,7 +1644,13 @@ export const adminDeliveryLog = api(
 
 /** `POST /notifications/admin/deliveries/:id/retry` — retry a failed delivery now. */
 export const retryDelivery = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/admin/deliveries/:id/retry" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/admin/deliveries/:id/retry",
+  },
   async (req: Idem & { id: string }): Promise<DeliveryLogRowWire> =>
     guard(async () => {
       const a = me();

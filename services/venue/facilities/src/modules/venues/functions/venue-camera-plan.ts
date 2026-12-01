@@ -396,7 +396,13 @@ export function figureChanges(before: Figures | null, after: Figures | null): Fi
 
 /** `GET /facilities/venues/:venueId/camera-plan`: the published plan's spaces, the planned cameras, the coverage. */
 export const venueCameraPlan = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/camera-plan" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/camera-plan",
+  },
   async (req: { venueId: string }): Promise<VenueCameraPlanWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -420,6 +426,7 @@ export interface AddPlannedCameraRequest extends PlannedCameraFields {
 export const addPlannedCamera = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/facilities/venues/:venueId/camera-plan/cameras",
@@ -532,6 +539,7 @@ const checkVersion = (version: number) => {
 export const updatePlannedCamera = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/venues/:venueId/camera-plan/cameras/:cameraId",
@@ -631,6 +639,7 @@ export interface RemovePlannedCameraRequest {
 export const removePlannedCamera = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/venues/:venueId/camera-plan/cameras/:cameraId/remove",

@@ -1,13 +1,14 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   AI_CONSENT_TEXT_VERSION,
+  AI_NOTICE_VERSION,
   CONSENT_CENTER_KINDS,
   PHOTO_CONSENT_TEXT_VERSION,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { config, safety } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
+import { ai, config, safety } from "~encore/clients";
 
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { authAs, grant, idem } from "#lib/testing";
@@ -31,6 +32,7 @@ import {
   onMedicalAccessed,
   runCredentialsFor,
 } from "../modules/read_model/actions/internal.action";
+import { athleteOwnLoginGate } from "../modules/safety/services/own-login-flag";
 import { consentEntries } from "../modules/read_model/functions/views.function";
 import { getOrm } from "../database/orm";
 import {
@@ -82,6 +84,44 @@ afterAll(async () => {
   await tenantFlag("video.analysis", null);
   await tenantFlag("video.skillsChallenges", null);
 });
+
+/**
+ * Turns the academy's own AI switch (Settings → AI) on for the running test and off when it
+ * finishes. The "ai" kind shows in the consent centre only while that switch is on: rule from
+ * 4726bc54a0 "fix(safety): family ai consent follows the academy's ai switch, not ai.engine"
+ * (CTO ruling ACA-2588 / D3), as consent-features.test.ts `academyAi` does.
+ */
+const academyAiForThisTest = async () => {
+  const academyAi = (enabled: boolean) =>
+    ai.updateAiSettings(
+      {
+        idempotencyKey: idem(),
+        enabled,
+        acceptedNotice: enabled ? AI_NOTICE_VERSION : null,
+        monthlyCap: null,
+      },
+      { authData: w.owner },
+    );
+  await academyAi(true);
+  onTestFinished(async () => {
+    await academyAi(false);
+  });
+};
+
+/**
+ * Reads `identity.athleteOwnLogin` as off for the running test and restores the reader when it
+ * finishes. R6 (CTO ruling 28 Nov, fd13927cae, ACA-2584) is the rule with the flag off, the
+ * production default; with it on (ACA-2775, aff2857eca, on in development) a guardian is refused
+ * every kind with the stricter ADULT_DECIDES_CONSENTS and no longer reads, which
+ * adult-consent-owner.test.ts covers.
+ */
+const ownLoginOffForThisTest = () => {
+  const was = athleteOwnLoginGate.flag;
+  athleteOwnLoginGate.flag = async () => false;
+  onTestFinished(() => {
+    athleteOwnLoginGate.flag = was;
+  });
+};
 
 describe("safe pickup", () => {
   it("a one-time code is shown once, stored only as a hash, released once, then refused", async () => {
@@ -631,6 +671,8 @@ describe("consent center + access log", () => {
   });
 
   it("each AI decision records the wording it was given against (A9); other kinds none", async () => {
+    // Drift (A9): "ai" history shows only while the academy's AI is on (4726bc54a0, ACA-2588).
+    await academyAiForThisTest();
     const g = { authData: w.guardian };
     const id = newPublicId("athlete");
     await safety.syncAthlete(
@@ -701,6 +743,8 @@ describe("consent center + access log", () => {
   });
 
   it("AI consent from 18: the athlete decides, not the guardian; under 18 the guardian (review F12)", async () => {
+    // Drift (F12): R6's message (fd13927cae) is the flag-off rule; flag on is aff2857eca, ACA-2775.
+    ownLoginOffForThisTest();
     const adultUser = authAs({
       tenantID: w.tenantId,
       grants: [grant("athlete", w.rootPath)],
@@ -843,6 +887,8 @@ describe("consent center + access log", () => {
   });
 
   it("R6 (CTO ruling, 28 Nov): from 18 a guardian decides nothing new on any kind; their childhood answer stands until the adult answers, who is asked", async () => {
+    // Drift (R6): fd13927cae is the flag-off rule; flag on is aff2857eca (ACA-2775), tested apart.
+    ownLoginOffForThisTest();
     const athleteUser = authAs({
       tenantID: w.tenantId,
       grants: [grant("athlete", w.rootPath)],

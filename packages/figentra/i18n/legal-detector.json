@@ -15,6 +15,7 @@
         "mobile.sport.terms.athletics.venue",
         "mobile.sport.terms.basketball.event",
         "mobile.sport.terms.basketball.events",
+        "mobile.sport.terms.basketball.mvp",
         "mobile.sport.terms.basketball.position",
         "mobile.sport.terms.basketball.score",
         "mobile.sport.terms.basketball.squad",
@@ -30,6 +31,7 @@
         "mobile.sport.terms.football.venue",
         "mobile.sport.terms.generic.event",
         "mobile.sport.terms.generic.events",
+        "mobile.sport.terms.generic.mvp",
         "mobile.sport.terms.generic.position",
         "mobile.sport.terms.generic.score",
         "mobile.sport.terms.generic.squad",
@@ -203,7 +205,13 @@
         "story.console.health.s3.body",
         "story.console.health.s3.title",
         "story.console.people.s3.body",
-        "story.mobile.family.family.s2.title"
+        "story.mobile.family.family.s2.title",
+        "help.page.vision.faq.f1.a",
+        "help.related.showcase.desc",
+        "help.page.showcase.overview.1",
+        "help.page.showcase.overview.2",
+        "help.page.showcase-renders.faq.f2.a",
+        "help.related.media-library.desc"
       ]
     },
     {
@@ -259,7 +267,10 @@
         "mobile.trialVideo.title",
         "mobile.settings.ownConsents",
         "mobile.settings.ownConsentsDescription",
-        "mobile.settings.ownConsentsToAnswer"
+        "mobile.settings.ownConsentsToAnswer",
+        "console.visionHome.before.consent.open",
+        "console.apps.install.next.consent",
+        "nav.desc.showcase"
       ]
     },
     {
@@ -290,8 +301,7 @@
         "setting.privacy.leaderboards.description",
         "setting.privacy.profile.visibility",
         "setting.privacy.profile.visibility.description",
-        "setting.retention.academy.erasureGraceDays.description",
-        "setting.support.chat.consent"
+        "setting.retention.academy.erasureGraceDays.description"
       ]
     },
     {
@@ -396,7 +406,10 @@
         "ops.flags.attest.englishNote",
         "ops.flags.attest.recorded",
         "ops.incidents.privacyHint",
-        "ops.proposals.privacyHint"
+        "ops.proposals.privacyHint",
+        "mobile.desk.tapToPay.terms",
+        "mobile.desk.tapToPay.termsDetail",
+        "ops.sales.privacy"
       ]
     },
     {
@@ -679,7 +692,11 @@
         "console.paperForm.sectionHint",
         "console.athletes.consents.familyOnly",
         "console.athletes.register.consentsByFamily",
-        "console.care.safety.consentReport.paperDetail"
+        "console.care.safety.consentReport.paperDetail",
+        "console.enrollment.registrations.consents",
+        "console.enrollment.registrations.consentNewsYes",
+        "console.enrollment.registrations.consentNewsNo",
+        "mobile.safety.consents.entryMeta"
       ]
     },
     {
@@ -694,7 +711,8 @@
         "console.rest.till.signOff",
         "mobile.labels.incident.awaitingSignOff",
         "mobile.safety.common.signOff",
-        "mobile.safety.incident.yourSignOff"
+        "mobile.safety.incident.yourSignOff",
+        "mobile.staff.handover.iHaveRead"
       ]
     },
     {
@@ -751,7 +769,16 @@
         "ops.proposals.moveHint.accepted",
         "ops.proposals.moved.accepted",
         "ops.proposals.acceptTitle",
-        "ops.proposals.acceptBody"
+        "ops.proposals.acceptBody",
+        "console.home.ready.title",
+        "console.enrollment.registrations.consequence.accept",
+        "console.enrollment.registrations.consequence.acceptNoPlan",
+        "console.setup.requirements.lead.offer.status.accepted",
+        "console.setup.requirements.lead.offer.accept",
+        "console.setup.requirements.lead.offer.accepted",
+        "console.setup.requirements.lead.offer.acceptedBody",
+        "console.setup.requirements.lead.offer.closed.accepted",
+        "ops.sales.invitation.accepted"
       ]
     },
     {
@@ -891,7 +918,25 @@
         "marketing.ads.flow.pictureBlocked",
         "marketing.ads.flow.error.picture",
         "marketing.ads.rules.consentTitle",
-        "marketing.ads.rules.consentBody"
+        "marketing.ads.rules.consentBody",
+        "ai.mcpCard.withheld",
+        "console.visionHome.before.consent.title",
+        "console.visionHome.before.consent.counts",
+        "console.visionHome.before.consent.unknown",
+        "console.visionHome.next.consent",
+        "console.visionHome.next.consentUnknown",
+        "mobile.camera.hold.consent_missing",
+        "mobile.camera.hold.unknown",
+        "notifications.staff.showcase_taken_down.body",
+        "console.showcase.failure.consent",
+        "console.showcase.takedown.consent",
+        "console.showcase.check.okPeople",
+        "console.showcase.refusal.photo",
+        "console.showcase.refusal.video",
+        "console.showcase.refusal.marketing",
+        "console.showcase.people.agreed",
+        "marketing.ads.flow.continueBlocked.not_covered",
+        "console.apps.install.next.consentWhy"
       ]
     },
     {
@@ -943,7 +988,13 @@
         "mobile.safety.medicalCardView.heldBackBody",
         "mobile.share.a11y.text",
         "mobile.video.highlights.checkNote",
-        "mobile.video.moment.help"
+        "mobile.video.moment.help",
+        "console.visionHome.feature.reels.text",
+        "console.visionHome.next.footnote",
+        "mobile.camera.footnote",
+        "console.showcase.intro",
+        "console.showcase.pictures.rule",
+        "console.finance.overview.brief.privacy"
       ]
     },
     {

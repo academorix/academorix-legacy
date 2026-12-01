@@ -23,6 +23,7 @@ const {
   STORE_ADD_ON_IDS,
   addOnKey,
   addOnLandingStatus,
+  storeAddOnConfig,
   addOnPriceLine,
   addOnStatus,
   priceLineText,
@@ -109,7 +110,13 @@ describe("the shelves are built on the catalogue's facts", () => {
           ? "shipped"
           : "coming";
       assert.equal(addOnLandingStatus(id, null), want === "shipped" ? "live" : want, id);
-      assert.equal(addOnStatus(id, null, DEV), addOnLandingStatus(id, null), `${id} development`);
+      // The store reads its own environment's configuration (ACA-2971 lt5): Own WhatsApp number is
+      // Coming on the landing (production's) and Live in development (staging's values).
+      assert.equal(
+        addOnStatus(id, null, DEV),
+        addOnLandingStatus(id, null, storeAddOnConfig(DEV.env)),
+        `${id} development`,
+      );
     }
     // The Ops record wins: a record that says Coming moves the add-on to the Coming shelf.
     const slug = slugOfAddOn("payroll");

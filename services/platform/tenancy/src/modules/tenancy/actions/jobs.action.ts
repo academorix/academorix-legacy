@@ -18,17 +18,6 @@ import { idempotencyStore } from "../../../infra/cache";
 import { workflowTick } from "../../../infra/topics";
 import { workflows } from "../services/workflows.service";
 
-/**
- * ACA-2935: a leaver's official photo comes down within 15 minutes even when the grant-changed
- * event was lost or the grant ended by its date (staff-photos.ts `checkStaffPhotoLeavers`): only
- * people whose grants changed since the last good run are read; a repair alerts Ops (counts only).
- */
-export const _staffPhotoLeaverCheck = new CronJob("tenancy-staff-photo-leaver-check", {
-  title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
-  every: "15m",
-  endpoint: staffPhotoLeaverCheck,
-});
-
 /*
  * Durable workflows (BL 14.15, workflows.ts): the engine's two triggers and the runs view.
  *

@@ -264,7 +264,7 @@ export function renderTable(specs) {
     "// is off: default false, the flag ai.tools.generated, and the academy's own list",
     "// ai.tools.generated.on (empty by default). agent/tools/generated.ts checks each entry again on use.",
     "",
-    'import type { GeneratedToolSpec } from "../agent/tools/generated";',
+    'import type { GeneratedToolSpec } from "../../agent/functions/generated";',
     "",
     // One tool per line, so a change to one tool is one line of the diff.
     "export const GENERATED_TOOLS: readonly GeneratedToolSpec[] = [",

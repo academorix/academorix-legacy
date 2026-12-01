@@ -86,8 +86,8 @@ const docsBody = [
   "// (apps/academorix/docs/src/content/docs, help.academorix.com) — do not edit. Public articles only, one entry per",
   "// article with its page; `assistant: false` articles are left out. docs-help-corpus.test.ts checks",
   "// it is current.",
-  'import type { DocsHelpArticle } from "../docs-help-build";',
-  'import type { HelpLocale } from "../help-corpus-build";',
+  'import type { DocsHelpArticle } from "../../ai_consent/functions/docs-help-build";',
+  'import type { HelpLocale } from "../../help/functions/help-corpus-build.function";',
   "",
   "export const DOCS_HELP_CORPUS: Record<HelpLocale, readonly DocsHelpArticle[]> = {",
   ...HELP_LOCALES.flatMap((l) => [

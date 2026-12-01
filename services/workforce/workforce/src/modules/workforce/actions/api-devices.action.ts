@@ -7,7 +7,7 @@ import { iam } from "~encore/clients";
 import { can } from "../../../../../../platform/service-kit/authz";
 import { coded, guard } from "../../../../../../platform/service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../../platform/service-kit/idempotency";
-import { recordAudit } from "./audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import {
   assertModuleOn,
   assertStaffWrite,
@@ -17,11 +17,11 @@ import {
   readerCaller,
   selfCaller,
   type Caller,
-} from "./authz.function";
+} from "../functions/authz.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { DeviceRow, type DeviceEntity } from "../../../database/entities/entities";
 import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
-import { cleanNote } from "./rules.function";
+import { cleanNote } from "../functions/rules.function";
 import {
   DEVICE_PLATFORMS,
   cleanDeviceLabel,
@@ -31,9 +31,9 @@ import {
   mayRevoke,
   type DevicePlatform,
   type DeviceStatus,
-} from "./rules-devices";
-import { parsePublicKey } from "./rules-presence";
-import { isUniqueViolation } from "./rules-swaps.function";
+} from "../functions/rules-devices";
+import { parsePublicKey } from "../functions/rules-presence";
+import { isUniqueViolation } from "../functions/rules-swaps.function";
 
 /*
  * Staff phone binding (W5): a staff member binds their own phone to their account once, a manager approves it, and only then does the

@@ -24,7 +24,7 @@ authHandler, and \`check()\` via @academorix/iam.`,
   edgeProof: true,
   database: {
     name: "iam",
-    migrations: "../../../database/migrations",
+    migrations: "./migrations",
     entities: ["GrantRow", "GrantVersion", "CustomRoleRow"],
   },
   audit: { recorders: ["recordAudit"] },

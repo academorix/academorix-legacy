@@ -16,3 +16,5 @@ export * from "./core/edit/index";
 export * from "./core/planning/live";
 export * from "./core/model/pins";
 export * from "./core/planner/index";
+export * from "./core/model/tour";
+export * from "./core/model/camera-plan";

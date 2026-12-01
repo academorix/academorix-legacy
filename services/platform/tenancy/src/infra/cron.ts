@@ -8,7 +8,10 @@ import { erasureTombstoneSweep } from "../modules/erasure/actions/erasure-tombst
 import { foundingNoticeSweep } from "../modules/founding/actions/founding-notice.action";
 import { backfillOrganizationOwners } from "../modules/org/actions/org-jobs.action";
 import { staffTransferSweep } from "../modules/staff/actions/staff-assignments.action";
-import { staffPhotoPurgeSweep } from "../modules/staff/actions/staff-photos.action";
+import {
+  staffPhotoLeaverCheck,
+  staffPhotoPurgeSweep,
+} from "../modules/staff/actions/staff-photos.action";
 import { sweepCustomDomains } from "../modules/tenancy/actions/domains.action";
 import { dunningSweep } from "../modules/tenancy/actions/dunning.action";
 import { sweepTenancyJobInputs } from "../modules/tenancy/actions/job-inputs.action";
@@ -129,4 +132,15 @@ export const _typeModulesMove = new CronJob("tenancy-type-modules-move", {
   title: "Business type: move config's overrides of true into each academy's added modules, once",
   every: "10m",
   endpoint: moveLegacyTypeOptIns,
+});
+
+/**
+ * ACA-2935: a leaver's official photo comes down within 15 minutes even when the grant-changed
+ * event was lost or the grant ended by its date (staff-photos.ts `checkStaffPhotoLeavers`): only
+ * people whose grants changed since the last good run are read; a repair alerts Ops (counts only).
+ */
+export const _staffPhotoLeaverCheck = new CronJob("tenancy-staff-photo-leaver-check", {
+  title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
+  every: "15m",
+  endpoint: staffPhotoLeaverCheck,
 });

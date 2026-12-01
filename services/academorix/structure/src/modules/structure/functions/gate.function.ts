@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate } from "../../platform/service-kit/module-gate";
+import { makeModuleGate } from "../../../../../../platform/service-kit/module-gate";
 
 /**
  * Structure's module gate (ACA-2630, CTO ruling D2 (a)): the structure endpoints refuse with `module_off` while the module

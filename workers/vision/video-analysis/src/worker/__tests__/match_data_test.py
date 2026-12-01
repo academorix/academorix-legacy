@@ -39,7 +39,7 @@ FPS = 5.0
 L, W = 60.0, 40.0
 HERE = Path(__file__).parent
 DOMAIN = HERE.parents[2] / "packages" / "academorix" / "domain" / "src" / "video"
-SPEC = json.loads((HERE / "job-spec-v1.json").read_text(encoding="utf-8"))
+SPEC = json.loads((HERE / "fixtures" / "job-spec-v1.json").read_text(encoding="utf-8"))
 ALL_SET_PIECES = ["corner", "free_kick", "throw_in", "penalty", "goal_kick", "kick_off"]
 
 

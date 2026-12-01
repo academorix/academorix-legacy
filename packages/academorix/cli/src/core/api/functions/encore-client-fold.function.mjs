@@ -45,6 +45,17 @@ export const SHARED_NAMESPACES = Object.freeze([
   "src",
   "ui",
   "walkthroughs",
+  // Development's own sub-folders, carried by the ACA-2958 wb1 merge as development wrote them (assistant's
+  // ai_consent/functions/{approvals,brief,channels,connectors,policy}, identity's actions/oauth, a video folder
+  // whose types sit outside a kind folder): `encore gen client` names their own namespaces, as it did on
+  // development, until they are laid out in kind folders.
+  "approvals",
+  "brief",
+  "channels",
+  "connectors",
+  "oauth",
+  "policy",
+  "video",
 ]);
 
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;

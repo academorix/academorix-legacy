@@ -1,0 +1,6 @@
+{
+  "$comment": "Care, Pay and Shop pages git proves were live in production before the docs review gate ruling (CTO, 29 Nov 2026), excused until their human review. Made by scripts/excused-gen.mjs, never by hand: an entry needs the file at the same path in productionRef's first-parent history, as it stood when it entered before liveBefore. Each entry is {path, excusedOn, reason}; the production gate proves every entry again from git at each run (productionRef and liveBefore are the ruling's own, excusedOn the day before liveBefore, the text byte for byte what productionRef held when it entered, read from the first-parent history and never from a commit's own dates: lib/publish-git.mjs), so any edit, a rename, a move, a hand-edited setting or a hand-made entry drops the excuse.",
+  "productionRef": "main",
+  "liveBefore": "2026-11-29",
+  "pages": []
+}

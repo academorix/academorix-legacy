@@ -49,6 +49,23 @@ export const UI_ROUTE_IDS = Object.keys(UI_ROUTES) as UiRouteId[];
 export const isUiRouteId = (v: unknown): v is UiRouteId =>
   typeof v === "string" && Object.hasOwn(UI_ROUTES, v);
 
+/**
+ * The route ids that exist in `app`: what its registry (`CONSOLE_ROUTES`, `MOBILE_ROUTES`) must map.
+ * Derived from `UI_ROUTES`, so no list of places is kept by hand anywhere else.
+ */
+export const uiRouteIdsFor = (app: UiApp): UiRouteId[] =>
+  UI_ROUTE_IDS.filter((id) => (UI_ROUTES[id].apps as readonly UiApp[]).includes(app));
+
+/**
+ * How many places the assistant can open: the whole catalogue, and each app's share. Derived on
+ * every call. Docs and ADRs quote this (or the registry), never a number typed in by hand.
+ */
+export const uiRouteCounts = (): Record<UiApp | "total", number> => ({
+  total: UI_ROUTE_IDS.length,
+  console: uiRouteIdsFor("console").length,
+  mobile: uiRouteIdsFor("mobile").length,
+});
+
 /** Named sheets / drawers that are not a record (the Sidekick settings, help, search). */
 export const UI_SHEETS = {
   sidekick_settings: { apps: BOTH },

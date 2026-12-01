@@ -59,6 +59,8 @@
 /ar/integrations/webhooks-api/opengraph-image
 /ar/integrations/whatsapp
 /ar/integrations/whatsapp/opengraph-image
+/ar/integrations/xbotgo
+/ar/integrations/xbotgo/opengraph-image
 /ar/integrations/xero
 /ar/integrations/xero/opengraph-image
 /ar/integrations/zapier
@@ -262,6 +264,7 @@
 /families
 /founding
 /founding/opengraph-image
+/indexnow-key.txt
 /integrations
 /integrations/footbar
 /integrations/footbar/opengraph-image
@@ -294,6 +297,8 @@
 /integrations/webhooks-api/opengraph-image
 /integrations/whatsapp
 /integrations/whatsapp/opengraph-image
+/integrations/xbotgo
+/integrations/xbotgo/opengraph-image
 /integrations/xero
 /integrations/xero/opengraph-image
 /integrations/zapier
@@ -476,6 +481,8 @@
 /ru/integrations/webhooks-api/opengraph-image
 /ru/integrations/whatsapp
 /ru/integrations/whatsapp/opengraph-image
+/ru/integrations/xbotgo
+/ru/integrations/xbotgo/opengraph-image
 /ru/integrations/xero
 /ru/integrations/xero/opengraph-image
 /ru/integrations/zapier

@@ -42,7 +42,7 @@ import { identity } from "@/src/functions/identity.function";
 import { LTR_INPUT, useT } from "@/src/components/i18n/i18n";
 import { APP_CALLBACK, MAGIC_LINK_CALLBACK } from "@/src/functions/magic-link.function";
 import { passkeysSupported } from "@/src/functions/passkey.function";
-import { reportPasskeyFailure } from "@/src/functions/passkey-report";
+import { reportPasskeyFailure } from "@/src/functions/passkey-report.function";
 import { PERSONAS } from "@/src/functions/persona.function";
 import { useSession } from "@/src/components/session/session";
 import type { SocialToken } from "@/src/functions/social-sign-in.function";

@@ -487,6 +487,55 @@
       ]
     },
     {
+      "id": "xbotgo",
+      "name": {
+        "en": "XbotGo",
+        "ar": "XbotGo"
+      },
+      "tagline": {
+        "en": "Bring match recordings from your XbotGo camera to your sessions and matches.",
+        "ar": "أضف تسجيلات المباريات من كاميرا XbotGo إلى حصصك ومبارياتك."
+      },
+      "comingTagline": {
+        "en": "Coming: match recordings from your XbotGo camera, now in development.",
+        "ar": "قريباً: تسجيلات المباريات من كاميرا XbotGo، قيد التطوير الآن."
+      },
+      "searchWords": {
+        "en": [
+          "camera",
+          "sports camera",
+          "ai camera",
+          "match video",
+          "match recording",
+          "video"
+        ],
+        "ar": [
+          "كاميرا",
+          "كاميرا رياضية",
+          "فيديو المباراة",
+          "تسجيل المباريات",
+          "تصوير المباريات"
+        ]
+      },
+      "worksWith": [
+        {
+          "key": "xbotgo",
+          "name": "XbotGo",
+          "alsoCalled": {
+            "en": [
+              "xbot go",
+              "xbot"
+            ],
+            "ar": [
+              "إكس بوت جو",
+              "اكس بوت قو"
+            ]
+          }
+        }
+      ],
+      "processing": []
+    },
+    {
       "id": "meta",
       "name": {
         "en": "Meta",

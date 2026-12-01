@@ -32,7 +32,7 @@ import {
 } from "@/src/functions/academy-address.function";
 import type { AcademorixMessageKey } from "@/src/types/message.type";
 import { useT } from "@/src/components/i18n/i18n";
-import { OPENING_BEATS } from "@/src/functions/opening-beats";
+import { OPENING_BEATS } from "@/src/constants/opening-beats.constant";
 import {
   decideOpening,
   openedByLink,
@@ -41,7 +41,7 @@ import {
   welcomeSkippedProps,
   type OpeningEnd,
   type OpeningPlan,
-} from "@/src/functions/opening-model";
+} from "@/src/functions/opening-model.function";
 import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
 import {
   hasSeenOpening,

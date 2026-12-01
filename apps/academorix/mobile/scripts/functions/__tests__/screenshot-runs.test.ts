@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { collectShots, hasBaselines, planRuns } from "../screenshot-runs.mjs";
+import { collectShots, hasBaselines, planRuns } from "../screenshot-runs.function.mjs";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "screenshot-runs-"));
 const touch = (path: string) => {

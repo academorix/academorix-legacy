@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -15,16 +15,18 @@ import {
   variantMime,
 } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
+import { REMOVING_STATUS } from "../services/storage-retry.service";
 import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 import { cleanStaffPhotoHashes, linkStaffPhotoHashRows } from "./staff-photo-hash-removal";
 import {
   hashCheckedUpload,
   hashRecordingAllowed,
   imageHashes,
   matchVerdict,
+  MAX_SNIFF_BYTES,
   ORIENTED,
+  sniffedMime,
   ORIGINAL,
   pixelCandidates,
   type ImageHashes,
@@ -361,9 +363,12 @@ export async function staffPhotoMatch(
   purpose: string,
   mime: string,
   bytes: () => Promise<Uint8Array>,
+  sizeBytes?: number,
 ): Promise<{ refused: boolean; fileIds: string[] }> {
   const none = { refused: false, fileIds: [] };
   if (!hashCheckedUpload(purpose, mime)) return none;
+  // A declared video is read for an image only when it is small enough to be one (item 2).
+  if (sniffedMime(mime) && sizeBytes !== undefined && sizeBytes > MAX_SNIFF_BYTES) return none;
   const flagOn = await matchFlagOn(tenantId);
   if (flagOn === false) return none;
   try {
@@ -374,7 +379,15 @@ export async function staffPhotoMatch(
     const cleared = matches.some((m) => m.live && m.ownerId)
       ? await clearedOf(tenantId, matches)
       : new Set<string>();
-    return matchVerdict({ flagOn, purpose, mime, matches, cleared, incomplete: fill.incomplete });
+    // A long animation not read to its last frame is an unknown state (ACA-2993 item 3).
+    return matchVerdict({
+      flagOn,
+      purpose,
+      mime,
+      matches,
+      cleared,
+      incomplete: fill.incomplete || h.truncated === true,
+    });
   } catch (e) {
     warn("files: the staff photo match failed; the upload is refused", { error: errorClass(e) });
     return { refused: true, fileIds: [] };
@@ -411,7 +424,7 @@ async function refuse(
  */
 export async function staffPhotoUploadGate(
   a: AuthData & { tenantID: string },
-  f: { fileId: string; objectKey: string; purpose: string; mime: string },
+  f: { fileId: string; objectKey: string; purpose: string; mime: string; sizeBytes?: number },
   idempotencyKey: string,
 ): Promise<void> {
   if (f.purpose === STAFF_PHOTO_PURPOSE) {
@@ -420,19 +433,71 @@ export async function staffPhotoUploadGate(
     if (bytes) await recordHash(a.tenantID, f.fileId, ORIGINAL, bytes, f.mime);
     return;
   }
-  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => {
-    const bytes = await careFiles.download(f.objectKey);
-    if (bytes.length > MAX_BYTES) throw new Error("upload larger than the slot allows");
-    return bytes;
-  });
+  const v = await staffPhotoMatch(
+    a.tenantID,
+    f.purpose,
+    f.mime,
+    async () => {
+      const bytes = await careFiles.download(f.objectKey);
+      if (bytes.length > MAX_BYTES) throw new Error("upload larger than the slot allows");
+      return bytes;
+    },
+    f.sizeBytes,
+  );
   if (!v.refused) return;
-  await withTenant(await getOrm(), a, (em) => em.nativeDelete(FileRow, { id: f.fileId as never }));
+  await discardRefusedFile(a, f);
+  await refuse(a, f.fileId, f.purpose, v.fileIds, idempotencyKey);
+}
+
+/**
+ * Take a refused file away (ACA-2993 item 6). The row is first marked `removing` (never signed,
+ * never attached, left alone by a scan verdict: the state `removeOwnedFiles` uses), so that if
+ * the delete below fails the file can never be marked clean and used without a check; then its
+ * scan entry, its object and its row go, each best effort. A failure is logged, the refusal is
+ * still thrown by the caller.
+ */
+async function discardRefusedFile(
+  a: AuthData & { tenantID: string },
+  f: { fileId: string; objectKey: string },
+): Promise<void> {
+  const orm = await getOrm();
+  await withTenant(orm, a, (em) =>
+    em.nativeUpdate(FileRow, { id: f.fileId as never }, { status: REMOVING_STATUS }),
+  ).catch((e: unknown) =>
+    warn("files: a refused staff photo match could not be marked removing", {
+      error: errorClass(e),
+    }),
+  );
   // The scan queue entry (as `scan.ts` dequeueScan; not imported: scan → derive → here).
-  await withGlobal(await getOrm(), (em) =>
+  await withGlobal(orm, (em) =>
     em.execute("DELETE FROM scan_queue WHERE object_key = ?", [f.objectKey]),
   ).catch(() => undefined);
   await careFiles.remove(f.objectKey).catch(() => undefined);
-  await refuse(a, f.fileId, f.purpose, v.fileIds, idempotencyKey);
+  await withTenant(orm, a, (em) => em.nativeDelete(FileRow, { id: f.fileId as never })).catch(
+    (e: unknown) =>
+      warn("files: a refused staff photo file row could not be deleted; it stays removing", {
+        error: errorClass(e),
+      }),
+  );
+}
+
+/**
+ * The media library's copy, after its row exists (ACA-2993 item 7): compared again like an upload.
+ * `copyLibraryMedia` checks before it stores anything (so a refusal costs no copy); this second
+ * check closes the gap to its insert transaction, because once the row exists the sweep covers
+ * every later change. Refused: the copy's row and object go (`discardRefusedFile`), then audited
+ * and thrown as `refuseStaffPhotoCopy` does.
+ */
+export async function refuseStaffPhotoCopyRow(
+  a: AuthData & { tenantID: string },
+  f: { copyId: string; objectKey: string; sourceId: string; purpose: string; mime: string },
+  bytes: Uint8Array,
+  idempotencyKey: string,
+): Promise<void> {
+  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => bytes, bytes.length);
+  if (!v.refused) return;
+  await discardRefusedFile(a, { fileId: f.copyId, objectKey: f.objectKey });
+  await refuse(a, f.sourceId, f.purpose, v.fileIds, idempotencyKey);
 }
 
 /**
@@ -448,7 +513,13 @@ export async function refuseStaffPhotoCopy(
   f: { sourceId: string; purpose: string; mime: string; bytes: Uint8Array },
   idempotencyKey: string,
 ): Promise<void> {
-  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => f.bytes);
+  const v = await staffPhotoMatch(
+    a.tenantID,
+    f.purpose,
+    f.mime,
+    async () => f.bytes,
+    f.bytes.length,
+  );
   if (v.refused) await refuse(a, f.sourceId, f.purpose, v.fileIds, idempotencyKey);
 }
 
@@ -461,7 +532,13 @@ export async function refuseStaffPhotoBytes(
   f: { fileId: string; purpose: string; mime: string; bytes: Uint8Array },
   idempotencyKey: string,
 ): Promise<void> {
-  const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => f.bytes);
+  const v = await staffPhotoMatch(
+    a.tenantID,
+    f.purpose,
+    f.mime,
+    async () => f.bytes,
+    f.bytes.length,
+  );
   if (v.refused) await refuse(a, f.fileId, f.purpose, v.fileIds, idempotencyKey);
 }
 

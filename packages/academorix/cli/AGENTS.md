@@ -2,6 +2,12 @@
 
 - Every repo tool is a command here: `academorix <group> <command>`. A new script is a new file under
   `src/core/commands/<group>/<name>.command.mjs` plus one line in `src/core/commands/index.mjs`. No loose scripts.
+- **No root scripts (ACA-2999).** The root `package.json` holds only the standard entry points (`academorix`, `dev`, `build`,
+  `typecheck`, `test`, `lint`, `format`, `verify`, `prepare`) and the few aliases a gate file (`.github/**`, `lefthook.yml`, the box
+  gate scripts) still calls by name: `config/root-scripts.config.mjs` lists them, each exactly `pnpm academorix <command>`.
+  `academorix check root-scripts` fails on any other script and on an alias no gate file calls any more; it runs inside
+  `academorix verify`. The old names still work as `academorix <old:name>` through `config/legacy-scripts.config.mjs`, so add
+  a command's old name there only when a script of that name existed.
 - Plain Node ESM, no build step: CI and the build box run it from a checkout. Use `node:` built-ins;
   the only dependency is `yaml` (the agents sync reads .agents YAML).
 - **Structure commands** (`academorix structure <area>`) follow one protocol, `runStructure()` in

@@ -159,7 +159,7 @@ export async function issueMissingCertificates(): Promise<number> {
  * owner recorded at closing only. Anyone else, or an academy with no certificate, gets not found.
  */
 export const closureCertificate = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/close/certificate" },
+  { expose: true, auth: true, method: "GET", path: "/tenancy/close/certificate", sensitive: true },
   async (): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -189,7 +189,12 @@ export const closureCertificate = api(
  * retention, is not found. Support checks the roster and writes the operator trail.
  */
 export const erasureConfirmationLink = api(
-  { expose: false, method: "POST", path: "/internal/tenancy/erasure/confirmation" },
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/tenancy/erasure/confirmation",
+    sensitive: true,
+  },
   async (req: { tenantId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const fileId = await issueErasureCertificate(req.tenantId);

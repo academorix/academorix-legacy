@@ -461,7 +461,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "ACA-2952 app-bound links (the app's magic link, the family invite) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
+      "ACA-2952 / ACA-2989 app-bound links (the app's magic link, the family invite, the operator's support link) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
     removal: "ACA-2952",
   },
   "identity.tokenRevocationCheck": {
@@ -1088,6 +1088,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "credit packs stay off until pack sales are decided",
   },
+  "carve.video_allowance.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables",
+  },
   "ai.credits.contractAllowance": {
     owner: "billing",
     permanent: true,
@@ -1167,6 +1173,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "F2: mileage claims (money), server only; off until its screens ship (design first) and the owner launches it",
     removal: "Linear ACA-1507",
+  },
+  "commerce.einvoicing.uae": {
+    owner: "billing",
+    expires: "2027-06-30",
+    reason:
+      "UAE e-invoicing (money, tax filing): fake ASP only; off until the owner registers the UAE TRN, picks an ASP and the provider adapter ships",
+    removal: "Linear ACA-28",
   },
   "video.trialDay": {
     owner: "coaching",
@@ -1285,11 +1298,25 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "HIGH-risk rollout (ACA-683 promotions #8c and #8d), per academy, default off: on for a pilot academy first once the adversarial verify passes, then on everywhere and the flag removed",
     removal: "ACA-2964",
   },
+  "staffPhoto.viewerStaffByGrantDates": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "safeguarding-adjacent rollout (ACA-2956), platform-wide, default off: on in staging first, then production, then the flag and the built-in-role shortcut are removed",
+    removal: "ACA-2956",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
+  },
+  "console.content.sanity": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "the Studio-backed sign-in slides and What's new notes, off in production until seen working in staging",
+    removal: "ACA-757",
   },
   "console.layoutOverview": {
     owner: "build-lane",

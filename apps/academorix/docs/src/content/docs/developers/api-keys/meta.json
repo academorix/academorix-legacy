@@ -1,0 +1,4 @@
+{
+  "title": "API keys",
+  "pages": ["list-api-keys", "create-api-key", "revoke-api-key", "rotate-api-key", "api-key-object"]
+}

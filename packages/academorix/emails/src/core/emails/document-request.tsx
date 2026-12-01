@@ -523,7 +523,12 @@ export default function DocumentRequestEmail(p: DocumentRequestEmailProps) {
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow[p.kind], tone: p.kind === "signature" ? "neutral" : "warning" }}
-      markup={emailMarkup(subject(p), { type: "ViewAction", name: t.cta[p.kind], url: p.url })}
+      // The description is the kind's label, never the subject: the subject names the child and the document.
+      markup={emailMarkup(t.eyebrow[p.kind], {
+        type: "ViewAction",
+        name: t.cta[p.kind],
+        url: p.url,
+      })}
     >
       <Title>{subject(p)}</Title>
       <Paragraph>{t.body[p.kind](p.recipientFirstName, p)}</Paragraph>

@@ -5,6 +5,9 @@
 - Every refresh goes through `tokenManager(tenant)`. It adds an advisory lock around the per-process
   single flight, because refresh tokens are single-use. Never call `refreshTokens` directly.
 - Webhook bodies are hints. Always re-fetch through the API. Never trust a body's metrics.
+- A stale webhook delivery (outside the replay window) is dropped but counted on `footbar_users`
+  (`stale_events`); the daily `wearables-webhook-reconcile` cron imports what it missed, budget-aware
+  (Discovery: 100 requests a week for all academies; keep the reserve) and consent-gated (ACA-2983).
 - First-use family consent (owner decision 27 Nov 2026, `src/modules/wearables/services/family-consent.service.ts`): nothing processes a
   child's data before their family has given it (`safety.familyConsents`, asked on every connect,
   first sync, webhook import, paid EPTS fetch, EPTS job run and read). Connect, EPTS fetch and the

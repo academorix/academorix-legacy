@@ -17,6 +17,11 @@ import { randomUUID } from "node:crypto";
 import { getAuthData } from "~encore/auth";
 import { config, tenancy } from "~encore/clients";
 import { flags } from "../functions/flag-reads.function";
+import {
+  packVideosLeft,
+  refundPackVideos,
+  spendPackVideos,
+} from "../functions/video-packs.function";
 
 import type { AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
@@ -159,7 +164,7 @@ export async function videosThisMonth(
 
 async function packsLeft(): Promise<number> {
   try {
-    return (await tenancy.videoTopUpBalanceOf()).remaining;
+    return await packVideosLeft();
   } catch {
     return 0;
   }
@@ -217,7 +222,7 @@ async function maybeVideoAlert(a: Tenant, academyCap: number | null, allowance: 
 /** Give a job's pack videos back to tenancy (idempotent there); a failure is logged. */
 async function refundPacks(refId: string) {
   try {
-    await tenancy.refundVideoTopUp({ refId });
+    await refundPackVideos({ refId });
   } catch (e) {
     warn("video pack videos not given back", {
       ref: refId,
@@ -278,7 +283,7 @@ export async function expireVideoReservations(tenantID: string, now = new Date()
     };
     if (row.topUpVideos > 0) {
       try {
-        await tenancy.refundVideoTopUp({ refId: row.refId }, { authData: a });
+        await refundPackVideos({ refId: row.refId }, { authData: a });
       } catch (e) {
         warn("video pack videos not given back", {
           ref: row.refId,
@@ -404,9 +409,9 @@ export const reserveVideo = api(
       // Pack videos are spent after the row exists; a race that leaves the job unpaid gives the
       // reservation back (and any pack videos it did take) and refuses the job.
       if (row.topUpVideos > 0) {
-        const spent = await tenancy
-          .spendVideoTopUp({ refId, count: row.topUpVideos })
-          .catch(() => ({ spent: 0 }));
+        const spent = await spendPackVideos({ refId, count: row.topUpVideos }).catch(() => ({
+          spent: 0,
+        }));
         if (spent.spent < row.topUpVideos) {
           await withTenant(orm, a, (em) => releaseRow(em, refId, "unpaid", new Date()));
           await refundPacks(refId);
@@ -562,7 +567,7 @@ async function planAndContractOf(tenantID: string): Promise<{
 async function packsLeftOf(tenantID: string): Promise<number> {
   try {
     const as = { authData: authAs({ tenantID, name: "Video Analytics" }) };
-    return (await tenancy.videoTopUpBalanceOf(as)).remaining;
+    return await packVideosLeft(as);
   } catch {
     return 0;
   }

@@ -105,7 +105,7 @@ async function finish(
 
 /** `GET /public/sso/start` — to the provider (a sign-in from discovery, or an admin's test). */
 export const ssoStart = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/public/sso/start" },
+  { expose: true, auth: false, method: "GET", path: "/public/sso/start", sensitive: true },
   async (req, resp) => {
     try {
       await hitIp(signupAttempts, START_IP);

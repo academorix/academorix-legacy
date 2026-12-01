@@ -1,0 +1,4 @@
+{
+  "title": "Settings and roles",
+  "pages": ["settings", "roles", "give-access", "explain-access", "custom-roles", "audit-log"]
+}

@@ -15,7 +15,7 @@
 //      the proposer renames theirs to proposer.sig, the approver theirs to approver.sig;
 //   4. submit: DEPLOY_GUARD_TOKEN=… node packages/academorix/cli/src/core/scripts/check/migration-retire.mjs submit --env <env> --text retire.txt \
 //          --proposer-signature proposer.sig --approver-signature approver.sig
-//   5. verify: `pnpm migrations:guard --dry-run --env <env> --release <sha>` prints `ledger: record #<id> RETIRED …`.
+//   5. verify: `pnpm academorix check migration-guard --dry-run --env <env> --release <sha>` prints `ledger: record #<id> RETIRED …`.
 //
 // The token comes from the environment (DEPLOY_GUARD_TOKEN, as for the guard), never an argument, never printed. The
 // signatures are public (they prove who signed; they open nothing). The base URL is the guard's: DEPLOY_GUARD_BASE_URL

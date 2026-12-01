@@ -4,6 +4,7 @@
  */
 import type { ComponentType } from "react";
 
+import type { Section } from "@/src/constants/marketing/content";
 import type { SectionProps } from "../types";
 import { AppBeta } from "./beta";
 import { DownloadFiles } from "./files";
@@ -12,10 +13,14 @@ import { DownloadStart, DownloadTour } from "./start";
 
 type AnyRenderer = ComponentType<SectionProps<never>>;
 
+/** A section component under the registry's renderer type (the registry looks them up by `_type`, so the props are checked where the section is written). */
+const renderer = <P extends Section>(component: ComponentType<SectionProps<P>>): AnyRenderer =>
+  component as unknown as AnyRenderer;
+
 export const SECTIONS: Record<string, AnyRenderer> = {
-  downloadHub: DownloadHub as unknown as AnyRenderer,
-  downloadFiles: DownloadFiles as unknown as AnyRenderer,
+  downloadHub: renderer(DownloadHub),
+  downloadFiles: renderer(DownloadFiles),
   downloadStart: DownloadStart as AnyRenderer,
   downloadTour: DownloadTour as AnyRenderer,
-  appBeta: AppBeta as unknown as AnyRenderer,
+  appBeta: renderer(AppBeta),
 };

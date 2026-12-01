@@ -42,7 +42,7 @@ import {
 } from "../../tenancy/actions/ai-top-ups.action";
 import { packOffer } from "../../tenancy/functions/pack-offer.function";
 import {
-  grantVideoTopUp,
+  grantVideoTopUpFor,
   videoTopUpAudit,
   videoTopUpsView,
   type VideoTopUpsWire,
@@ -329,6 +329,7 @@ export const subscribeAcademyPlan = api(
     path: "/tenancy/billing/subscribe",
     // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — paying is the way out of read-only.
     tags: ["read-only-exempt"],
+    sensitive: true,
   },
   async (req: SubscribeRequest): Promise<SubscribeResponse> =>
     guard(async () => {
@@ -722,6 +723,7 @@ export const billingPortal = api(
     path: "/tenancy/billing/portal",
     // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — updating the card is how a lapsed academy pays.
     tags: ["read-only-exempt"],
+    sensitive: true,
   },
   async (req: { returnUrl: string }): Promise<{ url: string }> =>
     guard(async () => {
@@ -1021,7 +1023,8 @@ async function applyVideoTopUpSession(
   const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const row = await subscriptionRow(em);
     if (!row || !obj.customer || row.customer_ref !== obj.customer) return null;
-    if (!(await grantVideoTopUp(em, { ...g, purchasedBy }))) return null;
+    // In video-allowance with `carve.video_allowance.enabled` on (ACA-2796), here otherwise.
+    if (!(await grantVideoTopUpFor(em, tenantId, { ...g, purchasedBy }))) return null;
     const r = await em.execute<{ path: string }[]>(
       `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
       [fromPublicId("tenant", tenantId)],

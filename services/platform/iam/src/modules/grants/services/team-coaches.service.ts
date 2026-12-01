@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
@@ -10,7 +10,6 @@ import { GrantRow, type Grant } from "../../../database/entities/entities";
 import { publishGrantChangesSoon, stageGrantChange } from "../actions/grant-outbox";
 import { bumpVersion } from "./grants.service";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "../actions/pg-array-literal";
 
 /*
  * iam follows `tenancy.team-changed` v1: the team page's coach list is the single source of

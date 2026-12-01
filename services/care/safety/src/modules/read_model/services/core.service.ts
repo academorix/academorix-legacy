@@ -14,7 +14,7 @@ import { appMeta } from "encore.dev";
 import { readAppSecret } from "#lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
-import { files, iam, notifications, scheduling } from "~encore/clients";
+import { files, iam, notifications, people, scheduling } from "~encore/clients";
 import { coded } from "#lib/errors";
 import { ownLoginOf } from "#lib/own-login";
 import { athleteOwnLoginGate } from "../../safety/services/own-login-flag";
@@ -212,6 +212,13 @@ export async function requireConsentDecider(
   fromPublicId("athlete", athleteId);
   if (await isGuardianOf(em, a.userID, athleteId)) {
     const athlete = await athleteOr404(em, athleteId);
+    // Hotfix #6 (ACA-2584): the athlete's own login linked as their own guardian still reads as
+    // one, but decides nothing as a guardian: the decision is their own, taken only from 18 (the
+    // self branch below). Safety's copy of the login is null for an athlete under 13 or who has
+    // left (a login linked while archived never reached it), so people is asked too, from the
+    // stored login itself; if people does not answer, nothing is decided (fails closed).
+    if (kind !== null && (await isAthleteOwnLogin(a, athlete)))
+      return requireSelfDecider(em, a, athleteId, kind);
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
     if (kind === "ai" && !guardianDecides(ageOf(athlete)))
       throw coded.failedPrecondition("safety_adult_decides_ai", ADULT_DECIDES_AI);
@@ -223,6 +230,54 @@ export async function requireConsentDecider(
     if (kind !== null) refuseGuardianDecisionForAdult(athlete);
     return { athlete, asSelf: false };
   }
+  return requireSelfDecider(em, a, athleteId, kind);
+}
+
+/**
+ * Where people's "is the caller this athlete's own login" answer is read (hotfix #6). A test
+ * replaces `ownLogin` in its own process (as `athleteOwnLoginGate`); handlers never do.
+ */
+export const ownLoginReads: {
+  /** People's answer from the athlete's stored login (any status, any age); throws when unreadable. */
+  ownLogin: (a: Caller, athleteId: string) => Promise<boolean>;
+} = {
+  ownLogin: async (_a, athleteId) => (await people.consentDecider({ athleteId })).ownLogin === true,
+};
+
+/** People's answer; a people call that fails throws (the decision is refused: fails closed). */
+async function isOwnLoginInPeople(a: Caller, athleteId: string): Promise<boolean> {
+  try {
+    return await ownLoginReads.ownLogin(a, athleteId);
+  } catch (e) {
+    warn("consent: people did not say whether the caller is the athlete's own login; refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    throw e;
+  }
+}
+
+/**
+ * Hotfix #6 (ACA-2584): whether the caller is this athlete's own login. Safety's copy of the login
+ * first (null for an athlete under 13 or who has left), else people's answer from the stored login
+ * itself (any status, any age). People not answering throws, so the caller's decision is refused
+ * (fails closed). The one check every consent writer uses: `requireConsentDecider`,
+ * `recordOwnConsents` (people's `setConsents`), `giveFamilyConsent` and `recordPaperConsentForm`.
+ */
+export async function isAthleteOwnLogin(
+  a: Caller,
+  athlete: Pick<Athlete, "id" | "athleteUserId">,
+): Promise<boolean> {
+  if (athlete.athleteUserId != null && athlete.athleteUserId === a.userID) return true;
+  return isOwnLoginInPeople(a, athlete.id as string);
+}
+
+/** The athlete themself, from their own login: reads and decides only from 18, else not_found. */
+async function requireSelfDecider(
+  em: Em,
+  a: Caller,
+  athleteId: string,
+  kind: string | null,
+): Promise<{ athlete: Athlete; asSelf: boolean }> {
   if ((await selfAthleteOf(em, a.userID)) === athleteId) {
     const athlete = await athleteOr404(em, athleteId);
     if (

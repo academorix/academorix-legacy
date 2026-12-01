@@ -14,8 +14,9 @@
  *                               loaded only while the backend asks for it, on the first question
  *   style-src 'unsafe-inline'   Fumadocs sets layout variables in style attributes
  *   img-src data:               small inline images in the UI kit
- *   connect-src 'self'          the static search index (/api/search) and the Assistant's own
- *                               route (/api/assistant, which asks the backend server side)
+ *   connect-src 'self'          the static search index (/api/search), the feedback store
+ *                               (/api/feedback, lib/feedback.mjs) and the Assistant's own route
+ *                               (/api/assistant, which asks the backend server side), all on this host
  */
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 

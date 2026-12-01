@@ -1,0 +1,53 @@
+---
+title: Read your shop and kit window
+description: See the products families can buy, with prices, sizes and return windows, and the kit held back from them.
+product: shop
+section: orders
+status: payments
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/shop/shop-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/shop/kit-window.tsx"
+  - "apps/academorix/console/src/components/dashboard/shop/shop-model.ts"
+permission: orders.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "finance", "admin"]} />
+
+**Shop** shows your academy's catalogue: the kit and products families can buy, with their prices,
+sizes and return windows. The page reads the catalogue. It does not change it.
+
+## See the catalogue
+
+1. Open **Commerce → Shop**.
+2. Stay on **Products** to see every product, or filter by status and type.
+3. Choose **Open product** to see one product's price, sizes and the **Sessions included**.
+
+The figures at the top count products **On sale**, products that are **Hidden**, and **Kit items**.
+A **Hidden** product is one families cannot see. Your academy may use other words.
+
+## See what families see
+
+1. Choose **Kit window**.
+2. Read the kit families can buy today, by name, with its price and sizes.
+3. Read the kit held back below it. Families cannot see these.
+
+## Return windows and sizes
+
+- Kit with a return window says how many days it can be returned for. Other products say **Not returnable**.
+- Kit with no sizes says **No sizes set**. Staff can't sell it until it has sizes, because an order needs a **Size** for kit.
+
+## What happens next
+
+To sell a product, create an order for the family. Families can't place shop orders in the app
+yet: the app shows the shop as not open.
+
+## Related
+
+- [Create an order](/shop/orders/create-an-order)
+- [Handle a kit return](/shop/orders/handle-a-kit-return)
+- [What families see of their orders](/shop/orders/families-and-orders)

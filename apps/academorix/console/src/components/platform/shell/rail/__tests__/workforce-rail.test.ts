@@ -27,6 +27,8 @@ import {
 const WORKFORCE_ITEMS = [
   "workforce-overview",
   "workforce-rota",
+  "workforce-open-shifts",
+  "workforce-shift-templates",
   "workforce-tasks",
   "workforce-checklists",
   "workforce-templates",

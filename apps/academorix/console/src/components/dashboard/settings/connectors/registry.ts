@@ -132,6 +132,12 @@ const EXTRAS: Record<ConnectorId, ConnectorExtras> = {
     description: k("accounting", "description"),
     capabilities: caps("accounting", 2),
   },
+  // ACA-2628: in development; no logo of XbotGo's, the card shows a generic camera icon.
+  xbotgo: {
+    name: "XbotGo",
+    description: k("xbotgo", "description"),
+    capabilities: caps("xbotgo", 2),
+  },
 };
 
 /** Directory display order (the domain catalogue order drives capability order instead). */
@@ -145,6 +151,7 @@ const DISPLAY_ORDER: readonly ConnectorId[] = [
   "resend",
   "webhooks",
   "accounting",
+  "xbotgo",
 ];
 
 export const CONNECTORS: readonly Connector[] = DISPLAY_ORDER.flatMap((id) => {

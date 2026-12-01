@@ -25,8 +25,11 @@ export function GET(): Response {
               // The mobile app's magic-link emails (apps/academorix/mobile lib/magic-link.ts).
               { "/": "/auth/magic*" },
               // Family invites and academy join links (src/components/join/join-route.tsx).
-              // ACA-2952: the fragment form (`/join#token=…`) opens the app too.
+              // ACA-2952 / ACA-2990 (F18): the fragment form (`/join#token=…`) opens the app too, in every locale
+              // (Android: app.json intent filters, `path` for the bare page and `pathPrefix` for the rest).
               { "/": "/join" },
+              { "/": "/ar/join" },
+              { "/": "/ru/join" },
               { "/": "/join/*" },
               { "/": "/ar/join/*" },
               { "/": "/ru/join/*" },

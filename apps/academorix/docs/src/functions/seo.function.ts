@@ -30,7 +30,10 @@ export function languageAlternates(path: string, langs: readonly Lang[]): Record
 
 /**
  * Metadata for a help page. A page that stands in English on /ar or /ru names the English page
- * as canonical and is not indexed (it would be a duplicate); outside production nothing is.
+ * as canonical and is not indexed (it would be a duplicate); outside production nothing is. A
+ * by-invitation product's page is never indexed (`noindex`: the "Beta, by invitation" badge says
+ * so, lib/page-facts.ts `pageNoindex`). An article's `updated` day, the day its "Updated" badge
+ * shows, is its link preview's modified time (ACA-2691).
  */
 export function pageMetadata({
   lang,
@@ -38,12 +41,16 @@ export function pageMetadata({
   title,
   description,
   translatedIn,
+  noindex = false,
+  updated,
 }: {
   lang: Lang;
   path: string;
   title?: string;
   description?: string;
   translatedIn: readonly Lang[];
+  noindex?: boolean;
+  updated?: string;
 }): Metadata {
   const copy = COPY[lang];
   const written = translatedIn.includes(lang);
@@ -53,9 +60,13 @@ export function pageMetadata({
     title: fullTitle,
     description: description ?? copy.description,
     alternates: { canonical, languages: languageAlternates(path, translatedIn) },
-    robots: INDEXABLE && written ? { index: true, follow: true } : { index: false, follow: true },
+    robots:
+      INDEXABLE && written && !noindex
+        ? { index: true, follow: true }
+        : { index: false, follow: true },
     openGraph: {
       type: "article",
+      ...(updated ? { modifiedTime: updated } : {}),
       siteName: `Academorix ${copy.title}`,
       title: fullTitle,
       description: description ?? copy.description,

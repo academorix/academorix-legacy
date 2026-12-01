@@ -36,7 +36,7 @@ export function langPath(path: string, lang: Lang): string {
 
 /**
  * An article's link in the reader's language. Articles link to each other without a language
- * (`/getting-started/roles`); other hrefs (external, anchors, already prefixed) pass through.
+ * (`/academorix/settings-and-roles/roles`); other hrefs (external, anchors, already prefixed) pass through.
  */
 export function localiseHref(href: string | undefined, lang: Lang): string | undefined {
   if (!href || !href.startsWith("/") || href.startsWith("//")) return href;

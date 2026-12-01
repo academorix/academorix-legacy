@@ -45,6 +45,7 @@ import {
   whatsappCredentials,
 } from "../../whatsapp/services/whatsapp-send.service";
 import { whatsAppAssistantAccessToken as assistantAccessToken } from "../../../infra/secrets";
+import { pgArrayLiteral } from "@academorix/db";
 
 /*
  * The Academorix Assistant's own WhatsApp sender (ACA-2733), kept apart from the academy
@@ -170,9 +171,6 @@ export function assistantStopConfirmation(locale: "en" | "ar" | "ru"): string {
 /** A dedupe row older than this can't matter: anything that old is stale anyway. */
 const DEDUPE_KEEP_MS = 60 * 60_000;
 
-/** A Postgres array literal of hex HMACs (bound as one value, as text-suppressions.ts does). */
-const pgArray = (hmacs: string[]) => `{${hmacs.join(",")}}`;
-
 async function connection() {
   // guard-queries: global assistant_whatsapp_* are global by design (no academy, migration 29)
   return (await getOrm()).em.fork().getConnection();
@@ -226,7 +224,7 @@ async function touchAssistantContact(
     `SELECT number_hmac, opted_out_at FROM assistant_whatsapp_contacts
       WHERE number_hmac = ANY(?::text[])
       ORDER BY opted_out_at NULLS LAST LIMIT 1`,
-    [pgArray(all)],
+    [pgArrayLiteral(all)],
   );
   const row = prior[0];
   const wasStopped = row?.opted_out_at != null;
@@ -264,7 +262,7 @@ async function assistantContact(
   const rows = await conn.execute<{ opted_out_at: Date | null; last_inbound_at: Date | null }[]>(
     `SELECT opted_out_at, last_inbound_at FROM assistant_whatsapp_contacts
       WHERE number_hmac = ANY(?::text[])`,
-    [pgArray(suppressionHmacs(number).all)],
+    [pgArrayLiteral(suppressionHmacs(number).all)],
   );
   const last = rows
     .map((r) => (r.last_inbound_at ? new Date(r.last_inbound_at).getTime() : 0))
@@ -386,7 +384,7 @@ export async function assistantTemplateCatalogue(): Promise<CatalogueRow[]> {
   // guard-queries: global whatsapp_templates is global by design (one business account, migration 6)
   return conn.execute<CatalogueRow[]>(
     `SELECT name, language, status, category FROM whatsapp_templates WHERE name = ANY(?::text[])`,
-    [pgArray(Object.values(ASSISTANT_TEMPLATES).map((t) => t.name))],
+    [pgArrayLiteral(Object.values(ASSISTANT_TEMPLATES).map((t) => t.name))],
   );
 }
 

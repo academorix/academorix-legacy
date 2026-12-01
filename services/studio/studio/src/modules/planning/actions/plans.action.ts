@@ -35,6 +35,7 @@ import {
   sessionRef,
   teamOr404,
   teams,
+  contentAs,
 } from "../../boards/services/shared.service";
 import type {
   PlanBlockWire,
@@ -321,7 +322,7 @@ export const saveStudioPlan = api(
               sportKey: req.sportKey,
               eventId: null,
               ownerUserId: a.userID as never,
-              content: parsed.data as unknown as Record<string, unknown>,
+              content: contentAs<Record<string, unknown>>(parsed.data),
               changeNotes: null,
               version: 1,
               updatedAt: now,

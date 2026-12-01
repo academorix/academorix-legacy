@@ -17,7 +17,7 @@
  *     event queues (athlete ids and injury flags: src/functions/match-queue-store.function.ts);
  *   - the Desk board kept on the device for today (spec 054 OD-3, row 15.50);
  *   - idempotency keys held between screens (check-out and expense claim attempts: lib/request-keys.ts);
- *   - a phone camera's credential (lib/camera-phone.ts): a phone handed to the next person is never still a camera.
+ *   - a phone camera's credential (camera-phone.function.ts): a phone handed to the next person is never still a camera.
  *
  * The session token in SecureStore is ended by `identity.signOut()` in the session provider.
  */

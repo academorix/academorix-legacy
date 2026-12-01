@@ -76,6 +76,14 @@ test("auth. serves sign-in screens only", () => {
     status: 302,
     location: "https://auth.academorix.com/link/chat",
   });
+  // The Oversight invitation (ACA-2998 F22): the emailed link and the Oversight Worker's hand-off land
+  // on the sign-in host and stay there; the token is in the fragment.
+  assert.equal(at("https://auth.academorix.com/authority-invite"), null);
+  assert.equal(at("https://auth.academorix.com/authority-invitation"), null);
+  assert.deepEqual(at("https://console.academorix.com/authority-invite"), {
+    status: 302,
+    location: "https://auth.academorix.com/authority-invite",
+  });
   assert.equal(at("https://auth.academorix.com/assets/index.js"), null);
   assert.deepEqual(at("https://auth.academorix.com/teams"), {
     status: 302,

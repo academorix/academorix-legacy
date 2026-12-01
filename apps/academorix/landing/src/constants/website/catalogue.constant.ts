@@ -12,10 +12,11 @@
  *   - `applyCatalogue(doc, catalogue)`, for the page documents: the content loader
  *     (`src/constants/marketing/content/index.ts`) runs every loaded document through it, so every plan card,
  *     the plan comparison, the estimator, the home pricing teaser and the currency list draw the
- *     price book's amounts without a component changing. It replaces only the PRICE TABLES in the
- *     document (plan monthly / yearly / from / overage, the estimator's add-on prices); a figure
- *     written inside a sentence of the document stays as the document has it (listed in the
- *     report of the change that added this file). The plan cards are replaced even when the
+ *     price book's amounts without a component changing. It replaces the PRICE TABLES in the
+ *     document (plan monthly / yearly / from / overage, the estimator's add-on prices) and, when the
+ *     endpoint answers, the plan cards' figures (athletes, branches, staff logins, card fee, the
+ *     yearly rule). A figure inside a sentence is a token (`{{price:…}}`, `{{plan:…}}`) that
+ *     `withPriceTokens` fills. The plan cards are replaced even when the
  *     endpoint does not answer (from the price book in code): a price typed into the dataset never
  *     reaches the page, and a currency the book does not author is left out, so the page shows
  *     AED until that market has its own prices (ACA-2366, `lib/marketing/prices/plans.ts`).
@@ -36,7 +37,13 @@ import type {
   WebsiteLocale,
 } from "@academorix/api";
 
-import { defaultCurrencyFor, priceTable, resolvePrices } from "@/src/constants/marketing/prices";
+import {
+  defaultCurrencyFor,
+  planValueTable,
+  priceTable,
+  resolvePlanValues,
+  resolvePrices,
+} from "@/src/constants/marketing/prices";
 import { planPrices, withBookPlanPrices } from "@/src/constants/marketing/prices/plans";
 
 import { readCatalogue } from "../../functions/website/client.function";
@@ -123,6 +130,28 @@ const ownDomainTable = (c: PublicCatalogue): AmountsWire | null => {
   return on?.kind === "price" ? (on.amount ?? null) : null;
 };
 
+/**
+ * A plan card's figures (limits, card fee) from the catalogue, so a document never types them; its
+ * price tables are the price book's (`withBookPlanPrices`). 0 is how the catalogue writes "no fixed
+ * number": the card's own value then stays. The same object back when nothing differs.
+ */
+function planCardFigures(
+  node: Record<string, unknown>,
+  c: PublicCatalogue,
+): Record<string, unknown> {
+  const plan = typeof node.id === "string" ? planOf(c, node.id) : undefined;
+  if (!plan) return node;
+  const figures: Record<string, unknown> = {};
+  if (typeof node.includedAthletes === "number" && plan.capacity.athletes > 0)
+    figures.includedAthletes = plan.capacity.athletes;
+  if ("maxBranches" in node) figures.maxBranches = plan.capacity.branches;
+  if ("staffLogins" in node) figures.staffLogins = plan.capacity.staffLogins;
+  if (typeof node.paymentFeeBps === "number" && Number.isFinite(plan.payFeeBps))
+    figures.paymentFeeBps = plan.payFeeBps;
+  const changed = Object.entries(figures).some(([k, v]) => node[k] !== v);
+  return changed ? { ...node, ...figures } : node;
+}
+
 /** An estimator add-on: `{ id, label, prices: [{ plan, price?, included? }] }`. */
 function estimatorAddOn(
   node: Record<string, unknown>,
@@ -155,9 +184,18 @@ function walk(value: unknown, c: PublicCatalogue): unknown {
   }
   if (!isRecord(value)) return value;
   let node: Record<string, unknown> = value;
-  // Plan cards are the price book's (`withBookPlanPrices`, run before this walk).
-  if (typeof node.id === "string" && Array.isArray(node.prices) && "label" in node)
-    node = estimatorAddOn(node, c);
+  if (typeof node.id === "string") {
+    // Plan cards' prices are the price book's (`withBookPlanPrices`, run before this walk); their
+    // figures follow the catalogue here.
+    if ("monthly" in node && "overage" in node && "limits" in node) node = planCardFigures(node, c);
+    else if (Array.isArray(node.prices) && "label" in node) node = estimatorAddOn(node, c);
+  }
+  // The plans section's yearly rule ("10 months for 12"): the catalogue's, when it carries one.
+  if (typeof node.annualMonthsCharged === "number" && Array.isArray(node.plans)) {
+    const months = c.plans[0]?.annualMonthsCharged;
+    if (Number.isInteger(months) && months !== node.annualMonthsCharged)
+      node = { ...node, annualMonthsCharged: months };
+  }
   let out: Record<string, unknown> | null = null;
   for (const [k, v] of Object.entries(node)) {
     let n = walk(v, c);
@@ -185,7 +223,8 @@ export function applyCatalogue<T>(doc: T, catalogue: PublicCatalogue | null): T 
 const reportedTokens = new Set<string>();
 
 /**
- * `doc` with its price TOKENS filled (`src/constants/marketing/prices/tokens.constant.ts`): from the catalogue when the
+ * `doc` with its price TOKENS filled (`src/constants/marketing/prices/tokens.constant.ts`), then its
+ * plan-value tokens (`src/constants/marketing/prices/plan-tokens.ts`): from the catalogue when the
  * endpoint answers, from the price book in code when it does not, in the currency a server render of
  * `locale` opens in (the visitor's own choice, cookie or country, replaces it on the client, as for
  * the plan cards). Run after translation: a dictionary entry carries the same token as its English
@@ -195,7 +234,7 @@ const reportedTokens = new Set<string>();
  */
 export async function withPriceTokens<T>(doc: T, locale: string, notOnSale?: string): Promise<T> {
   const { catalogue } = await getCatalogue();
-  return resolvePrices(doc, {
+  const priced = resolvePrices(doc, {
     currency: defaultCurrencyFor(locale),
     table: priceTable(catalogue),
     notOnSale,
@@ -203,6 +242,33 @@ export async function withPriceTokens<T>(doc: T, locale: string, notOnSale?: str
       if (reportedTokens.has(key)) return;
       reportedTokens.add(key);
       console.error(`[prices] no price for token "${key}"; its amount is left out`);
+    },
+  });
+  // The plan values (`{{plan:…}}`: trial days, limits, fees, founding terms), from the same read.
+  return resolvePlanValues(priced, {
+    locale,
+    table: planValueTable(catalogue),
+    onMissing: (key) => {
+      if (reportedTokens.has(`plan:${key}`)) return;
+      reportedTokens.add(`plan:${key}`);
+      console.error(`[prices] no plan value for token "${key}"; it is left out`);
+    },
+  });
+}
+
+/**
+ * `doc` with its plan-value tokens alone filled (`{{plan:…}}`): for the documents that carry no
+ * price, such as the navigation ("Start {{plan:trial.days}}-day free trial").
+ */
+export async function withPlanValues<T>(doc: T, locale: string): Promise<T> {
+  const { catalogue } = await getCatalogue();
+  return resolvePlanValues(doc, {
+    locale,
+    table: planValueTable(catalogue),
+    onMissing: (key) => {
+      if (reportedTokens.has(`plan:${key}`)) return;
+      reportedTokens.add(`plan:${key}`);
+      console.error(`[prices] no plan value for token "${key}"; it is left out`);
     },
   });
 }

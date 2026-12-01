@@ -2,7 +2,7 @@
  * Support access on mobile (spec 046) — the pure parts, unit-tested in `support-session.test.ts`.
  *
  * An Impersonation Session reaches the app only through the operator-signed deep link
- * `academorix://support/enter?token=…` (criterion 3.8). The token is pinned in memory on the API
+ * `academorix://support/enter#token=…` (criterion 3.8; the query form is the older one). The token is pinned in memory on the API
  * client (`api.setToken`) — never written to SecureStore, never logged — so it is gone when the
  * app restarts. Once the grant is revoked or expires, the next request answers `unauthenticated`
  * "support access ended" (2.5); `src/functions/query.function.ts` reports that here and the session drops the token.
@@ -33,6 +33,56 @@ export function supportTokenFrom(raw: string | string[] | undefined): string | n
   // Visible ASCII only: no whitespace, control characters or anything a URL would not carry.
   if (!token || token.length > 4096 || !/^[!-~]+$/.test(token)) return null;
   return token;
+}
+
+/**
+ * ACA-2989: the link the operator console opens on the phone carries its token in the FRAGMENT,
+ * `academorix://support/enter#token=…` (audit row 14; the builder reads the server flag
+ * `identity.appLinksInFragment`, OFF in production until the app release that reads the fragment is
+ * live). A fragment never reaches a server, a log or a referrer. The older query form
+ * `academorix://support/enter?token=…` is still read for operator builds from before the move.
+ */
+const SUPPORT_ENTER_FRAGMENT = /^academorix:\/\/support\/enter\/?(?:\?[^#]*)?#(.*)$/i;
+
+/** A token handed over by a link stays in memory this long (ms); the screen reads it and clears it at once. */
+const HELD_TOKEN_TTL_MS = 60_000;
+
+let held: { token: string; at: number } | null = null;
+
+/** Keeps a token read from a link in memory only, for the support-entry screen to read and clear. */
+export function holdSupportToken(token: string, now: number = Date.now()): void {
+  held = { token, at: now };
+}
+
+/** The held token, or null when none or past its short life. Reading does not remove it (a re-render is safe). */
+export function peekSupportToken(now: number = Date.now()): string | null {
+  return held && now - held.at <= HELD_TOKEN_TTL_MS ? held.token : null;
+}
+
+/** Drops the held token: the screen calls it as soon as it has read it. */
+export function clearSupportToken(): void {
+  held = null;
+}
+
+/**
+ * `academorix://support/enter#token=…` → the in-app route `/support/enter` (no param): the token
+ * is read out of the fragment, validated (`supportTokenFrom`) and held in memory, so it appears in
+ * no path, query, history entry, analytics event or error breadcrumb. A fragment without a usable
+ * token still opens the route (it shows "this link is not valid"). Any other path → null.
+ */
+export function supportEnterPathOf(path: string): string | null {
+  const m = SUPPORT_ENTER_FRAGMENT.exec(path);
+  if (!m) return null;
+  const pair = /(?:^|&)token=([^&]*)/.exec(m[1] ?? "");
+  let value: string | undefined;
+  try {
+    value = pair ? decodeURIComponent(pair[1] ?? "") : undefined;
+  } catch {
+    value = undefined;
+  }
+  const token = supportTokenFrom(value);
+  if (token) holdSupportToken(token);
+  return "/support/enter";
 }
 
 /**

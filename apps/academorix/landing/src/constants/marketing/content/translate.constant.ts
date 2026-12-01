@@ -20,6 +20,7 @@
  * - a string with letters that has no entry is kept in English and reported in `missing`.
  */
 
+import { PLAN_TOKEN } from "../prices/plan-tokens";
 import { PRICE_TOKEN } from "../prices/tokens.constant";
 import { ROLLOUT_TOKEN } from "../regions/rollout.constant";
 
@@ -250,12 +251,12 @@ export function isTechnical(key: string | undefined, value: string): boolean {
 }
 
 /**
- * Whether an untranslated string counts as missing (prose, not a code or identifier). A price or
- * rollout token is no prose: a string that is only tokens ("{{price:plan.pro.month}}",
+ * Whether an untranslated string counts as missing (prose, not a code or identifier). A price,
+ * plan-value or rollout token is no prose: a string that is only tokens ("{{price:plan.pro.month}}",
  * "{{opens:ksa}}") needs no translation, its words come in the visitor's language when it is filled.
  */
 function isProse(text: string): boolean {
-  const words = text.replace(PRICE_TOKEN, "").replace(ROLLOUT_TOKEN, "");
+  const words = text.replace(PRICE_TOKEN, "").replace(PLAN_TOKEN, "").replace(ROLLOUT_TOKEN, "");
   return HAS_LETTERS.test(words) && !IDENTIFIER.test(words);
 }
 

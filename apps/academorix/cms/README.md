@@ -92,6 +92,7 @@ pnpm --filter @academorix/cms typecheck
 pnpm --filter @academorix/cms build      # static Studio in dist/
 pnpm --filter @academorix/cms typegen    # schema.json → apps/academorix/landing/src/types/sanity/sanity.types.type.ts
 pnpm --filter @academorix/cms seed       # writes seed/landing*.ndjson (never touches the dataset)
+pnpm --filter @academorix/cms seed:diff --export export.tar.gz  # dry run: what the import would change (never touches the dataset)
 pnpm --filter @academorix/cms test       # seed checks only: schema, validation rules, Arabic completeness, translation integrity, round-trip, all languages
 ```
 
@@ -134,6 +135,14 @@ without writing:
 | `seed/library.ndjson`                 | the resource library, EN + AR (posts, guides, templates, webinars, help articles, changelog: 56) + 28 `translation.metadata`                         | `--missing` |
 | `seed/case-studies-drafts.ndjson`     | 3 **illustrative** case studies as unpublished drafts (`drafts.caseStudy-…`, `status: draft`, `illustrative: true`). Never publish them as they are. | `--missing` |
 | `seed/change-*.ndjson`                | small change sets (`CHANGE_SETS`): named English documents + their Arabic twins + EN ↔ AR metadata, to ship one change alone                        | `--replace` |
+
+**Dry run before the import (ACA-2546).** `pnpm seed:diff --export <file>` compares the seed files with
+a copy of the live dataset (`sanity dataset export production export.tar.gz`, or its `data.ndjson`) and
+prints, per seed document, `create`, `replace`, `same` or `keep`. A document whose published copy or
+draft was edited after the cut-off (`--cutoff`, default 25 Oct 2026) is always `keep`: the seed never
+overwrites an editor's change; the fields that differ are listed for a person to merge in the Studio.
+`--plan <dir>` writes `plan-create.ndjson` (`--missing`), `plan-replace.ndjson` (`--replace`) and
+`plan-keep.txt`. The import itself is run by Lukas or the CTO with a write token, never by an agent.
 
 `pnpm seed:help` writes `seed/help.ndjson` (import with `--missing`): the in-app help library —
 18 console nav sections + 3 persona apps as `helpCategory`, 81 console page topics + 14 mobile

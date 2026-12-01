@@ -1,0 +1,57 @@
+---
+title: Plan a session
+description: Build a session plan from blocks and drills, check its load, and attach it to a session on the schedule.
+product: studio
+section: boards
+status: studio
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/studio/plan-builder.tsx"
+  - "apps/academorix/console/src/components/studio/studio-words.ts"
+  - "apps/academorix/console/src/components/studio/studio-kit.tsx"
+permission: studio.team.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach"]} />
+
+A session plan is the running order of a session: blocks with a phase, minutes and an intensity.
+Your academy may use other words.
+
+## Add blocks and drills
+
+1. Open the plan from **Boards and plans**, or create one with **Session plan**.
+2. Add a block with **Warm-up**, **Drill**, **Game** or **Cool-down**.
+3. Drag a drill from **Drills** into the plan, or press its add button to put it at the end.
+4. For each block, set the **Minutes** and the **Intensity**, and add notes if you need them.
+5. Write the session's **Objectives**, then choose **Save plan**.
+
+Drag a block to change the order. A plan holds up to 40 blocks. The intensity runs from **Recovery** (1)
+through **Light**, **Moderate** and **Hard** to **Maximal** (5).
+
+## Check the plan
+
+**Session totals** shows the total minutes, the **Load** and the **Minutes by phase**. Load is minutes
+times intensity. **Plan checks** lists anything to look at, or says **No warnings**.
+
+## Attach it to a session
+
+1. Save the plan. **Save the plan before attaching it.**
+2. Under **Attach to session**, pick one of the team's upcoming sessions.
+3. The plan now shows **Attached** in Coach Studio, and **Open in Schedule** takes you to the session.
+
+If the plan runs longer than the session, Studio says so and offers to fit the blocks to the session's
+length. Undo takes it back. To take the plan off the session, choose **Detach**.
+
+## Archive a plan
+
+Under **More**, choose **Archive plan**. It leaves Coach Studio and is detached from its session.
+Archiving never deletes it.
+
+## Related
+
+- [Read your season plan](/studio/boards/season-plan)
+- [Boards, drills and curricula](/studio/boards/boards-drills-and-curricula)

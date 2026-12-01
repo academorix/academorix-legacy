@@ -1,0 +1,45 @@
+---
+title: Verify family documents
+description: Check the documents families upload, return the wrong ones with a reason, and chase the ones about to expire.
+product: care
+section: overview
+status: documents
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/care/documents-view.tsx"
+  - "services/care/documents/README.md"
+  - "services/care/documents/src/modules/documents/actions/reminders.action.ts"
+permission: documents.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+**Documents & forms** is where you check what families upload, such as an ID or a medical letter,
+and collect signatures on waivers and consent forms. Files are private: they are never shown at a
+public address. Your academy may use other words.
+
+## Verify an upload
+
+1. Open **People → Documents & forms** and go to **Verification queue**.
+2. Search by athlete or document, or filter by state.
+3. Open the file and check it against the athlete's record.
+4. Choose **Verify** if it is right.
+5. If it is wrong, choose **Reject**, write why, and choose **Return to the family**.
+
+The family sees your reason in the app and uploads a new copy. You can select several rows to verify
+or return them together.
+
+## Chase expiring documents
+
+Under **Expiring**, you see documents that expire within 30 days or have expired. Guardians are
+reminded 30, 14 and 7 days before a document expires, and on the day, once each. To send the
+reminders due today straight away, choose **Send reminders now**.
+
+## Related
+
+- [Collect e-signatures on forms](/care/overview/collect-signatures)
+- [Sign a form or upload a document](/app/family/documents)

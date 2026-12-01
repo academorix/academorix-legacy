@@ -19,7 +19,6 @@
  * `/features` redirects to `/product` (next.config.mjs, CONTENT-MAP.md); its document is no longer
  * written here.
  */
-import { ACADEMY_PLANS, TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type {
@@ -33,12 +32,11 @@ import type {
   ProductShot,
 } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------- /product */
 
-/** Plans on sale (`ACADEMY_PLANS`). */
-const PLAN_COUNT = Object.keys(ACADEMY_PLANS).length;
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 /** The languages of the app (the app card's own words). */
 const APP_LANGUAGES = ["Arabic", "English", "Russian"] as const;
 /** The places the Assistant works (the Academorix AI card's "in nine places"). */
@@ -533,8 +531,12 @@ const PRODUCT: PageDoc = {
           value: String(APP_LANGUAGES.length),
           label: "languages in the app: Arabic right to left, English and Russian",
         },
-        { _key: "plans", value: String(PLAN_COUNT), label: "plans by capacity, no VAT charged" },
-        { _key: "trial", value: String(TRIAL_DAYS), label: "day free trial, no card needed" },
+        {
+          _key: "plans",
+          value: planValue("plans.count"),
+          label: "plans by capacity, no VAT charged",
+        },
+        { _key: "trial", value: TRIAL_DAYS_TOKEN, label: "day free trial, no card needed" },
         {
           _key: "assistant",
           value: String(ASSISTANT_PLACES),
@@ -765,7 +767,7 @@ const PRODUCT: PageDoc = {
           title: "Pricing by capacity",
           body: cap("money", "Pricing by capacity").body,
           href: hrefOf("money", "Pricing by capacity"),
-          visual: { kind: "figure", value: String(PLAN_COUNT) },
+          visual: { kind: "figure", value: planValue("plans.count") },
         },
         {
           _key: "shop",

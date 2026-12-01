@@ -13,10 +13,6 @@
  * Prices, allowances, the trial, the sport and language counts come from code, never typed.
  * Shots are captured from the v43 boards (`scripts/land-shot.mjs`) into `public/shots/home/`.
  */
-import {
-  ACADEMY_PLAN_IDS,
-  TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
 import { REGISTRY_SPORTS } from "@academorix/domain";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
@@ -43,6 +39,7 @@ import type {
   Section,
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts.constant";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /** The console's host, as the boards draw it. */
 const URL = "console.academorix.com";
@@ -109,10 +106,6 @@ const shot = (
  */
 const OWN_DOMAIN_PRICE = price("addon.own_domain.starter");
 
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-const numberWord = (n: number) => WORDS[n] ?? String(n);
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** The people with their own app or console home (the facts strip counts them). */
 const PERSONAS = ["owner", "coach", "family", "athlete"] as const;
 
@@ -128,7 +121,7 @@ const HERO: HomeHeroSection = {
   lede: "Every owner asks the same three things at five o'clock. Academorix answers them on one screen, live from the registers, the front desk and the family app, for every sport and every venue.",
   primary: { label: "Book a demo", href: DEMO_HREF },
   secondary: { label: "Start free trial", href: START_TRIAL_HREF },
-  note: `${TRIAL_DAYS} days free. No card needed.`,
+  note: `${TRIAL_DAYS_TOKEN} days free. No card needed.`,
   shot: shot(
     "hero-today",
     "The owner's home at 17:00 for Elite Sports Academy: 41 athletes in of 44 expected across four sessions, AED 3,375.00 overdue on 11 invoices, and 12 pickups due by 18:30 with one new person waiting for approval.",
@@ -1180,7 +1173,7 @@ const PRICING: HomePricingSection = {
   eyebrow: "Pricing",
   title: "Try it free, then grow into it",
   titleMark: "grow into it",
-  lede: `${upper(numberWord(ACADEMY_PLAN_IDS.length))} plans, sized by athletes, branches and staff, and a ${TRIAL_DAYS}-day free trial. Guardian safety, the coach, family and athlete apps and a website are in every plan.`,
+  lede: `${planValue("plans.count", "Word")} plans, sized by athletes, branches and staff, and a ${TRIAL_DAYS_TOKEN}-day free trial. Guardian safety, the coach, family and athlete apps and a website are in every plan.`,
   link: { label: "See pricing and compare plans", href: "/pricing" },
   labels: {
     athletes: "Athletes",
@@ -1327,9 +1320,9 @@ const SECTIONS: Section[] = [
     _key: "cta",
     eyebrow: "Set up in a day",
     title: "Bring your whole academy with you",
-    body: `Start a ${TRIAL_DAYS}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
+    body: `Start a ${TRIAL_DAYS_TOKEN}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
     primary: { label: "Book a demo", href: DEMO_HREF },
-    secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+    secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
     fine: "The trial needs no card. No VAT charged on Academorix prices.",
   },
 ];

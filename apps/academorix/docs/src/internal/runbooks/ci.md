@@ -326,12 +326,13 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `check-migration-numbers.mjs` (`pnpm academorix check migrations`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
 | `check-migration-safety.mjs` (`pnpm academorix check migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
 | `test-layout.script.mjs` (`pnpm academorix check test-layout`) | the test layout guard (ACA-2958): fails on a test file outside a `__tests__/` folder, on any `*.spec.*` file and on a root `tests/` folder; the allow-list (vendored `.agents/skills/` only) is `TEST_LAYOUT_ALLOW` in the script. A blocking step of `ci.yml`, before the repository layout step. |
-| `check-migration-order.mjs` (`pnpm migrations:order`, part of `pnpm migrations:check`) | ACA-2851, the merge-time migration-order gate: a branch may only ADD migrations numbered above its base's highest per database (Encore skips a migration at or below the version a database recorded, silently). Compares the working tree (or `--head <rev>`) with the merge-base AND the tip of the base: `--base <rev>` or `MIGRATION_ORDER_BASE` (a train base), else `origin/development`, else `development`. CI sets `MIGRATION_ORDER_BASE=HEAD^1` (a pull request's merge commit: its first parent is the base tip); box-green runs `migrations:check` as a gate step. No resolvable base or merge-base fails the check. Names the file and the next free number. |
-| `migration-deploy-guard.mjs` (`pnpm migrations:guard`) | ACA-2851, the deploy-time guard: see "Migration order" below. |
-| `migration-sweep.mjs` (`pnpm migrations:sweep [--base] [--deployed] [--applied file.json] [--refs 'refs/heads/feat/*'] [<rev>…]`) | ACA-2851, the all-migrations sweep: over development and the branches or trains named, reports duplicates (one number twice in a database folder) and "below deployed" (a migration the deployed revision does not hold, at or below its highest or the applied version given). Read-only. |
+| `check-migration-order.mjs` (`pnpm academorix check migration-order`, part of `pnpm academorix check migrations`) | ACA-2851, the merge-time migration-order gate: a branch may only ADD migrations numbered above its base's highest per database (Encore skips a migration at or below the version a database recorded, silently). Compares the working tree (or `--head <rev>`) with the merge-base AND the tip of the base: `--base <rev>` or `MIGRATION_ORDER_BASE` (a train base), else `origin/development`, else `development`. CI sets `MIGRATION_ORDER_BASE=HEAD^1` (a pull request's merge commit: its first parent is the base tip); box-green runs `migrations:check` as a gate step. No resolvable base or merge-base fails the check. Names the file and the next free number. |
+| `migration-deploy-guard.mjs` (`pnpm academorix check migration-guard`) | ACA-2851, the deploy-time guard: see "Migration order" below. |
+| `migration-sweep.mjs` (`pnpm academorix check migration-sweep [--base] [--deployed] [--applied file.json] [--refs 'refs/heads/feat/*'] [<rev>…]`) | ACA-2851, the all-migrations sweep: over development and the branches or trains named, reports duplicates (one number twice in a database folder) and "below deployed" (a migration the deployed revision does not hold, at or below its highest or the applied version given). Read-only. |
+| `root-scripts.function.mjs` (`pnpm academorix check root-scripts`) | ACA-2999, the root-scripts guard: the root `package.json` keeps only the standard entry points and the aliases a gate file still calls (`packages/academorix/cli/src/config/root-scripts.config.mjs`); any other script fails, and an alias fails once no gate file calls it. Runs in `academorix verify`. |
 | `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
-| `dependency-scan.mjs` (`pnpm deps:scan`) | OSV-Scanner over every tracked lockfile, after checking `osv-scanner.toml` (one advisory per ignore, a reason, an expiry at most 90 days ahead); fails on any finding or scanner error. Runs in `security-scans.yml` (with actionlint, and zizmor report-only) on lockfile and `.github/` pull requests, merges to main / development and nightly; never part of verify. `apps/academorix/docs/src/internal/security/t15-controls.md` section 7. |
+| `dependency-scan.mjs` (`pnpm academorix check dependency-scan`) | OSV-Scanner over every tracked lockfile, after checking `osv-scanner.toml` (one advisory per ignore, a reason, an expiry at most 90 days ahead); fails on any finding or scanner error. Runs in `security-scans.yml` (with actionlint, and zizmor report-only) on lockfile and `.github/` pull requests, merges to main / development and nightly; never part of verify. `apps/academorix/docs/src/internal/security/t15-controls.md` section 7. |
 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
 `open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/academorix/landing/lighthouse.config.json`, read by the
@@ -354,10 +355,10 @@ Three layers stop that:
    (config service, `services/platform/config/src/modules/deploy/actions/deploy-guard.ts`), and compares the release against each database's
    **applied set, file by file** (below). `<base>` is
    `DEPLOY_GUARD_BASE_URL` when set (an https origin; a variable of each GitHub Environment, never repository-wide), else `https://<env>-academorix-xt52.encr.app`.
-   Local use: `pnpm migrations:guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
+   Local use: `pnpm academorix check migration-guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
    (`{"<database>": <version> | [<versions>] | null}`: one number is what Encore records, a list a whole applied set;
    the two hand-given inputs are refused without `--dry-run`).
-3. **Sweep**: `pnpm migrations:sweep` reports duplicates and "below deployed" across development and the branches on
+3. **Sweep**: `pnpm academorix check migration-sweep` reports duplicates and "below deployed" across development and the branches on
    their way, before they board.
 
 **The applied set, file by file (round 2 wave c2, CTO 29 Nov 2026, FIG-88).** For every database the guard sorts the
@@ -513,7 +514,7 @@ retired record and says so.
      retire.txt --proposer-signature proposer.sig --approver-signature approver.sig`. It prints `RETIRED record #<id>
      of <env> (retire #<n>, proposed by <a>, approved by <b>)`, or the refusal.
 - *How to verify afterwards.* `migration-retire.mjs show --env <env> --record <id>` prints `already RETIRED (retire #<n>,
-  <time>, proposed by <a>, approved by <b>)`; the next guard run (or `pnpm migrations:guard --dry-run --env <env>
+  <time>, proposed by <a>, approved by <b>)`; the next guard run (or `pnpm academorix check migration-guard --dry-run --env <env>
   --release <sha>`) prints `ledger: record #<id> RETIRED (retire #<n>, <time>, proposed by <a>, approved by <b>:
   <reason>); ignored: …` and no longer names that record; the config service's log holds `audit deploy.retires.record`
   with outcome `retired`. Record the retire (record id, retire id, both names, reason) in the decision log (FIG-88).

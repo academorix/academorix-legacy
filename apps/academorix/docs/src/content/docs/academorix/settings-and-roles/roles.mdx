@@ -1,0 +1,51 @@
+---
+title: Roles and what each can do
+description: The roles an academy can give its people, and where each one works.
+product: academorix
+section: settings-and-roles
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "packages/academorix/iam/src/core/permissions/roles.ts"
+  - "apps/academorix/console/src/components/dashboard/settings/users-access-page.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/custom-roles-card.tsx"
+permission: iam.grants.view
+shots: []
+review: pending
+assistant: true
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+A role is a set of permissions. An owner or admin chooses a role when inviting someone, and can
+grant it for the whole academy or only for a branch or region.
+
+## Staff roles
+
+| Role                         | Typical use                                                     |
+| ---------------------------- | --------------------------------------------------------------- |
+| Owner                        | Everything, including billing and transferring ownership.       |
+| Admin                        | Everything except the academy's billing and ownership transfer. |
+| Branch manager               | Runs one or more branches.                                      |
+| Front desk                   | Check-in, visitors, registrations and day-to-day desk work.     |
+| Finance                      | Invoices, payments, refunds, expenses and payroll.              |
+| Head coach and Coach         | Their teams, sessions, registers and athlete development.       |
+| Designated safeguarding lead | Handles safeguarding cases.                                     |
+| Medical staff                | The academy's medical records.                                  |
+| Viewer                       | Read-only access.                                               |
+
+The designated safeguarding lead and viewer roles work in the console only. Academies can also
+create custom roles with their own set of permissions.
+
+## Family roles
+
+**Guardians** and **athletes** use the mobile app. A guardian sees only their own children. An
+athlete can have their own login from an age the academy sets.
+
+## Good to know
+
+- Coaches see the athletes on their own teams, not the whole academy.
+- Some information is restricted even from owners and admins, such as safeguarding cases and
+  clinical notes. See [What staff can and can't see](/care/overview/who-can-see-what).
+- To review exactly what a role allows, open **Settings → Roles and permissions**.

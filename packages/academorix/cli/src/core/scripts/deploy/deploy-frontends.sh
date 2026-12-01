@@ -346,8 +346,10 @@ deploy_docs() {
   # Worker's own ACADEMORIX_APP_ENV var (wrangler.jsonc per env) the X-Robots-Tag header.
   echo "== help centre: build"
   build_workspace_deps @academorix/docs
+  # NEXT_PUBLIC_CONSOLE_URL: where "Explain this page" opens the Assistant (`?assistant=open`).
   NEXT_PUBLIC_SITE_URL="$help_url" \
   NEXT_PUBLIC_APP_ENV="$app_env" \
+  NEXT_PUBLIC_CONSOLE_URL="$console_url" \
     vault pnpm --filter @academorix/docs build:cf || { local rc=$?; restore_build_outputs apps/academorix/docs; return "$rc"; }
   restore_build_outputs apps/academorix/docs
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
@@ -383,7 +385,9 @@ deploy_oversight() {
   echo "== oversight: build"
   VITE_OVERSIGHT_MODE=production OVERSIGHT_BUILD_ID="$sha" vault pnpm --filter @academorix/oversight build
   echo "== oversight: deploy"
-  (cd apps/oversight && vault pnpm exec wrangler deploy "${wrangler_env[@]}" \
+  # From the app folder that holds its wrangler.jsonc (apps/oversight/oversight since the layout move;
+  # apps/oversight is only the product folder and has no Worker config).
+  (cd apps/oversight/oversight && vault pnpm exec wrangler deploy "${wrangler_env[@]}" \
     --var "BUILD_ID:$sha" --var "API_ORIGIN:$api" --var "AUTH_ORIGIN:$console_url")
 }
 

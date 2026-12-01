@@ -414,3 +414,51 @@ describe("adversarial: a forged revoke at the intake (ACA-2981 g2)", () => {
     expect(w.queued).toHaveLength(0);
   });
 });
+
+describe("stale drops are counted for the reconcile (ACA-2983)", () => {
+  /** A world whose `noteStale` records the user of each dropped stale event. */
+  function counting(): IntakeEffects & { stale: number[]; queued: FootbarWebhookEvent[] } {
+    const w = world();
+    const stale: number[] = [];
+    return {
+      ...w,
+      stale,
+      noteStale: async (e) => {
+        stale.push(e.userId);
+      },
+    };
+  }
+  const old = () => new Date(NOW - WEBHOOK_MAX_EVENT_AGE_MS - 1000).toISOString();
+
+  it("counts a stale event on its user and still acks it 200 without queueing", async () => {
+    const w = counting();
+    expect(await runIntake(NEW, NEW, body({ event_time: old() }), v2, w)).toMatchObject({
+      status: 200,
+      outcome: "stale",
+    });
+    expect(w.stale).toEqual([4242]);
+    expect(w.queued).toHaveLength(0);
+  });
+
+  it("does not count a fresh, a future or an unreadable event", async () => {
+    const w = counting();
+    const ahead = new Date(NOW + WEBHOOK_MAX_CLOCK_SKEW_MS + 1000).toISOString();
+    await runIntake(NEW, NEW, body(), v2, w);
+    await runIntake(NEW, NEW, body({ event_time: ahead }), v2, w);
+    await runIntake(NEW, NEW, body({ event_time: "yesterday" }), v2, w);
+    expect(w.stale).toEqual([]);
+  });
+
+  it("a counter that fails never changes the answer", async () => {
+    const w: IntakeEffects = {
+      ...world(),
+      noteStale: async () => {
+        throw new Error("store down");
+      },
+    };
+    expect(await runIntake(NEW, NEW, body({ event_time: old() }), v2, w)).toMatchObject({
+      status: 200,
+      outcome: "stale",
+    });
+  });
+});

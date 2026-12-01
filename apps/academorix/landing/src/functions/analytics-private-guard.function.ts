@@ -149,8 +149,7 @@ export function guardDestination(
 export function gtagOptOut(ids: readonly (string | undefined)[]) {
   return (off: boolean) => {
     if (typeof window === "undefined") return;
-    for (const id of ids)
-      if (id) (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = off;
+    for (const id of ids) if (id) Object.assign(window, { [`ga-disable-${id}`]: off });
   };
 }
 
@@ -161,7 +160,7 @@ export function gtagOptOut(ids: readonly (string | undefined)[]) {
 export function adsOptOut() {
   return (off: boolean) => {
     if (typeof window === "undefined") return;
-    const gtag = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
+    const gtag = (window as Window & { gtag?: (...a: unknown[]) => void }).gtag;
     if (off)
       gtag?.("consent", "update", {
         ad_storage: "denied",
@@ -175,7 +174,7 @@ export function adsOptOut() {
 export function fbqOptOut() {
   return (off: boolean) => {
     if (typeof window === "undefined") return;
-    const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
+    const fbq = (window as Window & { fbq?: (...a: unknown[]) => void }).fbq;
     if (off) fbq?.("consent", "revoke");
   };
 }
@@ -184,7 +183,7 @@ export function fbqOptOut() {
 export function ttqOptOut() {
   return (off: boolean) => {
     if (typeof window === "undefined") return;
-    const ttq = (window as unknown as { ttq?: { revokeConsent?: () => void } }).ttq;
+    const ttq = (window as Window & { ttq?: { revokeConsent?: () => void } }).ttq;
     if (off) ttq?.revokeConsent?.();
   };
 }

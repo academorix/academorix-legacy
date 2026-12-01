@@ -17,9 +17,11 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "../../definitions";
 import { createI18n } from "../core/i18n";
 import {
+  allLegalFallbackKeys,
   APPROVED_LEGAL_LOCALES,
   LEGAL_FALLBACK_APPROVED_LINE,
   legalFallbackKeys,
+  legalFallbackKeysIn,
   parseLegalFallbackKeys,
   parseLegalReview,
   presentLegalFallbackKeys,
@@ -33,6 +35,8 @@ import {
  * not approved (anything but English and Arabic), so a reader of Hindi, Russian, French … sees the
  * approved English through the translator's fallback. This test regenerates the list and compares,
  * checks each catalogue, runs scripts/check.mjs red on a re-added key and renders the fallback.
+ * The desktop app's own catalogue (apps/console/src/desktop-strings, check.config.json
+ * legalNamespaces) is scanned the same way: its flagged keys are listed as `desktop:<key>`.
  */
 
 const PKG = fileURLToPath(new URL("../../", import.meta.url));
@@ -44,6 +48,10 @@ const en = catalog("locales/en.json");
 const review = parseLegalReview(readJson("legal-detector.json"));
 const fileText = read("legal-fallback.keys");
 const file = parseLegalFallbackKeys(fileText);
+const mainKeys = legalFallbackKeysIn(file.keys);
+const desktopKeys = legalFallbackKeysIn(file.keys, "desktop");
+const desktop = (code: string) => catalog(`../../../apps/console/src/desktop-strings/${code}.json`);
+const desktopEn = desktop("en");
 const approved: readonly string[] = APPROVED_LEGAL_LOCALES;
 const unapproved = ACADEMORIX_LOCALES.list()
   .filter((l) => !l.qa && !approved.includes(l.code))
@@ -73,8 +81,19 @@ describe("legal-fallback.keys", () => {
       .slice(1)
       .filter((l) => l.startsWith("#"))
       .map((l) => l.replace(/^# ?/, ""));
-    expect(fileText).toBe(renderLegalFallbackKeys(legalFallbackKeys(en, review), comments));
-    expect(file.keys).toEqual(legalFallbackKeys(en, review));
+    const generated = allLegalFallbackKeys(en, { desktop: desktopEn }, review);
+    expect(fileText).toBe(renderLegalFallbackKeys(generated, comments));
+    expect(file.keys).toEqual(generated);
+    expect(mainKeys).toEqual(legalFallbackKeys(en, review));
+    expect(desktopKeys).toEqual(legalFallbackKeys(desktopEn, review));
+  });
+
+  it("check.config.json names the desktop catalogue as the desktop namespace", () => {
+    const config = readJson("check.config.json") as {
+      legalNamespaces?: Record<string, { dir: string }>;
+    };
+    expect(Object.keys(config.legalNamespaces ?? {})).toEqual(["desktop"]);
+    expect(config.legalNamespaces?.desktop?.dir).toBe("apps/console/src/desktop-strings");
   });
 
   it("starts with the approved line, names its generator and lists one sorted key per line", () => {
@@ -85,24 +104,44 @@ describe("legal-fallback.keys", () => {
       "# Generator: node packages/figentra/i18n/scripts/legal-fallback-keys.mjs --write",
     );
     expect(file.keys).toEqual([...new Set(file.keys)].sort());
-    for (const key of file.keys) expect(key in en, `${key} is not in en.json`).toBe(true);
+    for (const key of mainKeys) expect(key in en, `${key} is not in en.json`).toBe(true);
+    for (const key of desktopKeys)
+      expect(key in desktopEn, `${key} is not in desktop-strings/en.json`).toBe(true);
+    // Every line is a main key or a desktop: key; no other namespace.
+    expect(mainKeys.length + desktopKeys.length).toBe(file.keys.length);
   });
 
   it("holds the 226 keys main showed machine-translated, among them the triage's named ones", () => {
-    expect(file.keys).toHaveLength(226);
-    for (const key of NAMED_ON_MAIN) expect(file.keys, key).toContain(key);
+    expect(mainKeys).toHaveLength(226);
+    for (const key of NAMED_ON_MAIN) expect(mainKeys, key).toContain(key);
+  });
+
+  it("holds the desktop app's first-run privacy choice and its Privacy / Terms menu items", () => {
+    expect(desktopKeys).toHaveLength(16);
+    expect(
+      desktopKeys.filter((k) => k.startsWith("console.desktop.welcome.privacy.")),
+    ).toHaveLength(14);
+    expect(file.keys).toContain("desktop:console.desktop.menu.privacy");
+    expect(file.keys).toContain("desktop:console.desktop.menu.terms");
+    expect(file.keys).toContain("desktop:console.desktop.welcome.privacy.title");
   });
 
   it("English and Arabic keep every listed key in their own approved words", () => {
     const ar = catalog("locales/ar.json");
-    expect(presentLegalFallbackKeys(file.keys, en)).toEqual(file.keys);
-    expect(presentLegalFallbackKeys(file.keys, ar)).toEqual(file.keys);
+    expect(presentLegalFallbackKeys(mainKeys, en)).toEqual(mainKeys);
+    expect(presentLegalFallbackKeys(mainKeys, ar)).toEqual(mainKeys);
+    expect(presentLegalFallbackKeys(desktopKeys, desktopEn)).toEqual(desktopKeys);
+    expect(presentLegalFallbackKeys(desktopKeys, desktop("ar"))).toEqual(desktopKeys);
   });
 
   for (const code of unapproved)
     it(`${code}: carries none of the listed keys (the reader sees the approved English)`, () => {
-      expect(presentLegalFallbackKeys(file.keys, catalog(`locales/${code}.json`))).toEqual([]);
+      expect(presentLegalFallbackKeys(mainKeys, catalog(`locales/${code}.json`))).toEqual([]);
     });
+
+  it("desktop ru: carries none of the desktop keys (the desktop reader sees the approved English)", () => {
+    expect(presentLegalFallbackKeys(desktopKeys, desktop("ru"))).toEqual([]);
+  });
 
   it("runs on the 13 catalogues that are not approved", () => {
     expect(unapproved).toHaveLength(13);
@@ -137,10 +176,51 @@ describe("the fallback a reader sees", () => {
   it("an ordinary key keeps its translation", () => {
     const hi = catalog("locales/hi.json");
     const key = Object.keys(hi).find(
-      (k) => !file.keys.includes(k) && hi[k] !== en[k] && !/[{}]/.test(en[k] ?? ""),
+      (k) => !mainKeys.includes(k) && hi[k] !== en[k] && !/[{}]/.test(en[k] ?? ""),
     );
     expect(key).toBeDefined();
     expect(t("hi")(key ?? "")).toBe(hi[key ?? ""]);
+  });
+});
+
+/*
+ * The desktop app (apps/console/src/lib/desktop-i18n.ts useDesktopT) builds its translator the same
+ * way: createI18n over ACADEMORIX_LOCALES with English always loaded and the locale's own file
+ * (ar, ru) once fetched. A key Russian lacks falls back to the English, never the raw key.
+ */
+describe("the fallback a desktop reader sees", () => {
+  const catalogs = { en: desktopEn, ar: desktop("ar"), ru: desktop("ru") };
+  const dt = (locale: string) =>
+    createI18n({ locales: ACADEMORIX_LOCALES, catalogs, locale }).t as (
+      key: string,
+      values?: Record<string, unknown>,
+    ) => string;
+
+  it("the desktop privacy choice and the Privacy menu item render the approved English in Russian", () => {
+    expect(ACADEMORIX_LOCALES.get("ru").catalog).toBe("ru");
+    for (const key of [
+      "console.desktop.welcome.privacy.title",
+      "console.desktop.welcome.privacy.improveBody",
+      "console.desktop.menu.privacy",
+    ]) {
+      expect(dt("ru")(key), key).toBe(desktopEn[key]);
+      expect(dt("ru")(key), key).not.toBe(key);
+    }
+    for (const key of desktopKeys) expect(dt("ru")(key), key).toBe(dt("en")(key));
+  });
+
+  it("Arabic keeps its approved desktop wording and an ordinary Russian key keeps its translation", () => {
+    const ar = desktop("ar");
+    const ru = desktop("ru");
+    expect(ar["console.desktop.welcome.privacy.title"]).not.toBe(
+      desktopEn["console.desktop.welcome.privacy.title"],
+    );
+    expect(dt("ar")("console.desktop.welcome.privacy.title")).toBe(
+      ar["console.desktop.welcome.privacy.title"],
+    );
+    const key = Object.keys(ru).find((k) => ru[k] !== desktopEn[k] && !/[{}]/.test(ru[k] ?? ""));
+    expect(key).toBeDefined();
+    expect(dt("ru")(key ?? "")).toBe(ru[key ?? ""]);
   });
 });
 
@@ -225,5 +305,98 @@ describe("scripts/check.mjs and legal-fallback.keys", () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("legal-fallback.keys is not the legal detector's output");
     expect(gen("--write").status).toBe(0);
+  });
+});
+
+/*
+ * Rule 5 covers the desktop app's catalogue too: with `legalNamespaces` naming a desktop-strings
+ * directory, the generator lists its flagged keys as `desktop:<key>` and scripts/check.mjs exits 1
+ * when a locale file there that is not approved carries one, or when that directory has no en.json.
+ */
+describe("scripts/check.mjs and the desktop namespace", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "i18n-legal-desktop-"));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+  const fake = join(tmp, "a", "b", "pkg");
+  const desk = join(tmp, "desk");
+  for (const dir of ["scripts", "src/check", "locales"])
+    mkdirSync(join(fake, dir), { recursive: true });
+  mkdirSync(desk);
+  copyFileSync(join(PKG, "scripts", "check.mjs"), join(fake, "scripts", "check.mjs"));
+  copyFileSync(
+    join(PKG, "scripts", "legal-fallback-keys.mjs"),
+    join(fake, "scripts", "legal-fallback-keys.mjs"),
+  );
+  for (const f of ["check.ts", "legal-detector.ts"])
+    copyFileSync(join(PKG, "src", "check", f), join(fake, "src", "check", f));
+  symlinkSync(join(PKG, "node_modules"), join(fake, "node_modules"));
+  const config = (dir: string) =>
+    writeFileSync(
+      join(fake, "check.config.json"),
+      JSON.stringify({
+        source: "locales/en.json",
+        targets: ["locales/ar.json", "locales/ru.json"],
+        allowIdentical: [],
+        allow: [],
+        shellDirs: [],
+        shellFiles: [],
+        legalNamespaces: { desktop: { dir } },
+      }),
+    );
+  config("desk");
+  writeFileSync(
+    join(fake, "legal-detector.json"),
+    JSON.stringify({ reviewed: {}, allow: [], except: {} }),
+  );
+  writeFileSync(join(fake, "locales", "en.json"), JSON.stringify({ "x.title": "Title" }));
+  writeFileSync(join(fake, "locales", "ar.json"), JSON.stringify({ "x.title": "العنوان" }));
+  writeFileSync(join(fake, "locales", "ru.json"), JSON.stringify({ "x.title": "Заголовок" }));
+  writeFileSync(
+    join(desk, "en.json"),
+    JSON.stringify({ "d.menu.quit": "Quit", "d.welcome.privacy.title": "Your privacy" }),
+  );
+  writeFileSync(
+    join(desk, "ar.json"),
+    JSON.stringify({ "d.menu.quit": "إنهاء", "d.welcome.privacy.title": "خصوصيتك" }),
+  );
+  const gen = (...args: string[]) =>
+    spawnSync(process.execPath, [join(fake, "scripts", "legal-fallback-keys.mjs"), ...args], {
+      encoding: "utf8",
+    });
+  const check = (ru: Record<string, string>) => {
+    writeFileSync(join(desk, "ru.json"), JSON.stringify(ru));
+    return spawnSync(process.execPath, [join(fake, "scripts", "check.mjs")], { encoding: "utf8" });
+  };
+
+  it("the generator lists the flagged desktop key with the desktop: prefix", () => {
+    expect(gen("--write").status).toBe(0);
+    const keys = parseLegalFallbackKeys(readFileSync(join(fake, "legal-fallback.keys"), "utf8"));
+    expect(keys).toEqual({ approved: ["en", "ar"], keys: ["desktop:d.welcome.privacy.title"] });
+    expect(gen().status).toBe(0);
+  });
+
+  it("exits 0 when the desktop ru.json leaves the listed key to English", () => {
+    const r = check({ "d.menu.quit": "Выход" });
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+  });
+
+  it("exits 1 and names the key when the desktop ru.json carries it again", () => {
+    const r = check({
+      "d.menu.quit": "Выход",
+      "d.welcome.privacy.title": "Ваша конфиденциальность",
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(
+      'desk/ru.json: carries the legal or consent text "desktop:d.welcome.privacy.title"',
+    );
+  });
+
+  it("exits 1 when the named desktop directory has no en.json", () => {
+    config("nowhere");
+    const r = check({ "d.menu.quit": "Выход" });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("legalNamespaces.desktop: nowhere/en.json not found");
+    expect(gen().status).not.toBe(0);
+    config("desk");
   });
 });

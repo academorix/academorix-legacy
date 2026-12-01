@@ -10,7 +10,9 @@
  * key and wording patterns, the review file and `unclearedLegalTranslations` are development's.
  * Main adds `legal-fallback.keys`: the keys the detector flags, generated from these rules
  * (`scripts/legal-fallback-keys.mjs`), absent from every catalogue that is not approved, so the
- * reader there sees the approved English through the translator's fallback.
+ * reader there sees the approved English through the translator's fallback. The desktop app's own
+ * catalogue (`apps/console/src/desktop-strings`) is scanned too: its flagged keys are listed as
+ * `desktop:<key>` (`legalNamespaces` in check.config.json names each namespace catalogue).
  */
 
 type Catalog = Readonly<Record<string, string>>;
@@ -123,6 +125,40 @@ export function legalFallbackKeys(source: Catalog, review: LegalReview): string[
   return legalCandidates(source)
     .filter((k) => !allowed.has(k) && !Object.hasOwn(review.except, k))
     .sort();
+}
+
+/**
+ * A namespace catalogue's key as `legal-fallback.keys` lists it: `<namespace>:<key>`
+ * (`desktop:console.desktop.welcome.privacy.title`). A key of the main catalogue has no prefix.
+ */
+export const namespacedLegalKey = (namespace: string, key: string): string => `${namespace}:${key}`;
+
+/**
+ * Every key the detector flags in the main catalogue (`source`) and in each namespace catalogue
+ * (`namespaces`: namespace → its English source, such as the desktop app's
+ * `apps/console/src/desktop-strings/en.json` under `desktop`), the namespace keys prefixed
+ * `<namespace>:`. Sorted by code unit, so the generated file is stable.
+ */
+export function allLegalFallbackKeys(
+  source: Catalog,
+  namespaces: Readonly<Record<string, Catalog>>,
+  review: LegalReview,
+): string[] {
+  const keys = legalFallbackKeys(source, review);
+  for (const [namespace, english] of Object.entries(namespaces))
+    for (const key of legalFallbackKeys(english, review))
+      keys.push(namespacedLegalKey(namespace, key));
+  return keys.sort();
+}
+
+/**
+ * The listed keys of one catalogue, without their prefix: the main catalogue's (no namespace)
+ * when `namespace` is undefined, else those listed as `<namespace>:<key>`.
+ */
+export function legalFallbackKeysIn(keys: readonly string[], namespace?: string): string[] {
+  if (namespace === undefined) return keys.filter((k) => !k.includes(":"));
+  const prefix = `${namespace}:`;
+  return keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
 }
 
 /**

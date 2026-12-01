@@ -245,6 +245,12 @@
     "Authorization: Bearer amx_…"
   ],
   "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib", "apps/console/src"],
+  "legalNamespaces": {
+    "desktop": {
+      "dir": "apps/console/src/desktop-strings",
+      "why": "ACA-2987: the desktop app's own catalogue (en.json the source, read by apps/console/src/lib/desktop-i18n.ts). The legal detector scans it too; its flagged keys are listed in legal-fallback.keys as desktop:<key> and are absent from every locale file there that is not approved, so the desktop reader sees the approved English."
+    }
+  },
   "keyDirs": [
     {
       "dir": "apps/operator/src",

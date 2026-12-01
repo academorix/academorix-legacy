@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -114,6 +114,58 @@ describe("the legal-text detector finds legal and consent text on its own", () =
       expect(key in en, `${key} is not in en.json`).toBe(true);
       expect(looksLegal(key, en[key] ?? ""), key).toBe(true);
     }
+  });
+});
+
+/*
+ * The desktop app's own words (apps/console/src/desktop-strings, read by the console's
+ * lib/desktop-i18n.ts) are a second catalogue the detector scans (ACA-2987): its first-run privacy
+ * choice and the Privacy / Terms menu items are legal text. Every locale file there but en and ar
+ * must leave them to English.
+ */
+const DESKTOP = join(PKG, "..", "..", "..", "apps", "console", "src", "desktop-strings");
+const desktopFiles = readdirSync(DESKTOP)
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => f.slice(0, -".json".length));
+const desktop = (code: string): Record<string, string> => {
+  const v: unknown = JSON.parse(readFileSync(join(DESKTOP, `${code}.json`), "utf8"));
+  if (!isCatalog(v)) throw new Error(`desktop-strings/${code}.json is not a flat catalogue`);
+  return v;
+};
+const desktopEn = desktop("en");
+
+describe("the legal-text detector scans the desktop app's catalogue", () => {
+  it("finds the desktop privacy choice and the Privacy / Terms menu items", () => {
+    const flagged = legalCandidates(desktopEn);
+    for (const key of [
+      "console.desktop.welcome.privacy.title",
+      "console.desktop.welcome.privacy.improve",
+      "console.desktop.welcome.privacy.necessaryBody",
+      "console.desktop.menu.privacy",
+      "console.desktop.menu.terms",
+    ])
+      expect(flagged, key).toContain(key);
+  });
+
+  it("runs on every desktop catalogue that is not approved (Russian today)", () => {
+    expect(desktopFiles).toContain("en");
+    expect(desktopFiles.filter((c) => !approved.includes(c))).toContain("ru");
+  });
+
+  for (const code of desktopFiles.filter((c) => !approved.includes(c)))
+    it(`desktop ${code}: no key that looks legal differs from English unless the review clears it`, () => {
+      const missed = unclearedLegalTranslations(desktopEn, desktop(code), code, review);
+      expect(missed, missedMessage(`desktop ${code}`, missed)).toEqual([]);
+    });
+
+  it("flags a desktop consent key re-added to Russian", () => {
+    const ru = {
+      ...desktop("ru"),
+      "console.desktop.welcome.privacy.title": "Ваша конфиденциальность, ваш выбор.",
+    };
+    expect(unclearedLegalTranslations(desktopEn, ru, "ru", review)).toEqual([
+      "console.desktop.welcome.privacy.title",
+    ]);
   });
 });
 

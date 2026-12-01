@@ -3,7 +3,10 @@
  * @description ACA-2769 d1b (CTO PROMOTED, CHILD SAFETY): safety honours people's `canPickUp`. A
  * guardian whose pickup is off in people is never released: not by a code made out to them
  * (theirs or another guardian's), not from the list, not on the person path; and no such code is
- * issued. `canPickUp` is read from people at decision time (the same people call as the issuer
+ * issued. Nor through someone else (d1v): a person she added, or a code she issued for them, is
+ * refused while her pickup is off, and she can't add, edit or code anyone; a guardian who may
+ * collect takes such a person over by saving them. `canPickUp` is read from people at decision
+ * time (the same people call as the issuer
  * check, `releasingGuardiansInternal`); a people call that fails refuses (fail closed, blocked and
  * alerted). The desk's answer stays neutral: no reason, no name.
  * Runtime: Encore test (safety + people, real handlers and RLS). DB-backed: run under
@@ -190,6 +193,71 @@ describe("safety honours people's canPickUp (ACA-2769 d1b)", () => {
     );
     await setCanPickUp(on.userID, child, true);
     expect((await verify(e4, child, { kind: "person", authorisationId: onRow })).outcome).toBe(
+      "released",
+    );
+  });
+
+  // ACA-2769 d1v: "never released, by any path": delegating to someone she adds is a path.
+  it("pickup off: no release through someone she added or a code she issued for them", async () => {
+    const child = w.u10.athletes[1]!;
+    const off = await guardianOf("Dina Delegate", [child]);
+    const other = await guardianOf("Faris Fine", [child]);
+    const save = (g: AuthData, name: string, id?: string) =>
+      safety.savePickupPerson(
+        {
+          idempotencyKey: idem(),
+          ...(id ? { id } : {}),
+          athleteId: child,
+          name,
+          relationship: "driver",
+          phone: null,
+          photoRef: null,
+          validFrom: "2020-01-01",
+          validUntil: null,
+          days: null,
+        },
+        { authData: g },
+      );
+    // Added and coded while her pickup was on.
+    const person = await save(off, "Uncle Yusuf");
+    const byHer = await issue(off, child, person.id);
+    const byOther = await issue(other, child, person.id);
+
+    await setCanPickUp(off.userID, child, false);
+    const names = ["Yusuf", "Dina", "Delegate"];
+    const e1 = await sessionWith(child);
+    expectNeutral(
+      await verify(e1, child, { kind: "code", code: byHer.code }),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    // Even the other guardian's code: the person stands on her word, and her word is off.
+    expectNeutral(
+      await verify(e1, child, { kind: "code", code: byOther.code }),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    expectNeutral(
+      await verify(e1, child, { kind: "person", authorisationId: person.id }),
+      PICKUP_NOT_ON_LIST,
+      names,
+    );
+    // She can't add, edit or code anyone while her pickup is off.
+    expect(await codeOf(save(off, "Driver New"))).toBe("not_found");
+    expect(await codeOf(save(off, "Uncle Yusuf", person.id))).toBe("not_found");
+    expect(await codeOf(issue(off, child, person.id))).toBe("failed_precondition");
+
+    // Pickup back on: her code for him releases (it was refused, never cancelled).
+    await setCanPickUp(off.userID, child, true);
+    expect(
+      (await verify(await sessionWith(child), child, { kind: "code", code: byHer.code })).outcome,
+    ).toBe("released");
+
+    // Off again; the other guardian (pickup on) saves him and so takes him over: his code works.
+    await setCanPickUp(off.userID, child, false);
+    await save(other, "Uncle Yusuf", person.id);
+    const e3 = await sessionWith(child);
+    expect((await verify(e3, child, { kind: "code", code: byOther.code })).outcome).toBe(
       "released",
     );
   });

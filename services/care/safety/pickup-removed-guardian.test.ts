@@ -333,6 +333,74 @@ describe("the people a removed guardian added are suspended (ACA-2769)", () => {
     expect(ok).toMatchObject({ outcome: "released" });
     expect(ok.collector?.name).toBe("Driver Zaid");
   });
+
+  it("the event lost: people they added still never release, and they can't add anyone (d1v)", async () => {
+    const child = w.u10.athletes[3]!;
+    const gone = await guardianOf("Lina Lost", [child]);
+    const stays = await guardianOf("Sami Stays", [child]);
+    const save = (g: AuthData, name: string) =>
+      safety.savePickupPerson(
+        {
+          idempotencyKey: idem(),
+          athleteId: child,
+          name,
+          relationship: "driver",
+          phone: null,
+          photoRef: null,
+          validFrom: "2020-01-01",
+          validUntil: null,
+          days: null,
+        },
+        { authData: g },
+      );
+    const person = await save(gone, "Driver Karim");
+    // A code the REMAINING guardian issued for that person.
+    const forPerson = await issue(stays, child, person.id);
+
+    // people ended the link; safety never heard (lost "unlinked"): nothing was suspended or
+    // cancelled, and safety's guardian row for her still stands.
+    await setPeopleLink(gone.userID, child, "ended");
+    expect(await codeState(forPerson.codeId)).toBe("live");
+
+    const eventId = await sessionWith(child);
+    expectNeutralRefusal(await verify(eventId, child, { kind: "code", code: forPerson.code }), [
+      "Karim",
+      "Lina",
+    ]);
+    const byList = await verify(eventId, child, { kind: "person", authorisationId: person.id });
+    expect(byList).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_NOT_ON_LIST,
+      collector: null,
+    });
+    expect(JSON.stringify(byList)).not.toContain("Karim");
+
+    // She can no longer name or edit a pickup person: people decides, not safety's copy.
+    await expect(save(gone, "Driver New")).rejects.toThrow();
+    await expect(
+      safety.savePickupPerson(
+        {
+          idempotencyKey: idem(),
+          id: person.id,
+          athleteId: child,
+          name: "Driver Karim",
+          relationship: "driver",
+          phone: null,
+          photoRef: null,
+          validFrom: "2020-01-01",
+          validUntil: null,
+          days: null,
+        },
+        { authData: gone },
+      ),
+    ).rejects.toThrow();
+
+    // The remaining guardian's own people and code are untouched.
+    const mine = await issue(stays, child);
+    expect(
+      await verify(await sessionWith(child), child, { kind: "code", code: mine.code }),
+    ).toMatchObject({ outcome: "released" });
+  });
 });
 
 describe("a return hold cancels every live code the person issued in the academy (ACA-2769)", () => {

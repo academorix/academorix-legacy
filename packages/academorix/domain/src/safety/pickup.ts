@@ -247,7 +247,9 @@ export function decidePickup(input: {
    * on the link, read at decision time; ACA-2769 d1b). A code made out to the guardian themself
    * (no `authorisationId`) releases only when its issuer is here. The caller also keeps the guardian
    * rows of everyone else off `authorisations`, so the list and the person path refuse them, and a
-   * code made out to such a row answers neutrally. null = people couldn't be asked: refused.
+   * code made out to such a row answers neutrally. A code made out to a non-guardian person also
+   * releases only while its issuer is here (ACA-2769 d1v), and the caller marks a person whose
+   * adder is not here as suspended. null = people couldn't be asked: refused.
    */
   collectingGuardians: readonly string[] | null;
   policy: PickupPolicy;
@@ -296,6 +298,12 @@ export function decidePickup(input: {
     // The person it names is off the list (a guardian whose link ended or whose pickup is off) or
     // suspended: the same neutral answer, no person attached.
     if (code.authorisationId && (!auth || authorisationState(auth, now) === "suspended"))
+      return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
+    // A code made out to someone who is not a guardian releases the child on the issuer's word: it
+    // stands only while the issuer may collect the child themself (ACA-2769 d1v, the CTO's "a
+    // guardian with pickup off is never released, by any path": delegating is a path). Not
+    // cancelled: the issuer's pickup can come back on.
+    if (auth && !auth.isGuardian && !collectingGuardians.includes(code.issuedBy))
       return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
     if (auth && authorisationState(auth, now) !== "active")
       return blocked("The person this code was issued for is no longer authorised", "code", auth);

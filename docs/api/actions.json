@@ -97850,6 +97850,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "requireCollectingInPeople",
     "requireGuardian"
    ],
    "roleGates": [],

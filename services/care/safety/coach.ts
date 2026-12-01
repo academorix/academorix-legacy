@@ -487,6 +487,21 @@ export const pickupPersonPhoto = api(
           !s.roster.some((r) => r.athleteId === authorisation.athleteId)
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
+        // ACA-2769 d1v: no photo for someone the gate would not release: a guardian whose pickup
+        // is off, or a person whose adder may no longer collect (link ended, even if safety never
+        // heard, or pickup off). people decides at this moment; a failed call serves nothing.
+        const answer = await people
+          .releasingGuardiansInternal({ athleteId: authorisation.athleteId })
+          .catch(() => null);
+        const whoseWord = authorisation.isGuardian
+          ? authorisation.guardianUserId
+          : authorisation.addedBy;
+        if (
+          !Array.isArray(answer?.collectorUserIds) ||
+          !whoseWord ||
+          !answer.collectorUserIds.includes(whoseWord as string)
+        )
+          throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
           { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
@@ -683,6 +698,9 @@ export const advanceSession = api(
  * the ones people lets collect the child themself (`collecting`: `canPickUp` on the link, ACA-2769
  * d1b). Both read from people at decision time, never from safety's copy. Null when people can't
  * be asked (the release then fails closed). Ids only.
+ *
+ * @param athleteId - the child (`ath_…`).
+ * @param auths - every pickup row of the child (safety's copy).
  */
 async function currentGuardians(
   athleteId: string,
@@ -826,6 +844,15 @@ export const verifyPickup = api(
         // by code, from the list or on the person path: their own row stays off the list here and
         // a code made out to them answers "Code no longer valid". Read at decision time, with the
         // link, in the same people call; a failed call refuses everything (fail closed).
+        // ACA-2769 d1v: a pickup person (not a guardian's own row) carries the word of the guardian
+        // who added them, so they stand only while that guardian may collect the child themself
+        // right now in people (linked, own row unrevoked, `canPickUp` on). This closes two ways
+        // round: a guardian whose link ended while safety never heard (the "unlinked" lost, delayed
+        // or overtaken), whose people were therefore never suspended; and a guardian whose pickup
+        // is off delegating to someone they add (the CTO's "never released, by any path"). Such a
+        // person is treated as suspended: off the list, a code naming them refused, no name or
+        // photo back. A guardian who may collect takes them over by saving them (savePickupPerson
+        // makes the saver the adder).
         const current = await currentGuardians(x.id, allAuths);
         const linkedGuardians = current?.linked ?? null;
         const auths = current
@@ -833,12 +860,21 @@ export const verifyPickup = api(
               (row) => !row.isGuardian || current.collecting.includes(row.guardianUserId as string),
             )
           : allAuths;
+        const suspendedAt = at.toISOString();
         const decision = decidePickup({
           athleteId: x.id as never,
           presented,
           linkedGuardians,
           collectingGuardians: current?.collecting ?? null,
-          authorisations: auths.map(toDomainAuth),
+          authorisations: auths.map((row) => {
+            const d = toDomainAuth(row);
+            return !row.isGuardian &&
+              !d.suspendedAt &&
+              current &&
+              !current.collecting.includes(row.addedBy as string)
+              ? { ...d, suspendedAt }
+              : d;
+          }),
           // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
           codes: codeRows.map((c) =>
             toDomainCode(c, presented.kind === "code" ? presented.code : null),

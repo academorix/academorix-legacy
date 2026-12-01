@@ -233,7 +233,8 @@ describe("pickup", () => {
 
   // ACA-2769 d1b: people's canPickUp, read at decision time. A guardian whose pickup is off is
   // never released: not by a code made out to themself, not by a code made out to their row (the
-  // caller keeps their row off the list), not from the list. Their code for someone else stands.
+  // caller keeps their row off the list), not from the list. ACA-2769 d1v: nor through someone
+  // else: their code for a person they named is refused too (delegating is a path).
   it("never releases a guardian whose pickup is off, by code or from the list", () => {
     const self = issuePickupCode({
       athleteId: "ath_adam",
@@ -284,11 +285,31 @@ describe("pickup", () => {
       presented: { kind: "person", authorisationId: "pka_sara" },
     });
     expect(fromList).toMatchObject({ outcome: "blocked", reason: PICKUP_NOT_ON_LIST });
-    // Her code for the grandparent she added still releases him.
+    // Her code for the grandparent is refused the same neutral way (not cancelled: her pickup can
+    // come back on); the same code from a guardian who may collect releases him.
+    const byDelegate = decidePickup({ ...off, presented: { kind: "code", code: forGrandpa.code } });
+    expect(byDelegate).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_CODE_NO_LONGER_VALID,
+      authorisation: null,
+    });
+    expect(byDelegate.reason).not.toMatch(/Grandpa|Sara|pickup|off/i);
     expect(
-      decidePickup({ ...off, presented: { kind: "code", code: forGrandpa.code } }).outcome,
+      decidePickup({
+        ...off,
+        codes: [{ ...forGrandpa, issuedBy: "usr_khalid" as never }],
+        presented: { kind: "code", code: forGrandpa.code },
+      }).outcome,
     ).toBe("released");
-    // Pickup on: her own code and her list row release.
+    // Pickup on: her own code, her code for the grandparent and her list row release.
+    expect(
+      decidePickup({
+        ...off,
+        authorisations: [grandpa, mum],
+        collectingGuardians: ["usr_sara", "usr_khalid"],
+        presented: { kind: "code", code: forGrandpa.code },
+      }).outcome,
+    ).toBe("released");
     const on = {
       ...off,
       authorisations: [grandpa, mum],

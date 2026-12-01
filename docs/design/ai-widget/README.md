@@ -1,4 +1,4 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed six times 2026-12-01)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed seven times 2026-12-01)
 
 The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
 phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
@@ -196,6 +196,14 @@ its own change-log row (1 Dec 2026, "CTO ruling").
    `forward`); and Pinned and Recent folded at the rail foot (`gravity:chevron-right`, mirrored). The Ops rail is
    248 px, as on the console, so the Arabic name and the search line each stay on one line.
 
+## Seventh fix of 1 Dec 2026 (after the final pass, wave e1l)
+
+A source number and the punctuation after it never wrap apart. On ConsoleNightEn the full stop after source 2
+started a line of its own. The shared stylesheet now has `.src-run{white-space:nowrap}`, and on every board each
+source number followed by punctuation sits in a `<span class="src-run">` with that punctuation (36 numbers on 18
+boards; every one is followed by a full stop). A line can still break before the number, never between the number
+and its punctuation. Checked on the brand-font render of all 32 boards: no punctuation leaves its number's line.
+
 ## The boards
 
 | Row | Boards | What it shows |
@@ -365,7 +373,7 @@ order from the inner edge, mirrored as a group in Arabic and never flipped.
 | `.who` with `.ai-thinking`, `.caret` | `AiThinking` (the streak) and the streamed `AnswerText`; under reduced motion both are still |
 | `.hcard` | the handoff card: `AiStatus` `needsApproval`, the server's title, lines and amount (money formatter), the expiry, one action that opens the console's approval (web) or the app (phone) |
 | `.notice.bad`, `.notice.warn`, `.notice.neutral` | `Notice` danger (stopped answer, error), warning (offline), neutral (limits) |
-| `.src`, `.srow`, `.disc` | the source numbers and Sources list of "Sources in AI answers" |
+| `.src`, `.srow`, `.disc` | the source numbers and Sources list of "Sources in AI answers"; `.src-run` keeps a number and the punctuation after it on one line (`white-space: nowrap` around both) |
 | `.sug` | suggestion chips from the host (at most three) |
 | `.scrim.sys-dim` | the system dimming iOS draws behind a native `formSheet` (as in `docs/design/ai-sources`); the web sheet below 768 px uses the theme's `--scrim` |
 | the AI mark | `AiMark` (`components/platform` on the console, `components/ui` on the phone), mirrored right to left |

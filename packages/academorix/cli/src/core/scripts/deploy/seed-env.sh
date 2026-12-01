@@ -18,6 +18,9 @@
 #               owner and guardian are refused: use the demo personas). The list reaches the server on
 #               curl's stdin only, never as an argument, in a file or in the output (counts only). Not
 #               combined with --reset. With the variable unset nothing is done and the script says so.
+#   --world demo|review
+#               which world a cloud run loads (ACA-2849): demo (default) or the App Store review academy
+#               ({"mode":"review"}); not combined with --reset, --testers or local. `academorix db seed` passes it.
 #   --no-wait   queue the run and stop (CI after every dev deploy: backend.yml); the server runs
 #               one at a time, so a run already in flight is answered instead of doubled
 #
@@ -44,21 +47,26 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--testers add|remove]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--testers add|remove] [--world demo|review]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
-reset=0; pr=""; wait_run=1; testers=""
+reset=0; pr=""; wait_run=1; testers=""; world="demo"
 while (($#)); do
   case "$1" in
     --reset) reset=1 ;;
     --no-wait) wait_run=0 ;;
     --testers) testers="${2:-}"; shift ;;
     --pr) pr="${2:-}"; shift ;;
+    --world) world="${2:-}"; shift ;;
     *) usage ;;
   esac
   shift
 done
 
 case "$testers" in ""|add|remove) ;; *) usage ;; esac
+case "$world" in demo|review) ;; *) usage ;; esac
+if [[ "$world" == review ]] && { ((reset)) || [[ -n "$testers" || "$env_name" == local ]]; }; then
+  echo "--world review is its own cloud run (not with --reset, --testers or local)." >&2; exit 2
+fi
 if [[ -n "$testers" ]] && { ((reset)) || [[ "$env_name" == local ]]; }; then
   echo "--testers is its own run (not with --reset, not on local)." >&2; exit 2
 fi
@@ -174,6 +182,7 @@ if ((reset)); then
   path="/ops/reset-demo"; body="{\"confirm\":\"$encore_env\"}"
 else
   path="/ops/seed-demo"; body='{}'
+  if [[ "$world" == review ]]; then body='{"mode":"review"}'; fi
 fi
 echo "POST $api$path"
 out="$(post "$path" "$body")"

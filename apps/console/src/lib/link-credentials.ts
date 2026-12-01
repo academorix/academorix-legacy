@@ -9,7 +9,9 @@ import { takeFragmentCredentials, type LinkCredentialKey } from "@academorix/dom
  * `captureLinkCredentials` runs at boot, in the first import of main.tsx (lib/invite-capture.ts),
  * BEFORE the router, analytics, error reporting or any third-party script reads the address: it takes
  * the credential out of the fragment (or an old query that reached the page anyway), `replaceState`s
- * the address to the bare page and holds the value for that page.
+ * the address to the bare page and holds the value for that page. After boot, `watchNavigatedCredentials`
+ * does the same for an in-app navigation to a credential page (an inbox notice's link), before the
+ * page renders.
  *
  * Where it is held: this module's memory, and this TAB's sessionStorage for at most `HOLD_MS`, so the
  * value survives the page's own sign-in round trip (sign-in's `next` names the bare page, never the
@@ -69,6 +71,49 @@ export function captureLinkCredentials(w: BootWindow, now = Date.now()): boolean
   hold(keyOf(w.location.pathname), values, now);
   if (w.document) askNoReferrer(w.document);
   return true;
+}
+
+/** A route location, as the router hands it to its subscribers. */
+export interface RouterLocation {
+  pathname: string;
+  search: string;
+  hash: string;
+  state?: unknown;
+}
+
+/** What `watchNavigatedCredentials` needs from the router (react-router's data router has it). */
+export interface CredentialRouter {
+  subscribe(fn: (state: { location: RouterLocation }) => void): () => void;
+  navigate(
+    to: { pathname: string; search: string; hash: string },
+    opts: { replace: true; state?: unknown },
+  ): unknown;
+}
+
+/**
+ * After boot: an in-app navigation to a credential page (the inbox's "This wasn't me" notice opens
+ * `/security/wasnt-me#token=…`, F10) is taken the same way as a link opened from an email. The
+ * router has just written the address (history.push runs before its subscribers), so the value is
+ * taken out of the address bar and held for the page BEFORE the page renders, then the router's own
+ * copy of the address is replaced with the bare page. Subscribed once, in router.tsx.
+ */
+export function watchNavigatedCredentials(
+  router: CredentialRouter,
+  w: BootWindow,
+  now: () => number = Date.now,
+): () => void {
+  return router.subscribe(({ location }) => {
+    if (!credentialPageOf(location.pathname)) return;
+    if (!location.hash && !location.search) return;
+    if (!captureLinkCredentials(w, now())) return;
+    const bare = {
+      pathname: w.location.pathname,
+      search: w.location.search,
+      hash: w.location.hash,
+    };
+    // Out of the subscriber's turn: the router finishes this update first.
+    queueMicrotask(() => void router.navigate(bare, { replace: true, state: location.state }));
+  });
 }
 
 /** The value a page's link carried (`key`), held since boot; null when none or out of date. */

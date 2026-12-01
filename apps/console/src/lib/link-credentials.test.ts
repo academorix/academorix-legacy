@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
+import type { CredentialRouter, RouterLocation } from "./link-credentials";
+
 /*
  * ACA-2952: a credential page's value leaves the address at boot (before any third-party script),
  * is held for that page only (memory + this tab's sessionStorage, 30 minutes), and never goes back
@@ -21,7 +23,9 @@ const {
   dropCredential,
   heldCredential,
   resetHeldCredentials,
+  watchNavigatedCredentials,
 } = await import("./link-credentials");
+const { wasntMeTokenFrom } = await import("./wasnt-me");
 
 function bootAt(href: string, order: string[] = []) {
   const url = new URL(href);
@@ -99,5 +103,74 @@ describe("link credentials at boot (ACA-2952)", () => {
   it("the value is never written back into an address", () => {
     const { w } = bootAt("https://console.academorix.com/connect/shopify#code=c-123");
     assert.ok(!w.replaced.join(" ").includes("c-123"));
+  });
+});
+
+describe("link credentials after boot: an in-app navigation (ACA-2952 F10)", () => {
+  const TOKEN = `wm1.${"a".repeat(96)}.${"b".repeat(43)}`;
+
+  beforeEach(() => {
+    store.clear();
+    resetHeldCredentials();
+  });
+
+  /** A stand-in for the data router: `go` pushes the address, then tells the subscribers. */
+  function appAt(href: string) {
+    const origin = new URL(href).origin;
+    const order: string[] = [];
+    const { w } = bootAt(href, order);
+    const subscribers: Array<(s: { location: RouterLocation }) => void> = [];
+    const navigations: Array<{ to: { pathname: string; search: string; hash: string } }> = [];
+    const router: CredentialRouter = {
+      subscribe(fn) {
+        subscribers.push(fn);
+        return () => subscribers.splice(subscribers.indexOf(fn), 1);
+      },
+      navigate(to) {
+        order.push("router.navigate");
+        navigations.push({ to });
+        return undefined;
+      },
+    };
+    const stop = watchNavigatedCredentials(router, w, () => 1_000);
+    const go = (to: string) => {
+      const next = new URL(to, origin);
+      w.location = { pathname: next.pathname, search: next.search, hash: next.hash };
+      order.push("history.push");
+      for (const fn of subscribers)
+        fn({ location: { pathname: next.pathname, search: next.search, hash: next.hash } });
+      order.push("render");
+    };
+    return { w, go, order, navigations, stop };
+  }
+
+  it("the This wasn't me notice opened from the inbox: the page reads the token from the fragment", async () => {
+    const app = appAt("https://console.academorix.com/me/notifications");
+    app.go(`/security/wasnt-me#token=${TOKEN}`);
+    // Taken out of the address bar and held BEFORE the page renders.
+    assert.deepEqual(app.w.replaced, ["/security/wasnt-me"]);
+    assert.equal(app.w.location.hash, "");
+    assert.deepEqual(app.order, ["history.push", "replaceState", "render"]);
+    assert.equal(heldCredential("/security/wasnt-me", "token", 1_000), TOKEN);
+    // The page's own reading (routes/wasnt-me.tsx): the router's search has no token.
+    assert.equal(wasntMeTokenFrom(credentialSearch("/security/wasnt-me", "", 1_000)), TOKEN);
+    // Then the router's own copy of the address becomes the bare page.
+    await Promise.resolve();
+    assert.deepEqual(app.navigations, [
+      { to: { pathname: "/security/wasnt-me", search: "", hash: "" } },
+    ]);
+    assert.ok(!JSON.stringify(app.navigations).includes(TOKEN));
+    app.stop();
+  });
+
+  it("the bare page it lands on, and any other page, is left alone", async () => {
+    const app = appAt("https://console.academorix.com/me/notifications");
+    app.go("/security/wasnt-me");
+    app.go("/teams#token=x");
+    app.go("/auth/callback?code=abc&state=s");
+    await Promise.resolve();
+    assert.deepEqual(app.w.replaced, []);
+    assert.deepEqual(app.navigations, []);
+    assert.equal(heldCredential("/security/wasnt-me", "token", 1_000), null);
   });
 });

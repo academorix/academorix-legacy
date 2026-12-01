@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { SpeedBar } from "@/components/brand/speed-bar";
+import { FallbackText } from "@/components/ui/fallback-text";
 
 import { Eyebrow, useEnergy } from "./typography";
 
@@ -13,6 +14,7 @@ import { Eyebrow, useEnergy } from "./typography";
  */
 export function Section({
   title,
+  titleKey,
   pictogram,
   action,
   onAction,
@@ -22,6 +24,8 @@ export function Section({
 }: {
   actionTestID?: string;
   title: string;
+  /** The catalogue key `title` came from: drawn marked when it shows the approved English (ACA-3020). */
+  titleKey?: string;
   pictogram?: PictoName;
   action?: string;
   onAction?: () => void;
@@ -35,7 +39,9 @@ export function Section({
         <View className="flex-row items-center gap-2">
           {energy === 3 ? <SpeedBar width={4} height={12} /> : null}
           {pictogram ? <Pictogram name={pictogram} size={16} color="muted" /> : null}
-          <Eyebrow accessibilityRole="header">{title}</Eyebrow>
+          <Eyebrow accessibilityRole="header">
+            {titleKey ? <FallbackText k={titleKey} text={title} /> : title}
+          </Eyebrow>
         </View>
         {action && onAction ? (
           <LinkButton

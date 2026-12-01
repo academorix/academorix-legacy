@@ -4652,8 +4652,11 @@ Plain words and voice: section 6. These are the formats.
   review" line) is drawn through the isolating path: `useTn` / `<T>` (or `useMarkFallback` for a key known only at
   run time). The web draws `<bdi lang="en" dir="ltr">`, the phone a nested `Text` with `accessibilityLanguage`
   "en" and `writingDirection` "ltr"; a component that takes such a text (a title, a description, a notice) takes a
-  node. **MUST NOT** add bidi control characters to a translated string: `t()` stays plain for attributes,
-  placeholders, accessible names, toasts and native alerts, and each such use of a listed key is counted in
+  node; a shared piece whose prop stays a string (it also names the piece for a screen reader or a test id) takes the
+  key beside it (`titleKey`, `labelKey`, `descriptionKey`) and draws it marked (`<FallbackText>` on the phone), and a
+  key reached through a key map is drawn with `tn(map.key)`, never `t(map.key)`.
+  **MUST NOT** add bidi control characters to a translated string: `t()` stays plain for attributes, placeholders,
+  accessible names, toasts and native alerts, and each such use of a listed key is counted in
   `packages/figentra/i18n/fallback-isolation.json` with its reason (ACA-3020, checked by
   `fallback-isolation.test.ts`).
 - **Arabic typography.** **MUST** Changa and Tajawal, upright, never capitals or letter-spacing tricks; body 17 on a

@@ -241,6 +241,7 @@ export default function FamilyConsentScreen() {
               key={d.kind}
               testID={`familyConsent.doc.${d.kind}`}
               label={t(DOCUMENT_LABEL[d.kind])}
+              labelKey={DOCUMENT_LABEL[d.kind]}
               url={familyConsentDocumentUrl(d.path, locale)}
             />
           ))}

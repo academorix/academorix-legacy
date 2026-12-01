@@ -1,4 +1,5 @@
 import { useMyAiCredits } from "@academorix/api/react";
+import { useMarkFallback } from "@academorix/i18n/native";
 import {
   attachmentRefusalView,
   sentAttachmentsView,
@@ -74,6 +75,8 @@ export function ChatTurn({
   onOpen: (route: BlockRoute) => void;
 }) {
   const { t } = useI18n();
+  // ACA-3020: a failure sentence in the approved English (a consent reason) is drawn marked.
+  const mark = useMarkFallback();
   const running = turnIsOpen(turn);
   const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
   // "Working · 6s": the status chip with the mark's bars sprinting while the turn runs and nothing
@@ -92,7 +95,7 @@ export function ChatTurn({
     ? t("mobile.ai.threads.notKept")
     : turn.failure === "generic" && turn.message
       ? turn.message
-      : t(FAILURE_KEY[turn.failure ?? "generic"]);
+      : mark(FAILURE_KEY[turn.failure ?? "generic"], t(FAILURE_KEY[turn.failure ?? "generic"]));
   const retryLabel = turn.status === "done" ? t("mobile.ai.regenerate") : t("mobile.ai.retry");
   const retryButton = (
     <Button

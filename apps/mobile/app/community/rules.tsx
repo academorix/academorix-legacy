@@ -57,7 +57,7 @@ export default function RulesSheet() {
                     <View className="size-9 items-center justify-center rounded-full bg-accent-soft">
                       <Text className="font-body-bold text-base text-foreground">{i + 1}</Text>
                     </View>
-                    <Text className="flex-1 font-body text-base text-foreground">{t(k)}</Text>
+                    <Text className="flex-1 font-body text-base text-foreground">{tn(k)}</Text>
                   </View>
                 </Rise>
               ))}

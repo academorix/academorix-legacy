@@ -6,6 +6,7 @@ import {
   type NativeFieldSlots,
   type NativeFieldValue,
 } from "@academorix/forms/native";
+import { useMarkFallback } from "@academorix/i18n/native";
 
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey, T } from "@/lib/message";
@@ -138,7 +139,15 @@ export function LocalizedFormField<
   showError?: boolean;
 }) {
   const { t } = useI18n();
+  const mark = useMarkFallback();
   const field = localizeField(t, form, f);
+  // ACA-3020: a label or help line in the approved English (a consent text, legal-fallback.keys) is
+  // drawn marked with its language, driven by the key; accessible names keep the plain string.
+  const copy = form ? COPY[form][f.name] : undefined;
+  const text = (s: string, part: "label" | "description") => {
+    const key = part === "label" ? copy?.lbl : copy?.help;
+    return key ? mark(key, s) : s;
+  };
   return (
     <Controller
       control={control}
@@ -153,7 +162,7 @@ export function LocalizedFormField<
           }
           // The control only renders the field; its value-typed callbacks stay with the form.
           field={field as FieldDef}
-          slots={slots}
+          slots={{ ...slots, text }}
           value={(rhf.value ?? null) as NativeFieldValue}
           onBlur={rhf.onBlur}
           onChange={rhf.onChange}

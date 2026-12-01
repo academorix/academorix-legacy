@@ -246,7 +246,7 @@ export function SettingField({
         {meta.sensitivity === "secret" ? (
           <div className="space-y-2">
             <p className="font-medium" data-field-label>
-              {tr(meta.label)}
+              {mark(meta.label, tr(meta.label))}
             </p>
             <p className="type-small text-muted">
               {entry.secret?.set && entry.secret.setAt
@@ -316,7 +316,7 @@ export function SettingField({
         ) : meta.customPage === "arrange" && shellV2 ? (
           <div>
             <p className="font-medium" data-field-label>
-              {tr(meta.label)}
+              {mark(meta.label, tr(meta.label))}
             </p>
             <Suspense fallback={null}>
               <ArrangeScreen />
@@ -325,7 +325,7 @@ export function SettingField({
         ) : (
           <div>
             <p className="font-medium" data-field-label>
-              {tr(meta.label)}
+              {mark(meta.label, tr(meta.label))}
             </p>
             <p className="type-small text-muted">
               {display(meta, entry.value, tr)} · {t("settings.fw.customPage")}

@@ -142,6 +142,7 @@ function WalletHead({ w }: { w: WalletView }) {
           topic="family.billing"
           title={t("mobile.wallet.ai.title")}
           description={t("mobile.wallet.ai.description")}
+          descriptionKey="mobile.wallet.ai.description"
         />
       </Rise>
 

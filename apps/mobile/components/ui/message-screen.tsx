@@ -30,8 +30,8 @@ export type MessageAction = {
 export type MessageScreenProps = {
   /** The heading. In a `note` it is the one sentence. */
   title: string;
-  /** One sentence under the title (not drawn in a `note`). */
-  description?: string;
+  /** One sentence under the title (not drawn in a `note`); a node when part of it is marked (ACA-3020). */
+  description?: ReactNode;
   /**
    * The brand illustration (`primer-kiosk`, `payment`), always: a whole-screen message is a full-page
    * state (docs/standards/ui.md, "Full-page states always carry a brand illustration"; the

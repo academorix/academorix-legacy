@@ -483,22 +483,22 @@
       "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
       "key": "mobile.seasonReel.consent.manageTitle",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "Section title: also the section action's testID and spoken header"
+      "sinks": ["marked-at-render"],
+      "why": "Section title string (also the action's testID); Section draws it marked via titleKey (FallbackText)"
     },
     {
       "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
       "key": "mobile.seasonReel.consent.on",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "Pill label: a status word that is also the pill's accessible label"
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "Pill label string (also its accessible label); Pill draws it marked via labelKey (FallbackText)"
     },
     {
       "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
       "key": "mobile.seasonReel.failed.body",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "state description built with withPending (string); the pending-review line follows it"
+      "sinks": ["marked-at-render"],
+      "why": "drawn as <FallbackText> (marked) with the pending-review line after it in the reader's language (withPendingNode)"
     },
     {
       "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
@@ -546,22 +546,22 @@
       "file": "apps/mobile/app/settings.tsx",
       "key": "familyConsent.settings.row",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "NavRow label: also builds the row's spoken link name (linkSpokenLabel)"
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "NavRow title/description string (also the row's spoken link name); NavRow draws it marked via titleKey/descriptionKey (FallbackText)"
     },
     {
       "file": "apps/mobile/app/settings.tsx",
       "key": "familyConsent.settings.rowGiven",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "NavRow description: also builds the row's spoken link name (linkSpokenLabel)"
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "NavRow title/description string (also the row's spoken link name); NavRow draws it marked via titleKey/descriptionKey (FallbackText)"
     },
     {
       "file": "apps/mobile/app/settings.tsx",
       "key": "familyConsent.settings.rowNeeded",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "NavRow description: also builds the row's spoken link name (linkSpokenLabel)"
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "NavRow title/description string (also the row's spoken link name); NavRow draws it marked via titleKey/descriptionKey (FallbackText)"
     },
     {
       "file": "apps/mobile/app/staff/(desk)/payment.tsx",
@@ -574,15 +574,15 @@
       "file": "apps/mobile/app/wallet.tsx",
       "key": "mobile.wallet.ai.description",
       "calls": 1,
-      "sinks": ["string-prop"],
-      "why": "AiCard description is a string (the card builds its accessible text from it)"
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "AiCard description string (also its accessible text); AiCard draws it marked via descriptionKey (FallbackText)"
     },
     {
       "file": "apps/mobile/components/ai/chat/ask-card.tsx",
       "key": "mobile.ai.freeTextGuard",
       "calls": 2,
-      "sinks": ["string-prop"],
-      "why": "FormField description is a string (formFieldBelow decides between it and the error); also the input's accessibilityHint"
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "FormField description string (formFieldBelow decides on it), drawn marked via descriptionKey (FallbackText); also the input's accessibilityHint"
     },
     {
       "file": "apps/mobile/components/ai/chat/step-progress.tsx",

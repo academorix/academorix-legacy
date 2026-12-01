@@ -10,6 +10,7 @@
  */
 import { Button } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
@@ -21,8 +22,8 @@ export interface IllustrationPanelProps {
   /** The brand illustration (`empty-week`, `team-pennant` ...). */
   illustration: SpotName;
   title: string;
-  /** One sentence. */
-  description?: string;
+  /** One sentence (a node when part of it is marked in the approved English, ACA-3020). */
+  description?: ReactNode;
   /** The single action; both parts are needed for it to show. */
   actionLabel?: string;
   onAction?: () => void;

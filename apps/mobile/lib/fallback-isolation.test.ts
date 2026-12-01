@@ -66,6 +66,8 @@ import {
   useTn,
 } from "@academorix/i18n/native";
 
+import { FallbackText } from "@/components/ui/fallback-text";
+
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (rel: string): string => readFileSync(`${ROOT}${rel}`, "utf8");
 const keysFile = read("packages/figentra/i18n/legal-fallback.keys");
@@ -212,5 +214,110 @@ describe("the consent screens' alert keeps a marked text in its place", () => {
 
   it("the mark is the props the phone needs, with no bidi character in the text", () => {
     expect(renderToStaticMarkup(mark)).toBe(marked("I agree to the terms."));
+  });
+});
+
+/*
+ * i1v2 (independent verify): listed keys a screen reaches through a key map (`t(p.titleKey)`, a
+ * rule list, a document label) or hands to a shared piece whose prop is a string (Section, Pill,
+ * NavRow, AiCard, FormField, ExternalLink) were drawn plain. They now draw through `tn` or
+ * `<FallbackText k text>`, which marks by the key like `useTn`: driven by legal-fallback.keys.
+ */
+describe("keys from a key map or a string prop are drawn marked where they show (FallbackText)", () => {
+  const KEYS = [
+    "mobile.consent.screensTitle",
+    "mobile.consent.screensBody",
+    "mobile.consent.childrenTitle",
+    "mobile.consent.childrenBody",
+    "mobile.consent.choiceTitle",
+    "mobile.consent.choiceBody",
+    "mobile.community.rules.kind",
+    "mobile.community.rules.consent",
+    "familyConsent.document.privacy_notice",
+    "familyConsent.document.dpa",
+    "familyConsent.settings.row",
+    "familyConsent.settings.rowNeeded",
+    "mobile.seasonReel.consent.on",
+    "mobile.seasonReel.failed.body",
+    "mobile.wallet.ai.description",
+    "mobile.ai.freeTextGuard",
+    "mobile.forms.register.marketingConsent.label",
+    "mobile.forms.register.marketingConsent.description",
+  ].filter((k) => listed.has(k) && plainEnglish(k));
+
+  /** Each key drawn as `<FallbackText k text={t(k)}>`, the way the shared pieces draw it. */
+  function drawn(locale: string, keys: readonly string[]): string[] {
+    function Rows() {
+      const { t } = useI18n();
+      return createElement(
+        Fragment,
+        null,
+        ...keys.map((k) =>
+          createElement("cell", { key: k }, createElement(FallbackText, { k, text: t(k) })),
+        ),
+      );
+    }
+    const html = renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        {
+          catalogs,
+          locale,
+          locales: ACADEMORIX_LOCALES,
+          renderFallback: markFallbackNative,
+        } as I18nProviderProps<string>,
+        createElement(Rows),
+      ),
+    );
+    return [...html.matchAll(/<cell>(.*?)<\/cell>/gs)].map((m) => m[1] ?? "");
+  }
+
+  it("the keys are listed, with plain English", () => {
+    expect(KEYS.length).toBeGreaterThan(10);
+  });
+
+  it.each(RTL_UNAPPROVED)("%s: each is a nested Text, en, ltr", (code) => {
+    const out = drawn(code, KEYS);
+    expect(out).toHaveLength(KEYS.length);
+    out.forEach((cell, i) => {
+      const key = KEYS[i] ?? "";
+      expect(cell, `${code} ${key}`).toBe(marked(en[key] ?? ""));
+      expect(cell).not.toMatch(BIDI_CONTROLS);
+    });
+  });
+
+  it("a string Urdu translates is drawn unchanged", () => {
+    const ur = catalogs.ur ?? {};
+    const own =
+      ["common.cancel", "common.save", "common.close"].find(
+        (k) => ur[k] !== undefined && ur[k] !== en[k] && !/[{}&<>"']/.test(ur[k] ?? ""),
+      ) ?? "common.cancel";
+    expect(drawn("ur", [own])).toEqual([ur[own]]);
+  });
+
+  it("the screens hand the key to where the words are drawn", () => {
+    const consent = read("apps/mobile/app/consent.tsx");
+    expect(consent).toMatch(/\{tn\(p\.titleKey\)\}/);
+    expect(consent).toMatch(/\{tn\(p\.bodyKey\)\}/);
+    expect(consent).not.toMatch(/>\s*\{t\(p\.(?:title|body)Key\)\}/);
+    expect(read("apps/mobile/app/community/rules.tsx")).toMatch(/>\{tn\(k\)\}<\/Text>/);
+    expect(read("apps/mobile/app/family-consent.tsx")).toMatch(
+      /labelKey=\{DOCUMENT_LABEL\[d\.kind\]\}/,
+    );
+    const reel = read("apps/mobile/app/season-reel/[athleteId]/index.tsx");
+    expect(reel).toMatch(/titleKey="mobile\.seasonReel\.consent\.manageTitle"/);
+    expect(reel).toMatch(/labelKey="mobile\.seasonReel\.consent\.on"/);
+    expect(reel).toMatch(/k="mobile\.seasonReel\.failed\.body"/);
+    expect(read("apps/mobile/app/settings.tsx")).toMatch(/labelKey="familyConsent\.settings\.row"/);
+    expect(read("apps/mobile/app/wallet.tsx")).toMatch(
+      /descriptionKey="mobile\.wallet\.ai\.description"/,
+    );
+    expect(read("apps/mobile/components/ai/chat/ask-card.tsx")).toMatch(
+      /descriptionKey="mobile\.ai\.freeTextGuard"/,
+    );
+    // The registration form draws its consent switch words through the forms slot, by key.
+    expect(read("apps/mobile/components/shared/localized-form-field.tsx")).toMatch(
+      /slots=\{\{ \.\.\.slots, text \}\}/,
+    );
   });
 });

@@ -33,7 +33,8 @@ export function Empty({
   /** A brand spot illustration (`empty-week`, `team-pennant`) or custom node. */
   illustration?: SpotName | ReactNode;
   title: string;
-  description?: string;
+  /** A node when part of it is marked in the approved English (ACA-3020). */
+  description?: ReactNode;
   actionLabel?: string;
   onAction?: () => void;
   /**

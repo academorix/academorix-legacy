@@ -335,10 +335,16 @@ export default function Settings() {
             <NavRow
               testID="settings.familyConsent"
               label={t("familyConsent.settings.row")}
+              labelKey="familyConsent.settings.row"
               description={
                 familyConsent.given && familyConsent.state === "given"
                   ? t("familyConsent.settings.rowGiven", { version: familyConsent.given.version })
                   : t("familyConsent.settings.rowNeeded")
+              }
+              descriptionKey={
+                familyConsent.given && familyConsent.state === "given"
+                  ? "familyConsent.settings.rowGiven"
+                  : "familyConsent.settings.rowNeeded"
               }
               href="/family-consent"
             />
@@ -476,13 +482,18 @@ function InviteFriendRow() {
 /** A settings row that opens a screen: the kit's `NavRow` with the list's own chevron. */
 function NavRow({
   label,
+  labelKey,
   description,
+  descriptionKey,
   hint,
   href,
   testID,
 }: {
   label: string;
+  /** ACA-3020: the keys the words came from, so a legal row is drawn marked in the approved English. */
+  labelKey?: string;
   description?: string;
+  descriptionKey?: string;
   hint?: string;
   href: Href;
   testID?: string;
@@ -491,7 +502,9 @@ function NavRow({
     <ListNavRow
       testID={testID}
       title={label}
+      {...(labelKey ? { titleKey: labelKey } : {})}
       description={description}
+      {...(descriptionKey ? { descriptionKey } : {})}
       accessibilityLabel={label}
       accessibilityHint={hint}
       chevron="heroui"

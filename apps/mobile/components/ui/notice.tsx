@@ -1,3 +1,4 @@
+import { isFallbackMark, plainTextOf } from "@academorix/i18n/native";
 import type { LucideIcon } from "lucide-react-native";
 import { CircleAlert, Info, ShieldCheck, TriangleAlert } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -105,8 +106,9 @@ export function Notice({
   const hasAction = action !== undefined && action !== null && action !== false;
   const hasHeader = header !== undefined && header !== null && header !== false;
   const hasTitle = title !== undefined && title !== "";
-  const plain = typeof children === "string";
-  const label = accessibilityLabel ?? noticeSpokenLabel(title, children);
+  // A body marked in the approved English (`useTn`, ACA-3020) keeps the plain body's place and words.
+  const plain = typeof children === "string" || isFallbackMark(children);
+  const label = accessibilityLabel ?? noticeSpokenLabel(title, plainTextOf(children) ?? children);
   const a11y = noticeAccessibility(tone, role, liveRegion);
   const box =
     `${noticeBoxClass({ tone, compact, radius, bordered, spaced: hasHeader || hasAction })} ${className}`.trim();

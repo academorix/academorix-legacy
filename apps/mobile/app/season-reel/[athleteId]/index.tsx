@@ -8,12 +8,14 @@ import {
 import type { Id } from "@academorix/domain";
 import { pendingReviewLine } from "@academorix/i18n";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import type { ReactNode } from "react";
 import { Button } from "heroui-native";
 import { Alert, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { SeasonReelMaking } from "@/components/season-reel/making";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FallbackText } from "@/components/ui/fallback-text";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
@@ -87,8 +89,11 @@ function SeasonReelBody({ s, refresh }: { s: SeasonReelState; refresh: () => Pro
         illustration="sample-data"
         testID="seasonReel.failed"
         title={t("mobile.seasonReel.failed.title")}
-        description={withPending(
-          t("mobile.seasonReel.failed.body"),
+        description={withPendingNode(
+          <FallbackText
+            k="mobile.seasonReel.failed.body"
+            text={t("mobile.seasonReel.failed.body")}
+          />,
           pendingReviewLine(t, ["mobile.seasonReel.failed.body"]),
         )}
         action={
@@ -292,13 +297,21 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
       ],
     );
   return (
-    <Section title={t("mobile.seasonReel.consent.manageTitle", { name })} pictogram="athlete">
+    <Section
+      title={t("mobile.seasonReel.consent.manageTitle", { name })}
+      titleKey="mobile.seasonReel.consent.manageTitle"
+      pictogram="athlete"
+    >
       <Card className="gap-3">
         <View className="flex-row items-center justify-between gap-3">
           <Text className="font-body-semibold text-base text-foreground">
             {tn("mobile.seasonReel.consent.given")}
           </Text>
-          <Pill label={t("mobile.seasonReel.consent.on")} tone="success" />
+          <Pill
+            label={t("mobile.seasonReel.consent.on")}
+            labelKey="mobile.seasonReel.consent.on"
+            tone="success"
+          />
         </View>
         {when ? (
           <Text className="font-body text-sm text-muted">
@@ -336,6 +349,21 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
         ) : null}
       </Card>
     </Section>
+  );
+}
+
+/**
+ * `withPending` for a message drawn as a node (marked in the approved English, ACA-3020): the
+ * pending-review line stays plain text in the reader's language.
+ */
+function withPendingNode(text: ReactNode, pending: string | null): ReactNode {
+  return pending ? (
+    <>
+      {text}
+      {`\n\n${pending}`}
+    </>
+  ) : (
+    text
   );
 }
 

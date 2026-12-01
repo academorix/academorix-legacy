@@ -88,9 +88,9 @@ export default function ConsentSheet() {
                 </View>
                 <View className="min-w-0 flex-1 gap-0.5">
                   <Text className="font-body-semibold text-base text-foreground">
-                    {t(p.titleKey)}
+                    {tn(p.titleKey)}
                   </Text>
-                  <Text className="font-body text-sm text-muted">{t(p.bodyKey)}</Text>
+                  <Text className="font-body text-sm text-muted">{tn(p.bodyKey)}</Text>
                 </View>
               </View>
             ))}

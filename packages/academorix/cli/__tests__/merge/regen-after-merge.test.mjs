@@ -121,6 +121,8 @@ const FULL_CHECKS_OTHER = [
   "events:check",
   "queries:check",
   "ai-deps:check",
+  // The Help Centre drift report (ACA-2686): it reads the code and the articles, writes nothing in the tree.
+  "docs:check",
 ];
 
 test("every generated-file check full-checks runs has a regen step (the list cannot drift)", () => {

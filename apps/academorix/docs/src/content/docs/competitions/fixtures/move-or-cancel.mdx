@@ -1,0 +1,43 @@
+---
+title: Move or cancel a fixture
+description: Give a fixture a new time or venue, or cancel it, and know who sees the change.
+product: competitions
+section: fixtures
+status: competition
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-reschedule.tsx"
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-drawer.tsx"
+permission: competitions.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+You can move or cancel a fixture that is still to be played. Your academy may use other words.
+
+## Move a fixture
+
+1. Open the fixture from **Fixtures**.
+2. Under **Move this fixture**, choose the **New start date** and **New start time**.
+3. Change the **Venue** if it moves too.
+4. Choose **Move fixture**.
+
+Times are in your academy's time zone. The session on the schedule moves with the fixture. Coaches and
+families see the new time, and the form tells you how many players are on the roster. If the new time
+clashes or is in the past, Academorix says so.
+
+## Cancel a fixture
+
+1. Open the fixture.
+2. Choose **Cancel fixture**.
+3. Confirm. It leaves the schedule, and this can't be undone.
+
+A cup tie can't be cancelled: its result decides who goes through.
+
+## Related
+
+- [Enter a result](/competitions/fixtures/enter-a-result)

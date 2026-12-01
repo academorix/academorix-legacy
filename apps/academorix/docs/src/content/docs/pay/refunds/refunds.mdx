@@ -1,0 +1,44 @@
+---
+title: Refunds and wallet credit
+description: Refund a payment in full or in part, approve refunds, and use family wallets.
+product: pay
+section: refunds
+status: payments
+appliesTo: [console, app]
+updated: 2026-11-13
+sources:
+  - "apps/academorix/console/src/components/dashboard/commerce/disputes-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/wallets-rules-card.tsx"
+  - "apps/academorix/mobile/src/app/refund/[orderId].tsx"
+permission: invoices.refund
+shots: []
+review: pending
+assistant: true
+---
+
+## Refunds
+
+Start a refund from an order or a payment, choose the amount and a reason, and confirm. The family
+is told when it is sent.
+
+- A refund can't be more than what is still refundable.
+- You can refund **part** of a payment.
+- The money goes back to the original payment method, or into the family's wallet as credit.
+- How long it takes depends on the card or bank; the refund's status shows when it was sent.
+
+### Approval by a second person
+
+Refunds above your academy's limit need a second member of staff to approve them. A refund a
+family asks for in the app always waits for staff approval.
+
+## Wallets
+
+A **wallet** holds credit a family can spend on fees or items. Its balance is the sum of its
+entries and is never edited directly: to correct it, add an entry with a reason. Credit leaves a
+wallet only by being spent or refunded.
+
+## Disputes
+
+If a cardholder disputes a payment, it appears under **Disputes** with its deadline. Attach
+evidence such as invoices, attendance or signed agreements and submit it before the due date.
+Missing the deadline usually means losing the dispute.

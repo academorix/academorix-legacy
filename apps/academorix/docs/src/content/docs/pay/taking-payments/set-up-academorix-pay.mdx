@@ -1,0 +1,60 @@
+---
+title: Set up card payments and payouts
+description: Connect Academorix Pay to your academy's Stripe account, then follow your balance and payouts to the bank.
+product: pay
+section: taking-payments
+status: payments
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/settings/pay-page.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/pay-parts.tsx"
+  - "apps/academorix/console/src/components/dashboard/finance-ops/payouts-view.tsx"
+permission: finance.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "finance"]} />
+
+**Academorix Pay** takes card payments from families. The money goes to your academy's own Stripe
+account, then on to your bank. Your academy is the seller. Only owners and finance managers can see
+it.
+
+## Before you start
+
+- Your academy's business is verified. If it isn't, the page offers **Go to business
+  verification** first.
+
+## Set it up
+
+1. Open **Settings → Payments** and choose **Open Academorix Pay**.
+2. Follow **Set up Academorix Pay**. It has four steps, and nothing starts until you press a Stripe
+   button.
+3. Under **Stripe account**, create a new Stripe account, or link the one you already have.
+4. Give Stripe what it asks for. **What Stripe still needs** lists anything missing.
+5. Check the **Payment methods**: cards, and Apple Pay and Google Pay where the phone or browser
+   supports them.
+
+Bank transfers and cash at the desk are set in your invoicing settings. Stripe takes its card fee
+from each payment, and the page shows what Academorix Pay keeps.
+
+## Follow your balance and payouts
+
+Open **Finance → Balance and payouts**. It shows four figures:
+
+- **Available**: your balance, from your own records.
+- **On the way to your bank**: payouts Stripe has sent.
+- **Held**: money held for open card disputes.
+- **Next payout**: when the next one arrives.
+
+Below them are this month's statement, the **Payouts** list, your **Payout bank account** and the
+**Payout schedule**. To change the schedule, choose **Change on Stripe**.
+
+If Stripe needs more information, payouts can pause until it is done. The page says so.
+
+## Related
+
+- [Taking payments](/pay/taking-payments/taking-payments)
+- [Refunds and wallet credit](/pay/refunds/refunds)

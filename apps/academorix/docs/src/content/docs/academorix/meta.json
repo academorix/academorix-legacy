@@ -1,0 +1,16 @@
+{
+  "title": "Academorix",
+  "root": true,
+  "pages": [
+    "set-up",
+    "people",
+    "enrolment",
+    "schedule",
+    "attendance",
+    "development",
+    "communication",
+    "marketing",
+    "reports",
+    "settings-and-roles"
+  ]
+}

@@ -1,0 +1,60 @@
+---
+title: Handle a kit return
+description: Approve, receive, refund or exchange a kit return a family asked for, or reject it with a note.
+product: shop
+section: orders
+status: financeOps
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/commerce/returns-view.tsx"
+  - "apps/academorix/mobile/src/app/return/[orderId].tsx"
+  - "apps/academorix/console/src/components/dashboard/shop/shop-model.ts"
+permission: returns.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "admin", "owner"]} />
+
+Families ask for a kit return or a size exchange from their order in the app, inside the item's
+return window. Staff work the return in the console.
+
+## Before you start
+
+A return can only be asked for kit that has a return window, while the window is open. The family
+chooses a **Reason**, and either a **Refund** or **Exchange for another size**.
+
+## Work a return
+
+1. Open **Commerce → Returns**. **Awaiting a decision** counts the new ones.
+2. Read the **Item**, the **Reason**, what the family **Wants** and the **Family note**.
+3. Choose **Approve** to accept the return.
+4. When the item is back, choose **Mark received**.
+5. Choose **Refund**, or **Mark exchanged** once the new size is handed over.
+
+Each received item is refunded to the original payment. Above your academy's refund limit, the
+refund waits for approval.
+
+## Reject a return
+
+1. Choose **Reject** on the return.
+2. Write the **Reason**. The family sees this note on the return.
+3. Choose **Reject** to confirm.
+
+## Act on many returns
+
+Select returns in the table and choose the next move. The server checks each one: a return that
+can't make that move is reported back, and the rest go ahead.
+
+## What happens next
+
+The family sees the return's status on their order in the app. A refunded return also shows under
+the order's refunds.
+
+## Related
+
+- [Read your shop and kit window](/shop/orders/shop-and-kit-window)
+- [Approve a refund](/pay/refunds/approve-a-refund)
+- [Order, return and case statuses](/shop/orders/order-statuses)

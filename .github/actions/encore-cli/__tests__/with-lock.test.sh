@@ -2,9 +2,9 @@
 # Proof of with-lock.sh: a lock that exists is opened without creating it, an absent one is created (mode 666), one that
 # cannot be opened runs the command without it with a warning naming file, owner, mode and user, and two commands
 # under one lock do not overlap.
-#   bash .github/actions/encore-cli/with-lock.test.sh
+#   bash .github/actions/encore-cli/__tests__/with-lock.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/wl.XXXXXX)
 trap 'chmod -R u+rw "$work" 2>/dev/null; rm -rf "$work"' EXIT
 fail=0

@@ -2,7 +2,7 @@
 /*
  * academorix-scan container smoke test (ACA-2103 piece 2): the real image with the real clamd, a
  * fake bucket and a fake metadata server on this machine. No cloud access. Needs docker.
- *   node infra/gcp-app/scan/image/test/smoke.mjs <image>
+ *   node infra/gcp-app/scan/image/__tests__/smoke.mjs <image>
  * Checks: EICAR → infected; a text file → clean; a zip nested past MaxRecursion → unscannable;
  * an object over the 200 MB cap → unscannable without being read; a bad body → 400; no object → 404.
  * The start-up freshclam is skipped here (no mirror traffic from CI) and the signature-age limit is

@@ -521,7 +521,10 @@ test("the no-cloud test job runs the figentra-ops terraform test (mocked provide
   const i = t.findIndex((s) => /terraform test/.test(s.run ?? ""));
   assert.ok(i > t.findIndex((s) => /terraform validate/.test(s.run ?? "")), "after validate");
   assert.equal(t[i].if, "matrix.root == 'figentra-ops'");
-  assert.equal(t[i].run, "terraform test -var-file=envs/production.tfvars");
+  assert.equal(
+    t[i].run,
+    "terraform test -test-directory=__tests__ -var-file=envs/production.tfvars",
+  );
   assert.equal(t[i]["working-directory"], "infra/${{ matrix.root }}");
 });
 

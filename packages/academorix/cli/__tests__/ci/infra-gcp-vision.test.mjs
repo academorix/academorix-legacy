@@ -4,7 +4,7 @@
    bootstrap run in a temporary copy (the bootstrap with --dry-run, which prints commands only, and a gcloud
    stub that records any call), and the Terraform files are read as text. The plan-level shape (job size,
    lifecycle ages, bindings) is pinned again by `terraform test` with a mocked provider
-   (infra/gcp-vision/tests/vision.tftest.hcl).
+   (infra/gcp-vision/__tests__/vision.tftest.hcl).
 
    Pinned here:
    - the gate: apply jobs only while vars.GCP_VISION_APPLY == 'true'; otherwise apply-off plans read-only
@@ -225,7 +225,7 @@ test("the test job checks fmt, validate, terraform test (mocked), shellcheck and
   for (const re of [
     /terraform fmt -check -recursive infra\/gcp-vision/,
     /terraform init -backend=false -input=false && terraform validate/,
-    /^terraform test$/m,
+    /^terraform test -test-directory=__tests__$/m,
     /shellcheck infra\/gcp-vision\/scripts\/ci\.sh infra\/gcp-vision\/scripts\/bootstrap\.sh/,
     /bootstrap\.sh --env staging --dry-run/,
     /bootstrap\.sh --env production --dry-run/,

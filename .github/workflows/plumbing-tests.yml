@@ -1,5 +1,5 @@
 # plumbing-tests — the CI plumbing's own stub tests (follow-ups 2, 12 and 18 of the lead's file): the shell tests next to the
-# actions (.github/actions/*/*.test.sh) and next to the CI tools (tools/scripts/*.test.sh) prove the slot lock, the daemon
+# actions (.github/actions/*/__tests__/*.test.sh) and next to the CI tools (packages/academorix/cli/__tests__/*/*.test.sh) prove the slot lock, the daemon
 # check, the Encore install, the container clean-up and the lock helpers with stubs, and nothing ran them. They run here when
 # the plumbing changes, on a GitHub-hosted runner (one job per VM: the tests' fixed local ports and /tmp locks cannot clash
 # with another job). This is a visible check, not a merge gate: it is not listed as required.
@@ -35,7 +35,7 @@ jobs:
           set -u
           failed=()
           shopt -s nullglob
-          for t in .github/actions/*/*.test.sh packages/academorix/cli/__tests__/*/*.test.sh; do
+          for t in .github/actions/*/__tests__/*.test.sh packages/academorix/cli/__tests__/*/*.test.sh; do
             echo "::group::$t"
             if bash "$t"; then echo "PASS $t"; else echo "::error::$t failed"; failed+=("$t"); fi
             echo "::endgroup::"

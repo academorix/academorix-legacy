@@ -8,7 +8,7 @@ DPIA and answered `/approve`. The GPU job in the EU (section 10, owner decision 
 gate and needs, in production, the owner's signed EU / US processing addendum as well.
 
 Binding rules this root keeps (and `packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs` plus
-`infra/gcp-vision/tests/vision.tftest.hcl` check):
+`infra/gcp-vision/__tests__/vision.tftest.hcl` check):
 
 - **Stored in Doha only.** Children's footage, job outputs, weights and keys are stored in GCP `me-central1`,
   nowhere else. The root refuses any other storage region in every environment, staging included, and the
@@ -110,7 +110,7 @@ and `result.json` under `derived/` through V4 signed PUT URLs the API mints (cre
 **The worker's `objectViewer` on `raw/`: kept for now, not relied on.** No code path uses it, so it is not
 a fallback either: if the API cannot sign (the `signBlob` permission, section 10 owner step 3), the job gets
 no input and fails, whatever this grant says. It stays only because removing it is a reviewed Terraform
-change (the `video_bindings` entry in `storage.tf`, its checks in `tests/vision.tftest.hcl` and the guard
+change (the `video_bindings` entry in `storage.tf`, its checks in `__tests__/vision.tftest.hcl` and the guard
 `packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs` "the worker reads raw/ only"), not a documentation one, and it is
 narrow: `raw/` of the Doha bucket only, read only, and only while `enable_worker_job` is on. Least privilege
 says remove it: the follow-up is recorded on ACA-2506, for after the first staging run has proven the

@@ -6,10 +6,10 @@
 #      (the trigger was never touched).
 # Needs Docker and the Encore test image (encoredotdev/postgres:18; pulled when absent). One throw-away container, removed at the end.
 #
-#   bash apps/e2e/scripts/ci/restore-append-only.test.sh
+#   bash apps/e2e/scripts/ci/__tests__/restore-append-only.test.sh
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
 img="${E2E_TEST_PG_IMAGE:-encoredotdev/postgres:18}"
 name="e2e-restore-test-$$"
 work="$(mktemp -d)"

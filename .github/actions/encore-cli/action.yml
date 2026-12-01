@@ -69,7 +69,7 @@ runs:
     # One healthy daemon on the machine's socket, started explicitly (not by whichever CLI call comes first,
     # eight at once each start one and seven die) under a lock held only for the seconds the start takes.
     # Never ended by a job: the other jobs of the machine share it. Proof with a stub daemon:
-    # bash .github/actions/encore-cli/ensure-daemon.test.sh
+    # bash .github/actions/encore-cli/__tests__/ensure-daemon.test.sh
     - if: runner.os == 'Linux'
       shell: bash
       env:

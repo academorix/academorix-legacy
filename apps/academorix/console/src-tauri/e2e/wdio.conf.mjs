@@ -20,7 +20,7 @@ export const config = {
   runner: "local",
   hostname: "127.0.0.1",
   port: 4444,
-  specs: ["./specs/**/*.mjs"],
+  specs: ["./__tests__/**/*.test.mjs"],
   maxInstances: 1,
   capabilities: [{ maxInstances: 1, "tauri:options": { application: bin } }],
   reporters: ["spec"],

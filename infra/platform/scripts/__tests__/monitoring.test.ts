@@ -14,7 +14,7 @@ import {
   validateMonitoring,
   type ApiRecord,
   type MonitoringConfig,
-} from "../scripts/monitoring.mjs";
+} from "../monitoring.mjs";
 
 /*
  * The Better Stack monitoring config (ACA-8): the alert policy the CTO decided, a staging twin for
@@ -24,8 +24,8 @@ import {
 
 const cfg = loadMonitoring();
 const clone = (): MonitoringConfig => JSON.parse(JSON.stringify(cfg));
-const scripts = join(import.meta.dirname, "..", "scripts");
-const repo = join(import.meta.dirname, "..", "..", "..");
+const scripts = join(import.meta.dirname, "..");
+const repo = join(import.meta.dirname, "..", "..", "..", "..");
 
 describe("betterstack.json", () => {
   it("is sound", () => {

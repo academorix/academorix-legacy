@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Proof of install-encore.sh with a stub installer: one install per version and machine, reused afterwards, two jobs at the same
 # moment install once, a failing installer leaves nothing half-written, the folder is outside the job's temp folder.
-#   bash .github/actions/encore-cli/install-encore.test.sh
+#   bash .github/actions/encore-cli/__tests__/install-encore.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/ie.XXXXXX); trap 'rm -rf "$work"' EXIT
 fail=0; ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; fail=1; }
 export ENCORE_CI_INSTALL_ROOT="$work/root"

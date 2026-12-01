@@ -106,7 +106,7 @@ case "$cmd" in
       echo "image already in the registry: $ref"
     else
       docker build --pull -t "$ref" "$REPO_DIR/infra/gcp-app/scan/image"
-      node "$REPO_DIR/infra/gcp-app/scan/image/test/smoke.mjs" "$ref"
+      node "$REPO_DIR/infra/gcp-app/scan/image/__tests__/smoke.mjs" "$ref"
       docker push "$ref"
     fi
     ;;

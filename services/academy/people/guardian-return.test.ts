@@ -12,16 +12,23 @@
  *   - the confirmation shows the earlier end as a date and a category only, never a time or a detail;
  *   - once staff confirm (audited: who, no detail) and the person accepts, the links are active, the
  *     family membership is active and the grants come back.
+ * And the adversarial verify (b1v): staff confirm only as themselves (never an API key or a support
+ * session), the removed person can't come back as a child's own login, and an account merge neither
+ * lifts the hold nor carries a link onto a held person as active.
  * Runtime: Encore test (people + identity + iam, real handlers and RLS). Run under the suite lock.
  */
+import { randomUUID } from "node:crypto";
+
 import { fromPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, people } from "~encore/clients";
 
 import { auditRecorded } from "../../platform/audit/events";
+import { onAccountMerged } from "./account-merge";
 import { GuardianLinkRow } from "./entities";
 import { getOrm } from "./orm";
+import { ownLoginGate } from "./own-login-gate";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
 
 const identityDb = SQLDatabase.named("identity");
@@ -29,8 +36,13 @@ const identityDb = SQLDatabase.named("identity");
 describe("a removed guardian comes back only through a fresh invite staff confirmed (ACA-2769 b1)", () => {
   let A: TestWorld;
 
+  const wasOwnLogin = ownLoginGate.flag;
   beforeAll(async () => {
+    ownLoginGate.flag = async () => true;
     A = await buildTestWorld("gr");
+  });
+  afterAll(() => {
+    ownLoginGate.flag = wasOwnLogin;
   });
 
   /** A child of 9 on U10 whose only guardian is `address` (staff-typed: an invite is made). */
@@ -261,5 +273,108 @@ describe("a removed guardian comes back only through a fresh invite staff confir
         { authData: A.owner },
       ),
     ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  /** The person's return holds in A: open or not. */
+  const holdsOf = async (userId: string) =>
+    withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ open: boolean }[]>(
+        `SELECT cleared_at IS NULL AS open FROM guardian_return_holds WHERE user_id = ?::uuid`,
+        [fromPublicId("user", userId)],
+      ),
+    );
+
+  /** Account `merged` merged into `kept` (identity's fan-out, people's part). */
+  const merge = (kept: string, merged: string) =>
+    onAccountMerged({
+      version: 1,
+      mergeId: randomUUID(),
+      keptUserId: kept,
+      mergedUserId: merged,
+      tenantIds: [A.tenantId],
+      mergedAt: new Date().toISOString(),
+    });
+
+  it("b1v: staff confirm a return only as themselves, never through an API key or a support session", async () => {
+    const { address, userId } = await claimedGuardian();
+    await removeFromA(userId);
+    const sibling = await childOf(address);
+    const inviteId = (
+      await people.athleteInvites({ athleteId: sibling.athlete.id }, { authData: A.frontDesk })
+    ).guardians[0]!.invite!.id;
+    for (const authData of [
+      { ...A.frontDesk, method: "api_key" as const },
+      { ...A.frontDesk, readOnly: true },
+      { ...A.frontDesk, purpose: "ai.workflow.coach_brief" },
+    ])
+      await expect(
+        people.confirmGuardianReturn({ id: inviteId, idempotencyKey: idem() }, { authData }),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+    const view = await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk });
+    expect(view).toMatchObject({ status: "awaiting_readmission", confirmedAt: null });
+  });
+
+  it("b1v: a removed guardian can't come back as a child's own login", async () => {
+    const { address, userId } = await claimedGuardian();
+    await removeFromA(userId);
+    // An adult athlete (no guardian's yes needed; another guardian on file) whose own-login invite
+    // went to the removed guardian's address: the invite names that same person.
+    const dateOfBirth = `${new Date().getUTCFullYear() - 20}-01-01`;
+    const adult = await people.createAthlete(
+      draft(A.teams.u10.id, {
+        athlete: { firstName: "Sami", lastName: `Own${letters()}`, dateOfBirth, gender: "male" },
+        documents: [],
+      }) as never,
+      { authData: A.frontDesk },
+    );
+    const sent = await people.inviteAthleteOwnLogin(
+      { idempotencyKey: idem(), athleteId: adult.athlete.id, email: address },
+      { authData: A.owner },
+    );
+    await identityDb.exec`
+      UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
+    await expect(
+      people.acceptFamilyInvite(
+        { id: sent.inviteId, idempotencyKey: idem(), dateOfBirth },
+        { authData: A.guardianAuth(userId) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(await membershipOf(userId)).toBe("removed");
+    expect(await grantsOf(userId)).toEqual([]);
+  });
+
+  it("b1v: a merge moves the hold to the kept account and never carries a link onto a held person as active", async () => {
+    // The removed person (held) merges into another account of theirs (a pending invitee here).
+    const removed = await claimedGuardian();
+    await removeFromA(removed.userId);
+    const kept = (await childOf(`ret.${letters(8)}@example.com`)).guardians[0]!.userId;
+    await merge(kept, removed.userId);
+    expect(await holdsOf(removed.userId)).toEqual([]);
+    expect(await holdsOf(kept)).toEqual([{ open: true }]);
+    // Staff link the kept account to the first child: it waits, like the removed account would.
+    await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: removed.first.athlete.id,
+        guardian: { userId: kept } as never,
+        relationship: "mother",
+      },
+      { authData: A.frontDesk },
+    );
+    expect(
+      (await linksOf(kept)).filter(
+        (l) => l.status === "active" || l.status === "pending_confirmation",
+      ),
+    ).toEqual([]);
+
+    // Another account with an active link merges into a held person: the link waits too.
+    const held = await claimedGuardian();
+    await removeFromA(held.userId);
+    const other = await claimedGuardian();
+    await merge(held.userId, other.userId);
+    expect(
+      (await linksOf(held.userId)).find((l) => l.athleteId === other.first.athlete.id)?.status,
+    ).toBe("pending_claim");
+    expect(await holdsOf(held.userId)).toEqual([{ open: true }]);
   });
 });

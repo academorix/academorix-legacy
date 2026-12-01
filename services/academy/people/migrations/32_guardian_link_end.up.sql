@@ -58,7 +58,9 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER guardian_links_return_hold BEFORE INSERT OR UPDATE OF status ON guardian_links
+-- `user_id` too (b1v): an account merge moves a link onto the kept account by rewriting its user
+-- (account-merge.ts), never its status; a link landing on a held person waits like any other.
+CREATE TRIGGER guardian_links_return_hold BEFORE INSERT OR UPDATE OF status, user_id ON guardian_links
   FOR EACH ROW EXECUTE FUNCTION guardian_links_return_hold();
 
 ALTER TABLE family_invites DROP CONSTRAINT IF EXISTS family_invites_status_check;

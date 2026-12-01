@@ -138,6 +138,20 @@ async function closeReturnHold(
   );
 }
 
+/**
+ * ACA-2769 b1v (SAFEGUARDING): a guardian's return is confirmed by a member of staff signed in as
+ * themself, never by an API key, a support session acting for someone, a read-only or purpose-bound
+ * credential (a scheduled AI workflow) or a chat channel's approved write: any of those would make
+ * the return as silent as the paths the hold closes.
+ */
+function refuseReturnOnBehalf(a: AuthData): void {
+  if (a.actingFor || a.method === "api_key" || a.readOnly === true || a.purpose || a.aiChannelWrite)
+    throw coded.permissionDenied(
+      "people_return_confirmed_by_staff_themself",
+      "Only a member of staff, signed in as themself, can confirm this guardian's return",
+    );
+}
+
 /** Refused while the person's return is held and staff did not confirm it on this invite. */
 const RETURN_NOT_CONFIRMED = () =>
   coded.failedPrecondition(
@@ -1982,6 +1996,7 @@ export const confirmGuardianReturn = api(
   async (req: Idem & { id: string }): Promise<GuardianReturnWire> =>
     guard(async () => {
       const a = tenantCaller();
+      refuseReturnOnBehalf(a);
       await gate.requireModule("families", a.tenantID);
       return idempotent(
         idempotencyStore,

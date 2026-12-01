@@ -8,7 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
-import { liveAthlete, lockAthletesInOrder, publishAthleteUpdated } from "./core";
+import { liveAthlete, lockAthletesInOrder, publishAthleteUpdated, returnHeldIn } from "./core";
 import {
   AthleteRow,
   FamilyInviteInboxRow,
@@ -237,6 +237,11 @@ export async function acceptOwnLoginInTx(
       "people_own_login_not_a_guardian",
       "The athlete's own login needs the athlete's own address, not a guardian's",
     );
+  // ACA-2769 b1v (SAFEGUARDING): a person whose access to the academy ended (a removed guardian
+  // above all) never comes back as a child's own login: that would reach the child's record and
+  // make their membership active again with no staff-confirmed return. Value-free not_found.
+  if (await returnHeldIn(em, userId))
+    throw coded.notFound("people_invite_not_found", "invite not found");
   const other = await em.findOne(
     AthleteRow,
     { userId: userRef(userId) },

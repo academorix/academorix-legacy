@@ -758,6 +758,21 @@ export async function readmittedAtOf(tenantId: string, userId: string): Promise<
 }
 
 /**
+ * Whether the person's return to the caller's academy is held (ACA-2769 b1v): an open
+ * `guardian_return_holds` row, read inside the caller's tenant (RLS). For the paths that would
+ * bring a held person back other than as a guardian (an own login), which refuse them.
+ */
+export async function returnHeldIn(em: EntityManager, userId: string): Promise<boolean> {
+  const rows = await em.execute<{ n: number }[]>(
+    `SELECT 1 AS n FROM guardian_return_holds
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND user_id = ?::uuid AND cleared_at IS NULL`,
+    [fromPublicId("user", userId)],
+  );
+  return rows.length > 0;
+}
+
+/**
  * Open the person's return hold in the academy (ACA-2769 b1) from identity's record of the end,
  * when people did not open it at the removal, and put every link of theirs that could grant back to
  * `pending_claim`. An open hold is left as it is.

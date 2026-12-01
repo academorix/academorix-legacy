@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21882,
+   "lines": 22058,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3019,
-   "source": 1087,
-   "tests": 158,
-   "lines": 300757,
+   "files": 3029,
+   "source": 1093,
+   "tests": 161,
+   "lines": 303454,
    "database": null,
    "tables": []
   },
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8046,
-    "source": 4073,
-    "tests": 1648,
-    "lines": 1203630
+    "files": 8056,
+    "source": 4079,
+    "tests": 1651,
+    "lines": 1206502
    },
    "care": {
     "files": 496,
@@ -2538,7 +2538,7 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249594
+    "lines": 249595
    },
    "pay": {
     "files": 103,
@@ -2729,10 +2729,10 @@
     "lines": 82337
    },
    "os:unknown": {
-    "files": 14351,
-    "source": 7463,
-    "tests": 2899,
-    "lines": 2111704
+    "files": 14361,
+    "source": 7469,
+    "tests": 2902,
+    "lines": 2114577
    },
    "os:verification": {
     "files": 58,
@@ -110601,9 +110601,9 @@
   },
   {
    "path": "apps/web/components/land/shell/product-bar-client.tsx",
-   "line": 25,
+   "line": 24,
    "lines": [
-    25
+    24
    ],
    "from": "apps/web",
    "to": "apps/web",

@@ -136,8 +136,8 @@ English and Arabic × light and dark (`sim-shots/<lang>-<theme>-NN-<tab>.png`, u
 run's `ios-screenshots` / `android-screenshots` artifacts).
 
 - **When:** after each preview build (`preview.yml` calls it with its Android APK; the iPhone gets a
-  simulator build of the same commit), nightly Monday to Friday at 01:30 GMT (schedules run only on
-  the default branch), or by hand. Never on a push or a pull request.
+  simulator build of the same commit), weekly on Monday at 01:30 GMT (schedules run only on the
+  default branch; there is no nightly run), or by hand. Never on a push or a pull request.
 - **Builds:** the `e2e` profile (iOS simulator, Android APK, staging API). A build of the same
   app version (the runtime version) is repacked with the new JavaScript; a version bump builds again.
 - **Accounts:** the demo academy's seeded family account only. The EAS `preview` environment holds
@@ -147,10 +147,16 @@ run's `ios-screenshots` / `android-screenshots` artifacts).
   minute, 115-minute sessions and 2 concurrent macOS jobs. One run at a time (a newer run waits);
   each run uses at most one macOS job at once; each session is shut down after 60 minutes by a
   watchdog; each session prints `[simulators] <platform> session: N min` in its "Minutes used"
-  step. Expect about 25 to 30 minutes a run (two sessions), so the nightly run alone passes the free
-  minutes within the first week of a month (about USD 50 to 60 a month); pause the schedule in
-  `simulators.yml` when that is not wanted. `scripts/functions/simulators-workflow.mjs` (its unit
-  test) refuses a per-change trigger, a cap at or over 115 minutes or a missing minute log.
+  step. The run's last job, "Estimated minutes and cost", prints `[simulators] estimated run: N min`
+  (the sessions' minutes added up, an upper bound) and `estimated cost: up to USD …` (minutes ×
+  USD 0.10; the first 60 minutes a month are free and a run can't see the month's usage, so the
+  real cost may be lower). It and the two session clocks run on the default Linux runner.
+- **Cost estimate:** about **20 to 40 minutes a run** (two sessions). The weekly run alone is 4 or 5
+  runs, about 80 to 200 minutes a month: roughly USD 2 to 14 over the free 60. Each preview build
+  adds a run (about USD 2 to 4 once the free minutes are used). Check the Expo usage page after
+  the first runs. `scripts/functions/simulators-workflow.mjs` (its unit test) refuses a per-change
+  trigger, a schedule that is not one weekly cron, a cap at or over 115 minutes, a missing minute
+  log or a run without the end-of-run estimate.
 
 ```bash
 # in apps/academorix/mobile (each run uses paid minutes)

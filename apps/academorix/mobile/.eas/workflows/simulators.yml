@@ -5,7 +5,7 @@
 # When it runs (never on a push or a pull request):
 #   - after each preview build: preview.yml calls this file and passes its Android APK; the iOS
 #     preview build is a device build, so the iPhone runs a simulator build of the same commit
-#   - nightly on working days, 01:30 GMT (a schedule runs only on the default branch)
+#   - weekly, Monday 01:30 GMT (a schedule runs only on the default branch); no nightly run
 #   - by hand: `npx eas-cli workflow:run .eas/workflows/simulators.yml` in apps/academorix/mobile
 # Builds: the `e2e` profile (simulator / APK, staging API). A build of the same runtime version is
 # repacked with this commit's JavaScript instead of rebuilt; a new app version builds once. Builds
@@ -20,8 +20,12 @@
 #   - each session arms a watchdog that shuts the simulator down after SIM_SESSION_CAP_MINUTES
 #     (60, under the 115-minute limit); the flows themselves take about 10 to 15 minutes
 #   - every session prints "[simulators] <platform> session: N min" (the minutes used) at the end
-#   - two sessions a run (iPhone + Android): about 25 to 30 minutes a run, so the nightly run
-#     alone uses the free minutes in its first few nights; runbook: README.md "Cloud simulators"
+#   - the last job ("Estimated minutes and cost") prints the run's estimated simulator minutes
+#     (the sessions' minutes added up) and minutes × $0.10 as the cost's upper bound: the first
+#     60 minutes a month are free and a run cannot see the month's usage
+#   - two sessions a run (iPhone + Android): about 20 to 40 minutes a run, so the weekly run alone
+#     uses about 80 to 200 minutes a month; runbook: README.md "Cloud simulators"
+#   - the two clock jobs and the estimate run on the default Linux runner, not on a simulator
 #
 # Secrets (a human sets each value in the EAS `preview` environment; nothing is written here):
 # MAESTRO_DEMO_PASSWORD and MAESTRO_EMAIL_SARA, the same secret variables e2e.yml uses (the demo
@@ -48,7 +52,7 @@ on:
         default: ""
         description: "The preview workflow's Android APK build id."
   schedule:
-    - cron: "30 1 * * 1-5"
+    - cron: "30 1 * * 1"
 
 concurrency:
   group: simulators
@@ -95,16 +99,32 @@ jobs:
       platform: ios
       profile: e2e
 
+  # Passes the build on and notes when the session starts, for the run's minute estimate.
+  ios_clock:
+    name: iPhone session clock
+    after: [ios_repack, ios_build]
+    env:
+      BUILD_ID: ${{ after.ios_repack.outputs.build_id || after.ios_build.outputs.build_id }}
+    outputs:
+      build_id: ${{ steps.clock.outputs.build_id }}
+      started_at: ${{ steps.clock.outputs.started_at }}
+    steps:
+      - id: clock
+        run: |
+          set-output build_id "$BUILD_ID"
+          set-output started_at "$(date +%s)"
+
   ios_simulator:
     name: iPhone simulator (sign-in smoke, tab screenshots)
-    after: [ios_repack, ios_build]
+    needs: [ios_clock]
+    if: ${{ needs.ios_clock.outputs.build_id }}
     type: maestro
     environment: preview
     runs_on: macos-medium
     env:
       SIM_SESSION_CAP_MINUTES: "60"
     params:
-      build_id: ${{ needs.ios_repack.outputs.build_id || needs.ios_build.outputs.build_id }}
+      build_id: ${{ needs.ios_clock.outputs.build_id }}
       flow_path: __tests__/maestro/simulators
       device_identifier: iPhone 17 Pro
       retries: 1
@@ -164,16 +184,33 @@ jobs:
       platform: android
       profile: e2e
 
+  # Passes the APK on (the preview workflow's own, else the repack or build) and notes when the
+  # session starts, for the run's minute estimate.
+  android_clock:
+    name: Android session clock
+    after: [android_repack, android_build]
+    env:
+      BUILD_ID: ${{ inputs.android_build_id || after.android_repack.outputs.build_id || after.android_build.outputs.build_id }}
+    outputs:
+      build_id: ${{ steps.clock.outputs.build_id }}
+      started_at: ${{ steps.clock.outputs.started_at }}
+    steps:
+      - id: clock
+        run: |
+          set-output build_id "$BUILD_ID"
+          set-output started_at "$(date +%s)"
+
   android_emulator:
     name: Android emulator (sign-in smoke, tab screenshots)
-    after: [android_repack, android_build]
+    needs: [android_clock]
+    if: ${{ needs.android_clock.outputs.build_id }}
     type: maestro
     environment: preview
     runs_on: linux-medium-nested-virtualization
     env:
       SIM_SESSION_CAP_MINUTES: "60"
     params:
-      build_id: ${{ inputs.android_build_id || needs.android_repack.outputs.build_id || needs.android_build.outputs.build_id }}
+      build_id: ${{ needs.android_clock.outputs.build_id }}
       flow_path: __tests__/maestro/simulators
       device_identifier: pixel_6
       retries: 1
@@ -202,3 +239,31 @@ jobs:
             type: other
             name: android-screenshots
             path: "**/sim-shots/*.png"
+
+  # --- End of run ---------------------------------------------------------------------------
+  # The run's ESTIMATED simulator minutes: each session from its clock to the end of the run,
+  # added up (an upper bound: the session that ends first is counted until the other ends; the
+  # exact minutes are each session's "Minutes used" line). The cost printed is minutes × $0.10,
+  # an upper bound too: the first 60 minutes a month are free and a run can't see the month's use.
+  cost_estimate:
+    name: Estimated minutes and cost
+    needs: [ios_clock, android_clock]
+    after: [ios_simulator, android_emulator]
+    env:
+      IOS_STARTED_AT: ${{ needs.ios_clock.outputs.started_at }}
+      IOS_STATUS: ${{ after.ios_simulator.status }}
+      ANDROID_STARTED_AT: ${{ needs.android_clock.outputs.started_at }}
+      ANDROID_STATUS: ${{ after.android_emulator.status }}
+    steps:
+      - name: Estimated minutes and cost
+        run: |
+          now="${NOW:-$(date +%s)}"
+          session_minutes() {
+            case "$2" in "" | skipped) echo 0 ;; *) [ -n "$1" ] && echo $(((now - $1 + 59) / 60)) || echo 0 ;; esac
+          }
+          ios="$(session_minutes "$IOS_STARTED_AT" "$IOS_STATUS")"
+          android="$(session_minutes "$ANDROID_STARTED_AT" "$ANDROID_STATUS")"
+          total=$((ios + android))
+          cents=$((total * 10))
+          echo "[simulators] estimated run: ${total} min (iPhone ~${ios} min, Android ~${android} min; an upper bound, the exact minutes are each session's \"Minutes used\" line)"
+          printf '[simulators] estimated cost: up to USD %d.%02d (%d min x USD 0.10); the first 60 min a month are free, so it may be USD 0\n' "$((cents / 100))" "$((cents % 100))" "$total"

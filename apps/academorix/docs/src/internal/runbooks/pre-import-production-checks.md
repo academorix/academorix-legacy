@@ -28,7 +28,7 @@ Rules for the whole page:
 Goal: each test academy sees none of the other's people, sessions, invoices, files, medical or safeguarding data, through
 the API and through the console.
 
-**Known gap, decide before the day.** The existing API isolation spec (`apps/e2e/src/__tests__/api/isolation.spec.ts`, the generated
+**Known gap, decide before the day.** The existing API isolation spec (`apps/e2e/src/__tests__/api/isolation.test.ts`, the generated
 `[tenant]` sweep) is written against the seeded demo academies (Elite Sports Academy and Ace Tennis Club) and needs
 `POST /dev/seed`, which production refuses and must keep refusing. It cannot simply be pointed at production. So there are
 two honest options, and the owner picks:

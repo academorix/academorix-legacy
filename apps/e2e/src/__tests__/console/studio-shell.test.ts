@@ -38,7 +38,7 @@ test.describe("studio shell modes", () => {
     await expect(page.getByRole("complementary", { name: "Panels" })).toBeVisible();
 
     // Console navigation sidebar is at its expanded width (not collapsed)
-    // Use the same assertion style as shell.spec.ts: check the sidebar is visible
+    // Use the same assertion style as shell.test.ts: check the sidebar is visible
     const sidebar = page.getByRole("complementary", {
       name: "Console navigation",
     });

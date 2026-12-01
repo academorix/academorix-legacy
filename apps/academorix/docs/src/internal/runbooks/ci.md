@@ -331,7 +331,7 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
 `open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/academorix/landing/lighthouse.config.json`, read by the
 `lighthouse` step of `pnpm academorix ci local` (the workflows run no Lighthouse job). The console's initial-load budget is
-`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/src/__tests__/a11y/console.spec.ts`.
+`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/src/__tests__/a11y/console.test.ts`.
 
 ## 9. Landing a branch: `pnpm academorix gen landing`
 

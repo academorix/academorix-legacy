@@ -54,7 +54,7 @@ on 27 Nov run on the box-green gate; nothing here was run by hand.
 | E.29 | notification intents (booking, low balance, expiring credits, renewal, extras) | DONE | `4cb1fa0d3a` | `domain/.../entitlement-notices.ts`, `gap-intents.ts` |
 | E.30 | reports + finance tiles + CSV | DONE | `c4e661123a`, `a6fab99a44`, `3f7682944b` | tiles + report: `session-reports.tsx`, `sessionReport`; CSV: `report-csv.ts`, `sessionReportCsvExport`, `report-csv.test.ts`, `reports.test.ts` |
 | E.31 | offline reconciliation (two devices -> one exception, no double consumption) | DONE | `170d1b6abc` | `attendance/api.ts` `offlineConflict`, `stale-mark.test.ts`, migration 42 |
-| E.32 | `ac-map.md` AC-01..AC-15 to tests + a staging e2e (book, attend, correct, refund) | DONE | `939d42d979` | `ac-map.md`, `apps/e2e/src/__tests__/journeys/09-session-entitlements.spec.ts` |
+| E.32 | `ac-map.md` AC-01..AC-15 to tests + a staging e2e (book, attend, correct, refund) | DONE | `939d42d979` | `ac-map.md`, `apps/e2e/src/__tests__/journeys/09-session-entitlements.test.ts` |
 | E.33 | READMEs / AGENTS / backend-events standard / API inventory | DONE | `7748ded5b8`, `32a5c216a2` | `backend-events.md`, commerce README + AGENTS, scheduling README; `apps/e2e/src/__tests__/api/inventory.json` (successor of `services/inventory.json`) lists the entitlement endpoints |
 | E.34 | optional consolidated family invoice + sibling rule | DONE | `c4e661123a` | migration `28_family_invoices.up.sql`, `domain/.../family-pricing.ts`, `family.test.ts` |
 | E.35 | promotions on packs / PAYG / sessions, locked on the booking's funding | DONE | `c4e661123a`, `79718dc176` | migration 29; `promotions.test.ts` (PAYG price locked on the funding, redeemed once, per-family limit; packs); `family-pricing.test.ts` |

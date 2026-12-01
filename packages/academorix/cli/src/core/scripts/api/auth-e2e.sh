@@ -165,7 +165,7 @@ results="$(mktemp)"
 trap 'rm -f "$results"' EXIT
 status=0
 (cd "$root/apps/e2e" && PLAYWRIGHT_JSON_OUTPUT_NAME="$results" E2E_ONLY=api pnpm exec playwright test \
-  --project=api api/scenarios/auth.spec.ts api/scenarios/identity.spec.ts api/scenarios/support.spec.ts \
+  --project=api api/scenarios/auth.test.ts api/scenarios/identity.test.ts api/scenarios/support.test.ts \
   --reporter=list,json,./api/support/findings-reporter.ts "$@") || status=$?
 
 report="$root/apps/e2e/src/__tests__/api/report/FINDINGS.md"

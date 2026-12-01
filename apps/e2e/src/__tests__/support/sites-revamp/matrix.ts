@@ -2,7 +2,7 @@
  * The page builder's coverage matrix, machine-readable (sites revamp, test wave 15, "w15-sections").
  *
  * One row per thing the owner asked about: every section kind (25), every page of the starter
- * layouts, every language (15). The e2e journey `sites-revamp-08-matrix-sections.spec.ts` reads its
+ * layouts, every language (15). The e2e journey `sites-revamp-08-matrix-sections.test.ts` reads its
  * rows to know what to drive; `apps/academorix/console/scripts/__tests__/website-matrix.test.mjs` (the gate) fails when
  * this file and the code disagree: a kind with no renderer, no editor form, no library card, no
  * seeded example or no row here; a page or a language the domain lists that has no row.

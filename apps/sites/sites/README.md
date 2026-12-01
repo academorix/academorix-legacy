@@ -174,7 +174,7 @@ find it in the console under Website, Widgets.
 A click between two pages of one academy site swaps the page in the browser (the App Router's
 client navigation) instead of loading a document: the header, fonts, stylesheet and the visitor's
 theme stay, the page does not flash. Everything below is pinned by `scripts/__tests__/site-spa.test.mjs`, the
-Worker smoke and `apps/e2e/src/__tests__/journeys/sites-revamp-06-soft-navigation.spec.ts`.
+Worker smoke and `apps/e2e/src/__tests__/journeys/sites-revamp-06-soft-navigation.test.ts`.
 
 | Rule | Where |
 | --- | --- |

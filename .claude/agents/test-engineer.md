@@ -12,7 +12,7 @@ report it and don't fix it.
 ## Read first
 
 - `AGENTS.md`, `apps/academorix/docs/src/internal/runbooks/testing.md`
-- `apps/e2e/playwright.config.ts`, `apps/e2e/src/__tests__/support/*`, and the existing spec nearest to your task (for example `apps/e2e/src/__tests__/console/shell.spec.ts`)
+- `apps/e2e/playwright.config.ts`, `apps/e2e/src/__tests__/support/*`, and the existing spec nearest to your task (for example `apps/e2e/src/__tests__/console/shell.test.ts`)
 
 ## Rules
 
@@ -25,7 +25,7 @@ report it and don't fix it.
 
 ## Verify
 
-- the exact test command in the brief (for example `pnpm --filter @academorix/e2e exec playwright test console/platform.spec.ts`)
+- the exact test command in the brief (for example `pnpm --filter @academorix/e2e exec playwright test console/platform.test.ts`)
 - `pnpm --filter @academorix/e2e typecheck` if that script exists
 
 ## Report

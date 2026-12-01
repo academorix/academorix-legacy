@@ -513,7 +513,7 @@ console `console-session.tsx`.
 | Unit | analytics catalogue PII check (P10) | existing `packages/figentra/analytics` catalogue test |
 | Unit | auth carousel unchanged after the extraction | existing `auth/carousel` tests |
 | Service | `tours.seen` validator; user-scope write and read; conflict on a stale `expectedVersion` | `services/platform/settings/src/modules/settings/__tests__/settings.test.ts` (definitions are loaded there) |
-| e2e console | first visit opens the dialog once; Skip records; reload doesn't re-open; info button replays; Learn more opens help; module off → no story; coach doesn't get Finance; RTL keyboard mirror | `apps/e2e/src/__tests__/console/walkthroughs.spec.ts` |
+| e2e console | first visit opens the dialog once; Skip records; reload doesn't re-open; info button replays; Learn more opens help; module off → no story; coach doesn't get Finance; RTL keyboard mirror | `apps/e2e/src/__tests__/console/walkthroughs.test.ts` |
 | e2e mobile | J-story: family first Home → story → hold → swipe → CTA; second sign-in on another device → not shown; Settings → Replay | `apps/academorix/mobile/__tests__/maestro/journeys/story-family.yaml`, `story-coach.yaml` |
 | Accessibility | axe on the dialog (light, dark, `ar`); VoiceOver and TalkBack pass on the Story Screen; XXL type; contrast of bars | `accessibility-reviewer`; spec 050 Device Checklist group "Stories" |
 | Performance | console `bundle-size` budget (+3 kB initial); mobile open time and fps on an iPhone 12 class device | CI `bundle-size`; Human device check |

@@ -54,6 +54,6 @@ each item or write why it doesn't apply. Console PRs also include
 
 **Done**
 
-- [ ] `pnpm verify` is green. Unit and property tests are green. `apps/e2e/src/__tests__/console/walkthroughs.spec.ts` and the Maestro `story-*` journeys are green where they are touched.
+- [ ] `pnpm verify` is green. Unit and property tests are green. `apps/e2e/src/__tests__/console/walkthroughs.test.ts` and the Maestro `story-*` journeys are green where they are touched.
 - [ ] Screenshots in light, dark, `ar` and phone or 375 px are in the PR.
 - [ ] `accessibility-reviewer` PASS for player changes.

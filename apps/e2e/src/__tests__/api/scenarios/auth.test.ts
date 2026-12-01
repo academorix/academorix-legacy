@@ -11,8 +11,8 @@ import { confirmBody } from "../../support/one-time-link";
 
 /*
  * auth: sign-in, sessions and sign-out end to end (`/auth/*`, Better Auth's surface mounted by
- * services/id/identity, plus the identity endpoints a session is used with). identity.spec
- * covers who-am-I and the public pre-sign-in endpoints; support.spec covers the operator gate
+ * services/id/identity, plus the identity endpoints a session is used with). identity.test
+ * covers who-am-I and the public pre-sign-in endpoints; support.test covers the operator gate
  * and its TOTP step-up. This file is the session lifecycle itself.
  *
  *   1  sessions        a session works, a bad one never does, the API never echoes the token

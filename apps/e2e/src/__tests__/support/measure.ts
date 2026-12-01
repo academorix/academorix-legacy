@@ -8,7 +8,7 @@
  * Both measurements are PURE FUNCTIONS OF THE DOM: `page.evaluate(measureControlRows, options)` and
  * `page.evaluate(measureFrame, options)`. Playwright serialises the function, so each one is
  * self-contained (no imports and no module-level values are used inside it). The spec that calls them
- * is apps/e2e/src/__tests__/console/ui-measure.spec.ts; it reports first and fails only when asked.
+ * is apps/e2e/src/__tests__/console/ui-measure.test.ts; it reports first and fails only when asked.
  *
  * What counts as a row (L16)
  * --------------------------

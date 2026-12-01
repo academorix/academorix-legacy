@@ -6,7 +6,7 @@ import { authAs, idem } from "#lib/testing";
 import { makeWorld, type World } from "./test-world";
 
 /*
- * ACA-1996 (console finance.spec:10): the refund the demo world queues is a staff refund of an
+ * ACA-1996 (console finance.test:10): the refund the demo world queues is a staff refund of an
  * INVOICE paid by bank transfer, to the wallet, over the academy's approval threshold
  * (demo-world-money.ts `seedTransferAndRefund`). The console's approve step depends on exactly
  * this server answer: pending for the requester (who "Can't decide"), approvable by another

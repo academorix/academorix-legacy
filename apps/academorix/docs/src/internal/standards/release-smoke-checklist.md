@@ -21,7 +21,7 @@ or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE
 `SMOKE_COACH_PASSWORD`. A missing one fails the run at once and names it. Optional: `SMOKE_ACADEMY`
 (academy picker name, default "Smoke"); `SMOKE_DOCS_URL` (the help centre, for example
 `https://help.academorix.com`) and `SMOKE_SITES_URL` (a published academy site page): with them the
-link-preview checks (`og-images.spec.ts`) cover those apps too, without them those tests skip. Those
+link-preview checks (`og-images.test.ts`) cover those apps too, without them those tests skip. Those
 checks read the served HTML like a scraper: every app's `og:image` must be an absolute address that
 answers 200 as an image; the console's and the help centre's must be the 1200 x 630 PNG card with
 its size, alt text and `summary_large_image` (a relative or missing one shows a blank file icon in
@@ -35,7 +35,7 @@ X, WhatsApp and Slack).
 ### Before a module flag goes on
 
 Every module flag (`MODULE_FLAGS`, `packages/academorix/api/src/core/flags.ts`) gets a staging smoke before it
-is turned on for an academy in production (row 3.18a). The smoke is `apps/e2e/src/__tests__/smoke/modules.spec.ts`:
+is turned on for an academy in production (row 3.18a). The smoke is `apps/e2e/src/__tests__/smoke/modules.test.ts`:
 as the smoke owner it opens the module's console page (not "module off"; its title, or "no access"
 where the owner is kept out by design, such as safeguarding cases) and fails on any API read the page
 makes that answers 5xx, fails or never settles. A test also fails when a module flag has no smoke and

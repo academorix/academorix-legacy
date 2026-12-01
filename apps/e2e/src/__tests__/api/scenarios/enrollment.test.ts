@@ -22,7 +22,7 @@ import { PERSONA_KEYS, type PersonaKey } from "../support/personas";
  */
 const SERVICE = "people";
 
-// --- local helpers (same contract as people.spec.ts) --------------------------------------------
+// --- local helpers (same contract as people.test.ts) --------------------------------------------
 
 type Want = "2xx" | readonly number[];
 const PUBLIC_ID = /\/[a-z]{2,6}_[0-9a-z]{20,}/g;

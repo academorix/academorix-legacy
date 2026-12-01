@@ -39,7 +39,7 @@ test.describe("the jobs centre", () => {
     const palette = page.getByRole("dialog").last();
     await expect(palette).toBeVisible();
     await page.keyboard.type("jobs");
-    // "Jobs" is the first command for the word; Enter runs the highlighted one (as shell.spec).
+    // "Jobs" is the first command for the word; Enter runs the highlighted one (as shell.test).
     await expect(palette.getByText("Jobs", { exact: true })).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Jobs" })).toBeVisible();

@@ -158,7 +158,7 @@ interface ListConsentRequest {
  * is dropped by people's recipient rule. No evidence text. Names are read per request.
  */
 export const marketingConsentLedger = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/consent" },
+  { expose: true, auth: true, method: "GET", path: "/marketing/consent", sensitive: true },
   async (req: ListConsentRequest): Promise<ConsentLedgerPageWire> =>
     guard(async () => {
       const a = me();
@@ -276,7 +276,7 @@ export const marketingConsentLedger = api(
 
 /** `GET /marketing/consent/:userId` — a guardian / adult athlete's consent and history. */
 export const personMarketingConsent = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/consent/:userId" },
+  { expose: true, auth: true, method: "GET", path: "/marketing/consent/:userId", sensitive: true },
   async ({ userId }: { userId: string }): Promise<PersonConsentViewWire> =>
     guard(async () => {
       const a = me();
@@ -399,7 +399,7 @@ async function myView(em: EntityManager, a: Caller): Promise<MyConsentWire> {
 
 /** `GET /me/marketing-consent` — the caller's own consent per channel with dates (6.6). */
 export const myMarketingConsent = api(
-  { expose: true, auth: true, method: "GET", path: "/me/marketing-consent" },
+  { expose: true, auth: true, method: "GET", path: "/me/marketing-consent", sensitive: true },
   async (): Promise<MyConsentWire> =>
     guard(async () => {
       const a = me();

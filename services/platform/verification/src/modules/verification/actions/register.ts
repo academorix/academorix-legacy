@@ -571,6 +571,7 @@ export const registerDocumentUrl = api(
     auth: true,
     method: "GET",
     path: "/internal/verification/register/:kind/documents/:fileId",
+    sensitive: true,
   },
   async (req: { kind: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

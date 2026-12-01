@@ -785,6 +785,7 @@ export const medicalProfile = api(
     auth: true,
     method: "GET",
     path: "/medical/profiles/:athleteId",
+    sensitive: true,
   },
   async (req: {
     athleteId: string;
@@ -1185,7 +1186,14 @@ export const addInjuryEntry = api(
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/medical/roster" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/roster",
+    sensitive: true,
+  },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1274,6 +1282,7 @@ export const teamMedicalStatus = api(
     auth: true,
     method: "GET",
     path: "/medical/teams/:teamId/status",
+    sensitive: true,
   },
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {

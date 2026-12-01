@@ -414,7 +414,13 @@ export const operatorTickets = api(
 );
 
 export const operatorTicket = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tickets/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tickets/:id",
+    sensitive: true,
+  },
   async (req: {
     id: string;
   }): Promise<{

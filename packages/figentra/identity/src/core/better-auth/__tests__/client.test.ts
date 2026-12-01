@@ -387,6 +387,39 @@ describe("Better Auth adapter", () => {
     ).rejects.toBeTruthy();
   });
 
+  it("looks an Oversight invitation up and accepts it with the token in the body, never a path", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fetchMock = fakeFetch(async (url, init) => {
+      calls.push({ url, body: JSON.parse(String(init?.body)) });
+      return url.endsWith("/lookup")
+        ? new Response(
+            JSON.stringify({
+              state: "open",
+              authority: { shortName: "UAEFA", name: "UAE Football Association" },
+              role: "reviewer",
+              emailDomain: "example.org",
+              expiresAt: "2026-12-20T00:00:00Z",
+            }),
+          )
+        : new Response(
+            JSON.stringify({ authority: { shortName: "UAEFA", name: "UAE Football Association" } }),
+          );
+    });
+    const id = fromBetterAuthClient(fake({}), { apiBaseURL: "https://api.test", fetch: fetchMock });
+    const token = "t".repeat(43);
+    expect((await id.authorityInvitation(token)).state).toBe("open");
+    expect((await id.acceptAuthorityInvitation(token)).authority.shortName).toBe("UAEFA");
+    expect(calls[0]).toEqual({
+      url: "https://api.test/public/authority/invitations/lookup",
+      body: { token },
+    });
+    expect(calls[1]).toEqual({
+      url: "https://api.test/authority/invitations/accept",
+      body: { token },
+    });
+    for (const c of calls) expect(c.url).not.toContain(token);
+  });
+
   it("builds the single sign-on start address without a request, host and connection encoded", () => {
     const fetchMock = fakeFetch();
     const id = fromBetterAuthClient(fake({}), {

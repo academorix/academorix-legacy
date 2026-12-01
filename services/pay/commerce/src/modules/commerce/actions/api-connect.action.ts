@@ -552,6 +552,7 @@ export const startConnectOAuth = api(
     method: "POST",
     path: "/commerce/admin/connect/oauth-link",
     tags: ["financial"],
+    sensitive: true,
   },
   /** `redirectUri`: where to come back to (the academy's own origin + path), kept server side. */
   async (req: { redirectUri: string }): Promise<{ url: string }> =>

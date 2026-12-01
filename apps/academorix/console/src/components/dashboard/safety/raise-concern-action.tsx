@@ -15,7 +15,7 @@ import { useShowRaiseConcern } from "./use-raise-concern";
 export function RaiseConcernAction({
   variant = "secondary",
 }: {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);

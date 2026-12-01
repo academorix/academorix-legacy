@@ -173,6 +173,49 @@ the erasure certificate links, the site picture and download proxies (`X-Site-Ac
 verify handshake, the calendar push notifications and the OAuth client registration (its client
 secret).
 
+### Legacy links and traces (ACA-2990 F21)
+
+An older emailed link (`/auth/verify-email?token=`, `/auth/magic-link/verify?token=`,
+`/auth/delete-user/callback?token=`, `/auth/reset-password?token=`) is read for 30 days after the app release,
+then the read is removed. Every one of them is answered by the raw Better Auth mount `/auth/*path`, which says
+`sensitive: true`, with ONE redirect to the fragment form (`no-store`, `no-referrer`, nothing logged). The typed
+legacy path forms (family invite preview, pay link, Oversight invitation, push device revoke) are sensitive
+too. `packages/academorix/cli/__tests__/ci/legacy-token-traces.test.mjs` pins the mount, the redirect's
+headers and that nothing logs the value, and fails on a new `legacy` allow-list entry under `services/` that no
+pin covers. What it cannot prove is what Encore's trace keeps of a raw request's URL: read one staging trace of
+`GET /auth/verify-email?token=x` once the window opens; if the query shows, the only fix is a redirect in front
+of Encore (an edge or DNS change, the owner's), and the window's end is the other.
+
+### Resend tracking stays off (ACA-2990 F19)
+
+Resend click tracking rewrites every link in an email into a tracking URL that carries the original address,
+and open tracking adds a pixel. Both are DOMAIN settings in Resend (the send call has no per-email switch), off
+on `mail.academorix.com` and `academorix.com` (read by the CTO on 1 Dec 2026). Keep them off:
+`node packages/academorix/cli/src/core/scripts/check/check-resend-tracking.mjs` reads both domains with GET
+requests only and exits 1 when `open_tracking` or `click_tracking` is on, missing or not reported, and 2 when it
+cannot prove it. It uses `RESEND_API_KEY` from the runner's environment (a full-access key; the sending key may
+answer 401), declares no secret and prints no key; `--domains-file <json>` runs it offline. Its test,
+`packages/academorix/cli/__tests__/ci/check-resend-tracking.test.mjs` (in `academorix test ci`), also pins that
+no sender in the tree sets a tracking field, and `check links` already refuses `click_tracking: true` in
+transactional code. The live check belongs on the box gate (never a GitHub workflow job).
+
+### The website's older links (ACA-2990 F20)
+
+`/auth/magic?token=` and `/join/<token>` get ONE redirect to `/auth/magic#token=` and `/join#token=` on the
+website, behind the build value **`NEXT_PUBLIC_LINKS_IN_FRAGMENT`** (`on` = on, anything else or unset = off).
+It is OFF in production, with the platform flag `identity.appLinksInFragment`: an app build from before
+ACA-2952 reads only the query form, and the page's app button hands the app the form the page was opened with.
+Turn both on together once the app release that reads the fragment is live. A `/join/<slug>` shorter than
+eight characters stays on its path page. `apps/academorix/landing/src/functions/fragment-links.function.ts` holds
+the switch; the pages take the fragment out of the address bar in the browser (`takeFragmentToken`).
+
+### App links for `/join` (ACA-2990 F18)
+
+`/join#token=…` is the bare `/join` page. iOS claims `/join`, `/ar/join`, `/ru/join` and the `/join/*` forms
+(`/.well-known/apple-app-site-association`); Android's intent filters in `apps/academorix/mobile/app.json` claim the
+same, `path` for the bare page and `pathPrefix` for the rest (a `pathPrefix` of `/join/` never matched `/join`).
+`apps/academorix/landing/scripts/__tests__/join-route.test.mjs` pins both lists.
+
 ### Bank fields (ACA-2952 s2)
 
 A full bank value in a request or response means `sensitive: true` too (AGENTS.md PII "Staff bank
@@ -186,6 +229,42 @@ code and account holder (pay profiles, payroll preview, pay runs, the staff file
 the pay-profile save (the full IBAN) and the academy entity save (its IBAN) are sensitive, and so is
 `POST /internal/files/generated`, which receives the bank CSV / WPS SIF as base64 (the repository test
 pins it: a `base64` field is not name-shaped).
+
+### A short-lived bearer link is a sensitive endpoint (ACA-3002)
+
+A link that is live for a few minutes is a bearer credential while it lives: whoever holds it can
+upload, download, pay, authorise or sign in. So every endpoint that hands one out or takes one in says
+`sensitive: true`, as a class: the signed file links (download, status, upload, complete, the
+incident, safeguarding, pickup-photo, support-file, entity, requirement and register document links,
+the deletion confirmation), the Stripe Checkout, billing portal and Connect links, the OAuth
+`authorizeUrl` of the calendar, Footbar and Meta Ads connects, the identity verification `launchUrl`,
+the single sign-on test and sign-in `startUrl`, the raw `GET /public/sso/start` (its test ticket is in
+the query) and the community clip `uploadUrl`.
+
+The check reads a link by name: two words in a row that make `uploadUrl`, `downloadUrl`, `signedUrl`,
+`startUrl`, `checkoutUrl`, `authorizeUrl`, `launchUrl`, `confirmationUrl`, `oauthUrl` or `oauthLink`
+(`BEARER_LINK_PHRASES`) fire on a request or response field, and such a field is never allow-listed. A
+link under a bare `url` (or a raw endpoint's query) is not name-shaped, so the allow-list's
+`bearerLinks` list names its endpoint with the field and the reason; the check fails when a listed
+endpoint is not `sensitive`, and reports it stale when the endpoint is gone. A new signed-link endpoint
+that answers a bare `url` goes in that list the day it is built. A public short link or a feed image
+URL is not a bearer link (it is made to be passed on and carries no authority); the check does not
+read them.
+
+### The two meanings of `sensitive` (ACA-3002)
+
+Two flags share the word. `meta.sensitive` in a service declaration (carried by
+`services/endpoints.json`) means special-category data: the client keeps no read of it (`gcTime: 0`)
+and the endpoint is no AI or MCP tool. Encore's `api({ sensitive: true })` means the request and
+response stay out of traces. They drifted apart: 26 special-category endpoints (a child's
+medical card, safeguarding cases, incidents, marketing consent) were still traced when this was
+checked (the first report counted 66 against an older tree). The rule is one way
+and the check enforces it: **an endpoint the registry calls sensitive is `sensitive: true` in Encore
+too.** The check reads `services/endpoints.json` beside the inventory and fails on a registry-sensitive
+endpoint the inventory does not mark. (The reverse is not a rule: a credential endpoint is Encore
+sensitive without being special-category data, and stays cacheable.) Renaming one of the two flags is
+a separate change: about 300 declaration sites and the generated registries move with it, so it waits
+for the CTO's choice of name.
 
 ### Reviewed, not sensitive
 

@@ -424,6 +424,7 @@ const LinkChat = named(() => import("@/routes/link-chat"), "default");
 const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
 // The undo link of an address change, mailed to the previous address (ACA-2977).
 const EmailUndo = named(() => import("@/routes/email-undo"), "default");
+const AuthorityInvite = named(() => import("@/routes/authority-invite"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -1012,6 +1013,16 @@ export const routes: RouteObject[] = [
       {
         path: "email/undo",
         element: fullPage("auth.emailUndo.docTitle", <EmailUndo />),
+      },
+      // An Oversight invitation (ACA-2998 F22): the emailed link and the Oversight Worker's hand-off.
+      // Public like sign-in, the token in the fragment; accepting needs the invited account's session.
+      {
+        path: "authority-invite",
+        element: fullPage("auth.authorityInvite.docTitle", <AuthorityInvite />),
+      },
+      {
+        path: "authority-invitation",
+        element: fullPage("auth.authorityInvite.docTitle", <AuthorityInvite />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {

@@ -63,7 +63,7 @@ export async function markCardPrompt(
 
 /** The caller's children whose card prompt is due. Empty for anyone who is not a guardian. */
 export const medicalCardPrompts = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/card-prompts" },
+  { expose: true, auth: true, method: "GET", path: "/medical/card-prompts", sensitive: true },
   async (): Promise<{ prompts: MedicalCardPromptWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

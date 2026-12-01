@@ -2317,6 +2317,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // ACA-893: a media library item taken down by staff (media.manage) or by a family's consent
   // withdrawal: actor, reason and item id; never a file name.
   "file.taken_down": a("Media taken down", "athletes", "file", "transition", "security"),
+  // ACA-683 #8c: a family-visible copy carrying a staff photo whose staff member has not
+  // acknowledged the photo notice is hidden (never deleted), and restored by itself once they do.
+  // File ids only; never a name.
+  "file.notice_held": a(
+    "Media hidden until a staff photo notice is acknowledged",
+    "athletes",
+    "file",
+    "transition",
+    "security",
+  ),
+  "file.notice_restored": a(
+    "Media restored after a staff photo notice was acknowledged",
+    "athletes",
+    "file",
+    "transition",
+    "security",
+  ),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(
     "File cleanup stuck",
@@ -3342,6 +3359,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "showcase_output.taken_down": a(
     "Showcase piece taken down",
+    "communication",
+    "showcase_output",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-683 #8c: a published output carrying an unacknowledged staff photo, hidden from families
+  // until the acknowledgement, then restored by itself (output ids only).
+  "showcase_output.notice_hidden": a(
+    "Showcase piece hidden until a staff photo notice is acknowledged",
+    "communication",
+    "showcase_output",
+    "transition",
+    "safeguarding",
+  ),
+  "showcase_output.notice_restored": a(
+    "Showcase piece restored after a staff photo notice was acknowledged",
     "communication",
     "showcase_output",
     "transition",

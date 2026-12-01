@@ -24442,6 +24442,7 @@
   "error.code.files_media_cannot_be_used_here": "Library media can't be used here. Upload a file instead.",
   "error.code.files_media_manage_required": "Only the academy's owners and admins can manage the media library.",
   "error.code.files_media_purpose_not_in_library": "The media library holds community, goal and staff photos only.",
+  "error.code.files_media_staff_photo_notice_pending": "This photo can't go where families see it until the staff member in it acknowledges the photo notice.",
   "error.code.files_media_takedown_reason_required": "Say why this photo is being taken down.",
   "nav.item.media-library": "Media library",
   "nav.desc.media-library": "Consented photos, and taking them down",

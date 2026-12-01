@@ -26769,6 +26769,7 @@
   "error.code.files_media_cannot_be_used_here": "Medien aus der Mediathek können hier nicht verwendet werden. Laden Sie stattdessen eine Datei hoch.",
   "error.code.files_media_manage_required": "Nur die Inhaber:innen und Admins der Akademie können die Mediathek verwalten.",
   "error.code.files_media_purpose_not_in_library": "Die Mediathek enthält nur Community-, Ziel- und Mitarbeitendenfotos.",
+  "error.code.files_media_staff_photo_notice_pending": "Dieses Foto kann erst dorthin, wo Familien es sehen, wenn das abgebildete Teammitglied den Fotohinweis bestätigt hat.",
   "error.code.files_media_takedown_reason_required": "Nennen Sie den Grund, warum dieses Foto entfernt wird.",
   "nav.item.media-library": "Mediathek",
   "nav.desc.media-library": "Fotos mit Einwilligung und deren Entfernung",

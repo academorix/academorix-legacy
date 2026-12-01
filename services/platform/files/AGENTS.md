@@ -131,6 +131,19 @@
   `staffPhotosShown` with `forFamilies`), `libraryMediaShown` names it in `noticePending` (kept in
   `items` so Showcase's take-down sweep never reads the wait as a take-down) and
   `libraryMediaContent` refuses its bytes.
+- Staff photo notice holds (ACA-683 promotion #8c, ACA-2964 / ACA-2965; `notice-hold.ts` pure,
+  `notice-holds.ts`; platform flag `staffPhoto.hideUnacknowledgedPublished`, OFF everywhere until
+  the adversarial verify passes). `copyLibraryMedia` refuses
+  (`files_media_staff_photo_notice_pending`) a copy into any family-visible slot (every target not
+  in `STAFF_ONLY_USE_TARGETS`, today `community_media`) while the staff photo it carries (the item
+  or the original its copy chain starts at) waits for the notice acknowledgement, the chain is
+  unknown, or a link is held; an unreadable flag counts as on. Copies already made are HELD
+  (`notice_held_at`): every signing route treats a held file like a hidden one, the Showcase reads
+  treat it as waiting, but it is never deleted (no cleanup) and the 5-minute sweep
+  (`files-notice-hold-sweep`) releases it by itself after the acknowledgement or with the flag off.
+  Showcase holds its published outputs' community copies through `noticeHoldShowcaseOutputs` (the
+  output files themselves never). Audited `file.notice_held` / `file.notice_restored`, file ids
+  only. A sweep never changes a hold on an answer it didn't get (flag store or tenancy down).
 
 ## PII
 
@@ -146,6 +159,7 @@
 | Match tracking file (every track's position per analysed frame, Parquet; children on the pitch; ADR 0080) | `files` (`video_tracking`, owner = the match), private bucket | special-category risk (children's positions) | copied from a remote match job's outputs by video-analysis (`storeVideoJobOutput`: Parquet only, ≤ 128 MB); sealed: never downloadable or owned-URL signed, the uploader included; the only reader is the Doha CPU job's tracking work (`videoJobTrackingInputUrl`, 15 minutes, clean file of that match only); strict removal; deleted with the raw video (30 days), the match, a rewrite after a consent withdrawal (fail closed: the whole file when a rewrite can't finish) and the academy |
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
 | Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
+| Staff photo notice holds (ACA-683 #8c) | `files` (`notice_held_at`) + audit `file.notice_held` / `file.notice_restored` | internal | ids and times only (the held file, the staff photo or output file it carries); never a name; nothing deleted |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |
 | Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

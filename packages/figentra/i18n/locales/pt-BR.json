@@ -17390,6 +17390,7 @@
   "error.code.files_media_cannot_be_used_here": "Mídias da biblioteca não podem ser usadas aqui. Envie um arquivo.",
   "error.code.files_media_manage_required": "Somente proprietários e administradores da academia podem gerenciar a biblioteca de mídia.",
   "error.code.files_media_purpose_not_in_library": "A biblioteca de mídia guarda apenas fotos da comunidade, de metas e da equipe.",
+  "error.code.files_media_staff_photo_notice_pending": "Esta foto não pode ir para onde as famílias a veem até que o membro da equipe nela confirme o aviso de fotos.",
   "error.code.files_media_takedown_reason_required": "Diga por que esta foto está sendo retirada.",
   "nav.item.media-library": "Biblioteca de mídia",
   "nav.desc.media-library": "Fotos com consentimento e sua retirada",

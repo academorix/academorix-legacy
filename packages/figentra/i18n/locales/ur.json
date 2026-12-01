@@ -32696,6 +32696,7 @@
   "console.website.language.hintIn": "{language} میں: {text}",
   "console.website.settings.jumpTo.wording": "الفاظ اور پالیسیاں",
   "error.code.files_media_purpose_not_in_library": "میڈیا لائبریری میں صرف کمیونٹی، ہدف اور عملے کی تصاویر ہوتی ہیں۔",
+  "error.code.files_media_staff_photo_notice_pending": "یہ تصویر وہاں نہیں جا سکتی جہاں خاندان اسے دیکھتے ہیں، جب تک اس میں موجود عملے کا رکن تصویر کے نوٹس کی تصدیق نہ کر دے۔",
   "console.ai.key.replace": "کلید تبدیل کریں",
   "mobile.websiteQuote.yes": "ہاں، آپ میرا اقتباس دے سکتے ہیں",
   "console.website.history.classic": "کلاسک سائٹ",

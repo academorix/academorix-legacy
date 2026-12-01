@@ -24270,6 +24270,7 @@
   "error.code.files_media_cannot_be_used_here": "Материалы из медиатеки здесь использовать нельзя. Загрузите файл.",
   "error.code.files_media_manage_required": "Управлять медиатекой могут только владельцы и администраторы академии.",
   "error.code.files_media_purpose_not_in_library": "В медиатеке хранятся только фото сообщества, целей и сотрудников.",
+  "error.code.files_media_staff_photo_notice_pending": "Это фото нельзя показывать семьям, пока сотрудник на нём не подтвердит уведомление о фотографиях.",
   "error.code.files_media_takedown_reason_required": "Укажите, почему снимаете это фото.",
   "nav.item.media-library": "Медиатека",
   "nav.desc.media-library": "Фото с согласием и их снятие",

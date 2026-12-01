@@ -31642,6 +31642,7 @@
   "ops.words.lang.ur": "उर्दू",
   "console.website.library.coming.news": "समाचार",
   "error.code.files_media_purpose_not_in_library": "मीडिया लाइब्रेरी में सिर्फ़ कम्युनिटी, लक्ष्य और स्टाफ़ की फ़ोटो होती हैं।",
+  "error.code.files_media_staff_photo_notice_pending": "यह फ़ोटो वहाँ नहीं जा सकती जहाँ परिवार इसे देखते हैं, जब तक इसमें दिख रहा स्टाफ़ सदस्य फ़ोटो सूचना स्वीकार नहीं कर लेता।",
   "ops.templates.needsLabel": "इन्हें दिया जाता है",
   "console.website.words.chip.fix": "इसे ठीक करें",
   "console.website.panel.savedToDraft": "ड्राफ़्ट में सहेजा गया · इसे वेबसाइट पर लाने के लिए प्रकाशित करें",

@@ -26769,6 +26769,7 @@
   "error.code.files_media_cannot_be_used_here": "Kütüphane medyası burada kullanılamaz. Bunun yerine bir dosya yükleyin.",
   "error.code.files_media_manage_required": "Medya kütüphanesini yalnızca akademinin sahipleri ve yöneticileri yönetebilir.",
   "error.code.files_media_purpose_not_in_library": "Medya kütüphanesi yalnızca topluluk, hedef ve personel fotoğraflarını içerir.",
+  "error.code.files_media_staff_photo_notice_pending": "Bu fotoğraf, içindeki personel fotoğraf bildirimini onaylayana kadar ailelerin gördüğü yerlere gidemez.",
   "error.code.files_media_takedown_reason_required": "Bu fotoğrafın neden kaldırıldığını yazın.",
   "nav.item.media-library": "Medya kütüphanesi",
   "nav.desc.media-library": "Onaylı fotoğraflar ve kaldırılmaları",

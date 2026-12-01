@@ -928,6 +928,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the platform kill switch for venue cameras and recorders (ACA-2830, ACA-2832): stops every camera at once",
   },
+  "staffPhoto.hideUnacknowledgedPublished": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "HIGH-risk rollout (ACA-683 promotion #8c): off until the adversarial verify passes, then on everywhere and the flag removed",
+    removal: "ACA-2964",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",

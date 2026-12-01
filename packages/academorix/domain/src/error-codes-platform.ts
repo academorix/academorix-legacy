@@ -128,6 +128,8 @@ export const PLATFORM_ERROR_CODES = [
   "files_media_cannot_be_used_here",
   "files_media_manage_required",
   "files_media_purpose_not_in_library",
+  // a staff photo whose staff member has not acknowledged the photo notice (ACA-683 #8c)
+  "files_media_staff_photo_notice_pending",
   "files_media_takedown_reason_required",
   // no virus scanner in this environment: uploads are refused before a link is issued (ACA-2192)
   "files_scanning_unavailable",

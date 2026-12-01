@@ -26771,6 +26771,7 @@
   "error.code.files_media_cannot_be_used_here": "رسانه کتابخانه اینجا قابل استفاده نیست. به‌جای آن یک فایل بارگذاری کنید.",
   "error.code.files_media_manage_required": "فقط مسئولان و مدیران آکادمی می‌توانند کتابخانه رسانه را مدیریت کنند.",
   "error.code.files_media_purpose_not_in_library": "کتابخانه رسانه فقط عکس‌های جامعه، هدف و کارکنان را نگه می‌دارد.",
+  "error.code.files_media_staff_photo_notice_pending": "این عکس تا زمانی که کارمندِ داخل آن اطلاعیهٔ عکس را تأیید نکند، نمی‌تواند جایی برود که خانواده‌ها آن را می‌بینند.",
   "error.code.files_media_takedown_reason_required": "بگویید چرا این عکس برداشته می‌شود.",
   "nav.item.media-library": "کتابخانه رسانه",
   "nav.desc.media-library": "عکس‌های دارای رضایت و برداشتن آن‌ها",

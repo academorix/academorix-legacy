@@ -26771,6 +26771,7 @@
   "error.code.files_media_cannot_be_used_here": "Hindi magagamit dito ang media ng library. Mag-upload na lang ng file.",
   "error.code.files_media_manage_required": "Mga may-ari at admin lang ng akademya ang makakapamahala ng media library.",
   "error.code.files_media_purpose_not_in_library": "Mga larawan lang ng community, goal at staff ang laman ng media library.",
+  "error.code.files_media_staff_photo_notice_pending": "Hindi mapupunta ang larawang ito kung saan ito nakikita ng mga pamilya hangga't hindi kinikilala ng staff na nasa larawan ang abiso sa larawan.",
   "error.code.files_media_takedown_reason_required": "Sabihin kung bakit inaalis ang larawang ito.",
   "nav.item.media-library": "Media library",
   "nav.desc.media-library": "Mga larawang may pahintulot, at ang pag-aalis ng mga ito",

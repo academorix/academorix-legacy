@@ -74,6 +74,34 @@ export function heldByAcademy(m: HeldFacts): boolean {
   return (m.status === "removed" || m.status === "left") && m.endedVia === "academy";
 }
 
+/** An ended membership as the family-return rule sees it. */
+export interface FamilyReturnFacts extends HeldFacts {
+  /** `memberships.ended_at`, or null for a membership that never ended. */
+  endedAt: Date | null;
+}
+
+/**
+ * Whether a family-only `addMembership` (people's guardian path: a link made effective, a waitlist
+ * place, a verified address) must leave an ended membership ended (ACA-2769 b1, SAFEGUARDING). A
+ * guardian removed from an academy (or who left it, or whose organization took them away) never
+ * comes back as family because staff linked them to a sibling, an import named them or a
+ * registration found their address. people asks for the return with `readmittedAt`, the time the
+ * person accepted a fresh invite that staff confirmed after seeing the earlier end; it counts only
+ * when it is later than this end, so a readmission before an earlier removal never covers a later
+ * one. Any other caller (a staff invite, an own login, onboarding) is judged as before; an
+ * organization's sync by `heldByAcademy`.
+ */
+export function familyReturnHeld(
+  m: FamilyReturnFacts,
+  personas: readonly string[],
+  readmittedAt: Date | null,
+): boolean {
+  if (m.status !== "removed" && m.status !== "left") return false;
+  if (personas.length === 0 || !personas.every((p) => p === "family")) return false;
+  if (readmittedAt && m.endedAt && readmittedAt.getTime() > m.endedAt.getTime()) return false;
+  return true;
+}
+
 /**
  * The membership status an ended membership takes: `left` for a person who left or deleted their
  * account (their own choice), else `removed`.

@@ -32,7 +32,7 @@ import { JWT_SHAPE } from "./refresh-token-rule";
 import { sessionCredentialGate } from "./session-idle";
 import { rotateCallerSession, type RotatedCredential } from "./session-rotation";
 import { linkChecks } from "./one-time-link-browser";
-import { heldByAcademy } from "./academy-removal-rule";
+import { familyReturnHeld, heldByAcademy } from "./academy-removal-rule";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 import { db } from "./db";
@@ -317,7 +317,20 @@ interface AddMembershipRequest {
    * else (an invite the academy sent, onboarding) makes the membership active again as before.
    */
   organization?: boolean;
+  /**
+   * ACA-2769 b1 (SAFEGUARDING): people's family path only. A family-only ask (`personas:
+   * ["family"]`) never makes an ended membership (removed, left, deprovisioned) active again,
+   * however it came (a sibling's registration, staff linking, an import, a waitlist place, a
+   * verified address): the answer is held, with the earlier end's date and category.
+   * `readmittedAt` (ISO) is when the person accepted a fresh invite that the academy's staff
+   * confirmed after seeing that date and category (people invites.ts); it lets the return through
+   * only when it is later than the end. Ignored for every other ask.
+   */
+  readmittedAt?: string | null;
 }
+
+/** The categories an ended membership's cause can take (`memberships.end_cause`, migration 47). */
+type MembershipEndCause = "removed" | "left" | "deprovisioned";
 
 /** `addMembership`'s answer. */
 interface AddMembershipResponse {
@@ -325,8 +338,20 @@ interface AddMembershipResponse {
   id: string;
   /** Whether it is active now. */
   active: boolean;
-  /** The academy ended it itself and an organization's sync left it ended (`organization`). */
+  /**
+   * The membership stays ended: the academy ended it itself and an organization's sync left it
+   * ended (`organization`), or a family-only ask was not a confirmed return (`readmit`).
+   */
   heldByAcademy: boolean;
+  /** When the held membership ended (ISO); null unless `heldByAcademy`. */
+  endedAt: string | null;
+  /** Its cause category (never a detail); null unless `heldByAcademy` or unknown. */
+  endCause: MembershipEndCause | null;
+}
+
+/** A recorded end cause in its category, or null for anything else. */
+function endCauseOf(v: string | null | undefined): MembershipEndCause | null {
+  return v === "removed" || v === "left" || v === "deprovisioned" ? v : null;
 }
 
 /** Whether the user's email is one of the demo / review world's accounts in this environment. */
@@ -362,13 +387,33 @@ export const addMembership = api(
           tenantId: req.tenantId as never,
         });
         if (existing) {
+          const facts = {
+            status: existing.status,
+            endedVia: existing.endedVia ?? null,
+            endedAt: existing.endedAt ? new Date(existing.endedAt) : null,
+          };
+          const readmittedAt = req.readmittedAt ? new Date(req.readmittedAt) : null;
+          const held = {
+            id: existing.id,
+            active: false,
+            heldByAcademy: true,
+            endedAt: existing.endedAt ? new Date(existing.endedAt).toISOString() : null,
+            endCause: endCauseOf(existing.endCause),
+          };
           // ACA-2773 D2: the academy removed the person (or they left); their organization's sync
           // does not bring them back. Only the academy does, through an invite.
+          if (req.organization === true && heldByAcademy(facts)) return held;
+          // ACA-2769 b1: a guardian whose access ended comes back as family only through a fresh
+          // invite staff confirmed; nothing else on the family path reactivates the membership.
           if (
-            req.organization === true &&
-            heldByAcademy({ status: existing.status, endedVia: existing.endedVia ?? null })
+            req.organization !== true &&
+            familyReturnHeld(
+              facts,
+              req.personas,
+              readmittedAt && !Number.isNaN(readmittedAt.getTime()) ? readmittedAt : null,
+            )
           )
-            return { id: existing.id, active: false, heldByAcademy: true };
+            return held;
           existing.personas = [...new Set([...existing.personas, ...req.personas])];
           if (!pending) {
             existing.status = "active";
@@ -381,7 +426,13 @@ export const addMembership = api(
           // Cleared, not stamped: the next check that finds the policy applying starts a fresh one.
           if (restartGrace) existing.factorGraceStartedAt = null;
           await em.flush();
-          return { id: existing.id, active: existing.status === "active", heldByAcademy: false };
+          return {
+            id: existing.id,
+            active: existing.status === "active",
+            heldByAcademy: false,
+            endedAt: null,
+            endCause: null,
+          };
         }
         const row = em.create(MembershipRow, {
           id: newPublicId("tenantMember"),
@@ -398,7 +449,13 @@ export const addMembership = api(
           endedVia: null,
         });
         await em.flush();
-        return { id: row.id, active: !pending, heldByAcademy: false };
+        return {
+          id: row.id,
+          active: !pending,
+          heldByAcademy: false,
+          endedAt: null,
+          endCause: null,
+        };
       });
     }),
 );

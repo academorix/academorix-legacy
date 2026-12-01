@@ -635,32 +635,69 @@ function tenantOfToken(token: string): string {
   return tenantPart;
 }
 
+/** The preview of an open invite, by its token; unknown, expired, revoked or used → not_found. */
+async function inviteByToken(token: string): Promise<InvitePreviewWire> {
+  const tenantId = tenantOfToken(token);
+  await limitPublic(tenantId, "invite");
+  const academy = await academyOf(tenantId);
+  if (!academy) throw coded.notFound("people_invite_not_found", "invite not found");
+  const inv = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.findOne(FamilyInviteRow, { tokenHash: hash(token) }),
+  );
+  if (!inv || effectiveStatus(inv) !== "sent")
+    throw coded.notFound("people_invite_not_found", "invite not found");
+  return {
+    inviteId: inv.id,
+    academyName: academy.name,
+    academyLogoUrl: academy.logoUrl,
+    maskedEmail: maskEmail(inv.guardianEmail),
+    kind: inv.kind,
+    expiresAt: inv.expiresAt.toISOString(),
+  };
+}
+
 /**
- * `GET /people/invites/preview/:token` — what the join page shows before sign-in: the academy
- * and the masked address. Public by design (the invitee has no account yet); rate-limited per
- * network; never a child's data. Unknown, expired, revoked or used → not_found.
+ * `POST /people/invites/preview` — what the join page shows before sign-in: the academy and the
+ * masked address. The token travels in the BODY, never the path (ACA-2952 R1: an API path lands in
+ * request logs and traces). Public by design (the invitee has no account yet); rate-limited per
+ * network; never a child's data. A read: it changes nothing. Unknown, expired, revoked or used →
+ * not_found. `sensitive`: the token is redacted from the request's trace (ACA-2952 v2).
  */
 export const previewFamilyInvite = api(
-  { expose: true, auth: false, method: "GET", path: "/people/invites/preview/:token" },
+  { expose: true, auth: false, method: "POST", path: "/people/invites/preview", sensitive: true },
+  async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
+    guard(() => inviteByToken(token)),
+);
+
+/**
+ * The words of the legacy GET once the body form is the only one: a redirect hint, never the data.
+ * Exported for tests.
+ */
+export const PREVIEW_MOVED =
+  "This invite preview moved to POST /people/invites/preview (token in the body): update the app.";
+
+/**
+ * `GET /people/invites/preview/:token` — LEGACY (ACA-2952 R1), for app builds released before the
+ * body form, which read a path link (`/join/<token>`) and call this. The window: while the platform
+ * flag `identity.appLinksInFragment` is OFF (production until the app that reads the fragment and
+ * calls the POST is out), emails still carry `/join/<token>` and older apps still open it, so this
+ * answers as before. Once the flag is ON it answers ONLY a redirect hint (`failed_precondition`,
+ * PREVIEW_MOVED), never the academy or the address. Remove the route 30 days after that app
+ * release (allow-list `removeAfter`, set at release).
+ */
+export const previewFamilyInviteByPath = api(
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/people/invites/preview/:token",
+    sensitive: true,
+  },
   async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
     guard(async () => {
-      const tenantId = tenantOfToken(token);
-      await limitPublic(tenantId, "invite");
-      const academy = await academyOf(tenantId);
-      if (!academy) throw coded.notFound("people_invite_not_found", "invite not found");
-      const inv = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-        em.findOne(FamilyInviteRow, { tokenHash: hash(token) }),
-      );
-      if (!inv || effectiveStatus(inv) !== "sent")
-        throw coded.notFound("people_invite_not_found", "invite not found");
-      return {
-        inviteId: inv.id,
-        academyName: academy.name,
-        academyLogoUrl: academy.logoUrl,
-        maskedEmail: maskEmail(inv.guardianEmail),
-        kind: inv.kind,
-        expiresAt: inv.expiresAt.toISOString(),
-      };
+      if (await appLinksInFragment())
+        throw coded.failedPrecondition("people_invite_not_found", PREVIEW_MOVED);
+      return inviteByToken(token);
     }),
 );
 

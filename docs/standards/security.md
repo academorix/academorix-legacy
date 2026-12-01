@@ -78,7 +78,7 @@ When the check fails:
 | `X`        | Protocol-bound value that is not a page address of ours (otpauth key URI from a body, a handshake, an inbound webhook)    |
 | `by-design` | CTO ruling: stays in the URL by design; the entry names its `ruling`, whose reason is in the allow-list's `rulings`      |
 | `capability` | CTO ruling: a capability URL that stays; the entry names its `route` in `ci/scripts/capability-urls.mjs` (below)        |
-| `C2`       | Low-impact credential the CTO has not ruled on yet (move or keep): today only the live scoreboard                         |
+| `C2`       | Low-impact credential the CTO has not ruled on yet (move or keep): none since u5 (the live scoreboard moved)              |
 | `outbound` | A request our server sends to a provider's API, whose URL the provider defines                                            |
 | `native`   | An in-app screen param of the native app that never becomes a web address                                                 |
 | `guard`    | Names the path only to protect it (headers, a validator, a scrubber); adds no route and builds no link                    |
@@ -91,15 +91,26 @@ When the check fails:
 - **By design** (class `by-design`, each with its reason in the allow-list's `rulings`): OAuth / OIDC /
   PKCE authorization codes; the `.ics` calendar feed (read-only, revocable, rotatable token); RFC 8058
   one-click unsubscribe; short links that carry no credential; the Esri browser key
-  (referrer-restricted); the pickup QR (single use, short expiry).
-- **Capability URLs** (class `capability`): the player card share `/s/`, the certificate QR `/c/`, the
-  academy website's draft preview `~preview` and the marketing double opt-in confirm link. Each stays
+  (referrer-restricted); the pickup QR (single use, short expiry); and (u5, CTO 1 Dec ~09:40Z) the
+  certificate QR `/c/`, which opens ONLY the certificate's public face (name as printed, award, date,
+  academy): no profile, contact or other records. `apps/web/scripts/certificate-public-face.test.mjs`
+  proves the `/c/` route keeps only those fields of any answer.
+- **Capability URLs** (class `capability`): the player card share `/s/`, the academy website's draft
+  preview `~preview` and the marketing double opt-in confirm link. Each stays
   in the path only while it is **unguessable** (at least 128 random bits), **expiring**, **revocable**,
   served with **`Referrer-Policy: no-referrer`** and **noindex** (`X-Robots-Tag` or the robots meta).
   `ci/scripts/capability-urls.mjs` holds the evidence for each condition, route by route, and its test
   (`capability-urls.test.mjs`, in `pnpm ci:scripts:test`) runs it. A new capability URL needs a row
   there before the URL check accepts its allow-list entry. What cannot be proven in this repository is
   pinned as pending in that test, so the list only shrinks.
+- **Moved in u5 (CTO 1 Dec ~09:40Z)**: the family invite preview (`POST /people/invites/preview`), the
+  Oversight invitation (`/invitation#token=`, `POST /public/authority/invitations/lookup`, a form POST
+  to the Worker), the pay link (`/pay#token=`, `POST /commerce/pay-links/view` and `/intent`), the
+  push device revoke (`POST /notifications/push-devices/revoke`) and the live score
+  (`/live#token=`, `POST /public/scoreboard`). Their old path forms are class `legacy`: a one-time
+  redirect, or an API route kept only for installed apps or the deploy window, each with its end.
+- **Workers Logs** (R2): the website and sites Workers keep their own log lines but no invocation
+  log (`logs.invocation_logs: false`), pinned by `ci/scripts/workers-invocation-logs.test.mjs`.
 - **Open**: `academorix://support/enter?token=` (audit row 14) moves to the fragment; its builder is not
   in this repository.
 - **Legacy with an end date** (`removeAfter`): the query token on Better Auth's `/reset-password` and

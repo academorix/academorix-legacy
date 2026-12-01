@@ -8,7 +8,7 @@ import {
   ssoStepUpOutcomeOf,
   stepUpWhyOf,
 } from "./auth-errors.ts";
-import { invitationAcceptUrl, nextPath, signInStartUrl } from "./signin-url.ts";
+import { invitationAcceptForm, invitationTokenOf, nextPath, signInStartUrl } from "./signin-url.ts";
 
 describe("auth refusals", () => {
   it("reads the platform's reasons", () => {
@@ -82,8 +82,22 @@ describe("the sign-in link", () => {
     ])
       assert.equal(nextPath(p), "/", p);
   });
-  it("an invitation continues through the Worker", () => {
-    assert.equal(invitationAcceptUrl("a b/c"), "/auth/invitation?token=a%20b%2Fc");
+  it("an invitation continues through the Worker, the token in a form body (ACA-2952 u5)", () => {
+    const tok = "fake-invitation-0002";
+    assert.deepEqual(invitationAcceptForm(tok), {
+      action: "/auth/invitation",
+      fields: [["token", tok]],
+    });
+    // The action is a bare path: no URL carries the token.
+    assert.ok(!invitationAcceptForm(tok).action.includes(tok));
+  });
+  it("the invitation page reads its token from the fragment only (ACA-2952 u5)", () => {
+    const tok = "fake-invitation-0002";
+    assert.equal(invitationTokenOf(`#token=${tok}`), tok);
+    assert.equal(invitationTokenOf(`#x=1&token=${tok}`), tok);
+    assert.equal(invitationTokenOf(""), null);
+    assert.equal(invitationTokenOf("#token=short"), null);
+    assert.equal(invitationTokenOf("#token=a b<script>"), null);
   });
 });
 

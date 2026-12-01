@@ -1,7 +1,7 @@
 // Capability URLs that stay in the path (ACA-2952, CTO ruling 1 Dec 2026; docs/standards/security.md
 // "Capability URLs"). A capability URL is a link whose unguessable token IS the permission: the
-// player card share (/s/), the certificate QR (/c/), the academy website's draft preview (~preview)
-// and the marketing double opt-in confirm link. The CTO keeps them in the path on five conditions,
+// player card share (/s/), the academy website's draft preview (~preview) and the marketing double
+// opt-in confirm link. The CTO keeps them in the path on five conditions,
 // and this table holds the evidence for each, route by route:
 //
 //   unguessable  the token is at least 128 random bits (randomBytes(n) with n >= 16);
@@ -19,7 +19,9 @@
 // ci/scripts/capability-urls.test.mjs runs every route's evidence (one test per route) in
 // `pnpm ci:scripts:test`. An allow-list entry of class `capability`
 // (ci/scripts/url-credentials-allowlist.json) must name one of these routes (`route`), so a new
-// capability URL needs a row here before the URL check lets it in.
+// capability URL needs a row here before the URL check lets it in. The certificate QR (/c/) left
+// this table in u5 (CTO 1 Dec ~09:40Z): it is allow-listed by design (ruling "certificate-qr"), and
+// apps/web/scripts/certificate-public-face.test.mjs proves its answer is the public face only.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -75,8 +77,6 @@ const confirmHeader = (key, value, meta) => async (root) => {
 const SHARES = "services/coaching/development/api-shares.ts";
 const PREVIEW = "services/comms/marketing/site-preview.ts";
 const CONFIRM = "services/comms/marketing/imports.ts";
-const CERTIFICATE = "apps/web/components/land/routes/certificate-route.tsx";
-const CERTIFICATE_CLIENT = "apps/web/lib/recognition/client.ts";
 
 /** The capability URLs the CTO keeps, with the evidence for each condition. Written out. */
 export const CAPABILITY_URLS = [
@@ -111,55 +111,6 @@ export const CAPABILITY_URLS = [
         {
           run: webHeader("/s/:token", "X-Robots-Tag", "noindex, nofollow"),
           says: "apps/web/next.config.mjs headers(), every language root",
-        },
-      ],
-    },
-  },
-  {
-    id: "certificate-qr",
-    url: "website /c/:token, GET /recognition/public/certificate/:token",
-    properties: {
-      unguessable: [
-        {
-          file: CERTIFICATE_CLIENT,
-          has: /const TOKEN_SHAPE = \/\^\[A-Za-z0-9_-\]\{22,64\}\$\/;/,
-          says: "the page forwards only a token of 22+ base64url characters (128 bits)",
-        },
-        {
-          pending:
-            "the issuer (services/recognition) is not in this repository: its contract asks 128 random bits, which only its build can prove",
-        },
-      ],
-      expiring: [
-        {
-          pending:
-            "printed on paper: an expiring QR would break the certificate, and old paper codes can never be reissued (audit row 18); the CTO decides",
-        },
-      ],
-      revocable: [
-        {
-          file: CERTIFICATE_CLIENT,
-          has: /export type CertificateStatus = "valid" \| "revoked" \| "not_found";/,
-          says: "the contract answers revoked, and the page shows it",
-        },
-        { pending: "the issuer (services/recognition) that revokes is not in this repository" },
-      ],
-      noReferrer: [
-        {
-          run: webHeader("/c/:token", "Referrer-Policy", "no-referrer"),
-          says: "apps/web/next.config.mjs headers(), every language root",
-        },
-        { file: CERTIFICATE, has: /referrer: "no-referrer"/, says: "the page's metadata" },
-      ],
-      noindex: [
-        {
-          run: webHeader("/c/:token", "X-Robots-Tag", "noindex, nofollow"),
-          says: "apps/web/next.config.mjs headers(), every language root",
-        },
-        {
-          file: CERTIFICATE,
-          has: /robots: \{ index: false, follow: false \}/,
-          says: "the page's metadata",
         },
       ],
     },

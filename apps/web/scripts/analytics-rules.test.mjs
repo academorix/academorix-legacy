@@ -768,9 +768,11 @@ describe("analytics only after consent", () => {
       "/check/ELT-2026-0481",
       "/auth/magic?token=abcdefgh12",
       "/delete-account/Xk3_aB9-LmN0",
+      // ACA-2952 u5: the pay link's fragment form.
+      "/pay#token=abc",
     ])
       assert.equal(isPrivatePath(p), true, p);
-    for (const p of ["/", "/pricing", "/check", "/pay", "/documents/sign", "/payroll/abc"])
+    for (const p of ["/", "/pricing", "/check", "/documents/sign", "/payroll/abc"])
       assert.equal(isPrivatePath(p), false, p);
   });
 

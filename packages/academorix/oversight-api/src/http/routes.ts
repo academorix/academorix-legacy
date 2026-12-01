@@ -129,6 +129,8 @@ export const OVERSIGHT_READ_EXCEPTIONS: Partial<Record<OversightMethod, string>>
   beginPortalSignIn: "a step of the portal's sign-in conversation: creates a `state`",
   completePortalSignIn:
     "a step of the portal's sign-in conversation: consumes a `state` and sets the portal cookie",
+  getInvitation:
+    "a read whose input is the invitation's token, a credential: it travels in the body, never a path or query (ACA-2952 u5)",
   getCoverageArea:
     "a read whose input is a list of gaps (too long and too structured for a query string)",
   getDrawnArea: "a read whose input is a polygon (a structured body, too large for a query string)",
@@ -525,12 +527,12 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     note: "**Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out",
   },
   getInvitation: {
-    verb: "GET",
-    path: "/public/authority/invitations/:token",
-    pathParams: ["token"],
+    verb: "POST",
+    path: "/public/authority/invitations/lookup",
+    pathParams: [],
     query: [],
-    body: [],
-    headers: [],
+    body: ["token"],
+    headers: ["X-Oversight-Request"],
     level: "A",
     levels: "A",
     who: "public",

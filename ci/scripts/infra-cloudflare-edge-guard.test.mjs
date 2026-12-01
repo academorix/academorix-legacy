@@ -260,6 +260,10 @@ test("the token comes from the environment only and the README names the f2 toke
   const readme = read("infra/cloudflare/README.md");
   assert.match(readme, /Zone > Zone WAF > Edit/);
   assert.match(readme, /edge-guard\.json/);
+  assert.match(
+    readme,
+    /Both zones are on the Free plan \(CTO, 1 Dec 2026\), so f2 waits for Enterprise/,
+  );
   for (const f of ["edge-guard.mjs", "edge-guard.json"])
     assert.doesNotMatch(
       read(`infra/cloudflare/edge-guard/${f}`),

@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21779,
+   "lines": 21844,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3003,
-   "source": 1079,
-   "tests": 151,
-   "lines": 297308,
+   "files": 3008,
+   "source": 1080,
+   "tests": 154,
+   "lines": 298536,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 695,
    "source": 398,
    "tests": 285,
-   "lines": 161417,
+   "lines": 161446,
    "database": null,
    "tables": []
   },
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8017,
-    "source": 4058,
-    "tests": 1635,
-    "lines": 1197444
+    "files": 8022,
+    "source": 4059,
+    "tests": 1638,
+    "lines": 1198766
    },
    "care": {
     "files": 496,
@@ -2729,10 +2729,10 @@
     "lines": 81732
    },
    "os:unknown": {
-    "files": 14326,
-    "source": 7451,
-    "tests": 2888,
-    "lines": 2105562
+    "files": 14331,
+    "source": 7452,
+    "tests": 2891,
+    "lines": 2106884
    },
    "os:verification": {
     "files": 58,
@@ -2783,8 +2783,8 @@
     "sites": 107
    },
    "academorix": {
-    "links": 1792,
-    "sites": 2451
+    "links": 1793,
+    "sites": 2452
    },
    "care": {
     "links": 123,

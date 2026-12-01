@@ -495,6 +495,45 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     note: "Every web request passes through it.",
     evidence: "services/platform/tenancy/cloudflare.ts, docs/adr/0044 §4",
   }),
+  // ACA-2952 waves f1 and f4: Cloudflare's bot check and script monitor on our own pages. DPIA addendum:
+  // docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md.
+  E({
+    key: "cloudflareTurnstile",
+    name: "Cloudflare Turnstile",
+    category: "cdn",
+    purpose:
+      "Tells people from bots on console sign-up, the web sign-in link, the public AI help chat and Help Centre Assistant, and (an opt-in exception after counsel) academy website forms.",
+    where: "global",
+    location: "global",
+    selfHosted: false,
+    personalData: [
+      "the visitor's IP address and browser signals (in Cloudflare's network; no form content)",
+      "the widget token sent to siteverify (never the IP address)",
+    ],
+    status: "off",
+    turnedOnBy: "operator",
+    note: "Off until both keys are placed and security.turnstile.enforce / ai.publicHelp.turnstile is on; academy forms only after counsel (sites.forms.botCheck). Our server no longer sends the visitor's IP address to siteverify (data minimisation, 1 Dec 2026).",
+    evidence:
+      "infra/cloudflare/turnstile.tf, services/platform/identity/turnstile.ts, services/insights/assistant/public-turnstile.ts",
+  }),
+  E({
+    key: "cloudflarePageShield",
+    name: "Cloudflare Page Shield (client-side security)",
+    category: "cdn",
+    purpose: "Lists the scripts our websites and the console run, to catch a script nobody added.",
+    where: "global",
+    location: "global",
+    selfHosted: false,
+    personalData: [
+      "the visitor's IP address and browser (in transit, the browser's report)",
+      "kept: script URLs, the host, and the page URL (with its path) where a script was first and last seen",
+    ],
+    status: "off",
+    turnedOnBy: "operator",
+    note: "Off on academorix.com, which carries production (CTO, 1 Dec 2026; nothing had been collected). Monitor mode on academorix.online only, the staging and internal-tools zone with fake data; connection URL path off; alerts off.",
+    evidence:
+      "infra/cloudflare/page-shield/page-shield.json, infra/cloudflare/page-shield/page-shield.mjs",
+  }),
   E({
     key: "cloudflareStream",
     name: "Cloudflare Stream",

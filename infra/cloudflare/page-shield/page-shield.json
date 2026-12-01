@@ -1,13 +1,13 @@
 {
   "$schema-doc": "infra/cloudflare/README.md, wave f4. Page Shield is one setting per zone: academorix.com carries staging and production. Change a switch here, never in the dashboard.",
-  "$applied": "Applied by the CTO on 1 Dec 2026: Page Shield ON (monitor) on both zones, Cloudflare reporting endpoint on, connection URL path off; this file says the same. Alerts stay off: both zones are on the Cloudflare Free plan and the Page Shield alerts wait for Enterprise (README.md, wave f4).",
+  "$applied": "CTO, 1 Dec 2026: Page Shield OFF on academorix.com (production; nothing had been collected: 0 scripts, 0 page URLs on both zones) and ON (monitor) on academorix.online only, the test bed with fake data, where the read-only scripts check is re-run after 24 h to see whether first_page_url is filled on the Free plan. Cloudflare reporting endpoint on, connection URL path off. Alerts stay off: both zones are on the Cloudflare Free plan and the Page Shield alerts wait for Enterprise. Why: docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md; README.md, wave f4.",
   "zones": {
     "academorix.online": {
       "mode": "monitor",
       "environments": ["staging-aws"]
     },
     "academorix.com": {
-      "mode": "monitor",
+      "mode": "off",
       "environments": ["staging", "prod"]
     }
   },

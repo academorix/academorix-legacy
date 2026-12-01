@@ -102,9 +102,10 @@
   `tenancy_requirements_agreement_unavailable`). Acceptances are RETAINED by academy erasure (the
   contract's retention period); a signer's account erasure replaces only the typed name with
   `erased`. Documents are `requirement_document` files owned by the register row, read only through
-  signed links. The Ops queue (`requirements-ops.ts`, internal) is reached only through support's
-  `/support/operator/requirements*` (Operator Flag + second factor + roster `verification_review`;
-  step-up to decide). Didit stays off until the owner says yes; a person decides every item.
+  signed links. The Ops queue (`requirements-ops.ts`, internal) has no exposed route here: the
+  support alias `/support/operator/requirements*` was removed (ACA-2920); the Ops console reviews
+  through `/verification/review/requirements*` (Operator Flag + second factor + roster
+  `verification_review`; step-up to decide). Didit stays off until the owner says yes; a person decides every item.
 - ONE requirements register (ACA-2586): the review items are no longer stored here. They are rows of
   the verification service's register (`services/platform/verification/src/modules/verification/actions/register.ts`), beside ACA-2444's
   documents and the KYB case. `loadRequirementsInput` reads that register once (as the caller), so the

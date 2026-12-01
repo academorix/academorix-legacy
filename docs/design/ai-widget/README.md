@@ -1,4 +1,4 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed four times 2026-12-01)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed five times 2026-12-01)
 
 The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
 phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
@@ -98,14 +98,16 @@ Every token value below is read from the code on `development`, never drawn by e
    what the live landing's `Cta` primary draws): Paper `--key-edge: var(--keyline)` (graphite), Night
    `--key-edge: color-mix(in oklab, var(--accent) 55%, oklch(0 0 0))` (the lime darkened, a green close to the Night
    `--keyline`). The key is drawn as `.button--primary` draws it: a 1.5 px inset keyline all round and a 3 px ledge
-   inside the 36 px height, travelling down when pressed (ui.md 5g.4 "The ledge"). No board has a danger key, so the
+   inside the height, travelling down when pressed (ui.md 5g.4 "The ledge"). The landing header's Book a demo is the
+   exception, corrected in the fifth fix: it is `.lk-head-cta` (no ledge). No board has a danger key, so the
    danger mapping and the `.btn.danger-key` style are gone.
 2. **The phone's main action has no ledge** (ui.md C1): the phone Approve is the solid lime key with no edge and no
    travel.
 3. **The selected ring is drawn.** `--lit-edge` was used and defined nowhere, so the selected item had no ring. It is
    now the code's accent tint (`controls.css`: Paper accent 50 % into accent-soft, Night 40 %), and a segment's chosen
-   item uses the code's `--segment` fill with `--segment-lit-edge` (ui.md "Selected / current", C2). The ring shows on
-   the Help, Console and Ops navigation's current item, `.seg`, `.opt`, `.srow.lit` and an open source number.
+   item would use `--segment-lit-edge` (ui.md "Selected / current", C2). The ring shows on the Help, Console and Ops
+   navigation's current item, the landing's current link, the phone's current tab and an open source number (the
+   boards draw no segment or option list; their unused styles went in the fifth fix).
 4. **Gravity icons on the web, Lucide on the phone** (ui.md rules index "Gravity on web, Lucide on mobile", 4 Icons).
    Every icon on the web boards is now the `@gravity-ui/icons` glyph (2.23.1, the path data copied from the package
    `apps/web` uses), each tagged `data-icon="gravity:<name>"`; every icon on the phone boards is the exact
@@ -116,7 +118,48 @@ Every token value below is read from the code on `development`, never drawn by e
    languages (Arabic running text keeps 17 on 1.8); the composer's text is centred in its field. The phone's home
    indicator sits above a sheet and its dimming, as on iOS. A date never breaks across lines, like money. The Ops pill
    says "Ask about academies" (sentence case). The approval expiry follows the code (Facts). The Help Centre article
-   adds the price past the monthly credits (Facts).
+   added a price past the monthly credits; the fifth fix replaced it with the code's pause (Facts).
+
+## Fifth fix of 1 Dec 2026 (merged wave e1j: system check A, 25 findings; content check B, 14 findings)
+
+Every value is read from the code on `development` (theme.css, controls.css, controls-rows.css, land.css, brand
+tokens.css, ai.css); every fact from the current code (Facts, with file and line).
+
+- **Phones.** The Arabic status bar mirrors (time on the right; signal, Wi-Fi and battery on the left; the glyphs and
+  the device do not mirror); every status bar shows Wi-Fi between signal and battery (the `.ld-wifi` shape of
+  land.css). The tab bar sits 8 pt above the 34 pt inset (`bottom: 42px`) in the glass recipe, and the list pads its
+  last row clear of it. The states matrix draws the one phone frame (land.css `.ld-phoneframe`: thin titanium bezel,
+  side buttons, one two-layer hardware shadow, the 390 x 844 screen at 375 x 812: corner 53, island 121 x 36, top
+  inset 57), cut by the card at 790. StatesPhone 4 shows the scroll edge: an earlier turn runs under the sheet's
+  glass header. Every phone and 390 px target is at least 44 px (C9).
+- **Controls.** Desktop buttons, fields and the top-bar pill are 32 px (THEME-H) with one `--field-border` edge; hover
+  and pressed are `--default`; rows, sources and the launchers press to `--glow-strong`; the main key hovers to
+  `--accent-hover`; Send and Stop sit in the composer's one frame without their own (L14). Selected and current is
+  the accent-soft fill, accent-soft-foreground, 600 and the `--lit-edge` ring (rail, landing nav, phone tab, open
+  source); an open launcher, pill or header button is accent-soft. Every interactive class has rest, hover, pressed,
+  focus-visible (2 px ring, 2 px off) and, where it applies, selected and disabled.
+- **The landing's Book a demo** is `.lk-head-cta`: the lime face, a 1.5 px keyline round it, 120 px wide, no ledge.
+- **Surfaces.** The console and Ops top bar is glass (the `--glass-*` recipe); notices and status chips follow the
+  feedback family (`.lk-toast`); the handoff card is transparent inside its panel (no surface in a surface); the log
+  has no gradient fade; the StatesWeb launchers and the "not for this role" line sit on stage panels, one per host,
+  the host named in the caption; every caption follows its frame.
+- **The console shell** draws the compose pencil beside the academy switcher, Back and Forward before the breadcrumb
+  (Forward off, no history) and Pinned and Recent folded at the rail foot (ui.md 5g.3). The attendance track takes the
+  2 px mark corner.
+- **Type and spacing from the tokens.** Answers are `body` 16 / 1.5, secondary text `small` 14, captions `caption`
+  12 (Geist), labels `label` 12 (`label-ar` 13 in Arabic), panel and launcher names `h3` 16 / 600, console and Ops
+  titles `title` 28 (`title-ar` 28 / 1.4), KPI figures `title` 28 and KPI words `h3`; gaps, paddings and margins are
+  on the 4 to 48 scale (the notice's 14 px start padding is `.lk-toast`'s own; safe areas and the bezel are
+  hardware). The AI streak is ai.css word for word (`ai-mark-bars`, scale 0.3 to 1, 900 ms, the burst ease, 80 ms
+  apart); the caret blinks on `--duration-blink` and `--ease-blink`.
+- **Words.** Who buys and approves credits, how a pack is paid and what happens at 100 % follow the code (Facts). A
+  trial runs on Pro; the invoices answer counts the five listed (AED 4,210.00); the Ops Night credits left are within
+  Business's 2,000; "next Saturday" (5 Dec 2026) is the session moved at 9:41; "guardians" everywhere; sentence case
+  on the pill; one composer placeholder per situation ("Ask Academorix AI" when no record is named, "Ask about this
+  session" / "these invoices" when one is, the limit's own line); the stopped answer reads the same in both languages.
+- **Accessibility.** The composer is a named multi-line textbox, search fields are named searchboxes, menu buttons
+  say they open a menu, the 390 px sheet makes the page behind it inert, links that open a tab say so, the limit
+  names Send's reason, and the AI mark beside the visible "Academorix AI" is hidden from screen readers.
 
 ## The boards
 
@@ -126,10 +169,10 @@ Every token value below is read from the code on `development`, never drawn by e
 | Help Centre, signed in | `Help{Paper,Night}{En,Ar}` | The Help Centre on the academy host (`<slug>.academorix.com`), signed in, on the "AI credits" article (the pack and its price, that pack credits last 12 months and are spent after the plan's monthly credits, oldest-expiring first, who approves). The panel (with "Conversations") shows the approve-in-app handoff: the server-built purchase, `AiStatus` "Needs your approval", academy and charge, the amount, the expiry, "Approve in the console" with the new-tab mark, never an Approve button. The launcher never glows on an academy host. |
 | Console | `Console{Paper,Night}{En,Ar}` | The docked slot (460 px, pushes the page) opened from the top bar's `AssistantPill` (pressed). Paper: a session page, streaming (the mark streaks, "Reading attendance…", the caret, Stop in place of Send) after an earlier answer. Night: the invoices list, the stopped answer (the kept text, the danger notice with the reason and Try again). |
 | Ops | `Ops{Paper,Night}{En,Ar}` | Paper: the academies list (plans Starter, Pro, Business), the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J below it, centred, over nothing (the search field follows the page title). Night: an academy page (plan Business; history Starter to Pro, Pro to Business), offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
-| Phone app | `Phone{Paper,Night}{En,Ar}` | The coach's Today screen (390 x 844). Paper: the native form sheet at the 60 % detent over the system dimming: the page chip, the `ai-sidekick` illustration, the lead line and two suggestions, focus in the composer. Night: closed, the header's AI button (44 px, the mark in its edge). Tab labels 11 px (Arabic 12 px). |
+| Phone app | `Phone{Paper,Night}{En,Ar}` | The coach's Today screen (390 x 844; a board of a screen has no frame). Paper: the native form sheet at the 60 % detent over the system dimming: the page chip, the `ai-sidekick` illustration, the lead line and two suggestions, focus in the composer. Night: closed, the header's AI button (44 px, the mark in its edge). Tab labels 11 px (Arabic 12 px). |
 | Landing, 390 px | `Landing390{Paper,Night}{En,Ar}` | Paper: closed, the launcher as the mark alone (48 px) at the bottom end corner. Night: the full-height sheet (a modal dialog over the dimmed page) over the hourly limit: the fixed line with Contact us, the composer's placeholder saying when to try again, the privacy line. |
-| States, web | `StatesWeb{Paper,Night}{En,Ar}` | Every state of the web panel at its true size (400 x 700): 1 closed, the launcher in each host's place (the landing and academy sites' floating launcher, and the console and Ops top-bar pill, each from 1024 px with its words and below 1024 px as the mark alone); 2 open, signed out, public pages only; 3 page context, the chip with Remove focused; 4 streaming, the mark streaks, Stop; 5 approve in the app, on the Help Centre signed in, never an Approve button there; 6 error before any text (the `error` illustration); 7 offline, the question kept, Send disabled; 8 not for this role, the server's `ai.notForRole` line in place of the launcher (medical or safeguarding staff only, an athlete under 18). |
-| States, phone | `StatesPhone{Paper,Night}{En,Ar}` | The seven states in the native form sheet (the same states and words), each a true phone cut by the card's bottom edge: 1 closed, the header's AI button; 2 open at the 60 % detent with suggestions; 3 page context, the chip names the session; 4 streaming, Stop replaces Send; 5 approve in the app (inside the app the `ApprovalCard` stays: Approve with an impact haptic, Cancel); 6 error, the stopped answer keeps its text; 7 offline, earlier answers stay readable. |
+| States, web | `StatesWeb{Paper,Night}{En,Ar}` | Every state of the web panel at its true size (400 x 700): 1 closed, the launcher in each host's place on a stage panel per host (the landing and academy sites' floating launcher, and the console and Ops top-bar pill, each from 1024 px with its words and below 1024 px as the mark alone, the host named in the caption); 2 open, signed out, public pages only; 3 page context, the chip with Remove focused; 4 streaming, the mark streaks, Stop; 5 approve in the app, on the Help Centre signed in, never an Approve button there; 6 error before any text (the `error` illustration); 7 offline, the question kept, Send disabled; 8 not for this role, on the stage, the server's `ai.notForRole` line in place of the launcher (medical or safeguarding staff only, an athlete under 18). |
+| States, phone | `StatesPhone{Paper,Night}{En,Ar}` | The seven states in the native form sheet (the same states and words), each in the one phone frame cut by the card's bottom edge: 1 closed, the header's AI button; 2 open at the 60 % detent with suggestions; 3 page context, the chip names the session; 4 streaming, Stop replaces Send, an earlier turn scrolled under the glass header (the scroll edge); 5 approve in the app (next Saturday's session, its day shown) (inside the app the `ApprovalCard` stays: Approve with an impact haptic, Cancel); 6 error, the stopped answer keeps its text; 7 offline, earlier answers stay readable. |
 
 ## Facts on the boards
 
@@ -137,15 +180,36 @@ Every token value below is read from the code on `development`, never drawn by e
   `SIDEKICK_PACKS`): 2,000 credits, AED 169.00 (16,900 minor units). Pack credits last 12 months and are spent after
   the plan's monthly credits, oldest-expiring first (the same file, owner decision 2026-11-12).
 - **Dates.** The boards' day is Saturday 28 November 2026; every weekday and date pair matches the 2026 calendar.
-- **Invoices** follow the default terms, due 7 days after issue (`invoicing.dueDays`), counted to 28 Nov 2026.
+- **Invoices** follow the default terms, due 7 days after issue (`invoicing.dueDays`), counted to 28 Nov 2026. The
+  answer "5 invoices, AED 4,210.00" is the sum of the five listed (950 + 780 + 1,200 + 640 + 640).
+- **Next Saturday** is 5 Dec 2026 (StatesPhone 5): at 9:41 on 28 Nov the 09:00 session has already started.
 - **Approval expiry.** A previewed change waits 15 minutes for the person's yes (`services/insights/assistant`:
   the `confirmations` keyspace in `cache.ts`, "15 minutes, single use" in `confirmations.ts`; an approval never outlives
   it, `approvals/control-rule.ts` `CONTROL_TTL_MS`). The phone's clock reads 9:41, so every approval card on the web
   (Help, StatesWeb 5) and the phone (StatesPhone 5) says it waits until 09:56. The earlier "1 Dec, 23:40" and
   "23:40 tonight" were not what the code does.
-- **Past the monthly credits.** `packages/academorix/domain/src/academy-plans.ts` (`AI_TOKEN_CREDITS_PER_MONTH`): "Past
-  it, AED 0.10 a credit"; packs are spent before that price (`pricing-catalogue.ts`: "the ledger applies them before
-  overage"). The Help Centre article says so: "Past your plan's monthly credits and any pack, a credit costs AED 0.10."
+- **At 100 %, AI pauses** (read on `development` e01c3d8018, 1 Dec). The gate stops a turn when the plan's allowance
+  is used and no pack credit is left (`services/platform/ai/credits.ts:104-116` `creditGate`; `ledger.ts:271-272`
+  throws `resource_exhausted` `ai_credits_paused`); the pause line says the credits "reset on <day>; an owner can add
+  credits in Billing" (`credits.ts:125-133`), and they reset at 00:00 UTC on the 1st (`packages/academorix/domain/src/
+  ai-credits.ts:35-37` `aiCreditResetsAt`). Owners and admins get `account.ai_credits_used_up` ("AI is paused",
+  `services/platform/notifications/templates.ts:325-331`). Token pricing is on from launch
+  (`packages/academorix/api/src/flags.ts:1701` `ai.credits.tokenPriced`). So the Help Centre article says AI pauses
+  until the reset or a pack; the earlier "a credit costs AED 0.10" is gone. `academy-plans.ts:364` still says "Past it,
+  AED 0.10 a credit (catalogue)"; the code does not charge it (a question for the CTO, below).
+- **Who buys and approves a pack** is whoever holds `settings.billing.manage` (`services/platform/tenancy/
+  ai-top-ups.ts:224`). Among the built-in roles only the owner holds it: the admin role is "everything except billing
+  and ownership" (`packages/academorix/iam/src/roles.ts:20-25`); a custom role may be given it. The article says "the
+  academy's owner, or anyone allowed to manage its billing" (the earlier "owner or admin" was wrong, as the content check said).
+- **How a pack is paid**: a one-time Stripe Checkout, the credits granted when Stripe confirms
+  (`services/platform/tenancy/ai-top-ups.ts:31-32, 46-47, 218-219`), never a charge to a card on file. The Help
+  Centre card has no "Charged" row (as StatesWeb 5) and the article says "pays once at checkout".
+- **Approval expiry** re-read on `development`: 15 minutes (`services/insights/assistant/cache.ts:55-57`,
+  `approvals/control-rule.ts:50-51` `CONTROL_TTL_MS`): unchanged, until 09:56.
+- **Trials** run on Pro for 15 days (`packages/academorix/domain/src/academy-plans.ts:38, 41` `TRIAL_DAYS`,
+  `TRIAL_PLAN = "pro"`): Dunes Swim School, on trial, is on Pro.
+- **AI credits per month** (`academy-plans.ts:366-371`): Starter 500, Pro 1,000, Business 2,000, Enterprise 6,000;
+  the Ops Night academy (Business) has 1,240 left.
 - **Plans.** Plan names come from `packages/academorix/domain/src/academy-plans.ts`: Starter, Pro, Business,
   Enterprise. They stay Latin inside Arabic text, isolated (`<bdi>`), as the catalogue writes them (خطة Pro).
 - **Money** sits in an isolated left-to-right run and never breaks across lines.
@@ -161,17 +225,22 @@ Every value comes from code or is declared here as board-local.
   `oklch(0.34 0.006 125)`). `--grass-volt` (`oklch(0.5 0.14 136)`) and `--volt` (`oklch(0.92 0.209 130)`) are the
   brand values of `packages/academorix/brand/tokens.css`.
 - Type: `body-ar` 17 / 1.8, `small-ar` 15 / 1.7, the lead `body-lg-ar` 19 / 1.8 (`packages/academorix/brand/tokens.css`).
-- Board-local (no token in code yet; each is a candidate for the theme): `--overlay-shadow` on Paper (theme.css
-  defines it for dark only), `--scrim` (the background at 55 %), `--glass` (the surface at 72 % Paper, 70 % Night),
-  `--launch-shadow` (the floating launcher's soft shadow), and the clip-poster ground `--pitch`, `--pitch-deep`,
-  `--chalk-line`.
+- `--overlay-shadow` on Paper is `packages/academorix/brand/tokens.css` word for word (theme.css defines it for dark
+  only, and globals.css imports tokens.css first); the floating launcher and the tab bar carry it as their one
+  shadow. `--scrim` is land.css `.ld-scrim` (the page colour at 55 %, 6 px blur). The illustrations' and the logo's
+  SVG colours are the brand package's static assets, not tokens. `--glass`, `--launch-shadow`, `--tabbar-shadow`,
+  `--pitch`, `--pitch-deep`, `--chalk-line`, `--play-ink` and `--play-ground` are gone.
 - The controls roles are `packages/figentra/theming/css/controls.css`, word for word, on `.paper` (its light block)
   and `.night` (its dark block): `--key-edge` (Paper `var(--keyline)`, Night `color-mix(in oklab, var(--accent) 55%,
   oklch(0 0 0))`), `--lit-edge` (Paper `color-mix(in oklab, var(--accent) 50%, var(--accent-soft))`, Night 40 %) and
-  `--segment-lit-edge` (the same mix of `--chart-accent` into `--segment`). `--keyline` itself is theme.css's.
-- Board-local, on `.scr` (raw values the theme has no token for): `--tabbar-shadow` (the phone tab bar's float shadow, black at 25 %),
-  `--play-ink` and `--play-ground` (the clip poster's play button: white on black at 45 %), `--island` (the Dynamic
-  Island, black: hardware) and `--sys-dim` (the iOS system dimming behind a form sheet, black at 30 %). No other
+  `--glow` and `--glow-strong` (the pressed tint). `--keyline` itself is theme.css's.
+- From `packages/academorix/brand/tokens.css` and `ai.css`, copied on `.scr`: `--radius-mark` (2 px), `--ease-burst`,
+  `--duration-blink`, `--ease-blink`, `--ai-streak-duration`, `--ai-streak-stagger`, `--ai-streak-ease`. The
+  feedback family's `--fb-fill`, `--fb-edge`, `--fb-icon`, `--fb-title` are land.css `.lk-toast`'s. The phone frame's
+  `--bezel`, `--bezel-edge`, `--bezel-inner` and `--hw-shadow` are land.css `.ld-phonebody` (hardware: the same black
+  bezel in both themes, the edge one step lighter on Night).
+- Board-local, on `.scr` (raw values the theme has no token for): `--island` (the Dynamic Island, black: hardware)
+  and `--sys-dim` (the iOS system dimming behind a form sheet, black at 30 %). No other
   raw colour sits outside a custom property, and every `var()` on the boards has a definition on the board.
 
 ## Icons
@@ -210,6 +279,12 @@ StatesPhone): `lucide-react-native`. The AI mark, the logos, the illustrations a
 | academies (Ops) | `cubes-3` (as the Ops navigation, `apps/operator` app-shell) | |
 | plans and billing | `credit-card` | |
 | plan history | `clock-arrow-rotate-left` | |
+| compose (console rail head) | `pencil` | |
+| back, forward (console top bar) | `chevron-left`, `chevron-right` (mirrored) | |
+| an action link ("Sign in to continue", "Contact us") | `arrow-right` (mirrored; it moves on hover) | |
+
+The phone status bar is hardware, not an icon: signal, Wi-Fi (land.css `.ld-wifi`'s shape) and battery, in that
+order from the inner edge, mirrored as a group in Arabic and never flipped.
 
 ## Arabic, read by a native reader before the build
 
@@ -222,7 +297,13 @@ StatesPhone): `lucide-react-native`. The AI mark, the logos, the illustrations a
 - The Help Centre article's new lines: «حزمة رصيد إضافية»، «يبقى رصيد الحزمة صالحًا 12 شهرًا من يوم الشراء. ويُستخدم
   بعد رصيد خطتك الشهري، بدءًا بالحزمة الأقرب انتهاءً.» and the question «اشترِ 2,000 رصيد إضافي.».
 - The approval expiry: «تنتظر موافقتك حتى 09:56» (web) and «تنتظر حتى 09:56» (phone).
-- The Help Centre article's overage line: «بعد رصيد خطتك الشهري وأي حزمة، يُحتسب الرصيد الواحد بسعر AED 0.10.»
+- The fifth fix's new lines: «حين ينفد، يستطيع مالك الأكاديمية، أو من يُسمح له بإدارة فوترتها، شراء حزمة رصيد إضافية.»،
+  «حين ينفد رصيد خطتك الشهري وكل حزمة، يتوقف أكاديموريكس AI حتى يتجدد الرصيد في أول الشهر (00:00 UTC) أو تُشترى
+  حزمة.»، «يوافق من يدير فوترة الأكاديمية على كل شراء في لوحة التحكم، ثم يدفع مرة واحدة في صفحة الدفع.»، «5 فواتير،
+  مجموعها»، «318 رياضيًا، و94 من أولياء الأمور والطاقم»، «انقل تدريب تحت 10 يوم السبت القادم إلى 10:00.» with the row
+  «اليوم · السبت 5 ديسمبر 2026»، the rail's «المثبّتة» and «الأخيرة»، «إنشاء» (compose)، «رجوع إلى الجدول» / «رجوع إلى
+  المالية» and «تقدّم»، the textbox name «سؤالك إلى أكاديموريكس AI»، «هل يعمل أكاديموريكس AI دون اتصال؟»، «ويُظهر
+  مصادر إجاباته»، «(تُفتح في علامة تبويب جديدة)» and the StatesWeb captions (hosts named).
 - Time ranges read from start to end in reading order: "09:00 إلى 10:30", each time isolated.
 - Avatar tiles carry an Arabic initial (ن، ر، ك، خ، ه), never Latin initials.
 - The session is "تدريب تحت 10 يوم السبت" everywhere (list, chip, change card); a stopped answer ends on a whole word.
@@ -250,6 +331,22 @@ StatesPhone): `lucide-react-native`. The AI mark, the logos, the illustrations a
 | `.sug` | suggestion chips from the host (at most three) |
 | `.scrim.sys-dim` | the system dimming iOS draws behind a native `formSheet` (as in `docs/design/ai-sources`); the web sheet below 768 px uses the theme's `--scrim` |
 | the AI mark | `AiMark` (`components/platform` on the console, `components/ui` on the phone), mirrored right to left |
+
+## Questions for the CTO (ui.md conflicts with itself; ui.md is not changed here)
+
+1. **"Words" (5e, the shared widget) says "Academorix" stays Latin in every language**, while the owner's 30 Nov
+   decision (ACA-2947, `arabic-glossary.md` row 1) writes أكاديموريكس in Arabic running text. The boards follow the
+   owner's decision; ACA-2947 w17c changes the ui.md line.
+2. **The Help Centre: public or signed in?** The rules index says the Help Centre Assistant answers from the public
+   help pages only, in the search dialog; the shared-widget section draws the approve-in-app handoff on the Help
+   Centre signed in on the academy host (these boards). One of the two needs a line saying which wins.
+3. **The composer's visible label.** 5g.6 asks every field for a visible label; the shared widget's composer has a
+   placeholder and an accessible name only (as chat composers do). These boards name it for screen readers only.
+4. **L14 vs the 27 Nov ring.** L14 says a chosen segment shows "by fill and weight, never by a second edge"; "Selected
+   / current" (owner test, 27 Nov) puts a 1 px `--segment-lit-edge` ring on the chosen segment. These boards draw no
+   segment, so nothing on them depends on the answer.
+5. **The AED 0.10 overage.** `academy-plans.ts:364` says "Past it, AED 0.10 a credit (catalogue)"; the
+   ledger pauses AI instead (Facts). The boards follow the code; keep the price only if overage billing is to go live.
 
 ## For the owner to look at
 

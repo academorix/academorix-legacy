@@ -206,6 +206,8 @@ const nextConfig = {
         "/check/:number",
         "/c/:token",
         "/join/:token",
+        // ACA-2952: the family invite's fragment form.
+        "/join",
         "/documents/sign/:id",
         "/delete-account/:token",
         // ACA-2952: the fragment form's page (the token never reaches the server, the page still asks

@@ -1034,9 +1034,11 @@ export const CAPABILITY_FLAGS = {
    */
   /**
    * ACA-2952 (CTO 1 Dec, no code, token or secret in a URL path or query): the links the PHONE APP opens
-   * carry their credential in the fragment (`https://<site>/auth/magic#token=…`). An app build from before
+   * carry their credential in the fragment (the app's magic link `https://<site>/auth/magic#token=…`, the
+   * family invite `https://<site>/join#token=…`). An app build from before
    * ACA-2952 reads only the query, so this stays OFF in production until the app release that reads the
-   * fragment is live; then a Platform Operator turns it ON. Off: the app's magic link keeps `?token=`.
+   * fragment is live; then a Platform Operator turns it ON. Off: the magic link keeps `?token=`, the
+   * invite `/join/<token>`.
    * Console and website links are not behind it (their old links redirect once to the fragment form).
    * Global only.
    */

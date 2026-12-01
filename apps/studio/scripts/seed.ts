@@ -512,6 +512,16 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // works strip links to /integrations. Import after the landing-truth sets above; diff
   // page-product-apps and navigation-en first: `--replace` discards Studio edits.
   "change-2026-11-30-apps-one-integrations-entry.ndjson": ["page-product-apps", "navigation-en"],
+  // ACA-2971 / ACA-2946 lt6 (dev44d, CTO 1 Dec 2026, landing truth, risk normal): About's fact
+  // card "United Arab Emirates, Saudi Arabia, across the Gulf" is the ACA-2946 worldwide line,
+  // "Built in the UAE, for academies everywhere" / "Our first academies train in the United Arab
+  // Emirates and Saudi Arabia." (no Gulf-only claim); its "AED, SAR or USD" card stays (the product
+  // bills in USD outside its listed markets). English, Arabic and Russian rewritten; the twelve
+  // languages carry the new sentences. The 2026-10-13 release's dated ZATCA correction line is in
+  // library.ndjson. The Apps store's Coming lines are code, not Sanity. Import after
+  // change-2026-12-01-landing-truth-lt5.ndjson; diff the live document first: `--replace` discards
+  // Studio edits made since the last import.
+  "change-2026-12-01-landing-truth-lt6.ndjson": ["page-about"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

@@ -181,11 +181,12 @@ export function OversightCard({
     );
   }
 
-  // band: the Product menu's second-product band, full width under the columns, on night
-  // (LandNavMega B): speed bars in the corner; the lockup, one line and the chip; the sample wall;
-  // the action as a flat secondary button's words with a note under it.
+  // band: the Product menu's second-product band, full width under the columns (LandNavMega B):
+  // speed bars in the corner; the lockup, one line and the chip; the sample wall; the action as a
+  // flat secondary button's words with a note under it. On the panel's lifted surface with a
+  // hairline, in the panel's own theme: never Night on the panel (ui.md "Mega-menu tiles", ACA-2939).
   return (
-    <Link className={cn("lk-ovs-card band dark", className)} href={href}>
+    <Link className={cn("lk-ovs-card band", className)} href={href}>
       <span aria-hidden="true" className="ld-bars ld-bars-sm lk-ovs-bars">
         <i />
         <i />

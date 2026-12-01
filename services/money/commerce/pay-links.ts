@@ -90,7 +90,10 @@ interface LinkRow {
 }
 
 /** The live link for a token: its tenant (public id) and invoice (public id), else not_found. */
-async function resolveLink(token: string): Promise<{ tenantID: string; invoiceId: string }> {
+/** A live link's academy and invoice, from its token (resolveLink). */
+type ResolvedLink = { tenantID: string; invoiceId: string };
+
+async function resolveLink(token: string): Promise<ResolvedLink> {
   if (!TOKEN.test(token)) throw gone();
   const hash = hashPayToken(token);
   const rows = await withGlobal(await getOrm(), (em) =>
@@ -420,9 +423,7 @@ async function academyOf(tenantId: string): Promise<PayLinkViewWire["academy"]> 
 }
 
 /** What a live link shows: the amount and the academy only — no names, no lines. */
-async function payLinkViewOf(token: string): Promise<PayLinkViewWire> {
-  const link = await resolveLink(token);
-  await gate.requireModuleForAcademy("invoices", link.tenantID);
+async function payLinkViewOf(link: ResolvedLink): Promise<PayLinkViewWire> {
   const view = await withTenant(await getOrm(), { tenantID: link.tenantID }, async (em) => {
     const inv = await payableLinkInvoice(em, link.invoiceId);
     const w = await invoiceWire(em, inv);
@@ -441,7 +442,12 @@ async function payLinkViewOf(token: string): Promise<PayLinkViewWire> {
  */
 export const payLinkView = api(
   { expose: true, auth: false, method: "POST", path: "/commerce/pay-links/view", sensitive: true },
-  async (req: { token: string }): Promise<PayLinkViewWire> => guard(() => payLinkViewOf(req.token)),
+  async (req: { token: string }): Promise<PayLinkViewWire> =>
+    guard(async () => {
+      const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
+      return payLinkViewOf(link);
+    }),
 );
 
 /**
@@ -451,7 +457,12 @@ export const payLinkView = api(
  */
 export const payLinkViewByPath = api(
   { expose: true, auth: false, method: "GET", path: "/commerce/pay-links/:token", sensitive: true },
-  async (req: { token: string }): Promise<PayLinkViewWire> => guard(() => payLinkViewOf(req.token)),
+  async (req: { token: string }): Promise<PayLinkViewWire> =>
+    guard(async () => {
+      const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
+      return payLinkViewOf(link);
+    }),
 );
 
 export interface PayLinkIntentWire {
@@ -462,12 +473,10 @@ export interface PayLinkIntentWire {
 }
 
 /** A PaymentIntent for the full amount due of a live link (see payLinkIntent). */
-async function payLinkIntentOf(req: {
-  idempotencyKey: string;
-  token: string;
-}): Promise<PayLinkIntentWire> {
-  const link = await resolveLink(req.token);
-  await gate.requireModuleForAcademy("invoices", link.tenantID);
+async function payLinkIntentOf(
+  link: ResolvedLink,
+  req: { idempotencyKey: string; token: string },
+): Promise<PayLinkIntentWire> {
   const phase1 = await writeOp(
     systemActor(link.tenantID, "Payment link"),
     {
@@ -574,7 +583,12 @@ export const payLinkIntent = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     token: string;
-  }): Promise<PayLinkIntentWire> => guard(() => payLinkIntentOf(req)),
+  }): Promise<PayLinkIntentWire> =>
+    guard(async () => {
+      const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
+      return payLinkIntentOf(link, req);
+    }),
 );
 
 /**
@@ -594,5 +608,10 @@ export const payLinkIntentByPath = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     token: string;
-  }): Promise<PayLinkIntentWire> => guard(() => payLinkIntentOf(req)),
+  }): Promise<PayLinkIntentWire> =>
+    guard(async () => {
+      const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
+      return payLinkIntentOf(link, req);
+    }),
 );

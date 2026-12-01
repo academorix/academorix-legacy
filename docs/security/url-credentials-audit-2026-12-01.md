@@ -119,3 +119,15 @@ never put in `Referer`.
 ## Flag
 
 Wave 1 changes no behaviour, so no flag. Wave 2: old links keep working through one redirect to the fragment form, so no flag is needed for the redirect itself; any flow that has a flag today ships the new form behind it (wave 2 names each key).
+
+## Status after u5 (CTO 1 Dec ~09:40Z)
+
+| Row | Flow | Now | Old form |
+| --- | ---- | --- | -------- |
+| 11 tail (R1) | Family invite preview API | `POST /people/invites/preview`, token in the body | `GET /people/invites/preview/:token` legacy: the preview while `identity.appLinksInFragment` is off, a redirect hint only once it is on; remove 30 days after the app release |
+| 12 | Oversight (authority) invitation | email `/authority-invite#token=`; page `/invitation#token=`; lookup `POST /public/authority/invitations/lookup`; hand-off a form POST to `/auth/invitation`, then `/authority-invitation?return=<host>#token=` | `/invitation/<token>`: one Worker redirect; `GET /public/authority/invitations/:token` legacy until 2026-12-15 |
+| 13 | Pay link | `/pay#token=`; `POST /api/pay/view` and `/api/pay/intent`; `POST /commerce/pay-links/view` and `/intent` | `/pay/<token>`: one redirect; the commerce path routes legacy until 2026-12-15; `/api/pay/<token>/intent` removed |
+| 18 | Certificate QR `/c/` | by design (public face only), `apps/web/scripts/certificate-public-face.test.mjs` | — |
+| 19 | Live scoreboard | `/live#token=`; `POST /api/live`; `POST /public/scoreboard` | `/live/<token>`: one redirect; the API path is gone |
+| G5 | Push device revoke | `POST /notifications/push-devices/revoke`, token in the body | `DELETE /notifications/push-devices/:token` legacy for installed app builds |
+| R2 | Workers Logs | web and sites: `logs.invocation_logs: false` | old records age out |

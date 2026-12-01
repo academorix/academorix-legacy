@@ -9,7 +9,8 @@
 // update's TITLE starts with a closing template's prefix ("Resolved:" / "تم حل", "Maintenance complete"
 // / "اكتملت الصيانة"; CTO ruling, ACA-2938 r2) OR its TEXT opens with the closing template's fixed
 // words ("The problem with … is resolved" / "تم حل المشكلة في", "The planned maintenance is complete" /
-// "اكتملت الصيانة المجدولة"; CTO ruling, ACA-2938 r3), both from docs/runbooks/status-page-templates.md;
+// "اكتملت الصيانة المجدولة"; CTO ruling, ACA-2938 r3), both from docs/runbooks/status-page-templates.md
+// and both read after the "{product}: " lead, Latin "Academorix:" or Arabic "أكاديموريكس:" (PRODUCT_LEADS);
 // or, as the backstop, when it has gone quiet for 24 hours.
 //
 // What leaves this file: the state (operational, incident, maintenance), the maintenance phase, the
@@ -184,11 +185,32 @@ export function cleanTitle(title: string): string {
   return t.length > TITLE_MAX ? `${t.slice(0, TITLE_MAX - 1).trimEnd()}…` : t;
 }
 
-/** The lead every template title and text starts with: "{product}: " (this edge serves Academorix only). */
-const PRODUCT_LEAD = /^\s*academorix\s*:\s*/i;
+/**
+ * The product's names a template lead can carry, one list (this edge serves Academorix only). Every
+ * template title and text starts with "{product}: ", and docs/runbooks/status-page-templates.md writes
+ * {product} in Latin script in English text and in Arabic script inside Arabic text (owner, 1 Dec 2026;
+ * ACA-2947), so an Arabic-first post opens "أكاديموريكس: ". A name is matched whole and ignoring case.
+ */
+export const PRODUCT_LEADS: readonly string[] = ["Academorix", "أكاديموريكس"];
 
-/** Direction and format marks an editor can put before Arabic text (LRM, RLM, ALM, embeddings, isolates, BOM). */
-const LEADING_MARKS = /^[\s‎‏؜‪-‮⁦-⁩﻿]+/;
+/**
+ * What follows the name in a lead. The templates use the ASCII colon in both languages (English and
+ * Arabic alike); add a separator here only when the templates start using it.
+ */
+export const LEAD_SEPARATORS: readonly string[] = [":"];
+
+/** Direction and format marks an editor can put around Arabic text (LRM, RLM, ALM, embeddings, isolates, BOM). */
+const MARKS = "\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069\\ufeff";
+const LEADING_MARKS = new RegExp(`^[\\s${MARKS}]+`, "u");
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const GAP = `[\\s${MARKS}]*`;
+
+/** "{product}: " for any name in PRODUCT_LEADS and any separator in LEAD_SEPARATORS, marks and spaces around them. */
+const PRODUCT_LEAD = new RegExp(
+  `^${GAP}(?:${PRODUCT_LEADS.map(escapeRe).join("|")})${GAP}(?:${LEAD_SEPARATORS.map(escapeRe).join("|")})${GAP}`,
+  "iu",
+);
 
 /**
  * A title with its leads taken off: Better Stack's maintenance prefixes and the template's
@@ -208,8 +230,9 @@ export function titleBody(title: string): string {
 }
 
 /**
- * An update's text with its lead taken off: direction marks and the template's "{product}: ". Only the
- * opening is read; the English and Arabic texts follow each other in one post, English first.
+ * An update's text with its lead taken off: direction marks and the template's "{product}: " (either
+ * name in PRODUCT_LEADS). Only the opening is read; the English and Arabic texts follow each other in
+ * one post (the rules say English first, and an Arabic-first post closes the same way).
  */
 export function textBody(text: string): string {
   let t = text.replace(LEADING_MARKS, "");

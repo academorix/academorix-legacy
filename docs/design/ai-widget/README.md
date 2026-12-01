@@ -1,4 +1,4 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed five times 2026-12-01)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed six times 2026-12-01)
 
 The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
 phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
@@ -161,6 +161,41 @@ tokens.css, ai.css); every fact from the current code (Facts, with file and line
   say they open a menu, the 390 px sheet makes the page behind it inert, links that open a tab say so, the limit
   names Send's reason, and the AI mark beside the visible "Academorix AI" is hidden from screen readers.
 
+## Sixth fix of 1 Dec 2026 (the CTO's ui.md rulings, wave e1k)
+
+The CTO ruled on the five questions the fifth fix raised. ui.md now says what these boards draw, each change with
+its own change-log row (1 Dec 2026, "CTO ruling").
+
+1. **Arabic writes أكاديموريكس.** The boards follow the owner's 30 Nov decision (ACA-2947, `arabic-glossary.md`
+   row 1): Arabic running text, labels and accessible names write أكاديموريكس, and Academorix AI as أكاديموريكس AI.
+   They already did (first fix, item 1). ui.md 5e "Words" is corrected by ACA-2947 w17c on its own branch, not here.
+2. **The Help Centre has both** (ui.md 5e "The shared Assistant widget", ADR 0083). help.academorix.com shows the
+   public widget (signed out, the bot check, public answers); the signed-in assistant lives in the Help Centre on the
+   academy host and in the console. The signed-in Help boards (`Help*`, StatesWeb 5) are the academy-host Help Centre
+   (`<slug>.academorix.com`), never help.academorix.com.
+3. **The composer label** is a named exception in ui.md 5g.6: a visible placeholder hint plus a programmatic
+   accessible name, no separate visible label. Every composer on the boards has both: the placeholder and
+   `role="textbox"` with `aria-multiline` and `aria-label` (web), the same name as `accessibilityLabel` in the
+   native build (phone).
+4. **Segments** (ui.md L14): the selected segment takes accent-soft and the 1 px `--segment-lit-edge` ring; a resting
+   segment drawing its own edge is still a BLOCK. These boards draw no segment, so no board changes.
+5. **The AED 0.10 overage is catalogue text, never charged.** `packages/academorix/domain/src/academy-plans.ts:364`
+   says "Past it, AED 0.10 a credit (catalogue)", but the ledger does not charge it: at 100 % AI pauses
+   (`services/platform/ai/credits.ts:104-133` `creditGate` and the pause line; `services/platform/ai/ledger.ts:271-272`
+   throws `resource_exhausted` `ai_credits_paused`; re-read on `development` 35ac9f5f30). The boards say AI pauses at
+   100 % and offer a pack (fifth fix, B3), and never print AED 0.10 as a live price. The code comment itself is a
+   Backlog item; this wave changes no code.
+6. **The Ops shell follows ui.md 5g.3.** It applies to `apps/operator`: 5f "Console shell (`apps/console`,
+   `apps/operator`)" names both apps for the rail head with the compose pencil and the rail's Pinned and Recent, and
+   5g holds for every surface. The Ops code already draws Back and Forward and the rail search
+   (`apps/operator/src/components/app-shell.tsx`, `lib/history-nav.ts`). The four `Ops*` boards now draw the same shell
+   as the console: the compose pencil (`gravity:pencil`, "Compose", C) beside "Academorix Ops"; "Find an academy" with
+   ⌘K full width under it (named "Search academies and pages", the Ops catalogue's `ops.shell.search` and
+   `searchLabel`); Back and Forward before the breadcrumb (`gravity:chevron-left` and `chevron-right`, mirrored in
+   Arabic; Paper "Back to Overview", Night "Back to Academies", Forward off: no history; `ops.shell.backTo` and
+   `forward`); and Pinned and Recent folded at the rail foot (`gravity:chevron-right`, mirrored). The Ops rail is
+   248 px, as on the console, so the Arabic name and the search line each stay on one line.
+
 ## The boards
 
 | Row | Boards | What it shows |
@@ -168,7 +203,7 @@ tokens.css, ai.css); every fact from the current code (Facts, with file and line
 | Landing, desktop | `Landing{Paper,Night}{En,Ar}` | The AI page of `apps/web`, signed out, header language · Sign in · Book a demo (the page's one lime action). The floating launcher pressed at the bottom end corner and the panel above it (400 x 700, no scrim, no "Conversations"). Paper: "Looking at" the page, a finished answer with its two public sources, "Written by Academorix AI from our public pages", the privacy line. Night: a question about the person's academy ("Buy 2,000 more AI credits for my academy"): the public answer (it can't see or change an academy here; a pack of 2,000 credits costs AED 169.00 with its pricing source) and the plain "Sign in to continue" link to the sign-in host; the launcher with the marketing-only lime glow. |
 | Help Centre, signed in | `Help{Paper,Night}{En,Ar}` | The Help Centre on the academy host (`<slug>.academorix.com`), signed in, on the "AI credits" article (the pack and its price, that pack credits last 12 months and are spent after the plan's monthly credits, oldest-expiring first, who approves). The panel (with "Conversations") shows the approve-in-app handoff: the server-built purchase, `AiStatus` "Needs your approval", academy and charge, the amount, the expiry, "Approve in the console" with the new-tab mark, never an Approve button. The launcher never glows on an academy host. |
 | Console | `Console{Paper,Night}{En,Ar}` | The docked slot (460 px, pushes the page) opened from the top bar's `AssistantPill` (pressed). Paper: a session page, streaming (the mark streaks, "Reading attendance…", the caret, Stop in place of Send) after an earlier answer. Night: the invoices list, the stopped answer (the kept text, the danger notice with the reason and Try again). |
-| Ops | `Ops{Paper,Night}{En,Ar}` | Paper: the academies list (plans Starter, Pro, Business), the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J below it, centred, over nothing (the search field follows the page title). Night: an academy page (plan Business; history Starter to Pro, Pro to Business), offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
+| Ops | `Ops{Paper,Night}{En,Ar}` | The Ops shell of ui.md 5g.3 (sixth fix): the compose pencil beside "Academorix Ops", "Find an academy" with ⌘K under it, Back and Forward before the breadcrumb, Pinned and Recent folded at the rail foot. Paper: the academies list (plans Starter, Pro, Business), the widget closed: the top-bar launcher with keyboard focus and its tooltip with ⌘J below it, centred, over nothing (the search field follows the page title). Night: an academy page (plan Business; history Starter to Pro, Pro to Business), offline: the warning notice above the composer, the typed question kept, Send disabled with the reason as its description, earlier answers still readable. |
 | Phone app | `Phone{Paper,Night}{En,Ar}` | The coach's Today screen (390 x 844; a board of a screen has no frame). Paper: the native form sheet at the 60 % detent over the system dimming: the page chip, the `ai-sidekick` illustration, the lead line and two suggestions, focus in the composer. Night: closed, the header's AI button (44 px, the mark in its edge). Tab labels 11 px (Arabic 12 px). |
 | Landing, 390 px | `Landing390{Paper,Night}{En,Ar}` | Paper: closed, the launcher as the mark alone (48 px) at the bottom end corner. Night: the full-height sheet (a modal dialog over the dimmed page) over the hourly limit: the fixed line with Contact us, the composer's placeholder saying when to try again, the privacy line. |
 | States, web | `StatesWeb{Paper,Night}{En,Ar}` | Every state of the web panel at its true size (400 x 700): 1 closed, the launcher in each host's place on a stage panel per host (the landing and academy sites' floating launcher, and the console and Ops top-bar pill, each from 1024 px with its words and below 1024 px as the mark alone, the host named in the caption); 2 open, signed out, public pages only; 3 page context, the chip with Remove focused; 4 streaming, the mark streaks, Stop; 5 approve in the app, on the Help Centre signed in, never an Approve button there; 6 error before any text (the `error` illustration); 7 offline, the question kept, Send disabled; 8 not for this role, on the stage, the server's `ai.notForRole` line in place of the launcher (medical or safeguarding staff only, an athlete under 18). |
@@ -196,7 +231,7 @@ tokens.css, ai.css); every fact from the current code (Facts, with file and line
   `services/platform/notifications/templates.ts:325-331`). Token pricing is on from launch
   (`packages/academorix/api/src/flags.ts:1701` `ai.credits.tokenPriced`). So the Help Centre article says AI pauses
   until the reset or a pack; the earlier "a credit costs AED 0.10" is gone. `academy-plans.ts:364` still says "Past it,
-  AED 0.10 a credit (catalogue)"; the code does not charge it (a question for the CTO, below).
+  AED 0.10 a credit (catalogue)"; the code does not charge it: catalogue text, never a live price (CTO ruling, sixth fix item 5).
 - **Who buys and approves a pack** is whoever holds `settings.billing.manage` (`services/platform/tenancy/
   ai-top-ups.ts:224`). Among the built-in roles only the owner holds it: the admin role is "everything except billing
   and ownership" (`packages/academorix/iam/src/roles.ts:20-25`); a custom role may be given it. The article says "the
@@ -279,8 +314,8 @@ StatesPhone): `lucide-react-native`. The AI mark, the logos, the illustrations a
 | academies (Ops) | `cubes-3` (as the Ops navigation, `apps/operator` app-shell) | |
 | plans and billing | `credit-card` | |
 | plan history | `clock-arrow-rotate-left` | |
-| compose (console rail head) | `pencil` | |
-| back, forward (console top bar) | `chevron-left`, `chevron-right` (mirrored) | |
+| compose (console and Ops rail head) | `pencil` | |
+| back, forward (console and Ops top bar) | `chevron-left`, `chevron-right` (mirrored) | |
 | an action link ("Sign in to continue", "Contact us") | `arrow-right` (mirrored; it moves on hover) | |
 
 The phone status bar is hardware, not an icon: signal, Wi-Fi (land.css `.ld-wifi`'s shape) and battery, in that
@@ -304,6 +339,9 @@ order from the inner edge, mirrored as a group in Arabic and never flipped.
   «اليوم · السبت 5 ديسمبر 2026»، the rail's «المثبّتة» and «الأخيرة»، «إنشاء» (compose)، «رجوع إلى الجدول» / «رجوع إلى
   المالية» and «تقدّم»، the textbox name «سؤالك إلى أكاديموريكس AI»، «هل يعمل أكاديموريكس AI دون اتصال؟»، «ويُظهر
   مصادر إجاباته»، «(تُفتح في علامة تبويب جديدة)» and the StatesWeb captions (hosts named).
+- The sixth fix's Ops shell: «ابحث عن أكاديمية» and «البحث في الأكاديميات والصفحات» (the catalogue's
+  `ops.shell.search` and `searchLabel`), «رجوع إلى نظرة عامة» and «رجوع إلى الأكاديميات» (`ops.shell.backTo`), «للأمام»
+  (`ops.shell.forward`; the console boards say «تقدّم», so the reader settles one word), «إنشاء»، «المثبّتة»، «الأخيرة».
 - Time ranges read from start to end in reading order: "09:00 إلى 10:30", each time isolated.
 - Avatar tiles carry an Arabic initial (ن، ر، ك، خ، ه), never Latin initials.
 - The session is "تدريب تحت 10 يوم السبت" everywhere (list, chip, change card); a stopped answer ends on a whole word.
@@ -332,21 +370,11 @@ order from the inner edge, mirrored as a group in Arabic and never flipped.
 | `.scrim.sys-dim` | the system dimming iOS draws behind a native `formSheet` (as in `docs/design/ai-sources`); the web sheet below 768 px uses the theme's `--scrim` |
 | the AI mark | `AiMark` (`components/platform` on the console, `components/ui` on the phone), mirrored right to left |
 
-## Questions for the CTO (ui.md conflicts with itself; ui.md is not changed here)
+## Questions for the CTO: answered
 
-1. **"Words" (5e, the shared widget) says "Academorix" stays Latin in every language**, while the owner's 30 Nov
-   decision (ACA-2947, `arabic-glossary.md` row 1) writes أكاديموريكس in Arabic running text. The boards follow the
-   owner's decision; ACA-2947 w17c changes the ui.md line.
-2. **The Help Centre: public or signed in?** The rules index says the Help Centre Assistant answers from the public
-   help pages only, in the search dialog; the shared-widget section draws the approve-in-app handoff on the Help
-   Centre signed in on the academy host (these boards). One of the two needs a line saying which wins.
-3. **The composer's visible label.** 5g.6 asks every field for a visible label; the shared widget's composer has a
-   placeholder and an accessible name only (as chat composers do). These boards name it for screen readers only.
-4. **L14 vs the 27 Nov ring.** L14 says a chosen segment shows "by fill and weight, never by a second edge"; "Selected
-   / current" (owner test, 27 Nov) puts a 1 px `--segment-lit-edge` ring on the chosen segment. These boards draw no
-   segment, so nothing on them depends on the answer.
-5. **The AED 0.10 overage.** `academy-plans.ts:364` says "Past it, AED 0.10 a credit (catalogue)"; the
-   ledger pauses AI instead (Facts). The boards follow the code; keep the price only if overage billing is to go live.
+The fifth fix's five questions (5e "Words", the Help Centre public or signed in, the composer's visible label, L14
+against the 27 Nov ring, the AED 0.10 overage) were ruled by the CTO on 1 Dec 2026; the sixth fix above says what
+each ruling changed. None is open.
 
 ## For the owner to look at
 

@@ -2635,12 +2635,14 @@ ring, both on the outer frame, shown while anything inside has focus (`:focus-wi
 group state). The parts inside draw no edge and no ring of their own: the input is borderless and ringless
 inside the frame, and an icon, a prefix, a hint or a button sits in the frame without a frame of its own.
 
-A segmented switch follows the same rule: the group draws the edge, and the chosen item shows by fill and
-weight, never by a second edge.
+A segmented switch follows the same rule: the group draws the edge. The selected and resting segments split
+(CTO ruling, 1 Dec 2026): the SELECTED segment shows by the accent-soft fill, the strong weight and the 1 px
+`--segment-lit-edge` ring (the 27 Nov rule, "Selected / current" in the states table); a RESTING segment draws no
+edge of its own.
 
 Use the library's own grouped field (HeroUI on the web, HeroUI Native on the phone) rather than one field
 nested in another. Review BLOCK: two edges or two rings on one field, a ring on the inner input while the
-frame shows none, a chosen segment drawn with its own edge.
+frame shows none, a resting segment drawn with its own edge.
 
 ### Spacing scale
 
@@ -3467,6 +3469,9 @@ Until a host moves onto the widget, its rules above stay as they are.
   widget (the bot check and public answers). When a question needs the person's academy, the furthest the widget goes
   is a fixed line and a plain "Sign in to continue" link to the sign-in host; it never prepares a purchase, a change
   or an approval there.
+- **MUST** The Help Centre has both (CTO ruling, 1 Dec 2026; ADR 0083): help.academorix.com shows the public widget
+  (signed out, the bot check, public answers), and the signed-in assistant lives in the Help Centre on the academy
+  host (`<slug>.academorix.com`) and in the console.
 - **MUST** The page context is the host's registration, never the URL or the screen read by the widget: a route id
   and public ids only, never a name, contact detail, medical or safeguarding fact. The server re-checks scope before
   any tool reads (ADR 0083).
@@ -4476,7 +4481,9 @@ for the anatomy, the athlete row and the calendar event) and the phone's `Mobile
   `Description`, `FieldError`; mobile the same names in HeroUI Native) or the shared wrapper. No raw `<input>`.
 - **Labels and hints.** **MUST** Every field has a visible label above it, linked to the field; a placeholder is
   never the label. The hint sits under the field (6 px). Units go inside the control ("Lock the desk after" with
-  "2 min").
+  "2 min"). **Named exception: the assistant composer** (CTO ruling, 1 Dec 2026; 5e "The shared Assistant
+  widget"). The composer has a visible placeholder hint and a programmatic accessible name (`aria-label` on the
+  web, `accessibilityLabel` on the phone) and no separate visible label. No other field takes this exception.
 - **Required and optional.** **MUST** A required field passes `isRequired` (the field gets `aria-required`) and its
   label carries **no mark**: no red asterisk anywhere. **MUST** An optional field says "(optional)" after its label,
   on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
@@ -5234,6 +5241,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 1 Dec 2026 | CTO ruling (ACA-2942): the Help Centre has both, per ADR 0083: help.academorix.com shows the public widget (signed out, the bot check, public answers); the signed-in assistant lives in the Help Centre on the academy host and in the console (5e "The shared Assistant widget") |
+| 1 Dec 2026 | CTO ruling (ACA-2942): the assistant composer is a named exception to the visible label: a visible placeholder hint plus a programmatic accessible name (`aria-label` / `accessibilityLabel`), no separate visible label (5g.6 "Labels and hints") |
+| 1 Dec 2026 | CTO ruling (ACA-2942): L14 splits segments: the SELECTED segment takes accent-soft and the 1 px `--segment-lit-edge` ring (the 27 Nov rule); a RESTING segment drawing its own edge is still a BLOCK (5e "Compound parts draw one edge and one focus ring (L14)") |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 1 Dec 2026 | The shared Assistant widget, board fix (ACA-2942, CTO): the public landing is never signed in (public header, the public widget only, "Sign in to continue" as its furthest step); the approve-in-app handoff is drawn on the Help Centre signed in on the academy host; boards in all four Paper / Night and English / Arabic combinations (5e) |
 | 30 Nov 2026 | The shared Assistant widget (ACA-2942, owner): one launcher per host (floating on the landing and academy sites, the top bar in the console and Ops, the header on the phone), one panel anatomy, seven states (closed, open, page context, streaming, approve in the app, error, offline), the signed-out rules and the page-context limits; boards in `docs/design/ai-widget` (5e) |

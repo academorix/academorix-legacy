@@ -59,11 +59,14 @@
  *      availability list (`comingInProduction`) and the catalogue's English names, never a hand list;
  *   4h. academies in a country (ACA-2945 re-merge, ACA-2946): nothing on the landing says where
  *      "our first academies train" with a country or region after it, in English, and no dictionary
- *      (Arabic, Russian, the twelve) keeps such a line; on the About page no served string, in
+ *      (Arabic, Russian, the twelve) keeps such a line or the Contact page's dropped title ("From
+ *      the Emirates to the Gulf's academies"); on the About and Contact pages no served string, in
  *      English, Arabic or Russian, puts academies in a country or region ("academies in Saudi
- *      Arabia", "the Gulf's academies"). Nothing live shows academies there, and the independent
- *      brand check allows KSA only as a local option; the About place card is the approved board's,
- *      "Academies anywhere in the world" / the registered name, United Arab Emirates. Country names
+ *      Arabia", "the Gulf's academies", "أكاديميات الخليج", "академиям Залива"). Nothing live shows
+ *      academies there, and the independent brand check allows KSA only as a local option; the
+ *      About place card is the approved board's, "Academies anywhere in the world" / the registered
+ *      name, United Arab Emirates, and the Contact title the board's worldwide line, "From the
+ *      Emirates to academies everywhere", in every language. Country names
  *      are every ISO region's English, Arabic and Russian name (ICU, `Intl.DisplayNames`) plus the
  *      short forms the landing writes (UAE, KSA, the Gulf);
  *   5. the guard fails on planted claims, and passes once production is configured or the owner
@@ -916,11 +919,28 @@ const ACADEMIES_IN = {
       `\\bacadem(?:y|ies)\\b[^.!?;:]*?\\b(?:in|across|throughout|from|of)\\s+(?:the\\s+)?(?:${COUNTRY_EN})\\b`,
       "i",
     ),
-    new RegExp(`\\b(?:${COUNTRY_EN})(?:'s|’s)?\\s+(?:[\\w-]+\\s+)?academ(?:y|ies)\\b`, "i"),
+    // "UAE football academies"; never across a preposition ("From the Emirates to academies").
+    new RegExp(
+      `\\b(?:${COUNTRY_EN})(?:'s|’s)?\\s+(?:(?!(?:to|for|from|and|or|with|by)\\b)[\\w-]+\\s+)?academ(?:y|ies)\\b`,
+      "i",
+    ),
   ],
-  ar: [new RegExp(`أكاديمي[^.!؟؛:]*?\\s(?:في|عبر|من)\\s+(?:${COUNTRY_AR})`)],
-  ru: [new RegExp(`академи[^.!?;:]*?\\s(?:в|во|из|по|на)\\s+(?:${COUNTRY_RU})`, "i")],
+  ar: [
+    new RegExp(`أكاديمي[^.!؟؛:]*?\\s(?:في|عبر|من)\\s+(?:${COUNTRY_AR})`),
+    // "أكاديميات الخليج": the country as the noun's complement, no preposition.
+    new RegExp(`أكاديمي\\S*\\s+(?:${COUNTRY_AR})`),
+  ],
+  ru: [
+    new RegExp(`академи[^.!?;:]*?\\s(?:в|во|из|по|на)\\s+(?:${COUNTRY_RU})`, "i"),
+    // "к академиям Залива": the country in the genitive, no preposition.
+    new RegExp(`академи\\S*\\s+(?:${COUNTRY_RU})`, "i"),
+  ],
 };
+/**
+ * A sentence about where academy data is stored ("Academy data is stored in Qatar (Doha).") puts
+ * data in a country, not academies; the data-location guards check those words.
+ */
+const DATA_WORD = { en: /\bdata\b/i, ar: /بيانات/, ru: /данн/i };
 const sentencesOf = (text) => text.replace(/ё/g, "е").split(/(?<=[.!?؟;؛])\s+/);
 
 /** Served English strings of the landing that say where "our first academies train". */
@@ -933,23 +953,32 @@ function firstAcademiesClaims(roots = ROOTS) {
   return out;
 }
 
-/** Dictionary entries (English key or translation) that keep the dropped line. */
-const dictionaryClaims = (dict, lang) =>
-  Object.keys(dict?.strings ?? {})
-    .filter((en) => FIRST_ACADEMIES_IN.test(en))
-    .map((en) => `${lang} strings: ${en}`);
+/** Lines dropped for an academies-in-a-country claim that no dictionary may keep. */
+const DROPPED_LINES = new Set(["From the Emirates to the Gulf's academies"]);
 
-/** Served strings of the About page that put academies in a country, in one language. */
-function aboutCountryClaims(doc, dict, lang) {
+/** Dictionary entries (strings or marks, by English key) that keep a dropped line. */
+const dictionaryClaims = (dict, lang) =>
+  ["strings", "marks"].flatMap((part) =>
+    Object.keys(dict?.[part] ?? {})
+      .filter((en) => FIRST_ACADEMIES_IN.test(en) || DROPPED_LINES.has(en))
+      .map((en) => `${lang} ${part}: ${en}`),
+  );
+
+/** Served strings of a page (About, Contact) that put academies in a country, in one language. */
+function pageCountryClaims(doc, dict, lang) {
   const shown = dict ? translate(doc, dict).value : doc;
   const out = [];
   for (const { path, text } of wordsOf(shown))
     for (const sentence of sentencesOf(text))
-      if (ACADEMIES_IN[lang].some((re) => re.test(sentence))) out.push(`${lang} ${path}: ${text}`);
+      if (!DATA_WORD[lang].test(sentence) && ACADEMIES_IN[lang].some((re) => re.test(sentence)))
+        out.push(`${lang} ${path}: ${text}`);
   return out;
 }
 
 const ABOUT_DOC = ALL_DOCS.find((d) => d.path === "/about");
+const CONTACT_DOC = ALL_DOCS.find((d) => d.path === "/contact");
+/** The Contact page's worldwide title (board ContactMap B, ACA-2941). */
+const CONTACT_TITLE = "From the Emirates to academies everywhere";
 
 /* ─── tests ───────────────────────────────────────────────────────────────────────────────── */
 
@@ -1721,13 +1750,27 @@ test("academies in a country: no 'first academies train in' a country anywhere, 
 
 test("academies in a country: the About page puts academies in no country, in English, Arabic or Russian (ACA-2945)", () => {
   assert.ok(ABOUT_DOC, "the About page is on the landing");
-  assert.deepEqual(aboutCountryClaims(ABOUT_DOC, null, "en"), []);
-  assert.deepEqual(aboutCountryClaims(ABOUT_DOC, AR, "ar"), []);
-  assert.deepEqual(aboutCountryClaims(ABOUT_DOC, RU, "ru"), []);
+  assert.deepEqual(pageCountryClaims(ABOUT_DOC, null, "en"), []);
+  assert.deepEqual(pageCountryClaims(ABOUT_DOC, AR, "ar"), []);
+  assert.deepEqual(pageCountryClaims(ABOUT_DOC, RU, "ru"), []);
   // The approved board's place card is there (the check reads something).
   const words = wordsOf(ABOUT_DOC).map((w) => w.text);
   assert.ok(words.includes("Academies anywhere in the world"), "the place card's title");
   assert.ok(words.includes("Built in the UAE, for academies everywhere."), "the worldwide lede");
+});
+
+test("academies in a country: the Contact page puts academies in no country, and its title is the worldwide line in every language (ACA-2945)", () => {
+  assert.ok(CONTACT_DOC, "the Contact page is on the landing");
+  assert.deepEqual(pageCountryClaims(CONTACT_DOC, null, "en"), []);
+  assert.deepEqual(pageCountryClaims(CONTACT_DOC, AR, "ar"), []);
+  assert.deepEqual(pageCountryClaims(CONTACT_DOC, RU, "ru"), []);
+  // The worldwide title is there (the check reads something), and every language translates it.
+  assert.ok(
+    wordsOf(CONTACT_DOC).some((w) => w.text === CONTACT_TITLE),
+    "the Contact title",
+  );
+  for (const [lang, dict] of [["ar", AR], ["ru", RU], ...TWELVE.map((l) => [l, dictionaryOf(l)])])
+    assert.ok(dict.strings?.[CONTACT_TITLE], `${lang}: the Contact title is translated`);
 });
 
 test("academies in a country: the guard fails on planted lines and passes the worldwide ones (ACA-2945)", () => {
@@ -1756,7 +1799,7 @@ test("academies in a country: the guard fails on planted lines and passes the wo
     "Built for the Gulf's academies.",
     "UAE academies use it every day.",
   ])
-    assert.equal(aboutCountryClaims(about(text), null, "en").length, 1, text);
+    assert.equal(pageCountryClaims(about(text), null, "en").length, 1, text);
   // The worldwide lines, the registered name and the local options pass.
   for (const text of [
     "Built in the UAE, for academies everywhere.",
@@ -1766,11 +1809,11 @@ test("academies in a country: the guard fails on planted lines and passes the wo
     "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
     "Family invoices follow each academy's own VAT status.",
   ])
-    assert.equal(aboutCountryClaims(about(text), null, "en").length, 0, text);
+    assert.equal(pageCountryClaims(about(text), null, "en").length, 0, text);
 
   // Arabic and Russian, as served through a dictionary.
   const shownIn = (en, tr, lang) =>
-    aboutCountryClaims(about(en), { strings: { [en]: tr }, marks: {} }, lang).length;
+    pageCountryClaims(about(en), { strings: { [en]: tr }, marks: {} }, lang).length;
   assert.equal(
     shownIn(
       lt6,
@@ -1810,4 +1853,21 @@ test("academies in a country: the guard fails on planted lines and passes the wo
     0,
   );
   assert.equal(shownIn("Academies anywhere in the world", "Академии в любой точке мира", "ru"), 0);
+
+  // The Contact title: the dropped Gulf line fails in each language, the worldwide one passes.
+  const OLD_TITLE = "From the Emirates to the Gulf's academies";
+  assert.equal(pageCountryClaims(about(OLD_TITLE), null, "en").length, 1);
+  assert.equal(pageCountryClaims(about(CONTACT_TITLE), null, "en").length, 0);
+  assert.equal(shownIn(OLD_TITLE, "من الإمارات إلى أكاديميات الخليج", "ar"), 1);
+  assert.equal(shownIn(CONTACT_TITLE, "من الإمارات إلى أكاديميات العالم", "ar"), 0);
+  assert.equal(shownIn(OLD_TITLE, "Из Эмиратов к академиям Залива", "ru"), 1);
+  assert.equal(shownIn(CONTACT_TITLE, "Из Эмиратов к академиям по всему миру", "ru"), 0);
+  assert.equal(dictionaryClaims({ strings: { [OLD_TITLE]: "x" } }, "ar").length, 1);
+  assert.equal(dictionaryClaims({ strings: {}, marks: { [OLD_TITLE]: "x" } }, "ar").length, 1);
+  assert.equal(dictionaryClaims({ strings: { [CONTACT_TITLE]: "x" } }, "ar").length, 0);
+  // Where academy data is stored is a data fact, not academies in a country.
+  const DATA = "Academy data is stored in Qatar (Doha).";
+  assert.equal(pageCountryClaims(about(DATA), null, "en").length, 0);
+  assert.equal(shownIn(DATA, "تُخزَّن بيانات الأكاديميات في قطر (الدوحة).", "ar"), 0);
+  assert.equal(shownIn(DATA, "Данные академий хранятся в Катаре (Доха).", "ru"), 0);
 });

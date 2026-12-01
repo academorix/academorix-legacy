@@ -479,7 +479,6 @@ export const STRINGS: Record<string, string> = {
   "Set from your choice above.": "حُدّد من اختيارك في الأعلى.",
   "Always here": "متاحون دائماً",
   "Safety and privacy, whatever you asked": "الحماية والخصوصية، أياً كان سؤالك",
-  "From the Emirates to the Gulf's academies": "من الإمارات إلى أكاديميات الخليج",
   "Figentra Technologies FZ-LLC. Visits by appointment.":
     "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق.",
   "GMT+4": "GMT+4",
@@ -629,7 +628,6 @@ export const STRINGS: Record<string, string> = {
 export const MARKS: Record<string, string> = {
   "From the Emirates to academies everywhere": "الإمارات",
   "Safety and privacy, whatever you asked": "أياً كان",
-  "From the Emirates to the Gulf's academies": "الإمارات",
   "Building with our first academies in the Gulf": "الخليج",
   "As parents, we felt it first": "أولياء أمور",
   "One academy, five tools and a group chat": "مجموعة دردشة",

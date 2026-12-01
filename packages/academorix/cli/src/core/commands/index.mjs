@@ -90,6 +90,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "window-c",
+    summary:
+      "plan and apply Window C (ACA-2975): services/platform + services/<product>/<area>, apps and packages by product, packages/shared, # imports",
+    load: () => import("./structure/window-c.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "docs",
     summary:
       "plan and apply the move of docs/ into apps/academorix/docs/src/internal (ADRs included; plans and history deleted)",

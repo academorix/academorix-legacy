@@ -643,3 +643,147 @@ describe("staff photo notice holds (ACA-683 #8c, flag staffPhoto.hideUnacknowled
     for (const m of mine) expect(JSON.stringify(m)).not.toContain(FILE_NAME);
   });
 });
+
+/*
+ * ACA-683 #8d d2: hold by SOURCE photo state. A family-visible copy is held while the staff photo
+ * it carries (tracked per source photo id, `staff_photo_source_id`) is not cleared for families:
+ * replaced, its staff member left, withdrawn (file gone), or its notice pending; restored only
+ * when that reason clears. Written for the test track (not run on box 1).
+ */
+describe("staff photo copies held by source photo state (ACA-683 #8d d2)", () => {
+  /** Staff photos tenancy no longer shows (replaced, rejected, staff member left). */
+  const notShown = new Set<string>();
+  const flag = (on: boolean) =>
+    vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({ on, source: "store" });
+
+  beforeEach(() => {
+    notShown.clear();
+    _mediaOwners.check = async (_tenant, purpose, items) =>
+      items
+        .filter((i) => purpose !== "staff_official_photo" || !notShown.has(i.fileId))
+        .map((i) => i.fileId);
+    _mediaOwners.noticePending = async () => [];
+    vi.spyOn(tenancy, "staffPhotosShown").mockImplementation(async (req) => ({
+      fileIds: req.items.filter((i) => !notShown.has(i.fileId)).map((i) => i.fileId),
+      noticePending: [],
+    }));
+  });
+
+  const fileKey = (id: string) => toPublicId("file", fromPublicId("file", id));
+  const rowOf = async (w: OpsWorld, id: string) =>
+    withTenant(await getOrm(), w.owner, (em) => em.findOneOrFail(FileRow, { id: fileKey(id) }));
+
+  /** A copy of `sourceId` attached to a community post, its 1024 px copy made. */
+  async function postedCopy(w: OpsWorld, sourceId: string) {
+    const { file } = await files.copyLibraryMedia(
+      { idempotencyKey: idem(), fileId: sourceId, purpose: "community_media" },
+      { authData: w.owner },
+    );
+    const postId = newPublicId("communityPost");
+    const key = await withTenant(await getOrm(), w.owner, async (em) => {
+      const f = await em.findOneOrFail(FileRow, { id: fileKey(file.id) });
+      f.variants = ["256", "1024"];
+      return f.objectKey;
+    });
+    for (const v of ["256", "1024"]) await careFiles.upload(variantKey(key, v), Buffer.from("v"));
+    await files.attachFiles(
+      { fileIds: [file.id], ownerId: postId, readers: [] },
+      { authData: w.owner },
+    );
+    return { id: file.id, postId };
+  }
+
+  const held = async (w: OpsWorld, id: string) => (await rowOf(w, id)).noticeHeldAt != null;
+
+  it("records the source photo id on the copy at copy time, and on a copy of the copy", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    expect(String((await rowOf(A, c.id)).staffPhotoSourceId)).toBe(fileKey(staff.id));
+    const c2 = await postedCopy(A, c.id);
+    expect(String((await rowOf(A, c2.id)).staffPhotoSourceId)).toBe(fileKey(staff.id));
+  });
+
+  it("a replaced photo's copies are held (reason not_current) and stay held", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    const sent = vi.spyOn(auditRecorded, "publish");
+    notShown.add(staff.id); // another photo approved: this file is no longer the current one
+    const r = await noticeHoldTenant(A.tenantId, true);
+    expect(r.held).toBeGreaterThanOrEqual(1);
+    expect(await held(A, c.id)).toBe(true);
+    const audit = sent.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.target.id === c.id && m.action === "file.notice_held");
+    expect(audit?.changes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: "reason", after: "not_current" })]),
+    );
+    expect(JSON.stringify(audit)).not.toContain(FILE_NAME);
+    // Copying the copy into a post is refused too.
+    flag(true);
+    await expect(
+      files.copyLibraryMedia(
+        { idempotencyKey: idem(), fileId: c.id, purpose: "community_media" },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("a leaver's copies are held, and restored when they rejoin (cleared by tenancy)", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    notShown.add(staff.id); // left_at set
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await held(A, c.id)).toBe(true);
+    notShown.delete(staff.id); // a staff role again within the leaver window
+    const back = await noticeHoldTenant(A.tenantId, true);
+    expect(back.restored).toBeGreaterThanOrEqual(1);
+    expect(await held(A, c.id)).toBe(false);
+  });
+
+  it("a withdrawn photo (file gone) holds every copy down the chain, for good", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    const c2 = await postedCopy(A, c.id);
+    // The staff member removes the photo: its row and objects go.
+    await withTenant(await getOrm(), A.owner, (em) =>
+      em.nativeDelete(FileRow, { id: fileKey(staff.id) }),
+    );
+    // Even the middle link going does not lose the source.
+    await withTenant(await getOrm(), A.owner, (em) =>
+      em.nativeDelete(FileRow, { id: fileKey(c.id) }),
+    );
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await held(A, c2.id)).toBe(true);
+    // tenancy cannot make a deleted file current again: still held on the next sweeps.
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await held(A, c2.id)).toBe(true);
+  });
+
+  it("no answer from tenancy changes nothing; the flag off releases", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    notShown.add(staff.id);
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await held(A, c.id)).toBe(true);
+    vi.spyOn(tenancy, "staffPhotosShown").mockRejectedValue(new Error("down"));
+    notShown.delete(staff.id);
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await held(A, c.id)).toBe(true);
+    await noticeHoldTenant(A.tenantId, false);
+    expect(await held(A, c.id)).toBe(false);
+  });
+
+  it("another academy's copies are never touched", async () => {
+    flag(false);
+    const staffB = await seed(B, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const cB = await postedCopy(B, staffB.id);
+    notShown.add(staffB.id);
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await held(B, cB.id)).toBe(false);
+  });
+});

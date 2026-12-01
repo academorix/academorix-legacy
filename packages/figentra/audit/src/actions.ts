@@ -2790,7 +2790,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "file.taken_down": a("Media taken down", "athletes", "file", "transition", "security"),
   // ACA-683 #8c: a family-visible copy carrying a staff photo whose staff member has not
   // acknowledged the photo notice is hidden (never deleted), and restored by itself once they do.
-  // File ids only; never a name.
+  // #8d d2: also while its source staff photo is replaced, its staff member left, or it was
+  // withdrawn (a value-free `reason`). File ids only; never a name.
   "file.notice_held": a(
     "Media hidden until a staff photo notice is acknowledged",
     "athletes",
@@ -2799,7 +2800,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   "file.notice_restored": a(
-    "Media restored after a staff photo notice was acknowledged",
+    "Media restored after its staff photo was cleared for families",
     "athletes",
     "file",
     "transition",
@@ -2871,6 +2872,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "community_post.held": a(
     "Community posts held (consent changed)",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-683 #8d d2: a post held only because its image check waited on a staff photo notice hold
+  // is published again once that photo hold lifted and the check passed (ids only).
+  "community_post.released": a(
+    "Community post released (its image check passed)",
     "communication",
     "community_post",
     "transition",

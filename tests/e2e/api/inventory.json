@@ -82390,7 +82390,7 @@
      "held"
     ]
    },
-   "source": "services/comms/community/image-scan.ts:270"
+   "source": "services/comms/community/image-scan.ts:371"
   },
   {
    "service": "community",
@@ -139729,7 +139729,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:522"
+   "source": "services/platform/files/media-library.ts:525"
   },
   {
    "service": "files",
@@ -139800,7 +139800,7 @@
     ],
     "name": "MediaTakedownWire"
    },
-   "source": "services/platform/files/media-library.ts:442"
+   "source": "services/platform/files/media-library.ts:445"
   },
   {
    "service": "files",
@@ -139897,7 +139897,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:343"
+   "source": "services/platform/files/media-library.ts:346"
   },
   {
    "service": "files",
@@ -141368,7 +141368,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/media-library.ts:788"
+   "source": "services/platform/files/media-library.ts:795"
   },
   {
    "service": "files",
@@ -141465,7 +141465,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:709"
+   "source": "services/platform/files/media-library.ts:716"
   },
   {
    "service": "files",
@@ -141532,7 +141532,7 @@
      "noticePending"
     ]
    },
-   "source": "services/platform/files/media-library.ts:732"
+   "source": "services/platform/files/media-library.ts:739"
   },
   {
    "service": "files",
@@ -141593,7 +141593,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:655"
+   "source": "services/platform/files/media-library.ts:662"
   },
   {
    "service": "files",
@@ -141629,7 +141629,7 @@
      "restored"
     ]
    },
-   "source": "services/platform/files/notice-holds.ts:252"
+   "source": "services/platform/files/notice-holds.ts:387"
   },
   {
    "service": "files",
@@ -141820,13 +141820,19 @@
         "expiresAt"
        ]
       }
+     },
+     "held": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1586"
+   "source": "services/platform/files/api.ts:1590"
   },
   {
    "service": "files",
@@ -143042,7 +143048,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:1000"
+   "source": "services/platform/files/media-library.ts:1007"
   },
   {
    "service": "files",
@@ -143094,7 +143100,7 @@
      "objects"
     ]
    },
-   "source": "services/platform/files/media-library.ts:894"
+   "source": "services/platform/files/media-library.ts:901"
   },
   {
    "service": "files",
@@ -143146,7 +143152,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/files/notice-holds.ts:289"
+   "source": "services/platform/files/notice-holds.ts:425"
   },
   {
    "service": "files",
@@ -143198,7 +143204,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:845"
+   "source": "services/platform/files/media-library.ts:852"
   },
   {
    "service": "files",

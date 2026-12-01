@@ -26,6 +26,11 @@
   scan that can't finish holds too (no provider here, or no verdict 30 minutes after posting).
   The Vision API is enabled in the app project by `infra/gcp-app` (`vision-api.tf`, applied by CI),
   never by hand.
+  A photo held by files for a staff photo notice (ACA-683 #8d d2) answers `notice_held`: the post
+  is held at the deadline as before, but `sweepNoticeHeldPosts` checks it again every sweep and
+  lifts the image check's own hold once the photo hold lifted and the check passed (audited
+  `community_post.released`, ids only); any other hold reason is never touched, and a notice
+  hold never takes over a pre-moderation hold's reason (`image-hold-lift.ts`).
   Until a published post's photos pass, they are signed for nobody (`imageScanPending`). Only the
   derived EXIF-free copy is sent, as bytes, to the EU endpoint; audit, logs and notices carry
   value-free codes (`adult`, `no_provider`, `http_403`), never a provider label, score or message.

@@ -25810,7 +25810,8 @@
    "riskSource": "unknown",
    "idempotency": "none",
    "audit": [
-    "community_post.held"
+    "community_post.held",
+    "community_post.released"
    ],
    "resource": null,
    "invalidates": [],
@@ -43725,7 +43726,7 @@
    },
    "output": {
     "type": null,
-    "hash": "5844c15ab015"
+    "hash": "2d10dc377d37"
    },
    "source": "services/platform/files/api.ts"
   },

@@ -144,6 +144,17 @@
   Showcase holds its published outputs' community copies through `noticeHoldShowcaseOutputs` (the
   output files themselves never). Audited `file.notice_held` / `file.notice_restored`, file ids
   only. A sweep never changes a hold on an answer it didn't get (flag store or tenancy down).
+- Hold by source photo state (ACA-683 promotion #8d, d2; same flag, same sweep). Each copy records
+  the staff photo it carries per SOURCE PHOTO id (`staff_photo_source_id`, migration 16): at copy
+  time, and by the sweep for older copies (a copy whose chain already broke is matched by its
+  bytes in `staff_photo_hashes`), so a deleted link never loses it. The sweep holds a
+  family-visible copy while its source photo is not cleared for families (`sourceHoldReason`:
+  `notice_pending`, `not_current` = replaced / rejected / staff member left, `source_gone` =
+  withdrawn / removed, its file row gone) and restores it only when tenancy answers it cleared
+  again (an acknowledgement, a return within the leaver window); a gone photo's copies stay held.
+  `copyLibraryMedia` refuses on the same state. The hold audit carries the value-free `reason`.
+  `ownedFileUrls` answers notice-held files in `held` (ids only), so community's image check
+  waits on the hold instead of failing it as "not ready".
 - Staff photo content match (ACA-683 promotion #8d, d1; `staff-photo-hash.ts` pure,
   `staff-photo-hashes.ts`; the same flag, OFF everywhere until the adversarial verify passes).
   Every upload into a slot families or the public see (`hashCheckedUpload`: every image purpose
@@ -177,7 +188,7 @@
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
 | A coach's spoken note on a match (ACA-1430; a voice recording ≤ 5 min / ≤ 5 MB that may name a child) | `files` (`match_note`), private bucket | special-category risk | audio only (the voice-note types); owned by one video-analysis match for good; never downloadable by the generic route (its recorder included, who can poll its status); signed only through video-analysis (`ownedFileUrl`) for the team's coaches and the staff who may open the match, behind `video.matchNote`; deleted with the match or when the coach records again |
 | Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
-| Staff photo notice holds (ACA-683 #8c) | `files` (`notice_held_at`) + audit `file.notice_held` / `file.notice_restored` | internal | ids and times only (the held file, the staff photo or output file it carries); never a name; nothing deleted |
+| Staff photo notice holds (ACA-683 #8c, #8d d2) | `files` (`notice_held_at`, `staff_photo_source_id`) + audit `file.notice_held` / `file.notice_restored` | internal | ids and times only (the held file, the staff photo or output file it carries); never a name; nothing deleted |
 | Staff photo content hashes (ACA-683 #8d) | `staff_photo_hashes` (RLS ENABLE + FORCE) + audit `file.staff_photo_match_refused` | internal (derived from a staff member's photo) | a file id, a width word and two SHA-256 hashes (decoded pixels, bytes) per staff photo image; no name, staff, person or user id, never the image; kept after the photo is deleted (a withdrawn photo must keep matching); deleted with the academy; the audit carries file ids only, never a hash |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |

@@ -1582,6 +1582,10 @@ export const ownedFileUrl = api(
  * `ownedFileUrl` for a page of records at once (community's feed): one signed URL per file the
  * owner service vouches for. A file that is missing, not clean, or whose derived variant isn't
  * made yet is left out, never answered with its original. At most 300 files per call.
+ *
+ * `held` names the vouched-for files left out only because they are held for a staff photo notice
+ * (ACA-683 #8c / #8d d2): ids only, never a link. Community's image check waits on those instead
+ * of treating them as "not ready", so a post's hold lifts once the photo hold lifts.
  */
 export const ownedFileUrls = api(
   {
@@ -1596,13 +1600,17 @@ export const ownedFileUrls = api(
     purpose: string;
     /** Sign this derived size only ("256" | "1024": WebP, EXIF stripped). */
     variant: string;
-  }): Promise<{ urls: { fileId: string; url: string; expiresAt: string }[] }> =>
+  }): Promise<{
+    urls: { fileId: string; url: string; expiresAt: string }[];
+    /** Files left out because they are held for a staff photo notice (ids only). */
+    held?: string[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!isVariant(req.variant))
         throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       const items = req.items.slice(0, 300);
-      if (items.length === 0) return { urls: [] };
+      if (items.length === 0) return { urls: [], held: [] };
       for (const i of items) fromPublicId("file", i.fileId);
       const owners = new Map(items.map((i) => [i.fileId, i.ownerId]));
       const rows = await withTenant(await getOrm(), a, (em) =>
@@ -1610,16 +1618,20 @@ export const ownedFileUrls = api(
       );
       const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
       const urls: { fileId: string; url: string; expiresAt: string }[] = [];
+      const held: string[] = [];
       for (const f of rows) {
         if (f.ownerId !== owners.get(f.id) || f.status !== "clean" || f.hiddenAt) continue;
         // Held for a staff photo notice (ACA-683 #8c): left out (the feed shows it not ready).
-        if (f.noticeHeldAt) continue;
+        if (f.noticeHeldAt) {
+          held.push(f.id);
+          continue;
+        }
         if (!f.variants.includes(req.variant)) continue;
         const signed = await careFiles.signedDownloadUrl(variantKey(f.objectKey, req.variant), {
           ttl: DOWNLOAD_TTL_S,
         });
         urls.push({ fileId: f.id, url: signed.url, expiresAt });
       }
-      return { urls };
+      return { urls, held };
     }),
 );

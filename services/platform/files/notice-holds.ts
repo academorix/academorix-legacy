@@ -16,8 +16,13 @@ import {
   holdWanted,
   NOTICE_HIDE_FLAG,
   noticeHoldChange,
+  sourceAlong,
+  sourceHoldReason,
+  STAFF_PHOTO_PURPOSE,
   staffPhotoCopies,
   type ChainLink,
+  type SourceHoldReason,
+  type SourcePhotoState,
 } from "./notice-hold";
 import { getOrm } from "./orm";
 
@@ -31,9 +36,14 @@ import { getOrm } from "./orm";
  * and is never deleted: its objects stay, no cleanup is recorded. A take-down (`hidden_at`) stays
  * final and separate; a taken-down file is never held or restored here.
  *
- *   - Library copies (ACA-2965): every 5 minutes, per academy, each family-visible copy whose chain
- *     starts at a staff photo is held while that staff member's notice is pending, and restored by
- *     itself on the first sweep after the acknowledgement (or with the flag off).
+ *   - Library copies (ACA-2965; #8d d2): every 5 minutes, per academy, each family-visible copy of
+ *     a staff photo is decided by its SOURCE photo (per source photo id, `staff_photo_source_id`,
+ *     recorded at copy time and by this sweep, so it survives a deleted link; a copy whose chain
+ *     broke before that is matched by its bytes in the staff photo hash store). It is held while
+ *     that photo is not cleared for families: notice pending, no longer the current approved
+ *     photo (replaced, rejected), its staff member left, or its file gone (withdrawn, removed);
+ *     and restored by itself on the first sweep after the reason clears (an acknowledgement, a
+ *     return within the leaver window), never otherwise (or with the flag off: the kill switch).
  *   - Showcase (ACA-2964): Showcase's own sweep decides per published output and asks
  *     `noticeHoldShowcaseOutputs` to hold or restore that output's family-visible copies (the
  *     community copy, and copies of it). The output's own file (Showcase's console views) is never
@@ -66,31 +76,100 @@ export async function noticeHideOn(): Promise<boolean | null> {
 }
 
 /**
- * Which of these staff photos wait for their staff member's notice acknowledgement (tenancy's
- * fail-safe answer: unknown counts as waiting). `null` when tenancy did not answer.
+ * The state of these source staff photos as tenancy answers it for a family-facing use: shown
+ * (the staff record's current approved photo, its staff member still here) and noticePending
+ * (tenancy's fail-safe answer: unknown counts as waiting). A photo whose file row is gone (or
+ * being deleted), or that is no attached staff photo, is `gone` / not shown without asking.
+ * `null` when tenancy did not answer.
  */
-export async function staffPhotosPending(
+export async function staffPhotoStates(
   tenantId: string,
-  items: readonly { fileId: string; ownerId: string }[],
-): Promise<Set<string> | null> {
-  const unique = [...new Map(items.map((i) => [i.fileId, i])).values()];
-  const out = new Set<string>();
+  sources: readonly { fileId: string; ownerId: string | null; gone: boolean }[],
+): Promise<Map<string, SourcePhotoState> | null> {
+  const out = new Map<string, SourcePhotoState>();
+  const ask: { fileId: string; ownerId: string }[] = [];
+  for (const s of sources) {
+    if (s.gone) out.set(s.fileId, { gone: true, shown: false, noticePending: true });
+    else if (!s.ownerId) out.set(s.fileId, { gone: false, shown: false, noticePending: true });
+    else ask.push({ fileId: s.fileId, ownerId: s.ownerId });
+  }
+  const unique = [...new Map(ask.map((i) => [i.fileId, i])).values()];
   try {
     for (let i = 0; i < unique.length; i += ASK_MAX) {
-      const r = await tenancy.staffPhotosShown({
-        tenantId,
-        items: unique.slice(i, i + ASK_MAX),
-        forFamilies: true,
-      });
-      for (const id of r.noticePending) out.add(id);
+      const batch = unique.slice(i, i + ASK_MAX);
+      const r = await tenancy.staffPhotosShown({ tenantId, items: batch, forFamilies: true });
+      const shown = new Set(r.fileIds);
+      const pending = new Set(r.noticePending);
+      for (const s of batch)
+        out.set(s.fileId, {
+          gone: false,
+          shown: shown.has(s.fileId),
+          noticePending: !shown.has(s.fileId) || pending.has(s.fileId),
+        });
     }
     return out;
   } catch (e) {
-    warn("files: the staff photo notice check failed; no hold changes this run", {
+    warn("files: the staff photo state check failed; no hold changes this run", {
       error: errorClass(e),
     });
     return null;
   }
+}
+
+/** File states that mean the row is on its way out: never the approved photo again. */
+const GOING = new Set(["removing", "infected"]);
+
+/**
+ * The source staff photos' rows (owner, still there?), read under the academy's RLS context. A
+ * missing row, or one being deleted, is `gone`; a row that is no staff photo counts as gone too
+ * (a recorded source never changes purpose).
+ */
+async function sourceRows(
+  em: EntityManager,
+  ids: readonly string[],
+): Promise<{ fileId: string; ownerId: string | null; gone: boolean }[]> {
+  if (ids.length === 0) return [];
+  const rows = await em.find(FileRow, { id: { $in: [...new Set(ids)].map(fileKey) } });
+  const byId = new Map(rows.map((f) => [String(f.id), f]));
+  return [...new Set(ids)].map((id) => {
+    const f = byId.get(id);
+    const gone = !f || f.purpose !== STAFF_PHOTO_PURPOSE || GOING.has(f.status);
+    return { fileId: id, ownerId: f?.ownerId ?? null, gone };
+  });
+}
+
+/** One source staff photo's row as `sourceRows` reads it (the library's copy refusal). */
+export async function sourcePhotoRow(
+  em: EntityManager,
+  id: string,
+): Promise<{ fileId: string; ownerId: string | null; gone: boolean }> {
+  const [row] = await sourceRows(em, [id]);
+  return row ?? { fileId: id, ownerId: null, gone: true };
+}
+
+/**
+ * Copies (by id) whose bytes are a staff photo's stored width or original (`staff_photo_hashes`,
+ * #8d d1), for copies whose chain broke before their source was recorded: copy id → the staff
+ * photo file id. A library copy is the source's 1024 px (or 256 px) WebP byte for byte.
+ */
+async function sourcesBySha(
+  em: EntityManager,
+  copies: readonly { id: string; sha256: string | null }[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const shas = [...new Set(copies.flatMap((c) => (c.sha256 ? [c.sha256] : [])))];
+  if (shas.length === 0) return out;
+  const rows = await em.execute<{ file_id: string; byte_sha256: string }[]>(
+    `SELECT file_id::text AS file_id, byte_sha256 FROM staff_photo_hashes
+      WHERE byte_sha256 = ANY(?::text[]) AND byte_sha256 <> ''`,
+    [shas],
+  );
+  const bySha = new Map(rows.map((r) => [r.byte_sha256, toPublicId("file", r.file_id)]));
+  for (const c of copies) {
+    const id = c.sha256 ? bySha.get(c.sha256) : undefined;
+    if (id) out.set(c.id, id);
+  }
+  return out;
 }
 
 const linkOf = (f: FileEntity): ChainLink & { hidden: boolean } => ({
@@ -100,6 +179,7 @@ const linkOf = (f: FileEntity): ChainLink & { hidden: boolean } => ({
   mediaSourceId: f.mediaSourceId ? String(f.mediaSourceId) : null,
   held: f.noticeHeldAt != null,
   hidden: f.hiddenAt != null,
+  staffPhotoSourceId: f.staffPhotoSourceId ? String(f.staffPhotoSourceId) : null,
 });
 
 /** A file's chain back to its original, read link by link (null when unknown, as `chainOf`). */
@@ -136,7 +216,14 @@ async function copiesWithChains(
   return all;
 }
 
-type Change = { fileId: string; purpose: string; change: "hold" | "restore"; root: string };
+type Change = {
+  fileId: string;
+  purpose: string;
+  change: "hold" | "restore";
+  root: string;
+  /** Why it is held (value-free); absent on a restore and on Showcase's word. */
+  reason?: SourceHoldReason;
+};
 
 /** Write these holds and restores (re-checked under the transaction), then audit what changed. */
 async function applyChanges(
@@ -170,6 +257,7 @@ async function applyChanges(
       changes: [
         { field: "noticeHeld", after: c.change === "hold", class: "internal" },
         { field: "source", after: c.root, class: "internal" },
+        ...(c.reason ? [{ field: "reason", after: c.reason, class: "internal" as const }] : []),
       ],
       dedupeKey: `file.${c.change === "hold" ? "notice_held" : "notice_restored"}:${c.fileId}:${now.getTime()}`,
     });
@@ -177,8 +265,10 @@ async function applyChanges(
 }
 
 /**
- * One academy's library copies (ACA-2965): hold the family-visible copies of a staff photo whose
- * notice is pending, restore the rest. No answer (flag or tenancy), no change.
+ * One academy's library copies (ACA-2965; #8d d2): hold the family-visible copies of a staff photo
+ * that is not cleared for families (notice pending, replaced, its staff member left, gone), restore
+ * the rest. The source photo id of each copy is recorded on the way (whatever the flag), so a
+ * later deleted link never loses it. No answer (flag or tenancy), no change.
  */
 export async function noticeHoldTenant(
   tenantId: string,
@@ -186,22 +276,58 @@ export async function noticeHoldTenant(
 ): Promise<{ held: number; restored: number }> {
   const none = { held: 0, restored: 0 };
   if (flagOn === null) return none;
-  const files = await withTenant(await getOrm(), { tenantID: tenantId }, copiesWithChains);
-  const copies = staffPhotoCopies(files, MAX_COPY_DEPTH);
-  if (copies.length === 0) return none;
-  let pending: Set<string> | null = new Set();
-  if (flagOn) {
-    const roots = copies.flatMap(({ root }) =>
-      root.ownerId ? [{ fileId: root.id, ownerId: root.ownerId }] : [],
+  const orm = await getOrm();
+  const read = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const files = await copiesWithChains(em);
+    // Copies whose chain broke before their source was recorded: only their bytes can tell.
+    const broken = [...files.values()].filter(
+      (f) =>
+        f.mediaSourceId !== null &&
+        !f.hidden &&
+        familyVisibleTarget(f.purpose) &&
+        !sourceAlong(f, files, MAX_COPY_DEPTH).known,
     );
-    pending = await staffPhotosPending(tenantId, roots);
-  }
+    const shas = broken.length
+      ? await copyShas(
+          em,
+          broken.map((f) => f.id),
+        )
+      : [];
+    const found = staffPhotoCopies(files, MAX_COPY_DEPTH, await sourcesBySha(em, shas));
+    // Record each copy's source photo id once (never overwritten), so it outlives the chain.
+    const record = found.filter((c) => c.record);
+    if (record.length) {
+      const rows = await em.find(FileRow, {
+        id: { $in: record.map((c) => fileKey(c.copy.id)) },
+        staffPhotoSourceId: null,
+      });
+      const by = new Map(record.map((c) => [c.copy.id, c.sourceId]));
+      for (const f of rows) {
+        const src = by.get(String(f.id));
+        if (src) f.staffPhotoSourceId = fileKey(src) as never;
+      }
+      await em.flush();
+    }
+    const ids = found.map((c) => c.sourceId);
+    return { copies: found, sources: ids.length ? await sourceRows(em, ids) : [] };
+  });
+  const { copies, sources } = read;
+  if (copies.length === 0) return none;
+  let states: Map<string, SourcePhotoState> | null = new Map();
+  if (flagOn) states = await staffPhotoStates(tenantId, sources);
   const changes: Change[] = [];
-  for (const { copy, root } of copies) {
-    // A root without its staff record is unknown: waiting (tenancy's own fail-safe rule).
-    const rootPending = pending === null ? null : !root.ownerId || pending.has(root.id);
-    const change = noticeHoldChange(copy.held, holdWanted(flagOn, rootPending));
-    if (change) changes.push({ fileId: copy.id, purpose: copy.purpose, change, root: root.id });
+  for (const { copy, sourceId } of copies) {
+    const reason = states === null ? undefined : sourceHoldReason(states.get(sourceId));
+    const notCleared = !flagOn ? false : reason === undefined ? null : reason !== false;
+    const change = noticeHoldChange(copy.held, holdWanted(flagOn, notCleared));
+    if (change)
+      changes.push({
+        fileId: copy.id,
+        purpose: copy.purpose,
+        change,
+        root: sourceId,
+        ...(change === "hold" && reason ? { reason } : {}),
+      });
   }
   const done = await applyChanges(tenantId, changes, (em) =>
     em.find(FileRow, { id: { $in: changes.map((c) => fileKey(c.fileId)) } }),
@@ -210,6 +336,15 @@ export async function noticeHoldTenant(
     held: done.filter((c) => c.change === "hold").length,
     restored: done.filter((c) => c.change === "restore").length,
   };
+}
+
+/** The stored-bytes hash of these copies (files.sha256), for the hash store fallback. */
+async function copyShas(
+  em: EntityManager,
+  ids: readonly string[],
+): Promise<{ id: string; sha256: string | null }[]> {
+  const rows = await em.find(FileRow, { id: { $in: ids.map(fileKey) } });
+  return rows.map((f) => ({ id: String(f.id), sha256: f.sha256 ?? null }));
 }
 
 /** The academies holding a copy, or a held file (tenant ids only, read across academies). */
@@ -256,7 +391,8 @@ export const noticeHoldSweep = api(
 );
 
 export const _noticeHoldSweep = new CronJob("files-notice-hold-sweep", {
-  title: "Hold family-visible copies of unacknowledged staff photos; restore them after",
+  title:
+    "Hold family-visible copies of staff photos not cleared for families (notice, replaced, left, withdrawn); restore them when cleared",
   every: "5m",
   endpoint: noticeHoldSweep,
 });

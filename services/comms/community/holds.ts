@@ -1,13 +1,16 @@
 import { COMMUNITY_LIMITS } from "@academorix/domain";
 
 import type { Post } from "./entities";
+import { awaitsNoticeRecheck } from "./image-hold-lift";
 
 /**
  * A published post whose photos haven't passed the automated image check yet (ACA-987): its
- * photos are signed for nobody until they do, so no member sees an unchecked photo.
+ * photos are signed for nobody until they do, so no member sees an unchecked photo. That includes
+ * a post whose check waited on a staff photo notice hold (ACA-683 #8d d2) until it is re-checked.
  */
-export const imageScanPending = (p: Pick<Post, "state" | "imageScan">): boolean =>
-  p.state === "published" && p.imageScan === "pending";
+export const imageScanPending = (
+  p: Pick<Post, "state" | "imageScan" | "imageScanCode" | "mediaPurgedAt">,
+): boolean => p.state === "published" && (p.imageScan === "pending" || awaitsNoticeRecheck(p));
 
 /**
  * Hold a published post because consent is gone. Its own media gets a window (CD-13, finding 8):

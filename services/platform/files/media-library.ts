@@ -25,8 +25,8 @@ import { isDerivable } from "./derive";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive } from "./events";
 import { cleanupRows, recordCleanup } from "./object-cleanup";
-import { copyChain, noticeHideOn, staffPhotosPending } from "./notice-holds";
-import { copyRefusedForNotice, familyVisibleTarget, STAFF_PHOTO_PURPOSE } from "./notice-hold";
+import { copyChain, noticeHideOn, sourcePhotoRow } from "./notice-holds";
+import { copyRefusedForNotice, copySourceOf, familyVisibleTarget } from "./notice-hold";
 import { getOrm } from "./orm";
 import { sha256Of } from "./reuse";
 import { DEFAULT_MEDIA_TAKEDOWN_DAYS, MEDIA_TAKEDOWN_DAYS_RANGE } from "./settings-definitions";
@@ -216,17 +216,20 @@ async function noticeRefusesCopy(
   if (!familyVisibleTarget(target)) return false;
   const flagOn = await noticeHideOn();
   if (flagOn === false) return false;
-  const chain = await withTenant(await getOrm(), a, (em) => copyChain(em, src));
-  const root = chain?.[chain.length - 1];
+  const orm = await getOrm();
+  const chain = await withTenant(orm, a, (em) => copyChain(em, src));
+  // The staff photo it carries, per source photo id (recorded, or the chain's original).
+  const sourceId = copySourceOf(chain);
   let rootPending: boolean | null = false;
-  if (root && root.purpose === STAFF_PHOTO_PURPOSE) {
-    const item = { fileId: root.id, ownerId: root.ownerId ?? "" };
-    if (!root.ownerId) rootPending = null;
-    else if (_mediaOwners.noticePending)
-      rootPending = (await _mediaOwners.noticePending(a.tenantID, [item])).includes(root.id);
+  if (sourceId) {
+    const row = await withTenant(orm, a, (em) => sourcePhotoRow(em, sourceId));
+    if (row.gone || !row.ownerId) rootPending = true;
     else {
-      const pending = await staffPhotosPending(a.tenantID, [item]);
-      rootPending = pending === null ? null : pending.has(root.id);
+      // #8d d2: cleared only while it is the current approved photo, its staff member is still
+      // here and the notice is acknowledged; a failed check shows nothing (fail closed).
+      const item = { fileId: sourceId, ownerId: row.ownerId };
+      const ans = await ownerAnswer(a.tenantID, "staff_official_photo", [item], true);
+      rootPending = !ans.shown.has(sourceId) || ans.noticePending.has(sourceId);
     }
   }
   return copyRefusedForNotice({ flagOn, target, chain, rootPending });
@@ -591,6 +594,9 @@ export const copyLibraryMedia = api(
             if (!still) throw coded.notFound("files_file_not_found", "file not found");
             if (allowance !== null)
               assertRoomFor(req.purpose, allowance, await storedBytes(em), bytes.length);
+            // #8d d2: the staff photo the copy carries, per source photo id, recorded whatever the
+            // flag, so a later deleted link (a withdrawn or replaced photo) never loses it.
+            const carried = copySourceOf(await copyChain(em, still));
             return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,
@@ -613,6 +619,7 @@ export const copyLibraryMedia = api(
               scannedAt: src.scannedAt ?? now,
               hiddenAt: null,
               mediaSourceId: src.id as never,
+              staffPhotoSourceId: (carried ?? null) as never,
             });
           }).catch(async (e: unknown) => {
             await careFiles.remove(key).catch(() => undefined);

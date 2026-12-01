@@ -38421,5 +38421,9 @@
   "status.banner.open": "Estado del sistema",
   "status.banner.close": "Cerrar el aviso de estado",
   "status.banner.postedOn": "En la página de estado",
-  "status.banner.details": "Detalles en la página de estado"
+  "status.banner.details": "Detalles en la página de estado",
+  "console.people.guardianReturn.category.removed": "Retirada de la academia",
+  "console.people.guardianReturn.category.left": "Salida de la academia",
+  "console.people.guardianReturn.category.deprovisioned": "Acceso retirado por la organización",
+  "console.people.guardianReturn.category.account_deleted": "Cuenta eliminada"
 }

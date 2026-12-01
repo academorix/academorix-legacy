@@ -44,6 +44,13 @@ import {
   type FamilyInviteEntity,
 } from "./entities";
 import { getOrm } from "./orm";
+import {
+  AWAITING_READMISSION,
+  earlierEndView,
+  returnGateOpen,
+  type EarlierEndView,
+  type GuardianEndCause,
+} from "./guardian-return-rule";
 import { holdWhileNotLive } from "./held-rule";
 import {
   acceptOwnLoginInTx,
@@ -74,6 +81,84 @@ import { callerName } from "./caller-name";
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+// --- a guardian's return after their access ended (ACA-2769 b1) ------------------------------------
+
+/** The person's open return hold in the caller's academy (RLS), or null. */
+async function openReturnHold(
+  em: EntityManager,
+  userId: string,
+): Promise<{ endedAt: Date; endCause: string } | null> {
+  const rows = await em.execute<{ ended_at: Date; end_cause: string }[]>(
+    `SELECT ended_at, end_cause FROM guardian_return_holds
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND user_id = ?::uuid AND cleared_at IS NULL`,
+    [fromPublicId("user", userId)],
+  );
+  const r = rows[0];
+  return r ? { endedAt: new Date(r.ended_at), endCause: r.end_cause } : null;
+}
+
+/** The ids (`usr_…`) among `userIds` whose return is held in the caller's academy. */
+async function heldUserIds(em: EntityManager, userIds: readonly string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const rows = await em.execute<{ user_id: string }[]>(
+    `SELECT user_id::text AS user_id FROM guardian_return_holds
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND cleared_at IS NULL AND user_id = ANY(?::uuid[])`,
+    [`{${userIds.map((u) => fromPublicId("user", u)).join(",")}}`],
+  );
+  return new Set(rows.map((r) => toPublicId("user", r.user_id) as string));
+}
+
+/**
+ * Whether the invite may go out or be used now (guardian-return-rule.ts `returnGateOpen`): always
+ * for a person whose return is not held; while it is, only once staff confirmed it on this invite.
+ */
+async function returnGateOf(em: EntityManager, inv: FamilyInviteEntity): Promise<boolean> {
+  const held = (await openReturnHold(em, inv.guardianUserId as string)) !== null;
+  return returnGateOpen({ held, confirmedAt: inv.readmissionConfirmedAt ?? null });
+}
+
+/**
+ * Close the person's return hold: they took up an invite staff confirmed. From here identity lets
+ * their family membership become active again (core.ts `readmittedAtOf`), and the trigger of
+ * migration 32 lets their links become effective. `by` is the staff member who confirmed.
+ */
+async function closeReturnHold(
+  em: EntityManager,
+  userId: string,
+  by: string | null,
+  now: Date,
+): Promise<void> {
+  await em.execute(
+    `UPDATE guardian_return_holds SET cleared_at = ?, cleared_by = ?::uuid
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND user_id = ?::uuid AND cleared_at IS NULL`,
+    [now, by ? fromPublicId("user", by) : null, fromPublicId("user", userId)],
+  );
+}
+
+/**
+ * ACA-2769 b1v (SAFEGUARDING): a guardian's return is confirmed by a member of staff signed in as
+ * themself, never by an API key, a support session acting for someone, a read-only or purpose-bound
+ * credential (a scheduled AI workflow) or a chat channel's approved write: any of those would make
+ * the return as silent as the paths the hold closes.
+ */
+function refuseReturnOnBehalf(a: AuthData): void {
+  if (a.actingFor || a.method === "api_key" || a.readOnly === true || a.purpose || a.aiChannelWrite)
+    throw coded.permissionDenied(
+      "people_return_confirmed_by_staff_themself",
+      "Only a member of staff, signed in as themself, can confirm this guardian's return",
+    );
+}
+
+/** Refused while the person's return is held and staff did not confirm it on this invite. */
+const RETURN_NOT_CONFIRMED = () =>
+  coded.failedPrecondition(
+    "people_failed_precondition",
+    "Confirm this guardian's return to the academy first",
+  );
 
 export const TTL_DAYS = 7;
 export const DAY = 86_400_000;
@@ -518,10 +603,58 @@ export async function inviteGuardians(
       status: "pending_claim",
     });
     const uuid = fromPublicId("athlete", athleteId);
-    const out: { invite: FamilyInviteEntity; token: string; athlete: Athlete }[] = [];
+    const out: {
+      invite: FamilyInviteEntity;
+      token: string;
+      athlete: Athlete;
+      awaiting: boolean;
+    }[] = [];
     for (const l of links) {
       const g = await em.findOne(GuardianRow, { userId: l.userId });
       if (!g) continue;
+      // ACA-2769 b1: the person's access here ended. Their invite waits for staff to confirm the
+      // return (no email, no usable token); a second child joins the one already waiting.
+      const returnHold = await openReturnHold(em, l.userId as string);
+      if (returnHold) {
+        const waiting = await em.findOne(FamilyInviteRow, {
+          guardianUserId: l.userId,
+          kind: "guardian",
+          status: AWAITING_READMISSION,
+        });
+        if (waiting) {
+          if (!waiting.athleteIds.includes(uuid)) {
+            waiting.athleteIds = [...waiting.athleteIds, uuid];
+            waiting.updatedAt = now;
+          }
+          continue;
+        }
+        const invite = em.create(FamilyInviteRow, {
+          id: newInviteId(),
+          tenantId: tenantId as never,
+          kind: "guardian",
+          athleteIds: [uuid],
+          guardianUserId: l.userId,
+          guardianEmail: g.email,
+          channel: "email",
+          // Never usable: confirming the return mints the token that goes out.
+          tokenHash: hash(newToken(tenantId)),
+          expiresAt: new Date(now.getTime() + TTL_DAYS * DAY),
+          status: AWAITING_READMISSION,
+          resendCount: 0,
+          resendDay: null,
+          paperReason: null,
+          createdBy: (by.userId ?? null) as never,
+          createdAt: now,
+          updatedAt: now,
+          acceptedAt: null,
+          revokedAt: null,
+          guardianAttestation: null,
+          readmissionEndedAt: returnHold.endedAt,
+          readmissionCause: returnHold.endCause,
+        });
+        out.push({ invite, token: "", athlete, awaiting: true });
+        continue;
+      }
       const open = await em.findOne(FamilyInviteRow, {
         guardianUserId: l.userId,
         kind: "guardian",
@@ -565,12 +698,27 @@ export async function inviteGuardians(
         tenantId: tenantId as never,
         userId: l.userId,
       });
-      out.push({ invite, token, athlete });
+      out.push({ invite, token, athlete, awaiting: false });
     }
     await em.flush();
     return out;
   });
   for (const m of made) {
+    if (m.awaiting) {
+      const audit = {
+        action: "family_invite.awaiting_readmission",
+        scopePath: m.athlete.scopePath,
+        target: { type: "family_invite", id: m.invite.id, label: null, athleteId },
+        changes: [
+          { field: "guardianUserId", after: m.invite.guardianUserId, class: "internal" as const },
+          { field: "status", after: AWAITING_READMISSION, class: "public" as const },
+        ],
+      };
+      if (a) await recordAudit(a, tenantId, audit);
+      else await recordSystemAudit(tenantId, by.name || "Family invites", audit);
+      await liveInvite(tenantId, m.athlete.scopePath, m.invite.id);
+      continue;
+    }
     if (hold) {
       await liveInvite(tenantId, m.athlete.scopePath, m.invite.id);
       continue;
@@ -833,6 +981,10 @@ export const acceptFamilyInvite = api(
                 }
                 throw coded.notFound("people_invite_not_found", "invite not found");
               }
+              // ACA-2769 b1: the person's access here ended. Only an invite staff confirmed brings
+              // them back, and taking it up closes the hold (value-free not_found otherwise).
+              if (invite.kind === "guardian" && !(await returnGateOf(em, invite)))
+                throw coded.notFound("people_invite_not_found", "invite not found");
               // ACA-2550: accepting claims every pending guardian link of this address here, so an
               // acceptance that claims any (a guardian invite, or an own-login invite with guardian
               // links pending) needs the 18+ and authority attestation while the flag is on: refused
@@ -877,6 +1029,8 @@ export const acceptFamilyInvite = api(
               }
               // Every pending claim of this address here — siblings invited separately too. Their
               // athlete rows are locked in id order first (a link write locks its athlete row).
+              if (invite.readmissionConfirmedAt)
+                await closeReturnHold(em, a.userID, invite.readmissionConfirmedBy ?? null, now);
               const pending = await em.find(GuardianLinkRow, {
                 userId: a.userID as never,
                 status: "pending_claim",
@@ -1252,6 +1406,10 @@ export const resendFamilyInvite = api(
                 "people_this_invite_was_already_answered",
                 "This invite was already answered",
               );
+            // ACA-2769 b1: an invite waiting for the return to be confirmed goes out only through
+            // the confirmation, and none goes to a held person unconfirmed.
+            if (invite.status === AWAITING_READMISSION || !(await returnGateOf(em, invite)))
+              throw RETURN_NOT_CONFIRMED();
             const today = isoDay(now);
             const count = invite.resendDay === today ? invite.resendCount : 0;
             if (count >= MAX_RESENDS_PER_DAY)
@@ -1354,9 +1512,15 @@ export const sendHeldFamilyInvites = api(
             const scope = new Map(
               athletes.map((x) => [fromPublicId("athlete", x.id) as string, x.scopePath]),
             );
+            // ACA-2769 b1: never a held person's invite that staff did not confirm.
+            const heldPeople = await heldUserIds(
+              em,
+              rows.filter((r) => !r.readmissionConfirmedAt).map((r) => r.guardianUserId as string),
+            );
             const mine = rows.filter(
               (r) =>
                 r.athleteIds.length > 0 &&
+                !(heldPeople.has(r.guardianUserId as string) && !r.readmissionConfirmedAt) &&
                 (!only || r.athleteIds.some((u) => only.has(u))) &&
                 r.athleteIds.every((u) => {
                   const p = scope.get(u);
@@ -1623,6 +1787,16 @@ export const confirmFamilyInviteOnPaper = api(
                   "people_this_invite_was_already_answered",
                   "This invite was already answered",
                 );
+              // ACA-2769 b1: on paper too, a held person comes back only once staff confirmed the
+              // return on this invite; confirming on paper then closes the hold.
+              if (!(await returnGateOf(em, r.inv))) throw RETURN_NOT_CONFIRMED();
+              if (r.inv.readmissionConfirmedAt)
+                await closeReturnHold(
+                  em,
+                  r.inv.guardianUserId as string,
+                  r.inv.readmissionConfirmedBy ?? null,
+                  now,
+                );
               await lockAthletesInOrder(
                 em,
                 r.athletes.map((x) => x.id as string),
@@ -1768,4 +1942,136 @@ export const reactivateGuardianLink = api(
   },
   async (req: LinkStatusRequest): Promise<{ linkStatus: string }> =>
     guard(() => setLinkStatus(req, "active")),
+);
+
+// --- confirming a guardian's return (ACA-2769 b1, SAFEGUARDING) -----------------------------------
+
+/**
+ * A guardian's return as staff see it before confirming: the earlier end of the person's access to
+ * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned | account_deleted),
+ * never a time, a
+ * reason or anything about why.
+ */
+export interface GuardianReturnWire {
+  inviteId: string;
+  /** The person the invite is for (`usr_…`). */
+  guardianUserId: string;
+  /** The earlier end of their access here. */
+  earlierEnd: EarlierEndView;
+  /** `awaiting_readmission` until staff confirm; then the invite's own status. */
+  status: string;
+  /** When staff confirmed the return (ISO), or null. */
+  confirmedAt: string | null;
+}
+
+/** The return view of an invite made while its person's return was held, or not_found. */
+function returnWire(inv: FamilyInviteEntity): GuardianReturnWire {
+  if (inv.kind !== "guardian" || !inv.readmissionEndedAt)
+    throw coded.notFound("people_invite_not_found", "invite not found");
+  return {
+    inviteId: inv.id,
+    guardianUserId: inv.guardianUserId as string,
+    earlierEnd: earlierEndView(
+      new Date(inv.readmissionEndedAt),
+      (inv.readmissionCause ?? null) as GuardianEndCause | null,
+    ),
+    status: effectiveStatus(inv),
+    confirmedAt: inv.readmissionConfirmedAt
+      ? new Date(inv.readmissionConfirmedAt).toISOString()
+      : null,
+  };
+}
+
+/**
+ * `GET /people/invites/:id/readmission` — what the confirmation shows: the earlier end's date and
+ * category. `guardians.manage` on every child the invite names; an invite that was not made for a
+ * held person is not_found.
+ */
+export const guardianReturn = api(
+  { expose: true, auth: true, method: "GET", path: "/people/invites/:id/readmission" },
+  async ({ id }: { id: string }): Promise<GuardianReturnWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
+      return withTenant(await getOrm(), a, async (em) =>
+        returnWire((await managedInvite(em, a, id)).inv),
+      );
+    }),
+);
+
+/**
+ * `PUT /people/invites/:id/readmission/confirm` — staff confirm the return of a guardian whose
+ * access to the academy ended, after seeing the earlier end's date and category. The invite goes
+ * out with a fresh link (held instead while the academy is not live); only the person's acceptance
+ * of it brings them back (invites.ts `acceptFamilyInvite` closes the hold, identity then lets the
+ * family membership become active). Audited: who confirmed, never a detail. Idempotent.
+ */
+export const confirmGuardianReturn = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/readmission/confirm" },
+  async (req: Idem & { id: string }): Promise<GuardianReturnWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      refuseReturnOnBehalf(a);
+      await gate.requireModule("families", a.tenantID);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `confirmGuardianReturn:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const holdInvites = await holdWhileNotLive(a.tenantID);
+          const orm = await getOrm();
+          const now = new Date();
+          const token = newToken(a.tenantID);
+          const done = await withTenant(orm, a, async (em) => {
+            const r = await managedInvite(em, a, req.id);
+            returnWire(r.inv);
+            if (r.inv.readmissionConfirmedAt) return { ...r, fresh: false };
+            if (r.inv.status !== AWAITING_READMISSION)
+              throw coded.failedPrecondition(
+                "people_this_invite_was_already_answered",
+                "This invite was already answered",
+              );
+            r.inv.readmissionConfirmedBy = a.userID as never;
+            r.inv.readmissionConfirmedAt = now;
+            r.inv.tokenHash = hash(token);
+            r.inv.expiresAt = new Date(now.getTime() + TTL_DAYS * DAY);
+            r.inv.status = holdInvites ? "held" : "sent";
+            r.inv.channel = "email";
+            r.inv.updatedAt = now;
+            const has = await em.count(FamilyInviteInboxRow, { inviteId: r.inv.id as never });
+            if (!has)
+              em.create(FamilyInviteInboxRow, {
+                inviteId: r.inv.id,
+                tenantId: a.tenantID as never,
+                userId: r.inv.guardianUserId,
+              });
+            await em.flush();
+            return { ...r, fresh: true };
+          });
+          if (done.fresh) {
+            if (done.inv.status === "sent") await deliver(a.tenantID, done.inv, token);
+            await recordAudit(a, a.tenantID, {
+              action: "family_invite.readmission_confirmed",
+              scopePath: done.scopePath,
+              target: { type: "family_invite", id: done.inv.id, label: null },
+              changes: [
+                {
+                  field: "status",
+                  before: AWAITING_READMISSION,
+                  after: done.inv.status,
+                  class: "public",
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            await liveInvite(a.tenantID, done.scopePath, done.inv.id);
+          }
+          return returnWire(done.inv);
+        },
+      );
+    }),
 );

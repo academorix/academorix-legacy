@@ -1,0 +1,146 @@
+# security-scans — the scans mise.toml installed but nothing ran (docs/plans/repo-tidy-2026-11-17.md; Legal v2.2 T15,
+# ACA-2562). gitleaks already runs elsewhere (lefthook, full-checks.yml, secrets-all-refs.yml).
+#
+#   dependencies  OSV-Scanner over every tracked lockfile (Stackra ADR 0174, the shape of the Stackra template's
+#                 "Dependency scan (OSV-Scanner)" job): ci/scripts/dependency-scan.mjs checks osv-scanner.toml's
+#                 rules (one advisory per ignore, a reason, an expiry at most 90 days ahead), then scans
+#                 pnpm-lock.yaml, the desktop Cargo.lock, the eas-cli package-lock.json and the video worker's
+#                 requirement files, at the versions they pin (--no-resolve). A finding FAILS the job: fix it by a
+#                 version bump, or ignore it for a dated, reasoned while in osv-scanner.toml. The 22 advisories found
+#                 on 30 Nov 2026 are ignored there until 2027-02-27, so the job starts green and goes red on the
+#                 first new advisory, and on every baseline entry nobody fixed or renewed by then.
+#   workflows     actionlint over .github/workflows (clean on 30 Nov 2026: a new finding FAILS the job), then zizmor
+#                 (GitHub Actions security audit, offline) REPORT ONLY: on 30 Nov 2026 it reports 96 high findings,
+#                 87 of them actions pinned to a tag instead of a commit (unpinned-uses); the job prints them and
+#                 never fails on them until they are fixed and the step is made blocking (docs/security/t15-controls.md).
+#
+# When:
+#   pull_request  that changes a lockfile, a package.json, osv-scanner.toml, mise.toml or .github/ → both scans
+#   push          to main or development → both scans of what merged
+#   schedule      nightly: a new advisory against an unchanged lockfile shows up within a day
+#   by hand       workflow_dispatch
+#
+# A workflow of its own: a finding never skips or fails ci.yml's "verify", and no deploy waits on it (backend.yml and
+# frontends.yml wait for "verify" only). Each tool is the version mise.toml pins, downloaded from its release and
+# checked against its sha256 before it runs. Every action is pinned to a commit (zizmor's unpinned-uses).
+#
+# Test only: nothing here deploys or writes to the repository. Secrets: none. The report artifact holds advisory ids,
+# package names and versions only.
+name: security-scans
+
+on:
+  pull_request:
+    paths:
+      - "pnpm-lock.yaml"
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "**/Cargo.lock"
+      - "**/requirements*.txt"
+      - "osv-scanner.toml"
+      - "mise.toml"
+      - "ci/scripts/dependency-scan.mjs"
+      - ".github/**"
+  push:
+    branches: [main, development]
+  schedule:
+    - cron: "17 1 * * *" # 05:17 UAE, after secrets-all-refs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to a pull request cancels the older scan; merges and the nightly run always finish.
+  group: security-scans-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dependencies:
+    name: Dependency scan (OSV-Scanner)
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: osv-scanner (the version mise.toml pins, checked against its release checksum)
+        env:
+          OSV_SCANNER_VERSION: 2.7.0
+          OSV_SCANNER_SHA256_AMD64: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
+          OSV_SCANNER_SHA256_ARM64: 4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7
+        run: |
+          case "$(uname -m)" in
+            x86_64) arch=amd64; sum="$OSV_SCANNER_SHA256_AMD64" ;;
+            aarch64 | arm64) arch=arm64; sum="$OSV_SCANNER_SHA256_ARM64" ;;
+            *) echo "::error::no pinned osv-scanner for $(uname -m)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/osv-scanner"
+          mkdir -p "$dir"
+          bin="osv-scanner_linux_${arch}"
+          curl -sSfL -o "$dir/$bin" "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/$bin"
+          echo "$sum  $dir/$bin" | sha256sum --check --strict
+          mv "$dir/$bin" "$dir/osv-scanner"
+          chmod +x "$dir/osv-scanner"
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Dependency scan
+        env:
+          OSV_REPORT: ${{ runner.temp }}/osv-report.json
+        run: node ci/scripts/dependency-scan.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # The scanner's JSON report (advisory ids, package names and versions), for whoever fixes a finding.
+        if: ${{ !cancelled() }}
+        with:
+          name: dependency-scan
+          path: ${{ runner.temp }}/osv-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  workflows:
+    name: Workflow scan (actionlint, zizmor report)
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint and zizmor (the versions mise.toml pins, checked against their release checksums)
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256_AMD64: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          ACTIONLINT_SHA256_ARM64: 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
+          ZIZMOR_VERSION: 1.31.1
+          ZIZMOR_SHA256_AMD64: d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99
+          ZIZMOR_SHA256_ARM64: 37eebbd5762a44f262d94875431b14a6d2402991e90a685113ea97b8b41be833
+        run: |
+          case "$(uname -m)" in
+            x86_64) al=amd64; alsum="$ACTIONLINT_SHA256_AMD64"; zz=x86_64; zzsum="$ZIZMOR_SHA256_AMD64" ;;
+            aarch64 | arm64) al=arm64; alsum="$ACTIONLINT_SHA256_ARM64"; zz=aarch64; zzsum="$ZIZMOR_SHA256_ARM64" ;;
+            *) echo "::error::no pinned actionlint / zizmor for $(uname -m)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/workflow-scan"
+          mkdir -p "$dir"
+          tgz="actionlint_${ACTIONLINT_VERSION}_linux_${al}.tar.gz"
+          curl -sSfL -o "$dir/$tgz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$tgz"
+          echo "$alsum  $dir/$tgz" | sha256sum --check --strict
+          tar -xzf "$dir/$tgz" -C "$dir" actionlint
+          tgz="zizmor-${zz}-unknown-linux-gnu.tar.gz"
+          curl -sSfL -o "$dir/$tgz" "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/$tgz"
+          echo "$zzsum  $dir/$tgz" | sha256sum --check --strict
+          tar -xzf "$dir/$tgz" -C "$dir" zizmor
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: actionlint (blocking)
+        run: actionlint -no-color
+      - name: zizmor (report only, offline)
+        # Never fails the job: the findings are printed and counted for the follow-up that pins the actions and turns
+        # this step blocking.
+        run: |
+          set +e
+          zizmor --offline --no-progress --format plain .github > "$RUNNER_TEMP/zizmor.txt" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/zizmor.txt"
+          summary=$(grep -E '^[0-9]+ findings' "$RUNNER_TEMP/zizmor.txt" | tail -1)
+          echo "::notice title=zizmor (report only)::exit $rc; ${summary:-no summary line}"
+          exit 0

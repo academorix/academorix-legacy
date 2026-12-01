@@ -23,7 +23,7 @@ import { inChunks, withoutNoticePending } from "./rules";
  * that (`inChunks`), so an id past the cap is never read as "not listed" or "not standing".
  *   development  the athlete a goal check-in photo belongs to
  *   iam, notifications   who is told, and the fixed sentences
- *   config       the platform flag `staffPhoto.hideUnacknowledgedPublished` (ACA-683 #8c)
+ *   config       the flag `staffPhoto.hideUnacknowledgedPublished`, per academy (#8c, #8d d4b)
  */
 
 export type As = { authData: AuthData } | undefined;
@@ -216,16 +216,18 @@ export async function noticeHoldOutputFiles(outputIds: readonly string[], held: 
   await files.noticeHoldShowcaseOutputs({ outputIds: [...outputIds], held }, as);
 }
 
-/** The platform flag gating the staff photo notice hide (off everywhere until verified). */
+/** The flag gating the staff photo notice hide (off everywhere until verified; per academy). */
 const NOTICE_HIDE_FLAG = "staffPhoto.hideUnacknowledgedPublished";
 
 /**
- * The flag as the platform reads it; `null` when the flag store did not answer (the sweep then
- * changes nothing: a hide is never placed or dropped on an answer it didn't get).
+ * The flag for THIS academy (ACA-683 #8d d4b, CTO 1 Dec: per academy, a pilot academy first; OFF
+ * at the global or the academy level is off, config's `academyCapabilityFlag`); `null` when the
+ * flag store did not answer (the sweep then changes nothing: a hide is never placed or dropped on
+ * an answer it didn't get).
  */
-export async function noticeHideOn(): Promise<boolean | null> {
+export async function noticeHideOn(tenantId: string): Promise<boolean | null> {
   try {
-    const f = await config.platformCapabilityFlag({ key: NOTICE_HIDE_FLAG });
+    const f = await config.academyCapabilityFlag({ key: NOTICE_HIDE_FLAG, tenantId });
     return f.source === "store" ? f.on : null;
   } catch (e) {
     warn("showcase: the staff photo notice flag could not be read", { error: errName(e) });

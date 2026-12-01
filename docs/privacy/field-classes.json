@@ -12,7 +12,7 @@
   "services": 46,
   "servicesWithClasses": 10,
   "entities": 446,
-  "fields": 5302,
+  "fields": 5303,
   "classed": 1246,
   "missing": 0,
   "unknown": 0,
@@ -2123,7 +2123,7 @@
   "platform/files": {
    "file": null,
    "entities": 1,
-   "fields": 23
+   "fields": 24
   },
   "platform/forms": {
    "file": null,

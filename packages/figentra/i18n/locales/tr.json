@@ -26912,6 +26912,7 @@
   "error.code.files_media_purpose_not_in_library": "Medya kütüphanesi yalnızca topluluk, hedef ve personel fotoğraflarını içerir.",
   "error.code.files_media_staff_photo_notice_pending": "Bu fotoğraf, içindeki personel fotoğraf bildirimini onaylayana kadar ailelerin gördüğü yerlere gidemez.",
   "error.code.files_media_takedown_reason_required": "Bu fotoğrafın neden kaldırıldığını yazın.",
+  "error.code.files_upload_matches_staff_photo": "Bu fotoğraf, henüz ailelere gösterilmesine izin verilmemiş bir personelin resmî fotoğrafı olduğu için burada kullanılamaz.",
   "nav.item.media-library": "Medya kütüphanesi",
   "nav.desc.media-library": "Onaylı fotoğraflar ve kaldırılmaları",
   "console.media.intro": "Akademinin onayla zaten elinde tuttuğu fotoğraflar: topluluk gönderileri, hedef girişleri ve onaylı personel fotoğrafları. Bu sayfayı yalnızca sahipler ve yöneticiler görür.",

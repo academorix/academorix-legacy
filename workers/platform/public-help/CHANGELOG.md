@@ -2,6 +2,11 @@
 
 ## 0.0.1
 
+- ACA-2942 eval boot fix: the eval Worker booted under `wrangler dev` with "Incorrect type for map
+  entry MAX_TEXTS", because its main module exported constants. `eval/worker.ts` now exports only
+  its handler; the routes, limits and types move to `eval/handler.ts`. A test checks every
+  wrangler config main module exports only handlers (and its Durable Object classes). The eval
+  compatibility date is 2026-09-15, the newest the Mac wrangler dev (4.130) boots.
 - ACA-2942 S4 a3 (ADR 0083 A2): the retrieval eval. A fixed query set (10 questions x 15 locales,
   expected corpus keys), recall@5 scoring against the addendum's bars (0.8 for ar, ur, ml, zh-Hans;
   0.7 for the rest), the pick rule, and an eval Worker run only under `wrangler dev`; one command

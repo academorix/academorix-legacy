@@ -541,6 +541,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorDslRotaHealth: {
+    service: "support",
+    endpoint: "GET /support/operator/safeguarding/dsl-rota/health",
+    impl: (c) => () => wire(c.enc.support.operatorDslRotaHealth()),
+  },
+  clearOperatorDslRotaDeadLetters: {
+    service: "support",
+    endpoint: "POST /support/operator/safeguarding/dsl-rota/dead-letters/clear",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorClearDslRotaDeadLetters({
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorStarterPolicies: {
     service: "support",
     endpoint: "GET /support/operator/starter-policies",

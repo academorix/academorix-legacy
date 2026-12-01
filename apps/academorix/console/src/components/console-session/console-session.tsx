@@ -55,6 +55,7 @@ import { isNetworkFailure } from "../../functions/network-error.function";
 import { orgSsoRefusal } from "../../functions/sign-in-realm";
 import { turnstileRefusalCode } from "../../functions/turnstile.function";
 import { browserPeers, startupSessionState } from "../../functions/session-check.function";
+import { sessionRetryStep } from "../../functions/boot/session-boot.function";
 import {
   holdsConsoleSession,
   markSignedOut,
@@ -190,8 +191,15 @@ interface ConsoleSession {
    * null. The route gate shows the can't-reach state for it instead of a role message.
    */
   unreachable: unknown;
-  /** Reads the session again (the can't-reach state's "Try again"). */
+  /**
+   * Reads the session again (the outage state's Retry, ACA-3022): the start-up check while it has not
+   * answered, otherwise `me`. Each call is a new attempt (`bootAttempt`), with a new time limit.
+   */
   retrySession(): void;
+  /** Counts the Retry presses of this tab; a gate's time limit belongs to one attempt (ACA-3022). */
+  bootAttempt: number;
+  /** `me` is being read (the first read, a Retry or a refetch). */
+  sessionFetching: boolean;
   signIn(input: ConsoleSignIn): Promise<SignInResult>;
   /** Answers a `two_factor` result with a code from the authenticator or a backup code. */
   completeTwoFactor(input: {
@@ -294,6 +302,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // Whether this tab has held a session: the start-up check saw one, or the person signed in here.
   // A visit whose check was refused only ASSUMES one (below), and has no session to end (ACA-2259).
   const sessionHeld = useRef(false);
+  // ACA-3022: a Retry while the start-up check has not answered runs it again (`checkRun`); the old
+  // run, if it ever answers, is ignored (`live`). Every Retry is a new attempt for the gates' limit.
+  const [checkRun, setCheckRun] = useState(0);
+  const [bootAttempt, setBootAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -330,7 +342,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a Retry (`checkRun`) is the trigger
+  }, [checkRun]);
 
   // /sign-up runs with a session that has no academy (no console role) yet: don't load `me`
   // there, and don't sign that session out — the page drives it until the academy exists.
@@ -618,8 +631,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const unreachable = sessionUnreachable({ hasMe: me !== null, meError: meQuery.error })
     ? meQuery.error
     : null;
-  const { refetch: refetchMe } = meQuery;
-  const retrySession = useCallback(() => void refetchMe(), [refetchMe]);
+  const { refetch: refetchMe, isFetching: sessionFetching } = meQuery;
+  const retrySession = useCallback(() => {
+    setBootAttempt((n) => n + 1);
+    if (sessionRetryStep(signedIn) === "check") setCheckRun((n) => n + 1);
+    else void refetchMe();
+  }, [signedIn, refetchMe]);
 
   const value = useMemo<ConsoleSession>(
     () => ({
@@ -628,6 +645,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       unreachable,
       retrySession,
+      bootAttempt,
+      sessionFetching,
       signIn,
       completeTwoFactor,
       completeDesktopSignIn,
@@ -640,6 +659,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       unreachable,
       retrySession,
+      bootAttempt,
+      sessionFetching,
       signIn,
       completeTwoFactor,
       completeDesktopSignIn,

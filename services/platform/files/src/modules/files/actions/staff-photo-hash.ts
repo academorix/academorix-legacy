@@ -36,8 +36,12 @@ import { SVG_MIME } from "../../images/functions/svg-sanitize.function";
  *     stripper that bakes the orientation in (ImageMagick `-auto-orient -strip`, a canvas export
  *     to PNG) turns a phone portrait's stored pixels into the rotated ones, so a staff photo's
  *     original keeps this form too, and an upload's both forms are compared;
- *   - each further frame of an animated upload (WebP, GIF; `frames`, up to `MAX_FRAMES`), as
- *     displayed: a staff photo hidden behind a blank first frame still matches.
+ *   - each further frame of an animated upload (WebP, GIF; `frames`), as displayed, read in
+ *     batches of at most `MAX_FRAMES` frames and `MAX_DECODE_PIXELS` pixels up to `MAX_FRAMES_TOTAL`
+ *     frames (ACA-2993 item 3): a staff photo hidden behind a blank first frame, or deep in a long
+ *     animation, still matches; an animation longer than that is `truncated` and refused;
+ *   - a declared `video/*` upload is read for an image too (`sniffedMime`, ACA-2993 item 2): the
+ *     bytes decide, so a staff photo relabelled as a video still matches.
  *
  * Every staff official photo keeps these hashes (its original and each derived width the academy
  * ever serves, 256 and 1024 px WebP, since those are the only copies anyone can download) in
@@ -64,8 +68,20 @@ export const PIXEL_HASH_PREFIX = "px1";
 /** Pixels per decode at most (as `derive.ts`): a decompression bomb is refused, not decoded. */
 export const MAX_DECODE_PIXELS = 64_000_000;
 
-/** Frames of an animated upload compared at most (each one as displayed). */
+/**
+ * Frames of an animated upload decoded in one batch at most (each one as displayed); a batch is
+ * also kept under `MAX_DECODE_PIXELS` in total (ACA-2993 item 3: an animation over 100 frames, or
+ * over 64 M pixels in all, is read in several batches instead of its first frame only).
+ */
 export const MAX_FRAMES = 100;
+
+/**
+ * Frames of one animated upload compared at most, over all its batches. A longer animation is not
+ * fully read: its hashes are flagged `truncated`, which the match counts as an unknown state and
+ * refuses (fail safe, as an unreadable staff photo does). A real upload is far below it (the
+ * upload size limit allows a few hundred frames at most).
+ */
+export const MAX_FRAMES_TOTAL = 2000;
 
 /** The variant key of an original in `staff_photo_hashes` (a derived width is its size word). */
 export const ORIGINAL = "";
@@ -114,9 +130,21 @@ export const UNCHECKED_UPLOAD_PURPOSES: ReadonlySet<string> = new Set([
   "medical_media",
 ]);
 
+/**
+ * A declared type whose bytes are sniffed for an image (ACA-2993 item 2): a staff photo uploaded
+ * declared as `video/*` is still an image to every viewer that decodes it, so the bytes decide,
+ * not the label. Only up to `MAX_SNIFF_BYTES` (a real video above it is never an image the slot's
+ * own size limit would take).
+ */
+export const sniffedMime = (mime: string): boolean => mime.startsWith("video/");
+
+/** Largest declared-video upload read to look for an image (the image upload limit). */
+export const MAX_SNIFF_BYTES = 10 * 1024 * 1024;
+
 /** Whether an upload of this purpose and type is compared with the staff photos. */
 export function hashCheckedUpload(purpose: string, mime: string): boolean {
   if (UNCHECKED_UPLOAD_PURPOSES.has(purpose)) return false;
+  if (sniffedMime(mime)) return true;
   return mime.startsWith("image/") && mime !== SVG_MIME;
 }
 
@@ -156,6 +184,11 @@ export interface DecodedForms {
   oriented: string | null;
   /** Each further frame of an animation, as displayed (empty for a still image). */
   frames: string[];
+  /**
+   * Some frames of a long animation were not compared (over `MAX_FRAMES_TOTAL`, or a batch could
+   * not be decoded): the compared forms are not all of the image. Absent / false = all compared.
+   */
+  truncated?: boolean;
 }
 
 const NO_FORMS: DecodedForms = { pixel: null, oriented: null, frames: [] };
@@ -175,8 +208,8 @@ async function heicForms(bytes: Uint8Array): Promise<DecodedForms> {
 
 async function sharpForms(bytes: Uint8Array): Promise<DecodedForms> {
   const sharp = await loadSharp();
-  const open = (pages: number) =>
-    sharp(bytes, { limitInputPixels: MAX_DECODE_PIXELS, ignoreIcc: true, pages });
+  const open = (pages: number, page = 0) =>
+    sharp(bytes, { limitInputPixels: MAX_DECODE_PIXELS, ignoreIcc: true, pages, page });
   const rgba = (img: ReturnType<typeof open>) =>
     img.toColourspace("srgb").ensureAlpha().raw({ depth: "uchar" }).toBuffer({
       resolveWithObject: true,
@@ -192,27 +225,41 @@ async function sharpForms(bytes: Uint8Array): Promise<DecodedForms> {
       oriented = pixelHash({ width: o.info.width, height: o.info.height, data: o.data });
   }
   const frames: string[] = [];
-  const pages = Math.min(meta.pages ?? 1, MAX_FRAMES);
-  if (pages > 1) {
+  let truncated = false;
+  const total = meta.pages ?? 1;
+  const w = first.info.width;
+  const h = meta.pageHeight ?? first.info.height;
+  if (total > 1 && h > 0) {
+    // ACA-2993 item 3: the further frames are read in batches, each under the decode pixel limit
+    // (so a long or large animation is no longer compared on its first frame only), up to
+    // `MAX_FRAMES_TOTAL` frames; anything not read marks the forms `truncated`.
+    const perBatch = Math.max(1, Math.min(MAX_FRAMES, Math.floor(MAX_DECODE_PIXELS / (w * h))));
+    const wanted = Math.min(total, MAX_FRAMES_TOTAL);
+    truncated = total > wanted;
+    const frameBytes = w * h * 4;
     try {
-      const all = await rgba(open(pages));
-      const h = all.info.pageHeight ?? meta.pageHeight ?? 0;
-      const w = all.info.width;
-      const frameBytes = w * h * 4;
-      if (h > 0 && all.info.channels === 4 && all.data.length >= frameBytes * pages)
-        for (let i = 1; i < pages; i++)
+      for (let start = 1; start < wanted; start += perBatch) {
+        const n = Math.min(perBatch, wanted - start);
+        const batch = await rgba(open(n, start));
+        if (batch.info.channels !== 4 || batch.data.length < frameBytes * n) {
+          truncated = true;
+          break;
+        }
+        for (let i = 0; i < n; i++)
           frames.push(
             pixelHash({
               width: w,
               height: h,
-              data: all.data.subarray(i * frameBytes, (i + 1) * frameBytes),
+              data: batch.data.subarray(i * frameBytes, (i + 1) * frameBytes),
             }),
           );
+      }
     } catch {
-      // Too many pixels across the frames, or a broken frame: the first frame still counts.
+      // A batch that cannot be decoded: what was compared so far counts, the rest is unknown.
+      truncated = true;
     }
   }
-  return { pixel, oriented, frames };
+  return { pixel, oriented, frames, ...(truncated ? { truncated } : {}) };
 }
 
 /**
@@ -259,12 +306,20 @@ export interface ImageHashes {
   oriented?: string | null;
   /** Each further animation frame's pixels. */
   frames?: readonly string[];
+  /** Not every frame of a long animation was compared (see `DecodedForms.truncated`). */
+  truncated?: boolean;
   bytes: string;
 }
 
 export async function imageHashes(bytes: Uint8Array, mime: string): Promise<ImageHashes> {
   const f = await decodedImageForms(bytes, mime);
-  return { pixel: f.pixel, oriented: f.oriented, frames: f.frames, bytes: byteHash(bytes) };
+  return {
+    pixel: f.pixel,
+    oriented: f.oriented,
+    frames: f.frames,
+    ...(f.truncated ? { truncated: true } : {}),
+    bytes: byteHash(bytes),
+  };
 }
 
 /** Every pixel hash an upload is compared by (its forms, without duplicates). */

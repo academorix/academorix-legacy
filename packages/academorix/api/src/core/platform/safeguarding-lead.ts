@@ -119,6 +119,28 @@ export interface OperatorSafeguardingLeadConfirmations {
   confirmations: SafeguardingLeadConfirmation[];
 }
 
+/** Why the safeguarding rota's routing is unhealthy (the delivery monitor's words). */
+export type OperatorDslRotaReason = "routing_delayed" | "failed_attempts" | "dead_letter";
+
+/**
+ * `GET /support/operator/safeguarding/dsl-rota/health` (Ops, ACA-2960): the delivery health of the
+ * safeguarding rota's `grant-changed` subscription. A yes / no, the reasons and three counts; no
+ * academy, person, grant, message or case.
+ */
+export interface OperatorDslRotaHealth {
+  healthy: boolean;
+  reasons: OperatorDslRotaReason[];
+  /** Whole minutes the oldest undelivered grant change has waited; null when none waits. */
+  oldestUndeliveredMinutes: number | null;
+  retryingMessages: number;
+  deadLetters: number;
+}
+
+/** `POST /support/operator/safeguarding/dsl-rota/dead-letters/clear` (Ops, ACA-2960): the count cleared. */
+export interface OperatorDslRotaCleared {
+  cleared: number;
+}
+
 /** `GET /iam/safeguarding-lead`. */
 export interface SafeguardingLeadState {
   /** The caller may ask someone (an owner or admin in their own session). */

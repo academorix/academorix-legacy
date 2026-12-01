@@ -20,6 +20,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { CopyValue, LifecycleChip, notify } from "@/components/platform";
+import { ExternalLink } from "@/components/platform/external-link";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { Bound } from "../../commerce/kit";
@@ -36,6 +37,7 @@ import {
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
 import { ErrorNote } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
+import { API_BASE_URL, apiReferenceUrl } from "./api-reference-links";
 import {
   deliveryLifecycle,
   endpointHealth,
@@ -246,6 +248,8 @@ function WebhooksPanels() {
           </Button>
         </div>
       ) : null}
+
+      <ApiReferenceCard />
 
       {endpoints.data && endpoints.data.items.length > 0 ? (
         <EndpointHealthCard
@@ -566,6 +570,44 @@ function EndpointDrawer({
         </div>
       </OverlayForm>
     </ResourceDrawer>
+  );
+}
+
+/* ---- API reference launcher (ACA-1251, row G6) ------------------------------------------- */
+
+/**
+ * The Developers page's way into the public API reference: the base address to copy and two
+ * links that open the Help Centre in a new tab, in the reader's language. The reference carries
+ * a copy-ready request for every call; nothing is sent from here and no key is handled.
+ */
+function ApiReferenceCard() {
+  const { t, locale } = useI18n();
+  return (
+    <SettingsCard
+      helper={t("console.settings.webhooks.api.helper")}
+      title={t("console.settings.webhooks.api.title")}
+    >
+      <div className="space-y-3">
+        <CopyValue label={t("console.settings.webhooks.api.base")} value={API_BASE_URL} />
+        <div className="flex flex-wrap items-center gap-3">
+          <ExternalLink
+            button="secondary"
+            data-testid="api-reference-open"
+            href={apiReferenceUrl("reference", locale)}
+            size="sm"
+          >
+            {t("console.settings.webhooks.api.open")}
+          </ExternalLink>
+          <ExternalLink
+            className="type-small"
+            data-testid="api-reference-events"
+            href={apiReferenceUrl("events", locale)}
+          >
+            {t("console.settings.webhooks.api.events")}
+          </ExternalLink>
+        </div>
+      </div>
+    </SettingsCard>
   );
 }
 

@@ -709,6 +709,7 @@ export const completeUpload = api(
         objectKey: string;
         purpose: string;
         mime: string;
+        sizeBytes: number;
       } | null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
@@ -771,6 +772,7 @@ export const completeUpload = api(
           objectKey: f.objectKey,
           purpose: f.purpose,
           mime: f.mime,
+          sizeBytes: f.sizeBytes,
         };
         // Same transaction as the status: a file is never `scanning` without a queue row, so a
         // lost publish or a crash here still reaches the sweeper (and its overdue alert).

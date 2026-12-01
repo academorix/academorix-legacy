@@ -7513,5 +7513,10 @@
   "status.banner.open": "系统状态",
   "status.banner.close": "关闭状态横幅",
   "status.banner.postedOn": "状态页面上",
-  "status.banner.details": "状态页面上的详情"
+  "status.banner.details": "状态页面上的详情",
+  "console.settings.webhooks.api.title": "API 参考",
+  "console.settings.webhooks.api.helper": "基于公开 API 开发。参考文档为每个调用提供可直接复制的请求；请使用 API 密钥。",
+  "console.settings.webhooks.api.open": "打开 API 参考",
+  "console.settings.webhooks.api.events": "Webhook 事件",
+  "console.settings.webhooks.api.base": "API 基础地址"
 }

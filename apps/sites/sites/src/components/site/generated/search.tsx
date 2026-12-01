@@ -2,7 +2,7 @@ import { SITE_SEARCH_LIMITS, cleanSearchQuery, searchTerms } from "@academorix/d
 import type { Metadata } from "next";
 
 import { SEARCH_PARAM } from "@/src/functions/ld.function";
-import { getSiteSearch } from "@/src/functions/search";
+import { getSiteSearch } from "@/src/functions/search.function";
 import { localizeHref } from "@/src/functions/site-url.function";
 import { fill, plural, wordsFor } from "@/src/functions/words.function";
 

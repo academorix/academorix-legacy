@@ -1,7 +1,8 @@
 /**
  * The text channels' words (SMS, WhatsApp): the kind-only lines of every notice, the kind-only push
  * titles and bodies, and the automatic reply to a family who writes while the academy has messaging
- * off (ACA-2889 follow-up). Pure, en / ar / ru.
+ * off (ACA-2889 follow-up). Pure. The notice lines are en / ar / ru; the automatic reply is written
+ * in all fifteen languages (ACA-2908).
  */
 
 /*
@@ -24,6 +25,7 @@ import {
   accountRecoveryNotice,
   emailLocale,
   type AccountRecoveryNoticeStage,
+  type FullCopy,
 } from "@academorix/emails";
 
 export type TextLocale = "en" | "ar" | "ru";
@@ -171,16 +173,37 @@ const FALLBACK: Line = {
  * the WhatsApp template, if Meta's window has closed, adds only the academy's display name as its
  * {{1}}, as for every text). Never edited per academy: it is not a notice kind, so no academy copy
  * reaches it.
+ *
+ * ACA-2908: written in all fifteen languages (`FullCopy`, checked by the type), so no family reads
+ * English by fallback. The English, Arabic and Russian lines are the CTO-approved originals; the other
+ * twelve use the academy word each language's email catalogue already uses (学院, Akademie, akademya
+ * ...) and the same register (formal "Sie" / "vous" in de / fr, informal "tú" in es).
  */
-const INBOUND_AUTO_REPLY: Line = {
+const INBOUND_AUTO_REPLY: FullCopy<string> = {
   en: "This academy isn't receiving messages here right now. Please contact them directly.",
   ar: "هذه الأكاديمية لا تستقبل الرسائل هنا حاليًا. يُرجى التواصل معها مباشرةً.",
+  hi: "यह अकादमी अभी यहाँ संदेश स्वीकार नहीं कर रही है। कृपया उनसे सीधे संपर्क करें।",
+  ur: "یہ اکیڈمی فی الحال یہاں پیغامات وصول نہیں کر رہی۔ براہِ کرم ان سے براہِ راست رابطہ کریں۔",
+  bn: "এই একাডেমি এখন এখানে বার্তা গ্রহণ করছে না। অনুগ্রহ করে তাদের সঙ্গে সরাসরি যোগাযোগ করুন।",
+  ml: "ഈ അക്കാദമി ഇപ്പോൾ ഇവിടെ സന്ദേശങ്ങൾ സ്വീകരിക്കുന്നില്ല. ദയവായി അവരെ നേരിട്ട് ബന്ധപ്പെടുക.",
+  fil: "Hindi tumatanggap ng mga mensahe rito ang akademyang ito sa ngayon. Mangyaring direktang makipag-ugnayan sa kanila.",
+  fa: "این آکادمی در حال حاضر پیام‌ها را در اینجا دریافت نمی‌کند. لطفاً مستقیماً با آن تماس بگیرید.",
   ru: "Сейчас академия не принимает здесь сообщения. Пожалуйста, свяжитесь с ней напрямую.",
+  "zh-Hans": "该学院目前不在此处接收消息，请直接与其联系。",
+  fr: "Cette académie ne reçoit pas de messages ici pour le moment. Veuillez la contacter directement.",
+  es: "Esta academia no está recibiendo mensajes por aquí en este momento. Por favor, contáctala directamente.",
+  "pt-BR":
+    "Esta academia não está recebendo mensagens aqui no momento. Entre em contato com ela diretamente.",
+  de: "Diese Akademie nimmt hier derzeit keine Nachrichten entgegen. Bitte wenden Sie sich direkt an sie.",
+  tr: "Bu akademi şu anda burada mesaj almıyor. Lütfen doğrudan akademiyle iletişime geçin.",
 };
 
-/** The automatic reply's words in a text language (en / ar / ru; anything else reads English). */
+/**
+ * The automatic reply's words in the recipient's language: any of the fifteen (`ar-SA` reads `ar`,
+ * `zh-CN` reads `zh-Hans`, `tl` reads `fil`); an unknown tag or none reads English.
+ */
 export const inboundAutoReplyText = (locale: string | null | undefined): string =>
-  INBOUND_AUTO_REPLY[textLocale(locale)];
+  INBOUND_AUTO_REPLY[emailLocale(locale)];
 
 export const textLocale = (l: string | null | undefined): TextLocale =>
   l === "ar" ? "ar" : l === "ru" ? "ru" : "en";

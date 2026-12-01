@@ -25,7 +25,14 @@ import { recorderAcademies, sweepExpiredCodeKeys } from "./recorder-keys";
  * The coach live view (ACA-2833) is tidied here too: a view past its grant that nobody ended is marked `expired`
  * (its ticket goes), a view's row goes 30 days after it was opened, and a removed camera's live input is deleted at
  * the provider and here.
+ *
+ * It is also the only deleter of a quarantined upload (ACA-2958 r1): a file whose finish came while a camera switch
+ * was off is never stored (its row `discarded`, reason `switched_off`, file id kept); the next run removes its file
+ * through files and stamps `purged_at` on the row.
  */
+
+/** The discard reason of an upload quarantined at its finish because a camera switch was off. */
+export const QUARANTINED_SWITCHED_OFF = "switched_off";
 
 /** Purge one academy's recordings past retention; returns how many were purged. */
 export async function purgeOldRecordings(tenantId: string, now = new Date()): Promise<number> {
@@ -39,6 +46,38 @@ export async function purgeOldRecordings(tenantId: string, now = new Date()): Pr
     ),
   );
   let purged = 0;
+  // Quarantined at the finish (switched off, ACA-2958 r1): deleted on the first run, whatever their age.
+  const quarantined = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.find(
+      RecordingRow,
+      {
+        status: "discarded",
+        discardReason: QUARANTINED_SWITCHED_OFF,
+        fileId: { $ne: null },
+        purgedAt: null,
+      },
+      { limit: 500, orderBy: { updatedAt: "asc" } },
+    ),
+  );
+  for (const r of quarantined) {
+    await files.purgeVenueRecording({ tenantId, ownerId: r.id });
+    await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.nativeUpdate(
+        RecordingRow,
+        { id: r.id, status: "discarded", purgedAt: null },
+        { purgedAt: now, updatedAt: now },
+      ),
+    );
+    await recordSystemAudit(tenantId, "Recording retention", {
+      action: "camera.recording_purged",
+      scopePath: r.scopePath,
+      target: { type: "venue_camera", id: r.cameraId, eventId: r.eventId },
+      changes: [{ field: "recordingId", after: r.id, class: "internal" }],
+      reason: "Quarantined: cameras switched off at upload",
+      dedupeKey: `camera.recording_purged:${r.id}`,
+    });
+    purged++;
+  }
   for (const r of due) {
     await files.purgeVenueRecording({ tenantId, ownerId: r.id });
     await withTenant(orm, { tenantID: tenantId }, (em) =>

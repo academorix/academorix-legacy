@@ -20,9 +20,9 @@ import {
   LEGAL_ENTITY,
   START_TRIAL_HREF,
 } from "../../../../../functions/marketing/site.function";
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -1378,7 +1378,7 @@ const DATA_RESIDENCY: PageDoc = {
       // on the lime slab the primary is the slab's ink button, the trial an ink ring (PAGE-TYPES 11)
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: {
-        label: `Start ${TRIAL_DAYS}-day free trial`,
+        label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`,
         href: START_TRIAL_HREF,
         variant: "secondary",
       },

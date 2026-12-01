@@ -14,7 +14,6 @@ import {
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
-  TRIAL_DAYS,
   type AcademyPlanId,
   type AddOnId,
 } from "../../../../../functions/marketing/plan-facts.function";
@@ -22,6 +21,7 @@ import {
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, PageDoc, ProductShot, WlCell, WlMock } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 
@@ -125,7 +125,7 @@ const row = (feature: string, id: AddOnId, status?: "coming") => ({
 
 const BRANDED_SETUP = setupPlanOf("branded_app");
 
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 
 /* ─── The fictional academy in the colour preview ───────────────────────────────────────── */
 

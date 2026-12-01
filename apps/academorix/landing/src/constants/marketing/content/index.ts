@@ -46,6 +46,11 @@
  * warning per slug. A document with no snapshot twin is used as is. Library documents carry no
  * sections and are not guarded. Remove the block and the guard once the seed is imported.
  *
+ * Every snapshot resolution above (and `SANITY_DISABLED=1`) is reported to the content-source guard
+ * (`src/functions/sanity/content-source.function.ts`, ACA-2546): inert until the switch
+ * `LANDING_SANITY_CONTENT_REQUIRED=1` is set on the production build, which then fails on the first
+ * one. Legal pins and the footer's legal lines are by design and never reported.
+ *
  * Every read is tagged (`sanity`, `sanity:<type>`, `sanity:<type>:<slug>`) so the GROQ webhook
  * at `/api/revalidate` refreshes exactly what changed.
  */
@@ -53,6 +58,7 @@ import { cache } from "react";
 
 import { sanityDisabled } from "@/src/functions/sanity/env.function";
 import { sanityFetch } from "@/src/functions/sanity/fetch.function";
+import { noteSnapshotContent } from "@/src/functions/sanity/content-source.function";
 import { orSnapshot } from "@/src/functions/sanity/snapshot.function";
 import {
   toDoc,
@@ -94,6 +100,7 @@ import { DEMO_HREF } from "@/src/functions/marketing/site.function";
 import {
   getCatalogue,
   withCatalogue as withPrices,
+  withPlanValues,
   withPriceTokens,
 } from "@/src/constants/website/catalogue.constant";
 import { gateSignupCtas } from "@/src/functions/website/signup-gate.function";
@@ -195,6 +202,7 @@ function drawable(doc: AnyDoc): boolean {
   if (isRenderableDoc(doc, doc._type, LAND_BY_KEY.get(key))) return true;
   if (!LOCAL_BY_KEY.has(key)) return true;
   warnOldShape(doc._type, doc.slug);
+  noteSnapshotContent("old-shape", key);
   return false;
 }
 
@@ -220,7 +228,11 @@ function repoCopies<T extends DocType>(docs: DocTypeMap[T][]): DocTypeMap[T][] {
 async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
   const local = () => [...(LOCAL_DOCS[type] as readonly DocTypeMap[T][])];
   // Legal text is versioned in the repo (`./legal-pin.constant.ts`): the `legal` type is never read from Sanity.
-  if (sanityDisabled || isPinned(type)) return local();
+  if (isPinned(type)) return local();
+  if (sanityDisabled) {
+    noteSnapshotContent("disabled", type);
+    return local();
+  }
   return orSnapshot(async () => {
     const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
       query: DOCS_BY_TYPE_QUERY,
@@ -233,6 +245,7 @@ async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
     const added = LAND_DOCS.filter(
       (d): d is DocTypeMap[T] => d._type === type && !have.has(d.slug),
     );
+    for (const d of added) noteSnapshotContent("redesign-default", `${d._type}:${d.slug}`);
     return [...docs, ...added];
   }, local);
 }
@@ -249,11 +262,18 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   const local = () =>
     (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
   // A legal document or the /legal index: the repo's copy, never Sanity's (`./legal-pin.constant.ts`).
-  if (sanityDisabled || isPinned(type, slug)) return local();
+  if (isPinned(type, slug)) return local();
+  if (sanityDisabled) {
+    noteSnapshotContent("disabled", `${type}:${slug}`);
+    return local();
+  }
   return orSnapshot(async () => {
     const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
+    if (res.doc) return guarded<T>(toDoc(res.doc) as DocTypeMap[T]);
     // Redesign default 3 (see the header): a new document the dataset has no copy of yet.
-    return res.doc ? guarded<T>(toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
+    const added = landDoc(type, slug);
+    if (added) noteSnapshotContent("redesign-default", `${type}:${slug}`);
+    return added;
   }, local);
 }
 
@@ -391,15 +411,18 @@ export async function getPage<T extends DocType>(
 }
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
-  if (sanityDisabled) return draft(LOCAL_NAVIGATION, locale);
+  if (sanityDisabled) {
+    noteSnapshotContent("disabled", "navigation");
+    return draft(LOCAL_NAVIGATION, locale);
+  }
   const nav = await orSnapshot(
     () => readNavigation(locale),
     () => draft(LOCAL_NAVIGATION, locale),
   );
   // ACA-2360: until the dataset carries the phone footer, it is the snapshot's.
-  return nav.phoneFooter
-    ? nav
-    : { ...nav, phoneFooter: (await draft(LOCAL_NAVIGATION, locale)).phoneFooter };
+  if (nav.phoneFooter) return nav;
+  noteSnapshotContent("redesign-default", "navigation.phoneFooter");
+  return { ...nav, phoneFooter: (await draft(LOCAL_NAVIGATION, locale)).phoneFooter };
 }
 
 async function readNavigation(locale: Locale): Promise<NavigationDoc> {
@@ -416,7 +439,9 @@ async function readNavigation(locale: Locale): Promise<NavigationDoc> {
   const doc =
     !own && isAssetLocale(locale) ? await draft(toNavigation(nav), locale) : toNavigation(nav);
   // Redesign default 2: the new header needs menus in the redesign's shape.
-  return doc.menus.some((m) => m.banners?.length) ? doc : draft(LOCAL_NAVIGATION, locale);
+  if (doc.menus.some((m) => m.banners?.length)) return doc;
+  noteSnapshotContent("redesign-default", "navigation.menus");
+  return draft(LOCAL_NAVIGATION, locale);
 }
 
 export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavigationDoc> {
@@ -430,7 +455,9 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
   // A link to the Apps store leaves the menus where the store does not serve (ACA-2608), before the
   // store links that stay are resolved to the store's address.
   const open = withoutClosedStore(chipped, storeOpen(process.env.NEXT_PUBLIC_APP_ENV));
-  return withSignupGate(withoutPaths(localizeHrefs(open, locale), hiddenPaths(settings)), locale);
+  // The menus' plan values ("Start {{plan:trial.days}}-day free trial") from the catalogue.
+  const valued = await withPlanValues(open, locale);
+  return withSignupGate(withoutPaths(localizeHrefs(valued, locale), hiddenPaths(settings)), locale);
 }
 
 /**
@@ -460,7 +487,10 @@ export const getSiteSettings = cache(
       const legal = withLegalEnglish(drafted, LOCAL_SITE_SETTINGS, SITE_SETTINGS_ROOT, locale);
       return localizeHrefs(legal, locale);
     };
-    if (sanityDisabled) return local();
+    if (sanityDisabled) {
+      noteSnapshotContent("disabled", "siteSettings");
+      return local();
+    }
     return orSnapshot(() => readSiteSettings(locale), local);
   },
 );
@@ -484,13 +514,19 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
   const english = englishRaw ? toSiteSettings(englishRaw) : LOCAL_SITE_SETTINGS;
   const settings = withLegalEnglish(localized, english, SITE_SETTINGS_ROOT, locale);
   // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
-  if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
+  if (!settings.land) {
+    noteSnapshotContent("redesign-default", "siteSettings.land");
+    settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
+  }
   // Redesign default 1c: the hosting flag's name (ACA-2108), until the dataset's `land` has it: the
   // snapshot's "Flag of Qatar" in this language, from the i18n catalogue (ACA-2137).
-  if (!settings.land.hostingFlag?.trim())
+  if (!settings.land.hostingFlag?.trim()) {
+    noteSnapshotContent("redesign-default", "siteSettings.land.hostingFlag");
     settings.land = withHostingFlag(settings.land, (await draft(LOCAL_SITE_SETTINGS, locale)).land);
+  }
   // Redesign default 1b: the language control's words (ACA-2285), until the dataset's document has them.
   if (!settings.preferences.languageSearch) {
+    noteSnapshotContent("redesign-default", "siteSettings.preferences.languageSearch");
     const local = (await draft(LOCAL_SITE_SETTINGS, locale)).preferences;
     settings.preferences = { ...local, ...settings.preferences };
   }

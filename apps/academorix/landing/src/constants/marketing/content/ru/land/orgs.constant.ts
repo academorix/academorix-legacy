@@ -243,16 +243,16 @@ export const STRINGS: Record<string, string> = {
     "План настройки в порядке продукта: организация, академии, сотрудники, импорт, платежи, сайт.",
   "The Enterprise plan in short": "Тариф Enterprise коротко",
   Capacity: "Объём",
-  "2,000 athletes and 5 academies, more as agreed":
-    "2,000 спортсменов и 5 академий, больше по договорённости",
+  "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
+    "{{plan:enterprise.athletes}} спортсменов и {{plan:enterprise.academies}} академий, больше по договорённости",
   Price: "Цена",
-  "From {{price:plan.enterprise.month}} a month, 12 months. No VAT charged":
-    "От {{price:plan.enterprise.month}} в месяц, на 12 месяцев. НДС не взимается",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
+    "От {{price:plan.enterprise.month}} в месяц, на {{plan:enterprise.term_months}} месяцев. НДС не взимается",
   "Own domain": "Собственный домен",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "Дополнение, {{price:addon.own_domain.starter}} в месяц, на любом тарифе",
   Billing: "Оплата",
-  "One invoice from us, in AED": "Один счёт от нас, в AED",
+  "One invoice from us, in {{plan:plans.currency}}": "Один счёт от нас, в {{plan:plans.currency}}",
   "Group, federation or authority": "Группа, федерация или ведомство",
   "you@yourgroup.example": "you@yourgroup.example",
   "Operations or academy manager": "Операции или управляющий академией",

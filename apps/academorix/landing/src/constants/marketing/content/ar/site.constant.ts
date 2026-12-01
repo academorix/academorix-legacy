@@ -252,6 +252,8 @@ export const STRINGS: Record<string, string> = {
   "/ month, billed yearly": "/ شهرياً، بفوترة سنوية",
   Inputs: "المدخلات",
   "{athletes} athletes · {branches}": "{athletes} رياضياً · {branches}",
+  // The plan-limit form ("{{plan:starter.branches}} branch") and the count label (siteSettings.labels.pricing.branchOne).
+  "{{plan:starter.branches}} branch": "{{plan:starter.branches}} فرع",
   "1 branch": "فرع واحد",
   "{count} branches": "{count} فروع",
   "{plan} plan": "خطة {plan}",

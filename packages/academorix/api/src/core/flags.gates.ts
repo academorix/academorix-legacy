@@ -115,7 +115,7 @@ const financeShared = {
     "The finance pages' pickers and what the caller may do: every finance screen reads it.",
 } as const;
 
-/** money/commerce/api-admin.ts: the catalogue, which no one module owns. */
+/** pay/commerce/src/modules/commerce/actions/api-admin.action.ts: the catalogue, which no one module owns. */
 const commerceShared = {
   adminProducts: "The product catalogue: memberships and the front desk sell from it (pilot).",
   upsertProduct: "The product catalogue: memberships and the front desk sell from it (pilot).",
@@ -127,7 +127,7 @@ const tenancyShared = {
   tenantContext: "The academy's context for the header and switcher: read before any module.",
 } as const;
 
-/** academy/people/invites.ts: the invitee's side, before they belong to the academy. */
+/** academorix/people/src/modules/family_invites/actions/invites.action.ts: the invitee's side, before they belong to the academy. */
 const inviteeSide = {
   previewFamilyInvite:
     "The invite link's preview (nobody signed in yet): how a guardian joins the academy.",
@@ -216,28 +216,39 @@ export const MODULE_SERVER_GATES = {
   structure: {
     gate: "server",
     paths: [
-      "academy/structure",
-      "platform/tenancy/console.ts",
-      "platform/tenancy/api.ts",
-      "platform/tenancy/tenant-context.ts",
+      "academorix/structure",
+      "platform/tenancy/src/modules/tenancy/actions/console.action.ts",
+      "platform/tenancy/src/modules/tenancy/actions/api.action.ts",
+      "platform/tenancy/src/modules/tenancy/actions/tenant-context.action.ts",
     ],
     open: tenancyShared,
     core: CORE.structure,
   },
-  regions: { gate: "server", paths: ["platform/tenancy/console.ts"], core: CORE.regions },
+  regions: {
+    gate: "server",
+    paths: ["platform/tenancy/src/modules/tenancy/actions/console.action.ts"],
+    core: CORE.regions,
+  },
   // Seasons, the rollover, registration windows and age rules.
   seasons: {
     gate: "server",
-    paths: ["platform/tenancy/console.ts", "platform/tenancy/seasons-rules.ts"],
+    paths: [
+      "platform/tenancy/src/modules/tenancy/actions/console.action.ts",
+      "platform/tenancy/src/modules/tenancy/actions/seasons-rules.action.ts",
+    ],
     core: CORE.seasons,
   },
-  sports: { gate: "server", paths: ["platform/tenancy/console.ts"], core: CORE.sports },
+  sports: {
+    gate: "server",
+    paths: ["platform/tenancy/src/modules/tenancy/actions/console.action.ts"],
+    core: CORE.sports,
+  },
   // Spaces, opening hours, venues and their map, hire (terms, extras, quotes, series) and the
   // family self-booking; the staff bookings in endpoints.ts are `bookings`. The map's basemap tile
   // proxies stay open (imagery, no academy data).
   facilities: {
     gate: "server",
-    paths: ["academy/facilities"],
+    paths: ["venue/facilities"],
     open: {
       venueImageryStyle: "The basemap style the venue map loads: imagery, no academy data.",
       venueImageryTile: "Basemap tiles behind the venue map: imagery, no academy data.",
@@ -247,19 +258,22 @@ export const MODULE_SERVER_GATES = {
     core: CORE.facilities,
   },
   // The staff bookings endpoints; spaces and the family self-booking are `facilities`.
-  bookings: { gate: "server", paths: ["academy/facilities/endpoints.ts"] },
+  bookings: {
+    gate: "server",
+    paths: ["venue/facilities/src/modules/facilities/actions/endpoints.action.ts"],
+  },
   // --- people -----------------------------------------------------------------------
   // The athlete record, quick add, guests, avatars, enrolment fields and the people search. The
   // subject access export (data-export.ts) is a privacy right and is no module's.
   athletes: {
     gate: "server",
     paths: [
-      "academy/people/athletes.ts",
-      "academy/people/athlete-avatar.ts",
-      "academy/people/quick-add.ts",
-      "academy/people/guests.ts",
-      "academy/people/custom-fields.ts",
-      "academy/people/search.ts",
+      "academorix/people/src/modules/athletes/actions/athletes.action.ts",
+      "academorix/people/src/modules/athletes/actions/athlete-avatar.action.ts",
+      "academorix/people/src/modules/athletes/actions/quick-add.action.ts",
+      "academorix/people/src/modules/athletes/actions/guests.action.ts",
+      "academorix/people/src/modules/enrollment/actions/custom-fields.action.ts",
+      "academorix/people/src/modules/athletes/actions/search.action.ts",
     ],
     core: CORE.athletes,
   },
@@ -268,12 +282,12 @@ export const MODULE_SERVER_GATES = {
   families: {
     gate: "server",
     paths: [
-      "academy/people/guardians.ts",
-      "academy/people/guardians-import.ts",
-      "academy/people/invites.ts",
-      "academy/people/family.ts",
-      "academy/people/households.ts",
-      "academy/people/held-invites.ts",
+      "academorix/people/src/modules/guardians/actions/guardians.action.ts",
+      "academorix/people/src/modules/guardians/actions/guardians-import.action.ts",
+      "academorix/people/src/modules/family_invites/actions/invites.action.ts",
+      "academorix/people/src/modules/guardians/actions/family.action.ts",
+      "academorix/people/src/modules/guardians/actions/households.action.ts",
+      "academorix/people/src/modules/family_invites/actions/held-invites.action.ts",
     ],
     calls: ["setLinkStatus"],
     open: {
@@ -288,11 +302,11 @@ export const MODULE_SERVER_GATES = {
   staff: {
     gate: "server",
     paths: [
-      "platform/tenancy/console.ts",
-      "platform/tenancy/staff-assignments.ts",
-      "platform/tenancy/staff-photos.ts",
-      "platform/tenancy/staff-photo-reuse.ts",
-      "money/finance/staff-file.ts",
+      "platform/tenancy/src/modules/tenancy/actions/console.action.ts",
+      "platform/tenancy/src/modules/staff/actions/staff-assignments.action.ts",
+      "platform/tenancy/src/modules/staff/actions/staff-photos.action.ts",
+      "platform/tenancy/src/modules/staff/actions/staff-photo-reuse.action.ts",
+      "pay/finance/src/modules/staff_file/actions/staff-file.action.ts",
     ],
     core: CORE.staff,
   },
@@ -308,7 +322,7 @@ export const MODULE_SERVER_GATES = {
   // documents (an identity document is `identityDocuments` as well).
   documents: {
     gate: "server",
-    paths: ["care/documents", "academy/people/documents.ts"],
+    paths: ["care/documents", "academorix/people/src/modules/athletes/actions/documents.action.ts"],
     core: CORE.documents,
   },
   // By type: writes that add, edit, replace, verify or reject an identity document (and creating an
@@ -326,17 +340,20 @@ export const MODULE_SERVER_GATES = {
   teams: {
     gate: "server",
     paths: [
-      "platform/tenancy/console.ts",
-      "platform/tenancy/teams-bulk.ts",
-      "platform/tenancy/teams-import.ts",
-      "platform/tenancy/teams-season.ts",
+      "platform/tenancy/src/modules/tenancy/actions/console.action.ts",
+      "platform/tenancy/src/modules/teams/actions/teams-bulk.action.ts",
+      "platform/tenancy/src/modules/teams/actions/teams-import.action.ts",
+      "platform/tenancy/src/modules/teams/actions/teams-season.action.ts",
     ],
     core: CORE.teams,
   },
   // Who is on which team, placements and transfers.
   rosters: {
     gate: "server",
-    paths: ["academy/people/rosters.ts", "academy/people/placements.ts"],
+    paths: [
+      "academorix/people/src/modules/enrollment/actions/rosters.action.ts",
+      "academorix/people/src/modules/enrollment/actions/placements.action.ts",
+    ],
     core: CORE.rosters,
   },
   // The board, slots, invitations, attendance, decisions, conversion and trial-day video; the
@@ -369,7 +386,7 @@ export const MODULE_SERVER_GATES = {
       "academorix/people/src/modules/crm/actions/registrations.action.ts",
       "academorix/people/src/modules/crm/actions/search.action.ts",
       "academorix/people/src/modules/crm/actions/waitlist.action.ts",
-      "academy/people/crm/registration-kit.ts",
+      "academorix/people/src/modules/crm/actions/registration-kit.ts",
     ],
   },
   // --- schedule & attendance --------------------------------------------------------
@@ -378,7 +395,7 @@ export const MODULE_SERVER_GATES = {
   // secret link (nobody signed in): the feed's own academy answers the gate.
   schedule: {
     gate: "server",
-    paths: ["academy/scheduling"],
+    paths: ["academorix/scheduling"],
     core: CORE.schedule,
   },
   privateSessions: {
@@ -387,12 +404,18 @@ export const MODULE_SERVER_GATES = {
   },
   attendance: {
     gate: "server",
-    paths: ["academy/attendance/api.ts", "academy/attendance/history-import.ts"],
+    paths: [
+      "academorix/attendance/src/modules/attendance/actions/api.action.ts",
+      "academorix/attendance/src/modules/attendance/actions/history-import.action.ts",
+    ],
     core: CORE.attendance,
   },
   attendanceAnalytics: {
     gate: "server",
-    paths: ["insights/reports/endpoints.ts", "insights/reports/analytics.ts"],
+    paths: [
+      "academorix/reports/src/modules/digests/actions/endpoints.action.ts",
+      "academorix/reports/src/modules/analytics/actions/analytics.action.ts",
+    ],
     core: CORE.attendanceAnalytics,
   },
   // --- development ------------------------------------------------------------------
@@ -482,7 +505,11 @@ export const MODULE_SERVER_GATES = {
   // Reporting, the family's sign-off, return to play and the console's incident views.
   incidents: {
     gate: "server",
-    paths: ["care/safety/coach.ts", "care/safety/console.ts", "care/safety/family.ts"],
+    paths: [
+      "care/safety/src/modules/session_safety/actions/coach.action.ts",
+      "care/safety/src/modules/safety_admin/actions/console.action.ts",
+      "care/safety/src/modules/family_safety/actions/family.action.ts",
+    ],
     open: { ...coachSafetyShared, ...familySafetyShared },
     core: CORE.incidents,
   },
@@ -490,42 +517,60 @@ export const MODULE_SERVER_GATES = {
   // (pickup, autonomy, ratio rules).
   pickup: {
     gate: "server",
-    paths: ["care/safety/coach.ts", "care/safety/console.ts", "care/safety/family.ts"],
+    paths: [
+      "care/safety/src/modules/session_safety/actions/coach.action.ts",
+      "care/safety/src/modules/safety_admin/actions/console.action.ts",
+      "care/safety/src/modules/family_safety/actions/family.action.ts",
+    ],
     open: { ...coachSafetyShared, ...familySafetyShared },
     core: CORE.pickup,
   },
   // The DSL's case queue; raising a concern is `raiseConcern`. Cases stay DSL-rota only (RLS).
   safeguarding: {
     gate: "server",
-    paths: ["care/safety/console.ts"],
+    paths: ["care/safety/src/modules/safety_admin/actions/console.action.ts"],
     core: CORE.safeguarding,
   },
   raiseConcern: {
     gate: "server",
-    paths: ["care/safety/coach.ts"],
+    paths: ["care/safety/src/modules/session_safety/actions/coach.action.ts"],
     open: coachSafetyShared,
     core: CORE.raiseConcern,
   },
   // The credential board, and the check-in credentials and gates (wristbands, QR) behind it.
   credentials: {
     gate: "server",
-    paths: ["care/safety/console.ts", "academy/attendance/credentials.ts"],
+    paths: [
+      "care/safety/src/modules/safety_admin/actions/console.action.ts",
+      "academorix/attendance/src/modules/attendance/actions/credentials.action.ts",
+    ],
     calls: ["transition"],
     core: CORE.credentials,
   },
   // The staff consent reports; a guardian's own consent answers stay open (a privacy right).
   consents: {
     gate: "server",
-    paths: ["care/safety/console.ts", "care/safety/family-consent.ts"],
+    paths: [
+      "care/safety/src/modules/safety_admin/actions/console.action.ts",
+      "care/safety/src/modules/family_safety/actions/family-consent.action.ts",
+    ],
     open: familyConsentRights,
     core: CORE.consents,
   },
   // The staff access log; the family's own access log stays open (a right).
-  accessLog: { gate: "server", paths: ["care/safety/console.ts"], core: CORE.accessLog },
+  accessLog: {
+    gate: "server",
+    paths: ["care/safety/src/modules/safety_admin/actions/console.action.ts"],
+    core: CORE.accessLog,
+  },
   // Broadcasts, roll call and a family's acknowledgement.
   emergency: {
     gate: "server",
-    paths: ["care/safety/coach.ts", "care/safety/console.ts", "care/safety/family.ts"],
+    paths: [
+      "care/safety/src/modules/session_safety/actions/coach.action.ts",
+      "care/safety/src/modules/safety_admin/actions/console.action.ts",
+      "care/safety/src/modules/family_safety/actions/family.action.ts",
+    ],
     open: { ...coachSafetyShared, ...familySafetyShared },
     core: CORE.emergency,
   },
@@ -536,16 +581,16 @@ export const MODULE_SERVER_GATES = {
   invoices: {
     gate: "server",
     paths: [
-      "money/commerce/api-billing.ts",
-      "money/commerce/api-family.ts",
-      "money/commerce/api-admin.ts",
-      "money/commerce/pay-links.ts",
-      "money/commerce/payment-reversal.ts",
-      "money/commerce/api-opening-balances.ts",
-      "money/commerce/api-zatca.ts",
-      "money/commerce/vat-status.ts",
-      "money/commerce/tax-export.ts",
-      "money/commerce/entitlements/forecast.ts",
+      "pay/commerce/src/modules/billing/actions/api-billing.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-family.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-admin.action.ts",
+      "pay/commerce/src/modules/commerce/actions/pay-links.action.ts",
+      "pay/commerce/src/modules/payment/actions/payment-reversal.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-opening-balances.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-zatca.action.ts",
+      "pay/commerce/src/modules/commerce/actions/vat-status.action.ts",
+      "pay/commerce/src/modules/tax/actions/tax-export.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/forecast.action.ts",
     ],
     open: commerceShared,
     core: CORE.invoices,
@@ -560,14 +605,14 @@ export const MODULE_SERVER_GATES = {
       "pay/commerce/src/modules/commerce/actions/api-admin.action.ts",
       "pay/commerce/src/modules/commerce/actions/api-family.action.ts",
       "pay/commerce/src/modules/commerce/actions/desk-card.action.ts",
-      "money/commerce/shop/stock.ts",
-      "money/commerce/shop/stocktake.ts",
-      "money/commerce/terminal.ts",
+      "pay/commerce/src/modules/shop/actions/stock.ts",
+      "pay/commerce/src/modules/shop/actions/stocktake.ts",
+      "pay/commerce/src/modules/commerce/actions/terminal.ts",
       // Use and money by space and the off-peak price suggestions (ACA-1495): facilities' `moneyGate`.
-      "academy/facilities/space-money.ts",
+      "venue/facilities/src/modules/venues/functions/space-money.ts",
       // Events and parties packages (ACA-1498): the catalogue, the approval and the pay link (facilities' `moneyGate`).
       // A package quote through createHireQuote / replaceHireQuote checks the same gate in code (requirePackageQuoteGates).
-      "academy/facilities/hire-packages.ts",
+      "venue/facilities/src/modules/venues/functions/hire-packages.ts",
     ],
     // requirePackageGates / requirePackageQuoteGates: facilities' events and parties packages (ACA-1498).
     calls: [
@@ -583,22 +628,22 @@ export const MODULE_SERVER_GATES = {
   memberships: {
     gate: "server",
     paths: [
-      "money/commerce/api-billing.ts",
-      "money/commerce/api-family.ts",
-      "money/commerce/api-admin.ts",
-      "money/commerce/membership-start.ts",
-      "money/commerce/recommendations.ts",
-      "money/commerce/entitlements/adjust.ts",
-      "money/commerce/entitlements/admin.ts",
-      "money/commerce/entitlements/exceptions.ts",
-      "money/commerce/entitlements/extras.ts",
-      "money/commerce/entitlements/family.ts",
-      "money/commerce/entitlements/freeze.ts",
-      "money/commerce/entitlements/offers.ts",
-      "money/commerce/entitlements/packs.ts",
-      "money/commerce/entitlements/reports.ts",
-      "money/commerce/entitlements/trial.ts",
-      "money/commerce/pricing",
+      "pay/commerce/src/modules/billing/actions/api-billing.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-family.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-admin.action.ts",
+      "pay/commerce/src/modules/commerce/actions/membership-start.action.ts",
+      "pay/commerce/src/modules/commerce/actions/recommendations.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/adjust.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/admin.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/exceptions.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/extras.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/family.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/freeze.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/offers.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/packs.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/reports.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/trial.action.ts",
+      "pay/commerce/src/modules/pricing",
     ],
     open: commerceShared,
     core: CORE.memberships,
@@ -607,7 +652,11 @@ export const MODULE_SERVER_GATES = {
   // the overview, budget list and ledger export `reports`).
   expenses: {
     gate: "server",
-    paths: ["money/finance/api.ts", "money/finance/recurring.ts", "money/finance/mileage.ts"],
+    paths: [
+      "pay/finance/src/modules/finance/actions/api.action.ts",
+      "pay/finance/src/modules/expense_planning/actions/recurring.action.ts",
+      "pay/finance/src/modules/finance/functions/mileage.ts",
+    ],
     calls: ["expensesCaller"],
     open: financeShared,
   },
@@ -639,12 +688,12 @@ export const MODULE_SERVER_GATES = {
   announcements: {
     gate: "server",
     paths: [
-      "platform/notifications/api.ts",
-      "platform/notifications/engagement.ts",
-      "platform/notifications/copy-api.ts",
-      "platform/notifications/email-branding.ts",
-      "platform/notifications/channel-test.ts",
-      "platform/notifications/sms-api.ts",
+      "platform/notifications/src/modules/notifications/actions/api.action.ts",
+      "platform/notifications/src/modules/notifications/actions/engagement.action.ts",
+      "platform/notifications/src/modules/notifications/actions/copy-api.action.ts",
+      "platform/notifications/src/modules/notifications/actions/email-branding.action.ts",
+      "platform/notifications/src/modules/notifications/actions/channel-test.action.ts",
+      "platform/notifications/src/modules/notifications/actions/sms-api.action.ts",
     ],
     open: memberInbox,
     core: CORE.announcements,
@@ -702,10 +751,10 @@ export const MODULE_SERVER_GATES = {
   reports: {
     gate: "server",
     paths: [
-      "insights/reports",
-      "money/finance/overview.ts",
-      "money/finance/journal.ts",
-      "money/finance/budgets.ts",
+      "academorix/reports",
+      "pay/finance/src/modules/reporting/actions/overview.action.ts",
+      "pay/finance/src/modules/reporting/actions/journal.action.ts",
+      "pay/finance/src/modules/expense_planning/actions/budgets.action.ts",
     ],
     core: CORE.reports,
   },

@@ -747,7 +747,7 @@ test("must fail: an own gate checked per endpoint (ACA-2630), a new ungated one 
   // appended next to a gated endpoint in the same file
   const appended = {
     ...FILES,
-    "comms/messaging/api.ts":
+    "academorix/messaging/src/modules/messaging/actions/api.action.ts":
       endpoint("inbox", "      await gatedCaller();") + endpoint("threadExport", ""),
   };
   const f = run({ files: appended });
@@ -758,7 +758,13 @@ test("must fail: an own gate checked per endpoint (ACA-2630), a new ungated one 
   );
   assert.match(f[0].message, /`threadExport` in module `messages`'s paths.*gatedCaller/);
   // ...or in a new file under the row's directory
-  const newFile = { ...FILES, "comms/messaging/reports.ts": endpoint("reportThread", "") };
+  const newFile = {
+    ...FILES,
+    "academorix/messaging/src/modules/messaging/actions/reports.action.ts": endpoint(
+      "reportThread",
+      "",
+    ),
+  };
   assert.deepEqual(rules(run({ files: newFile })), ["endpoint-not-gated"]);
   // named open with a one-line reason, it passes
   const open = { threadExport: "The member's own export: a privacy right." };
@@ -785,7 +791,7 @@ test("an own gate's helper passes only when it starts with a gated call (fixed p
   const helper = (body) => `async function threadFlag() {\n${body}  return 1;\n}\n\n`;
   const files = (body) => ({
     ...FILES,
-    "comms/messaging/api.ts":
+    "academorix/messaging/src/modules/messaging/actions/api.action.ts":
       helper(body) +
       endpoint("inbox", "      await gatedCaller();") +
       endpoint("pin", "      await threadFlag();"),
@@ -937,6 +943,30 @@ test("must fail: a new file under care/medical with an ungated exposed endpoint 
   assert.deepEqual(check(endpoint("medicalExport", gateLine("medicalRecords"))), []);
 });
 
+/**
+ * Where a planted ungated endpoint lands on Window B's tree (ACA-2958), and the modules whose rows
+ * must catch it. Written out from Window B's service homes, never read from flags.gates.ts: a row
+ * still naming development's path (`academy/scheduling`, `care/safety/coach.ts`, ...) misses the
+ * plant and the test fails.
+ */
+const PLANTED_AT_WB_PATHS = [
+  ["academorix/scheduling/zz-new.ts", ["schedule"]],
+  ["academorix/reports/zz-new.ts", ["reports"]],
+  [
+    "care/safety/src/modules/session_safety/actions/coach.action.ts",
+    ["emergency", "incidents", "pickup", "raiseConcern"],
+  ],
+  [
+    "platform/tenancy/src/modules/tenancy/actions/console.action.ts",
+    ["regions", "seasons", "sports", "staff", "structure", "teams"],
+  ],
+  ["pay/commerce/src/modules/billing/actions/api-billing.action.ts", ["invoices", "memberships"]],
+  ["academorix/people/src/modules/athletes/actions/athletes.action.ts", ["athletes"]],
+  ["platform/notifications/src/modules/notifications/actions/api.action.ts", ["announcements"]],
+  ["care/medical/zz-new.ts", ["medical", "medicalRecords"]],
+  ["venue/facilities/zz-new.ts", ["facilities"]],
+];
+
 test("must fail: an ungated endpoint planted in a formerly on-everywhere module's paths (ACA-2630)", async () => {
   const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
   const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
@@ -957,19 +987,7 @@ test("must fail: an ungated endpoint planted in a formerly on-everywhere module'
     });
   };
   const modulesOf = (f) => f.map((x) => /in module `(\w+)`/.exec(x.message)?.[1]).sort();
-  const cases = [
-    ["academy/scheduling/zz-new.ts", ["schedule"]],
-    ["insights/reports/zz-new.ts", ["reports"]],
-    ["care/safety/coach.ts", ["emergency", "incidents", "pickup", "raiseConcern"]],
-    [
-      "platform/tenancy/console.ts",
-      ["regions", "seasons", "sports", "staff", "structure", "teams"],
-    ],
-    ["money/commerce/api-billing.ts", ["invoices", "memberships"]],
-    ["academy/people/athletes.ts", ["athletes"]],
-    ["platform/notifications/api.ts", ["announcements"]],
-  ];
-  for (const [path, want] of cases) {
+  for (const [path, want] of PLANTED_AT_WB_PATHS) {
     const f = check(path, endpoint("plantedExport", ""));
     assert.deepEqual(
       f.map((x) => x.rule),
@@ -979,6 +997,46 @@ test("must fail: an ungated endpoint planted in a formerly on-everywhere module'
     assert.deepEqual(modulesOf(f), want, path);
     // gated as one of its modules, it passes every row that lists the file
     assert.deepEqual(check(path, endpoint("plantedExport", gateLine(want[0]))), [], path);
+  }
+});
+
+test("must fail: an ungated endpoint planted at Window B's paths of a gated module is caught (ACA-2958)", async () => {
+  // The real rows, the real tree, one planted endpoint. Only the findings the plant adds count: the
+  // tree's own findings are the "must pass" test's (development 35ac9f5f30 has the same 67).
+  const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
+  const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
+  const baseline = JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
+  const tree = readServiceFiles(root);
+  const exists = (p) => existsSync(join(root, "services", p));
+  const id = (f) => `${f.rule}|${f.path}|${f.message}`;
+  const known = new Set(
+    checkModuleGates({ modules, gates, files: tree, exists, baseline }).map(id),
+  );
+  /** The findings the real tree with `text` appended to `path` (or added) adds to the tree's own. */
+  const added = (path, text) => {
+    const has = tree.some((f) => f.path === path);
+    const files = has
+      ? tree.map((f) => (f.path === path ? { path, text: f.text + "\n" + text } : f))
+      : [...tree, { path, text }];
+    return checkModuleGates({ modules, gates, files, exists, baseline }).filter(
+      (f) => !known.has(id(f)),
+    );
+  };
+  const modulesOf = (f) => f.map((x) => /in module `(\w+)`/.exec(x.message)?.[1]).sort();
+  for (const [path, want] of PLANTED_AT_WB_PATHS) {
+    const dir = path.split("/").slice(0, 2).join("/");
+    assert.ok(exists(dir), `${dir} is a Window B service home`);
+    const f = added(path, endpoint("plantedExport", ""));
+    assert.deepEqual(
+      f.map((x) => x.rule),
+      want.map(() => "endpoint-not-gated"),
+      path,
+    );
+    assert.deepEqual(modulesOf(f), want, path);
+    for (const x of f) assert.equal(x.path, `services/${path}`, path);
+    assert.match(f[0].message, /`plantedExport`/, path);
+    // gated as one of its modules, it passes every row that lists the file
+    assert.deepEqual(added(path, endpoint("plantedExport", gateLine(want[0]))), [], path);
   }
 });
 

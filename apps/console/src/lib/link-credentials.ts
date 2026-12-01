@@ -42,9 +42,12 @@ const STORE_PREFIX = "academorix.console.link.";
 
 const memory = new Map<string, { values: Record<string, string>; at: number }>();
 
-/** The credential page a path is, or null. Pure. */
+/**
+ * The credential page a path is, or null. Pure. Matched in lower case (ACA-2952 v1), as the router
+ * matches routes and the Worker matches old links, so `/Reset-Password#token=…` is taken too.
+ */
 export function credentialPageOf(pathname: string): CredentialPage | null {
-  const clean = pathname.replace(/\/+$/, "") || "/";
+  const clean = (pathname.replace(/\/+$/, "") || "/").toLowerCase();
   for (const page of CREDENTIAL_PAGES) {
     if (page.path.endsWith("/")) {
       if (clean.startsWith(page.path) && clean.length > page.path.length) return page;

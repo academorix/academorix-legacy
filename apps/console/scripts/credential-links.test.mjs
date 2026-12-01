@@ -10,6 +10,7 @@ import { test } from "node:test";
 import worker from "../worker/index.ts";
 import {
   CREDENTIAL_PAGE,
+  legacyCredentialParts,
   legacyCredentialRedirect,
   legacyCredentialResponse,
 } from "../worker/credential-links.ts";
@@ -90,6 +91,87 @@ test("the Worker answers it before any page, and logs nothing", async () => {
   assert.ok(!logged.join("\n").includes("K7QM-4XPA"));
 });
 
+/*
+ * ACA-2952 v1 (adversarial verify; F9 widened): a host move in front of the page (the retired app.
+ * host's 301, an academy's old slug, the auth / console host map) used to keep the path and query, so
+ * its Location carried the credential and a second redirect took it out. Now the first and only
+ * redirect already has the credential in the fragment, and it is never cached.
+ */
+test("a host move never carries the credential in its Location (F9, v1)", async () => {
+  const realFetch = globalThis.fetch;
+  // The slug-move lookup: "old-acme" moved to "acme"; every other label has not moved.
+  globalThis.fetch = async (u) =>
+    String(u).endsWith("/old-acme")
+      ? new Response(JSON.stringify({ slug: "acme" }), { status: 200 })
+      : new Response("{}", { status: 404 });
+  const env = {
+    APEX: "academorix.com",
+    ASSETS: {
+      fetch: async () =>
+        new Response("<html></html>", { headers: { "content-type": "text/html" } }),
+    },
+  };
+  try {
+    for (const [from, to] of [
+      [
+        "https://app.academorix.com/i/K7QM-4XPA",
+        "https://console.academorix.com/invite/accept#code=K7QM-4XPA",
+      ],
+      [
+        "https://app.academorix.com/reset-password?token=SECRET1",
+        "https://console.academorix.com/reset-password#token=SECRET1",
+      ],
+      [
+        "https://acme.academorix.com/reset-password?token=SECRET2",
+        "https://auth.academorix.com/reset-password?workspace=acme#token=SECRET2",
+      ],
+      [
+        "https://auth.academorix.com/security/wasnt-me?token=SECRET3",
+        "https://console.academorix.com/security/wasnt-me#token=SECRET3",
+      ],
+      [
+        "https://auth.academorix.com/email/undo?token=SECRET4",
+        "https://console.academorix.com/email/undo#token=SECRET4",
+      ],
+      [
+        "https://old-acme.academorix.com/ai/approve?c=ap.1&s=SECRET5",
+        "https://acme.academorix.com/ai/approve?c=ap.1#s=SECRET5",
+      ],
+      // Matched in lower case, so the host map sends it on to the sign-in host like the real page.
+      [
+        "https://console.academorix.com/RESET-PASSWORD?token=SECRET6",
+        "https://auth.academorix.com/reset-password#token=SECRET6",
+      ],
+      ["https://auth.academorix.com/Reset-Password?token=SECRET7", "/reset-password#token=SECRET7"],
+    ]) {
+      const res = await worker.fetch(new Request(from), env);
+      assert.equal(res.status, 302, from);
+      const location = res.headers.get("Location");
+      assert.equal(location, to, from);
+      const before = location.split("#")[0];
+      assert.ok(!/SECRET|K7QM/.test(before), `${from}: ${before}`);
+      assert.equal(res.headers.get("Cache-Control"), "no-store", from);
+      assert.equal(res.headers.get("Referrer-Policy"), "no-referrer", from);
+    }
+    // A host move without a credential is as before (the retired host's permanent move).
+    const plain = await worker.fetch(new Request("https://app.academorix.com/teams?x=1"), env);
+    assert.equal(plain.status, 301);
+    assert.equal(plain.headers.get("Location"), "https://console.academorix.com/teams?x=1");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("an old link's parts: the clean address and the fragment (v1)", () => {
+  const moved = legacyCredentialParts(new URL("https://app.academorix.com/i/K7QM-4XPA?x=1"));
+  assert.equal(moved.clean.href, "https://app.academorix.com/invite/accept?x=1");
+  assert.equal(moved.fragment, "code=K7QM-4XPA");
+  assert.equal(
+    legacyCredentialParts(new URL("https://console.academorix.com/teams?token=x")),
+    null,
+  );
+});
+
 test("every credential page sends no referrer", () => {
   for (const p of [
     "/i/K7QM-4XPA",
@@ -105,4 +187,12 @@ test("every credential page sends no referrer", () => {
     assert.equal(referrerPolicyFor(p), "no-referrer", p);
   }
   assert.equal(referrerPolicyFor("/teams"), "strict-origin-when-cross-origin");
+});
+
+test("the service worker never stores a redirect under an old link's address (v1)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const cfg = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+  // The one runtime route (navigations) keeps pages (200) only, not the opaque redirect (status 0).
+  assert.match(cfg, /cacheName: "console-shell", cacheableResponse: \{ statuses: \[200\] \}/);
+  assert.equal((cfg.match(/urlPattern:/g) ?? []).length, 1);
 });

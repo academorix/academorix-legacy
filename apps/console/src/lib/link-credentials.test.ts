@@ -67,6 +67,14 @@ describe("link credentials at boot (ACA-2952)", () => {
     assert.equal(heldCredential("/reset-password", "token", 1_000), "abc");
   });
 
+  it("matches a page in any case, as the router does (v1)", () => {
+    const { w, took } = bootAt("https://console.academorix.com/Reset-Password#token=abc");
+    assert.equal(took, true);
+    assert.equal(w.location.hash, "");
+    assert.ok(!w.replaced.join(" ").includes("abc"));
+    assert.equal(heldCredential("/reset-password", "token", 1_000), "abc");
+  });
+
   it("keeps the page's other query keys; the approval's control id stays, its signature leaves", () => {
     const { w } = bootAt("https://console.academorix.com/ai/approve?c=ap.123#s=sig");
     assert.deepEqual(w.replaced, ["/ai/approve?c=ap.123"]);

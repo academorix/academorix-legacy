@@ -53,3 +53,34 @@ test("the app's magic link page reads the fragment in the browser only", () => {
   assert.match(open, /takeFragmentToken\(\)/);
   assert.match(open, /academorix:\/\/magic-link#/);
 });
+
+/*
+ * ACA-2952 v1 (adversarial verify): the fragment forms `/join#token=…` and `/delete-account#token=…` are
+ * private pages, like `/auth/magic`: no destination library (GA4, Meta, PostHog, …) boots there, since it
+ * would read `location.href`, fragment included, before the page takes the token out of the address bar.
+ * The error report and the click href keep the bare page only.
+ */
+test("the fragment-form pages are private: no destination boots there (v1)", async () => {
+  const { isPrivatePath, maskPrivatePath, maskPrivateUrl } =
+    await import("../lib/recognition/private-path.ts");
+  for (const p of [
+    "/join#token=abcdefgh12",
+    "/join",
+    "/join/",
+    "/ar/join#token=abcdefgh12",
+    "/ru/join?ref=AB12#token=abcdefgh12",
+    "/delete-account#token=fake-deletion-1",
+    "/fr/delete-account",
+    "/auth/magic#token=abcdefgh12",
+  ])
+    assert.equal(isPrivatePath(p), true, p);
+  assert.equal(maskPrivatePath("/join#token=abcdefgh12"), "/join");
+  assert.equal(maskPrivatePath("/ar/delete-account#token=x"), "/ar/delete-account");
+  assert.equal(
+    maskPrivateUrl("https://academorix.com/join?ref=AB12#token=abcdefgh12"),
+    "https://academorix.com/join",
+  );
+  // Not a fragment-form page: still public.
+  for (const p of ["/joinery", "/join-us", "/delete-accounts", "/legal/delete-account"])
+    assert.equal(isPrivatePath(p), false, p);
+});

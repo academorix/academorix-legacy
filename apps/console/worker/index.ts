@@ -8,7 +8,7 @@
 // forwards only Dev tools' two prefixes to the API, after verifying the Cloudflare Access token
 // itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither.
 import { appLinks } from "./app-links.ts";
-import { legacyCredentialResponse } from "./credential-links.ts";
+import { credentialRedirectResponse, legacyCredentialParts } from "./credential-links.ts";
 import { customHostRoute } from "./custom-host.ts";
 import { oauthProxy } from "./oauth-proxy.ts";
 import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
@@ -103,10 +103,20 @@ function secured(res: Response, pathname = "/"): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // ACA-2952 v1: an old link with its credential in the path or query, split into its clean address
+    // and the fragment that carries the credential. Every host move below (the retired app. host, an
+    // academy's old slug, the auth / console host map) then redirects the CLEAN address with the
+    // credential in the fragment: ONE no-store 302, never a Location with the value in its path or query.
+    const moved = legacyCredentialParts(url);
+    const target = moved ? moved.clean : url;
+    const hop = (location: string, status: 301 | 302, pathname = "/"): Response =>
+      moved
+        ? secured(credentialRedirectResponse(location, moved.fragment), moved.clean.pathname)
+        : secured(Response.redirect(location, status), pathname);
     // The retired app. host (owner 25 Nov): a permanent move to console., path and query kept,
     // before anything else runs on it.
-    const retired = appHostRedirect(url, (env.APEX ?? APEX).toLowerCase());
-    if (retired) return secured(Response.redirect(retired.location, retired.status));
+    const retired = appHostRedirect(target, (env.APEX ?? APEX).toLowerCase());
+    if (retired) return hop(retired.location, retired.status);
     // A reserved host whose own app is not attached yet (help., oversight-demo., …) is not an
     // academy: answer a 404 "Nothing here" page instead of the sign-in (ACA-2032, ACA-1603).
     if (reservedHost(url, (env.APEX ?? APEX).toLowerCase())) {
@@ -147,20 +157,21 @@ export default {
     const apex = (env.APEX ?? APEX).toLowerCase();
     const label = workspaceLabel(url, apex);
     const renamed = label
-      ? slugMoveRedirect(url, (await slugMovedTo(label, apex)) ?? label, apex)
+      ? slugMoveRedirect(target, (await slugMovedTo(label, apex)) ?? label, apex)
       : null;
     if (renamed) {
+      // ACA-2952 v1: an old credential link is never cached (hop: no-store), not even for 5 minutes.
+      if (moved) return hop(renamed.location, renamed.status);
       const res = secured(Response.redirect(renamed.location, renamed.status));
       // A bare 301 is cached forever; a slug taken back would then loop.
       res.headers.set("Cache-Control", "public, max-age=300");
       return res;
     }
-    const moved = hostRedirect(url, apex);
-    if (moved) return secured(Response.redirect(moved.location, moved.status));
+    const hostMove = hostRedirect(target, apex);
+    if (hostMove) return hop(hostMove.location, hostMove.status);
     // ACA-2952: an old link with its credential in the path or query gets ONE no-store redirect to the
     // fragment form (credential-links.ts), before any page is served. Nothing is logged.
-    const legacy = legacyCredentialResponse(url);
-    if (legacy) return secured(legacy, url.pathname);
+    if (moved) return hop(moved.path, 302);
     const own = await customHostRoute(
       req,
       url,

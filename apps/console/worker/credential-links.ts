@@ -38,15 +38,18 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Where an old credential link redirects (same origin; path + query + fragment), or null. Pure. */
+/**
+ * Where an old credential link redirects (same origin; path + query + fragment), or null. Pure. The
+ * path comes back in lower case (ACA-2952 v1): the console's credential pages are matched in lower
+ * case on both sides, so `/RESET-PASSWORD?token=…` is taken out of the address like the real link.
+ */
 export function legacyCredentialRedirect(url: URL): string | null {
   const invite = INVITE_CODE_PATH.exec(url.pathname)?.[1];
   if (invite) {
     const frag = new URLSearchParams({ code: invite });
     return `/invite/accept${url.search}#${frag.toString()}`;
   }
-  const clean = url.pathname.replace(/\/+$/, "") || "/";
-  const lower = clean.toLowerCase();
+  const lower = (url.pathname.replace(/\/+$/, "") || "/").toLowerCase();
   for (const rule of LEGACY_QUERY_CREDENTIALS) {
     const match = rule.path.endsWith("/")
       ? lower.startsWith(rule.path) &&
@@ -63,22 +66,49 @@ export function legacyCredentialRedirect(url: URL): string | null {
       q.delete(k);
     }
     const rest = q.toString();
-    return `${clean}${rest ? `?${rest}` : ""}#${frag.toString()}`;
+    return `${lower}${rest ? `?${rest}` : ""}#${frag.toString()}`;
   }
   return null;
 }
 
-/** The one redirect: never cached, no referrer, not indexed. */
-export function legacyCredentialResponse(url: URL): Response | null {
+/** An old credential link split in two: the address without the credential, and the fragment that carries it. */
+export interface MovedCredential {
+  /** The same origin, the page's clean path and its other query keys: no credential left in it. */
+  clean: URL;
+  /** The clean address as a same-origin redirect target: its path and other query keys. */
+  path: string;
+  /** The fragment (without `#`) that now carries the credential. */
+  fragment: string;
+}
+
+/** The old link's parts (see `MovedCredential`), or null when it is not an old credential link. Pure. */
+export function legacyCredentialParts(url: URL): MovedCredential | null {
   const to = legacyCredentialRedirect(url);
   if (!to) return null;
+  const at = to.indexOf("#");
+  const path = to.slice(0, at);
+  return { clean: new URL(path, url.origin), path, fragment: to.slice(at + 1) };
+}
+
+/**
+ * The one redirect to `location` (a path, or an absolute address with no fragment) with the credential in
+ * the fragment: a 302 (never a cached 301), never cached, no referrer, not indexed.
+ */
+export function credentialRedirectResponse(location: string, fragment: string): Response {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: to,
+      Location: `${location}#${fragment}`,
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
       "X-Robots-Tag": "noindex",
     },
   });
+}
+
+/** The one same-origin redirect for an old link (see `credentialRedirectResponse`), or null. */
+export function legacyCredentialResponse(url: URL): Response | null {
+  const moved = legacyCredentialParts(url);
+  if (!moved) return null;
+  return credentialRedirectResponse(moved.path, moved.fragment);
 }

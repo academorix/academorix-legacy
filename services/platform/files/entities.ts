@@ -37,6 +37,11 @@ export const FileRow = defineEntity({
     hiddenAt: ts().nullable(),
     /** ACA-893: the library item this file was copied from (a take-down reaches the copy). */
     mediaSourceId: publicIdRef("file").nullable(),
+    /**
+     * ACA-683 #8c: held while it carries a staff photo whose staff member has not acknowledged the
+     * photo notice (a family-visible copy); signed for nobody until released, never deleted.
+     */
+    noticeHeldAt: ts().nullable(),
   },
 });
 

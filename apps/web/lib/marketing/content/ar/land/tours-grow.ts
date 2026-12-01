@@ -188,8 +188,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix sends campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
     "ترسل أكاديموريكس الحملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا ترسلها أبداً إلى طفل، وتحفظ كل موافقة ورفض في السجل. أنت تخطط وتعتمد وترسل، والنظام يفحص الموافقة مرتين.",
   "Website and ad numbers, next to your campaigns": "أرقام الموقع والإعلانات، بجانب حملاتك",
-  "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.":
-    "كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك. قنوات الإعلان قادمة مع موصّل الإعلانات. يعمل مع هذه الجهات دون أن تزكيه.",
+  "Each connection names the provider; you keep your own accounts. Google Analytics and the ad channels are coming. Works with, not endorsed by.":
+    "كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك. Google Analytics وقنوات الإعلان قادمة. يعمل مع هذه الجهات دون أن تزكيه.",
   "Ads, reviews and search": "الإعلانات والتقييمات والبحث",
   Unifonic: "Unifonic",
   Twilio: "Twilio",
@@ -1180,7 +1180,7 @@ export const STRINGS: Record<string, string> = {
   "Wallet credit first, then card": "رصيد المحفظة أولاً، ثم البطاقة",
   "Or added to the family's next invoice": "أو يُضاف إلى فاتورة الأسرة التالية",
   "Family prices with VAT included": "أسعار الأسر شاملة ضريبة القيمة المضافة",
-  "A tax invoice for every order": "فاتورة ضريبية لكل طلب",
+  "An invoice for every order": "فاتورة لكل طلب",
   "Refunds go back the way they paid": "المبالغ المستردة تعود بالطريقة التي دُفعت بها",
   "Guests pay by card and become enquiries": "الضيوف يدفعون بالبطاقة ويصبحون استفسارات",
   "Not in the first version": "ليس في النسخة الأولى",

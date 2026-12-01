@@ -13,7 +13,13 @@ critical: it reads photos of minors and writes new images of them.
    whose staff member has not acknowledged the photo notice line (ACA-683, setting
    `staff.photo.requireAcknowledgement`, on by default) is never offered, added, rendered or
    published (`familyListing`, `showcase_staff_photo_notice_pending`; unknown counts as waiting);
-   the take-down sweep reads the staff listing (`listedItems`) and never acts on that wait.
+   the take-down sweep reads the staff listing (`listedItems`) and never acts on that wait. A
+   PUBLISHED output carrying such a photo (ACA-683 #8c, ACA-2964, platform flag
+   `staffPhoto.hideUnacknowledgedPublished`, off everywhere until the adversarial verify) is hidden
+   from families by the same 5-minute sweep (`noticeHides`: files holds its community copies,
+   `outputs.notice_hidden_at`), never deleted or taken down, and restored by itself once nothing it
+   carries waits (or the flag is off); audited `showcase_output.notice_hidden` / `notice_restored`
+   with ids only. The console's views of the output are unchanged.
 2. **Check at every moment** (`checks.ts`, `worker.ts`, `api-outputs.ts`): adding a picture,
    queueing, the worker's start, publishing, every read. Fail closed: a read that can't be answered
    is a no. The take-down sweep is the one exception: it acts only on answers it got (final).

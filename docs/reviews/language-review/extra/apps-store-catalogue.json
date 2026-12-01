@@ -41,8 +41,8 @@
     },
     {
       "key": "app.whatsapp.tagline",
-      "en": "Message families on WhatsApp from your own number.",
-      "ar": "راسل العائلات على واتساب من رقمك الخاص.",
+      "en": "Coming: messages to families on WhatsApp from your own number.",
+      "ar": "قريباً: رسائل إلى العائلات على واتساب من رقمك الخاص.",
       "where": "whatsapp, one line"
     },
     {
@@ -281,8 +281,8 @@
     },
     {
       "key": "app.whatsapp-number.tagline",
-      "en": "Message families on WhatsApp from your academy's own number.",
-      "ar": "راسل العائلات على واتساب من رقم أكاديميتك الخاص.",
+      "en": "Coming: messages to families on WhatsApp from your academy's own number.",
+      "ar": "قريباً: رسائل إلى العائلات على واتساب من رقم أكاديميتك الخاص.",
       "where": "whatsapp-number, one line"
     },
     {

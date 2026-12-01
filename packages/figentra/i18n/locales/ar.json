@@ -24642,6 +24642,7 @@
   "error.code.files_media_cannot_be_used_here": "لا يمكن استخدام وسائط المكتبة هنا. ارفع ملفًا بدلًا من ذلك.",
   "error.code.files_media_manage_required": "لا يدير مكتبة الوسائط إلا مالكو الأكاديمية ومشرفوها.",
   "error.code.files_media_purpose_not_in_library": "تضم مكتبة الوسائط صور المجتمع والأهداف وصور الموظفين فقط.",
+  "error.code.files_media_staff_photo_notice_pending": "لا يمكن نشر هذه الصورة حيث تراها العائلات حتى يُقرّ الموظف الظاهر فيها بإشعار الصور.",
   "error.code.files_media_takedown_reason_required": "اذكر سبب إزالة هذه الصورة.",
   "nav.item.media-library": "مكتبة الوسائط",
   "nav.desc.media-library": "الصور المُوافَق عليها وإزالتها",

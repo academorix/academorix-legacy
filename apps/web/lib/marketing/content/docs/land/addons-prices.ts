@@ -24,7 +24,11 @@ import {
 } from "../../../plan-facts";
 
 import { NOT_ON_SALE_TEXT } from "../../../prices/book";
-import { isAddOnNotConfigured } from "../../../production-config";
+import {
+  PRODUCTION_ADD_ON_CONFIG,
+  isAddOnNotConfigured,
+  type AddOnEnvConfig,
+} from "../../../production-config";
 import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
@@ -184,14 +188,19 @@ type RecordStatus = "live" | "beta_invite" | "coming";
  * whatever a record says, ACA-2971); then the Ops status record (`record`, the chip of `addOnChipKey(slug)` when the
  * website endpoint answered); then the owner's Live list above; then the price book; then the
  * content file's own state.
+ *
+ * `config` is the environment whose configuration decides "not configured": production's for the
+ * landing (the default, in every environment); the Apps store passes its own environment's
+ * (`addOnStatus`, ACA-2971 lt5).
  */
 export function statusOf(
   slug: AddOnSlug,
   fallback: "live" | "beta" | "coming",
   record?: RecordStatus | null,
+  config: AddOnEnvConfig = PRODUCTION_ADD_ON_CONFIG,
 ): ShipStatus {
   if (comingId(slug)) return "coming";
-  if (NOT_CONFIGURED_SLUGS.includes(slug)) return "coming";
+  if (isAddOnNotConfigured(ADDON_OF[slug], config)) return "coming";
   if (record) return record === "live" ? "shipped" : record === "beta_invite" ? "beta" : "coming";
   if (OWNER_LIVE_SLUGS.includes(slug)) return "shipped";
   const id = ADDON_OF[slug];

@@ -613,8 +613,8 @@
         "ar": "WhatsApp"
       },
       "tagline": {
-        "en": "Message families on WhatsApp from your own number.",
-        "ar": "راسل العائلات على واتساب من رقمك الخاص."
+        "en": "Coming: messages to families on WhatsApp from your own number.",
+        "ar": "قريباً: رسائل إلى العائلات على واتساب من رقمك الخاص."
       },
       "searchWords": {
         "en": [
@@ -3097,10 +3097,116 @@
       "pilotFlag": null,
       "availability": {
         "development": {
-          "status": "coming"
+          "status": "live",
+          "install": true,
+          "offers": [
+            {
+              "plan": "starter",
+              "offer": "price",
+              "line": "monthSetup",
+              "price": {
+                "key": "addon.whatsapp_number.starter",
+                "minor": {
+                  "AED": 14900,
+                  "SAR": 14900,
+                  "USD": 4200
+                }
+              },
+              "setup": {
+                "key": "addon.whatsapp_number.starter.setup",
+                "minor": {
+                  "AED": 39900,
+                  "SAR": 39900,
+                  "USD": 11200
+                }
+              }
+            },
+            {
+              "plan": "pro",
+              "offer": "price",
+              "line": "monthSetup",
+              "price": {
+                "key": "addon.whatsapp_number.pro",
+                "minor": {
+                  "AED": 9900,
+                  "SAR": 9900,
+                  "USD": 2800
+                }
+              },
+              "setup": {
+                "key": "addon.whatsapp_number.pro.setup",
+                "minor": {
+                  "AED": 39900,
+                  "SAR": 39900,
+                  "USD": 11200
+                }
+              }
+            },
+            {
+              "plan": "business",
+              "offer": "included"
+            },
+            {
+              "plan": "enterprise",
+              "offer": "included"
+            }
+          ]
         },
         "staging": {
-          "status": "coming"
+          "status": "live",
+          "install": true,
+          "offers": [
+            {
+              "plan": "starter",
+              "offer": "price",
+              "line": "monthSetup",
+              "price": {
+                "key": "addon.whatsapp_number.starter",
+                "minor": {
+                  "AED": 14900,
+                  "SAR": 14900,
+                  "USD": 4200
+                }
+              },
+              "setup": {
+                "key": "addon.whatsapp_number.starter.setup",
+                "minor": {
+                  "AED": 39900,
+                  "SAR": 39900,
+                  "USD": 11200
+                }
+              }
+            },
+            {
+              "plan": "pro",
+              "offer": "price",
+              "line": "monthSetup",
+              "price": {
+                "key": "addon.whatsapp_number.pro",
+                "minor": {
+                  "AED": 9900,
+                  "SAR": 9900,
+                  "USD": 2800
+                }
+              },
+              "setup": {
+                "key": "addon.whatsapp_number.pro.setup",
+                "minor": {
+                  "AED": 39900,
+                  "SAR": 39900,
+                  "USD": 11200
+                }
+              }
+            },
+            {
+              "plan": "business",
+              "offer": "included"
+            },
+            {
+              "plan": "enterprise",
+              "offer": "included"
+            }
+          ]
         },
         "production": {
           "status": "coming"
@@ -3115,8 +3221,8 @@
         "ar": "رقم واتساب خاص"
       },
       "tagline": {
-        "en": "Message families on WhatsApp from your academy's own number.",
-        "ar": "راسل العائلات على واتساب من رقم أكاديميتك الخاص."
+        "en": "Coming: messages to families on WhatsApp from your academy's own number.",
+        "ar": "قريباً: رسائل إلى العائلات على واتساب من رقم أكاديميتك الخاص."
       },
       "searchWords": {
         "en": [
@@ -3137,7 +3243,7 @@
         ]
       },
       "screens": {
-        "none": "notBuilt"
+        "none": "noConsoleScreen"
       },
       "worksWith": [
         {

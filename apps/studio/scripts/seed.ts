@@ -486,15 +486,30 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-add-on-whatsapp-number",
     "page-pricing-add-ons",
   ],
+  // ACA-2971 / ACA-2946 lt5 (dev44c, CTO 1 Dec 2026, landing truth, risk normal): the Marketing
+  // tour's Google Analytics tile is Coming like the ad channels (no academy can enter its own GA4
+  // id; the platform's is empty in production), with its works-with line; the local-options
+  // sentence ("Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where
+  // the law requires it.") on Contact's "Where we work" and About's "Where we operate"; the Shop
+  // tour's "A tax invoice for every order" is "An invoice for every order" (Figentra is not
+  // VAT-registered). English, Arabic and Russian rewritten; the twelve languages carry the three
+  // new sentences. Import after change-2026-12-01-whatsapp-support.ndjson; diff each live document
+  // first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-landing-truth-lt5.ndjson": [
+    "page-about",
+    "page-contact",
+    "page-product-marketing",
+    "page-product-shop",
+  ],
   // ACA-2940 (owner approved the boards, CTO go 1 Dec 2026, risk normal): the Marketing hero is hero A,
   // "One yes, every channel": the hero gains `reach` (the stage's words: the composer, the four
   // channels a campaign is sent on today, the consent record, the unsubscribe, the website, the
   // results and the two "no" chips); the ad channels stay in the Coming row, never on the stage, and
   // the Arabic lead writes the name in Arabic letters. Deploy the Studio schema first (`growHero.reach`).
   // English, Arabic and Russian written; the twelve languages show English for the stage's words
-  // until their translation delta. Import after change-2026-12-01-marketing-channels.ndjson and
-  // change-2026-12-01-whatsapp-ads.ndjson; diff the live page-product-marketing first: `--replace`
-  // discards Studio edits made since the last import.
+  // until their translation delta. Import after change-2026-12-01-marketing-channels.ndjson,
+  // change-2026-12-01-whatsapp-ads.ndjson and change-2026-12-01-landing-truth-lt5.ndjson; diff the
+  // live page-product-marketing first: `--replace` discards Studio edits made since the last import.
   "change-2026-12-01-marketing-hero.ndjson": ["page-product-marketing"],
 };
 

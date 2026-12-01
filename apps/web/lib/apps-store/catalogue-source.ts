@@ -125,9 +125,11 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
   {
     ref: { kind: "connection", slug: "whatsapp" },
     icon: { kind: "mark", partner: "whatsapp" },
+    // Coming (lt5, ACA-2971): the search index shows this tagline without the Coming chip, so it
+    // says Coming itself.
     tagline: {
-      en: "Message families on WhatsApp from your own number.",
-      ar: "راسل العائلات على واتساب من رقمك الخاص.",
+      en: "Coming: messages to families on WhatsApp from your own number.",
+      ar: "قريباً: رسائل إلى العائلات على واتساب من رقمك الخاص.",
     },
     searchWords: {
       en: ["messaging", "chat", "message families", "business messaging"],
@@ -508,9 +510,11 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     ref: { kind: "addOn", id: "whatsapp_number" },
     icon: { kind: "app", name: "whatsapp" },
     name: { en: "Own WhatsApp number", ar: "رقم واتساب خاص" },
+    // Coming in production (lt5, ACA-2971): the search index shows this tagline without the Coming
+    // chip, so it says Coming itself, in every environment (one tagline per app).
     tagline: {
-      en: "Message families on WhatsApp from your academy's own number.",
-      ar: "راسل العائلات على واتساب من رقم أكاديميتك الخاص.",
+      en: "Coming: messages to families on WhatsApp from your academy's own number.",
+      ar: "قريباً: رسائل إلى العائلات على واتساب من رقم أكاديميتك الخاص.",
     },
     searchWords: {
       en: [
@@ -523,10 +527,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       ],
       ar: ["واتساب", "واتس اب", "رقم", "رقم خاص", "رقم واتساب", "رقم تجاري"],
     },
-    // Coming in every environment while production has no WhatsApp number (landing truth, ACA-2971:
-    // `NOT_CONFIGURED_ADD_ONS` in lib/marketing/production-config.ts, read through `statusOf`), so
-    // the store shows no screen for it. Back to "noConsoleScreen" when the id leaves that list.
-    screens: { none: "notBuilt" },
+    // Coming in production while it has no WhatsApp number, Live in staging and development, which
+    // read their own configuration (Meta's test number; ACA-2971 lt5: `storeAddOnConfig`). Live
+    // somewhere, so it is no longer "notBuilt": the console has no screen of its own for it yet.
+    screens: { none: "noConsoleScreen" },
     worksWith: ["whatsapp"],
     permission: BILLING_PERMISSION,
     access: {

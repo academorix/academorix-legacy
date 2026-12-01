@@ -191,8 +191,8 @@ export const STRINGS: Record<string, string> = {
     "Academorix отправляет рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, никогда не пишет детям и хранит каждое «да» и «нет» в журнале. Вы планируете, утверждаете и отправляете, а система дважды проверяет согласие.",
   "Website and ad numbers, next to your campaigns":
     "Цифры сайта и рекламы рядом с вашими кампаниями",
-  "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.":
-    "Каждое подключение называет поставщика, а аккаунты остаются вашими. Рекламные каналы появятся вместе с рекламным коннектором. Работает с этими сервисами, но не одобрен ими.",
+  "Each connection names the provider; you keep your own accounts. Google Analytics and the ad channels are coming. Works with, not endorsed by.":
+    "Каждое подключение называет поставщика, а аккаунты остаются вашими. Google Analytics и рекламные каналы появятся позже. Работает с этими сервисами, но не одобрен ими.",
   "Ads, reviews and search": "Реклама, отзывы и поиск",
   Unifonic: "Unifonic",
   Twilio: "Twilio",
@@ -1207,7 +1207,7 @@ export const STRINGS: Record<string, string> = {
   "Wallet credit first, then card": "Сначала бонусы кошелька, затем карта",
   "Or added to the family's next invoice": "Или добавляется в следующий счёт семьи",
   "Family prices with VAT included": "Цены для семей с учётом НДС",
-  "A tax invoice for every order": "Налоговый счёт на каждый заказ",
+  "An invoice for every order": "Счёт на каждый заказ",
   "Refunds go back the way they paid": "Возвраты идут тем же способом, которым платили",
   "Guests pay by card and become enquiries": "Гости платят картой и становятся заявками",
   "Not in the first version": "Не в первой версии",

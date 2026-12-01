@@ -1,4 +1,5 @@
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
+import { challengeSiteverifyBody } from "./challenge-siteverify";
 
 /*
  * The visitor check on the website's forms (Cloudflare Turnstile, plan sites-builder R6) behind one
@@ -7,8 +8,10 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
  * `restoreChallengeProviders`, refused outside `encore test` and previews).
  *
  *   live    the real Turnstile `siteverify` (the secret is `TurnstileSecretKey`, set by a human, read
- *           by site-forms.ts through `readAppSecret`; the visitor's address goes to Cloudflare, the
- *           one exception to residency recorded in ADR 0021 section 8).
+ *           by site-forms.ts through `readAppSecret`). Our server sends the secret and the token only,
+ *           never the visitor's IP address (data minimisation, ACA-2952, `challenge-siteverify.ts`); the
+ *           widget in the browser still reaches Cloudflare, the one exception to residency recorded in
+ *           ADR 0021 section 8.
  *   preview a recording fake that passes every visitor (a preview has no Turnstile secret and sends
  *           nothing real); the recorded checks are for assertions.
  *   tests   `fakeChallenge()`: records the checks and passes or fails them as the test says.
@@ -16,7 +19,10 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 
 export interface ChallengeProvider {
   id: "turnstile" | "fake";
-  /** True when the visitor passed. Never throws: a provider that can't answer fails the visitor. */
+  /**
+   * True when the visitor passed. Never throws: a provider that can't answer fails the visitor. `ip`
+   * is for the fakes' records only; the real adapter never sends it to Cloudflare.
+   */
   verify(input: { token: string; ip: string }): Promise<boolean>;
 }
 
@@ -25,11 +31,10 @@ const TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/sitever
 /** The real adapter; the secret comes from the caller (encore's `secret()` lives in the service file). */
 export const turnstile = (secretKey: string): ChallengeProvider => ({
   id: "turnstile",
-  async verify({ token, ip }) {
+  async verify({ token }) {
     if (!token || token.length > 2048) return false;
     try {
-      const body = new URLSearchParams({ secret: secretKey, response: token });
-      if (ip && ip !== "unknown") body.set("remoteip", ip);
+      const body = challengeSiteverifyBody({ secret: secretKey, token });
       const res = await fetch(TURNSTILE_VERIFY, {
         method: "POST",
         body,

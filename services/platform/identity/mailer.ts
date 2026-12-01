@@ -662,9 +662,19 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
  */
 export function withFragmentLinks<T extends AuthEmail>(input: T): T {
   const out = { ...input } as T & { url?: string | null; undoUrl?: string | null };
-  if (typeof out.url === "string") out.url = toFragmentLink(out.url);
+  // The app's magic link (`/auth/magic`) is the one exception: its form follows the flag
+  // `identity.appLinksInFragment` (better-auth.ts `magicLinkURL`), since an older app reads only the query.
+  if (typeof out.url === "string" && !isAppMagicLink(out.url)) out.url = toFragmentLink(out.url);
   if (typeof out.undoUrl === "string") out.undoUrl = toFragmentLink(out.undoUrl);
   return out;
+}
+
+function isAppMagicLink(url: string): boolean {
+  try {
+    return new URL(url).pathname.replace(/\/+$/, "") === "/auth/magic";
+  } catch {
+    return false;
+  }
 }
 
 export async function sendAuthEmail(raw: AuthEmail & { locale?: string | null }): Promise<void> {

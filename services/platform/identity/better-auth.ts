@@ -62,6 +62,7 @@ import { revokeTokensBefore } from "./token-revocation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
+import { readAppLinksInFragment } from "./app-link-flag";
 import { authCookieOptions } from "./auth-cookies";
 import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
@@ -139,7 +140,12 @@ export const APP_MAGIC_LINK_CALLBACK = "academorix://magic-link";
  * completes the sign-in with its bearer (`GET /auth/magic-link/verify`, no browser cookie).
  * Without the app installed the site's page explains it. Everyone else keeps Better Auth's link.
  */
-export function magicLinkURL(input: { url: string; token: string }, siteUrl: string): string {
+export function magicLinkURL(
+  input: { url: string; token: string },
+  siteUrl: string,
+  /** `identity.appLinksInFragment` (app-link-flag.ts): off keeps `?token=` for app builds before ACA-2952. */
+  inFragment = true,
+): string {
   let callback: string | null = null;
   try {
     callback = new URL(input.url).searchParams.get("callbackURL");
@@ -147,8 +153,12 @@ export function magicLinkURL(input: { url: string; token: string }, siteUrl: str
     return input.url;
   }
   if (callback !== APP_MAGIC_LINK_CALLBACK) return input.url;
-  // ACA-2952: the token in the fragment; the site page and the app read it from there.
-  return fragmentLink(siteUrl, "/auth/magic", { token: input.token });
+  // ACA-2952: the token in the fragment; the site page and the app read it from there. Behind
+  // `identity.appLinksInFragment` (an older app build reads only the query).
+  if (inFragment) return fragmentLink(siteUrl, "/auth/magic", { token: input.token });
+  const link = new URL("/auth/magic", siteUrl);
+  link.searchParams.set("token", input.token);
+  return link.toString();
 }
 
 /** Whether `url` is an absolute http(s) URL on a trusted origin (`https://*.x` wildcards too). */
@@ -739,7 +749,11 @@ function create(
             await sendAuthEmail({
               to: email,
               kind: "magic_link",
-              url: magicLinkURL({ url, token }, envConfig().siteUrl),
+              url: magicLinkURL(
+                { url, token },
+                envConfig().siteUrl,
+                await readAppLinksInFragment(),
+              ),
               ...(code ? { code } : {}),
             });
           })().catch((e: unknown) => {

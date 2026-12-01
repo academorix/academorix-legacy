@@ -80,6 +80,10 @@ describe("magic link for the app", () => {
     expect(magicLinkURL({ url, token: "T1" }, site)).toBe(
       "https://academorix.com/auth/magic#token=T1",
     );
+    // ACA-2952: `identity.appLinksInFragment` off (production until the app reads the fragment).
+    expect(magicLinkURL({ url, token: "T1" }, site, false)).toBe(
+      "https://academorix.com/auth/magic?token=T1",
+    );
   });
 
   it("keeps Better Auth's link for every other caller", () => {

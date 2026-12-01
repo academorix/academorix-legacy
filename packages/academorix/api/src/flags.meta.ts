@@ -450,6 +450,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "ACA-2901 f3/f4 step-up by emailed code for enrolled members: on in development and staging; OFF in production, and turned on there only after identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov)",
     removal: "ACA-2901",
   },
+  "identity.appLinksInFragment": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ACA-2952 app-bound links (the app's magic link) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
+    removal: "ACA-2952",
+  },
   "identity.tokenRevocationCheck": {
     owner: "platform",
     permanent: true,

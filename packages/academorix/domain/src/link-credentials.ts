@@ -188,7 +188,11 @@ export function legacyCredentialLocation(
 /** What a browser page needs from `window` to take its credential out of the address bar. */
 export interface FragmentWindow {
   location: { pathname: string; search: string; hash: string };
-  history: { replaceState(data: unknown, unused: string, url?: string | URL | null): void };
+  history: {
+    /** Handed back as it is: a router (Next.js) then changes the address bar only. */
+    state?: unknown;
+    replaceState(data: unknown, unused: string, url?: string | URL | null): void;
+  };
 }
 
 /**
@@ -215,7 +219,7 @@ export function takeFragmentCredentials(
   const restFrag = frag.toString();
   try {
     w.history.replaceState(
-      null,
+      w.history.state ?? null,
       "",
       `${w.location.pathname}${rest ? `?${rest}` : ""}${restFrag ? `#${restFrag}` : ""}`,
     );

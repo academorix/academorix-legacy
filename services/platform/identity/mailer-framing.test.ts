@@ -140,5 +140,12 @@ describe("every account email's link carries its credential in the fragment (ACA
       url: "https://auth.test/sign-in",
     });
     expect(plain.url).toBe("https://auth.test/sign-in");
+    // The app's magic link keeps the form its flag chose (identity.appLinksInFragment).
+    const app = withFragmentLinks({
+      kind: "magic_link",
+      to: "a@example.test",
+      url: "https://academorix.com/auth/magic?token=t4",
+    });
+    expect(app.url).toBe("https://academorix.com/auth/magic?token=t4");
   });
 });

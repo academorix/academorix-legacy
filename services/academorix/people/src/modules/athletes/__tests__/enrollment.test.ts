@@ -12,6 +12,7 @@ import { getOrm } from "../../../database/orm";
 import {
   buildTestWorld,
   draft,
+  familyLeadMarketingConsent,
   idem,
   letters,
   type TestTeam,
@@ -773,12 +774,16 @@ describe("leads", () => {
   });
 
   it("no marketing without consent — the rest are skipped with a reason", async () => {
-    const yes = await lead({ marketingConsent: true });
+    // ACA-2584 (CTO ruling, FIG-88): the desk used to tick the lead's marketing consent here;
+    // staff can't give it any more (refused), so the yes is the family's own web-form tick.
+    expect(await code(lead({ marketingConsent: true }))).toBe("permission_denied");
+    const yes = await lead();
+    await familyLeadMarketingConsent(W.tenantId, yes.id);
     const no = await lead();
     const phoneOnly = await lead({
       contact: { firstName: "P", lastName: "Only", phone: "+971 50 000 0000" },
-      marketingConsent: true,
     });
+    await familyLeadMarketingConsent(W.tenantId, phoneOnly.id);
     const r = await people.messageLeads(
       {
         idempotencyKey: idem(),

@@ -22,6 +22,12 @@ const SecurityPanel = lazy(() =>
 const AppsPanel = lazy(() =>
   import("@/components/dashboard/apps/apps-page").then((m) => ({ default: m.AppsPanel })),
 );
+// Connected apps: the chats linked to the Academorix Assistant here, with Remove (ACA-2718).
+const ConnectedChats = lazy(() =>
+  import("@/components/dashboard/apps/connected-chats").then((m) => ({
+    default: m.ConnectedChats,
+  })),
+);
 
 /**
  * "Your settings": the person's own pages, the same in every academy, open to every console role. They
@@ -56,6 +62,7 @@ export function YouBody({ page }: { page: YouPageId }) {
         {page === "notifications" ? (
           <MyNotificationsPanel onOpenDefaults={(to) => void navigate(to)} />
         ) : null}
+        {page === "apps" ? <ConnectedChats /> : null}
         {page === "apps" ? <AppsPanel /> : null}
         {page === "privacy" ? <PrivacyChoicesView /> : null}
       </Suspense>

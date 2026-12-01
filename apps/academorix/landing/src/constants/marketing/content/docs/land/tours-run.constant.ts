@@ -62,8 +62,7 @@ const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
 
 /** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+const payFee = (id: AcademyPlanId) => formatFeeBps(ACADEMY_PLANS[id].payFeeBps);
 
 /** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
 const payrollIncluded = (id: AcademyPlanId) => {
@@ -1333,7 +1332,8 @@ const MESSAGING: PageDoc = {
       anchor: "announcements",
       eyebrow: "Overview",
       title: "Announcements and notices that arrive",
-      lede: "Tell a whole team about a pitch change and see who has read it. Push, email, text and WhatsApp follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners.",
+      // WhatsApp is Coming: production has no WhatsApp number yet (ACA-2971).
+      lede: "Tell a whole team about a pitch change and see who has read it. Push, email and text follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners. WhatsApp is coming.",
       figures: [
         {
           title: "Announcements with read receipts",
@@ -1347,7 +1347,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Your wording, in each language",
-          body: "Change how any notice reads for push, texts, WhatsApp and the first lines of an email.",
+          body: "Change how any notice reads for push, texts and the first lines of an email.",
           shot: shot(
             "msg-notices-2",
             1152,
@@ -1357,7 +1357,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Your own channels",
-          body: "Send texts through your own Unifonic or Twilio account. Connecting is free, and so is your own WhatsApp account.",
+          body: "Send texts through your own Unifonic or Twilio account. Connecting is free. Your own WhatsApp account is coming.",
           shot: shot(
             "msg-notices-3",
             1152,
@@ -1473,7 +1473,7 @@ const MESSAGING: PageDoc = {
           items: [
             { text: "Direct, group, team and broadcast threads" },
             { text: "Announcements to an audience with read receipts" },
-            { text: "Push, email, text and WhatsApp with retries" },
+            { text: "Push, email and text with retries" },
             { text: "Quiet hours and digest mode per person" },
             { text: "Weekly digests for families, coaches and owners" },
             { text: "Notice wording per academy and language" },
@@ -1485,8 +1485,8 @@ const MESSAGING: PageDoc = {
           items: [
             { text: "Your own Unifonic account, free to connect" },
             { text: "Your own Twilio account, free to connect" },
-            { text: "Your own WhatsApp account, free to connect" },
-            { text: "An own WhatsApp number on Academorix's account" },
+            { text: "Your own WhatsApp account, free to connect", status: "coming" },
+            { text: "An own WhatsApp number on Academorix's account", status: "coming" },
             { text: "Delivery log with the provider's error" },
             { text: "Texts to people who said yes only" },
           ],

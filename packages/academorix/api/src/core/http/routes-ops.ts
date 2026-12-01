@@ -468,6 +468,28 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /safety/admin/consents",
     impl: (c) => () => wire(c.enc.safety.consentReport()),
   },
+  // ACA-2584: a guardian's signed paper form on file (never the guardian's own consent).
+  recordPaperConsentForm: {
+    service: "safety",
+    endpoint: "POST /safety/admin/consents/:athleteId/paper-forms",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.recordPaperConsentForm(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          fileId: i.fileId,
+          formTemplateId: i.formTemplateId,
+          formVersion: i.formVersion,
+          attest: i.attest,
+          attestationVersion: i.attestationVersion,
+        }),
+      ),
+  },
+  paperFormFileUrl: {
+    service: "safety",
+    endpoint: "GET /safety/consents/:athleteId/paper-forms/:paperFormId/file",
+    impl: (c) => (i) => wire(c.enc.safety.paperFormFileUrl(i.athleteId, i.paperFormId)),
+  },
   adminAccessLog: {
     service: "safety",
     endpoint: "GET /safety/admin/access-log",

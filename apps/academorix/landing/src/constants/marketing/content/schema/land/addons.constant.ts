@@ -486,18 +486,65 @@ export interface AoLiveReplaysSection extends SectionBase {
   note: string;
 }
 
-/** `aoAdsHero` (ads-connector): four trial bookings pass a consent gate; two stop. */
+/**
+ * `aoAdsHero` (ads-connector, board LandAddOnAdsConnectorV2P1): the New boost drawer at its audience
+ * step (the area around a venue and the locked under-18 row) beside the advert's preview.
+ */
 export interface AoAdsHeroSection extends AoHeroBase {
   _type: "aoAdsHero";
-  flow: {
-    event: string;
-    gate: string;
-    hashed: string;
-    notSent: string;
-    foot: string;
-    lanes: { who: string; yes: boolean }[];
-    targets: { name: string; state: string; note: string }[];
+  boost: {
+    /** "New boost". */
+    title: string;
+    /** "Marketing · Ads · Meta". */
+    crumb: string;
+    /** The flow's five steps; `current` is the one drawn (0-based). */
+    steps: string[];
+    current: number;
+    question: string;
+    area: { title: string; note: string };
+    lock: { title: string; note: string; chip: string };
+    ad: {
+      academy: string;
+      sponsored: string;
+      text: string;
+      host: string;
+      headline: string;
+      cta: string;
+    };
+    caption: string;
   };
+  alt: string;
+}
+
+/** `aoAdsSteps` (ads-connector): how a boost works, four steps, each with a small live part. */
+export interface AoAdsStepsSection extends SectionBase {
+  _type: "aoAdsSteps";
+  label: string;
+  body?: string;
+  steps: { title: string; text: string }[];
+  connect: { name: string; sub: string; chip: string; line: string };
+  promote: { question: string; options: string[] };
+  consent: { title: string; rows: { name: string; state: string; ok: boolean }[] };
+  results: { name: string; chip: string; stats: { label: string; value: string }[] };
+}
+
+/** `aoAdsChannels` (ads-connector): works with Meta, on Facebook and Instagram (Meta only). */
+export interface AoAdsChannelsSection extends SectionBase {
+  _type: "aoAdsChannels";
+  label: string;
+  body?: string;
+  meta: { name: string; text: string; note: string };
+}
+
+/** `aoAdsMoney` (ads-connector): who pays whom; Academorix never holds ad money. */
+export interface AoAdsMoneySection extends SectionBase {
+  _type: "aoAdsMoney";
+  label: string;
+  body: string;
+  academy: { title: string; text: string };
+  lines: { title: string; text: string }[];
+  payee: { title: string; text: string };
+  never: { title: string; text: string };
   alt: string;
 }
 
@@ -605,6 +652,9 @@ export type LandAddOnsSection =
   | AoLiveWatchSection
   | AoLiveReplaysSection
   | AoAdsHeroSection
+  | AoAdsStepsSection
+  | AoAdsChannelsSection
+  | AoAdsMoneySection
   | AoAdsLeavesSection
   | AoAdsConsentSection
   | AoBgHeroSection

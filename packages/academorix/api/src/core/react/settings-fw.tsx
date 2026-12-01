@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { endpointKeys } from "../generated/query-keys";
 import type { SettingKey } from "../generated/settings";
 import { newIdempotencyKey } from "../idempotency";
 import type { SettingsScopeSelector } from "../platform/settings-fw";
@@ -10,14 +11,26 @@ import { useApi } from "./api-context";
  * refreshes every scope's set (a value written at the academy changes what each branch, team
  * and person inherits) and the audit log. Errors are `ApiError`s: `failed_precondition`
  * (locked / stricter-only bound / plan gate), `aborted` (someone changed it — reload).
+ *
+ * Generated (ACA-183): the scope switcher's entries (`useSettingsScopes`) come from
+ * `generated/hooks/settings-fw.ts` (`pnpm gen:hooks`; resource "settings-fw" in
+ * services/endpoints.json, the "settings-fw" domain of hooks.config.json).
+ *
+ * Stays here, with its reason: every other read and write names the scope it applies to (`scope`:
+ * academy, branch, team or person), which the tenant-and-scope rule refuses as a hook parameter
+ * until the owner says how a target scope may be sent.
  */
+
+export { useSettingsScopes } from "../generated/hooks/settings-fw";
 
 export const settingsFwKeys = {
   all: ["settings-fw"] as const,
   effective: (scope: SettingsScopeSelector) => ["settings-fw", "effective", scope] as const,
-  scopes: ["settings-fw", "scopes"] as const,
+  scopes: endpointKeys.settingsFw.settingsScopes(),
   history: (key: SettingKey, scope: SettingsScopeSelector) =>
     ["settings-fw", "history", key, scope] as const,
+  /** Under `all`, so any settings write refreshes the counts. */
+  layoutOverview: ["settings-fw", "layout-overview"] as const,
 };
 
 /** Every key's Effective Value at `scope` (null = not yet chosen → nothing is fetched). */
@@ -30,10 +43,17 @@ export const useEffectiveSettings = (scope: SettingsScopeSelector | null) => {
   });
 };
 
-/** The scope switcher's entries: Academy, the nodes the caller holds grants on, Me. */
-export const useSettingsScopes = () => {
+/**
+ * What the academy changed from the standard console (G5, ACA-1249): counts from the server.
+ * Pass `enabled = false` while the `console.layoutOverview` flag is off (the server refuses then).
+ */
+export const useLayoutOverview = (enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: settingsFwKeys.scopes, queryFn: () => api.settingsScopes() });
+  return useQuery({
+    queryKey: settingsFwKeys.layoutOverview,
+    queryFn: () => api.layoutOverview(),
+    enabled,
+  });
 };
 
 export const useSettingHistory = (key: SettingKey | null, scope: SettingsScopeSelector) => {

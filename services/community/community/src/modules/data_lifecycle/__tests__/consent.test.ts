@@ -533,3 +533,90 @@ describe("copies from people.athleteFacts are ordered by factsSeq", () => {
     }
   });
 });
+
+/*
+ * ACA-2584 (D-A): community keeps the Consent Centre's RESOLVED answer (a guardian's own no stands
+ * over a second guardian's later yes, R3), ordered by (`decisionsThrough`, `resolvedAt`) as people's
+ * mirror is, never by the standing decision's own time: a yes kept from a stale read of the newest
+ * raw row can't outlast the no that stands.
+ */
+describe("the Consent Centre's resolved answer (ACA-2584 D-A)", () => {
+  it("guardian B's yes after guardian A's no keeps video and marketing off; a stale yes can't stay", async () => {
+    const child = newPublicId("athlete");
+    await safety.syncAthlete(
+      {
+        athleteId: child,
+        scopePath: W.u10.path,
+        firstName: "Kid10",
+        lastName: "Twoguardians",
+        dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+        athleteUserId: null,
+        guardians: [
+          { userId: W.guardian.userID, name: "Sara Parent", isPrimary: true },
+          { userId: W.otherGuardian.userID, name: "Khalid Parent", isPrimary: false },
+        ],
+        teams: [{ teamId: W.u10.id, teamName: "U10 Boys", teamPath: W.u10.path }],
+      },
+      as(W.owner),
+    );
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid10" });
+    const decide = (by: CommunityWorld["owner"], kind: string, granted: boolean) =>
+      safety.setConsent({ idempotencyKey: idem(), athleteId: child, kind, granted }, as(by));
+    const stale: { kind: string; at: string }[] = [];
+    for (const kind of ["video", "marketing"]) {
+      await decide(W.guardian, kind, false);
+      const v = await decide(W.otherGuardian, kind, true);
+      const yes = v.history.find((h) => h.kind === kind && h.by === W.otherGuardian.userID);
+      if (!yes) throw new Error(`no ${kind} yes from the second guardian`);
+      stale.push({ kind, at: yes.at });
+    }
+    // The old reading: the newest raw row (the second guardian's yes) at its own time.
+    const deliverStale = async () => {
+      for (const s of stale)
+        await onConsentChanged({
+          version: 1,
+          dedupeKey: `stale:${child}:${s.kind}:${Math.random()}`,
+          tenantId: W.tenantId,
+          athleteId: child,
+          kind: s.kind,
+          granted: true,
+          occurredAt: s.at,
+        });
+    };
+    const facts = async () => {
+      const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.find(AthleteFactRow, {}),
+      );
+      const f = rows.find((r) => r.athleteId === child);
+      if (!f) throw new Error("no facts for the child");
+      return f;
+    };
+    await deliverStale();
+    // safety answers the standing no; the 15-minute re-read applies it over the stale yes.
+    const { decisions } = await safety.mediaConsents(as(W.owner));
+    expect(
+      decisions
+        .filter((d) => d.athleteId === child && d.kind !== "photo")
+        .map((d) => [d.kind, d.granted])
+        .sort(),
+    ).toEqual([
+      ["marketing", false],
+      ["video", false],
+    ]);
+    await reconcileConsents(W.tenantId);
+    let f = await facts();
+    expect([f.ccVideo, f.ccMarketing]).toEqual([false, false]);
+    for (const s of stale) {
+      const kept = s.kind === "video" ? f.ccVideoAt : f.ccMarketingAt;
+      expect(kept?.getTime()).toBeGreaterThanOrEqual(Date.parse(s.at));
+    }
+    // A late redelivery of the stale yes changes nothing, nor does the next re-read.
+    await deliverStale();
+    f = await facts();
+    expect([f.ccVideo, f.ccMarketing]).toEqual([false, false]);
+    expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+    // Not taggable in a clip (the Video answer is no).
+    const t = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    expect(t.athletes.find((x) => x.athleteId === child)).toMatchObject({ videoConsent: false });
+  });
+});

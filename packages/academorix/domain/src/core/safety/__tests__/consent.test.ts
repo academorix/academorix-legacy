@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { parseId } from "../../ids";
+
 import {
   AI_CONSENT_TEXT_VERSION,
   CONSENT_CENTER_KINDS,
@@ -46,6 +48,35 @@ describe("the AI consent text", () => {
     for (const item of AI_CONSENT_ITEMS) expect(t).toContain(item);
     expect(t).not.toContain("a coach checks");
   });
+
+  it("names match video AI as the code runs it (ACA-2499)", () => {
+    const t = CONSENT_CENTER_LABELS.ai.description;
+    for (const item of [
+      // Only where the academy turned on `ai.video.ask.outsideUs`.
+      "If your academy turns it on",
+      "questions about a match analysed from video",
+      "short match summary",
+      // agent/video-ask-facts.ts: events and measured numbers, never a frame.
+      "times of match events and measured numbers",
+      "never the video, a picture or a face",
+      // Named only for a coach-confirmed track with the Video analysis yes as well.
+      "only when a coach has confirmed who is who",
+      "said yes to Video analysis",
+      '"a player of ours"',
+      "Only the coaches of your child's team can ask",
+    ])
+      expect(t).toContain(item);
+    // The passage follows the hosting text (ACA-2125): no storage claim for the UAE.
+    expect(t).not.toMatch(/\bUAE\b/);
+  });
+
+  it("is a new text version, so a yes to the words without the video passage is asked again", () => {
+    expect(AI_CONSENT_TEXT_VERSION).not.toBe("2026-11-23.1");
+    // 2026-11-30.1 (ACA-2872 r7 on development) had no video passage either; the integration of
+    // 22d (ACA-2630) carries both changes as 2026-11-30.2.
+    expect(AI_CONSENT_TEXT_VERSION).not.toBe("2026-11-30.1");
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
+  });
 });
 
 describe("the AI consent text version (A9)", () => {
@@ -66,19 +97,19 @@ describe("the AI consent text version (A9)", () => {
 describe("the AI consent text 2026-11-30.1 (ACA-2872 r7)", () => {
   const ai = (granted: boolean, at: string, textVersion: string | null): ConsentEntry => ({
     id: `cns_${at}`,
-    athleteId: "ath_adam" as ConsentEntry["athleteId"],
+    athleteId: parseId("athlete", "ath_adam"),
     kind: "ai",
     granted,
-    by: "usr_sara" as ConsentEntry["by"],
+    by: parseId("user", "usr_sara"),
     byName: "Sara",
     at,
     note: null,
     textVersion,
   });
 
-  it("is one bump after 2026-11-23.1", () => {
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.1");
-    expect(consentTextVersion("ai")).toBe("2026-11-30.1");
+  it("is a bump after 2026-11-23.1 (2026-11-30.2 since the 22d integration, ACA-2630)", () => {
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
+    expect(consentTextVersion("ai")).toBe("2026-11-30.2");
   });
 
   it("drops the 'if Academorix switches to it' clause and names no model, keeping both processors and places", () => {
@@ -121,10 +152,10 @@ describe("a photo yes with no wording version (ACA-1883)", () => {
   const opened = "2026-12-01T00:00:00.000Z";
   const photo = (granted: boolean, at: string, textVersion: string | null): ConsentEntry => ({
     id: `cns_${at}`,
-    athleteId: "ath_adam" as ConsentEntry["athleteId"],
+    athleteId: parseId("athlete", "ath_adam"),
     kind: "photo",
     granted,
-    by: "usr_sara" as ConsentEntry["by"],
+    by: parseId("user", "usr_sara"),
     byName: "Sara",
     at,
     note: null,
@@ -182,7 +213,15 @@ describe("a photo yes with no wording version (ACA-1883)", () => {
 });
 
 describe("visibleConsentKinds (D3: ask only about what the academy uses)", () => {
-  const ALWAYS = ["photo", "video", "medical_sharing", "data_sharing"];
+  // ACA-2584: emergency treatment and transport moved here from people and are always asked.
+  const ALWAYS = [
+    "photo",
+    "video",
+    "medical_sharing",
+    "emergency_treatment",
+    "transport",
+    "data_sharing",
+  ];
 
   it("shows every kind while every feature is on, in the centre's order", () => {
     expect(

@@ -46,6 +46,13 @@ export const ROUTE_FITS = {
       >
     >(true),
   organizationHome: fits<Fits<Out<"organizationHome">, Wire<"tenancy", "organizationHome">>>(true),
+  endOrganizationSessions:
+    fits<Fits<Out<"endOrganizationSessions">, Wire<"tenancy", "endOrganizationSessions">>>(true),
+  myRealms:
+    fits<Fits<ElementOf<Out<"myRealms">>, Wire<"tenancy", "myRealms">["realms"][number]>>(true),
+  organizationBilling:
+    fits<Fits<Out<"organizationBilling">, Wire<"tenancy", "organizationBilling">>>(true),
+  organizationMap: fits<Fits<Out<"organizationMap">, Wire<"tenancy", "organizationMap">>>(true),
   organizationMembers:
     fits<
       Fits<
@@ -62,12 +69,67 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
+  oauthConsent: fits<Serves<Wire<"identity", "oauthConsent">, Out<"oauthConsent">>>(true),
+  approvalLinkView:
+    fits<Serves<Wire<"assistant", "approvalLinkView">, Out<"approvalLinkView">>>(true),
+  approvalLinkPress:
+    fits<Serves<Wire<"assistant", "approvalLinkPress">, Out<"approvalLinkPress">>>(true),
+  morningBrief: fits<Fits<Out<"morningBrief">, Wire<"assistant", "morningBrief">>>(true),
+  setMorningBrief: fits<Fits<Out<"setMorningBrief">, Wire<"assistant", "setMorningBrief">>>(true),
+  stopMorningBrief:
+    fits<Serves<Wire<"assistant", "stopMorningBrief">, Out<"stopMorningBrief">>>(true),
+  oauthDecision: fits<Serves<Wire<"identity", "oauthDecision">, Out<"oauthDecision">>>(true),
+  oauthGrants: fits<Serves<Wire<"identity", "oauthGrants">, Out<"oauthGrants">>>(true),
+  revokeOAuthGrant:
+    fits<Serves<Wire<"identity", "revokeOAuthGrant">, Out<"revokeOAuthGrant">>>(true),
   saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
   sessionLock: fits<Serves<Wire<"identity", "mySessionLock">, Out<"sessionLock">>>(true),
   lockSession: fits<Serves<Wire<"identity", "lockMySession">, Out<"lockSession">>>(true),
   confirmSecondFactorWithPasskey:
     fits<Serves<Wire<"identity", "passkeyStepUpVerify">, Out<"confirmSecondFactorWithPasskey">>>(
+      true,
+    ),
+  // ACA-2765: the value-free passkey failure report; ACA-2707: operator recovery.
+  reportPasskeyFailure:
+    fits<Serves<Wire<"identity", "reportPasskeyClientFailure">, Out<"reportPasskeyFailure">>>(true),
+  myOperatorRecovery:
+    fits<Serves<Wire<"identity", "myOperatorRecovery">, Out<"myOperatorRecovery">>>(true),
+  requestOperatorRecovery:
+    fits<Serves<Wire<"identity", "requestOperatorRecovery">, Out<"requestOperatorRecovery">>>(true),
+  startMemberRecovery:
+    fits<Serves<Wire<"identity", "startMemberRecovery">, Out<"startMemberRecovery">>>(true),
+  verifyMemberRecovery:
+    fits<Serves<Wire<"identity", "verifyMemberRecovery">, Out<"verifyMemberRecovery">>>(true),
+  memberRecoveryStatus:
+    fits<Serves<Wire<"identity", "memberRecoveryStatus">, Out<"memberRecoveryStatus">>>(true),
+  cancelMemberRecovery:
+    fits<Serves<Wire<"identity", "cancelMemberRecovery">, Out<"cancelMemberRecovery">>>(true),
+  operatorRecoveryRequests:
+    fits<
+      Serves<
+        Wire<"support", "operatorRecoveryRequests">["requests"][number],
+        ElementOf<Out<"operatorRecoveryRequests">>
+      >
+    >(true),
+  decideOperatorRecovery:
+    fits<Serves<Wire<"support", "decideOperatorRecovery">, Out<"decideOperatorRecovery">>>(true),
+  // ACA-2707 wave 0: withdrawing a recovery request and "Reset second step" (two operators).
+  cancelMyOperatorRecovery:
+    fits<Serves<Wire<"identity", "cancelMyOperatorRecovery">, Out<"cancelMyOperatorRecovery">>>(
+      true,
+    ),
+  resetOperatorFactor:
+    fits<Serves<Wire<"support", "resetOperatorFactor">, Out<"resetOperatorFactor">>>(true),
+  operatorFactorResets:
+    fits<
+      Serves<
+        Wire<"support", "operatorFactorResets">["requests"][number],
+        ElementOf<Out<"operatorFactorResets">>
+      >
+    >(true),
+  decideOperatorFactorReset:
+    fits<Serves<Wire<"support", "decideOperatorFactorReset">, Out<"decideOperatorFactorReset">>>(
       true,
     ),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
@@ -98,6 +160,9 @@ export const ROUTE_FITS = {
   revealAuditEvent: fits<Fits<Out<"revealAuditEvent">, Wire<"audit", "revealAuditEvent">>>(true),
   verifyAuditChain: fits<Fits<Out<"verifyAuditChain">, Wire<"audit", "verifyAuditChain">>>(true),
   auditSummary: fits<Fits<Out<"auditSummary">, Wire<"audit", "auditSummary">>>(true),
+  aiActivity: fits<Fits<Out<"aiActivity">, Wire<"audit", "aiActivity">>>(true),
+  myAiActivity: fits<Fits<Out<"myAiActivity">, Wire<"audit", "myAiActivity">>>(true),
+  exportAiActivity: fits<Fits<Out<"exportAiActivity">, Wire<"audit", "exportAiActivity">>>(true),
   addFacilityBlock:
     fits<Fits<Out<"addFacilityBlock">, Wire<"facilities", "addFacilityBlock">>>(true),
   bookFacility: fits<Fits<Out<"bookFacility">, Wire<"facilities", "bookFacility">>>(true),
@@ -118,6 +183,30 @@ export const ROUTE_FITS = {
   venues: fits<Fits<Out<"venues">, Wire<"facilities", "venues">>>(true),
   venueModel: fits<Fits<Out<"venueModel">, Wire<"facilities", "venueModel">>>(true),
   venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
+  venueTour: fits<Fits<Out<"venueTour">, Wire<"facilities", "venueTour">>>(true),
+  handoverDraft: fits<Fits<Out<"handoverDraft">, Wire<"workforce", "handoverDraft">>>(true),
+  sendHandover: fits<Fits<Out<"sendHandover">, Wire<"workforce", "sendHandover">>>(true),
+  handovers: fits<Fits<Out<"handovers">, Wire<"workforce", "listHandovers">>>(true),
+  readHandover: fits<Fits<Out<"readHandover">, Wire<"workforce", "readHandover">>>(true),
+  myTraining: fits<Fits<Out<"myTraining">, Wire<"safety", "myTraining">>>(true),
+  trainingHoursBoard:
+    fits<Fits<Out<"trainingHoursBoard">, Wire<"safety", "trainingHoursBoard">>>(true),
+  credentialTraining:
+    fits<Fits<Out<"credentialTraining">, Wire<"safety", "credentialTraining">>>(true),
+  logTraining: fits<Fits<Out<"logTraining">, Wire<"safety", "logTraining">>>(true),
+  setTrainingTarget:
+    fits<Fits<Out<"setTrainingTarget">, Wire<"safety", "setTrainingTarget">>>(true),
+  mileagePolicy: fits<Fits<Out<"mileagePolicy">, Wire<"finance", "mileagePolicy">>>(true),
+  setMileagePolicy: fits<Fits<Out<"setMileagePolicy">, Wire<"finance", "setMileagePolicy">>>(true),
+  mileageClaim: fits<Fits<Out<"mileageClaim">, Wire<"finance", "mileageClaim">>>(true),
+  setVenueTour: fits<Fits<Out<"setVenueTour">, Wire<"facilities", "setVenueTour">>>(true),
+  venueCameraPlan: fits<Fits<Out<"venueCameraPlan">, Wire<"facilities", "venueCameraPlan">>>(true),
+  addPlannedCamera:
+    fits<Fits<Out<"addPlannedCamera">, Wire<"facilities", "addPlannedCamera">>>(true),
+  updatePlannedCamera:
+    fits<Fits<Out<"updatePlannedCamera">, Wire<"facilities", "updatePlannedCamera">>>(true),
+  removePlannedCamera:
+    fits<Fits<Out<"removePlannedCamera">, Wire<"facilities", "removePlannedCamera">>>(true),
   venueImagery: fits<Fits<Out<"venueImagery">, Wire<"facilities", "venueImagery">>>(true),
   venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
   saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),
@@ -343,6 +432,13 @@ export const ROUTE_SERVES = {
   createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
   updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
   deskSavedCards: fits<Serves<Wire<"commerce", "deskSavedCards">, Out<"deskSavedCards">>>(true),
+  terminalStatus: fits<Serves<Wire<"commerce", "terminalStatus">, Out<"terminalStatus">>>(true),
+  setTerminalLocation:
+    fits<Serves<Wire<"commerce", "setTerminalLocation">, Out<"setTerminalLocation">>>(true),
+  terminalConnectionToken:
+    fits<Serves<Wire<"commerce", "terminalConnectionToken">, Out<"terminalConnectionToken">>>(true),
+  startTerminalPayment:
+    fits<Serves<Wire<"commerce", "startTerminalPayment">, Out<"startTerminalPayment">>>(true),
   createInvoicePaymentLink:
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,
@@ -427,6 +523,31 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"tenancy", "startPolicyFromStarter">, Out<"startPolicyFromStarter">>>(true),
   publishPolicy: fits<Serves<Wire<"tenancy", "publishPolicy">, Out<"publishPolicy">>>(true),
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
+  resetStaffSecondStep:
+    fits<Serves<Wire<"identity", "resetStaffSecondStep">, Out<"resetStaffSecondStep">>>(true),
+  changeMyPassword:
+    fits<Serves<Wire<"identity", "changeMyPassword">, Out<"changeMyPassword">>>(true),
+  myEmailChange: fits<Serves<Wire<"identity", "myEmailChange">, Out<"myEmailChange">>>(true),
+  changeMyEmail: fits<Serves<Wire<"identity", "changeMyEmail">, Out<"changeMyEmail">>>(true),
+  confirmMyEmail: fits<Serves<Wire<"identity", "confirmMyEmail">, Out<"confirmMyEmail">>>(true),
+  cancelMyEmailChange:
+    fits<Serves<Wire<"identity", "cancelMyEmailChange">, Out<"cancelMyEmailChange">>>(true),
+  undoEmailChange: fits<Serves<Wire<"identity", "undoEmailChange">, Out<"undoEmailChange">>>(true),
+  proposeStaffEmail:
+    fits<Serves<Wire<"identity", "proposeStaffEmail">, Out<"proposeStaffEmail">>>(true),
+  staffEmailProposal:
+    fits<Serves<Wire<"identity", "staffEmailProposal">, Out<"staffEmailProposal">>>(true),
+  withdrawStaffEmailProposal:
+    fits<Serves<Wire<"identity", "withdrawStaffEmailProposal">, Out<"withdrawStaffEmailProposal">>>(
+      true,
+    ),
+  trustThisDevice: fits<Serves<Wire<"identity", "trustThisDevice">, Out<"trustThisDevice">>>(true),
+  myTrustedDevices:
+    fits<Serves<Wire<"identity", "myTrustedDevices">, Out<"myTrustedDevices">>>(true),
+  forgetMyTrustedDevice:
+    fits<Serves<Wire<"identity", "forgetMyTrustedDevice">, Out<"forgetMyTrustedDevice">>>(true),
+  forgetMyTrustedDevices:
+    fits<Serves<Wire<"identity", "forgetMyTrustedDevices">, Out<"forgetMyTrustedDevices">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
   submitOcrJob: fits<Serves<Wire<"ocr", "submitJob">, Out<"submitOcrJob">>>(true),
   ocrJob: fits<Serves<Wire<"ocr", "getJob">, Out<"ocrJob">>>(true),

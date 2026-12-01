@@ -254,6 +254,7 @@ export {
   useBeginPasskeyRegistration,
   useBeginPortalSignIn,
   useBeginSignIn,
+  useBeginSsoStepUp,
   useBeginStepUp,
   useCompletePortalSignIn,
   useCompleteSignIn,

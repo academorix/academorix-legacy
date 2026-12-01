@@ -254,11 +254,50 @@ export const HIDEABLE_DOCUMENT_TYPES: readonly DocumentType[] = (
   Object.keys(DOCUMENT_TYPES) as DocumentType[]
 ).filter((t) => t !== "other");
 
-/** The hidden types out of a stored value: known, hideable types only, no repeats. */
-export function hiddenDocumentTypesFrom(raw: unknown): DocumentType[] {
+/**
+ * The safeguarding minimum of document types (ACA-2708, carried from ACA-1938): the medical form
+ * and the photo consent are how a child's health and image are looked after, and "Other document"
+ * is the catch-all, so an academy can never take them out of its lists. Kept while the platform
+ * flag `care.safeguardingTypeMinimum` is on; until then a stored `documents.hiddenTypes` that names
+ * one of them still hides it, as before.
+ */
+export const SAFEGUARDING_DOCUMENT_TYPES: readonly DocumentType[] = [
+  "medical_form",
+  "photo_consent",
+  "other",
+];
+
+/** True for a type of the safeguarding minimum (`SAFEGUARDING_DOCUMENT_TYPES`). */
+export const isSafeguardingDocumentType = (t: string): boolean =>
+  (SAFEGUARDING_DOCUMENT_TYPES as readonly string[]).includes(t);
+
+/**
+ * The hidden types out of a stored value: known, hideable types only, no repeats. With
+ * `keepMinimum` (the flag `care.safeguardingTypeMinimum` on) the safeguarding minimum is never
+ * among them, whatever is stored.
+ *
+ * @param raw - The stored `documents.hiddenTypes` value (anything; a non-list hides nothing).
+ * @param keepMinimum - Leave the safeguarding minimum out of the answer.
+ * @returns The types to leave out of the "add a document" lists, in catalogue order.
+ */
+export function hiddenDocumentTypesFrom(raw: unknown, keepMinimum = false): DocumentType[] {
   if (!Array.isArray(raw)) return [];
-  return HIDEABLE_DOCUMENT_TYPES.filter((t) => raw.includes(t));
+  return HIDEABLE_DOCUMENT_TYPES.filter(
+    (t) => raw.includes(t) && !(keepMinimum && isSafeguardingDocumentType(t)),
+  );
 }
+
+/**
+ * Whether the academy has switched a document type off (ACA-2708): a type it hides, never one of
+ * the safeguarding minimum. The server refuses a NEW record of such a type, or a record changed to
+ * one; records already on file keep their type and stay editable.
+ *
+ * @param type - The type asked for (a request's text; an unknown type is not "off" here).
+ * @param hiddenRaw - The academy's stored `documents.hiddenTypes`.
+ * @returns True when a new record of `type` is refused.
+ */
+export const isDocumentTypeOff = (type: string, hiddenRaw: unknown): boolean =>
+  (hiddenDocumentTypesFrom(hiddenRaw, true) as readonly string[]).includes(type);
 
 /**
  * The document types to offer: every type, or every non-identity type when those are off, less the

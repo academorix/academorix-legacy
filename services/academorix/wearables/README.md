@@ -16,6 +16,27 @@ Events published: `wearable-connection-changed`, `wearable-session-imported` (de
 suggestions), `wearable-cost-incurred` (money posts the pass-through fee). Internal queues:
 `footbar-webhook-received`, `epts-job-requested`.
 
+## Who gives the Footbar consent
+
+The "Share Footbar data with <academy>" consent is recorded by `connectFootbar`. The from-18 rule
+(ACA-2674) sits behind the platform flag `wearables.footbarConsentFromEighteen` (global only; on in
+development and staging, OFF in production until its staging run) and lives in
+`src/modules/wearables/access/consent-giver.policy.ts`:
+
+| Athlete                 | Who records it                                        | Everyone else is refused with      |
+| ----------------------- | ----------------------------------------------------- | ---------------------------------- |
+| 18 or over              | the athlete, from their own login                     | `wearables_adult_athlete_decides`  |
+| under 18                | a guardian of the athlete (`wearables.connect`)       | `wearables_guardian_decides`       |
+| age can't be read       | nobody (people unreachable; fails closed)             | `wearables_consent_giver_unknown`  |
+
+Staff and coaches never record it. Who the caller is comes from people's `relationships` feed, the
+age from people's `anyAthleteUnder18` (an unknown athlete or unreadable date of birth counts as under
+18); neither is taken from the request. Disconnecting withdraws the consent: whoever holds
+`wearables.connect` may, and with the flag on the adult athlete themself too, while a guardian of an
+adult athlete may not. The connection view's `canConnect` / `blockedReason` give the same answer.
+With the flag off, or a flag store that can't be read, whoever holds `wearables.connect` records it,
+as before. When the flag is on for good, delete it and the `fromEighteen` branches.
+
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, edge proof, database, idempotency, audit, erasure,

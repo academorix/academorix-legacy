@@ -1,3 +1,4 @@
+import { isPasskeyCeremonyFailure } from "@academorix/identity";
 import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
@@ -13,7 +14,9 @@ import { CalmNotice } from "@/src/components/security/calm-notice";
 import { Title } from "@/src/components/ui/typography";
 import { authErrorKey, passkeyCancelled } from "@/src/functions/auth-errors.function";
 import { useI18n } from "@/src/components/i18n/i18n";
+import { holdBackupCodes } from "@/src/functions/backup-codes-hold";
 import { identity } from "@/src/functions/identity.function";
+import { reportPasskeyFailure } from "@/src/functions/passkey-report";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useFactorsChanged } from "@/src/functions/security.function";
 import { useSession } from "@/src/components/session/session";
@@ -35,18 +38,24 @@ export default function AddPasskey() {
     setBusy(true);
     setError(null);
     try {
-      await identity.registerPasskey();
+      const added = await identity.registerPasskey();
       await changed();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toastSuccess(toast, t("auth.security.passkeyAdded"));
       if (me) await dismissPasskeyNudge(me.user.id);
+      // ACA-2764: the backup codes issued with it are shown once, on their own screen.
+      if (added.backupCodes.length > 0) {
+        holdBackupCodes(added.backupCodes);
+        return router.replace("/security/backup-codes");
+      }
       router.back();
     } catch (e) {
       // Declining the system sheet declines the offer: carry on where the person was going,
       // quietly, as "Not now" does (ui.md 5g.8).
+      if (isPasskeyCeremonyFailure(e)) reportPasskeyFailure(e, "register");
       if (passkeyCancelled(e)) return router.back();
-      // A real failure: one plain sentence, no error name.
-      const key = authErrorKey(e, "passkey");
+      // A real failure: one plain sentence from the shared map, no error name (ACA-2765).
+      const key = authErrorKey(e, "passkey", "register");
       if (key) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setError(t(key === "mobile.auth.error.passkey" ? "auth.security.error" : key));

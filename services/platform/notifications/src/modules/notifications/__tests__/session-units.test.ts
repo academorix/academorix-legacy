@@ -32,8 +32,8 @@ describe("notifications ← commerce.session-units-expiring (spec 058 E.18)", ()
       await notifications.notifications({ category: "payments" }, { authData: W.family })
     ).items.filter((n) => n.kind === "session_units_expiring");
     expect(mine.map((n) => n.title).sort()).toEqual([
-      "2 unused session credits expire in 7 days",
-      "2 unused session credits expire tomorrow",
+      "2 unused sessions expire in 7 days",
+      "2 unused sessions expire tomorrow",
     ]);
     expect(mine[0]!.body).toBe("Book a session by 17 Nov 2026 to use them.");
   });

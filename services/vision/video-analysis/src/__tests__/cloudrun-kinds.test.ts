@@ -49,7 +49,13 @@ import {
   CloudRunSkillRunner,
   skillRunnerFor,
 } from "../modules/skills_challenges/services/skills-runner.service";
-import { operatorAuth, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import {
+  attestedFor,
+  operatorAuth,
+  setTenantFlag,
+  videoWorld,
+  type VideoWorld,
+} from "./test-world";
 import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
@@ -235,7 +241,14 @@ describe("a highlight cut on the CPU job", () => {
   // and video.highlights, and the global signed assessment, as in any environment that cuts one.
   const setGlobal = (key: string, value: boolean | null) =>
     config.setFlagOverride(
-      { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key,
+        value,
+        reason: "test",
+        ...attestedFor(key, value),
+      },
       { authData: operatorAuth() },
     );
   beforeAll(async () => {

@@ -6,9 +6,8 @@ import { useParams } from "react-router";
 
 import { CaseStepChip, Ltr, useCaseWords } from "@/components/case-kit/case-kit";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { StatusChip, PageShell } from "@academorix/console-kit";
+import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { OpenFileButton } from "@/components/signed-link/signed-link";
 import { TextBlock } from "@/components/text-block/text-block";

@@ -310,3 +310,54 @@ describe("Urgent account notices ignore quiet hours (academy setting)", () => {
     expect(quietHoursGoverned(bare("payments.payment_due"))).toBe(false);
   });
 });
+
+describe("a member's recovery notices (ACA-2768): their number, every time", () => {
+  const KINDS = ["account.member_recovery_requested", "account.member_recovery_completed"];
+  const CHANNELS: NotificationChannel[] = ["in_app", "push", "sms"];
+
+  it("the table: SMS always, WhatsApp never, never held by any setting", () => {
+    for (const key of KINDS) {
+      expect(textRule(bare(key), "sms"), key).toBe("always");
+      expect(textRule(bare(key), "whatsapp"), key).toBe("never");
+      expect(NON_SUPPRESSIBLE_KINDS, key).toContain(key);
+      expect(quietHoursGoverned(bare(key)), key).toBe(false);
+      expect(isMandatory(bare(key)), key).toBe(true);
+    }
+  });
+
+  it("texts even when push reaches the member and their SMS cell is off", () => {
+    for (const key of KINDS) {
+      const p = defaultPreference(U);
+      p.matrix.account = { ...p.matrix.account, sms: false, push: false };
+      const d = decide(bare(key, { channels: CHANNELS }), { pushPermitted: true }, p, NIGHT);
+      expect(d.sms.action, key).toBe("send");
+      expect(d.push.action, key).toBe("send");
+      expect(d.in_app.action, key).toBe("send");
+      expect(d.whatsapp.action, key).toBe("skip");
+      expect(d.email.action, key).toBe("skip");
+    }
+  });
+
+  it("still needs SMS set up in the academy (no number is texted from nowhere)", () => {
+    for (const key of KINDS) {
+      const d = decide(bare(key, { channels: CHANNELS }), {
+        pushPermitted: true,
+        channelAvailable: { sms: false, whatsapp: false },
+      });
+      expect(d.sms.action, key).toBe("skip");
+      expect(d.sms.reason, key).toBe("channel_unavailable");
+    }
+  });
+
+  it("an academy that holds urgent account notices for quiet hours does not hold these", () => {
+    for (const key of KINDS) {
+      const d = decide(
+        bare(key, { channels: CHANNELS }),
+        { pushPermitted: true, urgentAccountIgnoresQuietHours: false },
+        textOn(),
+        NIGHT,
+      );
+      expect(d.sms.action, key).toBe("send");
+    }
+  });
+});

@@ -686,6 +686,11 @@ export interface LandCopy {
   };
   /** The phone's sticky bar. */
   sticky: { label: string };
+  /**
+   * The phone's "More" fold on a band of words beside a picture (ACA-2364). Optional: a settings
+   * document without it reads the product bar's `more` and `close`.
+   */
+  fold?: { more: string; less: string };
   /** The product bar under the header (board LandProductBar; PAGE-TYPES section 3). */
   pbar: {
     /** The first topic, the top of the page. */

@@ -2,7 +2,7 @@ import { MapPin as MapPinIcon } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import { Component, lazy, Suspense, type ReactNode } from "react";
 
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { useT } from "@/components/i18n/i18n";
 
 import type {

@@ -88,3 +88,30 @@ export function readHelpArticles(root: string, locale: HelpLocale): HelpArticle[
   walk(base, []);
   return out;
 }
+
+/**
+ * The pages (`/getting-started/front-desk`, `/` for a home) with `assistant: false` in ANY of their
+ * language files: the Help Centre Assistant leaves such an article out in every language, so a
+ * translation that forgot the line cannot bring it back (ACA-2732).
+ */
+export function assistantOptOuts(root: string): Set<string> {
+  const base = resolve(root, HELP_ARTICLES_DIR);
+  const out = new Set<string>();
+  if (!existsSync(base)) return out;
+  const walk = (dir: string, slugs: string[]) => {
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) {
+        walk(path, [...slugs, name]);
+        continue;
+      }
+      const m = /^([^.]+)(?:\.(?:ar|ru))?\.mdx$/.exec(name);
+      if (!m?.[1]) continue;
+      if (splitFrontmatter(readFileSync(path, "utf8")).data.assistant !== "false") continue;
+      const page = m[1] === "index" ? slugs : [...slugs, m[1]];
+      out.add(page.length ? `/${page.join("/")}` : "/");
+    }
+  };
+  walk(base, []);
+  return out;
+}

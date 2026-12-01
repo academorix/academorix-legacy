@@ -2,6 +2,7 @@ import {
   acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
+  guardianDecides,
   OPEN_TRANSFER_STATUSES,
   statusAfter,
   validateAthleteDraft,
@@ -58,6 +59,7 @@ import {
 import { recordAudit } from "../../people/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs.action";
+import { recordImportedAthletes } from "./import-record";
 import { peopleJobRequested, type AthleteRegisteredV1 } from "../../../infra/topics";
 import {
   actorOf,
@@ -91,6 +93,7 @@ import {
   type TeamRef,
 } from "../../../database/entities/entities";
 import { athleteAvatarEditor } from "./athlete-avatar.action";
+import { requireDocumentTypesOn } from "./document-type-gate";
 import { requireIdentityModule } from "./documents.action";
 import { markSweepDue } from "../../crm/functions/shared.function";
 import { inviteGuardians } from "../../family_invites/actions/invites.action";
@@ -128,6 +131,7 @@ import type {
   ImportResultWire,
   TimelineEntryWire,
 } from "../../people/functions/wire.function";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * Athlete profiles: the console list and page, the mobile profile (staff, guardians, coaches,
@@ -159,6 +163,7 @@ export const listAthletes = api(
   async (req: AthleteListRequest): Promise<AdminAthletePageWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       if (
         req.limit !== undefined &&
@@ -256,6 +261,7 @@ export const athletePicker = api(
   async (req: AthletePickerRequest): Promise<{ athletes: AthletePickerRowWire[]; more: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       if (
         req.limit !== undefined &&
@@ -329,6 +335,7 @@ export const getAthlete = api(
   async ({ id }: { id: string }): Promise<AdminAthleteDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -408,6 +415,7 @@ export const athleteProfile = api(
   async ({ id }: { id: string }): Promise<AthleteProfileWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -416,11 +424,13 @@ export const athleteProfile = api(
         const guardian = kind === "guardian";
         // What this viewer may read of the record is decided once, in `viewerParts` (the account
         // data export reuses it).
-        const parts = viewerParts(b, athlete.id, kind, v, new Date());
+        const now = new Date();
+        const parts = viewerParts(b, athlete.id, kind, v, now);
         if (kind === "staff") await logMedicalNotesRead(a, athlete);
+        const age = ageOn(athlete.dateOfBirth, now);
         return {
           athlete: parts.athlete,
-          age: ageOn(athlete.dateOfBirth, new Date()),
+          age,
           enrollments: b.enrollments
             .filter((e) => !e.endedOn)
             .map((e) => ({
@@ -442,7 +452,10 @@ export const athleteProfile = api(
           eligibility: parts.eligibility,
           viewer: kind,
           can: {
-            editConsents: guardian,
+            // R6 (ACA-2584, CTO ruling FIG-88): a guardian decides while the athlete is a child
+            // (an unknown age is a child's); from 18 the athlete decides every consent in their own
+            // Consent Centre and `setConsents` refuses the guardian, so the switches are read-only.
+            editConsents: guardian && guardianDecides(age),
             editPreferences: guardian,
             addDocument: guardian || can(a, "documents.manage", athlete.scopePath),
             // The athlete's guardians and the athlete themself (athlete-avatar.ts).
@@ -459,6 +472,7 @@ export const athleteTimeline = api(
   async ({ id }: { id: string }): Promise<{ entries: TimelineEntryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -481,10 +495,24 @@ export interface GuardianDraftWire {
   phone?: string | null;
   relationship: string;
   isPrimary?: boolean;
+  /**
+   * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+   * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead
+   * (`POST /safety/admin/consents/:athleteId/paper-forms`), or the family answers in the app.
+   */
   consents?: Record<string, boolean>;
   custodyNote?: string | null;
   canPickUp?: boolean;
   communication?: { channels: string[]; language: string };
+}
+
+/** ACA-2584: a request that carries guardian consents from staff is refused, never saved. */
+export function refuseStaffConsents(guardians: readonly { consents?: Record<string, boolean> }[]) {
+  if (guardians.some((g) => g.consents !== undefined && Object.keys(g.consents).length > 0))
+    throw coded.permissionDenied(
+      "people_consent_staff_cannot_record",
+      "Staff can't record a guardian's consent. Upload the guardian's signed paper form instead.",
+    );
 }
 
 export interface DocumentDraftWire {
@@ -537,7 +565,6 @@ function toDraft(req: CreateAthleteRequest): AthleteDraft {
           }),
       relationship: g.relationship as never,
       isPrimary: g.isPrimary,
-      consents: g.consents,
       custodyNote: g.custodyNote,
       canPickUp: g.canPickUp,
       communication: g.communication as never,
@@ -628,22 +655,14 @@ export async function placeChild(
     by,
   );
   for (const [i, g] of input.guardians.entries())
-    await linkGuardian(
-      em,
-      a.tenantID,
-      athlete.id,
-      g.resolved,
-      {
-        relationship: g.draft.relationship as never,
-        isPrimary: g.draft.isPrimary ?? i === 0,
-        consents: g.draft.consents,
-        custodyNote: g.draft.custodyNote?.trim() || null,
-        canPickUp: g.draft.canPickUp,
-        communication: g.draft.communication as never,
-        via: g.via,
-      },
-      by,
-    );
+    await linkGuardian(em, a.tenantID, athlete.id, g.resolved, {
+      relationship: g.draft.relationship as never,
+      isPrimary: g.draft.isPrimary ?? i === 0,
+      custodyNote: g.draft.custodyNote?.trim() || null,
+      canPickUp: g.draft.canPickUp,
+      communication: g.draft.communication as never,
+      via: g.via,
+    });
   const now = new Date();
   for (const d of input.documents)
     em.create(DocumentRow, {
@@ -696,6 +715,7 @@ export const createAthlete = api(
   async (req: CreateAthleteRequest): Promise<CreateAthleteResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -719,6 +739,12 @@ export async function createAthleteFlow(
 ): Promise<CreateAthleteResultWire> {
   // An identity document among the drafts needs the `identityDocuments` module (ACA-2583).
   await requireIdentityModule(a.tenantID, ...req.documents.map((d) => d.type));
+  // ACA-2708 (flag care.safeguardingTypeMinimum): no draft of a type the academy switched off.
+  await requireDocumentTypesOn(
+    a.tenantID,
+    req.documents.map((d) => d.type),
+  );
+  refuseStaffConsents(req.guardians);
   const errors = validateAthleteDraft("all", toDraft(req), today());
   if (errors.length)
     throw withCode(
@@ -890,6 +916,7 @@ export const updateAthlete = api(
   async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -1103,6 +1130,7 @@ export const setAthleteStatus = api(
   async (req: SetStatusRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       if (!["suspend", "reactivate", "archive"].includes(req.action))
         throw coded.invalidArgument(
           "people_action_is_suspend_reactivate_or_archive",
@@ -1157,6 +1185,7 @@ export const bulkUpdateAthletes = api(
   async (req: BulkRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const ids = [...new Set(req.athleteIds)];
       if (ids.length === 0)
         throw coded.invalidArgument(
@@ -1292,6 +1321,7 @@ export const importAthletes = api(
   async (req: ImportRequest): Promise<ImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       requirePermission(a, "athletes.import", null);
       if (req.csv.length > MAX_CSV_BYTES)
         throw coded.invalidArgument(
@@ -1471,7 +1501,7 @@ async function commitAthleteImport(
     await rows.step(rows.run.begin(r.line), false);
     let placed: Awaited<ReturnType<typeof importRow>> | null = null;
     try {
-      placed = await importRow(orm, a, row, scope, by);
+      placed = await importRow(orm, a, row, scope, by, opts.idempotencyKey);
     } catch (e) {
       const reason = rowFailureReason(e, "importAthletes row");
       failed.push({ line: r.line, reason });
@@ -1532,6 +1562,7 @@ async function importRow(
   row: ImportedRow,
   scope: { scopeId: string; path: string },
   by: Actor,
+  runKey: string,
 ) {
   const guardian = row.guardian
     ? await resolveGuardian(a.tenantID, {
@@ -1544,7 +1575,7 @@ async function importRow(
   const placed = await withTenant(orm, a, async (em) => {
     const team = row.teamId ? await teamOr404(em, row.teamId) : null;
     if (team) requirePermission(a, "athletes.enroll", team.scopePath);
-    return placeChild(
+    const made = await placeChild(
       em,
       a,
       {
@@ -1565,6 +1596,10 @@ async function importRow(
       },
       by,
     );
+    // Recorded in the same transaction as the athlete (row MS-1e): an athlete the import made is always one its undo can see,
+    // and a run cut short keeps what it made (a resume adds to the same batch).
+    await recordImportedAthletes(em, a.tenantID, a.userID, runKey, [made.athlete.id]);
+    return made;
   });
   return { placed, guardian };
 }
@@ -1673,6 +1708,34 @@ const reportWire = (r: Awaited<ReturnType<typeof importReport>>): ImportResultWi
 
 // --- archive ------------------------------------------------------------------------------------
 
+/**
+ * Archive one athlete as the caller (the console's only "delete"): the status move, its notices and the ended placements are the
+ * same whoever asks (the archive endpoint, or the undo of an import). An already-archived athlete is a no-op; a caller who may not
+ * change this athlete's status gets `permission_denied`.
+ */
+export async function archiveOneAthlete(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  a: Caller,
+  id: string,
+  reason: string | null | undefined,
+): Promise<void> {
+  const r = await withTenant(orm, a, async (em) => {
+    const v = await loadViewer(em, a);
+    const { athlete } = await visibleAthlete(em, v, id);
+    if (!can(a, "athletes.status", athlete.scopePath))
+      throw coded.permissionDenied(
+        "people_your_role_cannot_archive_athletes",
+        "your role can't archive athletes",
+      );
+    if (athlete.status === "archived") return null;
+    return {
+      athlete,
+      ...(await changeStatus(em, athlete, "archive", reason, actorOf(a))),
+    };
+  });
+  if (r) await afterStatus(a, r.athlete, r.from, r.ended, reason, null);
+}
+
 interface ArchiveRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   ids: string[];
@@ -1688,6 +1751,7 @@ export const archiveAthletes = api(
   async (req: ArchiveRequest): Promise<ArchiveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       if (!req.reason?.trim())
         throw coded.invalidArgument(
           "people_reason_is_required_to_archive",
@@ -1715,21 +1779,7 @@ export const archiveAthletes = api(
           const failed: { id: string; reason: string }[] = [];
           for (const id of ids) {
             try {
-              const r = await withTenant(orm, a, async (em) => {
-                const v = await loadViewer(em, a);
-                const { athlete } = await visibleAthlete(em, v, id);
-                if (!can(a, "athletes.status", athlete.scopePath))
-                  throw coded.permissionDenied(
-                    "people_your_role_cannot_archive_athletes",
-                    "your role can't archive athletes",
-                  );
-                if (athlete.status === "archived") return null;
-                return {
-                  athlete,
-                  ...(await changeStatus(em, athlete, "archive", req.reason, actorOf(a))),
-                };
-              });
-              if (r) await afterStatus(a, r.athlete, r.from, r.ended, req.reason, null);
+              await archiveOneAthlete(orm, a, id, req.reason);
               archived.push(id);
             } catch (e) {
               failed.push({ id, reason: e instanceof Error ? e.message : "failed" });

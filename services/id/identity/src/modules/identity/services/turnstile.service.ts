@@ -9,8 +9,8 @@ import { settings } from "~encore/clients";
 import { coded, withCode } from "#lib/errors";
 import { consume, hit, type RateLimitRule } from "#lib/rate-limit";
 import { signupAttempts } from "../../../infra/cache";
-import { CLIENT_IP_HEADER } from "./auth-rate-limit.service";
 import { turnstileSecret } from "./secrets.service";
+import { siteverifyBody } from "../actions/turnstile-siteverify";
 
 /*
  * Cloudflare Turnstile in front of sign-up and the web sign-in link (ACA-2430, owner decision 2026-11-26).
@@ -39,7 +39,9 @@ import { turnstileSecret } from "./secrets.service";
  * password sign-up attempts per hour, taken after the per-address and per-network limits. The
  * follow-up that closes it is App Attest (iOS) and Play Integrity (Android); not built here.
  *
- * The secret key and the token are never logged or returned.
+ * The secret key and the token are never logged or returned. The visitor's IP address is never
+ * sent to siteverify (data minimisation, ACA-2952): the body is the secret and the token only
+ * (turnstile-siteverify.ts).
  */
 
 export const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -129,13 +131,11 @@ export interface TurnstileVerdict {
 export type TurnstileVerifier = (input: {
   secret: string;
   token: string;
-  remoteIp: string | null;
 }) => Promise<TurnstileVerdict>;
 
-/** The real call: Cloudflare's siteverify, 5 s. Never reached under `encore test`. */
-export const cloudflareVerifier: TurnstileVerifier = async ({ secret, token, remoteIp }) => {
-  const body = new URLSearchParams({ secret, response: token });
-  if (remoteIp) body.set("remoteip", remoteIp);
+/** The real call: Cloudflare's siteverify, 5 s, with no IP address. Never reached under `encore test`. */
+export const cloudflareVerifier: TurnstileVerifier = async ({ secret, token }) => {
+  const body = siteverifyBody({ secret, token });
   const res = await fetch(TURNSTILE_VERIFY_URL, {
     method: "POST",
     body,
@@ -191,7 +191,6 @@ function refusal(kind: Refusal): APIError {
 export async function checkTurnstile(opts: {
   token: unknown;
   action: TurnstileAction;
-  remoteIp: string | null;
   hostAllowed: (hostname: string) => boolean;
   policy?: TurnstilePolicy;
 }): Promise<boolean> {
@@ -207,11 +206,7 @@ export async function checkTurnstile(opts: {
   }
   let verdict: TurnstileVerdict;
   try {
-    verdict = await (testing.verifier ?? cloudflareVerifier)({
-      secret,
-      token,
-      remoteIp: opts.remoteIp,
-    });
+    verdict = await (testing.verifier ?? cloudflareVerifier)({ secret, token });
   } catch (e) {
     warn("turnstile verification unavailable; refusing (fail closed)", {
       error: e instanceof Error ? e.message : String(e),
@@ -338,7 +333,6 @@ export function turnstilePlugin(opts: { hostAllowed: (hostname: string) => boole
               await checkTurnstile({
                 token: (ctx.body as Record<string, unknown> | undefined)?.[TURNSTILE_BODY_FIELD],
                 action: "magic-link",
-                remoteIp: ctx.headers.get(CLIENT_IP_HEADER),
                 hostAllowed: opts.hostAllowed,
                 policy,
               });

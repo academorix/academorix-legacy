@@ -160,6 +160,15 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
+  // Workforce (ACA-937): managers and viewers. A member's own tasks and hours are in the staff app.
+  {
+    id: "workforce",
+    what: "the workforce",
+    paths: ["/workforce"],
+    anyOf: ["workforce.view", "workforce.manage"],
+  },
+  // Showcase (spec 059): its makers, never implied by the workspace or by `marketing.view`.
+  { id: "showcase", what: "Showcase", paths: ["/marketing/showcase"], anyOf: ["showcase.edit"] },
   {
     id: "fixtures",
     what: "fixtures",
@@ -185,6 +194,9 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/academy/facilities", "/venue"],
     anyOf: ["facilities.view"],
   },
+  // The Vision home (ACA-2830): camera health, the next recorded sessions and "Add a stream". Its overview reads need
+  // `cameras.view` (owners, admins, branch managers); whether cameras are switched on is the server's answer.
+  { id: "vision", what: "Vision", paths: ["/vision"], anyOf: ["cameras.view"] },
   {
     id: "staff",
     what: "staff",
@@ -357,6 +369,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["payment_plans.manage"],
   },
   {
+    id: "schools",
+    what: "schools that pay",
+    paths: ["/finance/schools"],
+    anyOf: ["finance.manage"],
+  },
+  {
     id: "announcements",
     what: "announcements",
     paths: ["/communication/announcements"],
@@ -440,6 +458,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "plan and billing",
     paths: ["/settings/plan", "/settings/billing"],
     anyOf: ["settings.billing.manage"],
+  },
+  // G5 (ACA-1249): the layout overview is the owners' and admins' (the server checks
+  // settings.tenant.edit and the `console.layoutOverview` flag on both reads).
+  {
+    id: "settings-layout",
+    what: "the layout overview",
+    paths: ["/settings/layout"],
+    anyOf: ["settings.tenant.edit"],
   },
   {
     id: "settings-users",

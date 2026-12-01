@@ -16,22 +16,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 test("the steps cover the generators named in the goal 1 order, in dependency order", () => {
   const ids = STEPS.map((s) => s.id);
-  for (const id of [
-    "settings",
-    "tours-seed",
-    "encore-client",
-    "contract-client",
-    "api-inventory",
-    "oversight-spec",
-  ])
+  for (const id of ["settings", "tours-seed", "api", "api-inventory", "oversight-spec"])
     assert.ok(ids.includes(id), id);
+  // the per-stage steps are gone: the API pipeline runs client, contract and hooks + Refine in order
+  for (const id of ["encore-client", "contract-client", "hooks"]) assert.ok(!ids.includes(id), id);
   const before = (a, b) => assert.ok(ids.indexOf(a) < ids.indexOf(b), `${a} before ${b}`);
-  before("tours-seed", "encore-client");
-  before("settings", "encore-client");
-  before("service-declarations", "encore-client");
+  before("tours-seed", "api");
+  before("settings", "api");
+  before("service-declarations", "api");
   before("service-declarations", "api-inventory");
-  before("encore-client", "contract-client");
-  before("contract-client", "hooks");
+  before("api", "api-inventory");
   before("api-inventory", "api-catalogue");
   before("api-catalogue", "addon-facts");
 });
@@ -72,12 +66,12 @@ const FULL_CHECKS_GENERATED = [
   "catalog:check",
   "settings:gen:check",
   "gen:service:check",
-  "gen:client:check",
-  "gen:contract:check",
-  "gen:hooks:check",
+  "gen:check",
   "gen:spec:check",
   "api:inventory",
   "api:catalogue:check",
+  "api:mcp-manifest:check",
+  "ai:tool-table:check",
   "events:catalogue:check",
   "ids:types:check",
   "measures:check",
@@ -85,6 +79,7 @@ const FULL_CHECKS_GENERATED = [
   "addons:facts:check",
   "guides:check",
   "legal:check",
+  "product:map:check",
 ];
 const FULL_CHECKS_OTHER = [
   "repo:check",

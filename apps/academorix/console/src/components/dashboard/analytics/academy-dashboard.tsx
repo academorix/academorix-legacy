@@ -1,7 +1,7 @@
 import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
-import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
+import { useAnalyticsOverview, useFlag, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
 import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
@@ -32,6 +32,7 @@ import {
 } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { ChartCard } from "./chart-card";
+import { AssistantBrief, BranchSegment, LiveStrip } from "./home-parts";
 import { EngagementWidget } from "./engagement-widget";
 import { BarsChart, TrendChart } from "./charts";
 import { useMetricFormat } from "./format";
@@ -39,6 +40,7 @@ import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
 import { useIsKiosk } from "../studio/kiosk-privacy";
+import { HandoverTodayWidget } from "../workforce/handover-today-widget";
 import { StaffTodayWidget } from "../workforce/staff-today-widget";
 
 /*
@@ -68,6 +70,7 @@ const periodSetting = (
 
 /** The coded default — the layout before anyone customises it (the admin's). */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.brief", span: 3 },
   { id: "academy.kpis", span: 3 },
   { id: "academy.attendance", span: 2 },
   { id: "academy.funnel", span: 1 },
@@ -81,6 +84,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
 
 /** The owner opens on money and the funnel: what the academy earns and where families come from. */
 const OWNER_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.brief", span: 3 },
   { id: "academy.kpis", span: 3 },
   { id: "academy.revenue", span: 2 },
   { id: "academy.funnel", span: 1 },
@@ -94,6 +98,7 @@ const OWNER_LAYOUT: readonly DashboardWidgetInstance[] = [
 
 /** A branch manager opens on the day: today, attendance, their branch side by side. No revenue. */
 const BRANCH_MANAGER_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.brief", span: 3 },
   { id: "academy.kpis", span: 3 },
   { id: "academy.today", span: 1 },
   { id: "academy.attendance", span: 2 },
@@ -134,10 +139,17 @@ export function AcademyDashboard() {
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
   const defaults = useMemo(() => overviewLayoutFor(role), [role]);
+  const handoverOn = useFlag("workforce.handover") === true;
 
   // This dashboard's widget registry. A widget the role may not see says so (`permission`).
   const widgets = useMemo<DashboardWidget[]>(
     () => [
+      // The Assistant brief (DashOwner): first in every starting layout, above the figures it reads.
+      {
+        id: "academy.brief",
+        label: t("console.home.brief.title"),
+        render: () => <AssistantBrief />,
+      },
       { id: "academy.kpis", label: t("console.analytics.overview.kpis"), render: () => <Kpis /> },
       {
         id: "academy.retention",
@@ -181,6 +193,17 @@ export function AcademyDashboard() {
         permission: "workforce.view",
         render: () => <StaffTodayWidget />,
       },
+      // Shift handovers written today (ACA-1507): only while the academy has `workforce.handover` on.
+      ...(handoverOn
+        ? [
+            {
+              id: "academy.handoverToday",
+              label: t("console.home.workforce.handover.title"),
+              permission: "workforce.view",
+              render: () => <HandoverTodayWidget />,
+            },
+          ]
+        : []),
       {
         id: "academy.branches",
         label: t("console.analytics.branches.title"),
@@ -197,7 +220,7 @@ export function AcademyDashboard() {
         render: () => <EngagementWidget />,
       },
     ],
-    [t],
+    [t, handoverOn],
   );
 
   return (
@@ -205,16 +228,21 @@ export function AcademyDashboard() {
       dashboardId="overview"
       defaults={defaults}
       header={(customize) => (
-        <PageHeader
-          actions={
-            <>
-              <RaiseConcernAction />
-              {customize}
-            </>
-          }
-          description={<OverviewDescription />}
-          title={t("console.analytics.overview.title")}
-        />
+        // HomeHero's live strip above the head, DashOwner's branch segment under it.
+        <div className="space-y-3">
+          <LiveStrip />
+          <PageHeader
+            actions={
+              <>
+                <RaiseConcernAction />
+                {customize}
+              </>
+            }
+            description={<OverviewDescription />}
+            title={t("console.analytics.overview.title")}
+          />
+          <BranchSegment />
+        </div>
       )}
       links={
         pathEnabled("/reports")

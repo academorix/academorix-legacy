@@ -40,7 +40,7 @@ import {
 
 /*
  * The billing writes the assistant can run for a family (book a session for a child, cancel a
- * booking), shared by the MCP tool server (mcp.ts) and the chat agent (`bookingTools` below).
+ * booking), shared by the MCP tool server (mcp/billing-tools.ts) and the chat agent (`bookingTools` below).
  * Each has a read-only preview (the booking quote, as the person) and a run that calls
  * scheduling's own endpoint AS THE PERSON with an Idempotency-Key derived from the single-use
  * confirmation token, so a retried call replays. A run takes only a `ConfirmedWrite` (made by

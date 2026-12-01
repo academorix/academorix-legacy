@@ -1,10 +1,8 @@
 import { ChevronDown, Plus, Xmark } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Tag, TagGroup } from "@heroui/react";
 
-import {
-  ShortcutKbd,
-  useAriaKeyShortcuts,
-} from "@/components/platform/command-center/shortcut-kbd";
+import { useAriaKeyShortcuts } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { guideAttrs } from "@/components/platform/guide-anchor";
@@ -52,16 +50,17 @@ export function FilterBar<T>({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Dropdown isOpen={isOpen} onOpenChange={onOpenChange}>
-        <Button
-          aria-keyshortcuts={addFilterKeys}
-          size="sm"
-          variant="secondary"
-          {...guideAttrs(guideId)}
-        >
-          <Plus aria-hidden className="size-4" />
-          {t("console.table.addFilter")}
-          <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={SHORTCUTS.addFilter} />
-        </Button>
+        <ShortcutTip label={t("console.table.addFilter")} shortcut={SHORTCUTS.addFilter}>
+          <Button
+            aria-keyshortcuts={addFilterKeys}
+            size="sm"
+            variant="secondary"
+            {...guideAttrs(guideId)}
+          >
+            <Plus aria-hidden className="size-4" />
+            {t("console.table.addFilter")}
+          </Button>
+        </ShortcutTip>
         <Dropdown.Popover className="min-w-[220px]" placement="bottom start">
           <Dropdown.Menu aria-label={t("console.table.addFilter")}>
             {filters.map((f) => (

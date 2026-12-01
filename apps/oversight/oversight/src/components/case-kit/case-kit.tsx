@@ -29,7 +29,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { PersonAvatar } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { isCode } from "@/functions/record-code.function";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

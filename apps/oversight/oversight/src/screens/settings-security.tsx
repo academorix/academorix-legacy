@@ -4,7 +4,7 @@ import { Display, Lock, Smartphone } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
 import { QueryState } from "@/components/kit/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more-foot";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice/notice";

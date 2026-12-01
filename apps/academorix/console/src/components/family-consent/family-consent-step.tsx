@@ -17,7 +17,7 @@ import { useNavigate } from "react-router";
 import { notify, Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { useI18n } from "@/components/i18n/i18n";
+import { T, useI18n } from "@/components/i18n/i18n";
 
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member
@@ -143,8 +143,13 @@ export function FamilyConsentStep({
                       <Icon aria-hidden className="size-4" />
                     </span>
                     <div className="min-w-0 space-y-0.5">
-                      <h2 className="type-body font-semibold">{t(p.title)}</h2>
-                      <p className="type-small text-muted">{t(p.body)}</p>
+                      {/* `T` marks a point shown in English inside another language (lang, dir). */}
+                      <h2 className="type-body font-semibold">
+                        <T k={p.title} />
+                      </h2>
+                      <p className="type-small text-muted">
+                        <T k={p.body} />
+                      </p>
                     </div>
                   </li>
                 );

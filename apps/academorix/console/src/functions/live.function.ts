@@ -11,7 +11,7 @@ import {
 } from "./desktop-auth.function";
 import { desktopWebSocket, shellConnect } from "./desktop-socket.function";
 import { API_MODE } from "./config.function";
-import { holdUntilUnlocked } from "./session-lock.function";
+import { confirmForApi } from "./session-lock.function";
 import { hostTenantHint, maintenanceBlock } from "./remote-config.function";
 import { readSupportToken } from "./support-session.function";
 import { activeScope } from "../components/tenancy/tenancy";
@@ -85,8 +85,9 @@ export function createLive() {
     blocked: maintenanceBlock,
     ...(services ? { services } : {}),
     // The session lock (ui.md "Lock screen"): a request refused with `session_locked` shows the
-    // lock screen in every tab, waits, and is sent again once unlocked. Nothing else is asked.
-    stepUp: { confirm: holdUntilUnlocked },
+    // lock screen in every tab, waits, and is sent again once unlocked. ACA-2769: one refused with
+    // `step_up_required` opens "Confirm it's you" and is sent again once a factor was proved.
+    stepUp: { confirm: confirmForApi },
   });
   return {
     baseURL,

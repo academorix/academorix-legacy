@@ -4,6 +4,7 @@ import { normalizeEmail } from "@academorix/identity";
 
 import { signupInviteOnly } from "../actions/signup-policy.action";
 import { db } from "../../../infra/database";
+import { addressHeld } from "../../identity/actions/email-change-store";
 
 /*
  * Invite-only sign-up (ACA-2135): the Ops-global setting `signup.inviteOnly` (./settings.ts), OFF by
@@ -32,16 +33,19 @@ export function withSignupAllowed<T>(fn: () => Promise<T>): Promise<T> {
   return allowed.run(true, fn);
 }
 
-/** Does an account exist for this address? (Never exposed to a caller.) */
+/**
+ * Does an account exist for this address? (Never exposed to a caller.) An address held for an
+ * account's undo (ACA-2771, email-change-store.ts) counts as one: no new account may take it.
+ */
 export async function accountExists(email: string): Promise<boolean> {
   const row = await db.queryRow<{ id: string }>`
     SELECT id FROM "user" WHERE email = ${normalizeEmail(email)}`;
-  return !!row;
+  return !!row || (await addressHeld(email));
 }
 
-/** Does a VERIFIED account exist for this address? (Never exposed to a caller.) */
+/** Does a VERIFIED account exist for this address (or is it held for an account's undo)? (Never exposed.) */
 export async function verifiedAccountExists(email: string): Promise<boolean> {
   const row = await db.queryRow<{ id: string }>`
     SELECT id FROM "user" WHERE email = ${normalizeEmail(email)} AND "emailVerified"`;
-  return !!row;
+  return !!row || (await addressHeld(email));
 }

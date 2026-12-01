@@ -92,6 +92,7 @@ export const STRINGS: Record<string, string> = {
   "{menu} menu": "قائمة {menu}",
   "{seconds} s": "{seconds} ث",
   "Next step": "الخطوة التالية",
+  "Show less": "عرض أقل",
   // 15 Nov chrome: the Product menu's jobs, the product bar, the mega footer, previous / next
   "Run the day": "إدارة اليوم",
   "Timetables and registers": "الجداول وسجلات الحضور",

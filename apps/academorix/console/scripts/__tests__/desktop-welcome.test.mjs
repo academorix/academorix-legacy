@@ -51,3 +51,24 @@ test("when the OS will not ask, the page says so until the OS has a real answer"
   assert.equal(notifyView(m), "on");
   assert.equal(notifyView(onOsState(m, "prompt")), "ask", "a real answer cleared the refusal");
 });
+
+test("the welcome never covers a shared or special surface, and a link always wins", async () => {
+  const { welcomeBlocked } = await import("../../src/functions/desktop-welcome-model.function.ts");
+  const start = { pathname: "/", search: "", supportSession: false, stationOwner: null };
+  assert.equal(welcomeBlocked(start), null);
+  assert.equal(welcomeBlocked({ ...start, pathname: "/index.html" }), null);
+  for (const pathname of [
+    "/front-desk/kiosk",
+    "/front-desk/kiosk/lock",
+    "/operator",
+    "/desktop/authorize",
+  ])
+    assert.equal(welcomeBlocked({ ...start, pathname }), "surface", pathname);
+  assert.equal(welcomeBlocked({ ...start, supportSession: true }), "surface");
+  assert.equal(welcomeBlocked({ ...start, stationOwner: "usr_1:ten_1" }), "surface");
+  for (const pathname of ["/invite/accept", "/sign-in", "/schedule/calendar"])
+    assert.equal(welcomeBlocked({ ...start, pathname }), "link", pathname);
+  assert.equal(welcomeBlocked({ ...start, search: "?token=x" }), "link");
+  // The front desk itself is a page like any other: only the station is a shared surface.
+  assert.equal(welcomeBlocked({ ...start, pathname: "/front-desk" }), "link");
+});

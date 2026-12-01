@@ -19,6 +19,7 @@ import {
 } from "@academorix/oversight-api";
 import {
   importDeviceKey,
+  importPreviousDeviceKey,
   type DeviceKey,
   type VaultStorage,
 } from "@academorix/oversight-api/device-vault";
@@ -80,6 +81,7 @@ import {
 } from "../../functions/outbox-store.function.ts";
 import {
   openInspectorVault,
+  rekeyInspectorVault,
   vaultStore,
   type InspectorVault,
   type SeqLocks,
@@ -199,14 +201,22 @@ interface OpenedStore {
   vault: InspectorVault | null;
 }
 
-/** The vault under the official's key; with no key (or no WebCrypto) the in-memory store, which keeps nothing. */
+/**
+ * The vault under the official's key; with no key (or no WebCrypto) the in-memory store, which keeps nothing. After a
+ * rotation, what the device holds under the retired key is re-sealed under the new one first (`previous`).
+ */
 async function openStore(
   key: Promise<DeviceKey> | null,
+  previous: Promise<DeviceKey | null> | null,
   onNotKept: () => void,
 ): Promise<OpenedStore> {
   if (key) {
     try {
-      const vault = openInspectorVault(deviceStorage(), await key);
+      const current = await key;
+      const retired = previous ? await previous.catch(() => null) : null;
+      // A re-seal that fails leaves the entries under the retired key; they are never written in the clear.
+      if (retired) await rekeyInspectorVault(deviceStorage(), retired, current).catch(() => 0);
+      const vault = openInspectorVault(deviceStorage(), current);
       // The official's tabs number their items under one lock, so two tabs never give the same number.
       const locks: SeqLocks | undefined =
         typeof navigator === "undefined" ? undefined : navigator.locks;
@@ -252,6 +262,8 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
   // The key the outbox is sealed with (IN-7): read once and imported non-extractable; the raw value is not kept.
   const [keyId, setKeyId] = useState<string | null>(null);
   const keyRef = useRef<Promise<DeviceKey> | null>(null);
+  // The key the server's last rotation retired, for re-sealing only (14 days after the rotation, then none).
+  const previousRef = useRef<Promise<DeviceKey | null> | null>(null);
   const deviceKey = useInspectorDeviceKey(keyId === null);
   const keyData: InspectorDeviceKey | undefined = deviceKey.data;
   useEffect(() => {
@@ -260,6 +272,9 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
       // A key that will not import leaves the page on memory (`openStore`); the rejection is read there.
       imported.catch(() => undefined);
       keyRef.current = imported;
+      const retired = importPreviousDeviceKey(keyData);
+      retired.catch(() => undefined);
+      previousRef.current = retired;
       setKeyId(keyData.keyId);
     }
   }, [keyData, keyId, ownerId]);
@@ -287,7 +302,8 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
       // The store stops taking the day and the packs first, so nothing in flight writes them back after the purge.
       closeRef.current?.();
-      void engineRef.current?.purgeDevice().catch(() => undefined);
+      // A refusal of the device's storage is told by the engine (`storage_error`); the purge never rejects.
+      void engineRef.current?.purgeDevice();
     },
     [],
   );
@@ -313,8 +329,10 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
       },
     });
     void (async () => {
-      const opened_ = await openStore(source === "memory" ? null : keyRef.current, () =>
-        engine?.storageLost(),
+      const opened_ = await openStore(
+        source === "memory" ? null : keyRef.current,
+        source === "memory" ? null : previousRef.current,
+        () => engine?.storageLost(),
       );
       if (cancelled) return;
       if (opened_.vault && carryRef.current) {
@@ -1019,7 +1037,9 @@ export function useSignOutGuard(): {
     async (signOut: () => Promise<unknown>) => {
       if (host) {
         if (host.engine.getSnapshot().items.some((i) => i.state !== "sent")) return false;
-        await host.engine.purgeDevice();
+        // Something was queued in the meantime: the hold opens. A storage that refused to forget is told by the
+        // engine (`storage_error`) and the sign-out still goes: what is left is sealed under the official's key.
+        if ((await host.engine.purgeDevice()) === "waiting") return false;
       }
       await signOut();
       return true;

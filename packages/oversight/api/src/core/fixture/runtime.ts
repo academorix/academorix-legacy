@@ -14,6 +14,7 @@ const PERSONAL_CALLS: ReadonlySet<string> = new Set([
   "getAuthorityPrincipal",
   "beginStepUp",
   "completeStepUp",
+  "beginSsoStepUp",
   "listMySessions",
   "revokeSession",
   "signOutEverywhere",
@@ -29,11 +30,13 @@ import type { DemoShows, OversightSection } from "../../contracts/session";
 import type { DeviceProofKind } from "../../contracts/visit-mode";
 import type { DeviceAuditEvent } from "../../contracts/field";
 import { adminOf, freshAdminState, recordAudit, type AdminState } from "./admin-state";
+import { effectiveDirectory } from "./directory";
 import {
   authStateOf,
   currentSession,
   freshAuthState,
   sessionEnd,
+  ssoStepUpFresh,
   startSession,
   stepUpFresh,
   touchSession,
@@ -519,6 +522,22 @@ export class FixtureRuntime {
   ): void {
     if (STEP_UP_FOLLOWS_POLICY[purpose] && adminOf(this).signInPolicy?.stepUp.forRecords === false)
       return;
+    // A record that names a person, where the authority connected its single sign-on: a fresh
+    // confirmation through that provider and nothing else (board AuthRealmStates F); a recent
+    // sign-in or an authenticator code is not enough.
+    if (purpose === "named_record") {
+      if (ssoStepUpFresh(this, session)) return;
+      throw new ApiError(
+        // The platform's refusal (`sso_reauth_required`, `services/platform/service-kit/step-up.ts`) is a 403.
+        "permission_denied",
+        "Confirm with your organization's single sign-on to open this record.",
+        [
+          { field: "purpose", message: purpose },
+          { field: "provider", message: effectiveDirectory(this, this.world()).label },
+        ],
+        "sso_reauth_required",
+      );
+    }
     if (stepUpFresh(this, session)) return;
     throw new ApiError(
       // The platform's own step-up refusal (`step_up_required`, `services/platform/service-kit/step-up.ts`) is a 403.

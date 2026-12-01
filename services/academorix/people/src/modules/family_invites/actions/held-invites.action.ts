@@ -17,6 +17,7 @@ import {
 import { holdWhileNotLive } from "../services/held-rule.service";
 import { DAY, deliver, hash, liveInvite, newToken, TTL_DAYS } from "./invites.action";
 import { getOrm } from "../../../database/orm";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * V6: held family invites — how many wait (the go-live page), and the release on Mark live.
@@ -76,6 +77,7 @@ export const heldInviteCount = api(
   async (): Promise<HeldInviteCountWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const canSend = a.grantedPaths.some((p) => can(a, "guardians.manage", p));
       const held = canSend
         ? (await withTenant(await getOrm(), a, (em) => heldFor(em, a))).length

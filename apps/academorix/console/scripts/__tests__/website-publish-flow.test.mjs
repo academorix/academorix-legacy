@@ -18,6 +18,11 @@ const api = (p) =>
     new URL(`../../../../../packages/academorix/api/src/core/react/${p}`, import.meta.url),
     "utf8",
   );
+const generated = (p) =>
+  readFileSync(
+    new URL(`../../../../../packages/academorix/api/src/core/generated/${p}`, import.meta.url),
+    "utf8",
+  );
 
 const back = read("going-back.tsx");
 const refusals = read("use-publish-refusal.tsx");
@@ -29,7 +34,20 @@ test("Take offline goes through the unpublish hook and says done only when the s
   assert.match(back, /if \(r\.unpublished\) notify\.success\(/);
   // A real failure is shown and rethrown, so the dialog does not close as if it had worked.
   assert.match(back, /notify\.apiError\(e\);\s*throw e;/);
-  assert.match(api("website.tsx"), /export const useUnpublishSite = \(\) =>/);
+  // ACA-183: the unpublish hook is the generated write (it adds the idempotency key, keeps a given
+  // one, and refreshes the marketing reads once settled), re-exported under the name screens import.
+  assert.match(
+    api("website.tsx"),
+    /export \{[^}]*\buseUnpublishSiteMutation as useUnpublishSite\b[^}]*\} from "\.\.\/generated\/hooks\/website-editor";/,
+  );
+  assert.match(
+    generated("hooks/website-editor.ts"),
+    /export const useUnpublishSiteMutation = \(options\?: EndpointMutationOptions\) =>\s*useEndpointMutation\(E\.unpublishSite, \(api, input: In<"unpublishSite">\) => api\.unpublishSite\(input\), options\);/,
+  );
+  assert.match(
+    generated("query-keys.ts"),
+    /unpublishSite: \{[^}]*invalidates: \[[^\]]*"marketing"[^\]]*\],[^}]*idempotent: true,/,
+  );
 });
 
 test("both going-back actions ask for a step-up first, unless one was proven a moment ago", () => {

@@ -9,6 +9,7 @@ export default defineConfig({
     "src/core/react/index.ts",
     "src/core/native/index.ts",
     "src/core/web/index.ts",
+    "src/core/web/fallback.tsx",
     "src/core/check/check.ts",
     "src/core/definitions/index.ts",
     "src/core/definitions/locales.ts",

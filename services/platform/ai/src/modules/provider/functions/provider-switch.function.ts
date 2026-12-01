@@ -3,8 +3,10 @@
  * provider, as ONE audited change over the global flags `provider-policy.ts` already reads per
  * call. Pure (no database, flag service or provider), so every rule is tested without Encore.
  *
- *   bedrock          `ai.provider.bedrock`: Amazon Bedrock may be used at all. Off everywhere by
- *                    default. Turning it on is REFUSED while the current AI notice does not name
+ *   bedrock          `ai.provider.bedrock`: Amazon Bedrock may be used at all. Always on in staging
+ *                    and production by default (owner ruling, 30 Nov 2026, ACA-2892), off in
+ *                    development; an operator's global off is the incident kill switch. Turning it
+ *                    on is REFUSED while the current AI notice does not name
  *                    Bedrock (`noticeNamesBedrock`): nothing goes to a processor or a country the
  *                    academies and the guardians were never told about. Even when on, the
  *                    provider policy still checks the notice on every call (`bedrock_off`).
@@ -81,7 +83,10 @@ export type TierModels = Readonly<Record<ModelTier, string | null>>;
 
 /** The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override). */
 export interface OpsProviderSwitch {
-  /** `ai.provider.bedrock` is on (an override of true; anything else is off). */
+  /**
+   * `ai.provider.bedrock` is on: its global override when it is a boolean, else the environment's
+   * default (on in staging and production, off in development).
+   */
   bedrock: boolean;
   /** `ai.provider.default`, or null to follow the environment's default. */
   platformDefault: AiProviderId | null;
@@ -126,14 +131,21 @@ export type SwitchProblem =
 const text = (v: unknown): string | null =>
   typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 
-/** The stored switch from the global overrides (`config.listFlagOverrides({ layer: "global" })`). */
+/**
+ * The stored switch from the global overrides (`config.listFlagOverrides({ layer: "global" })`).
+ * `bedrockDefault` is `ai.provider.bedrock` as the environment reads it with no global override
+ * (its catalogue default: on in staging and production): Bedrock without a boolean override follows
+ * it, so the screen never shows Bedrock off where it runs.
+ */
 export function switchFromOverrides(
   overrides: readonly { key: string; value: boolean | number | string | null }[],
+  bedrockDefault = false,
 ): OpsProviderSwitch {
   const v = new Map(overrides.map((o) => [o.key, o.value]));
   const byCapability = v.get("ai.provider.byCapability");
+  const bedrock = v.get("ai.provider.bedrock");
   return {
-    bedrock: v.get("ai.provider.bedrock") === true,
+    bedrock: typeof bedrock === "boolean" ? bedrock : bedrockDefault,
     platformDefault: providerOf(v.get("ai.provider.default")),
     byCapability: byCapabilityFrom(typeof byCapability === "string" ? byCapability : ""),
     bedrockRegion: text(v.get("ai.bedrock.region")),
@@ -222,13 +234,29 @@ export function bedrockRouteProblems(
 
 /**
  * A write through the operator console's generic flag door that only the switch may make: any of
- * `SWITCH_KEYS`, except switching Bedrock off (an explicit false, or removing the override; the
- * catalogue default is off everywhere). The switch holds the checks and the safe write order.
+ * `SWITCH_KEYS`, except switching Bedrock off with an explicit false (the incident kill switch).
+ * Removing the Bedrock override is the switch's too: it turns Bedrock back on in staging and
+ * production (the catalogue default since the owner's ruling of 30 Nov 2026). The switch holds
+ * the checks and the safe write order.
  */
 export function switchOnlyWrite(key: string, value: boolean | number | string | null): boolean {
   if (!SWITCH_KEYS.some((k) => k === key)) return false;
-  return !(key === "ai.provider.bedrock" && (value === false || value === null));
+  return !(key === "ai.provider.bedrock" && value === false);
 }
+
+/**
+ * Why an operator's write of `ai.provider.bedrock` at an academy or user layer is refused, or
+ * null (owner ruling, 30 Nov 2026): Bedrock is always on in staging and production and no academy
+ * or user override can turn it off; only the platform-wide (global) override can, for incidents.
+ * Config refuses such a write too (the flag is not overridable there); this words it plainly.
+ */
+export function bedrockLayerRefusal(key: string, layer: string): string | null {
+  return key === "ai.provider.bedrock" && layer !== "global" ? BEDROCK_PLATFORM_ONLY : null;
+}
+
+/** The plain refusal of an academy or user override of `ai.provider.bedrock`. */
+export const BEDROCK_PLATFORM_ONLY =
+  "Amazon Bedrock is always on in staging and production: no academy or user override can turn it off. Only the platform-wide switch turns it off, for incidents.";
 
 /** The generic flag door's refusal for a `switchOnlyWrite`. */
 export const SWITCH_ONLY_WRITE =

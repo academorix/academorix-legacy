@@ -139,6 +139,52 @@ export const giveFamilyConsent = (guardian: AuthData) =>
     { authData: guardian },
   );
 
+/** One guardian of a U10 athlete as safety keeps them: their login and the name safety shows. */
+export interface SafetyGuardian {
+  /** The guardian's synthetic login (its `userID` is what safety links). */
+  who: AuthData;
+  /** The name safety shows for them. */
+  name: string;
+}
+
+/**
+ * The ops world's U10 athletes in safety's read model, with their guardians, for tests built on the
+ * ops world rather than `careWorld` (the cameras: their consent gate and `setConsent` read safety).
+ * The ops world links families in scheduling and people only, so without this safety knows no
+ * guardian and `setConsent` answers "athlete not found". Every athlete is 9 and on U10. Call it
+ * before `giveFamilyConsent`, which covers the children a guardian has at that moment.
+ *
+ * @param w - the ops world whose U10 is synced.
+ * @param guardians - the guardians by roster index; the world's own links by default (Sara Parent
+ *   for athlete 0, Khalid Parent for athlete 1), everyone else none.
+ */
+export async function syncU10IntoSafety(
+  w: OpsWorld,
+  guardians: Readonly<Record<number, readonly SafetyGuardian[]>> = {
+    0: [{ who: w.guardian, name: "Sara Parent" }],
+    1: [{ who: w.otherGuardian, name: "Khalid Parent" }],
+  },
+): Promise<void> {
+  const dateOfBirth = `${new Date().getUTCFullYear() - 9}-01-15`;
+  for (const [i, id] of w.u10.athletes.entries())
+    await safety.syncAthlete(
+      {
+        athleteId: id,
+        scopePath: w.u10.path,
+        firstName: i === 0 ? "Adam" : `Kid${i}`,
+        lastName: i === 0 ? "Haddad" : `Family${i}`,
+        dateOfBirth,
+        guardians: (guardians[i] ?? []).map((g, k) => ({
+          userId: g.who.userID,
+          name: g.name,
+          isPrimary: k === 0,
+        })),
+        teams: [{ teamId: w.u10.id, teamName: "U10 Boys", teamPath: w.u10.path }],
+      },
+      { authData: w.owner },
+    );
+}
+
 /** A far-off expiry for credentials that must be valid in a test. */
 export const inYears = (n: number) => `${new Date().getUTCFullYear() + n}-06-30`;
 

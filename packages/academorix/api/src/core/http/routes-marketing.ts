@@ -16,6 +16,12 @@ const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
 /** Contract inputs use readonly arrays and branded ids; the generated params are plain. */
 const w = <T>(v: T) => v as never;
 
+/** A boost transition's body: the version guard and the idempotency key, nothing else. */
+const transition = (i: { version: number; idempotencyKey: string }) => ({
+  version: i.version,
+  idempotencyKey: i.idempotencyKey,
+});
+
 export const MARKETING_ROUTES: HttpRoutes = {
   marketingOverview: {
     service: "marketing",
@@ -402,5 +408,96 @@ export const MARKETING_ROUTES: HttpRoutes = {
     service: "notifications",
     endpoint: "POST /notifications/admin/providers/sms/verify",
     impl: (c) => (i) => wire(c.enc.notifications.verifySmsProviderConfig(w(i))),
+  },
+  // The Meta ad-account connector and Boost (ACA-1521). Off in production (`marketing.metaAds`,
+  // `marketing.boost`); the server answers `available: false` and refuses writes while they are off.
+  metaAdsConnection: {
+    service: "marketing",
+    endpoint: "GET /marketing/meta-ads",
+    impl: (c) => () => wire(c.enc.marketing.metaAdsConnection()),
+  },
+  connectMetaAds: {
+    service: "marketing",
+    endpoint: "POST /marketing/meta-ads/connect",
+    impl: (c) => (i) => wire(c.enc.marketing.connectMetaAds({ idempotencyKey: i.idempotencyKey })),
+  },
+  chooseMetaAdAccount: {
+    service: "marketing",
+    endpoint: "POST /marketing/meta-ads/account",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.chooseMetaAdAccount({
+          accountChoice: i.accountChoice,
+          pageChoice: i.pageChoice,
+          version: i.version,
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  disconnectMetaAds: {
+    service: "marketing",
+    endpoint: "POST /marketing/meta-ads/disconnect",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.disconnectMetaAds({ idempotencyKey: i.idempotencyKey })),
+  },
+  boosts: {
+    service: "marketing",
+    endpoint: "GET /marketing/boosts",
+    impl: (c) => (q) => wire(c.enc.marketing.boosts({ limit: q?.limit })),
+  },
+  boost: {
+    service: "marketing",
+    endpoint: "GET /marketing/boosts/:boostId",
+    impl: (c) => (id) => wire(c.enc.marketing.boost(id)),
+  },
+  boostPictures: {
+    service: "marketing",
+    endpoint: "GET /marketing/boost-pictures",
+    impl: (c) => () => wire(c.enc.marketing.boostPictures()),
+  },
+  createBoost: {
+    service: "marketing",
+    endpoint: "POST /marketing/boosts",
+    impl: (c) => (i) => wire(c.enc.marketing.createBoost(w(i))),
+  },
+  updateBoost: {
+    service: "marketing",
+    endpoint: "PATCH /marketing/boosts/:boostId",
+    impl: (c) => (i) => wire(c.enc.marketing.updateBoost(i.boostId, w(i))),
+  },
+  submitBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/submit",
+    impl: (c) => (i) => wire(c.enc.marketing.submitBoost(i.boostId, transition(i))),
+  },
+  returnBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/return",
+    impl: (c) => (i) => wire(c.enc.marketing.returnBoost(i.boostId, transition(i))),
+  },
+  cancelBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/cancel",
+    impl: (c) => (i) => wire(c.enc.marketing.cancelBoost(i.boostId, transition(i))),
+  },
+  approveBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/approve",
+    impl: (c) => (i) => wire(c.enc.marketing.approveBoost(i.boostId, transition(i))),
+  },
+  pauseBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/pause",
+    impl: (c) => (i) => wire(c.enc.marketing.pauseBoost(i.boostId, transition(i))),
+  },
+  resumeBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/resume",
+    impl: (c) => (i) => wire(c.enc.marketing.resumeBoost(i.boostId, transition(i))),
+  },
+  endBoost: {
+    service: "marketing",
+    endpoint: "PUT /marketing/boosts/:boostId/end",
+    impl: (c) => (i) => wire(c.enc.marketing.endBoost(i.boostId, transition(i))),
   },
 };

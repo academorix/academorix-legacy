@@ -278,6 +278,7 @@ function storedEntry(world: World, s: StoredAuditLine): AuditEntry {
     academy: academyOf(world, s.academy),
     reference: s.reference ?? null,
     changes: s.changes,
+    officials: s.officials?.map((key) => world.officialRef(key)),
   };
 }
 
@@ -304,7 +305,8 @@ function haystack(e: AuditEntry): string {
         ? Object.values(e.actor.name)
         : [];
   const where = e.academy?.kind === "one" ? Object.values(e.academy.academy.name) : [];
-  return [...who, ...where, e.reference ?? "", e.id, e.what.key.replaceAll("_", " ")]
+  const about = (e.officials ?? []).flatMap((o) => Object.values(o.name));
+  return [...who, ...about, ...where, e.reference ?? "", e.id, e.what.key.replaceAll("_", " ")]
     .join(" ")
     .toLowerCase();
 }

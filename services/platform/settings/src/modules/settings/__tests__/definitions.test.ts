@@ -93,6 +93,53 @@ describe("spec 057 persona keys", () => {
   });
 });
 
+// ACA-2770: the trusted device's policy (identity/settings.ts, read by identity/trusted-device-policy.ts).
+describe("trusted device policy keys", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+  const defOf = (key: string) => {
+    const d = reg[key];
+    if (!d) throw new Error(`${key} is not declared`);
+    return d;
+  };
+
+  it("days: off, 7, 14 or 30, 30 by default; an academy may only shorten them", () => {
+    const def = defOf("security.trustedDevice.days");
+    expect(def.default).toBe("30");
+    expect(def.scopes).toEqual(["platform", "tenant"]);
+    expect(def.stricterOnly).toEqual({ kind: "rank" });
+    const rank = def.ui?.options?.map((o) => o.id) ?? [];
+    expect(rank).toEqual(["off", "7", "14", "30"]);
+    // Longer than the parent is looser; shorter or off is stricter.
+    expect(lessStrict("rank", "30", "14", rank)).toBe(true);
+    expect(lessStrict("rank", "14", "7", rank)).toBe(true);
+    expect(lessStrict("rank", "7", "14", rank)).toBe(false);
+    expect(lessStrict("rank", "off", "30", rank)).toBe(false);
+    expect(lessStrict("rank", "7", "off", rank)).toBe(true);
+    expect(checkValue(def, "90")).not.toBeNull();
+    expect(checkValue(def, "14")).toBeNull();
+  });
+
+  it("always ask: roles may be added below, never dropped", () => {
+    const def = defOf("security.trustedDevice.alwaysAsk");
+    expect(def.default).toEqual([]);
+    expect(def.stricterOnly).toEqual({ kind: "superset" });
+    expect(lessStrict("superset", ["admin"], ["owner"])).toBe(true);
+    expect(lessStrict("superset", ["owner", "admin"], ["owner"])).toBe(false);
+  });
+
+  it("an academy's value is clamped to the platform's when the platform is stricter", () => {
+    const def = defOf("security.trustedDevice.days");
+    const layer = (scope: "platform" | "tenant", value: string): Layer => ({
+      scope,
+      ref: null,
+      values: { [def.key]: { value, enforced: false } },
+    });
+    expect(resolveKey(def, []).value).toBe("30");
+    expect(resolveKey(def, [layer("platform", "7"), layer("tenant", "30")]).value).toBe("7");
+    expect(resolveKey(def, [layer("platform", "30"), layer("tenant", "14")]).value).toBe("14");
+  });
+});
+
 // Settings audit 2026-10-18, v1.0 slice 1: the 24 sales & billing keys.
 describe("sales & billing v1.0 keys", () => {
   const reg = buildRegistry(DEFINITION_FILES);
@@ -245,5 +292,25 @@ describe("documentExpiry.reminderDays", () => {
     expect(expiryReminderDaysOf(["7", "30", "0"])).toEqual([30, 7, 0]);
     for (const bad of [undefined, null, "x", [], ["a"], ["30", "30"], { days: ["7"] }])
       expect(expiryReminderDaysOf(bad)).toEqual([30, 14, 7, 0]);
+  });
+});
+
+// ACA-683 (SP-4; CTO decision 2026-11-26): the staff photo notice line.
+describe("staff photo notice keys", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+
+  it("asks for the acknowledgement by default, per academy", () => {
+    const d = reg["staff.photo.requireAcknowledgement"];
+    expect(d?.default).toBe(true);
+    expect(d?.scopes).toEqual(["tenant"]);
+    expect(d?.module).toBe("tenancy");
+  });
+
+  it("keeps each member's acknowledgement per academy, empty until given", () => {
+    const d = reg["staff.photo.noticeAcknowledged"];
+    expect(d?.default).toBe("");
+    expect(d?.scopes).toEqual(["user"]);
+    expect(d?.perTenantUser).toBe(true);
+    expect(typeof d?.validate).toBe("function");
   });
 });

@@ -4,9 +4,13 @@ import { notificationIntent, type NotificationIntent } from "../comms/notificati
  * Match Day notifications (plan ai-full-scope §16), pure: who gets what for one log event.
  * Privacy first:
  *
- *   goal        the team's families who turned on "Live match alerts": team name and score, no
- *               child's name, the opponent never named;
- *   own child   our goal, to the scorer's own guardians only: the only alert with a child's name;
+ *   goal        the team's families who turned on "Live match alerts": team name and score in the
+ *               inbox, no child's name, the opponent never named; its push is kind-only words
+ *               (notifications `text-copy.ts`), with no team, score or name;
+ *   own child   our goal, to the scorer's own guardians and the scorer themself (their own login)
+ *               only: the only alert with a child's name (owner decision, 28 Nov). Who is named is
+ *               decided here per recipient: every other recipient (a team-mate's family, staff)
+ *               gets the kind-only goal alert;
  *   full time   opted-in families, team name and score;
  *   injury      medical staff covering the team and the child's guardians, nobody else, no name
  *               and no detail on the lock screen (in-app + push, never email).
@@ -34,7 +38,9 @@ export interface MatchNoticeInput {
   optedIn: readonly string[];
   /** The scorer's own guardians (our goal with a scorer). */
   scorerGuardians: readonly string[];
-  /** The scorer's first name (only for `scorerGuardians`). */
+  /** The scorer's own login, when the athlete has one (linked to the athlete as "self"). */
+  scorerSelf: readonly string[];
+  /** The scorer's first name (only for `scorerGuardians` and `scorerSelf`). */
   scorerFirstName: string | null;
   /** Injury flag: medical staff covering the team, and the child's guardians. */
   medicalStaff: readonly string[];
@@ -53,8 +59,11 @@ export function matchIntents(i: MatchNoticeInput): NotificationIntent[] {
     i.eventId &&
     (i.side === "ours" || i.side === "theirs")
   ) {
+    // The one named alert: the scorer's own guardians and the scorer themself, nobody else.
     const named = new Set(
-      i.side === "ours" && i.athleteId && i.scorerFirstName ? i.scorerGuardians : [],
+      i.side === "ours" && i.athleteId && i.scorerFirstName
+        ? [...i.scorerGuardians, ...i.scorerSelf]
+        : [],
     );
     for (const userId of named)
       out.push(

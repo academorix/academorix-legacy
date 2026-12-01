@@ -2,7 +2,7 @@ import { Check, CircleCheck, CircleInfo, Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Spinner } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/components/i18n/i18n";
@@ -146,25 +146,24 @@ function ConfirmAction({
   const waiting = spec.waiting ?? false;
   useShortcut(SHORTCUTS.primary, () => void onConfirm(), !busy && !waiting);
   return (
-    <Button
-      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
-      isDisabled={waiting}
-      isPending={busy}
-      size="sm"
-      variant={spec.tone === "danger" ? "danger" : "primary"}
-      onPress={() => void onConfirm()}
-    >
-      {waiting ? (
-        <>
-          <Spinner aria-hidden size="sm" />
-          {spec.waitingLabel ?? spec.confirmLabel}
-        </>
-      ) : (
-        <>
-          {spec.confirmLabel}
-          <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
-        </>
-      )}
-    </Button>
+    <ShortcutTip label={spec.confirmLabel} shortcut={SHORTCUTS.primary}>
+      <Button
+        aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+        isDisabled={waiting}
+        isPending={busy}
+        size="sm"
+        variant={spec.tone === "danger" ? "danger" : "primary"}
+        onPress={() => void onConfirm()}
+      >
+        {waiting ? (
+          <>
+            <Spinner aria-hidden size="sm" />
+            {spec.waitingLabel ?? spec.confirmLabel}
+          </>
+        ) : (
+          spec.confirmLabel
+        )}
+      </Button>
+    </ShortcutTip>
   );
 }

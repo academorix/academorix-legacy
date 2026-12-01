@@ -8,11 +8,14 @@ import {
 } from "../../ai/functions/bedrock-policy.function";
 import { BEDROCK_NOTICE_FROM } from "../functions/provider-policy.function";
 import {
+  BEDROCK_PLATFORM_ONLY,
+  bedrockLayerRefusal,
   byCapabilityText,
   SWITCH_KEYS,
   switchChanges,
   switchFromOverrides,
   switchOf,
+  switchOnlyWrite,
   switchProblems,
   switchRefusal,
   switchVersion,
@@ -69,6 +72,30 @@ describe("the stored switch", () => {
         { key: "ai.provider.default", value: "Bedrock" },
       ]),
     ).toEqual(OFF);
+  });
+
+  it("reads Bedrock from the environment's default when it has no boolean override (always on in staging and production)", () => {
+    expect(switchFromOverrides([], true)).toEqual({ ...OFF, bedrock: true });
+    expect(switchFromOverrides([{ key: "ai.provider.bedrock", value: "true" }], true).bedrock).toBe(
+      true,
+    );
+    expect(switchFromOverrides([{ key: "ai.provider.bedrock", value: false }], true).bedrock).toBe(
+      false,
+    );
+  });
+
+  it("an academy or user override of Bedrock is refused in plain words; the global one is not", () => {
+    expect(bedrockLayerRefusal("ai.provider.bedrock", "tenant")).toBe(BEDROCK_PLATFORM_ONLY);
+    expect(bedrockLayerRefusal("ai.provider.bedrock", "user")).toBe(BEDROCK_PLATFORM_ONLY);
+    expect(bedrockLayerRefusal("ai.provider.bedrock", "global")).toBeNull();
+    expect(bedrockLayerRefusal("ai.engine", "tenant")).toBeNull();
+    expect(BEDROCK_PLATFORM_ONLY).toMatch(/always on in staging and production/);
+  });
+
+  it("the generic flag door switches Bedrock off (explicit false) only; removing the override is the switch's", () => {
+    expect(switchOnlyWrite("ai.provider.bedrock", false)).toBe(false);
+    expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(true);
+    expect(switchOnlyWrite("ai.provider.bedrock", true)).toBe(true);
   });
 
   it("has a version that changes with any value and not with key order", () => {

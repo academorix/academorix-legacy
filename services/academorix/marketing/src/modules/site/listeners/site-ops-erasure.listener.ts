@@ -1,6 +1,7 @@
 import { withGlobal } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
+import { alertOnLastAttempt } from "../../../../../../platform/service-kit/account-erased-retry";
 import {
   accountErased,
   type AccountErasedV1,
@@ -67,6 +68,10 @@ export async function onAccountErasedSiteOps(
 
 export const _siteOpsAccountErased = new Subscription(accountErased, "marketing-site-ops-erased", {
   handler: async (msg) => {
-    await onAccountErasedSiteOps(msg);
+    await alertOnLastAttempt("marketing-site-ops-erased", msg.userId, () =>
+      onAccountErasedSiteOps(msg),
+    );
   },
+  // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });

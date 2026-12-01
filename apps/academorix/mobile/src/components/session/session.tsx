@@ -34,6 +34,7 @@ import { clearToursStore } from "../../functions/tours-store.function";
 import { resetPerUserState } from "../../functions/session-reset.function";
 import { dropPendingAppIcon } from "../../functions/app-icon.function";
 import { secureKV } from "../../functions/appearance.function";
+import { forgetCameraCredential } from "../../functions/camera-phone";
 import { wipeDeskBoard } from "../../functions/desk-board-device.function";
 import { forgetRequestKeys } from "../../functions/request-keys.function";
 import { wipeOfflineQueue } from "../../functions/queue-device.function";
@@ -72,6 +73,11 @@ interface SessionValue {
   ) => Promise<"signed_in" | "two_factor">;
   /** How this device last signed in (null until a sign-in in this run of the app). */
   lastMethod: SignInMethod | null;
+  /**
+   * ACA-2770: after a `"two_factor"` answer, how many days "Don't ask again on this device" may
+   * offer (the server's realm policy; 0: no box). A device this account trusted skipped the step.
+   */
+  twoFactorRememberDays: number;
   verifyTwoFactor: (input: {
     factor: "totp" | "backup_code";
     code: string;
@@ -141,6 +147,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         wipeDeskBoard,
         dropPendingAppIcon: () => dropPendingAppIcon(secureKV),
         forgetRequestKeys,
+        forgetCameraCredential,
       }),
     [qc],
   );
@@ -183,6 +190,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [resetClientState, load]);
 
   const [lastMethod, setLastMethod] = useState<SignInMethod | null>(null);
+  const [twoFactorRememberDays, setTwoFactorRememberDays] = useState(0);
 
   const signInWith = useCallback(
     async (
@@ -191,7 +199,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     ): Promise<"signed_in" | "two_factor"> => {
       const outcome = await step();
       setLastMethod(method);
-      if (outcome.status === "two_factor_required") return "two_factor";
+      if (outcome.status === "two_factor_required") {
+        setTwoFactorRememberDays(outcome.rememberDays ?? 0);
+        return "two_factor";
+      }
       if (outcome.status !== "signed_in")
         throw new IdentityError(
           "unknown",
@@ -331,6 +342,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signIn,
       signInWith,
       lastMethod,
+      twoFactorRememberDays,
       verifyTwoFactor,
       signOut,
       setPersona,
@@ -347,6 +359,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signIn,
       signInWith,
       lastMethod,
+      twoFactorRememberDays,
       verifyTwoFactor,
       signOut,
       setPersona,

@@ -17,7 +17,9 @@
   },
   "dependencies": {
     "@academorix/brand": "workspace:^",
+    "@academorix/chunk-reload": "workspace:^",
     "@academorix/console-kit": "workspace:^",
+    "@academorix/console-notice": "workspace:^",
     "@academorix/i18n": "workspace:^",
     "@academorix/logic": "workspace:^",
     "@academorix/oversight-api": "workspace:^",
@@ -29,6 +31,7 @@
     "@heroui-pro/react": "catalog:",
     "@heroui/react": "catalog:",
     "@heroui/styles": "catalog:",
+    "@sentry/react": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@types/geojson": "catalog:",
     "clsx": "catalog:",

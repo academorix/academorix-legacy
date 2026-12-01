@@ -12,7 +12,7 @@ import {
   EnvironmentStrip,
 } from "@/components/environment-strip/environment-strip";
 import { PersonAvatar, Loading, LoadError } from "@/components/kit/kit";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { Notice } from "@/components/notice/notice";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip/offline-strip";

@@ -211,6 +211,14 @@ export {
   type PermissionWithRisk,
 } from "../permissions/permission-risk";
 export {
+  isOwnerOnlyPermission,
+  isRoleBoundPermission,
+  isRoleOnlyPermission,
+  OWNER_ONLY_PERMISSIONS,
+  ROLE_ONLY_HOLDERS,
+  ROLE_ONLY_PERMISSIONS,
+} from "../permissions/role-only";
+export {
   aboveCeiling,
   API_KEY_GROUPS,
   apiKeyCeiling,

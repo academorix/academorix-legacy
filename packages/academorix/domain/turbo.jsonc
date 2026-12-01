@@ -7,7 +7,7 @@
     "test": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/apps/academorix/docs/src/internal/policies/legal/v1.0.1/*.md",
+        "$TURBO_ROOT$/apps/academorix/docs/src/internal/policies/legal/v1.0.2/*.md",
       ],
     },
   },

@@ -29,6 +29,7 @@ import { GuardianLinkRow, GuardianRow } from "../../../database/entities/entitie
 import { peopleJobRequested } from "../../../infra/topics";
 import { checkLinkInput, saveGuardianLinkAs } from "./guardians.action";
 import { getOrm } from "../../../database/orm";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * `POST /people/guardians/import` (row 12.28) — the guardian CSV behind the console's
@@ -211,6 +212,7 @@ export const importGuardians = api(
   async (req: ImportGuardiansRequest): Promise<GuardianImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       if (req.csv.length > MAX_CSV_BYTES)
         throw coded.invalidArgument(
           "people_file_is_too_large_500",

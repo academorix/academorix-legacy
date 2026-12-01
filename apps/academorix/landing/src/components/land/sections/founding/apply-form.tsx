@@ -49,6 +49,7 @@ import type {
 import { Marked, More } from "../../kit/base";
 import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
+import { LegalSpan, LegalText } from "../../util/legal-lang";
 import { SmartLink } from "../../util/smart-link";
 import { WHY_NOW_MAX } from "./limits";
 import { FieldLabel, FieldMessage, LabelText, Picker } from "./picker";
@@ -512,11 +513,13 @@ export function FoundingApplyForm({
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {form.consent}
+            <LegalText>{form.consent}</LegalText>
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? (
-          <FieldMessage id={`${formId}-consent-error`}>{errors.consent}</FieldMessage>
+          <FieldMessage id={`${formId}-consent-error`}>
+            <LegalText>{errors.consent}</LegalText>
+          </FieldMessage>
         ) : null}
       </div>
 
@@ -542,7 +545,7 @@ export function FoundingApplyForm({
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4">
         <CountryFlag className="mt-0.5" code="QA" label={hostingFlag} size="xs" />
-        <span>
+        <LegalSpan>
           {fillNodes(form.privacyNote, {
             link: (
               <SmartLink
@@ -553,7 +556,7 @@ export function FoundingApplyForm({
               </SmartLink>
             ),
           })}
-        </span>
+        </LegalSpan>
       </p>
     </Form>
   );

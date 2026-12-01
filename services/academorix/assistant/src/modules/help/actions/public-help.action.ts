@@ -6,6 +6,11 @@ import { authAs } from "#lib/synthetic-auth";
 import { clientIp, hit } from "#lib/rate-limit";
 import { publicHelpCounter } from "../../../infra/cache";
 import { specialTerms } from "../../capabilities/functions/checks.function";
+import {
+  publicAiStatus,
+  requirePublicTurnstile,
+} from "../../ai_consent/functions/public-turnstile";
+import { PUBLIC_TURNSTILE_ACTIONS } from "../../ai_consent/functions/public-turnstile-rule";
 import { PUBLIC_HELP_CORPUS } from "../../assistant/generated/public-help-corpus";
 import {
   asPublicLocale,
@@ -26,6 +31,8 @@ import {
  * stored but a metering row (counts) in the platform public bucket; rate limited per visitor by a
  * salted, day-scoped hash of their address; a health or safeguarding question is answered
  * locally with no model call, and an answer that brings such a word in is replaced by that line.
+ * While `ai.publicHelp.turnstile` is on, every question carries a Cloudflare Turnstile token
+ * (action `public-help`, public-turnstile.ts), checked before the per-visitor limit; fail closed.
  */
 
 export interface PublicHelpWire {
@@ -48,15 +55,24 @@ async function publicHelpOn(): Promise<boolean> {
     .catch(() => false);
 }
 
-/** `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in). */
+/**
+ * `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in), and,
+ * while the Turnstile check is asked, the public site key its widget renders with (ACA-2952).
+ */
 export const publicHelpStatus = api(
   { expose: true, auth: false, method: "GET", path: "/assistant/public/help/status" },
-  async (): Promise<{ enabled: boolean }> => guard(async () => ({ enabled: await publicHelpOn() })),
+  async (): Promise<{ enabled: boolean; turnstileSiteKey?: string }> =>
+    guard(async () => publicAiStatus(await publicHelpOn())),
 );
 
 export const publicHelp = api(
   { expose: true, auth: false, method: "POST", path: "/assistant/public/help" },
-  async (req: { question: string; locale?: string }): Promise<PublicHelpWire> =>
+  async (req: {
+    question: string;
+    locale?: string;
+    /** The Cloudflare Turnstile token (action `public-help`), while `ai.publicHelp.turnstile` is on. */
+    turnstileToken?: string;
+  }): Promise<PublicHelpWire> =>
     guard(async () => {
       if (!(await publicHelpOn())) throw coded.notFound("assistant_not_found", "not found");
       const locale = asPublicLocale(req.locale);
@@ -66,6 +82,8 @@ export const publicHelp = api(
           "assistant_ask_question_under_characters",
           `Ask a question under ${PUBLIC_QUESTION_MAX} characters`,
         );
+      // ACA-2952: a person, not a script, before any limit is spent or any model is asked.
+      await requirePublicTurnstile(req.turnstileToken, PUBLIC_TURNSTILE_ACTIONS.publicHelp);
       await hit(
         publicHelpCounter,
         { bucket: "public-help", max: PUBLIC_HELP_PER_VISITOR, windowMs: 3_600_000 },

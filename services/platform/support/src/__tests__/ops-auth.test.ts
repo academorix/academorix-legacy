@@ -615,10 +615,10 @@ describe("ops auth hardening (support)", () => {
     expect((await support.isOperator({ userId: W.operator.userID })).enrolUntil).toBeNull();
   });
 
-  it("factor reset: roster only, step-up, a reason, a trail line, and the operator is invited again", async () => {
+  it("factor reset: roster asks, a SECOND operator approves, a reason, trail lines, and the operator is invited again", async () => {
     const target = await operatorWithCapabilities(["support"], { name: "Lina Lost" });
     expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
-    const reset = (a: AuthData, key = idem(), reason = "Lost phone, verified on a video call") =>
+    const ask = (a: AuthData, key = idem(), reason = "Lost phone, verified on a video call") =>
       support.resetOperatorFactor(
         { userId: target.userID, idempotencyKey: key, reason },
         { authData: a },
@@ -626,19 +626,16 @@ describe("ops auth hardening (support)", () => {
     // Not the roster capability (even with every other one): not_found.
     expect(
       await outcome(
-        reset(
-          await operatorWithCapabilities(["support", "platform_config", "billing", "releases"]),
-        ),
+        ask(await operatorWithCapabilities(["support", "platform_config", "billing", "releases"])),
       ),
     ).toBe("not_found/support_not_found");
     // Never from the target's own account, and never by a member.
-    expect(await outcome(reset(target))).toBe("not_found/support_not_found");
-    expect(await outcome(reset(W.owner))).toBe("not_found/support_not_found");
+    expect(await outcome(ask(target))).toBe("not_found/support_not_found");
+    expect(await outcome(ask(W.owner))).toBe("not_found/support_not_found");
     // A roster holder without a fresh second factor is asked for one; nothing changed yet.
     const key = idem();
-    expect(await outcome(reset(stale, key))).toBe(STEP_UP);
-    expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
-    expect(await outcome(reset(W.operator, idem(), "short"))).toMatch(/^invalid_argument\//);
+    expect(await outcome(ask(stale, key))).toBe(STEP_UP);
+    expect(await outcome(ask(W.operator, idem(), "short"))).toMatch(/^invalid_argument\//);
     // Never for oneself.
     expect(
       await outcome(
@@ -648,20 +645,62 @@ describe("ops auth hardening (support)", () => {
         ),
       ),
     ).toMatch(/^failed_precondition\//);
-    // Confirmed, and the same request goes through.
-    expect(await reset(W.operator, key)).toMatchObject({ totpRemoved: false, passkeysRemoved: 0 });
+    // Confirmed, the same request goes through, and it is only an ask: nothing cleared yet.
+    const asked = await ask(W.operator, key);
+    expect(asked).toMatchObject({
+      status: "pending",
+      targetId: target.userID,
+      targetName: "Lina Lost",
+      requestedById: W.operator.userID,
+      canApprove: false,
+      canCancel: true,
+    });
+    expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
+
+    const decide = (a: AuthData, decision: "approve" | "decline" | "cancel" = "approve") =>
+      support.decideOperatorFactorReset(
+        { id: asked.id, decision, idempotencyKey: idem(), reason: "Checked with Lina on a call" },
+        { authData: a },
+      );
+    // A single approver is refused: the asker can't approve their own request.
+    expect(await outcome(decide(W.operator))).toBe(
+      "permission_denied/identity_factor_reset_single_approver",
+    );
+    // The second operator needs roster or platform_config, and a fresh factor of their own.
+    expect(await outcome(decide(await operatorWithCapabilities(["support", "billing"])))).toBe(
+      "not_found/support_not_found",
+    );
+    const second = await operatorWithCapabilities(["platform_config"], { name: "Ada Second" });
+    expect(await outcome(decide({ ...second, secondFactorAt: stale.secondFactorAt }))).toBe(
+      STEP_UP,
+    );
+    expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
+    // The second operator approves: the target's factors are cleared and enrolment reopens.
+    expect(await decide(second)).toMatchObject({
+      status: "approved",
+      reset: { totpRemoved: false, passkeysRemoved: 0 },
+    });
     const after = await support.isOperator({ userId: target.userID });
     expect(after.operator).toBe(true);
-    expect(Date.parse(after.enrolUntil!) - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
+    expect(Date.parse(after.enrolUntil ?? "") - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
+    // Decided once.
+    expect(await outcome(decide(await operatorWithCapabilities(["roster"])))).toBe(
+      "failed_precondition/identity_factor_reset_not_pending",
+    );
     const { entries } = await support.operatorChangeHistory(
-      { source: "trail", actorId: W.operator.userID },
+      { source: "trail" },
       { authData: W.operator },
     );
-    const line = entries.find((e) => e.action === "operator.factor_reset")!;
-    expect(line).toMatchObject({ actorId: W.operator.userID, tenantId: null });
-    expect(line.reason).toContain("Lina Lost");
-    expect(line.reason).toContain("Lost phone, verified on a video call");
-    expect(line.reason).not.toContain("@");
+    const askedLine = entries.find(
+      (e) => e.action === "operator.factor_reset_requested" && e.actorId === W.operator.userID,
+    );
+    expect(askedLine?.reason).toContain("Lina Lost");
+    expect(askedLine?.reason).toContain("Lost phone, verified on a video call");
+    const line = entries.find((e) => e.action === "operator.factor_reset");
+    expect(line).toMatchObject({ actorId: second.userID, tenantId: null });
+    expect(line?.reason).toContain("Lina Lost");
+    expect(line?.reason).toContain("Checked with Lina on a call");
+    expect(line?.reason).not.toContain("@");
     // Using Ops with a factor again ends the invited state.
     await support.supportSession({ authData: target });
     expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();

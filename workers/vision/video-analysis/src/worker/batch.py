@@ -49,6 +49,11 @@ the re-run's tracks are not the ones the service sent (``expectTracks``), then c
 ``worker.blur_main`` blurs every person's head area in the original and drops the audio; the copy
 (``blurred.mp4``) and its result go up through the API's signed PUTs, and a spec of a version or
 parameters this worker doesn't know stops with ``blur_version_unknown`` before the video is read.
+``tracking`` (the Doha CPU job only, ADR 0080) reads no video and no weights: its one input is the
+match's tracking file (Parquet), never a ``raw/`` object; ``worker.tracking_main`` recomputes the
+numbers from it with DuckDB, or (``op: rewrite``) writes ``tracking.parquet`` without the tracks the
+spec drops, beside the result. A match whose spec says ``trackingStore`` also uploads the tracking
+file its analysis wrote (``tracking.parquet``) beside the result.
 
 6. The temporary directory (video, frames, spec, result) is deleted whatever happened, also when
    AWS Batch stops the container (an attempt timeout, a TerminateJob, a spot reclaim): the image
@@ -137,11 +142,20 @@ ERROR_CODES = (
     "tracks_mismatch",
     "engine_not_configured",
     "blur_version_unknown",
+    "tracking_file_refused",
 )
 #: What a job can be (the service's ``video_jobs.kind``; kind-jobs-rules.ts).
-KINDS = ("match", "highlights", "skills", "trial_analysis", "trial_clips", "blur")
+KINDS = ("match", "highlights", "skills", "trial_analysis", "trial_clips", "blur", "tracking")
 #: The face-blur pass runs on the Doha CPU job only: it is what makes the GPU job's input.
 BLUR_RUNNERS = ("cloudrun",)
+#: The tracking job (recompute, rewrite) runs on the Doha CPU job only: the data never leaves Doha.
+TRACKING_RUNNERS = ("cloudrun",)
+#: The tracking file a match writes beside its result, and a rewrite writes anew (ADR 0080).
+TRACKING_NAME = "tracking.parquet"
+TRACKING_CONTENT_TYPE = "application/vnd.apache.parquet"
+#: ``worker.tracking_main`` exits 3 when the spec is refused and 4 when the file is not a tracking file.
+TRACKING_SPEC_REFUSED = 3
+TRACKING_FILE_REFUSED = 4
 #: ``worker.blur_main`` exits 3 when the blur spec is refused.
 BLUR_SPEC_REFUSED = 3
 #: The only header an output URL's answer may ask the worker to send (create-only), and its value.
@@ -564,6 +578,41 @@ def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
     return _run_child(["worker.main", "--job", job_path, "--out", out_path], _worker_env(weights_path))
 
 
+def default_analyse_tracking(job_path: str, out_path: str, weights_path: str, tracking_path: str) -> int:
+    """A match's analysis that also writes its tracking file (``trackingStore`` in the spec)."""
+    return _run_child(
+        ["worker.main", "--job", job_path, "--out", out_path, "--tracking-out", tracking_path],
+        _worker_env(weights_path),
+    )
+
+
+def default_track(job_path: str, in_path: str, out_path: str, parquet_out: str) -> int:
+    """A tracking job: recompute from the tracking file, or rewrite it (exit 3 / 4: refused)."""
+    return _run_child(
+        [
+            "worker.tracking_main",
+            "--job",
+            job_path,
+            "--in",
+            in_path,
+            "--out",
+            out_path,
+            "--parquet-out",
+            parquet_out,
+        ],
+        _worker_env(None),
+    )
+
+
+def content_type_of(name: str) -> str:
+    """How an output is uploaded: JSON for the result, Parquet for the tracking file, else MP4."""
+    if name == "result.json":
+        return "application/json"
+    if name == TRACKING_NAME:
+        return TRACKING_CONTENT_TYPE
+    return "video/mp4"
+
+
 def default_blur(spec_path: str, video_path: str, out_video: str, out_path: str, weights_path: str) -> int:
     """The face-blur pass (exit 3: the blur spec is refused)."""
     return _run_child(
@@ -585,6 +634,8 @@ class IO:
     cut: Callable[[str, str, str, str, str], int] = default_cut
     score: Callable[[str, str], int] = default_score
     blur: Callable[[str, str, str, str, str], int] = default_blur
+    analyse_tracking: Callable[[str, str, str, str], int] = default_analyse_tracking
+    track: Callable[[str, str, str, str], int] = default_track
     clock: Callable[[], float] = time.time
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -771,6 +822,47 @@ def _analysis(s: Settings, io: IO, work: str, spec: dict, video: str, weights: s
     return out_path
 
 
+def _match_analysis(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> dict[str, str]:
+    """A match: the result and, when the spec says ``trackingStore``, the tracking file it wrote
+    (ADR 0080). A run that wrote no tracking file still uploads its result: the match then has no
+    tracking store, and a recompute is refused for it."""
+    if not spec.get("trackingStore"):
+        return {"result.json": _analysis(s, io, work, spec, video, weights)}
+    spec = {**spec, "videoPath": video, "detector": s.detector}
+    job_path, out_path = os.path.join(work, "job.json"), os.path.join(work, "result.json")
+    tracking = os.path.join(work, TRACKING_NAME)
+    _write_json(job_path, spec)
+    io.log("video-batch: analyse (with tracking file)")
+    if io.analyse_tracking(job_path, out_path, weights, tracking) != 0:
+        raise JobError("worker_failed")
+    files = {"result.json": out_path}
+    if os.path.isfile(tracking) and os.path.getsize(tracking) > 0:
+        files[TRACKING_NAME] = tracking
+    else:
+        io.log("video-batch: no tracking file written")
+    return files
+
+
+def _tracking(s: Settings, io: IO, work: str, spec: dict, in_path: str) -> dict[str, str]:
+    """A tracking job (Doha CPU job only): the result and, for a rewrite, the new tracking file."""
+    if s.runner not in TRACKING_RUNNERS:
+        raise JobError("worker_failed")
+    job_path = _write_json(os.path.join(work, "tracking.json"), spec)
+    out_path, parquet_out = os.path.join(work, "result.json"), os.path.join(work, TRACKING_NAME)
+    io.log("video-batch: tracking")
+    code = io.track(job_path, in_path, out_path, parquet_out)
+    if code in (TRACKING_SPEC_REFUSED, TRACKING_FILE_REFUSED):
+        raise JobError("tracking_file_refused")
+    if code != 0:
+        raise JobError("worker_failed")
+    files = {"result.json": out_path}
+    if spec.get("op") == "rewrite":
+        if not os.path.isfile(parquet_out):
+            raise JobError("result_invalid")
+        files[TRACKING_NAME] = parquet_out
+    return files
+
+
 def _cut(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> dict[str, str]:
     """A clip job: re-run the analysis for the boxes, check its tracks, cut. Output name -> path."""
     analysis = {**(spec.get("analysis") or {}), "videoPath": video, "detector": s.detector}
@@ -859,16 +951,25 @@ def run(s: Settings, io: IO) -> int:
         # The face-blur pass makes the GPU job's input: it never runs outside the Doha CPU job.
         if kind == "blur" and s.runner not in BLUR_RUNNERS:
             raise JobError("worker_failed")
+        # A tracking job reads a match's tracking data: the Doha CPU job only, by its parts.
+        if kind == "tracking" and (s.runner not in TRACKING_RUNNERS or signed):
+            raise JobError("worker_failed")
         spec = dict(started.get("spec") or {})
-        # The weights gate comes before any video is read (a skills clip uses no detector).
+        # The weights gate comes before any video is read (a skills clip and a tracking job use no
+        # detector).
         weights = ""
-        if kind != "skills":
+        if kind not in ("skills", "tracking"):
             io.log("video-batch: weights")
             weights = _fetch_weights(s, io, work)
-        video = os.path.join(work, "input.video")
+        video = os.path.join(work, TRACKING_NAME if kind == "tracking" else "input.video")
 
         def checked_input(answer: dict) -> list[dict]:
             parts = list(answer.get("input") or [])
+            if kind == "tracking":
+                # One file, the tracking data: never anything in the stored video's raw/ prefix.
+                if len(parts) != 1 or not isinstance(parts[0], dict) or is_raw_url(str(parts[0].get("url") or "")):
+                    raise JobError("input_unavailable")
+                return parts
             if signed:
                 parts = signed_url_input(parts)
                 # Only the face-blurred copy in derived/: never the original, whatever the API sent.
@@ -892,6 +993,10 @@ def run(s: Settings, io: IO) -> int:
             files = _cut(s, io, work, spec, video, weights)
         elif kind == "skills":
             files = {"result.json": _score(io, work, spec)}
+        elif kind == "tracking":
+            files = _tracking(s, io, work, spec, video)
+        elif kind == "match":
+            files = _match_analysis(s, io, work, spec, video, weights)
         else:
             files = {"result.json": _analysis(s, io, work, spec, video, weights)}
         gpu_seconds = min(MAX_GPU_SECONDS, max(1, math.ceil(io.monotonic() - t0)))
@@ -909,7 +1014,7 @@ def run(s: Settings, io: IO) -> int:
         wanted = [
             {
                 "name": name,
-                "contentType": "application/json" if name == "result.json" else "video/mp4",
+                "contentType": content_type_of(name),
                 "sizeBytes": os.path.getsize(path),
             }
             for name, path in files.items()
@@ -927,7 +1032,7 @@ def run(s: Settings, io: IO) -> int:
             # only a file this job made inside the volume.
             if is_raw_url(url) or (signed and (not is_derived_url(url) or not within(work, files[name]))):
                 raise JobError("upload_failed")
-            content_type = "application/json" if name == "result.json" else "video/mp4"
+            content_type = content_type_of(name)
             headers = signed_upload_headers(target, content_type)
             try:
                 return io.upload(url, files[name], content_type, headers)

@@ -4,6 +4,7 @@ import { authorityCaller, caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { requireOrgPermission } from "../../org/functions/org-guard.function";
+import { readDetails } from "../../identity/actions/security-event-details";
 
 export { recordSecurityEvent, SECURITY_ACTIONS } from "../services/security-events-store.service";
 export type { SecurityAction, SecurityEventInput } from "../services/security-events-store.service";
@@ -33,7 +34,8 @@ interface Row {
   actor_id: string | null;
   subject_id: string | null;
   realm_kind: string | null;
-  details: Record<string, unknown>;
+  /** An object; a row written before ACA-2640 holds a jsonb string (security-event-details.ts). */
+  details: unknown;
   at: Date;
 }
 
@@ -42,8 +44,7 @@ const wire = (r: Row): SecurityEventWire => ({
   actorId: r.actor_id,
   subjectId: r.subject_id,
   realmKind: r.realm_kind,
-  details:
-    typeof r.details === "string" ? (JSON.parse(r.details) as Record<string, unknown>) : r.details,
+  details: readDetails(r.details),
   at: r.at.toISOString(),
 });
 

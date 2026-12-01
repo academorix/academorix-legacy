@@ -217,7 +217,11 @@ beforeAll(async () => {
   B = await academy("swb", false);
   C = await academy("swc", true);
   D = await academy("swd", true);
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
   })) as never);
@@ -240,7 +244,11 @@ describe("who may ask", () => {
   });
 
   it("refuses while the module is off for the academy", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     const lina = A.person("Lina");
     const r = await fail(ask(A, lina, { shiftId: await shiftFor(A, lina), kind: "cover" }));
     expect(r).toEqual({ status: "failed_precondition", code: "workforce_module_off" });

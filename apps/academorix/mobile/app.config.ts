@@ -159,20 +159,106 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   : [];
 
 /**
- * Intercom Messenger (spec 046, row 4.15). The plugin needs the workspace's mobile keys, set by a
- * human per EAS environment (`EXPO_PUBLIC_INTERCOM_APP_ID`, `EXPO_PUBLIC_INTERCOM_IOS_API_KEY`,
- * `EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY`); without them the plugin is left out and the chat stays
- * off. At runtime the Messenger only boots behind flag + guardian + consent (lib/support-chat-runtime).
+ * Desk hardware on phones and tablets (ACA-2792 wave h4): the receipt printer and cash drawer Expo modules
+ * (modules/receipt-printer, modules/cash-drawer) link vendor SDKs only for a build that lists them, through these
+ * public build values (no secret):
+ * - `ACADEMORIX_DESK_PRINTER_VENDORS` (`epson,star,sunmi,pax`) and `ACADEMORIX_DESK_DRAWER_VENDORS` (`sunmi,pax`);
+ * - Epson and PAX on Android: `ACADEMORIX_DESK_EPSON_ANDROID_REPOSITORY` / `_COORDINATE`,
+ *   `ACADEMORIX_DESK_PAX_ANDROID_REPOSITORY` / `_COORDINATE` (the vendors' portals, under their terms: owner steps);
+ * - iOS frameworks: `ACADEMORIX_DESK_EPSON_IOS_FRAMEWORK`, `ACADEMORIX_DESK_STAR_IOS_FRAMEWORK` (paths where the build
+ *   put Epson's libepos2 and Star's StarIO10 xcframeworks; an iOS family links only with its framework).
+ * Only the `development-printer` EAS profile sets them (Star over TCP and the Sunmi built-in printer and drawer, from
+ * Maven Central); every other build, production included, leaves both plugins out, so the modules compile alone and
+ * every call refuses. The devices themselves stay off until the academy's Ops switch and the desk's own setting are on.
  */
-const intercomPlugin = (): NonNullable<ExpoConfig["plugins"]> => {
-  // The same rule as react-native.config.js (scripts/intercom-linking.cjs, ACA-2375): all three
-  // keys non-empty, so the plugin never edits native files for an SDK that is not linked.
-  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID?.trim();
-  const iosApiKey = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY?.trim();
-  const androidApiKey = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY?.trim();
-  return appId && iosApiKey && androidApiKey
-    ? [["@intercom/intercom-react-native", { appId, iosApiKey, androidApiKey }]]
+const deskList = (name: string): string[] =>
+  (process.env[name] ?? "")
+    .split(",")
+    .map((vendor) => vendor.trim())
+    .filter((vendor) => vendor !== "");
+const deskArtifact = (prefix: string): Record<string, string> => {
+  const repository = process.env[`${prefix}_REPOSITORY`]?.trim();
+  const coordinate = process.env[`${prefix}_COORDINATE`]?.trim();
+  return { ...(repository ? { repository } : {}), ...(coordinate ? { coordinate } : {}) };
+};
+const deskFramework = (name: string): string | undefined => process.env[name]?.trim() || undefined;
+/** iOS's local network purpose string for a network printer: English base, Arabic and Russian (ACA-2792). */
+const DESK_LOCAL_NETWORK_USAGE = {
+  en: "Academorix connects to the receipt printer on your academy's own network to print desk receipts.",
+  ar: "يتصل Academorix بطابعة الإيصالات على شبكة أكاديميتك لطباعة إيصالات مكتب الاستقبال.",
+  ru: "Academorix подключается к принтеру чеков в сети вашей академии, чтобы печатать чеки на стойке.",
+};
+/**
+ * The card terminal (ACA-2792 wave h5): Stripe Terminal is linked only when `ACADEMORIX_DESK_CARD_TERMINAL=1` (the
+ * `development-card-terminal` EAS profile); every other build, production included, leaves the plugin out, so the
+ * `DeskCardTerminal` module compiles its off half and links no Stripe SDK. The Tap to Pay on iPhone entitlement is
+ * written only with `ACADEMORIX_TAP_TO_PAY=1` and works only once Apple grants it to the bundle (an owner step,
+ * ACA-479). Usage strings: English base, Arabic and Russian. Even linked, the card terminal stays off until the
+ * academy's Ops switch is on, Stripe offers Terminal in the academy's country (not the UAE or Qatar today) and this
+ * phone's own setting is on.
+ */
+const DESK_CARD_TERMINAL_USAGE = {
+  en: {
+    bluetooth: "Academorix uses Bluetooth to connect to the academy's card reader.",
+    location:
+      "Academorix uses your location so card payments at the desk are accepted where they happen.",
+  },
+  ar: {
+    bluetooth: "يستخدم Academorix البلوتوث للاتصال بقارئ البطاقات في الأكاديمية.",
+    location: "يستخدم Academorix موقعك لقبول المدفوعات بالبطاقة في مكتب الاستقبال حيث تتم.",
+  },
+  ru: {
+    bluetooth: "Academorix использует Bluetooth для подключения к кард-ридеру академии.",
+    location:
+      "Academorix использует геолокацию, чтобы оплаты картой на стойке принимались там, где они проходят.",
+  },
+};
+const cardTerminalPlugin = (): NonNullable<ExpoConfig["plugins"]> =>
+  process.env.ACADEMORIX_DESK_CARD_TERMINAL === "1"
+    ? [
+        [
+          "./modules/card-terminal/app.plugin.js",
+          {
+            usage: DESK_CARD_TERMINAL_USAGE,
+            isTapToPayEnabled: process.env.ACADEMORIX_TAP_TO_PAY === "1",
+          },
+        ] satisfies [string, unknown],
+      ]
     : [];
+const deskHardwarePlugins = (): NonNullable<ExpoConfig["plugins"]> => {
+  const printers = deskList("ACADEMORIX_DESK_PRINTER_VENDORS");
+  const drawers = deskList("ACADEMORIX_DESK_DRAWER_VENDORS");
+  const epsonFramework = deskFramework("ACADEMORIX_DESK_EPSON_IOS_FRAMEWORK");
+  const starFramework = deskFramework("ACADEMORIX_DESK_STAR_IOS_FRAMEWORK");
+  return [
+    ...(printers.length > 0
+      ? [
+          [
+            "./modules/receipt-printer/app.plugin.js",
+            {
+              vendors: printers,
+              android: {
+                epson: deskArtifact("ACADEMORIX_DESK_EPSON_ANDROID"),
+                pax: deskArtifact("ACADEMORIX_DESK_PAX_ANDROID"),
+              },
+              ios: {
+                ...(epsonFramework ? { epsonFramework } : {}),
+                ...(starFramework ? { starFramework } : {}),
+              },
+              localNetworkUsage: DESK_LOCAL_NETWORK_USAGE,
+            },
+          ] satisfies [string, unknown],
+        ]
+      : []),
+    ...(drawers.length > 0
+      ? [
+          [
+            "./modules/cash-drawer/app.plugin.js",
+            { vendors: drawers, android: { pax: deskArtifact("ACADEMORIX_DESK_PAX_ANDROID") } },
+          ] satisfies [string, unknown],
+        ]
+      : []),
+  ];
 };
 
 /**
@@ -196,6 +282,34 @@ const stripePlugin = (plugins: ExpoConfig["plugins"]): NonNullable<ExpoConfig["p
       : p,
   );
 
+/**
+ * The passkey relying party of each environment's API (ACA-2766), the same rp id as
+ * services/platform/service-kit/env-config.ts `passkeyRpId` (pinned there by services/platform/service-kit/__tests__/passkey-rp-id.test.ts).
+ * iOS lets the app use a passkey only for a domain in its `webcredentials:` entitlement, so a
+ * build lists only the relying party of the API it talks to: a production build never claims a
+ * staging relying party and the reverse. The Encore Cloud `staging` environment still shares
+ * production's rp id (academorix.com) until the owner picks staging's own suffix (ACA-2790 step 3).
+ */
+export const PASSKEY_RP_BY_API: Readonly<Record<string, string>> = {
+  "https://api.academorix.com": "academorix.com",
+  "https://staging.api.academorix.com": "academorix.com",
+  "https://api.academorix.online": "academorix.online",
+};
+
+/**
+ * `associatedDomains` for a build: app.json's list with every `webcredentials:` entry replaced by
+ * the relying party of `apiUrl` (EXPO_PUBLIC_API_URL, set per EAS environment). A build whose API
+ * is not one of ours (a local Encore, unset) keeps app.json's list unchanged. Pure.
+ */
+export function passkeyAssociatedDomains(
+  domains: readonly string[] | undefined,
+  apiUrl: string | undefined,
+): string[] | undefined {
+  const rp = apiUrl ? PASSKEY_RP_BY_API[apiUrl.trim().replace(/\/+$/, "")] : undefined;
+  if (!domains || !rp) return domains ? [...domains] : domains;
+  return [...domains.filter((d) => !d.startsWith("webcredentials:")), `webcredentials:${rp}`];
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
@@ -206,10 +320,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         ...stripePlugin(app.plugins),
         ...sentryPlugin,
         ...googleSignIn(),
-        ...intercomPlugin(),
+        ...deskHardwarePlugins(),
+        ...cardTerminalPlugin(),
       ],
       ios: {
         ...app.ios,
+        associatedDomains: passkeyAssociatedDomains(
+          app.ios?.associatedDomains,
+          process.env.EXPO_PUBLIC_API_URL,
+        ),
         // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);
         // the gate screen falls back to QR. Set ACADEMORIX_IOS_NFC=1 in the EAS env to turn it on.
         entitlements: {

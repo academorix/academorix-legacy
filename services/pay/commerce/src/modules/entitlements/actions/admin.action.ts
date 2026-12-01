@@ -6,6 +6,7 @@ import { guard } from "#lib/errors";
 import { loadNames } from "../../commerce/services/names.service";
 import { me, read, staff, today } from "../../commerce/services/shared.service";
 import { childEntitlements, type ChildEntitlementsWire } from "./family.action";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.27 — Finance › Entitlements: session units per player, for staff.
@@ -49,6 +50,7 @@ export const listEntitlementPlayers = api(
   async (req: ListPlayersRequest): Promise<{ players: EntitlementPlayerRowWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.view");
       const day = today();
       const athlete = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
@@ -147,6 +149,7 @@ export const playerEntitlements = api(
   async (req: { athleteId: string }): Promise<PlayerEntitlementsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.view");
       const athlete = fromPublicId("athlete", req.athleteId);
       const day = today();

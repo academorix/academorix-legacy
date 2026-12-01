@@ -38,7 +38,7 @@ and every surface that would print them leaves the line out.
 | Product brand | Academorix (a Figentra product) |
 | Contact email | hello@academorix.com |
 | Website | https://academorix.com |
-| VAT / TRN | Not VAT-registered — invoices state "VAT is not currently charged" |
+| VAT / TRN | Not VAT-registered. Academorix prices exclude VAT; VAT is added where the law requires it (the VAT ruling, owner 29 Nov 2026, ACA-2812) |
 | Governing law for contracts | Set in each contract (the pilot agreement, ACA-2138; a later legal version) |
 
 When the new licence is issued: change `LEGAL_FORM` (and the guard's copy in

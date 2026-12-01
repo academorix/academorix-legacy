@@ -29,6 +29,8 @@ export interface ResolvedApiKey {
   scopePath: string | null;
   /** Group → level; null = a key from before scoped keys (all its creator's grants). */
   permissions: ApiKeyPermissions | null;
+  /** When the key was made: an academy's revoked-before stamp refuses a key made before it (ACA-2919). */
+  createdAt: Date | string | null;
 }
 
 /**
@@ -52,9 +54,11 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
         name: string | null;
         scope_path: string | null;
         permissions: ApiKeyPermissions | null;
+        created_at: Date | string | null;
       }[]
     >(
-      `SELECT k.id, k.tenant_id, k.created_by, k.access, u.name, k.scope_path, k.permissions
+      `SELECT k.id, k.tenant_id, k.created_by, k.access, u.name, k.scope_path, k.permissions,
+              k.created_at
          FROM api_keys k LEFT JOIN "user" u ON u.id = k.created_by
         WHERE k.key_hash = ? AND k.revoked_at IS NULL
           AND (k.expires_at IS NULL OR k.expires_at > now())`,
@@ -74,6 +78,7 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
       access: r.access,
       scopePath: r.scope_path,
       permissions: r.permissions,
+      createdAt: r.created_at,
     };
   });
 }

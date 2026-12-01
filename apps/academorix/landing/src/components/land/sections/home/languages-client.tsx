@@ -281,7 +281,10 @@ function useChat(text: string, box: React.RefObject<HTMLElement | null>) {
   return { chat: demo.reduced ? null : chat, typed: demo.reduced ? null : typed };
 }
 
-/** True at phone width, where the three phones scroll sideways (home.css, max-width 767px). */
+/**
+ * True at phone width, where the three phones and the four proofs scroll sideways (home.css and
+ * phone/home-lower.css, max-width 767px).
+ */
 const NARROW = "(max-width: 767px)";
 function subscribeNarrow(fn: () => void) {
   const mq = window.matchMedia(NARROW);
@@ -382,6 +385,9 @@ export function LanguagesDemo({
   const [beat, setBeat] = useState(0);
   const reset = useCallback(() => setCode(firstCode), [firstCode]);
   useIdleReset(code !== firstCode, held, beat, reset);
+  // on a phone the proofs are a row of cards to swipe (styles/land/phone/home-lower.css): the row
+  // takes keyboard focus there, so arrow keys scroll it too (ACA-2364)
+  const narrow = useNarrow();
   const active = languages.find((l) => l.code === code) ?? first;
   if (!active) return null;
   return (
@@ -422,7 +428,12 @@ export function LanguagesDemo({
           ))}
         </Segment>
       </SliderLocale>
-      <ul aria-label={labels.proofs} className="h3l-proofs" {...motion("rise")}>
+      <ul
+        aria-label={labels.proofs}
+        className="h3l-proofs"
+        tabIndex={narrow ? 0 : undefined}
+        {...motion("rise")}
+      >
         {proofs.map((p, i) => (
           <li key={p.key} className="h3l-pf" style={{ "--i": i } as CSSProperties}>
             <div aria-hidden="true" className={`h3l-pd h3l-d-${p.key}`}>

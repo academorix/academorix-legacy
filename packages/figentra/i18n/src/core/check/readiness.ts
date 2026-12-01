@@ -9,6 +9,8 @@ export interface ReadinessConfig {
   readers: Record<string, string>;
   /** Right-to-left languages whose mirrored layouts, numbers and arrows were checked. */
   rtlChecked: string[];
+  /** Right-to-left languages queued for the next visual sweep, each with the day it was added and why. */
+  rtlSweepNext?: { lang: string; added: string; note: string }[];
   /** Languages whose font and line height were checked in the shipped screens. */
   fontsChecked: string[];
 }

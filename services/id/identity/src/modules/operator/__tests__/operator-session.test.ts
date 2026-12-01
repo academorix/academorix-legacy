@@ -7,6 +7,7 @@ import { identity, support } from "~encore/clients";
 import { operatorFactorPresent, operatorFactorSatisfied } from "#lib/support-access";
 import { idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../../identity/services/auth.service";
+import { issueBackupCodes } from "../../identity/actions/backup-codes";
 import { getAuth } from "../../identity/services/better-auth.service";
 import { operatorSessionMarks } from "../../../infra/cache";
 import { db } from "../../../infra/database";
@@ -70,6 +71,11 @@ describe("operator session policy (authHandler)", () => {
     await support.ensurePreviewOperator({ userId: op.userId });
     // The account has two-step on, and this sign-in used it.
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${op.uuid}`;
+    // ACA-2764: and a passkey plus backup codes, so its enrolment is finished (the floor has its
+    // own suite, operator-enrolment-floor.test.ts) and only the session policy is under test here.
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk-sess-${op.uuid}`}, ${"test-public-key"}, ${op.uuid}, ${`cred-sess-${op.uuid}`}, 0, 'multiDevice', true)`;
+    await issueBackupCodes(op.uuid);
     await db.exec`UPDATE session SET "secondFactor" = 'totp', "secondFactorAt" = now() WHERE id = ${op.sessionId}`;
     operatorSessionPolicyForTest({ maxAgeHours: 12, idleMinutes: 30 });
     await fresh();
@@ -162,6 +168,7 @@ describe("operator session policy (authHandler)", () => {
     await age({ createdMin: 10, factorMin: 0 });
     expect(operatorFactorSatisfied(await auth())).toBe(true);
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = false WHERE id = ${op.uuid}`;
+    await db.exec`DELETE FROM "passkey" WHERE id = ${`pk-sess-${op.uuid}`}`;
     // Inside the 60 s window the cached answer still stands …
     expect(operatorFactorSatisfied(await auth())).toBe(true);
     // … and once it lapses (dropped here) the stamp no longer counts.
@@ -171,7 +178,16 @@ describe("operator session policy (authHandler)", () => {
     expect(a.secondFactor ?? null).toBeNull();
     expect(a.secondFactorAt ?? null).toBeNull();
     expect(operatorFactorSatisfied(a)).toBe(false);
+    // ACA-2764: one factor back is not enough (the enrolment floor): the stamp counts again, the
+    // operator state reads `enrol`.
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${op.uuid}`;
+    await fresh();
+    const one = await auth();
+    expect(one.secondFactor).toBe("totp");
+    expect(one.operatorSession?.state).toBe("enrol");
+    expect(operatorFactorSatisfied(one)).toBe(false);
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk-sess-${op.uuid}`}, ${"test-public-key"}, ${op.uuid}, ${`cred-sess-${op.uuid}`}, 0, 'multiDevice', true)`;
     await fresh();
     expect(operatorFactorSatisfied(await auth())).toBe(true);
   });

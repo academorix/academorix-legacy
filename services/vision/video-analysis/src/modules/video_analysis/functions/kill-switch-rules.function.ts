@@ -23,6 +23,7 @@ import {
  * | `skills`                        | `video.skillsChallenges`              | assessmentSigned      |
  * | `trial_analysis`, `trial_clips` | `video.trialDay`                      | assessmentSigned      |
  * | `blur`                          | its owner's (match, skills, trial)    | assessmentSigned      |
+ * | `tracking` (ADR 0080)           | `video.analysis`, `.dataPlatform`     | assessmentSigned      |
  * | any job on "cloudrun-gpu"       | as its kind                           | + gpuTransferAssessed |
  *
  * Off: the call answers 409 `{ error: "stopped", code: "switched_off" }` (the worker stops on a
@@ -38,7 +39,8 @@ export type AcademySwitch =
   | "video.analysis"
   | "video.highlights"
   | "video.skillsChallenges"
-  | "video.trialDay";
+  | "video.trialDay"
+  | "video.analysis.dataPlatform";
 
 /** Why a running job is stopped (the job's log; never shown to a family). */
 export type KillSwitchReason = "academy_switched_off" | "assessment_unsigned" | "gpu_switched_off";
@@ -62,6 +64,10 @@ export function academySwitchesFor(
     case "trial_analysis":
     case "trial_clips":
       return ["video.trialDay"];
+    case "tracking":
+      // A recompute or rewrite of a match's tracking file (ADR 0080): off, it stops, and a rewrite
+      // still owed deletes the file instead (tracking-store.ts, fail closed).
+      return ["video.analysis", "video.analysis.dataPlatform"];
     case "blur": {
       const owner = blurOwnerId ?? "";
       if (owner.startsWith("vmt_")) return ["video.analysis"];

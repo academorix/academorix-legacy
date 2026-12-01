@@ -1,7 +1,7 @@
 import { Copy } from "@gravity-ui/icons";
 import { useCallback } from "react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { Field, Ltr } from "@/components/settings/parts";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";

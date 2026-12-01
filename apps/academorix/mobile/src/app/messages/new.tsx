@@ -18,7 +18,7 @@ import { KeyboardStickyView } from "react-native-keyboard-controller";
 
 import { FormatBar, useTextFormat } from "@/src/components/keyboard-format-bar/keyboard-format-bar";
 import { MemberFace } from "@/src/components/messages/faces";
-import { memberRoleLine } from "@/src/components/messages/member-role-line";
+import { memberRoleLine, viewerIsStaff } from "@/src/components/messages/member-role-line";
 import { errorText } from "@/src/functions/error-text.function";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
@@ -61,10 +61,20 @@ export default function NewMessage() {
   const [bodyFocused, setBodyFocused] = useState(false);
   const { ref: bodyRef, apply: applyFormat, inputProps: bodyInput } = useTextFormat(body, setBody);
   const [error, setError] = useState<string | null>(null);
-  // The role line names a child or a team: staff read it, a family reads only their own (M5, the same
-  // rule as the thread header). The viewer's staff profile is the server's own session answer.
   const { me } = useSignedIn();
-  const staffViewer = Boolean(me.staffId);
+  const contacts = useMessageContacts(q, mode !== "team");
+  const preview = useThreadPreview(
+    picked.map((p) => p.userId as Id<"user">),
+    mode === "group",
+  );
+  // The role line names a child or a team: staff read it, a family reads only their own (M5). The
+  // thread header rule: the viewer is staff when the server's own entry for them in this (planned)
+  // thread is of kind staff, never from the session's staff profile (a coach writing about their own
+  // child is a guardian in that thread). A preview is never an oversight read.
+  const staffViewer = viewerIsStaff(
+    { members: preview.data?.members ?? [], oversight: false },
+    me.user.id,
+  );
   const roleOf = (m: ThreadMemberView) => {
     const line = memberRoleLine(m, me.user.id, staffViewer);
     return line.kind === "detail"
@@ -73,11 +83,6 @@ export default function NewMessage() {
         ? t("mobile.messages.guardian")
         : "";
   };
-  const contacts = useMessageContacts(q, mode !== "team");
-  const preview = useThreadPreview(
-    picked.map((p) => p.userId as Id<"user">),
-    mode === "group",
-  );
   const start = useStartThread();
   const broadcast = useSendBroadcast();
   const group = useStartGroup();

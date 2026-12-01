@@ -22,6 +22,7 @@ import {
 import { NO_EMAIL_OVERRIDE, rememberTenant } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
 import { fixedTextWording } from "../services/quota.service";
+import { gate } from "./gate";
 
 /*
  * Backlog 2.47: the academy's own copy for one catalogue notification in one language (console
@@ -177,6 +178,7 @@ export const templateCopy = api(
   async ({ key, locale }: { key: string; locale: string }): Promise<TemplateCopyWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "console.access", null);
       checkTarget(key, locale);
       return withTenant(await getOrm(), a, (em) =>
@@ -196,6 +198,7 @@ export const saveTemplateCopy = api(
   async (req: SaveTemplateCopyRequest): Promise<TemplateCopyWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.settings.edit", null);
       checkTarget(req.key, req.locale);
       const { subject, body } = checkSave(req);

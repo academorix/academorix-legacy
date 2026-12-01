@@ -10,6 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { localePath } from "@/src/functions/i18n/locale.function";
 import type { StatesCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
+import { LegalText } from "../util/legal-lang";
 import { useSiteCopy } from "../util/site-copy";
 import {
   allowAll,
@@ -34,7 +35,7 @@ function StateChip({ on, children }: { on: boolean; children: string }) {
   return (
     <span className={cn("st-chip", on && "on")}>
       <Icon aria-hidden="true" />
-      {children}
+      <LegalText>{children}</LegalText>
     </span>
   );
 }
@@ -147,9 +148,15 @@ export function LandConsentBanner({
           data-consent-banner=""
           role="region"
         >
-          <h2 id={titleId}>{copy.title}</h2>
+          {/* Consent text: the approved English, marked and isolated, in a language with no native
+              review; only the words, so the banner's layout keeps the page's direction. */}
+          <h2 id={titleId}>
+            <LegalText>{copy.title}</LegalText>
+          </h2>
           <p>
-            {offerAdvertising ? copy.body : copy.bodyNoAds} {copy.readThe} {policy}.
+            <LegalText>
+              {offerAdvertising ? copy.body : copy.bodyNoAds} {copy.readThe} {policy}.
+            </LegalText>
           </p>
           <div className="st-chips">
             <StateChip on>{copy.essentialOn}</StateChip>
@@ -158,10 +165,10 @@ export function LandConsentBanner({
           </div>
           <div className="st-acts">
             <Button className={ACT} variant="secondary" onPress={onOnlyNeeded}>
-              {copy.onlyNeeded}
+              <LegalText>{copy.onlyNeeded}</LegalText>
             </Button>
             <Button className={ACT} variant="secondary" onPress={onAllowAll}>
-              {copy.allowAll}
+              <LegalText>{copy.allowAll}</LegalText>
             </Button>
             <Button
               ref={chooseRef}
@@ -172,7 +179,7 @@ export function LandConsentBanner({
                 setChoosing(true);
               }}
             >
-              {copy.choose}
+              <LegalText>{copy.choose}</LegalText>
             </Button>
           </div>
         </section>
@@ -183,18 +190,24 @@ export function LandConsentBanner({
           <Modal.Dialog className="st-sheet">
             <Modal.CloseTrigger aria-label={copy.close} />
             <Modal.Header className="st-sh">
-              <Modal.Heading>{copy.sheetTitle}</Modal.Heading>
-              <p>{copy.sheetBody}</p>
+              <Modal.Heading>
+                <LegalText>{copy.sheetTitle}</LegalText>
+              </Modal.Heading>
+              <p>
+                <LegalText>{copy.sheetBody}</LegalText>
+              </p>
             </Modal.Header>
             <Modal.Body className="st-opts">
               <div className="st-opt">
                 <div>
-                  <b>{copy.essential}</b>
-                  <span className="t">{copy.essentialBody}</span>
+                  <b>
+                    <LegalText>{copy.essential}</LegalText>
+                  </b>
+                  <LegalText className="t">{copy.essentialBody}</LegalText>
                 </div>
                 <span className="st-always">
                   <Lock aria-hidden="true" />
-                  {copy.alwaysOn}
+                  <LegalText>{copy.alwaysOn}</LegalText>
                 </span>
               </div>
               <OptionSwitch
@@ -218,13 +231,13 @@ export function LandConsentBanner({
             </Modal.Body>
             <Modal.Footer className="st-acts">
               <Button className={ACT} variant="secondary" onPress={onOnlyNeeded}>
-                {copy.onlyNeeded}
+                <LegalText>{copy.onlyNeeded}</LegalText>
               </Button>
               <Button className={ACT} variant="secondary" onPress={onAllowAll}>
-                {copy.allowAll}
+                <LegalText>{copy.allowAll}</LegalText>
               </Button>
               <Button className={ACT} variant="secondary" onPress={onSave}>
-                {copy.save}
+                <LegalText>{copy.save}</LegalText>
               </Button>
             </Modal.Footer>
           </Modal.Dialog>
@@ -237,8 +250,12 @@ export function LandConsentBanner({
             <Check />
           </span>
           <div>
-            <b>{copy.savedTitle}</b>
-            <p>{copy.savedBody}</p>
+            <b>
+              <LegalText>{copy.savedTitle}</LegalText>
+            </b>
+            <p>
+              <LegalText>{copy.savedBody}</LegalText>
+            </p>
             <div className="st-chips">
               <StateChip on={saved.analytics}>
                 {saved.analytics ? copy.analyticsOn : copy.analyticsOff}
@@ -286,11 +303,17 @@ function OptionSwitch({
     <Switch className="w-full" isSelected={selected} onChange={onChange}>
       <Switch.Content className="st-opt w-full">
         <span className="flex min-w-0 flex-col items-start gap-0.5 text-start">
-          <Label className="st-opt-l">{label}</Label>
-          <Description className="st-opt-d">{body}</Description>
+          <Label className="st-opt-l">
+            <LegalText>{label}</LegalText>
+          </Label>
+          <Description className="st-opt-d">
+            <LegalText>{body}</LegalText>
+          </Description>
         </span>
         <span className="st-sw">
-          <span aria-hidden="true">{selected ? on : off}</span>
+          <span aria-hidden="true">
+            <LegalText>{selected ? on : off}</LegalText>
+          </span>
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>

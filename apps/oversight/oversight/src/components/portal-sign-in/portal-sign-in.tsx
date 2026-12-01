@@ -11,7 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 
 import { LoadError, Loading } from "@/components/kit/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OfflineState } from "@/components/stale-line/stale-line";
 import { dataMode } from "@/functions/backend.function";

@@ -541,7 +541,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
         </div>
         <div className="mod-case-s">
           <Scene
-            bg="var(--surface)"
+            bg="var(--mod-case-pane, var(--surface))"
             className={cn(phone && "max-md:hidden")}
             live={false}
             shot={section.shot}
@@ -549,7 +549,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
           />
           {phone ? (
             <Scene
-              bg="var(--surface)"
+              bg="var(--mod-case-pane, var(--surface))"
               className="md:hidden"
               live={false}
               shot={phone}

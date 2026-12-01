@@ -93,7 +93,8 @@ describe("workspace slugs", () => {
 
   it("keeps our own hosts: nobody can take the download or media host as a workspace", () => {
     // downloads.academorix.com serves the desktop installers and the updater's feed.
-    for (const s of ["downloads", "download", "media"])
+    // investors.academorix.com is the investor site, kept out of the edge (apps/academorix/docs/src/internal/runbooks/edge.md).
+    for (const s of ["downloads", "download", "media", "investors"])
       expect(workspaceSlugProblem(s)).toBe("reserved");
     expect(workspaceSlugProblem("downloads-fc")).toBe(null);
   });

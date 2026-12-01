@@ -4,14 +4,18 @@ import {
   aiCreditPeriodStart,
   aiCreditResetsAt,
   MAX_VIDEO_MINUTES,
+  VIDEO_MINUTES_PER_UNIT,
+  videoAnalysisAllowance,
   videoUnitsFor,
+  withContractAllowance,
 } from "@academorix/domain";
 import type { InferEntity } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { error as logError, warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
-import { tenancy } from "~encore/clients";
+import { getAuthData } from "~encore/auth";
+import { config, tenancy } from "~encore/clients";
 import { flags } from "../functions/flag-reads.function";
 
 import type { AuditInput } from "#lib/audit";
@@ -19,12 +23,25 @@ import type { AuthData } from "#lib/auth-data";
 import { tenantCaller } from "#lib/authz";
 import { guard, coded } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
+import {
+  OPERATOR_FACTOR_REQUIRED,
+  operatorFactorSatisfied,
+} from "../../../../../service-kit/support-access";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish.function";
 import { resetDay } from "../../credits/functions/credits.function";
 import { AiVideoUsageRow } from "../../../database/entities/entities";
 import { academyVideoCap, alertPool, videoAllowance } from "../listeners/ledger.listener";
 import { getOrm } from "../../../database/orm";
-import { videoAlertLimit, videoGate, videoPauseMessage } from "../functions/video-pool.function";
+import {
+  compareFootage,
+  FOOTAGE_CLOSE_PERCENT,
+  footageReading,
+  videoAlertLimit,
+  videoGate,
+  videoPauseMessage,
+  type VideoFootageAcademyWire,
+  type VideoFootageWire,
+} from "../functions/video-pool.function";
 
 /*
  * The Video Analytics allowance (owner decision 2026-11-12, AI-OWNER-DECISIONS item 7): a second
@@ -506,3 +523,121 @@ export async function videoMonth(a: Tenant): Promise<{
     packsLeft: left,
   };
 }
+
+// --- operator: footage hours per academy (V21 / VD-3, ACA-857) ------------------------------
+
+/** The academies' names, or none when tenancy can't answer (the rows keep an empty name). */
+type TenantNames = { tenants: { id: string; name: string }[] };
+
+function videoOperatorOnly(): void {
+  const a = getAuthData();
+  if (!a?.operator || a.actingFor)
+    throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
+}
+
+/**
+ * One academy's plan and contract read as that academy (AuthData the server builds from a known
+ * tenant, never from the request): the plan's videos a month and an operator's contract figure.
+ */
+async function planAndContractOf(tenantID: string): Promise<{
+  allowance: number;
+  contract: boolean;
+}> {
+  const as = { authData: authAs({ tenantID, name: "Video Analytics" }) };
+  const p = await tenancy
+    .planLimits(as)
+    .catch(() => ({ plan: null, status: null, pinnedVersion: null }));
+  const figure = await config
+    .capabilityNumber({ key: "ai.video.contractAllowance" }, as)
+    .then((r) => r.value)
+    .catch(() => 0);
+  const plan = videoAnalysisAllowance(p.plan, p.status, p.pinnedVersion);
+  const allowance = withContractAllowance(plan, figure) ?? plan;
+  return { allowance, contract: allowance > plan };
+}
+
+/** The academy's unexpired pack videos, read as that academy (0 when tenancy can't answer). */
+async function packsLeftOf(tenantID: string): Promise<number> {
+  try {
+    const as = { authData: authAs({ tenantID, name: "Video Analytics" }) };
+    return (await tenancy.videoTopUpBalanceOf(as)).remaining;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Internal; platform operators only (roster flag + second factor; never inside a support session).
+ * The Ops "close to footage hours" view: for each academy that used Video Analytics this month,
+ * its videos against the plan's (raised by any contract figure) and the pack videos it holds,
+ * close from 80%. Read by video-analysis into the operator's runs view (served by support).
+ * Counts only: no member, video or name of a person. Nothing is written.
+ */
+export const aiVideoFootageOperator = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/video/operator-footage" },
+  async (): Promise<VideoFootageWire> =>
+    guard(async () => {
+      videoOperatorOnly();
+      const now = new Date();
+      const orm = await getOrm();
+      const ids = (
+        await orm.em
+          .fork()
+          .getConnection()
+          .execute<{ tenant_id: string }[]>(
+            "SELECT tenant_id::text AS tenant_id FROM known_tenants",
+          )
+      ).map((r) => toPublicId("tenant", r.tenant_id));
+      const academies: VideoFootageAcademyWire[] = [];
+      for (const tenantId of ids) {
+        try {
+          const sums = await withTenant(orm, { tenantID: tenantId }, (em) =>
+            videosThisMonth(em, now),
+          );
+          // An academy that started no video this month is never close: skip its plan reads.
+          if (sums.used <= 0) continue;
+          const { allowance, contract } = await planAndContractOf(tenantId);
+          const left = await packsLeftOf(tenantId);
+          const r = footageReading({
+            used: sums.used,
+            planUsed: sums.planUsed,
+            allowance,
+            packsLeft: left,
+          });
+          academies.push({
+            tenantId,
+            name: "",
+            used: sums.used,
+            reserved: sums.reserved,
+            allowance,
+            contract,
+            packsLeft: left,
+            ...r,
+          });
+        } catch (e) {
+          logError("footage hours could not be read for a tenant", {
+            tenant: tenantId,
+            error: e instanceof Error ? e.message : "unknown",
+          });
+        }
+      }
+      const names = new Map<string, string>();
+      for (let i = 0; i < academies.length; i += 200) {
+        const { tenants } = await tenancy
+          .tenantSummaries({ ids: academies.slice(i, i + 200).map((r) => r.tenantId) })
+          .catch((): TenantNames => ({ tenants: [] }));
+        for (const s of tenants) names.set(s.id, s.name);
+      }
+      for (const r of academies) r.name = names.get(r.tenantId) ?? "";
+      academies.sort(compareFootage);
+      return {
+        month: aiCreditMonth(now),
+        resetsAt: aiCreditResetsAt(now).toISOString(),
+        minutesPerVideo: VIDEO_MINUTES_PER_UNIT,
+        closePercent: FOOTAGE_CLOSE_PERCENT,
+        academies,
+      };
+    }),
+);

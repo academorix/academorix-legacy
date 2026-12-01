@@ -1,0 +1,66 @@
+# runway.yaml (version 2): the deploy description of the vision engine's Google Cloud Terraform, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: Terraform for the vision engine (ACA-847, ACA-841, ACA-2269): the video store and the CPU job in Doha, the GPU job
+#          in the EU (optional us-central1 fallback), in the app projects academorix-staging and academorix-prod.
+# Scope: infra/gcp-vision.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. Google Cloud access is Workload Identity Federation only, so there is no secret.
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: infra-gcp-vision
+kind: external
+owner:
+  lane: build-lane
+
+paths:
+  own: [infra/gcp-vision]
+  extra:
+    - .github/workflows/infra-gcp-vision.yml
+
+ci:
+  stages: [lint, test]
+
+environments:
+  staging:
+    trigger: push to main (paths infra/gcp-vision and the workflow) or workflow_dispatch, only while the repository variable GCP_VISION_APPLY is 'true' (infra-gcp-vision.yml apply-staging); else apply-off runs a read-only plan per environment
+    target: Terraform root infra/gcp-vision in project academorix-staging (video store and CPU job in me-central1, GPU job in europe-west4)
+    region: me-central1
+    data: personal
+    approval: none
+  production:
+    trigger: after apply-staging and approve-production (track gcp-vision) on the same run (infra-gcp-vision.yml apply-production), only while GCP_VISION_APPLY is 'true'
+    target: Terraform root infra/gcp-vision in project academorix-prod (video store and CPU job in me-central1, GPU job in europe-west4)
+    region: me-central1
+    data: personal
+    approval: approve-production
+
+variables:
+  - GCP_VISION_STAGING_WIF_PROVIDER
+  - GCP_VISION_STAGING_DEPLOY_SA
+  - GCP_VISION_STAGING_PLAN_SA
+  - GCP_VISION_PRODUCTION_WIF_PROVIDER
+  - GCP_VISION_PRODUCTION_DEPLOY_SA
+  - GCP_VISION_PRODUCTION_PLAN_SA
+  - GCP_VISION_APPLY
+
+backup:
+  what: none on purpose - the video and eval buckets keep no deleted copy (versioning off, soft delete 0), so a deletion (retention, consent withdrawal, academy erasure) is final (infra/gcp-vision/storage.tf)
+  every: never; lifecycle rules delete raw and derived files at their retention
+
+health:
+  today: no URL is checked after an apply; pull requests run fmt, validate, shellcheck and a bootstrap dry run, and the plan is posted as a sticky comment.
+
+legacy:
+  deploy:
+    by: workflow
+    workflows: [infra-gcp-vision.yml]
+  triggers:
+    - infra/gcp-vision/**
+    - .github/workflows/infra-gcp-vision.yml
+
+notes:
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it. infra-gcp-vision.yml applies it (runbook apps/academorix/docs/src/internal/runbooks/gcp-vision.md).
+  - Kept apart from infra-gcp.yml (the infra-gcp unit) on purpose - its own identities, its own switch (GCP_VISION_APPLY, the owner's yes; agents never set it) and its own approval track.
+  - Data - the video store holds academy session video (personal) in me-central1; the GPU job in europe-west4 only processes it.
+  - "Residency (30 Nov 2026, ACA-96): the vision video store is in Doha. Children's raw video, frames, job outputs, weights and keys are stored in GCP me-central1 only, staging included (variables.tf refuses any other region; ADR 0073). Staging is meant to take synthetic or openly licensed adult video only; this unit still declares it personal, the stricter class."
+  - "The GPU job (europe-west4, an optional us-central1 fallback, both off by default and off in production) PROCESSES a blurred derived copy through a signed URL and stores nothing there (ADR 0073 addendum, owner 27 Nov); it is processing, not storage, so it is not an environment of this file."
+  - The workflow's images run (workflow_dispatch with images ticked) builds the CPU and GPU worker images and opens the pull request that pins their digests in envs/staging.tfvars; it never applies.

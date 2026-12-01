@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* The console welcome tour: steps, resume and the "show once" rules (2026-11 shell review). */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -10,6 +11,7 @@ import {
   tourStepKey,
   tourSteps,
   TOUR_DONE_KEY,
+  TOUR_SEEN_ON_OPEN,
 } from "../../src/components/onboarding/welcome-tour-model.ts";
 
 const seen =
@@ -81,4 +83,33 @@ test("the tour does not open before the platform tours read settles", () => {
     summaryReady: readsSettled({ summaryLoaded: true, platformPending: true }),
   };
   assert.equal(mayShowTour(waiting), false);
+});
+
+test("it shows once per member: opening records it, so a reload never shows it again", () => {
+  // The member's dismissals: a settings value (user scope) on the server, read again on every load.
+  const server = new Set();
+  const steps = tourSteps({ hasScopeSwitcher: true });
+  const opensOnLoad = () => {
+    const isDismissed = (id) => server.has(id);
+    return mayShowTour({ ...ready, done: tourProgress(steps, isDismissed).done });
+  };
+  assert.equal(opensOnLoad(), true, "a new member sees the tour");
+  server.add(TOUR_SEEN_ON_OPEN); // what opening it writes, before any step is pressed
+  assert.equal(
+    opensOnLoad(),
+    false,
+    "after a reload (or closing the tab mid-tour) it stays closed",
+  );
+  assert.equal(opensOnLoad(), false, "and on every page load after that");
+});
+
+test("the tour writes the record the moment it opens, on the member's server-side dismissals", () => {
+  const src = readFileSync(
+    new URL("../../src/components/onboarding/welcome-tour.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(src, /setIndex\(progress\.index\);\s*void dismiss\(TOUR_SEEN_ON_OPEN\);/);
+  assert.match(src, /const dismissals = useDismissals\(\);/);
+  assert.doesNotMatch(src, /localStorage/);
+  assert.equal(TOUR_SEEN_ON_OPEN, TOUR_DONE_KEY);
 });

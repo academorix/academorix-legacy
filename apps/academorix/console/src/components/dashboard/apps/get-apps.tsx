@@ -15,6 +15,7 @@ import { useLocation } from "react-router";
 
 import {
   appBannerDue,
+  desktopRowShown,
   dismissAppBanner,
   isPhoneBrowser,
   PHONE_PLATFORMS,
@@ -25,7 +26,13 @@ import {
 } from "@/functions/app-promo.function";
 import { isDesktop } from "@/functions/desktop-env.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { desktopDownloadUrl, phoneAppUrl } from "@/functions/landing.function";
+import {
+  appLinkUrl,
+  desktopDownloadUrl,
+  desktopInstallerPublished,
+  phoneAppUrl,
+} from "@/functions/landing.function";
+import { ExternalMark } from "@/components/platform/external-link";
 
 import { getAppsRead, type FirstRunCard } from "../studio/first-run-model";
 
@@ -68,10 +75,31 @@ function useAppQrCodes(): Partial<Record<PhonePlatform, string>> {
   return codes;
 }
 
+/** One QR code to the app smart link: a phone that scans it lands in its own store. */
+function useAppLinkQr(): string | null {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toDataURL(appLinkUrl(), { margin: 1, width: 192 }))
+      .then((url) => live && setCode(url))
+      .catch(() => live && setCode(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return code;
+}
+
+/** The desktop row is offered only for a published installer, never inside the desktop app. */
+const showDesktopRow = () =>
+  desktopRowShown({ inDesktopApp: isDesktop(), installerPublished: desktopInstallerPublished() });
+
 /**
  * The store buttons with a QR code each (hidden on a phone, where the button is enough), then
  * the desktop download. The desktop link goes to the landing's download page, which holds the
- * installer links; inside the desktop app it is left out.
+ * installer links; it shows only once an installer is published (ACA-2627), never inside the
+ * desktop app.
  */
 export function AppLinks({ area }: { area: Area }): ReactNode {
   const { t } = useI18n();
@@ -119,7 +147,7 @@ export function AppLinks({ area }: { area: Area }): ReactNode {
         </ul>
         <p className="type-caption hidden text-muted sm:block">{t("console.apps.phoneHint")}</p>
       </section>
-      {isDesktop() ? null : (
+      {showDesktopRow() ? (
         <section className="space-y-2">
           <h3 className="type-label flex items-center gap-1.5 text-muted">
             <Display aria-hidden className="size-4" />
@@ -138,7 +166,73 @@ export function AppLinks({ area }: { area: Area }): ReactNode {
             <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
           </a>
         </section>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "Get the apps" on the finish pages (ACA-2627, ui.md 5c): one centred QR code to the app link
+ * (hidden on a phone, where the buttons are enough), the two stores as plain text buttons, and the
+ * desktop row only once an installer is published.
+ */
+export function FinishApps({ area }: { area: Area }): ReactNode {
+  const { t } = useI18n();
+  const track = useTrack();
+  const qr = useAppLinkQr();
+  const newTab = t("console.parts.external.newTab");
+  return (
+    <div className="flex flex-col items-center gap-3 text-center">
+      {qr ? (
+        <img
+          alt={t("console.onb.finish.qrAlt")}
+          className="hidden size-32 rounded-control bg-white p-1.5 sm:block"
+          src={qr}
+        />
+      ) : (
+        <span className="hidden size-32 place-items-center rounded-control bg-surface-secondary sm:grid">
+          <QrCode aria-hidden className="size-8 text-muted" />
+        </span>
       )}
+      <p className="type-caption hidden max-w-xs text-muted sm:block">
+        {t("console.apps.phoneHint")}
+      </p>
+      <ul className="flex flex-wrap justify-center gap-2">
+        {PHONE_PLATFORMS.map((p) => (
+          <li key={p}>
+            <a
+              className="button button--secondary button--sm min-h-11 gap-2 sm:min-h-0"
+              data-testid={`finish-app-${p}`}
+              href={phoneAppUrl(p)}
+              rel={EXTERNAL}
+              target="_blank"
+              onClick={() => track("click", { target: `get_apps.${p}`, area })}
+            >
+              {t(`console.apps.store.${p}`)}
+              <ExternalMark />
+              <span className="sr-only">{newTab}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {showDesktopRow() ? (
+        <p className="type-small flex flex-wrap items-center justify-center gap-x-2 text-muted">
+          <Display aria-hidden className="size-4" />
+          {t("console.apps.desktop")}
+          <a
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-control font-semibold text-link outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0"
+            data-testid="finish-app-desktop"
+            href={desktopDownloadUrl()}
+            rel={EXTERNAL}
+            target="_blank"
+            onClick={() => track("click", { target: "get_apps.desktop", area })}
+          >
+            {t("console.apps.desktopLink")}
+            <ExternalMark />
+            <span className="sr-only">{newTab}</span>
+          </a>
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -43,6 +43,7 @@ export type RequirementKey =
   | "coach_identity"
   | "signatory_authority"
   | "payout_details"
+  | "business_verification"
   | "sms_sender_name"
   | "staff_background_checks"
   | "safeguarding_lead";
@@ -56,6 +57,7 @@ export const REQUIREMENT_KEYS: readonly RequirementKey[] = [
   "coach_identity",
   "signatory_authority",
   "payout_details",
+  "business_verification",
   "sms_sender_name",
   "staff_background_checks",
   "safeguarding_lead",
@@ -74,6 +76,7 @@ export const REQUIREMENT_SOURCE: Readonly<Record<RequirementKey, RequirementSour
   signatory_authority: "review",
   sms_sender_name: "review",
   payout_details: "derived",
+  business_verification: "derived",
   staff_background_checks: "derived",
   safeguarding_lead: "derived",
 };
@@ -105,6 +108,25 @@ export const REVIEW_KEYS: readonly ReviewKey[] = [
 ];
 export const isReviewKey = (k: string): k is ReviewKey =>
   (REVIEW_KEYS as readonly string[]).includes(k);
+
+/*
+ * The one requirements register (ACA-2586): every review item is a row of the verification service's
+ * register, identified by (academy, kind, requester). The requester of the row an academy OWES by key is
+ * fixed here, so the Requirements centre, the go-live gate and the Ops queue all name the same row; a
+ * document someone else asked for (even of the same kind) is a request in the centre's second list.
+ */
+export type OwedRequester = "academorix" | "telecom_regulator";
+export const REVIEW_REQUESTER: Readonly<Record<ReviewKey, OwedRequester>> = {
+  trade_licence: "academorix",
+  owner_identity: "academorix",
+  coach_identity: "academorix",
+  signatory_authority: "academorix",
+  sms_sender_name: "telecom_regulator",
+};
+
+/** Whether a register row is the item an academy owes by that key (its review kind at the usual requester). */
+export const isOwedRow = (kind: string, requester: string): kind is ReviewKey =>
+  isReviewKey(kind) && REVIEW_REQUESTER[kind] === requester;
 
 /**
  * The review items that make an academy "verified" (identity and business). The SMS sender name is
@@ -163,7 +185,8 @@ export interface RequirementFacts {
 
 /**
  * The requirement keys of a kind, in display order.
- * - academy: all of them (payout details only with card payments, as the Stripe steps).
+ * - academy: all of them (payout details and the business verification (KYB) only with card
+ *   payments, as the Stripe steps; the KYB row never blocks go-live, it gates Academorix Pay).
  * - single coach: their own identity replaces the company check; a trade licence or permit and
  *   payout details only when they take card payments.
  * - school: the terms, a signatory with an authority letter, the safeguarding lead; no payout
@@ -189,7 +212,9 @@ export function requirementSpecs(kind: RequirementsKind, f: RequirementFacts): R
     return [
       ...agreements(),
       gated("coach_identity"),
-      ...(f.cardPayments ? [gated("trade_licence"), open("payout_details")] : []),
+      ...(f.cardPayments
+        ? [gated("trade_licence"), open("payout_details"), open("business_verification")]
+        : []),
       open("sms_sender_name"),
       gated("safeguarding_lead"),
       open("staff_background_checks"),
@@ -198,7 +223,7 @@ export function requirementSpecs(kind: RequirementsKind, f: RequirementFacts): R
     ...agreements(),
     gated("trade_licence"),
     gated("owner_identity"),
-    ...(f.cardPayments ? [open("payout_details")] : []),
+    ...(f.cardPayments ? [open("payout_details"), open("business_verification")] : []),
     open("sms_sender_name"),
     open("staff_background_checks"),
     gated("safeguarding_lead"),
@@ -309,15 +334,17 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * The documents an academy accepts in the app. `sha256` is the hash of the approved source file
  * (`apps/academorix/docs/src/internal/policies/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record
  * names the exact text. Every version stays listed, so a recorded acceptance keeps naming the version
- * and hash the person accepted: v1.0 (frozen, what production served) and v1.0.1 (current: only the
- * company's registered name corrected, a non-material correction, so a v1.0 acceptance still counts;
- * `LEGAL_VERSIONS` in `./legal-acceptance.ts`). The founding agreement (the order form) is not in the
- * repository: its version, hash and link are platform settings (`legal.foundingAgreement.*`) the
- * owner sets when the signed-off text is published; until then it cannot be accepted
- * (`requirements_agreement_unavailable`).
+ * and hash the person accepted: v1.0 (frozen, what production served), v1.0.1 (only the company's
+ * registered name corrected, a non-material correction) and v1.0.2 (current: the Terms' trial clause and
+ * the "pilot agreement" naming, a non-material change, so a v1.0 or v1.0.1 acceptance still counts;
+ * `LEGAL_VERSIONS` in `./legal-acceptance.ts`). v1.0.2's privacy notice and DPA are the v1.0.1 files
+ * byte for byte, so their hashes repeat; only the Terms' hashes are new. The founding agreement (the
+ * order form) is not in the repository: its version, hash and link are platform settings
+ * (`legal.foundingAgreement.*`) the owner sets when the signed-off text is published; until then it
+ * cannot be accepted (`requirements_agreement_unavailable`).
  */
 /** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
-export const LEGAL_VERSION = "1.0.1";
+export const LEGAL_VERSION = "1.0.2";
 export type LegalLocale = "en" | "ar";
 export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
 export const isLegalLocale = (l: string): l is LegalLocale =>
@@ -376,7 +403,7 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "eae7096a030e0f5594b991a12e6633de4c5429a3cfe615500b416de47a8c0162",
     "/legal/privacy",
   ),
-  // v1.0.1 (apps/academorix/docs/src/internal/policies/legal/v1.0.1/SHA256SUMS): current.
+  // v1.0.1 (apps/academorix/docs/src/internal/policies/legal/v1.0.1/SHA256SUMS): the company's registered name corrected; the archive.
   doc(
     "terms",
     "1.0.1",
@@ -415,6 +442,49 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
   doc(
     "privacy_notice",
     "1.0.1",
+    "ar",
+    "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
+    "/legal/privacy",
+  ),
+  // v1.0.2 (apps/academorix/docs/src/internal/policies/legal/v1.0.2/SHA256SUMS): current. The privacy notice and the DPA are the v1.0.1 files.
+  doc(
+    "terms",
+    "1.0.2",
+    "en",
+    "e83a1eca36cd2a1983576c57eaa525941e0b8444e300201df06d4f9c50150f8a",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.2",
+    "ar",
+    "5c218f4b31f3c2aaa017a6ff3685cb3328bb17cc7cef660f6822dbe7e00ea275",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.2",
+    "en",
+    "c3bab85aebf42a40fcf0e947f0a712307a8189918008a8c19ddad9db18fde8f2",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.2",
+    "ar",
+    "3a29ffc654344f93421199445570382256eb748682abc8e3ca5479dc04764cf2",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.2",
+    "en",
+    "a49afcebe343190b739a105542490a85dc54fcc4f9cc309b723715f4817f1246",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.2",
     "ar",
     "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
     "/legal/privacy",
@@ -586,9 +656,10 @@ export function supersededVersion(
 }
 
 /**
- * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0.1"
- * (`DPA_VERSION`; academies founded earlier recorded "v1.0") and the documents are version "1.0.1"
- * ("1.0"). Null for a word that names no version (the backfill's "v1.0 (pre-record)").
+ * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0.2"
+ * (`DPA_VERSION`; academies founded earlier recorded "v1.0" or "v1.0.1") and the documents are
+ * version "1.0.2" ("1.0", "1.0.1"). Null for a word that names no version (the backfill's
+ * "v1.0 (pre-record)").
  */
 export function dpaDocumentVersion(dpaVersion: string): string | null {
   const m = /^v(\d+(?:\.\d+)*)$/.exec(dpaVersion.trim());

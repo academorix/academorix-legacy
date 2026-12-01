@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatClockValue, parseClockValue } from "../clock-field-model.ts";
+import { clockHourCycle, formatClockValue, parseClockValue } from "../clock-field-model.ts";
 
 test("parses stored clock strings", () => {
   assert.deepEqual(parseClockValue("07:30"), { hour: 7, minute: 30 });
@@ -22,4 +22,10 @@ test("formats as zero-padded 24-hour", () => {
 test("round-trips", () => {
   for (const v of ["00:00", "09:15", "21:00", "23:59"])
     assert.equal(formatClockValue(parseClockValue(v)!), v);
+});
+
+test("time fields are 24-hour unless the person chose 12-hour", () => {
+  assert.equal(clockHourCycle("locale"), 24);
+  assert.equal(clockHourCycle("h24"), 24);
+  assert.equal(clockHourCycle("h12"), 12);
 });

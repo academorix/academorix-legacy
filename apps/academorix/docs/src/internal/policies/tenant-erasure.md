@@ -63,7 +63,31 @@ when no backup older than the erasure can remain (`services/lib/erasure-tombston
 | Safeguarding records | Keep sealed (DSL access only) **until the child turns 25 or 7 years after the case closes, whichever is later**. |
 | Audit log | Kept, then purged after `retention.audit.years` (see the sweeps below). |
 | Figentra ID persons | Survive; only the tenant link is removed. |
+| Organisation website hub (`org_site_hubs`) and the hub's own domains (`custom_domains` with purpose `hub`) | Kept for the organisation when another of its academies is `active`: handed to that academy (see below). Otherwise hard-deleted with the academy. |
 | Backups | Roll off on their normal cycle. |
+
+### The organisation's website hub (sites revamp follow-up 37)
+
+An organisation's hub belongs to the organisation, not to the academy that saved it last, even though
+its rows carry that academy's `tenant_id`. On `due`, before the generic delete, tenancy runs
+`keepOrganisationHub` (`services/platform/tenancy/src/modules/erasure/listeners/erasure-handlers.listener.ts`):
+
+- **Heir.** Another academy of the same organisation whose status is `active`, the first by address.
+  An academy that is `closing` or later is never the heir. The heir is checked again under a share lock
+  in the transaction that writes the hub rows; if it is no longer active, nothing moves.
+- **Hub row.** The erased academy is taken off the hub's list of academies and the row is stamped with
+  the heir.
+- **Hub domains.** Each hub domain row moves to the heir in one transaction, with its routing entry.
+  The name of the member who added it (`created_by_name`) is cleared on the move; the user id stays
+  and reads as "added by a former member". If the heir already holds a row for the same host name, a
+  verified hub row replaces it and a pending hub row is dropped.
+- **Record.** One audit line in the heir's log, `org_site_hub.kept_after_erasure`, with ids and counts
+  only (hubs unlisted, domains moved), never a name or an address.
+- **No heir.** The organisation has nothing left to keep: the hub and its domains are hard-deleted with
+  the academy by the generic erasure.
+
+The receipt tenancy reports still names `business_entities` and `agreement_acceptances` as its only
+retained tables: the hub is not retained by the erased academy, it changes owner.
 
 ## Retention is an academy setting
 

@@ -174,10 +174,6 @@ describe("family and athlete avatars are unchanged", () => {
             "hex": "#D5FFA7",
             "token": "--volt-300",
           },
-          "slash": {
-            "hex": "#090B08",
-            "token": "--night",
-          },
         },
       }
     `);
@@ -217,10 +213,6 @@ describe("family and athlete avatars are unchanged", () => {
           "pattern": {
             "hex": "#D5FFA7",
             "token": "--volt-300",
-          },
-          "slash": {
-            "hex": "#3A7411",
-            "token": "--volt-700",
           },
         },
       }

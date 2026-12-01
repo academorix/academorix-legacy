@@ -1,7 +1,12 @@
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
+import { useThemeColor } from "heroui-native";
 import { Text, View } from "react-native";
 import Svg, { G, Path, Polygon } from "react-native-svg";
-import { SEMANTIC_TOKENS_BY_MODE, toHex, toOklch } from "@academorix/theming";
-import { useUniwind } from "uniwind";
+
+import { useI18n } from "@/src/components/i18n/i18n";
+
+import { useBrandMarkColor } from "./mark-color";
+import { WORDMARK_AR } from "./wordmark-ar-geometry";
 
 /**
  * The Academorix wordmark, ported from `@academorix/brand/assets/wordmark.{light,dark}.svg`
@@ -11,12 +16,16 @@ import { useUniwind } from "uniwind";
  * rather than an SVG <text>, so it uses the loaded font. Minimum width 96px (LOGO.md).
  * Row 20.4: the baseline value, not the theme's runtime mark variable — the tenant runtime rewrites that one
  * with the academy accent, and the product logo never takes an academy's brand.
+ *
+ * In Arabic it is the brand kit's Arabic wordmark (أكاديموريكس, LOGO.md "Arabic name"; CTO ruling for
+ * ACA-2835): outlined glyphs, the bar in the mark colour, the name in the foreground, `height` tall.
  */
 export function Wordmark({ height = 32 }: { height?: number }) {
-  const { theme } = useUniwind();
+  const { locale } = useI18n();
+  const fill = useBrandMarkColor();
+  if (ACADEMORIX_LOCALES.get(locale).catalog === "ar")
+    return <ArabicWordmark height={height} fill={fill} />;
   const unit = height / 64;
-  // Hex: the token is oklch, which react-native-svg on Android can't parse.
-  const fill = toHex(toOklch(SEMANTIC_TOKENS_BY_MODE[theme === "dark" ? "dark" : "light"].mark!));
 
   return (
     <View
@@ -49,6 +58,28 @@ export function Wordmark({ height = 32 }: { height?: number }) {
       >
         Academorix
       </Text>
+    </View>
+  );
+}
+
+/** The brand name in Arabic (LOGO.md): a name, not a sentence to translate. */
+const WORDMARK_AR_NAME = "أكاديموريكس"; // i18n-ignore
+
+/** The Arabic wordmark on its own 336.92 × 80 box: the slanted bar, then the name. */
+function ArabicWordmark({ height, fill }: { height: number; fill: string }) {
+  const foreground = useThemeColor("foreground");
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={WORDMARK_AR_NAME}
+      className="self-start"
+      style={{ height }}
+    >
+      <Svg width={(336.92 / 80) * height} height={height} viewBox={WORDMARK_AR.viewBox}>
+        <Polygon points={WORDMARK_AR.bar} fill={fill} />
+        <Path transform={WORDMARK_AR.nameTransform} d={WORDMARK_AR.name} fill={foreground} />
+      </Svg>
     </View>
   );
 }

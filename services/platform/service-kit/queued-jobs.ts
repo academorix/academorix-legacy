@@ -104,6 +104,12 @@ export interface JobInputStore {
   get(key: JobInputKey): Promise<JobInputRecord | undefined>;
   set(key: JobInputKey, value: JobInputRecord): Promise<unknown>;
   delete(...keys: JobInputKey[]): Promise<unknown>;
+  /**
+   * Atomically hand the input to `value.attempt`: true when this call took it (the stored attempt
+   * was older, or nothing was stored and this call wrote it), false when that attempt or a newer one
+   * already holds it. A store without it falls back to `set` (not atomic).
+   */
+  lease?(key: JobInputKey, value: JobInputRecord & { attempt: number }): Promise<boolean>;
 }
 
 /**
@@ -561,7 +567,12 @@ export async function runQueuedJob(o: {
     });
     return;
   }
-  await o.store.set(key, { ...input, attempt }).catch(() => undefined);
+  // Take the lease. Two deliveries of the same attempt (the queued message and a direct call, or a
+  // redelivery) can both pass the read above before either writes; a store with `lease` lets only
+  // one of them through, so the rows are never written by two runners at once.
+  if (o.store.lease) {
+    if (!(await o.store.lease(key, { ...input, attempt }))) return;
+  } else await o.store.set(key, { ...input, attempt }).catch(() => undefined);
   const cpKey = checkpointKey(key.tenant, key.job);
   /** The saved checkpoint, null when there is none, "unreadable" when the store didn't answer. */
   const readCheckpoint = async (): Promise<

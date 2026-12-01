@@ -58,7 +58,8 @@ The owner signs in to Ops only. Rules the design rests on:
   two decimals: `formatMoney` drops the decimals of a whole amount, which the public price book must not). Yearly amounts come from `quotedPeriodMinor` (what billing charges), never a multiplication.
 - THE one resolver: `catalogueInForce` (`catalogue-resolver.ts`). Flag `billing.catalogue.fromRecord` OFF
   (off in development, ON in staging and production) = the approved version in force, with the code as
-  seed and fallback. The public catalogue and the promotions' `{price}` / `{months}` read it, and billing
+  seed and fallback. The public catalogue and the promotions' `{price}` / `{months}` read it (`{list}` in
+  QAR, KWD, BHD and OMR reads the price books billing quotes, `billingCatalogueAt`; ACA-2488), and billing
   (tenancy) reads the same stored versions through `billing-catalogue.ts` and `billingCatalogueFrom`
   (ACA-1543): see README "Billing reads the stored catalogue". `BILLING_READS_RESOLVER` is true, so
   `chargedFromCodeProblems` only keeps the trial's non-length fields equal to the code; the AED list price

@@ -105,6 +105,33 @@ test("the API's cookies come back host-only; its own Location becomes /api", asy
   assert.equal(res.headers.get("location"), `${SELF}/api/auth/callback?x=1`);
 });
 
+test("a cookie the API sets is never also deleted in the same answer (ACA-2707)", async () => {
+  const headers = new Headers();
+  headers.append("set-cookie", "s=tok; Domain=encr.app; Path=/; Max-Age=60; Secure; HttpOnly");
+  headers.append("set-cookie", "s=; Path=/; Max-Age=0; Secure; HttpOnly");
+  headers.append("set-cookie", "old=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+  const { f } = upstream(new Response("{}", { status: 200, headers }));
+  const res = await call("/api/auth/passkey/verify-authentication", undefined, f);
+  // Host-only on this Worker, the set and the expiry would be one cookie: only the set goes out;
+  // an expiry with no matching set (legacy cleanup, sign-out) still does.
+  assert.deepEqual(res.headers.getSetCookie(), [
+    "s=tok; Path=/; Max-Age=60; Secure; HttpOnly",
+    "old=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+  ]);
+});
+
+test("a sign-out's expiries all come back", async () => {
+  const headers = new Headers();
+  headers.append("set-cookie", "s=; Domain=encr.app; Path=/; Max-Age=0; Secure; HttpOnly");
+  headers.append("set-cookie", "s=; Path=/; Max-Age=0; Secure; HttpOnly");
+  const { f } = upstream(new Response("{}", { status: 200, headers }));
+  const res = await call("/api/auth/sign-out", undefined, f);
+  assert.deepEqual(res.headers.getSetCookie(), [
+    "s=; Path=/; Max-Age=0; Secure; HttpOnly",
+    "s=; Path=/; Max-Age=0; Secure; HttpOnly",
+  ]);
+});
+
 test("helpers", () => {
   assert.equal(hostOnlyCookie("s=1; domain=.x.com; Path=/"), "s=1; Path=/");
   assert.equal(

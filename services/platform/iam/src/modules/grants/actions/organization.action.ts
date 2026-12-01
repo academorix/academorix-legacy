@@ -6,7 +6,7 @@ import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
-import { publishGrant } from "../events/events.event";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { assertStaffLoginRoom } from "./founder.action";
 import { bumpVersion } from "../services/grants.service";
 import { getOrm } from "../../../database/orm";
@@ -41,6 +41,12 @@ export interface SyncOrganizationGrantWire {
   /** given | kept | revoked | none */
   outcome: "given" | "kept" | "revoked" | "none";
   grantId: string | null;
+  /**
+   * ACA-2773: how many live grants (not revoked, not expired) the member still holds in this
+   * academy after the change, whatever gave them. Zero after a `null` role means the organization
+   * was their only way in: tenancy then ends their academy access (identity.endAcademyAccess).
+   */
+  remaining: number;
 }
 
 export const syncOrganizationGrant = api(
@@ -114,9 +120,19 @@ export const syncOrganizationGrant = api(
             fromPublicId("tenant", a.tenantID),
             fromPublicId("user", req.subjectUserId),
           );
+          // ACA-2929: the events commit with the grants (iam's outbox), published just below.
+          for (const g of revoked) await stageGrantChange(em, a.tenantID, "revoked", g);
+          if (given) await stageGrantChange(em, a.tenantID, "given", given);
         }
-        return { keep, revoked, given };
+        const [left] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM grants
+            WHERE tenant_id = ?::uuid AND subject_user_id = ?::uuid AND revoked_at IS NULL
+              AND (expires_at IS NULL OR expires_at > now())`,
+          [fromPublicId("tenant", a.tenantID), fromPublicId("user", req.subjectUserId)],
+        );
+        return { keep, revoked, given, remaining: left?.n ?? 0 };
       });
+      if (out.revoked.length || out.given) await publishGrantChangesSoon(a.tenantID);
 
       for (const g of out.revoked) {
         await recordAudit(a, a.tenantID, {
@@ -127,7 +143,6 @@ export const syncOrganizationGrant = api(
           reason: "Organization role changed",
           dedupeKey: `grant.revoked:${g.id}`,
         });
-        await publishGrant(a.tenantID, "revoked", g);
       }
       if (out.given) {
         const g = out.given;
@@ -142,11 +157,14 @@ export const syncOrganizationGrant = api(
           ],
           reason: `Organization ${g.role}`,
         });
-        await publishGrant(a.tenantID, "given", g);
-        return { outcome: "given", grantId: g.id };
+        return { outcome: "given", grantId: g.id, remaining: out.remaining };
       }
-      if (out.keep) return { outcome: "kept", grantId: out.keep.id };
-      return { outcome: out.revoked.length ? "revoked" : "none", grantId: null };
+      if (out.keep) return { outcome: "kept", grantId: out.keep.id, remaining: out.remaining };
+      return {
+        outcome: out.revoked.length ? "revoked" : "none",
+        grantId: null,
+        remaining: out.remaining,
+      };
     }),
 );
 

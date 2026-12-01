@@ -1,5 +1,6 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
+import { appRequestMailRetry, appRequestRetention } from "../modules/support/actions/app-requests";
 import { expirySweep } from "../modules/support_access/actions/internal.action";
 import { opsBootstrap } from "../modules/support_access/actions/ops-bootstrap.action";
 import { apiKeyRequestRetention } from "../modules/support/actions/api-key-requests.action";
@@ -38,4 +39,18 @@ export const _apiKeyRequestRetention = new CronJob("support-api-request-log-rete
   title: "Drop API key request log rows older than 90 days",
   schedule: "35 3 * * *",
   endpoint: apiKeyRequestRetention,
+});
+
+/** App requests the support mailbox does not have yet are mailed again (ACA-2607). */
+export const _appRequestMailRetry = new CronJob("support-app-request-mail", {
+  title: "Mail app requests from the Apps store that the support mailbox does not have yet",
+  every: "15m",
+  endpoint: appRequestMailRetry,
+});
+
+/** An app request (and the email in it) is kept 90 days, only to answer it (ACA-2607). */
+export const _appRequestRetention = new CronJob("support-app-request-retention", {
+  title: "Delete app requests older than 90 days",
+  schedule: "40 3 * * *",
+  endpoint: appRequestRetention,
 });

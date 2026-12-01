@@ -68,6 +68,30 @@ export interface V2Labels {
   follow: string;
   links: string;
   scheduleCaption: string;
+  /** The site's search page, `/search` (ACA-2482; components/site/generated/search.tsx). */
+  search: {
+    /** The page's title: the heading, the tab and the trail. */
+    title: string;
+    /** The line under the title (`{academy}`). */
+    lead: string;
+    /** The search field's label. */
+    label: string;
+    placeholder: string;
+    submit: string;
+    /** The results list's accessible name. */
+    results: string;
+    /** How many pages matched (`{count}`, `{query}`). */
+    count: Plural;
+    /** Nothing matched (`{query}`), then what to try. */
+    none: string;
+    noneBody: string;
+    /** The way home from an empty result. */
+    home: string;
+    /** A query of one letter. */
+    short: string;
+    /** The search did not answer (an outage). */
+    failed: string;
+  };
 }
 
 // the frame (header, phone menu, footer, sticky bar)

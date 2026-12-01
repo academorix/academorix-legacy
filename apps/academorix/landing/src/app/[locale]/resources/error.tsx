@@ -1,5 +1,6 @@
 "use client";
 
+import { useChunkReloadOnError } from "@academorix/chunk-reload/react";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
@@ -18,6 +19,8 @@ export default function ResourcesError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // A chunk the new deploy removed: one guarded reload; any other fault shows the card below.
+  useChunkReloadOnError(error);
   const hub = stripLocale(usePathname() ?? "/").replace(/\/$/, "") === "/resources";
   useEffect(() => {
     reportError(

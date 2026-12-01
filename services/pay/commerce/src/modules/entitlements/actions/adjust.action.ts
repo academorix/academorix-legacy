@@ -19,6 +19,7 @@ import { lockAthleteUnits } from "../listeners/consumption.listener";
 import { deferredLiability, settleLot } from "../functions/deferred.function";
 import { payerOfAthlete } from "./extras.action";
 import { grantUnits, postUnits, policyInEffect } from "../services/units.service";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.19 — what an administrator can do to an athlete's session units, always with a reason
@@ -144,6 +145,7 @@ export const adjustEntitlement = api(
   async (req: AdjustEntitlementRequest): Promise<EntitlementChangeWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.adjust");
       const athlete = fromPublicId("athlete", req.athleteId);
       const reason = req.reason?.trim() ?? "";
@@ -221,6 +223,7 @@ export const grantException = api(
   async (req: GrantExceptionRequest): Promise<EntitlementChangeWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.exception");
       const athlete = fromPublicId("athlete", req.athleteId);
       const reason = req.reason?.trim() ?? "";
@@ -307,6 +310,7 @@ export const deferredRevenueSummary = api(
   async (): Promise<{ liabilities: { currency: string; minor: number }[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.view");
       return read(a, async (em) => ({ liabilities: await deferredLiability({ em }) }));
     }),

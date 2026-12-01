@@ -1639,6 +1639,7 @@ export namespace development {
         changed: string[]
         /**
          * Staff only (null for families).
+         * Each page carries the academy letterhead when the academy has one (spec 057 V.19).
          */
         note: string | null
 

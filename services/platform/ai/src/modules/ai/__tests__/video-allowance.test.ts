@@ -445,3 +445,57 @@ describe("retention and member erasure", () => {
     expect(await rows(R)).toHaveLength(0);
   });
 });
+
+describe("footage hours per academy (V21, the Ops close-to-footage-hours view)", () => {
+  it("shows an academy's videos against its plan, close from 80% and used up at 100%", async () => {
+    const F = await academy("avfh", { plan: "business" });
+    for (let i = 0; i < 4; i++) await reserve(F.coach, job());
+    const r = await ai.aiVideoFootageOperator({ authData: operator });
+    expect(r.minutesPerVideo).toBe(120);
+    expect(r.closePercent).toBe(80);
+    expect(r.resetsAt).toBe(aiCreditResetsAt().toISOString());
+    const row = r.academies.find((x) => x.tenantId === F.tenantId);
+    expect(row).toMatchObject({
+      name: "avfh academy",
+      used: 4,
+      reserved: 4,
+      allowance: 4,
+      contract: false,
+      packsLeft: 0,
+      left: 0,
+      total: 4,
+      percent: 100,
+      standing: "used_up",
+    });
+    // Used up comes before every other standing.
+    const firstOk = r.academies.findIndex((x) => x.standing !== "used_up");
+    const idx = r.academies.findIndex((x) => x.tenantId === F.tenantId);
+    expect(firstOk === -1 || idx < firstOk).toBe(true);
+  });
+
+  it("an operator's contract figure raises the allowance and is marked; an unused academy is left out", async () => {
+    const C = await academy("avfc", { plan: "starter" });
+    const Q = await academy("avfq", { plan: "starter" });
+    await tenantFlag(C.tenantId, "ai.video.contractAllowance", 10);
+    for (let i = 0; i < 8; i++) await reserve(C.coach, job());
+    const r = await ai.aiVideoFootageOperator({ authData: operator });
+    expect(r.academies.find((x) => x.tenantId === C.tenantId)).toMatchObject({
+      used: 8,
+      allowance: 10,
+      contract: true,
+      left: 2,
+      percent: 80,
+      standing: "close",
+    });
+    expect(r.academies.some((x) => x.tenantId === Q.tenantId)).toBe(false);
+  });
+
+  it("platform operators with a second factor only", async () => {
+    const F = await academy("avfo");
+    const noFactor: AuthData = authAs({ tenantID: null, name: "Op", operator: true });
+    for (const who of [F.owner, F.coach, noFactor])
+      await expect(ai.aiVideoFootageOperator({ authData: who })).rejects.toMatchObject({
+        code: "permission_denied",
+      });
+  });
+});

@@ -251,8 +251,12 @@ you set it to `s3` again, so do this only before real uploads).
 Do **not** do this step until the owner has signed the video privacy assessment
 (`apps/academorix/docs/src/internal/policies/dpia-video-analysis.md`, including the storage and GPU sections) and the signature
 is recorded in that file. Then the operator: Operator console → **Flags** →
-`video.privacy.assessmentSigned` → global override **on** → reason "video privacy assessment signed
-on DATE". It is global: it cannot be set for one academy or one member. Switching it off again
+`video.privacy.assessmentSigned` → global override **on** → read the statement shown, tick "I have
+read this statement and confirm it is true" → reason "video privacy assessment signed on DATE".
+This is an attestation (ACA-2587): config records the operator, the time and the statement version
+confirmed. When the statement's version changes in code (`ATTESTATIONS` in
+`packages/academorix/api/src/core/platform/attestations.ts`), the switch reads off and the Flags page asks for it
+to be confirmed again. It is global: it cannot be set for one academy or one member. Switching it off again
 closes the bucket to new video at once (creating, completing and reading refuse). Deleting still
 works with the switch off, as long as the bucket and the two secrets exist: the purge and the
 erasure of an academy never depend on the switch.

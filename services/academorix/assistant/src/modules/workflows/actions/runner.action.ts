@@ -27,6 +27,7 @@ import {
 import { callerIsMinorAthlete } from "../../ai_consent/functions/minors.function";
 import { getOrm } from "../../../database/orm";
 import { aiPermits } from "../../sidekick/actions/permissions.action";
+import { residencyRefusal } from "../../ai_consent/functions/policy/residency-api";
 import {
   eligible,
   hasSomethingToSay,
@@ -165,6 +166,10 @@ export async function runForMember(
     return { status: "skipped", reason };
   };
   try {
+    // ACA-2747: the academy's data region before any read or model call (aiResidencyVerdict).
+    // The region is the academy's, so the check needs no member identity.
+    if (await residencyRefusal(authAs({ tenantID: tenantId, name: SYSTEM }), "workflow"))
+      return await skip("residency");
     const { authData } = await identity.memberAuthData({
       tenantId,
       userId: optIn.userId,

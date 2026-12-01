@@ -29,7 +29,12 @@
     },
     "./parts.css": "./assets/css/parts.css",
     "./person-avatar.css": "./assets/css/person-avatar.css",
-    "./feedback.css": "./assets/css/feedback.css"
+    "./feedback.css": "./assets/css/feedback.css",
+    "./opening": {
+      "academorix-source": "./src/opening.ts",
+      "types": "./dist/opening.d.mts",
+      "default": "./dist/opening.mjs"
+    }
   },
   "scripts": {
     "build": "tsdown",

@@ -115,7 +115,15 @@ describe("people · coach scoping", () => {
     expect(family.guardians.map((g) => g.email)).toEqual([guardianEmail]);
     expect(family.guardians[0]!.relationships).toHaveLength(2);
     expect(family.contactPreference).toEqual({ channels: ["whatsapp", "email"], language: "ar" });
-    expect(family.consents).toEqual({ status: "partial", granted: 4, total: 6 });
+    // ACA-2584: staff no longer tick consents at registration, so nothing is given yet; paper
+    // and legacy paper are counted apart from the guardian's own yes.
+    expect(family.consents).toEqual({
+      status: "none",
+      granted: 0,
+      paper: 0,
+      paperLegacy: 0,
+      total: 6,
+    });
     expect(family.branchScopeIds).toEqual([W.branch.id]);
     expect(all.total).toBe(3);
 

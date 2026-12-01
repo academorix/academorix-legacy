@@ -5,13 +5,14 @@
 // Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { config, safety } from "~encore/clients";
+import { safety } from "~encore/clients";
 
 import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { athleteAccess, requireForAthlete } from "../access/athlete-access.policy";
 import { isTest } from "../services/footbar-config.service";
 import { ConsentRow, SessionRow } from "../../../database/entities/entities";
+import { gate } from "../functions/gate.function";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -25,6 +26,11 @@ import { getOrm } from "../../../database/orm";
  *   2. the caller may read this athlete's wearables data          not_found / permission_denied
  *   3. the guardian's Footbar consent is recorded (connect.ts)    wearables_footbar_consent_missing
  *   4. the athlete has an AI "yes" in the Consent Centre (C9)     wearables_ai_consent_missing
+ *
+ * Rule 1 is the shared module gate's answer (./gate.ts, makeModuleGate; ACA-2890), never a private
+ * read: a stored OFF refuses, a global kill switch refuses over an academy's ON, and while config
+ * can't be read the shared rules decide (kill switch last known engaged or not known: refused; else
+ * the academy's last-known answer; else the catalogue default).
  *
  * What leaves: per session its date, activity, duration, distance, sprints, top sprint speed,
  * shots and the 5-minute splits — the aggregates readmodel/sessions already store. Never the
@@ -97,14 +103,14 @@ export function sessionFact(s: {
   };
 }
 
-/** The two gates owned by other services (config, safety), read as the caller. */
+/** The module gate (the shared gate, ./gate.ts) and safety's AI consent, read as the caller. */
 interface AssistantFactsGates {
-  moduleOn(): Promise<boolean>;
+  moduleOn(tenantId: string): Promise<boolean>;
   aiConsent(athleteId: string): Promise<boolean>;
 }
 
 const REAL_GATES: AssistantFactsGates = {
-  moduleOn: async () => (await config.moduleFlag({ key: "wearables" })).on,
+  moduleOn: (tenantId) => gate.moduleOn("wearables", tenantId),
   aiConsent: async (athleteId) =>
     (await safety.aiConsents({ athleteIds: [athleteId] })).allowed.includes(athleteId),
 };
@@ -123,8 +129,9 @@ export const wearableAssistantFacts = api(
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
       const g = { ...REAL_GATES, ...gatesOverride };
-      // 1. The module: a source that does not exist while it is off (a failed read is off).
-      if (!(await g.moduleOn().catch(() => false)))
+      // 1. The module: a source that does not exist while it is off. The shared gate never
+      // throws; a test's injected answer that throws is off.
+      if (!(await g.moduleOn(a.tenantID).catch(() => false)))
         throw coded.failedPrecondition("wearables_module_off", WEARABLES_MODULE_OFF);
       const limit = Math.max(
         1,

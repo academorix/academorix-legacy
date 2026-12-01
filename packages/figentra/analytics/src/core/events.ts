@@ -38,6 +38,24 @@ export const AI_HINT_EVENT_KINDS = [
 
 export type MarketingChannelSet = (typeof MARKETING_CHANNEL_SETS)[number];
 
+/**
+ * The steps of a Media day portrait the surfaces report (MD-14). Each is the verb of the matching
+ * `portrait.<step>` audit action of `@academorix/audit`, so the log and the counts read alike.
+ */
+export const MEDIA_DAY_PORTRAIT_STEPS = [
+  "requested",
+  "succeeded",
+  "failed",
+  "cancelled",
+  "checks_passed",
+  "refused",
+  "coach_approved",
+  "coach_returned",
+  "approved",
+  "declined",
+  "withdrawn",
+] as const;
+
 /** A channel list as its catalog enum value (canonical order, unknown channels dropped). */
 export function marketingChannelSet(channels: readonly string[]): MarketingChannelSet | null {
   const v = MARKETING_CHANNEL_ORDER.filter((c) => channels.includes(c)).join(",");
@@ -132,6 +150,19 @@ export const ACADEMORIX_EVENTS = defineEvents({
     target: p.enum(["post", "story", "comment", "live"]),
     reason: p.enum(["inappropriate", "child_safety", "bullying", "spam", "other"]),
   },
+  // Showcase (spec 059 requirement 9.3): kinds, destinations, counts and reason codes only —
+  // never a person, an athlete, a piece's words or a picture.
+  showcase_piece_created: { kind: p.enum(["clip", "collage", "photo_set"]) },
+  showcase_render_queued: { renders: p.number(), pictures: p.number(), people: p.number() },
+  showcase_output_published: {
+    destination: p.enum(["community", "website"]),
+    files: p.number(),
+    people: p.number(),
+  },
+  /** A take-down as the academy meets it on the output page (the server takes it down). */
+  showcase_output_taken_down: {
+    reason: p.enum(["source_taken_down", "consent_withdrawn", "athlete_archived", "post_removed"]),
+  },
 
   // --- acquisition funnel (row 20.16): one event, the step is an enum; never who --------
   // Paid / renewed / cancelled are server-side conversions (billing), not client events.
@@ -200,6 +231,19 @@ export const ACADEMORIX_EVENTS = defineEvents({
   tours_reset: {
     surface: p.enum(["console", "mobile"]),
     scope: p.enum(["all", "one"]),
+  },
+  // --- first-open welcome (ACA-2835): the brand opening, once per member ---------------------
+  /** It played to its end (or its three-second cap). `ms`: how long it was on screen. */
+  welcome_seen: {
+    surface: p.enum(["console", "mobile", "desktop"]),
+    reduced_motion: p.boolean(),
+    ms: p.number(),
+  },
+  /** Skipped: Skip, a key, a click, or a link that went straight to its page (`ms` 0). */
+  welcome_skipped: {
+    surface: p.enum(["console", "mobile", "desktop"]),
+    method: p.enum(["skip", "key", "pointer", "link"]),
+    ms: p.number(),
   },
   tours_autoplay_changed: {
     surface: p.enum(["console", "mobile"]),
@@ -375,6 +419,20 @@ export const ACADEMORIX_EVENTS = defineEvents({
       .optional(),
     surface: p.enum(["console", "mobile"]),
   },
+  // --- Media day (MD-14): AI studio portraits. Coded values only — never a child, a photo, a
+  // portrait id, a check's score or a reason. Sent only while the academy has the module on.
+  /** A portrait moved a step (the audit log keeps who and which one; analytics keeps the count). */
+  media_day_portrait: {
+    step: p.enum(MEDIA_DAY_PORTRAIT_STEPS),
+    surface: p.enum(["console", "mobile"]),
+  },
+  /** A Media day page opened: the staff roster, the coach's review queue or the family page. */
+  media_day_opened: {
+    place: p.enum(["roster", "review", "family"]),
+    surface: p.enum(["console", "mobile"]),
+  },
+  /** Someone opened the "AI-made" mark to read how the portrait was made (provenance). */
+  media_day_mark_opened: { surface: p.enum(["console", "mobile"]) },
 });
 
 function aiHintProps() {

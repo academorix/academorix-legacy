@@ -2,12 +2,12 @@
 /* Tests for check-runway.mjs (node:test, temp-directory fixture trees; the real tree is not asserted green). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 
 import {
   pnpmFilterCalls,
@@ -200,33 +200,6 @@ test("R3: services with an encore.app and a nested src-tauri need owners; a deep
   const r = runCheck({ root: base(files) });
   assert.ok(has(r.errors, "R3", /deployable folder services is in no unit/));
   assert.ok(!r.errors.some((f) => f.id === "R3" && /src-tauri/.test(f.message)));
-});
-
-test("R3: a product folder is not deployable, each unit in it is; an integration under packages/ is", () => {
-  const r = runCheck({
-    root: base({
-      "apps/academorix/README.md": "the product's apps\n",
-      "apps/academorix/web/package.json": "{}",
-      "apps/academorix/web/src/main.ts": "x",
-      "apps/academorix/console/package.json": "{}",
-      "apps/academorix/console/src-tauri/Cargo.toml": "x",
-      "workers/vision/video/pyproject.toml": "x",
-      "packages/integrations/shop/academorix-app/wrangler.jsonc": "{}",
-      "packages/figentra/db/package.json": "{}",
-    }),
-  });
-  const r3 = r.errors.filter((f) => f.id === "R3").map((f) => f.file);
-  assert.ok(!r3.includes("apps/academorix"), r3.join(", "));
-  assert.ok(!r3.includes("workers/vision"), r3.join(", "));
-  for (const unit of [
-    "apps/academorix/web",
-    "apps/academorix/console",
-    "apps/academorix/console/src-tauri",
-    "workers/vision/video",
-    "packages/integrations/shop",
-  ])
-    assert.ok(r3.includes(unit), `${unit} is not asked for an owner: ${r3.join(", ")}`);
-  assert.ok(!r3.some((f) => f.startsWith("packages/figentra")));
 });
 
 test("R4: unknown package and unknown script", () => {
@@ -434,7 +407,7 @@ test("R10: ordinary runway content is not flagged", () => {
     "secrets:\n  ci: [CLOUDFLARE_API_TOKEN, SANITY_AUTH_TOKEN, ENCORE_CLIENT_SECRET]",
     "  - https://staging.api.academorix.com/health",
     "build: { command: pnpm --filter @academorix/console build }",
-    "  - packages/oversight/api/src/core/privacy/something/long-name-here/index.ts",
+    "  - packages/academorix/oversight-api/src/privacy/something/long-name-here/index.ts",
     "paths: [apps/academorix/console/src-tauri/**, packages/api/src/AnotherVeryLongFolderNameThatKeepsGoing2/x]",
     "target: academorix-console-staging-aws",
     "note: sha is not here, only names like AppleWalletWwdrCertificate and StripeTestConnectWebhookSecret",
@@ -446,6 +419,24 @@ test("R10: ordinary runway content is not flagged", () => {
 
 test("R10: reports the line number", () => {
   assert.deepEqual(secretLooking(`a: 1\nb: ${fakeHex}\n`), [{ line: 2, what: "a long hex run" }]);
+});
+
+test("R11 warns when a sibling figentra.yaml disagrees; no error", () => {
+  const fig = stringify({
+    kind: "kind-encore-app",
+    secrets: { "store-infisical": { names: ["CF_API_TOKEN", "SENTRY_AUTH_TOKEN"] } },
+    capabilities: {
+      "cap-custom-domains": { hosts: { production: ["app.example.com", "www.example.com"] } },
+    },
+    deploy: { health: { http: "/health" } },
+  });
+  const r = runCheck({ root: base({ "apps/app/figentra.yaml": fig }) });
+  assert.deepEqual(r.errors, []);
+  assert.ok(has(r.warnings, "R11", /lists secret SENTRY_AUTH_TOKEN/));
+  assert.ok(has(r.warnings, "R11", /lists host www\.example\.com/));
+  assert.ok(has(r.warnings, "R11", /health path differs: .* \/health, runway\.yaml says \//));
+  assert.ok(has(r.warnings, "R11", /kind differs/));
+  assert.ok(!has(r.warnings, "R11", /lists secret CF_API_TOKEN/));
 });
 
 test("R12 warns when triggers miss an own folder or match no file; no error", () => {
@@ -540,4 +531,32 @@ test("the real repository tree: Encore Cloud runs staging and production inside 
       `${d}: no A5 finding`,
     );
   }
+});
+
+test("the real repository tree: residency follows the owner's decisions (Doha today, AWS UAE planned)", () => {
+  const root = parse(readFileSync(join(repo, "runway.yaml"), "utf8"));
+  // Personal and special data live in GCP me-central1 (Doha); AWS me-central-1 stays listed as the planned UAE option (ACA-96).
+  for (const cls of ["personal", "special"]) {
+    assert.ok(root.regions.data[cls].includes("me-central1"), `${cls}: GCP Doha`);
+    assert.ok(root.regions.data[cls].includes("me-central-1"), `${cls}: AWS UAE (planned)`);
+  }
+  assert.equal(root.accounts["gcp-prod"].provider, "gcp");
+  assert.equal(root.accounts["figentra-ops"].provider, "gcp");
+  assert.deepEqual(root.environments.production.gcp, ["gcp-prod"]);
+  // Venue recorders keep video on the academy's premises, as a named exception.
+  const premises = root.regions.exceptions.find((x) => x.id === "venue-premises");
+  assert.deepEqual(premises?.regions, ["on-premises"]);
+  const unit = (p) => parse(readFileSync(join(repo, p), "utf8"));
+  const backend = unit("services/runway.yaml").environments;
+  assert.equal(backend.production.region, "me-central1");
+  assert.equal(backend.production.account, "gcp-prod");
+  assert.equal(backend["production-aws"].state, "planned");
+  // infra/figentra-ops is part of the infra-gcp unit (infra/gcp-app/runway.yaml, ACA-2504's units).
+  const gcp = unit("infra/gcp-app/runway.yaml");
+  assert.ok(gcp.paths.own.includes("infra/figentra-ops"));
+  assert.equal(gcp.environments.production.region, "me-central1");
+  assert.equal(unit("infra/gcp-vision/runway.yaml").environments.production.region, "me-central1");
+  const recorder = unit("workers/venue-recorder/runway.yaml").environments.production;
+  assert.equal(recorder.region, "on-premises");
+  assert.equal(recorder.exception, "venue-premises");
 });

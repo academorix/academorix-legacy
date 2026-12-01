@@ -28,8 +28,13 @@ falls back to the academy's default.
 
 ## Never a secret
 
-The plugin holds the academy's site address, the **publishable** key (public by design) and what a
-connection recorded (academy name, when, and who approved only if the approving admin chose to show their name). There is no field for a secret. PHP makes no
+The plugin holds the academy's site address, the **publishable** key (public by design), what a
+connection recorded (academy name, when, and who approved only if the approving admin chose to show their name)
+and, since 1.1.0, the connection's **left proof** (the approved poll's `leftProof`, contract address 4): 43
+random-looking characters that only let this site tell Academorix it left. It is checked for its shape before
+it is saved, handed to `admin.js` on Settings, Academorix only (a `manage_options` screen), sent only to
+`/sites/connect/left` on Disconnect, and forgotten on Disconnect, on a change of address or key and on
+uninstall. There is no field for a secret. PHP makes no
 remote call (a test fails on `wp_remote_*`, curl, `file_get_contents`, `fopen`). The editor loads no widget.
 
 ## Connecting (follows `../../../apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md`)

@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE } from "@academorix/api";
-import { LEGAL_VERSION } from "@academorix/domain";
+import { LEGAL_VERSION, LEGAL_VERSIONS } from "@academorix/domain";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -30,7 +30,7 @@ import {
 
 /*
  * The AI route gate (ACA-2523, reshaped by ACA-2616 r3, Idris's rulings 28 Nov): where each AI
- * provider may process follows the legal version in force, as data. Legal v1.0 and v1.0.1 name
+ * provider may process follows the legal version in force, as data. Legal v1.0, v1.0.1 and v1.0.2 name
  * Amazon Bedrock in eu-north-1 only and the Claude API in the United States only; nothing else
  * runs, and a version with no approved list (unknown, future, malformed) runs nothing.
  */
@@ -48,9 +48,9 @@ const bedrockIn = (region: string | null) => routeOf("bedrock", region, "");
 const claudeOn = (geo: string) => routeOf("anthropic", null, geo);
 
 describe("the legal version table", () => {
-  it("holds legal v1.0 and v1.0.1 only, each naming Bedrock in eu-north-1 and the Claude API in the US", () => {
-    expect(Object.keys(LEGAL_AI_ROUTES).sort()).toEqual(["1.0.0", "1.0.1"]);
-    for (const v of ["1.0", "1.0.0", "1.0.1"])
+  it("holds legal v1.0, v1.0.1 and v1.0.2 only, each naming Bedrock in eu-north-1 and the Claude API in the US", () => {
+    expect(Object.keys(LEGAL_AI_ROUTES).sort()).toEqual(["1.0.0", "1.0.1", "1.0.2"]);
+    for (const v of ["1.0", "1.0.0", "1.0.1", "1.0.2"])
       expect(
         approvedRoutes(v).map((r) => [r.provider, r.location]),
         v,
@@ -73,17 +73,40 @@ describe("the legal version table", () => {
     }
   });
 
-  it("compares the FULL version: 1.0 is 1.0.0, and 1.0.1 and 1.0.2 are different versions", () => {
+  it("follows the approved v1.0.2 text, the v1.0.1 files byte for byte: the same two processors", () => {
+    const root = join(
+      __dirname,
+      "../../../../../../../apps/academorix/docs/src/internal/policies/legal/v1.0.2",
+    );
+    for (const doc of ["privacy.en.md", "dpa.en.md"]) {
+      const text = readFileSync(join(root, doc), "utf8");
+      expect(text, doc).toMatch(/Amazon Bedrock\)[^\n]*Processed in the EU \(Sweden\)/);
+      expect(text, doc).toMatch(/Anthropic[^\n]*Processed in the United States/);
+      expect(text, doc).not.toMatch(/Bedrock[^\n]*Ireland/);
+      expect(text, doc).toBe(
+        readFileSync(
+          join(
+            __dirname,
+            "../../../../../../../apps/academorix/docs/src/internal/policies/legal/v1.0.1",
+            doc,
+          ),
+          "utf8",
+        ),
+      );
+    }
+  });
+
+  it("compares the FULL version: 1.0 is 1.0.0, and 1.0.2 and 1.0.3 are different versions", () => {
     expect(fullLegalVersion("1.0")).toBe("1.0.0");
     expect(fullLegalVersion(" 1.0.1 ")).toBe("1.0.1");
     expect(fullLegalVersion("01.00.02")).toBe("1.0.2");
-    expect(legalVersionKnown("1.0.1")).toBe(true);
-    expect(legalVersionKnown("1.0.2")).toBe(false);
-    expect(approvedRoutes("1.0.2")).toEqual([]);
-    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.1")).toBeNull();
-    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.2")).toBe("legal_version_unknown");
-    expect(routeRefusal(claudeOn("us"), "1.0.1")).toBeNull();
-    expect(routeRefusal(claudeOn("us"), "1.0.2")).toBe("legal_version_unknown");
+    expect(legalVersionKnown("1.0.2")).toBe(true);
+    expect(legalVersionKnown("1.0.3")).toBe(false);
+    expect(approvedRoutes("1.0.3")).toEqual([]);
+    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.2")).toBeNull();
+    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.3")).toBe("legal_version_unknown");
+    expect(routeRefusal(claudeOn("us"), "1.0.2")).toBeNull();
+    expect(routeRefusal(claudeOn("us"), "1.0.3")).toBe("legal_version_unknown");
   });
 
   it("fails closed on an unknown, future, blank or malformed version", () => {
@@ -110,10 +133,11 @@ describe("the legal version table", () => {
     expect(fullLegalVersion("1.0.0.1")).toBeNull();
   });
 
-  it("reads the legal version in force from the server's source of truth: today v1.0.1", () => {
-    // v1.0.1 corrects only the company's registered name (ACA-2547): the same list as v1.0.
-    expect(LEGAL_VERSION).toBe("1.0.1");
-    expect(liveLegalVersion()).toBe("1.0.1");
+  it("reads the legal version in force from the server's source of truth: today v1.0.2", () => {
+    // v1.0.1 corrects only the company's registered name (ACA-2547) and v1.0.2 changes only the Terms
+    // (ACA-2753): the same list as v1.0.
+    expect(LEGAL_VERSION).toBe("1.0.2");
+    expect(liveLegalVersion()).toBe("1.0.2");
     expect(routeRefusal(bedrockIn(null), liveLegalVersion())).toBeNull();
     expect(routeRefusal(claudeOn("us"), liveLegalVersion())).toBeNull();
   });
@@ -138,7 +162,7 @@ describe("the legal version table", () => {
   });
 });
 
-describe("the gate under legal v1.0 and v1.0.1", () => {
+describe("the gate under legal v1.0, v1.0.1 and v1.0.2", () => {
   it("allows Amazon Bedrock in eu-north-1 only (an empty Region is eu-north-1)", () => {
     expect(bedrockRegionInEffect("")).toBe(BEDROCK_REGION);
     expect(bedrockRegionInEffect(null)).toBe("eu-north-1");
@@ -177,10 +201,10 @@ describe("the gate under legal v1.0 and v1.0.1", () => {
       message:
         "The Claude API can't run with inference location global: legal v1.0.1 names the Claude API in the United States (inference location us) only",
     });
-    expect(routeRefusalOf(claudeOn("us"), "1.0.2")).toEqual({
+    expect(routeRefusalOf(claudeOn("us"), "1.0.3")).toEqual({
       code: "ai_route_legal_version_unknown",
       message:
-        "Academorix AI is stopped: legal version 1.0.2 has no approved list of AI providers and Regions (bedrock-route-gate.ts LEGAL_AI_ROUTES), so nothing runs until its list is added",
+        "Academorix AI is stopped: legal version 1.0.3 has no approved list of AI providers and Regions (bedrock-route-gate.ts LEGAL_AI_ROUTES), so nothing runs until its list is added",
     });
     expect(routeRefusalOf(bedrockIn(null), "1.0")).toBeNull();
     for (const region of ["us-east-1", "eu-west-1"])
@@ -209,7 +233,7 @@ describe("the Ops provider switch", () => {
   });
 
   it("refuses to turn Bedrock on at all under a legal version with no approved list", () => {
-    for (const v of ["1.0.2", "2.2", "", null]) {
+    for (const v of ["1.0.3", "2.2", "", null]) {
       expect(bedrockRouteProblems(ON_STOCKHOLM, v), String(v)).toEqual(["legal_version_unknown"]);
       expect(switchRefusal("legal_version_unknown", ON_STOCKHOLM, TIERS, v).code).toBe(
         "ai_route_legal_version_unknown",
@@ -220,7 +244,7 @@ describe("the Ops provider switch", () => {
   it("never stops a switch that keeps Bedrock off (switching off always works)", () => {
     expect(bedrockRouteProblems(OFF, "1.0")).toEqual([]);
     expect(bedrockRouteProblems({ ...OFF, bedrockRegion: "us-east-1" }, "1.0")).toEqual([]);
-    expect(bedrockRouteProblems(OFF, "1.0.2")).toEqual([]);
+    expect(bedrockRouteProblems(OFF, "1.0.3")).toEqual([]);
   });
 
   it("is the one door: the generic flag write may only switch Bedrock off", () => {
@@ -232,16 +256,24 @@ describe("the Ops provider switch", () => {
     // The model tiers are set on Ops → Flags (ACA-2616), not through the switch.
     expect(switchOnlyWrite("ai.model.main", "zai.glm-5")).toBe(false);
     expect(switchOnlyWrite("ai.provider.bedrock", false)).toBe(false);
-    expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(false);
+    // Removing the override turns Bedrock back on in staging and production: the switch's write.
+    expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(true);
     expect(switchOnlyWrite("ai.engine", false)).toBe(false);
   });
 });
 
 describe("production", () => {
-  it("keeps Bedrock off by default", () => {
-    expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.production).toBe(false);
+  it("keeps Bedrock always on (owner ruling 30 Nov 2026); Bedrock is the platform default (ACA-2892)", () => {
+    expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.production).toBe(true);
+    expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.staging).toBe(true);
+    // The stored switch follows the environment's default with no global override.
+    expect(switchFromOverrides([], true).bedrock).toBe(true);
     expect(switchFromOverrides([]).bedrock).toBe(false);
-    expect(environmentDefaultProvider("production")).toBe("anthropic");
+    // The operator's global off (the incident kill switch) wins.
+    expect(switchFromOverrides([{ key: "ai.provider.bedrock", value: false }], true).bedrock).toBe(
+      false,
+    );
+    expect(environmentDefaultProvider()).toBe("bedrock");
   });
 
   it("decides per call: Bedrock is picked only in a Region the legal text in force names", () => {
@@ -252,7 +284,7 @@ describe("production", () => {
       expect(bedrockRouteOpen("production", { ...today, region }), region).toBe(true);
     for (const region of ["us-east-1", "eu-west-1"])
       expect(bedrockRouteOpen("production", { ...today, region }), region).toBe(false);
-    expect(bedrockRouteOpen("production", { region: "eu-north-1", legalVersion: "1.0.2" })).toBe(
+    expect(bedrockRouteOpen("production", { region: "eu-north-1", legalVersion: "1.0.3" })).toBe(
       false,
     );
   });
@@ -264,5 +296,48 @@ describe("production", () => {
     expect(routeRefusalOf(bedrockIn("us-east-1"), "1.0")?.code).toBe(
       "ai_bedrock_route_region_refused",
     );
+  });
+});
+
+describe("every domain legal version has a gate entry (ACA-2872 r8, CTO guard)", () => {
+  /*
+   * Moving LEGAL_VERSION (or adding a version to LEGAL_VERSIONS) without an approved-route entry
+   * here would make every AI call fail closed in production with no test noticing. This guard turns
+   * that into a failing test instead: each domain legal version, compared IN FULL, must be a key of
+   * LEGAL_AI_ROUTES. It does not change either list (the v1.0.2 amendment is not signed).
+   *
+   * The website has its own list, `LEGAL_VERSIONS` in apps/academorix/landing/src/constants/marketing/content/legal-version.constant.ts
+   * (["1.0", "2.2"]), which picks the site text to show; it is not the legal version academies accept
+   * and 2.2 has no gate entry, so it is deliberately left out of this guard.
+   */
+  const gateKeys = Object.keys(LEGAL_AI_ROUTES);
+
+  it("LEGAL_VERSION, in full, is a key of LEGAL_AI_ROUTES", () => {
+    const live = fullLegalVersion(LEGAL_VERSION);
+    expect(live, LEGAL_VERSION).not.toBeNull();
+    expect(gateKeys).toContain(live);
+    expect(legalVersionKnown(LEGAL_VERSION)).toBe(true);
+    expect(approvedRoutes(LEGAL_VERSION).length).toBeGreaterThan(0);
+  });
+
+  it("every entry of the domain LEGAL_VERSIONS, in full, is a key of LEGAL_AI_ROUTES", () => {
+    expect(LEGAL_VERSIONS.length).toBeGreaterThan(0);
+    for (const { version } of LEGAL_VERSIONS) {
+      const full = fullLegalVersion(version);
+      expect(full, version).not.toBeNull();
+      expect(gateKeys, version).toContain(full);
+      expect(approvedRoutes(version).length, version).toBeGreaterThan(0);
+    }
+  });
+
+  it("LEGAL_VERSION is the last of LEGAL_VERSIONS, so the list check covers the version in force", () => {
+    expect(LEGAL_VERSIONS.at(-1)?.version).toBe(LEGAL_VERSION);
+  });
+
+  it("would fail for a version moved without an entry (1.0.2, the unsigned amendment)", () => {
+    const moved = fullLegalVersion("1.0.2");
+    expect(moved).toBe("1.0.2");
+    expect(gateKeys).not.toContain(moved);
+    expect(legalVersionKnown("1.0.2")).toBe(false);
   });
 });

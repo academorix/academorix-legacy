@@ -1,15 +1,16 @@
 import {
   checkGuardianRemoval,
   CONSENT_KINDS,
+  includesValue,
   isEmail,
   RELATIONSHIPS,
   validateCommunicationPrefs,
   type CommunicationPrefs,
-  type ConsentKind,
   type Relationship,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
+import { safety } from "~encore/clients";
 
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
@@ -19,13 +20,21 @@ import {
   loadViewer,
   visibleAthlete,
 } from "../../athletes/services/access.service";
-import { identityOf, type GuardianDraftWire } from "../../athletes/actions/athletes.action";
+import {
+  identityOf,
+  refuseStaffConsents,
+  type GuardianDraftWire,
+} from "../../athletes/actions/athletes.action";
 import { recordAudit } from "../../people/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
-  actorOf,
+  basisOf,
+  CENTRE_KIND,
+  isMirroredKind,
+  mirrorDecision,
+} from "../../athletes/actions/consent-mirror";
+import {
   afterGuardianLinked,
-  consentsFrom,
   linkGuardian,
   liveAthlete,
   publishAthleteUpdated,
@@ -38,11 +47,13 @@ import { dropFromInvites, inviteGuardians } from "../../family_invites/actions/i
 import { getOrm } from "../../../database/orm";
 import { guardianViews, loadBundle } from "../../athletes/services/views.service";
 import type { GuardianViewWire } from "../../people/functions/wire.function";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * Guardian links: link / edit (staff: `guardians.manage`), unlink (never the last guardian of
- * a minor or the membership payer), consents and communication preferences (the guardian for
- * themselves, or staff on a guardian's behalf). Every write is audited.
+ * a minor or the membership payer), communication preferences (the guardian for themselves, or
+ * staff on a guardian's behalf) and consents (the guardian only, into the Consent Centre:
+ * ACA-2584). Every write is audited.
  */
 
 async function viewOf(
@@ -105,8 +116,17 @@ interface UpsertGuardianLinkRequest {
   isPrimary?: boolean;
   order?: number;
   custodyNote?: string | null;
+  /**
+   * The academy's custody record (ACA-2776): false when this guardian holds no parental authority,
+   * so they can't help the child back into their own login. Staff only; unchanged when absent.
+   */
+  parentalAuthority?: boolean;
   canPickUp?: boolean;
   communication?: { channels: string[]; language: string };
+  /**
+   * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+   * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead.
+   */
   consents?: Record<string, boolean>;
 }
 
@@ -116,6 +136,7 @@ export const upsertGuardianLink = api(
   async (req: UpsertGuardianLinkRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       checkLinkInput(req);
       return idempotent(
         idempotencyStore,
@@ -140,6 +161,7 @@ export async function saveGuardianLinkAs(
   req: Omit<UpsertGuardianLinkRequest, "idempotencyKey"> & { idempotencyKey: string },
   opts: { holdInvites?: boolean } = {},
 ): Promise<GuardianViewWire> {
+  refuseStaffConsents([{ consents: req.consents }, req.guardian]);
   const orm = await getOrm();
   const athlete = await withTenant(orm, a, async (em) => {
     const v = await loadViewer(em, a);
@@ -161,7 +183,11 @@ export async function saveGuardianLinkAs(
       userId: g.userId as never,
     });
     const beforeInner2 = prev
-      ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
+      ? {
+          relationship: prev.relationship,
+          isPrimary: prev.isPrimary,
+          parentalAuthority: prev.parentalAuthority,
+        }
       : null;
     if (prev && req.isPrimary === false && prev.isPrimary) {
       const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
@@ -174,22 +200,16 @@ export async function saveGuardianLinkAs(
         renumber(links);
       }
     }
-    await linkGuardian(
-      em,
-      a.tenantID,
-      athlete.id,
-      g,
-      {
-        relationship: req.relationship as Relationship,
-        isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
-        order: req.order,
-        custodyNote: req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
-        canPickUp: req.canPickUp,
-        communication: req.communication as CommunicationPrefs | undefined,
-        consents: req.consents as Partial<Record<ConsentKind, boolean>>,
-      },
-      actorOf(a),
-    );
+    await linkGuardian(em, a.tenantID, athlete.id, g, {
+      relationship: req.relationship as Relationship,
+      isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
+      order: req.order,
+      custodyNote: req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
+      parentalAuthority:
+        typeof req.parentalAuthority === "boolean" ? req.parentalAuthority : undefined,
+      canPickUp: req.canPickUp,
+      communication: req.communication as CommunicationPrefs | undefined,
+    });
     await em.flush();
     return { before: beforeInner2, isNew: !prev };
   });
@@ -228,6 +248,16 @@ export async function saveGuardianLinkAs(
       ...(req.custodyNote !== undefined
         ? [{ field: "custodyNote", after: req.custodyNote, class: "pii" }]
         : []),
+      ...(typeof req.parentalAuthority === "boolean"
+        ? [
+            {
+              field: "parentalAuthority",
+              before: before?.parentalAuthority,
+              after: req.parentalAuthority,
+              class: "pii",
+            },
+          ]
+        : []),
     ],
     idempotencyKey: req.idempotencyKey,
   });
@@ -252,6 +282,7 @@ export const removeGuardianLink = api(
   async (req: RemoveGuardianLinkRequest): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       fromPublicId("user", req.userId);
       return idempotent(
         idempotencyStore,
@@ -315,11 +346,20 @@ interface SetConsentsRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   athleteId: string;
   consents: Record<string, boolean>;
-  /** Staff: whose decision this is. Guardians: omitted (or themselves). */
+  /**
+   * Refused for staff (ACA-2584): whose decision this is was the staff "on a guardian's behalf"
+   * path. A guardian may omit it or name themselves.
+   */
   guardianUserId?: string;
 }
 
-/** Guardians record their own decision; staff record one on a guardian's behalf. */
+/**
+ * The guardian's own decision on photo, emergency treatment (`medical`) and transport. ACA-2584
+ * (CTO ruling, FIG-88): staff can NEVER record a consent as if the guardian gave it, so a staff
+ * caller answers `people_consent_staff_cannot_record` (they put the guardian's signed paper form
+ * on file through safety instead). The decision goes to the Consent Centre, the one store
+ * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
+ */
 export const setConsents = api(
   { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/consents" },
   async (req: SetConsentsRequest): Promise<GuardianViewWire> =>
@@ -328,7 +368,7 @@ export const setConsents = api(
       const keys = Object.keys(req.consents);
       if (!keys.length)
         throw coded.invalidArgument("people_nothing_to_change", "nothing to change");
-      const unknown = keys.find((k) => !CONSENT_KINDS.includes(k as ConsentKind));
+      const unknown = keys.find((k) => !includesValue(CONSENT_KINDS, k));
       if (unknown)
         throw coded.invalidArgument("people_unknown_consent", `unknown consent "${unknown}"`);
       return idempotent(
@@ -341,70 +381,49 @@ export const setConsents = api(
         },
         async () => {
           const orm = await getOrm();
-          const { athlete, target, before, after } = await withTenant(orm, a, async (em) => {
+          const athlete = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { athlete: athleteInner } = await visibleAthlete(em, v, req.athleteId);
             const as = guardianOrStaff(v, athleteInner, "guardians.manage", "record consent");
-            const targetInner =
-              as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
-            if (as === "guardian" && targetInner !== a.userID)
+            if (as !== "guardian" || (req.guardianUserId && req.guardianUserId !== a.userID))
               throw coded.permissionDenied(
-                "people_guardians_record_their_own_consent_only",
-                "guardians record their own consent only",
+                "people_consent_staff_cannot_record",
+                "Staff can't record a guardian's consent. Upload the guardian's signed paper form instead.",
               );
-            if (!targetInner)
-              throw coded.invalidArgument(
-                "people_choose_which_guardian_gave_this_consent",
-                "choose which guardian gave this consent",
-              );
-            const link = await em.findOne(GuardianLinkRow, {
-              athleteId: athleteInner.id as never,
-              userId: targetInner as never,
-            });
-            if (!link)
-              throw coded.notFound(
-                "people_guardian_not_linked_to_this_athlete",
-                "guardian not linked to this athlete",
-              );
-            const beforeInner = { ...link.consents };
-            const next = consentsFrom(
-              req.consents as Partial<Record<ConsentKind, boolean>>,
-              actorOf(a),
-              link,
-            );
-            link.consents = next.consents;
-            link.consentLog = next.consentLog;
-            link.updatedAt = new Date();
-            await em.flush();
-            return {
-              athlete: athleteInner,
-              target: targetInner,
-              before: beforeInner,
-              after: { ...next.consents },
-            };
+            return athleteInner;
           });
-          // Publish first (consent is the most sensitive field): an audit failure must not skip it.
+          const decisions = CONSENT_KINDS.flatMap((k) => {
+            const granted = req.consents[k];
+            return typeof granted === "boolean" ? [{ kind: CENTRE_KIND[k], granted }] : [];
+          });
+          // The guardian's own decision, recorded by the Consent Centre as theirs (the caller).
+          const out = await safety.recordOwnConsents({ athleteId: athlete.id, decisions });
+          await withTenant(orm, a, async (em) => {
+            for (const s of out.states)
+              if (isMirroredKind(s.kind) && s.at)
+                await mirrorDecision(em, a.tenantID, athlete.id, s.kind, {
+                  granted: s.inForce,
+                  inForceUntil: s.inForceUntil,
+                  basis: basisOf(s.basis),
+                  decidedAt: s.at,
+                  decisionsThrough: s.decisionsThrough ?? s.at,
+                  resolvedAt: s.resolvedAt,
+                  // Whose own decision stands (another guardian's no stays theirs, R3).
+                  byUser: s.byUser,
+                  unattributed: s.unattributed,
+                  pendingPaper: s.pendingPaper,
+                });
+          });
+          // The mirror holds the answer now, so the Consent Centre may tell its consumers
+          // (community, people's own mirror sees nothing new), then the snapshot follows.
+          await safety.announceConsents({
+            athleteId: athlete.id,
+            kinds: decisions.map((d) => d.kind),
+          });
+          // Consent is the most sensitive field: published before anything else can fail.
           await publishAthleteUpdated(a.tenantID, athlete.id);
-          await recordAudit(a, a.tenantID, {
-            action: "consent.changed",
-            scopePath: athlete.scopePath,
-            target: {
-              type: "consent",
-              id: `${athlete.id}:${target}`,
-              label: null,
-              athleteId: athlete.id,
-              parent: { type: "guardian", id: target },
-            },
-            changes: CONSENT_KINDS.filter((k) => before[k] !== after[k]).map((k) => ({
-              field: k,
-              before: before[k] ?? false,
-              after: after[k],
-              class: "public",
-            })),
-            idempotencyKey: req.idempotencyKey,
-          });
           await liveAthlete(a.tenantID, athlete);
-          return viewOf(a.tenantID, athlete.id, target);
+          return viewOf(a.tenantID, athlete.id, a.userID);
         },
       );
     }),
@@ -423,6 +442,7 @@ export const setGuardianPreferences = api(
   async (req: SetPreferencesRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const why = validateCommunicationPrefs(req.communication as CommunicationPrefs);
       if (why) throw coded.invalidArgument("people_invalid_argument", why);
       return idempotent(

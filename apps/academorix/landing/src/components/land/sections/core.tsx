@@ -34,6 +34,7 @@ import { Shot } from "../kit/shot";
 import { JsonLd } from "../util/json-ld";
 import { SmartLink } from "../util/smart-link";
 import type { SectionProps } from "./types";
+import { AccountDeletionRequest } from "./trust/deletion-request";
 
 const COLS: Record<2 | 3 | 4, string> = { 2: "c2", 3: "", 4: "c4" };
 
@@ -598,6 +599,7 @@ export function AnchorNav({ section }: SectionProps<AnchorNavSection>) {
 
 export const LAND_CORE = {
   hero: Hero,
+  accountDeletionRequest: AccountDeletionRequest,
   facts: Facts,
   stats: Stats,
   featureGrid: FeatureGrid,

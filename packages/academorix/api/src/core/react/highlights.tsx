@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { endpointKeys } from "../generated/query-keys";
 import {
@@ -7,6 +7,7 @@ import {
   useHighlightReview as useGeneratedHighlightReview,
 } from "../generated/hooks/highlights";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Player highlight reel hooks (video.highlights). Every key sits under "highlights". The screens
@@ -45,3 +46,34 @@ export const usePlayHighlight = () => {
   const api = useApi();
   return useMutation({ mutationFn: (id: Id<"highlightReel">) => api.playHighlight(id) });
 };
+
+// --- the season in review reel (L-C1, ACA-1452; `video.seasonReel`) ------------------------------
+
+export const seasonReelKeys = {
+  reel: (athleteId: string) => ["seasonReel", athleteId] as const,
+};
+
+/**
+ * A child's season reel for their family. A child's own records: never cached once unused
+ * (`gcTime: 0`), and not_found while the flag is off (hide the entry).
+ */
+export const useSeasonReel = (athleteId: Id<"athlete"> | null, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: seasonReelKeys.reel(athleteId ?? ""),
+    queryFn: () => api.seasonReel(athleteId ?? ""),
+    enabled: enabled && Boolean(athleteId),
+    gcTime: 0,
+    retry: false,
+  });
+};
+
+/** A guardian agrees (against the words shown) and the reel is made. */
+export const useAgreeSeasonReel = () =>
+  useIdempotentWrite("agreeSeasonReel", { roots: ["seasonReel"], gcTime: 0 });
+/** Make the reel again after a failure. */
+export const useRemakeSeasonReel = () =>
+  useIdempotentWrite("remakeSeasonReel", { roots: ["seasonReel"], gcTime: 0 });
+/** Withdraw the agreement: every reel of the child is deleted. */
+export const useWithdrawSeasonReel = () =>
+  useIdempotentWrite("withdrawSeasonReel", { roots: ["seasonReel"], gcTime: 0 });

@@ -13,7 +13,7 @@ describe("Website editor feature hooks", () => {
   it("keeps the 'Shown on the website' answers under marketing (publish, revert, unpublish refresh them)", () => {
     for (const kind of ["team", "plan", "trial", "branch"] as const) {
       expect(websiteKeys.references(kind).slice(0, 1)).toEqual([...marketingKeys.all]);
-      expect(websiteKeys.references(kind).at(-1)).toBe(kind);
+      expect(websiteKeys.references(kind).at(-1)).toEqual({ kind });
     }
     // One key per kind: a team's chips never read a branch answer.
     expect(websiteKeys.references("team")).not.toEqual(websiteKeys.references("branch"));

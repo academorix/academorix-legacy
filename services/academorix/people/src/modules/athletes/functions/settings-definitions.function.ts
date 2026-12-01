@@ -28,10 +28,15 @@ export default defineSettings("people", {
   // HARDCODED-SCAN-PLAN move 9: the document types an academy does not want in its "add a document"
   // lists (for example a GCC ID in a country that has none). Only what is OFFERED for a new record
   // changes; documents already on file keep their type. "Other document" can never be hidden.
+  // ACA-2708: Ops sets the platform default (every academy without its own value), an academy its
+  // own. With the flag `care.safeguardingTypeMinimum` on, the medical form and the photo consent
+  // can never be hidden either (a stored value naming them is ignored on every read: refusing it
+  // here would make a value already saved invalid), and the server refuses a new record of a hidden
+  // type (document-type-gate.ts).
   "documents.hiddenTypes": {
     type: "string[]",
     default: [],
-    scopes: ["tenant"],
+    scopes: ["platform", "tenant"],
     permission: EDIT,
     sensitivity: "public",
     validate: (v) =>

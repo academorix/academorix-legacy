@@ -1,3 +1,9 @@
+/**
+ * /commerce/orders/shop — the academy shop. Products read the catalogue (`adminProducts`); the kit
+ * window shows what a family sees; `?view=stocktakes` counts kit stock per branch on the stock ledger
+ * (ACA-776). `/commerce/orders/shop/:id` is the product drawer (read only: the client does not
+ * expose `upsertProduct`, collections or kit windows yet).
+ */
 import { useAdminProducts } from "@academorix/api/react";
 import { formatMoney, ORDER_KINDS, type Product } from "@academorix/domain";
 import { Tabs } from "@heroui/react";
@@ -12,18 +18,13 @@ import { NoAccess, useCommerceCan, useCommerceLabels } from "../commerce/kit";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
+import { StocktakesTab } from "../inventory/stocktakes-view";
 import { DetailSkeleton, ErrorNote } from "../ui";
 import { KitWindow } from "./kit-window";
 import { needsSizes, returnWindow, shopSummary, sizeList } from "./shop-model";
 
-/*
- * /commerce/orders/shop — the academy shop. Products read the catalogue (`adminProducts`); the kit
- * window shows what a family sees. `/commerce/orders/shop/:id` is the product drawer (read only: the
- * client does not expose `upsertProduct`, collections, stock per branch or kit windows yet).
- */
-
-const VIEWS = ["products", "kit"] as const;
-type View = (typeof VIEWS)[number];
+type View = "products" | "kit" | "stocktakes";
+const VIEWS: readonly View[] = ["products", "kit", "stocktakes"];
 
 function useReturnText() {
   const t = useT();
@@ -222,6 +223,7 @@ export function ShopView() {
           const next = new URLSearchParams(params);
           if (k === "products") next.delete("view");
           else next.set("view", String(k));
+          next.delete("stocktake");
           setParams(next, { replace: true });
         }}
       >
@@ -235,10 +237,14 @@ export function ShopView() {
               {t("console.shop.tab.kit")}
               <Tabs.Indicator />
             </Tabs.Tab>
+            <Tabs.Tab id="stocktakes">
+              {t("console.shop.tab.stocktakes")}
+              <Tabs.Indicator />
+            </Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
       </Tabs>
-      {view === "products" ? <ProductsTab /> : <KitWindow />}
+      {view === "products" ? <ProductsTab /> : view === "kit" ? <KitWindow /> : <StocktakesTab />}
     </div>
   );
 }

@@ -219,7 +219,9 @@ export async function runHandOff(
       const start = from;
       const chunk = intents.slice(start, start + (n === 0 ? opening : HANDOFF_CHUNK));
       attempted = chunk;
-      await emitIntentsOrThrow(chunk, a);
+      // Only the pushes go out in the call; the emails and texts follow on notifications' lanes,
+      // so the next chunk never waits on the email provider's rate (ACA-2249).
+      await emitIntentsOrThrow(chunk, a, { pushesOnlyInline: true });
       await handoffHooks.afterEmit();
       // Advance only once the chunk is confirmed: a failed confirm is checked on THIS chunk.
       const recorded = await confirm(a, uuid, lease, pending.slice(start, start + chunk.length));

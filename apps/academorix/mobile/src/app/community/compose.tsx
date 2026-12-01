@@ -309,18 +309,20 @@ export default function Compose() {
                             total: photos.length,
                           })}
                         />
-                        <PressableScale
+                        <Button
+                          isIconOnly
+                          variant="ghost"
                           testID={`community.compose.photo.${i}.remove`}
-                          accessibilityRole="button"
                           accessibilityLabel={t("mobile.community.compose.removePhoto", {
                             n: i + 1,
                           })}
-                          hitSlop={8}
+                          hitSlop={6}
                           onPress={() => setPhotos((xs) => xs.filter((_, j) => j !== i))}
-                          className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
+                          className="absolute end-1 top-1 size-8 min-h-8 min-w-8 rounded-full"
+                          background={<Button.Background className="rounded-full bg-black/60" />}
                         >
                           <Icon as={X} size={16} rawColor="white" />
-                        </PressableScale>
+                        </Button>
                       </View>
                     ))}
                     {clip ? (
@@ -332,16 +334,18 @@ export default function Compose() {
                         <Text className="px-1 font-body text-xs text-muted" numberOfLines={1}>
                           {t("mobile.community.compose.clipChosen")}
                         </Text>
-                        <PressableScale
+                        <Button
+                          isIconOnly
+                          variant="ghost"
                           testID="community.compose.clip.remove"
-                          accessibilityRole="button"
                           accessibilityLabel={t("mobile.community.compose.removeClip")}
-                          hitSlop={8}
+                          hitSlop={6}
                           onPress={() => setClip(null)}
-                          className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
+                          className="absolute end-1 top-1 size-8 min-h-8 min-w-8 rounded-full"
+                          background={<Button.Background className="rounded-full bg-black/60" />}
                         >
                           <Icon as={X} size={16} rawColor="white" />
-                        </PressableScale>
+                        </Button>
                       </View>
                     ) : null}
                     {h.video && !clip ? (

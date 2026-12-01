@@ -12,7 +12,7 @@ import { Ltr } from "@/components/case-kit/case-kit";
 import { ChoiceCards } from "@/components/fields/fields";
 import { FieldLabel } from "@/components/field-label/field-label";
 import { PersonAvatar } from "@/components/kit/kit";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { Picker } from "@/components/picker/picker";
 import { useRoleName } from "@/components/settings/parts";
 import { useFmt } from "@/functions/format.function";

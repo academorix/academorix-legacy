@@ -1,10 +1,12 @@
 import {
   ACADEMY_PLAN_IDS,
   ADD_ON_IDS,
+  ADD_ONS,
   ANNUAL_MONTHS_CHARGED,
   CATALOGUE_CURRENCIES,
   currencyExponent,
   FOUNDING_OFFER_DEFAULTS,
+  isAddOnComing,
   PRICE_BOOK_VERSIONS,
   priceBookVersionAt,
   quotedPeriodMinor,
@@ -243,7 +245,9 @@ export function catalogueWire(
       kind: a.kind,
       billing: a.billing,
       minimumPlan: a.minimumPlan,
-      launchState: a.launchState,
+      // The code's Coming wins over a stored version's word (an older version still says live for
+      // the Ads connector, CTO 28 Nov): a version may take an add-on off sale, never put one on it.
+      launchState: isAddOnComing(id) ? ADD_ONS[id].launchState : a.launchState,
       perPlan: Object.fromEntries(
         ACADEMY_PLAN_IDS.map((pl) => {
           const on = a.perPlan[pl];

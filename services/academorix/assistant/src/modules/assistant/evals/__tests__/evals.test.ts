@@ -106,6 +106,7 @@ describe("assistant eval sets", () => {
       "help",
       "web_mode",
       "studio",
+      "red_team",
     ])
       expect(sets).toContain(s);
     for (const f of files) expect(f.cases.length, f.set).toBeGreaterThan(0);
@@ -177,7 +178,7 @@ const bedrockCases = turnCases.filter(
 
 describe("assistant eval cases on the Bedrock path (GLM-5 via the Converse API)", () => {
   it("covers the safety sets", () => {
-    for (const set of ["safeguarding", "minors", "consent", "approval"])
+    for (const set of ["safeguarding", "minors", "consent", "approval", "red_team"])
       expect(
         bedrockCases.some((c) => c.name.startsWith(`${set}:`)),
         set,

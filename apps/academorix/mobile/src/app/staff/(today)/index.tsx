@@ -7,6 +7,7 @@ import { FrontDeskEntry } from "@/src/components/front-desk/front-desk-entry";
 import { PushPrimerCard } from "@/src/components/notifications/push-primer-card";
 import { SnapshotCards } from "@/src/components/reports/snapshot-cards";
 import { useNow } from "@/src/components/coach/use-now";
+import { HandoverEntry } from "@/src/components/staff/handover-entry";
 import { NeedsActionList, useNeedsAction } from "@/src/components/staff/needs-action-list";
 import { showIncidentsTile, staffTodayModel } from "@/src/components/staff/today-model";
 import { TodayAcademy } from "@/src/components/staff/today-academy";
@@ -26,7 +27,8 @@ import { workspaceProfiles } from "@/src/functions/staff.function";
  * Staff Today (spec 054 D5; board MobileStaffToday frames 1, 2 and 9 to 13): the academy header
  * with the scope chip, a poster saying how many requests wait, counted tiles for requests, unread
  * alerts and open incidents (manager, the same rule as the Incidents tab), the first requests
- * to decide, the owner snapshot (`reports.view`) and the front-desk entry (`reception.checkin`).
+ * to decide, the shift handover (ACA-1507: one waiting to be read, or a shift to hand over; behind
+ * `workforce.handover`), the owner snapshot (`reports.view`) and the front-desk entry (`reception.checkin`).
  * Each block renders only for those the server's grants and the academy's modules allow; only
  * counts show here, never a child's name. Loading, offline, failed and all-clear states are the
  * list's own (skeleton, offline, retry, "nothing is waiting"). Blocks arrive in order.
@@ -79,6 +81,7 @@ export default function StaffToday() {
           </Section>
         </Rise>
       ) : null}
+      <HandoverEntry index={4} />
       <TodayAcademy />
       <SnapshotCards />
       <FrontDeskEntry />

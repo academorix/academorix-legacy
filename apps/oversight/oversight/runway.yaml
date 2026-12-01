@@ -79,6 +79,7 @@ legacy:
     - packages/academorix/brand/**
     - packages/academorix/domain/**
     - packages/oversight/api/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/i18n/**
     - packages/figentra/theming/**
     - packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs

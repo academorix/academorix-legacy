@@ -5,7 +5,7 @@ import { Button, Description, Dropdown, FieldError, Input, Label, TextField } fr
 import { useState } from "react";
 
 import { FieldLabel } from "@/components/field-label/field-label";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { Notice } from "@/components/notice/notice";

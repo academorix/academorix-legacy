@@ -7,8 +7,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 
-const { askHelp, helpEnabled, HELP_OPEN_EVENT } =
+const { askHelp, helpEnabled, helpStatus, readSiteKey, HELP_OPEN_EVENT } =
   await import("../../src/components/land/help-chat/ask.ts");
+const { HELP_TURNSTILE_ACTION, TURNSTILE_SCRIPT_URL } =
+  await import("../../src/components/land/help-chat/turnstile.ts");
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -123,6 +125,43 @@ describe("helpEnabled", () => {
     await helpEnabled(ctl.signal);
     assert.equal(calls[0].init.cache, "no-store");
     assert.equal(calls[0].init.signal, ctl.signal);
+  });
+});
+
+describe("Cloudflare Turnstile (ACA-2952)", () => {
+  const SITE = "0x4AAAAAAAtestSiteKey00"; // shape only: not a real key
+
+  it("sends no token field while the backend does not ask for the check", async () => {
+    const calls = reply(200, { answer: "Yes.", local: false, aiGenerated: true });
+    await askHelp("q", "en");
+    assert.equal("turnstileToken" in JSON.parse(calls[0].init.body), false);
+  });
+
+  it("sends the single-use token with the question while it does", async () => {
+    const calls = reply(200, { answer: "Yes.", local: false, aiGenerated: true });
+    await askHelp("q", "ar", "tok-1");
+    assert.deepEqual(JSON.parse(calls[0].init.body), {
+      question: "q",
+      locale: "ar",
+      turnstileToken: "tok-1",
+    });
+  });
+
+  it("reads the site key only from an enabled status, and only in Cloudflare's shape", async () => {
+    reply(200, { enabled: true, turnstileSiteKey: SITE });
+    assert.deepEqual(await helpStatus(), { enabled: true, siteKey: SITE });
+    reply(200, { enabled: true });
+    assert.deepEqual(await helpStatus(), { enabled: true, siteKey: null });
+    reply(200, { enabled: false, turnstileSiteKey: SITE });
+    assert.deepEqual(await helpStatus(), { enabled: false, siteKey: null });
+    reply(200, { enabled: true, turnstileSiteKey: '"><script>' });
+    assert.deepEqual(await helpStatus(), { enabled: true, siteKey: null });
+    assert.equal(readSiteKey(42), null);
+  });
+
+  it("renders with the action the backend checks, from Cloudflare's own script", () => {
+    assert.equal(HELP_TURNSTILE_ACTION, "public-help");
+    assert.ok(TURNSTILE_SCRIPT_URL.startsWith("https://challenges.cloudflare.com/turnstile/v0/"));
   });
 });
 

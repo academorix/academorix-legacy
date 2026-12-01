@@ -30,6 +30,8 @@ import {
   holdToFloor,
   raceToFloor,
 } from "../../identity/functions/equal-timing.function";
+import { recoveryCovers } from "../../identity/actions/operator-recovery-rule";
+import { usableRecoveryFor } from "../../identity/actions/operator-recovery-store";
 import { sendAuthEmail } from "../../identity/services/mailer.service";
 import { authSecret } from "../../identity/services/secrets.service";
 import { CODE_SIGN_IN_PATH } from "../../sign_in/functions/sign-in-code-rule.function";
@@ -72,6 +74,12 @@ import {
  *   The first authenticator code (`/two-factor/verify-totp` while two-step is off) is judged like
  *   enrolment too, and `get-totp-uri` is an enrolment route: a set-up started inside an invite
  *   window cannot be read back or finished after it lapsed.
+ *
+ *   An approved operator recovery (ACA-2707) counts only on `RECOVERY_ENROL_PATHS`
+ *   (operator-recovery-rule.ts: `/two-factor/enable`, which makes a NEW secret, and the passkey
+ *   registration routes) and on the first code of that new set-up. Never on `get-totp-uri`, which
+ *   returns the account's EXISTING secret, nor on any route that re-keys, turns off or removes a
+ *   factor or changes the account (`recoveryCovers`, deny by default).
  *
  *   Factor-bound routes (`FACTOR_BOUND_PATHS`, ACA-2432): two-factor runs with
  *   `allowPasswordless`, so for an account with no password the routes that reveal or replace
@@ -456,11 +464,21 @@ async function factorBoundCovers(userUuid: string, hasPassword: boolean): Promis
 
 /**
  * The two-factor routes `allowPasswordless` opens to an account with no password (verdict SI-3):
- * turning two-step on or off, reading the pending secret, and making or reading backup codes.
- * `verify-totp` is not here: it is a sign-in's own second step and the proof of a factor already on.
+ * turning two-step on or off and reading the pending secret. `verify-totp` is not here: it is a
+ * sign-in's own second step and the proof of a factor already on.
+ *
+ * ACA-2764: the backup-code routes are not here either. Every account with a second step has backup
+ * codes (a passkey-only member signs in with no password), and identity answers those routes itself
+ * (backup-codes-plugin.ts) with a stricter rule than a password: new codes only from a session that
+ * proved a real second factor in the last ten minutes; reading them back never. So a passwordless
+ * member makes new codes the way an operator does, and still manages no authenticator app.
  */
-export const PASSWORDLESS_TWO_FACTOR_PATHS: readonly string[] = FACTOR_BOUND_PATHS.filter((p) =>
-  p.startsWith("/two-factor/"),
+const BACKUP_CODE_PATHS: readonly string[] = [
+  "/two-factor/generate-backup-codes",
+  "/two-factor/view-backup-codes",
+];
+export const PASSWORDLESS_TWO_FACTOR_PATHS: readonly string[] = FACTOR_BOUND_PATHS.filter(
+  (p) => p.startsWith("/two-factor/") && !BACKUP_CODE_PATHS.includes(p),
 );
 
 /**
@@ -488,9 +506,12 @@ export async function passwordlessFactorAllowed(userUuid: string): Promise<boole
 }
 
 /**
- * Better Auth routes that start or finish adding a second factor to the signed-in account.
+ * Better Auth routes that start or finish adding a second factor to the signed-in account, judged by
+ * the enrolment answer (a proved factor, or an invited operator with no factor yet).
  * `get-totp-uri` is here too (ACA-2432): it returns the secret of an authenticator set-up that was
- * started and never confirmed, which the first code would then turn on. Ops never calls it.
+ * started and never confirmed, which the first code would then turn on. Ops never calls it. For an
+ * account whose authenticator is ON it returns that live secret, so an approved recovery never
+ * counts for it: recovery counts only where `recoveryCovers` says (ACA-2707 D4).
  */
 export const ENROL_START_PATHS: readonly string[] = [
   "/two-factor/enable",
@@ -540,8 +561,18 @@ export function enrolmentDecision(a: {
   hasFactor: boolean;
   enrolUntil: string | null;
   now: number;
+  /**
+   * ACA-2707: this session is the next sign-in after an approved operator recovery (another
+   * operator with `platform_config` approved it after the waiting period; operator-recovery.ts).
+   * It may enrol one new factor even though the account had one it could not use. The approval
+   * clears the account's factors and the roster window reopens (wave 0), so this also holds when
+   * that window could not be reopened: a passkey-only operator who never proved the passkey is
+   * never left with no way to enrol (the enrolment deadlock).
+   */
+  recovery?: boolean;
 }): EnrolmentDecision {
   if (!a.operator || isOperatorSessionFactor(a.sessionFactor)) return "allow";
+  if (a.recovery === true) return "allow";
   if (a.hasFactor) return "not_invited";
   const until = a.enrolUntil ? Date.parse(a.enrolUntil) : Number.NaN;
   return Number.isFinite(until) && until > a.now ? "allow" : "not_invited";
@@ -555,10 +586,19 @@ async function factorsOf(userUuid: string): Promise<{ passkeys: number; totp: bo
 }
 
 /** The decision for a session, read fresh from the roster and the account's factors. */
-export async function enrolmentDecisionFor(session: {
-  userId: string;
-  secondFactor?: string | null;
-}): Promise<EnrolmentDecision> {
+export async function enrolmentDecisionFor(
+  session: {
+    userId: string;
+    secondFactor?: string | null;
+    createdAt?: Date | string;
+  },
+  /**
+   * ACA-2707: an approved recovery may count. Callers pass `recoveryCovers(path)` (a new set-up or
+   * a passkey registration, operator-recovery-rule.ts), never `true` for a route that reads back,
+   * re-keys or removes a factor or changes the account.
+   */
+  opts: { recovery?: boolean } = {},
+): Promise<EnrolmentDecision> {
   let roster: { operator: boolean; enrolUntil: string | null };
   try {
     roster = await support.isOperator({ userId: toPublicId("user", session.userId) });
@@ -568,12 +608,18 @@ export async function enrolmentDecisionFor(session: {
     return "not_invited";
   }
   const f = await factorsOf(session.userId);
+  const hasFactor = f.passkeys > 0 || f.totp;
+  const recovery =
+    opts.recovery === true && roster.operator && session.createdAt
+      ? (await usableRecoveryFor(session.userId, session.createdAt)) !== null
+      : false;
   return enrolmentDecision({
     operator: roster.operator,
     sessionFactor: session.secondFactor ?? null,
-    hasFactor: f.passkeys > 0 || f.totp,
+    hasFactor,
     enrolUntil: roster.enrolUntil,
     now: Date.now(),
+    recovery,
   });
 }
 
@@ -621,7 +667,12 @@ const bearerToken = (c: GenericEndpointContext): string | null =>
     c.context.secret,
   );
 
-type SessionRow = { id: string; userId: string; secondFactor: string | null; createdAt: Date };
+export type SessionRow = {
+  id: string;
+  userId: string;
+  secondFactor: string | null;
+  createdAt: Date;
+};
 
 /**
  * The session the library itself verified for this request (a cookie, or a Bearer token its plugin turned into
@@ -670,7 +721,7 @@ const lookupFailed = () =>
  * would let a harmless cookie session vouch for someone else's Bearer session: each guard refuses if any is refused.
  * Empty when the request names no session (Better Auth answers "no session" itself).
  */
-async function sessionRows(c: GenericEndpointContext): Promise<SessionRow[]> {
+export async function sessionRows(c: GenericEndpointContext): Promise<SessionRow[]> {
   const rows: SessionRow[] = [];
   // Strict (ACA-777): a cookie lookup that fails refuses instead of passing as "no session".
   const verified = await verifiedSessionRow(c, true);
@@ -892,9 +943,12 @@ export function operatorSignInPlugin(opts: {
         {
           matcher: (ctx) => ENROL_START_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
+            // ACA-2707 D4: an approved recovery counts for a NEW set-up and a passkey registration
+            // only; `get-totp-uri` (the account's existing secret) always needs the enrolment answer.
+            const recovery = recoveryCovers(ctx.path);
             // Every session the request names (none: Better Auth answers "no session" itself).
             for (const s of await sessionRows(ctx)) {
-              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              if ((await enrolmentDecisionFor(s, { recovery })) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "OPERATOR_ENROLMENT_NOT_INVITED",
                 message:
@@ -912,7 +966,11 @@ export function operatorSignInPlugin(opts: {
             // Every session the request names (none: a sign-in's own verify step, no session yet).
             for (const s of await sessionRows(ctx)) {
               if ((await factorsOf(s.userId)).totp) continue;
-              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              // Two-step is off here: the first code of a set-up, which a recovery may finish (the
+              // set-up is the new one from `/two-factor/enable`; a stale one was dropped when the
+              // recovery session started, operator-recovery-store.ts `dropStaleTotpSetUp`).
+              const recovery = recoveryCovers(ctx.path, { twoStepOn: false });
+              if ((await enrolmentDecisionFor(s, { recovery })) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "OPERATOR_ENROLMENT_NOT_INVITED",
                 message:
@@ -933,12 +991,21 @@ export function operatorSignInPlugin(opts: {
               const covered = await factorBoundCovers(s.userId, hasPassword);
               if (!covered) continue;
               const f = await factorsOf(s.userId);
+              const hasFactor = f.passkeys > 0 || f.totp;
               const decision = factorBoundDecision({
                 covered,
-                hasFactor: f.passkeys > 0 || f.totp,
+                hasFactor,
                 sessionFactor: s.secondFactor,
               });
-              if (decision !== "allow")
+              // ACA-2707 D4: the next sign-in after an approved recovery may start a NEW
+              // authenticator set-up or register a passkey (`recoveryCovers`), nothing else: the
+              // existing secret (`get-totp-uri`), the backup codes, turning two-step off and
+              // removing or renaming a passkey still need a proved factor.
+              const recovered =
+                decision !== "allow" &&
+                recoveryCovers(ctx.path) &&
+                (await usableRecoveryFor(s.userId, s.createdAt)) !== null;
+              if (decision !== "allow" && !recovered)
                 throw new AuthAPIError("FORBIDDEN", {
                   code: "SECOND_FACTOR_REQUIRED",
                   message:
@@ -977,11 +1044,17 @@ export function operatorSignInPlugin(opts: {
           // phone, deletion) only with the enrolment answer: a session that proved a factor, or an
           // invited operator with no factor yet. The roster is read fresh and an unreadable roster
           // refuses (`enrolmentDecisionFor`). Members are not affected; sign-out stays open.
+          // ACA-2707 wave 0: an approved recovery clears the factors and reopens the window, but
+          // it opens enrolment only (D4): until a new factor is proved, a session of an account
+          // with a usable recovery approval changes nothing on the account.
           matcher: (ctx) => ACCOUNT_CHANGE_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
             // Every session the request names (none: Better Auth answers "no session" itself).
             for (const s of await sessionRows(ctx)) {
-              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              const recoveryWindow =
+                !isOperatorSessionFactor(s.secondFactor) &&
+                (await usableRecoveryFor(s.userId, s.createdAt)) !== null;
+              if (!recoveryWindow && (await enrolmentDecisionFor(s)) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "SECOND_FACTOR_REQUIRED",
                 message: "confirm it's you first: sign in again with your authenticator or passkey",

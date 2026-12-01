@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { findTitleProblems, isSettingsTitleKey } from "../check-settings-titles.mjs";
+import {
+  findTitleProblems,
+  isSettingsTitleKey,
+  withApprovedLegalTexts,
+} from "../check-settings-titles.mjs";
 
 describe("settings titles", () => {
   it("knows which catalogue keys are settings titles", () => {
@@ -45,6 +49,20 @@ describe("settings titles", () => {
     assert.deepEqual(
       p.map((x) => x.key),
       ["settingGroup.rsvp", "settingPage.billing"],
+    );
+  });
+  it("reads a legal title a catalogue leaves to the approved language as the English one", () => {
+    const en = { "settingGroup.legal": "Legal agreements", "settingGroup.units": "Units" };
+    const ru = withApprovedLegalTexts({ "settingGroup.units": "Единицы" }, en, [
+      "settingGroup.legal",
+    ]);
+    assert.equal(ru["settingGroup.legal"], "Legal agreements");
+    assert.deepEqual(findTitleProblems(ru, { groupIds: ["legal", "units"] }), []);
+    // A non-legal title is still required in the catalogue itself.
+    const bare = withApprovedLegalTexts({}, en, ["settingGroup.legal"]);
+    assert.deepEqual(
+      findTitleProblems(bare, { groupIds: ["legal", "units"] }).map((x) => x.key),
+      ["settingGroup.units"],
     );
   });
 });

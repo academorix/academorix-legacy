@@ -18,6 +18,7 @@
   "dependencies": {
     "@academorix/brand": "workspace:^",
     "@academorix/i18n": "workspace:^",
+    "@academorix/identity": "workspace:^",
     "@academorix/oversight-api": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@expo-google-fonts/barlow": "catalog:",
@@ -37,6 +38,7 @@
     "expo-font": "catalog:",
     "expo-haptics": "catalog:",
     "expo-linking": "catalog:",
+    "expo-local-authentication": "catalog:",
     "expo-localization": "catalog:",
     "expo-location": "catalog:",
     "expo-network": "catalog:",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { iam, marketing, people, scheduling, tenancy } from "~encore/clients";
 
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
@@ -12,6 +12,16 @@ import {
 } from "../database/seeders/dev-seed.seeder";
 import { TenantRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
+
+beforeAll(async () => {
+  // `encore test` registers a Pub/Sub subscriber only once its module is imported. The seed's
+  // guardians record their own consents (people.setConsents -> safety.recordOwnConsents), which
+  // read safety's copy of the athlete and of the claimed guardian link: built by safety's
+  // athlete-registered / guardian-linked subscribers (internal.ts) and its people / staff feeds
+  // (wiring.ts), as demo-topup.test.ts and lib/seed/coverage.test.ts import them.
+  await import("../../../../care/safety/src/modules/read_model/listeners/wiring.listener");
+  await import("../../../../care/safety/src/modules/read_model/actions/internal.action");
+});
 
 describe("dev seed", () => {
   it("loads Elite, Ace and Dunes with memberships, grants and websites, and is re-runnable", async () => {

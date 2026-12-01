@@ -21,7 +21,17 @@ export const HERE = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST_PATH = join(HERE, "../../../config/secrets/manifest.yaml");
 export const ENVS = ["dev", "staging", "prod"];
 export const TARGETS = ["encore", "worker", "aws", "eas", "github", "box", "runtime"];
-const DEST_KEYS = ["target", "env", "at", "as", "path", "region", "min_length", "optional"];
+const DEST_KEYS = [
+  "target",
+  "env",
+  "at",
+  "as",
+  "path",
+  "project",
+  "region",
+  "min_length",
+  "optional",
+];
 const ROW_KEYS = ["name", "infisical", "optional", "note", "to"];
 
 export function repoRoot() {
@@ -80,6 +90,17 @@ export function validate(m) {
         errors.push(`${at}: as must be [A-Za-z0-9_]+`);
       if (d?.region !== undefined && !/^[a-z0-9-]+$/.test(d.region))
         errors.push(`${at}: region must be [a-z0-9-]+`);
+      // `project` names the Infisical project a runtime row is read from when it is not the default one
+      // (the box deploy identity's /box/deploy folder is in academorix-box-deploy). Rows that sync copies
+      // always come from the default project, so only a runtime row may name another.
+      if (d?.project !== undefined) {
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(d.project))
+          errors.push(`${at}: project must be an Infisical project slug, [a-z0-9-]+`);
+        if (d.target !== "runtime")
+          errors.push(
+            `${at}: project is only for runtime rows (sync copies from the default project)`,
+          );
+      }
       if (!/^[A-Za-z0-9_.:/,@=+-]+$/.test(d?.at ?? ""))
         errors.push(`${at}: at holds characters a script should not get`);
       if (d?.target === "encore" && !/^(env:[a-z0-9-]+|type:[a-z,]+)$/.test(d.at ?? "")) {
@@ -334,6 +355,7 @@ export function plan(m, { env, only = [], targets = [] }) {
         as: d.as ?? row.name,
         region: d.region ?? "",
         path: d.path ?? row.infisical,
+        project: d.project ?? "",
         infisicalEnv,
         minLength: d.min_length ?? 0,
         optional: Boolean(d.optional ?? row.optional),
@@ -358,7 +380,9 @@ function flow(obj, keys) {
 }
 
 export const HEADER = `# Where every secret goes. NAMES only: no value is ever written here or anywhere in the repo.
-# Infisical (eu.infisical.com, project academorix-legacy) is the only place a value is typed.
+# Infisical (eu.infisical.com) is the only place a value is typed: project academorix-legacy, except the box
+# deploy identity's /box/deploy folder (ENCORE_CLIENT_ID, ENCORE_CLIENT_SECRET, DEPLOY_GUARD_TOKEN), which is in
+# the project academorix-box-deploy (those runtime rows say \`project:\`).
 # Owner's page: apps/academorix/docs/src/internal/runbooks/secrets-sync.md
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod>           dry run: what would change
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod> --apply   copy Infisical -> every destination
@@ -369,7 +393,8 @@ export const HEADER = `# Where every secret goes. NAMES only: no value is ever w
 # its Infisical environment is in \`environments\`), at (where: Encore env:<name> / type:<types>, the
 # Worker's deployed name, the Secrets Manager id, the EAS environment, GitHub repo / env:<name>, the
 # box file; runtime = read from Infisical at run time, nothing to copy), as (the name there, when it
-# differs), optional (unset is allowed), min_length.
+# differs), project (the Infisical project of a runtime row, when it is not academorix-legacy), optional
+# (unset is allowed), min_length.
 #
 # Encore rows are GENERATED from secret("…") in services/: after adding a secret run
 #   node packages/academorix/cli/bin/academorix.mjs secrets manifest --write

@@ -9,6 +9,7 @@ import { iam, identity, people } from "~encore/clients";
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "#lib/seed/demo-accounts";
 import { buildDemoWorld, type DemoWorld } from "#lib/seed/demo-world";
 import type { WebsiteSeedResult } from "#lib/seed/site-seed";
+import { openDevSeedHere } from "../../../../service-kit/seed/open-dev-seed";
 import {
   openDevSeedAllowed,
   reviewSeedAllowed,
@@ -39,8 +40,8 @@ import { coded } from "#lib/errors";
  * `seedDemoTenancy` — loads the demo world's tenancy part (services/platform/service-kit/seed/demo-world.ts:
  * Elite Sports Academy + Ace Tennis Club, their scope trees, the demo accounts, memberships and
  * grants, then Elite's records) through the services' own code paths. Run by:
- *   - `POST /dev/seed` — open, for local tooling; local and the Encore development environment
- *     only (`openDevSeedAllowed`), not_found anywhere else — staging included;
+ *   - `POST /dev/seed` — open, for local tooling; a local run only (`openDevSeedHere`, the one
+ *     guard of the four open tenancy seeds), not_found anywhere else — staging included;
  *   - the demo-world run (tenancy/demo-run.ts), behind the key-protected `POST /ops/seed-demo`
  *     in staging (owner decision 2026-10-04).
  *
@@ -109,12 +110,12 @@ export interface SeedResult {
 }
 
 export const seed = api(
-  // Public on purpose: the local seed script calls it. Outside local / development it is a 404
-  // (staging seeds only through the key-protected POST /ops/seed-demo).
+  // Public only because of the local-dev guard (openDevSeedHere): the local seed script calls it;
+  // every deployed environment answers not_found (staging seeds only through the key-protected
+  // POST /ops/seed-demo; CTO ruling 28 Nov, ACA-2654).
   { expose: true, auth: false, method: "POST", path: "/dev/seed", sensitive: true },
   async (req: SeedRequest): Promise<SeedResult> => {
-    if (!openDevSeedAllowed(appMeta().environment))
-      throw coded.notFound("tenancy_not_found", "not found");
+    if (!openDevSeedHere()) throw coded.notFound("tenancy_not_found", "not found");
     if (req.demoPassword !== undefined && req.demoPassword.length < 12)
       throw coded.invalidArgument(
         "tenancy_demopassword_must_be_at_least_12",

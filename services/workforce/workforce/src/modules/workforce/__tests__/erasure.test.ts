@@ -25,7 +25,7 @@ vi.mock("../functions/audit-publish.function", async (orig) => {
 /*
  * ACA-1965, erasure: an academy's erasure (`due`) hard-deletes every workforce row of that academy
  * and only it; `requested` / `cancelled` change nothing; a redelivery is a no-op. A member's
- * account erasure removes their availability and balances, releases and cancels what is live,
+ * account erasure removes their availability, balances and staff status, releases and cancels what is live,
  * clears their link on what history keeps, in every academy, leaves other people's rows alone
  * and publishes one audit per academy; a redelivery changes nothing.
  */
@@ -119,11 +119,12 @@ describe("workforce member erasure", () => {
       const q = async <T>(sql: string, params: unknown[] = []) =>
         (await em.execute<T[]>(sql, params))[0];
       expect(
-        await q<{ a: number; b: number }>(
+        await q<{ a: number; b: number; c: number }>(
           `SELECT (SELECT count(*)::int FROM workforce_availability) AS a,
-                  (SELECT count(*)::int FROM workforce_leave_balances) AS b`,
+                  (SELECT count(*)::int FROM workforce_leave_balances) AS b,
+                  (SELECT count(*)::int FROM workforce_staff_status) AS c`,
         ),
-      ).toEqual({ a: 0, b: 0 });
+      ).toEqual({ a: 0, b: 0, c: 0 });
       expect(
         await q(
           `SELECT status, staff_id, assigned_by FROM workforce_assignments WHERE id = ?::uuid`,
@@ -185,6 +186,39 @@ describe("workforce member erasure", () => {
           entered_by: managerA,
         },
       ]);
+      // Duty tasks: the personal to-do is gone; the open shift task is withdrawn; names and ticks cleared.
+      expect(
+        await q(`SELECT count(*)::int AS n FROM workforce_tasks WHERE id = ?::uuid`, [A.taskId]),
+      ).toEqual({ n: 0 });
+      expect(
+        await q(`SELECT state, staff_id, created_by FROM workforce_tasks WHERE id = ?::uuid`, [
+          A.shiftTaskId,
+        ]),
+      ).toEqual({ state: "cancelled", staff_id: null, created_by: managerA });
+      const doneTask = await q<Record<string, unknown>>(
+        `SELECT state, staff_id, done_by, done_at IS NOT NULL AS ticked FROM workforce_tasks WHERE id = ?::uuid`,
+        [A.doneTaskId],
+      );
+      expect(doneTask).toEqual({ state: "done", staff_id: null, done_by: null, ticked: true });
+      // Handovers: the person's own is deleted; on the one they received, their links go.
+      expect(
+        await q(`SELECT count(*)::int AS n FROM workforce_handovers WHERE id = ?::uuid`, [
+          A.handoverId,
+        ]),
+      ).toEqual({ n: 0 });
+      expect(
+        await q(
+          `SELECT from_staff_id, to_staff_id, to_next_shift, read_by, note FROM workforce_handovers WHERE id = ?::uuid`,
+          [A.receivedHandoverId],
+        ),
+      ).toEqual({
+        from_staff_id: colleague,
+        to_staff_id: null,
+        // Never re-addressed to the venue's next shift by the erasure.
+        to_next_shift: false,
+        read_by: null,
+        note: "Net torn on the east side",
+      });
     });
   });
 
@@ -192,6 +226,8 @@ describe("workforce member erasure", () => {
     const counts = await countsIn(orm, B.tenantId);
     expect(counts.workforce_availability).toBe(1);
     expect(counts.workforce_leave_balances).toBe(1);
+    // The status row is about the staff member, not the manager: it stays.
+    expect(counts.workforce_staff_status).toBe(1);
     await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
       const [a] = await em.execute(
         `SELECT status, staff_id, assigned_by FROM workforce_assignments WHERE id = ?::uuid`,
@@ -218,6 +254,14 @@ describe("workforce member erasure", () => {
         B.swapId,
       ]);
       expect(swap).toEqual({ state: "asked" });
+      // The tasks the erased manager created stay (created_by is kept, as on shifts).
+      const [tasks] = await em.execute(
+        `SELECT count(*)::int AS n FROM workforce_tasks WHERE staff_id = ?::uuid OR done_by = ?::uuid`,
+        [otherStaff, otherStaff],
+      );
+      expect(tasks).toEqual({ n: 3 });
+      const [handovers] = await em.execute(`SELECT count(*)::int AS n FROM workforce_handovers`);
+      expect(handovers).toEqual({ n: 2 });
     });
   });
 

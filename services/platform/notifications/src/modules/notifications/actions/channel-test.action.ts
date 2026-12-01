@@ -11,6 +11,7 @@ import { academyOf, phoneOf } from "../services/core.service";
 import { testOne, type TestSendResultWire } from "./marketing-bridge.action";
 import { getOrm } from "../../../database/orm";
 import { sendWhatsApp } from "../../whatsapp/services/whatsapp-send.service";
+import { gate } from "./gate";
 
 /*
  * Backlog 13.8: Settings → Notifications "Send test" per channel. The message goes to the CALLER
@@ -30,6 +31,7 @@ export const testNotificationChannel = api(
   }): Promise<TestSendResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.settings.edit", null);
       const channel = req.channel;
       if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(channel))

@@ -1,11 +1,14 @@
 /**
- * Legal documents (ACA-2108, ACA-2547): the terms, privacy policy and DPA the landing renders are the
- * owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.1/` (v1.0 with only the
- * company's registered name corrected), word for word, in English and Arabic.
+ * Legal documents (ACA-2108, ACA-2547, ACA-2753): the terms, privacy policy and DPA the landing renders
+ * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.2/` (v1.0.1 with the Terms'
+ * trial clause and the "pilot agreement" naming; v1.0.1 is v1.0 with only the company's registered
+ * name corrected), word for word, in English and Arabic.
  *
- *   0. every version (v1.0 frozen as production published it, v1.0.1 current) matches its own
- *      SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the company's name
- *      only and says so in its CHANGES; v1.0 still renders to the modules production served
+ *   0. every version (v1.0 frozen as production published it, v1.0.1 archived, v1.0.2 current)
+ *      matches its own SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the
+ *      company's name only and v1.0.2 differs from v1.0.1 in the Terms' version line, short-version
+ *      bullet and clause 3 only, and each says so in its CHANGES; v1.0 and v1.0.1 still render to the
+ *      modules production served
  *      (sha256 of render("1.0") equals the production hashes, pinned here and in `ARCHIVED`, and a
  *      one-byte change to a v1.0 source, on a temporary copy, fails the check);
  *   1. the sources match their SHA256SUMS and the generated modules are current
@@ -61,10 +64,15 @@ const { docIndexing } = await import("../../src/functions/marketing/indexing.fun
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
 
-test("every version matches its SHA256SUMS; v1.0 still renders to the modules production served", () => {
-  assert.deepEqual(VERSIONS, ["1.0", "1.0.1"]);
+test("every version matches its SHA256SUMS; v1.0 and v1.0.1 still render to the modules production served", () => {
+  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2"]);
   assert.deepEqual(check(), []);
-  assert.deepEqual(Object.keys(ARCHIVED), ["1.0"]);
+  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1"]);
+  for (const version of ["1.0.1"]) {
+    const out = render(version);
+    assert.equal(sha256(out[OUT_EN]), ARCHIVED[version].en, `v${version} en`);
+    assert.equal(sha256(out[OUT_AR]), ARCHIVED[version].ar, `v${version} ar`);
+  }
 });
 
 /**
@@ -175,18 +183,18 @@ test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-
   );
 });
 
-test("v1.0.1 is current: the version the domain records and the site serves", () => {
-  assert.equal(CURRENT, "1.0.1");
+test("v1.0.2 is current: the version the domain records and the site serves", () => {
+  assert.equal(CURRENT, "1.0.2");
   assert.equal(LEGAL_VERSION, CURRENT);
   for (const kind of ["terms", "dpa", "privacy_notice"])
     assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
   assert.match(
     readFileSync(OUT_EN, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.1 \(ACA-2547\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.2 \(ACA-2753\)/,
   );
   assert.match(
     readFileSync(OUT_AR, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.1 \(ACA-2547\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.2 \(ACA-2753\)/,
   );
 });
 
@@ -226,6 +234,107 @@ test("v1.0.1 changes only the company's registered name, and its CHANGES says so
     "keeps the version (1.0) and the hash it accepted",
   ])
     assert.ok(changes.includes(phrase), phrase);
+});
+
+/** The lines of a Markdown source, as the line sets the two versions are compared by. */
+const linesOf = (slug, lang, version) => md(slug, lang, version).split("\n");
+
+test("v1.0.2 changes only the Terms' version line, short-version bullet and clause 3, and its CHANGES says so (ACA-2753)", () => {
+  // The privacy notice and the DPA are the v1.0.1 files, byte for byte (so are their hashes).
+  for (const slug of ["privacy", "dpa"])
+    for (const lang of ["en", "ar"])
+      assert.equal(md(slug, lang, "1.0.2"), md(slug, lang, "1.0.1"), `${slug}.${lang}`);
+  for (const lang of ["en", "ar"]) {
+    const before = linesOf("terms", lang, "1.0.1");
+    const after = linesOf("terms", lang, "1.0.2");
+    const gone = before.filter((l) => !after.includes(l));
+    const added = after.filter((l) => !before.includes(l));
+    // Out: the version line, the trial bullet, the one trial paragraph. In: the version line, the new
+    // bullet, the two new paragraphs of clause 3 (so the file holds two more lines).
+    assert.equal(gone.length, 3, `${lang}: lines removed: ${gone.join(" | ").slice(0, 200)}`);
+    assert.equal(added.length, 4, `${lang}: lines added`);
+    assert.equal(after.length, before.length + 2, `${lang}: line count`);
+    // Every other line, in order, is the v1.0.1 text (blank lines aside: clause 3 gains one).
+    assert.deepEqual(
+      after.filter((l) => l !== "" && !added.includes(l)),
+      before.filter((l) => l !== "" && !gone.includes(l)),
+      `${lang}: the rest is v1.0.1`,
+    );
+  }
+  const terms = {
+    en: md("terms", "en", "1.0.2"),
+    ar: md("terms", "ar", "1.0.2"),
+  };
+  // The version line: the version, no effective date written in, no draft marker anywhere.
+  assert.match(terms.en, /^\*\*Version 1\.0\.2\*\*$/m);
+  assert.match(terms.ar, /^\*\*الإصدار 1\.0\.2\*\*$/m);
+  for (const text of Object.values(terms))
+    assert.doesNotMatch(text, /Effective|يسري اعتباراً|[Dd]raft|counsel|مسودة|للمراجعة/);
+  // Pilot agreement, apart from the free trial (the Arabic keeps both words).
+  assert.match(terms.en, /invitation or pilot agreement/);
+  assert.match(terms.ar, /اتفاقية البرنامج التجريبي \(Pilot Agreement\)/);
+  assert.match(terms.ar, /تجربة مجانية/);
+  // Clause 3: the invitation paragraph, then the 15-day trial paragraph, then the unchanged read-only one.
+  const en3 = terms.en.slice(terms.en.indexOf("## 3. "), terms.en.indexOf("## 4. "));
+  const paras = en3.split("\n\n");
+  assert.match(
+    paras[2],
+    /^An Academy that joins by invitation from us starts on the terms set out in/,
+  );
+  assert.match(
+    paras[3],
+    /^While academies can sign up without an invitation, an Academy that signs up/,
+  );
+  assert.match(
+    paras[4],
+    /^If no plan is chosen by the end of the trial, the Academy's account becomes read-only/,
+  );
+  // The old unconditional promise is gone, in both languages.
+  assert.doesNotMatch(terms.en, /^> - A new academy gets a 15-day free trial\./m);
+  assert.doesNotMatch(terms.en, /^A new Academy starts with a free trial of 15 days/m);
+  assert.doesNotMatch(terms.ar, /^> - تحصل كل أكاديمية جديدة على تجربة مجانية/m);
+
+  const changes = readFileSync(resolve(srcOf("1.0.2"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "Owner decision of 29 November 2026",
+    "pilot agreement",
+    "Non-material.",
+    "becomes current when the release that carries it reaches production, with no forced re-acceptance",
+    "An academy that accepted v1.0 or v1.0.1 is not asked to accept again",
+    '`supersedes: "1.0.1"`',
+    "are the v1.0.1 files, byte for byte",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+});
+
+test("the Terms pages serve the pilot trial clause, in English and Arabic, and no page serves the v1.0.1 trial sentences (ACA-2753)", () => {
+  const OLD = {
+    en: [
+      "A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.",
+      "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan",
+    ],
+    ar: [
+      "تحصل كل أكاديمية جديدة على تجربة مجانية لمدة 15 يوماً. وإذا لم تُختر خطة بحلول نهايتها",
+      "تبدأ كل أكاديمية جديدة بتجربة مجانية مدتها 15 يوماً، بمزايا خطة Pro وحدودها",
+    ],
+  };
+  const doc = en("terms");
+  const served = {
+    en: docLines(doc).join("\n"),
+    ar: docLines(arabicDoc(doc).value).join("\n"),
+  };
+  assert.match(served.en, /Version 1\.0\.2/);
+  assert.match(served.ar, /الإصدار 1\.0\.2/);
+  assert.match(
+    served.en,
+    /An academy we invite starts on the terms of its invitation or pilot agreement/,
+  );
+  assert.match(served.ar, /اتفاقية البرنامج التجريبي/);
+  for (const lang of ["en", "ar"])
+    for (const old of OLD[lang]) assert.equal(served[lang].includes(old), false, old);
+  // The generated modules hold the new sentences and no old one.
+  const modules = readFileSync(OUT_EN, "utf8") + readFileSync(OUT_AR, "utf8");
+  for (const old of [...OLD.en, ...OLD.ar]) assert.equal(modules.includes(old), false, old);
 });
 
 test("the sources match SHA256SUMS and the generated modules are current", () => {
@@ -322,7 +431,7 @@ test("the cookie policy, the delete-account page and the child safety standards 
       /Pending legal review|a draft prepared for review|to be set on approval/,
       slug,
     );
-    assert.equal(doc.sections[1].blocks[0].heading, undefined, slug);
+    assert.equal(doc.sections.find((s) => s._type === "prose").blocks[0].heading, undefined, slug);
     assert.equal(docIndexing(doc, "en").noIndex, false, slug);
     const ar = arabicDoc(doc);
     assert.deepEqual(ar.missing, [], slug);
@@ -349,10 +458,11 @@ const stringsIn = (value) =>
 /** The unregistered form v1.0 printed (from the guard's own constant: the guard reads this file). */
 const UNREGISTERED = new RegExp(UNREGISTERED_NAME);
 
-test("v1.0.1 is current, and no page serves v1.0 text once it is (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.1");
+test("no page serves v1.0 text once v1.0.1, and every later version, corrects the company name (ACA-2547)", () => {
+  assert.equal(CURRENT, "1.0.2");
   const frozen = render("1.0");
-  const current = render(CURRENT);
+  // v1.0.1 is the version that corrected the name; v1.0.2 changed the trial clause only.
+  const current = render("1.0.1");
   // The strings only v1.0 printed (English and Arabic): the sentences that named the company by
   // the unregistered form v1.0.1 corrects. Everything else is the same text in both versions.
   const now = new Set([...stringsIn(current.docs), ...current.strings.values()]);
@@ -399,6 +509,7 @@ const INDEXES = {
   "docs/land/library.ts": LAND_DOCS.find((d) => d._type === "page" && d.slug === "legal"),
   served: LOCAL_DOCS.page.find((d) => d.slug === "legal"),
 };
+const { legalWordsOf } = await import(`${C}/legal-text.ts`);
 const INDEX_LOCALES = {
   en: { of: (d) => ({ value: d, missing: [] }) },
   ar: { of: (d) => arabicDoc(d) },
@@ -413,7 +524,12 @@ for (const [where, index] of Object.entries(INDEXES))
     test(`the legal index (${where}, ${locale}) shows terms, privacy and DPA as v1.0, and no document as a draft`, () => {
       assert.ok(index, `${where}: no /legal page`);
       const { value, missing } = of(index);
-      if (locale !== "en") assert.deepEqual(missing, [], `${locale}: untranslated strings`);
+      // A language with a native review recorded translates every string; one without shows the
+      // English index (fail closed, CTO rulings of 29 Nov 2026, ACA-2837: Russian today).
+      if (locale !== "en" && legalWordsOf(locale) === "own")
+        assert.deepEqual(missing, [], `${locale}: untranslated strings`);
+      if (legalWordsOf(locale) === "approved")
+        assert.deepEqual(value.sections, index.sections, `${locale}: the English index`);
       const hero = value.sections.find((s) => s._type === "hero");
       assert.doesNotMatch(hero.body, ALL_PENDING);
       assert.match(hero.body, /1\.0/, "the hero names version 1.0");

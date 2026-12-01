@@ -16,7 +16,9 @@
  *     edge, ring, ink or field token on a field part, a field part wears layout classes only, and the
  *     field's own tokens read in light and in both dark selectors (text and hint 4.5:1, edges 3:1).
  *   - the founding picker's icon-only search clear button is named from the dictionary, in en, ar and ru
- *     (WEB-T23, ACA-1322).
+ *     (WEB-T23, ACA-1322);
+ *   - the integrations directory's category picker names its icon-only open button from the directory
+ *     copy ("Show categories", en, ar and ru) with a tooltip of the same words, rendered (WEB-T23, ACA-1322).
  * No network, no browser. Run: `pnpm --filter @academorix/landing test`.
  */
 import assert from "node:assert/strict";
@@ -761,6 +763,146 @@ describe("the founding picker's icon-only search clear button has a localised na
         /"Clear search":\s*"[^"]+"/.test(readFileSync(resolve(dir, f), "utf8")),
       );
       assert.ok(found, `${lang}: "Clear search" has a translation`);
+    }
+  });
+});
+
+/** The picker's own imports, loaded up front (its source is transpiled and run below). */
+const categoryPickerImports = {
+  "./category-match": await import("../components/land/sections/integrations/category-match.ts"),
+  "@heroui/react": await import("@heroui/react"),
+  "react-aria-components": await import("react-aria-components"),
+};
+
+describe("the integrations category picker's icon-only open button has a localised name (WEB-T23, ACA-1322)", () => {
+  const require = createRequire(import.meta.url);
+  const dir = ["components", "land", "sections", "integrations"];
+  const src = read(...dir, "category-picker.tsx");
+  const out = ts.transpileModule(src, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const local = categoryPickerImports;
+  const mod = { exports: {} };
+  new Function("exports", "require", "module", out)(
+    mod.exports,
+    (id) => local[id] ?? require(id),
+    mod,
+  );
+  const { CategoryPicker } = mod.exports;
+  const OPTIONS = [
+    { id: "all", label: "All categories" },
+    { id: "payments", label: "Payments" },
+  ];
+  const html = (triggerLabel) =>
+    renderToStaticMarkup(
+      h(CategoryPicker, {
+        label: "Category",
+        options: OPTIONS,
+        value: "all",
+        onChange: () => {},
+        emptyLabel: "No integration matches",
+        triggerLabel,
+      }),
+    );
+  const triggerTag = (markup) => {
+    const m = markup.match(/<button\b[^>]*data-slot="combo-box-trigger"[^>]*>/);
+    assert.ok(m, "the picker renders its open button");
+    return m[0];
+  };
+  const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+
+  it("the open button is named exactly by the copy's words, through a hidden span, in each language", () => {
+    for (const word of ["Show categories", "اعرض الفئات", "Показать категории"]) {
+      const markup = html(word);
+      const tag = triggerTag(markup);
+      assert.equal(attr(tag, "aria-label"), word);
+      const by = attr(tag, "aria-labelledby");
+      assert.ok(by, "the button names itself by an id");
+      assert.ok(!by.includes(" "), "only the span names it: the field's label is not appended");
+      const span = markup.match(new RegExp(`<span hidden="" id="${by}">([^<]*)</span>`));
+      assert.ok(span, "the span the button points at is in the markup");
+      assert.equal(span[1], word);
+      assert.ok(!markup.includes("Show suggestions"), "never the library's English name");
+    }
+  });
+
+  it("the field and the button stay one input group (the tooltip wraps the button only)", () => {
+    const markup = html("Show categories");
+    const group = markup.indexOf('data-slot="combo-box-input-group"');
+    assert.ok(group >= 0);
+    assert.ok(markup.indexOf("<input", group) > group, "the text field is inside the group");
+    assert.ok(markup.indexOf('data-slot="combo-box-trigger"', group) > group, "so is the button");
+  });
+
+  it("the source pairs the name with a tooltip of the same words", () => {
+    assert.match(
+      src,
+      /<Tooltip delay=\{400\}>\s*<ComboBox\.Trigger aria-label=\{triggerLabel\} aria-labelledby=\{triggerNameId\} \/>\s*<Tooltip\.Content>\{triggerLabel\}<\/Tooltip\.Content>\s*<\/Tooltip>/,
+    );
+  });
+
+  it("copy without the word (an older dataset) keeps the library's own name and adds no tooltip or span", () => {
+    const markup = html("");
+    const tag = triggerTag(markup);
+    assert.ok(!markup.includes("<span hidden"), "no empty naming span");
+    assert.ok(attr(tag, "aria-label"), "the library still names the button");
+  });
+
+  it("the directory passes the directory copy's word", () => {
+    assert.match(read(...dir, "directory-filter.tsx"), /triggerLabel=\{section\.categoryTrigger\}/);
+  });
+
+  it("the word is in the English content, the schema, the Studio and Sanity types, and translated in ar and ru", () => {
+    assert.match(
+      read("src", "constants", "marketing", "content", "docs", "land", "integrations.constant.ts"),
+      /categoryTrigger: "Show categories"/,
+    );
+    assert.match(
+      read(
+        "src",
+        "constants",
+        "marketing",
+        "content",
+        "schema",
+        "land",
+        "integrations.constant.ts",
+      ),
+      /categoryTrigger: string;/,
+    );
+    assert.match(
+      read("src", "types", "sanity", "sanity.types.type.ts"),
+      /categoryLabel: string;\n  categoryTrigger: string;/,
+    );
+    assert.match(
+      readFileSync(
+        resolve(
+          ROOT,
+          "apps",
+          "academorix",
+          "cms",
+          "src",
+          "constants",
+          "schema-types",
+          "sections",
+          "land",
+          "integrations.constant.ts",
+        ),
+        "utf8",
+      ),
+      /str\("categoryTrigger", \{\s*required: true/,
+    );
+    for (const lang of ["ar", "ru"]) {
+      const text = read("lib", "marketing", "content", lang, "land", "integrations.ts");
+      assert.match(
+        text,
+        /"Show categories":\s*"[^"]+"/,
+        `${lang}: "Show categories" has a translation`,
+      );
     }
   });
 });

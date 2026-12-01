@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["DeskCardTerminalModule"]
+  },
+  "android": {
+    "modules": ["app.academorix.cardterminal.DeskCardTerminalModule"]
+  }
+}

@@ -22,6 +22,16 @@ export const DESKTOP_AUTHORIZE_PATH = "/desktop/authorize";
  */
 export const desktopCallback = (scheme: "academorix" | "academorix-staging") =>
   `${scheme}://auth/callback`;
+/**
+ * The app scheme of the callback the server names when it mints (ACA-2854: identity binds every
+ * code to its environment's address and answers it), or null when it names none or anything but
+ * one of the two app callbacks. The page then opens that address, never one a request chose.
+ */
+export function callbackScheme(redirectUri: unknown): "academorix" | "academorix-staging" | null {
+  if (redirectUri === desktopCallback("academorix")) return "academorix";
+  if (redirectUri === desktopCallback("academorix-staging")) return "academorix-staging";
+  return null;
+}
 /** How long the app waits for the browser to come back before giving up. */
 export const BROWSER_SIGN_IN_TIMEOUT_MS = 10 * 60_000;
 

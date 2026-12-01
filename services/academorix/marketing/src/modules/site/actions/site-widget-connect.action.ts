@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
@@ -12,6 +12,7 @@ import {
   widgetKeyKind,
   widgetKeyPrefix,
   type WidgetConnectionWire,
+  type WidgetConnectLeftRequest,
   type WidgetConnectPlatform,
   type WidgetConnectPollWire,
   type WidgetConnectPreviewWire,
@@ -74,7 +75,7 @@ import { tid } from "../../campaigns/services/tenant-sql.service";
  *   POST  /sites/connect/requests    ask: a code for the approval address and a poll value
  *   POST  /sites/connect/poll        read the answer (needs code AND poll value)
  *   POST  /sites/connect/left        "the shop disconnected": recorded; shown on the console's card
- *                                    only once proven (a plugin release brings the proof)
+ *                                    only when it carries the connection's left proof
  *
  * Console (`site.content.edit`, behind `sites.widgets`; tenant from the session):
  *   POST  /marketing/site/widget-connect/preview   what the approval page asks before Allow
@@ -87,6 +88,13 @@ import { tid } from "../../campaigns/services/tenant-sql.service";
  * cannot read the answer. Only SHA-256 of each is stored. Nothing here can be reached with a
  * publishable key alone: the public calls do not take one to act (`left` only marks, it never
  * removes an address, because the key and the shop's address are both public).
+ *
+ * The left proof (ACA-2625): every Allow binds the key to the request it answered
+ * (`connect_left_request`); that request's first approved poll binds the key to the connection's
+ * left proof (`connect_left_hash`, SHA-256 only) and the poll hands the proof to the plugin. The
+ * proof is an HMAC of a fixed label keyed with the poll value, so every poll of that request answers
+ * the same proof (a lost answer is simply read again) and nobody without the poll value can work it
+ * out. `left` with the proof is the only thing that sets `connect_left_proven`.
  */
 
 const START_IP = { bucket: "connect-start-ip", max: 20, windowMs: 3_600_000 };
@@ -116,6 +124,24 @@ const secret = () => randomBytes(32).toString("base64url");
 
 const sameHash = (a: string, b: string) =>
   a.length === b.length && timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+
+/** The label the left proof is made over (a new label would be a new kind of proof). */
+const LEFT_PROOF_LABEL = "academorix/sites/connect/left/v1";
+
+/**
+ * The connection's left proof for a request's poll value: HMAC-SHA256 of a fixed label keyed with the
+ * poll value (32 random bytes only the plugin holds), as base64url (43 characters, the shape of a
+ * code). Exported for the test.
+ */
+export const leftProofFor = (poll: string): string =>
+  createHmac("sha256", poll).update(LEFT_PROOF_LABEL).digest("base64url");
+
+/** Does `proof` match the stored SHA-256 (hex)? Timing-safe; false for anything malformed. */
+export const leftProofMatches = (proof: string, stored: string | null | undefined): boolean =>
+  WIDGET_CONNECT_SECRET_PATTERN.test(proof) &&
+  typeof stored === "string" &&
+  /^[0-9a-f]{64}$/.test(stored) &&
+  sameHash(stored, sha256(proof));
 
 const iso = (d: Date | null | undefined): string | null => (d ? new Date(d).toISOString() : null);
 
@@ -299,16 +325,29 @@ export const pollWidgetConnect = api(
       if (state !== "approved") return { state };
       if (!row.tenant_id || !row.key_id || !row.approved_by) return gone;
       const tenantPublicId = toPublicId("tenant", row.tenant_id);
-      const key = await withTenant(await getOrm(), { tenantID: tenantPublicId }, async (em) => {
+      const leftProof = leftProofFor(poll);
+      const found = await withTenant(await getOrm(), { tenantID: tenantPublicId }, async (em) => {
         const [k] = await em.execute<KeyRow[]>(
           `SELECT ${COLUMNS} FROM site_widget_keys
             WHERE tenant_id = ?::uuid AND id = ? AND ${WORKING_SQL}`,
           [tid(em), row.key_id],
         );
-        return k ?? null;
+        if (!k || !isWorking(k)) return null;
+        // The left proof is this request's only while the key still names this request (a newer
+        // Allow of the same shop renews the connection, and its own request binds the proof). The
+        // first approved poll binds it; a repeated poll matches the same hash and answers it again.
+        const bound = await em.execute<{ id: string }[]>(
+          `UPDATE site_widget_keys SET connect_left_hash = ?
+            WHERE tenant_id = ?::uuid AND id = ? AND connect_left_request = ?
+              AND (connect_left_hash IS NULL OR connect_left_hash = ?)
+            RETURNING id`,
+          [sha256(leftProof), tid(em), k.id, hash, sha256(leftProof)],
+        );
+        return { key: k, bound: bound.length > 0 };
       });
       // A key stopped since the yes is no answer at all.
-      if (!key || !isWorking(key)) return gone;
+      if (!found) return gone;
+      const { key } = found;
       const [{ academy }, hosts, names] = await Promise.all([
         tenancy.academyProfile({ tenantId: tenantPublicId }),
         tenancy.academySiteHosts({ tenantId: tenantPublicId }).catch(() => ({ primary: null })),
@@ -324,6 +363,7 @@ export const pollWidgetConnect = api(
         siteHost: hosts.primary ?? null,
         ...(names ? { approvedByName: names.get(userRef(row.approved_by) ?? "") ?? "" } : {}),
         approvedAt: iso(key.connect_at ?? null) ?? new Date().toISOString(),
+        ...(found.bound ? { leftProof } : {}),
       };
     }),
 );
@@ -467,8 +507,8 @@ export const approveWidgetConnect = api(
               const [made] = await em.execute<KeyRow[]>(
                 `INSERT INTO site_widget_keys
                    (tenant_id, id, name, kind, key, sites, created_by,
-                    connect_platform, connect_shop, connect_by, connect_at)
-                 VALUES (?::uuid, ?, ?, 'live', ?, ?::text[], ?, ?, ?, ?, now())
+                    connect_platform, connect_shop, connect_by, connect_at, connect_left_request)
+                 VALUES (?::uuid, ?, ?, 'live', ?, ?::text[], ?, ?, ?, ?, now(), ?)
                  RETURNING ${COLUMNS}`,
                 [
                   tid(em),
@@ -480,10 +520,23 @@ export const approveWidgetConnect = api(
                   row.platform,
                   row.shop,
                   userId(a),
+                  hash,
                 ],
               );
               key = made!;
               created = true;
+            } else {
+              // The shop connected again (a new plugin install, or after it left): the connection is
+              // renewed on the same key. This request now binds the left proof, the old proof stops
+              // proving anything, and an old "left" mark belongs to the connection that ended.
+              await em.execute(
+                `UPDATE site_widget_keys
+                    SET connect_left_request = ?, connect_left_hash = NULL,
+                        connect_left_at = NULL, connect_left_proven = false
+                  WHERE tenant_id = ?::uuid AND id = ?`,
+                [hash, tid(em), key.id],
+              );
+              key = { ...key, connect_left_at: null, connect_left_proven: false };
             }
             await em.execute(
               `UPDATE site_connect_requests
@@ -594,6 +647,7 @@ export const disconnectWidgetConnection = api(
                   SET sites = ?::text[],
                       connect_platform = NULL, connect_shop = NULL, connect_by = NULL,
                       connect_at = NULL, connect_left_at = NULL, connect_left_proven = false,
+                      connect_left_hash = NULL, connect_left_request = NULL,
                       revoked_at = CASE WHEN ? THEN now() ELSE revoked_at END,
                       revoked_by = CASE WHEN ? THEN ?::uuid ELSE revoked_by END,
                       grace_until = CASE WHEN ? AND grace_until IS NOT NULL AND grace_until > now()
@@ -621,12 +675,15 @@ export const disconnectWidgetConnection = api(
  * Disconnect there or the Shopify app is uninstalled. ADVISORY ONLY: it records the mark
  * (`connect_left_at`) and nothing else; removing the address stays an admin's action, because the
  * key and the shop's address are both public and a public call that removed it would let anyone cut
- * an academy's site off. The call proves nothing today, so the mark stays unproven
- * (`connect_left_proven` false) and the console's card shows no warning for it
- * (`provenShopLeftAt`, CTO 28 Nov): a warning would nudge an admin to cut a shop off on a call
- * anyone could send. The proof (SHA-256 of a per-connection secret from the approved poll) needs a
- * plugin release. Rate limited per network (`LEFT_IP`); the academy comes from the site host and
- * the key must be that academy's; answers the same whatever it was given within
+ * an academy's site off.
+ *
+ * Proven or not (ACA-2625): a call that carries the connection's left proof (`leftProof`, from the
+ * approved poll; compared timing-safe with the SHA-256 on the key) sets `connect_left_proven`, and
+ * only then does the console's card show "<shop> left on <date>" (`provenShopLeftAt`). A call
+ * without it, or with a wrong one, is recorded unproven and the card shows nothing (CTO 28 Nov): a
+ * warning on a call anyone could send would nudge an admin to cut a shop off. An unproven call never
+ * overwrites a proven mark. Rate limited per network (`LEFT_IP`); the academy comes from the site
+ * host and the key must be that academy's; answers the same whatever it was given within
  * `SITE_CONNECT_BODY_LIMIT`.
  */
 export const widgetConnectionLeft = api(
@@ -637,23 +694,41 @@ export const widgetConnectionLeft = api(
     path: "/sites/connect/left",
     bodyLimit: 4096, // 2 × SITE_CONNECT_BODY_LIMIT (a literal: Encore reads the options statically)
   },
-  async (req: { host: string; key: string; shop: string }): Promise<{ ok: true }> =>
+  async (req: WidgetConnectLeftRequest): Promise<{ ok: true }> =>
     guard(async () => {
       requireBodyWithin(req, SITE_CONNECT_BODY_LIMIT);
       await hitIp(sendLimits, LEFT_IP);
       const key = String(req.key ?? "");
+      const proof = String(req.leftProof ?? "");
       const s = normaliseConnectShop(String(req.shop ?? ""));
       if (!widgetKeyKind(key) || "problem" in s) return { ok: true };
       const found = await keyFor(String(req.host ?? "").toLowerCase(), key, false);
       if (!found || found.row.connect_shop !== s.shop) return { ok: true };
-      await withTenant(await getOrm(), { tenantID: found.tenantId }, (em) =>
-        em.execute(
-          // Recorded, unproven: the console shows nothing for it until the plugin can prove it.
+      await withTenant(await getOrm(), { tenantID: found.tenantId }, async (em) => {
+        const [k] = await em.execute<{ connect_left_hash: string | null }[]>(
+          `SELECT connect_left_hash FROM site_widget_keys
+            WHERE tenant_id = ?::uuid AND id = ? AND connect_shop = ?`,
+          [tid(em), found.row.id, s.shop],
+        );
+        if (!k) return;
+        if (leftProofMatches(proof, k.connect_left_hash)) {
+          // Proven: the caller holds this connection's proof. The mark is dated by this call, and
+          // replaces an unproven one (anyone may have sent that first).
+          await em.execute(
+            `UPDATE site_widget_keys SET connect_left_at = now(), connect_left_proven = true
+              WHERE tenant_id = ?::uuid AND id = ? AND connect_shop = ?
+                AND connect_left_hash = ? AND connect_left_proven = false`,
+            [tid(em), found.row.id, s.shop, k.connect_left_hash],
+          );
+          return;
+        }
+        // Recorded, unproven: the console shows nothing for it.
+        await em.execute(
           `UPDATE site_widget_keys SET connect_left_at = now(), connect_left_proven = false
             WHERE tenant_id = ?::uuid AND id = ? AND connect_shop = ? AND connect_left_at IS NULL`,
           [tid(em), found.row.id, s.shop],
-        ),
-      );
+        );
+      });
       return { ok: true };
     }),
 );

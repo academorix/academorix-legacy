@@ -17,6 +17,7 @@ import {
   VENUE_DRAFT_TOOL,
 } from "../../venues/functions/venue-draft-core.function";
 import { resourcesOf, venueOr404 } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * Venue in 3D, wave 2 (E5): "describe it". The manager types what the venue is; the Assistant answers ONLY
@@ -95,6 +96,7 @@ export const draftVenueFromText = api(
   async (req: DraftVenueFromTextRequest): Promise<VenueDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const all = await resourcesOf();
       const v = venueOr404(all, a, req.venueId);
       requirePermission(a, "facilities.manage", v.scopePath);

@@ -2,11 +2,10 @@ import {
   MEDIA_USE_TARGETS,
   toFileRef,
   type FileRef,
-  type MediaItemView,
   type MediaLibraryPurpose,
   type UploadPurpose,
 } from "@academorix/api";
-import { useCopyLibraryMedia, useMediaLibrary } from "@academorix/api/react";
+import { useCopyLibraryMedia, useMediaLibrary, useShowcaseMedia } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { Picture } from "@gravity-ui/icons";
 import { Button, Modal, Spinner } from "@heroui/react";
@@ -36,9 +35,15 @@ const KIND_KEY = {
 export function useMediaItemLabel() {
   const { t, format } = useI18n();
   return useCallback(
-    (item: Pick<MediaItemView, "purpose" | "uploadedAt">) =>
+    (item: { purpose: string; uploadedAt: string }) =>
       t("console.media.item.label", {
-        kind: t(KIND_KEY[item.purpose]),
+        kind: t(
+          item.purpose === "goal_photo"
+            ? KIND_KEY.goal_photo
+            : item.purpose === "staff_official_photo"
+              ? KIND_KEY.staff_official_photo
+              : KIND_KEY.community_media,
+        ),
         date: format.date(item.uploadedAt, { day: "numeric", month: "short", year: "numeric" }),
       }),
     [format, t],
@@ -109,14 +114,10 @@ function MediaPickerDialog({
   onClose: () => void;
   onPick: (file: FileRef) => void;
 }) {
-  const { t } = useI18n();
-  const label = useMediaItemLabel();
   const lib = useMediaLibrary(undefined, true);
   const copy = useCopyLibraryMedia();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const items = lib.data?.pages.flatMap((p) => p.items) ?? [];
-
-  const choose = (item: MediaItemView) => {
+  const choose = (item: { id: string }) => {
     setBusyId(item.id);
     copy.mutate(
       { fileId: item.id, purpose },
@@ -127,7 +128,48 @@ function MediaPickerDialog({
       },
     );
   };
+  return (
+    <LibraryDialog
+      busyId={busyId}
+      items={lib.data?.pages.flatMap((p) => p.items) ?? []}
+      lib={lib}
+      onChoose={choose}
+      onClose={onClose}
+    />
+  );
+}
 
+/** One library item as the picker shows it (the media library's or Showcase's read of it). */
+interface PickerItem {
+  id: string;
+  purpose: string;
+  uploadedAt: string;
+  thumbnailUrl: string;
+}
+
+/** The picker's dialog, the same for every source: a grid of the library's derived thumbnails. */
+function LibraryDialog({
+  lib,
+  items,
+  busyId,
+  onChoose,
+  onClose,
+}: {
+  lib: {
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+    hasNextPage: boolean;
+    isFetchingNextPage: boolean;
+    fetchNextPage: () => unknown;
+  };
+  items: readonly PickerItem[];
+  busyId: string | null;
+  onChoose: (item: PickerItem) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const label = useMediaItemLabel();
   return (
     <Modal.Backdrop isOpen onOpenChange={(o) => !o && onClose()}>
       <Modal.Container size="lg">
@@ -165,7 +207,7 @@ function MediaPickerDialog({
                         aria-label={t("files.library.useNamed", { item: words })}
                         className="group relative block w-full overflow-hidden rounded-surface border border-separator bg-surface-secondary text-start data-[hovered=true]:bg-surface-tertiary"
                         isDisabled={busyId !== null}
-                        onPress={() => choose(item)}
+                        onPress={() => onChoose(item)}
                       >
                         <img
                           alt=""
@@ -211,5 +253,54 @@ function MediaPickerDialog({
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
+  );
+}
+
+/**
+ * The same picker for a Showcase piece (spec 059 requirement 8.2): the library as Showcase may
+ * read it (`showcase.edit`, through the same consent checks, never a take-down), and choosing an
+ * item hands its id to the piece (the server adds it after checking it again). No upload: a Maker
+ * can't bring a new photo of a person into Showcase.
+ */
+export function ShowcaseMediaPicker({
+  isDisabled,
+  busy,
+  onSelect,
+  className,
+}: {
+  isDisabled?: boolean;
+  /** The id being added, while the piece takes it. */
+  busy?: string | null;
+  onSelect: (fileId: string) => void;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const lib = useShowcaseMedia(undefined, open);
+  return (
+    <>
+      <Button
+        className={className}
+        isDisabled={isDisabled}
+        size="sm"
+        variant="secondary"
+        onPress={() => setOpen(true)}
+      >
+        <Picture aria-hidden className="size-4" />
+        {t("files.library.open")}
+      </Button>
+      {open ? (
+        <LibraryDialog
+          busyId={busy ?? null}
+          items={lib.data?.pages.flatMap((p) => p.items) ?? []}
+          lib={lib}
+          onChoose={(item) => {
+            setOpen(false);
+            onSelect(item.id);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
   );
 }

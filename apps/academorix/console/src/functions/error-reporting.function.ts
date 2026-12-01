@@ -1,5 +1,6 @@
 import { scrubBreadcrumb, scrubErrorEvent } from "@academorix/analytics";
 import { isReportableError } from "@academorix/api/http";
+import type { PasskeyBreadcrumb } from "@academorix/identity";
 import type { ErrorEvent } from "@sentry/react";
 
 import { APP_ENV, APP_VERSION } from "./config.function";
@@ -126,6 +127,15 @@ export function reportError(error: unknown, context: Record<string, string> = {}
   if (sentry) return capture(sentry, { error, context });
   if (early) return queue({ error, context });
   if (env.DEV) console.warn("[error]", error, context);
+}
+
+/**
+ * A failed passkey ceremony as one breadcrumb (ACA-2765): the three value-free facts only (the
+ * ceremony, the error name, the app); `scrubBreadcrumb` reads them back strictly. Before the SDK
+ * has loaded there is nothing to attach it to, so it is dropped (the server's report still lands).
+ */
+export function addPasskeyBreadcrumb(crumb: PasskeyBreadcrumb): void {
+  sentry?.addBreadcrumb({ ...crumb, data: { ...crumb.data } });
 }
 
 /**

@@ -214,10 +214,11 @@ redirect to the same path on the site's primary host.
 
 ## Page cache and publish purge
 
-> **Off by default.** The KV / D1 page cache is built and bound only when the deploy runs with
-> `SITES_PAGE_CACHE=kv` and the two bindings are uncommented in `wrangler.jsonc` (both
-> environments). Until then every visit renders and reads `sites/resolve` through Next's own 60 s
-> fetch revalidate, and `scripts/cache-bindings.mjs` creates nothing in Cloudflare.
+> **On in every environment** (SITE-T37). `wrangler.jsonc` binds the KV namespace and the D1
+> database for prod, staging and staging-aws; the build keeps the cache and
+> `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` runs `scripts/cache-bindings.mjs` unless the deploy runs
+> with `SITES_PAGE_CACHE=off` (the frontends workflow sets `SITES_PAGE_CACHE=kv`). With `off`
+> every visit renders and reads `sites/resolve` through Next's own 60 s fetch revalidate.
 
 A visit does not call the API: each host's `sites/resolve` answer is kept for 60 s in the
 OpenNext cache (`open-next.config.ts`: KV `NEXT_INC_CACHE_KV`, tags in D1 `NEXT_TAG_CACHE_D1`),

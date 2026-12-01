@@ -10,6 +10,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../functions/audit-publish.function";
 import {
   assertModuleOn,
+  assertStaffWrite,
   auditScopePath,
   checkId,
   limitOf,
@@ -543,6 +544,15 @@ async function decideLeave(
         em.findOne(LeaveRequestRow, { id: req.id as never }),
       );
       if (!first) throw leaveNotFound();
+      // The staff member's own node (ACA-2649): the caller manages their branch, or the academy;
+      // a request of someone the caller doesn't manage is not found. With the person erased,
+      // only the academy root decides.
+      await assertStaffWrite(
+        a,
+        "workforce.manage",
+        first.staffId ? String(first.staffId) : "",
+        leaveNotFound,
+      );
       const selfDecided = first.staffId === a.userID;
       if (selfDecided && !(await soleManager(a)))
         throw coded.permissionDenied(
@@ -713,8 +723,12 @@ export const setLeaveBalance = api(
       checkId("user", req.staffId);
       const set = parseBalance(req.year, req.kind, req.entitledDays);
       // Only someone who holds a staff role in this academy now has an entitlement.
+      const staffNotFound = () =>
+        coded.notFound("workforce_staff_not_found", "staff member not found");
       if (!(await iam.activeStaff({ userIds: [req.staffId] })).userIds.includes(req.staffId))
-        throw coded.notFound("workforce_staff_not_found", "staff member not found");
+        throw staffNotFound();
+      // On the staff member's own node (ACA-2649): their branch, or the academy.
+      await assertStaffWrite(a, "workforce.manage", req.staffId, staffNotFound);
       return idempotent(
         idempotencyStore,
         {

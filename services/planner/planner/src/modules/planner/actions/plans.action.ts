@@ -32,7 +32,7 @@ import {
   type ParsedOption,
 } from "../functions/plan-input.function";
 import { getOrm } from "../../../database/orm";
-import { venueOr404 } from "../functions/venue-link.function";
+import { assertPlansOn, venueOr404 } from "../functions/venue-link.function";
 
 /*
  * Planner by Academorix, row P3 (plan a new venue or a change as a draft) and row P13 (`canPlan`). A plan is the plot, up to
@@ -461,6 +461,7 @@ export const archivePlan = api(
               { lockMode: LockMode.PESSIMISTIC_WRITE },
             );
             if (!row) throw notFound();
+            await assertPlansOn(a, row.venueId ? String(row.venueId) : null, notFound);
             if (row.version !== req.version)
               throw coded.aborted(
                 "planner_plan_changed_while_you_were_editing",

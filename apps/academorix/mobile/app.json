@@ -191,7 +191,11 @@
         "NFCReaderUsageDescription": "Academorix reads a member's wristband or card to check them in at the gate."
       },
       "bundleIdentifier": "app.academorix.mobile",
-      "associatedDomains": ["applinks:academorix.com", "webcredentials:academorix.com"],
+      "associatedDomains": [
+        "applinks:academorix.com",
+        "webcredentials:academorix.com",
+        "applinks:auth.academorix.com"
+      ],
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -247,6 +251,18 @@
               "scheme": "https",
               "host": "academorix.com",
               "pathPrefix": "/documents/sign/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "auth.academorix.com",
+              "path": "/oauth/authorize"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

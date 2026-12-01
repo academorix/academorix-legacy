@@ -4,7 +4,7 @@ import { defineService } from "../../service-kit/kit/declaration";
  * The declaration of the support service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. This file is the source of
- * truth: edit it, then run `pnpm academorix gen service`; 1 of 118 endpoints are generated, 117 stay by hand.
+ * truth: edit it, then run `pnpm academorix gen service`; 2 of 119 endpoints are generated, 117 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -12,14 +12,22 @@ export const declaration = defineService({
   name: "support",
   summary: `support — consented, audited support access (spec 046): Support Grants (account / academy,
 time-boxed, revocable), Impersonation Sessions and every request served in them, the operator
-roster, Support Tickets, route help and the Intercom identity hash for console staff.
+roster, Support Tickets, route help and the support chat provider (none: in-app support only).
 
 It mounts neither \`readOnlyGuard\` (granting support must work while an academy is read-only)
 nor \`impersonationGuard\` (an Impersonation Session can never manage support access itself —
 refused in code — and the requests it serves are recorded here directly).
 It does mount \`humanOnly\`: granting support access is a person's consent act, so an academy
 API key (even a write key) can never grant, revoke or open tickets.`,
-  middlewares: ["principalGuard", "readOnlyAuthExposed", "readOnlyAuthInternal", "humanOnly"],
+  middlewares: [
+    "principalGuard",
+    "readOnlyAuthExposed",
+    "readOnlyAuthInternal",
+    "humanOnly",
+    "retryAfterHeader",
+  ],
+  // The app request's public endpoint counts a visitor by the address our Workers forward (ACA-2607).
+  edgeProof: true,
   database: {
     name: "support",
     migrations: "./migrations",
@@ -37,7 +45,7 @@ API key (even a write key) can never grant, revoke or open tickets.`,
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   erasure: { mode: "hand" },
-  order: ["getTicket"],
+  order: ["apiKeyRequests", "getTicket"],
   handWritten: {
     endpoints: [
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
@@ -59,6 +67,27 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "releaseFoundingOfferPlace",
         file: "./modules/support/actions/academy-invites.action",
       },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "askOperatorAccountMerge", file: "./modules/support/actions/account-merge" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorAccountMerges", file: "./modules/support/actions/account-merge" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "decideOperatorAccountMerge", file: "./modules/support/actions/account-merge" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorTokenRevocationCheck",
+        file: "./modules/support/actions/ops-revocation-check",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorPauseTokenRevocationCheck",
+        file: "./modules/support/actions/ops-revocation-check",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorResumeTokenRevocationCheck",
+        file: "./modules/support/actions/ops-revocation-check",
+      },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): requireSupportOperator()
       { export: "operatorTicketAiTriage", file: "./modules/support/actions/ai-assist.action" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
@@ -79,13 +108,19 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "recordApiKeyRequest", file: "./modules/support/actions/api-key-requests.action" },
-      // standard shape, but added on the train (batch-22, ACA-949) after this service was converted; kept by hand in the recut so its behaviour is unchanged
-      { export: "apiKeyRequests", file: "./modules/support/actions/api-key-requests.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       {
         export: "apiKeyRequestRetention",
         file: "./modules/support/actions/api-key-requests.action",
       },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only (ACA-2607)
+      { export: "requestAppPublic", file: "./modules/support/actions/app-requests" },
+      // the session is read with caller(), which does not need an active academy (ACA-2607)
+      { export: "requestApp", file: "./modules/support/actions/app-requests" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "appRequestMailRetry", file: "./modules/support/actions/app-requests" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "appRequestRetention", file: "./modules/support/actions/app-requests" },
       // the session is read with caller(), which does not need an active academy
       { export: "createGrant", file: "./modules/support/actions/endpoints.action" },
       // the session is read with caller(), which does not need an active academy
@@ -123,8 +158,6 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "help", file: "./modules/support/actions/help.action" },
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
       { export: "createTicket", file: "./modules/support/actions/help.action" },
-      // the session is read with caller(), which does not need an active academy
-      { export: "intercomIdentity", file: "./modules/support_chat/queries/intercom.query" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "isOperator", file: "./modules/support_access/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
@@ -162,6 +195,13 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         file: "./modules/support_access/actions/internal.action",
       },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "recordOperatorStepUp", file: "./modules/support_access/actions/internal.action" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      {
+        export: "recordOperatorAccountChange",
+        file: "./modules/support_access/actions/internal.action",
+      },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "listOperators", file: "./modules/support_access/actions/internal.action" },
       // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
       { export: "devAddOperator", file: "./modules/support_access/actions/internal.action" },
@@ -172,6 +212,13 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "operatorActionCount",
         file: "./modules/support_access/actions/internal.action",
       },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorMaintenanceJournal",
+        file: "./modules/support/actions/maintenance-switch",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorMaintenanceSwitch", file: "./modules/support/actions/maintenance-switch" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorTenant", file: "./modules/support/actions/operator-console.action" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
@@ -220,6 +267,12 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "setAnnouncement", file: "./modules/support/actions/operator-console.action" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "operatorHealth", file: "./modules/support/actions/operator-console.action" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorRecoveryRequests", file: "./modules/support/actions/operator-recovery" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "decideOperatorRecovery", file: "./modules/support/actions/operator-recovery" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "notifyRecoveryApprovers", file: "./modules/support/actions/operator-recovery" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): requireSupportOperator()
       {
         export: "operatorTenantRequests",
@@ -248,6 +301,12 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       // the session is read with caller(), which does not need an active academy
       { export: "exitSession", file: "./modules/support/actions/operator.action" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
+      { export: "operatorTenantAddOns", file: "./modules/support/actions/ops-add-ons" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator add-on grant with step-up, added on ACA-2501 after the conversion
+      { export: "grantTenantAddOn", file: "./modules/support/actions/ops-add-ons" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator add-on end with step-up, added on ACA-2501 after the conversion
+      { export: "endTenantAddOn", file: "./modules/support/actions/ops-add-ons" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorAssistant", file: "./modules/ops/actions/ops-assistant.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "opsBootstrap", file: "./modules/support_access/actions/ops-bootstrap.action" },
@@ -256,6 +315,11 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       {
         export: "operatorRetryDeadLetter",
+        file: "./modules/ops_monitoring/actions/ops-jobs.action",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); the registration kit put-back retry, added on ACA-1912 (follow-up, 30 Nov)
+      {
+        export: "operatorRetryKitPutBack",
         file: "./modules/ops_monitoring/actions/ops-jobs.action",
       },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion
@@ -302,6 +366,13 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "removeOperatorRoster", file: "./modules/ops/actions/ops-platform.action" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
       { export: "resetOperatorFactor", file: "./modules/ops/actions/ops-platform.action" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWithAny()
+      { export: "operatorFactorResets", file: "./modules/support/actions/operator-factor-reset" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWithAny()
+      {
+        export: "decideOperatorFactorReset",
+        file: "./modules/support/actions/operator-factor-reset",
+      },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
       { export: "operatorTrail", file: "./modules/ops/actions/ops-platform.action" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
@@ -346,8 +417,32 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "operatorDecideRequirement",
         file: "./modules/operator_roster/actions/requirements.action",
       },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorSafeguardingLeadConfirmations",
+        file: "./modules/support/actions/safeguarding-lead-ops",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorConfirmSafeguardingLead",
+        file: "./modules/support/actions/safeguarding-lead-ops",
+      },
       // the handler ends in a helper call that opens its own transaction (read(a, ...), writeOp(...)) instead of one withTenant: routingOf(...)
       { export: "supportRouting", file: "./modules/support/actions/routing.action" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "operatorSalesLeads", file: "./modules/support/actions/sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "createSalesLead", file: "./modules/support/actions/sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "updateSalesLead", file: "./modules/support/actions/sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "deleteSalesLead", file: "./modules/support/actions/sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "inviteSalesLead", file: "./modules/support/actions/sales-leads" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorStatusNoticePreview", file: "./modules/support/actions/status-notice" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorStatusNoticeSend", file: "./modules/support/actions/status-notice" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "testOutbox", file: "./modules/support/actions/test-outbox.action" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
@@ -375,6 +470,33 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "operatorVideoSamplePurge",
         file: "./modules/support/actions/video-operator.action",
       },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "declareOperatorIncident", file: "./modules/support/actions/incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorIncident", file: "./modules/support/actions/incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorIncidents", file: "./modules/support/actions/incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "postOperatorIncidentUpdate", file: "./modules/support/actions/incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      {
+        export: "setTenantStackingException",
+        file: "./modules/support/actions/operator-console.action",
+      },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "decideOperatorRecovery", file: "./modules/support/actions/operator-recovery" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "notifyRecoveryApprovers", file: "./modules/support/actions/operator-recovery" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorRecoveryRequests", file: "./modules/support/actions/operator-recovery" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "createOperatorProposal", file: "./modules/support/actions/proposals" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "moveOperatorProposal", file: "./modules/support/actions/proposals" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorProposal", file: "./modules/support/actions/proposals" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorProposals", file: "./modules/support/actions/proposals" },
     ],
   },
 });

@@ -11,6 +11,7 @@ import { bookingPolicySettings } from "../../settings/listeners/settings-read.li
 import { me, read, today } from "../../commerce/services/shared.service";
 import { ownChildIds } from "./extras.action";
 import { policyInEffect, priceInEffect } from "../services/units.service";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.25 — the family's catalogue of session packs and buying one.
@@ -101,6 +102,7 @@ export const packCatalogue = api(
   async (): Promise<PackCatalogueWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       const day = today();
       const base = await bookingPolicySettings(a.tenantID);
       return read(a, async (em) => {
@@ -178,6 +180,7 @@ export const buyPack = api(
   async (req: BuyPackRequest): Promise<BuyPackResult> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       const productUuid = fromPublicId("product", req.id);
       fromPublicId("athlete", req.athleteId);
       if (!(await ownChildIds()).includes(req.athleteId))

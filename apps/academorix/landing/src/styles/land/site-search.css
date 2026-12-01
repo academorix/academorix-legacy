@@ -1,0 +1,101 @@
+/* The website's search page (`/search`, ACA-2482; components/land/sections/flows/site-search.tsx):
+   one 720 px column in the site shell. Tokens only; logical properties; inside the layer. */
+@layer components {
+  .ld-search {
+    padding-block: clamp(24px, 5vw, 56px) clamp(56px, 9vw, 112px);
+    padding-inline: var(--ld-gutter);
+  }
+  .ld-search-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    width: min(100%, 720px);
+    margin-inline: auto;
+  }
+  .ld-search-col > * {
+    max-inline-size: 100%;
+  }
+
+  /* the field and its button on one row; the button drops under the field on a phone */
+  .ld-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    inline-size: 100%;
+  }
+  @media (max-width: 479px) {
+    .ld-search-submit {
+      inline-size: 100%;
+    }
+  }
+
+  /* the matching pages: surface plus a hairline, the title is the link */
+  .ld-search-hits {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ld-search-hit {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .ld-search-hit:hover {
+    background: var(--surface-secondary);
+  }
+  .ld-search-hit:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ld-search-link {
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .ld-search-link:focus-visible {
+    outline: none;
+  }
+  /* the whole card answers the pointer; the link stays the one focus stop */
+  .ld-search-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .ld-search-path {
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  /* nothing matched: the round mark, the words searched, what to try, the way home */
+  .ld-search-none {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .ld-search-mark {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: var(--radius-full);
+    background: var(--surface-secondary);
+    color: var(--foreground);
+  }
+  .ld-search-mark > svg {
+    inline-size: 26px;
+    block-size: 26px;
+  }
+}

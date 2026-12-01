@@ -42,6 +42,7 @@ import {
   quotedMonthlyMinor,
   quotedPeriodMinor,
   VIDEO_PACKS,
+  isAddOnComing,
   type AcademyPlanId,
   type AddOnId,
   type PriceQuote,
@@ -56,6 +57,10 @@ import {
   exampleHasAdjustment,
 } from "../../../prices/example.constant";
 import { formatFeeBps } from "../../../prices/percent.constant";
+import {
+  isAddOnNotConfigured,
+  isChannelNotConfigured,
+} from "../../../../../functions/marketing/production-config";
 import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens.constant";
 import {
   DEMO_HREF,
@@ -69,7 +74,9 @@ import type {
   PricingAddOnsLand,
   PricingCell,
   PricingPlan,
+  ShipStatus,
 } from "../../schema";
+import { NOT_ON_SALE } from "./addons-prices.constant";
 
 /* ------------------------------------------------------------------------ prices and limits */
 
@@ -298,6 +305,8 @@ const perPlan = (feature: string, cell: (plan: AcademyPlanId) => boolean | strin
 const addOnCell = (id: AddOnId, plan: AcademyPlanId): boolean | string => {
   const a = on(id, plan);
   const def = ADD_ONS[id];
+  // Off sale (the Ads connector, CTO 28 Nov): no price and no "included" on any plan.
+  if (isAddOnComing(id)) return NOT_ON_SALE;
   switch (a.kind) {
     case "not_sold":
       return def.minimumPlan ? `Needs ${NAME(def.minimumPlan)}` : "Not available";
@@ -374,7 +383,7 @@ const DASH_CELLS = [
 const EXAMPLE_ROWS = [
   { label: `${NAME(EXAMPLE_PLAN)} plan`, value: tok("example.plan") },
   {
-    label: `Own email sender, own WhatsApp number, ${EXTRA_BRANCHES === 1 ? "extra branch" : `${n(EXTRA_BRANCHES)} extra branches`} and ${count(EXTRA_STAFF, "staff login", "staff logins")}`,
+    label: `White label, own email sender, ${EXTRA_BRANCHES === 1 ? "extra branch" : `${n(EXTRA_BRANCHES)} extra branches`} and ${count(EXTRA_STAFF, "staff login", "staff logins")}`,
     value: tok("example.addons"),
   },
   {
@@ -1030,10 +1039,67 @@ const DECOR: Record<string, Pick<PricingAddOnsLand["items"][number], "slug" | "m
     ),
   },
 };
+/** A card id that is a price book add-on (the others are pages the price book does not hold). */
+const isAddOnId = (id: string): id is AddOnId => Object.hasOwn(ADD_ONS, id);
+
+/**
+ * A card of an add-on the price book marks Coming (the Ads connector, CTO 28 Nov): the Coming chip,
+ * no price and nothing to buy, only what it will need.
+ */
+const comingCard = (f: PricingAddOnsLand["items"][number]): PricingAddOnsLand["items"][number] => {
+  if (!isAddOnId(f.id) || !isAddOnComing(f.id)) return f;
+  const { price: _price, featured: _featured, summary: _summary, ...rest } = f;
+  return {
+    ...rest,
+    status: "coming",
+    facts: [
+      { label: "Price", value: NOT_ON_SALE },
+      { label: "Needs", value: needs(f.id) },
+    ],
+  };
+};
+
+/**
+ * A card of an add-on production is not configured for yet (Own WhatsApp number, ACA-2971): it stays
+ * listed with its price (owner decision) and carries the Coming chip.
+ */
+const notConfiguredCard = (
+  f: PricingAddOnsLand["items"][number],
+): PricingAddOnsLand["items"][number] =>
+  isAddOnNotConfigured(f.id) ? { ...f, status: "coming" } : f;
+
 const ADD_ON_FACTS: PricingAddOnsLand["items"] = ADD_ON_FACTS_BASE.map((f) => ({
-  ...f,
+  ...notConfiguredCard(comingCard(f)),
   ...DECOR[f.id],
 }));
+
+/** The comparison rows of the price book's add-ons, by their row name (for the Coming chip). */
+const COMPARED_ADD_ONS: Readonly<Record<string, AddOnId>> = {
+  "White label": "white_label",
+  "Own email sender": "email_sender",
+  "Own WhatsApp number": "whatsapp_number",
+  "Payroll and WPS": "payroll",
+  "Developer API": "developer_api",
+  "Live streaming": "live_streaming",
+  "Branded store app, billed yearly": "branded_app",
+  "Ads connector": "ads_connector",
+  "Extra branch": "extra_branch",
+  "Extra academy": "extra_academy",
+  "Extra staff login": "extra_staff_login",
+  "Premium support, 4-hour response": "premium_support",
+  "Guided onboarding, once": "guided_onboarding",
+};
+/** The plans' WhatsApp allowance row: listed, Coming until production can send WhatsApp (ACA-2971). */
+const WHATSAPP_ALLOWANCE = "WhatsApp messages";
+
+const COMPARISON_STATUSES: { feature: string; status: ShipStatus }[] = [
+  ...Object.entries(COMPARED_ADD_ONS)
+    .filter(([, id]) => isAddOnComing(id) || isAddOnNotConfigured(id))
+    .map(([feature]) => ({ feature, status: "coming" as const })),
+  ...(isChannelNotConfigured("whatsapp")
+    ? [{ feature: WHATSAPP_ALLOWANCE, status: "coming" as const }]
+    : []),
+];
 
 /** The closing band of both pages: the page's one lime action (Book a demo), the trial beside it. */
 const closing = (
@@ -1204,7 +1270,7 @@ const PRICING: PageDoc = {
         "Incidents",
         "Emergency alerts",
       ],
-      note: "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.",
+      note: "The messages these send, by push, email or SMS, are never counted against an allowance.",
     },
     {
       _type: "pricingEnterprise",
@@ -1491,6 +1557,7 @@ const PRICING_ADD_ONS: PageDoc = {
         phoneHint: "No VAT charged. Open a group to see its rows.",
         checkCells: CHECK_CELLS,
         dashCells: DASH_CELLS,
+        ...(COMPARISON_STATUSES.length ? { statuses: COMPARISON_STATUSES } : {}),
         groupNotes: [
           { module: "Price, no VAT charged", note: "Monthly and yearly" },
           { module: "Capacity", note: "Athletes, academies, branches, staff" },
@@ -1537,7 +1604,7 @@ const PRICING_ADD_ONS: PageDoc = {
             perPlan("Storage", (p) => `${n(storageGb(p) ?? 0)} GB`),
             perPlan("Video analysis, footage hours", (p) => n(footageHours(p))),
             perPlan("SMS segments", (p) => n(PLAN_CATALOGUE[p].allowances.sms)),
-            perPlan("WhatsApp messages", (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
+            perPlan(WHATSAPP_ALLOWANCE, (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
             perPlan("Bulk and marketing email", (p) =>
               n(PLAN_CATALOGUE[p].allowances["email.bulk"]),
             ),

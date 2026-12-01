@@ -5,7 +5,13 @@ import { people } from "~encore/clients";
 
 import { LeadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
+import {
+  buildTestWorld,
+  familyLeadMarketingConsent,
+  idem,
+  letters,
+  type TestWorld,
+} from "../../../__tests__/testing";
 import { signLeadUnsubscribe, unsubscribeLeadLink } from "../actions/lead-unsubscribe.action";
 
 /*
@@ -50,11 +56,14 @@ beforeAll(async () => {
       source: "walk_in",
       contact: { firstName: "Laila", lastName: `Hamdan${letters(3)}`, email: "laila@example.test" },
       child: { firstName: "Omar", dateOfBirth: "2017-01-01" },
-      marketingConsent: true,
+      marketingConsent: false,
     } as never,
     { authData: W.frontDesk },
   );
   leadId = lead.id;
+  // ACA-2584 (CTO ruling, FIG-88): the desk used to record this lead's opt-in; staff can't any
+  // more, so the opt-in is the family's own web-form tick.
+  await familyLeadMarketingConsent(W.tenantId, leadId);
 });
 
 describe("CRM lead unsubscribe link (GET|POST /people/leads/unsubscribe/:token)", () => {

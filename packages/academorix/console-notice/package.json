@@ -1,0 +1,37 @@
+{
+  "name": "@academorix/console-notice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The warning every Academorix web app prints once in the browser developer console (generated from the brand artwork and the i18n catalogues).",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "imports": {
+    "#contracts": "./src/contracts/index.ts",
+    "#core/*": "./src/core/*.ts"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "gen": "node --no-warnings generator/main.ts",
+    "gen:check": "node --no-warnings generator/main.ts --check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc .",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

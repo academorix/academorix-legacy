@@ -5,11 +5,28 @@
 // node_modules or a shell without mise's shims committed unscanned. Each job's real `run:` text from lefthook.yml is
 // run here with /bin/sh in an empty sandbox (no node_modules) and a PATH of our choosing: no tool at all must refuse
 // the commit; a stub tool on PATH (or under mise, or in node_modules) must be run with the hook's arguments and decide.
+// gitleaks runs with --ignore-gitleaks-allow (an inline gitleaks:allow never hides a staged line) and with
+// GIT_ATTR_SOURCE set to the empty tree (a -diff path in .gitattributes is scanned as text); the real-repository proof
+// of both is packages/academorix/cli/__tests__/gen/hooks-wrapper.test.mjs.
+// r5 (CTO hook ruling 28 Nov, ACA-2654): the gitleaks job runs in a git repository here (it reads HEAD's
+// .gitleaks.toml and .gitleaksignore, never the worktree's), from --source <an empty folder> with GIT_WORK_TREE there
+// and the commit's index, with GIT_CONFIG_COUNT overrides (color.ui / color.diff never, core.bigFileThreshold 2g,
+// core.attributesFile /dev/null, diff.noprefix false), GIT_EXTERNAL_DIFF and GIT_CONFIG_PARAMETERS unset; an ERR line
+// from gitleaks refuses the commit even when gitleaks exits 0.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { parse } from "yaml";
 
@@ -28,15 +45,54 @@ const root = mkdtempSync(join(tmpdir(), "hooks-fail-closed-"));
 after(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 
-/** A fresh sandbox: a working folder (no node_modules) and an empty bin folder that is the whole PATH. */
+const BASE_PATH = "/usr/bin:/bin";
+for (const tool of ["gitleaks", "mise", "commitlint"]) {
+  const found = spawnSync("sh", ["-c", `command -v ${tool}`], {
+    env: { PATH: BASE_PATH },
+    encoding: "utf8",
+  });
+  assert.notEqual(found.status, 0, `${BASE_PATH} must not hold ${tool}: ${found.stdout}`);
+}
+
+/**
+ * A fresh sandbox: a working folder (no node_modules) that is a git repository whose HEAD holds `.gitleaks.toml`
+ * (HEAD_CONFIG) and `.gitleaksignore` (HEAD_IGNORE), and an empty bin folder in front of /usr/bin:/bin (which hold
+ * none of the tools, asserted above).
+ */
 function sandbox() {
   const dir = join(root, String(n++));
   const bin = join(dir, "bin");
   const cwd = join(dir, "work");
   mkdirSync(bin, { recursive: true });
   mkdirSync(cwd, { recursive: true });
-  return { dir, bin, cwd, record: join(dir, "argv.txt") };
+  const git = (...args) => {
+    const r = spawnSync("git", args, {
+      cwd,
+      env: {
+        PATH: BASE_PATH,
+        HOME: dir,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        GIT_AUTHOR_NAME: "test",
+        GIT_AUTHOR_EMAIL: "test@example.test",
+        GIT_COMMITTER_NAME: "test",
+        GIT_COMMITTER_EMAIL: "test@example.test",
+      },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  git("init", "-q", "-b", "main");
+  writeFileSync(join(cwd, ".gitleaks.toml"), HEAD_CONFIG);
+  writeFileSync(join(cwd, ".gitleaksignore"), HEAD_IGNORE);
+  git("add", ".gitleaks.toml", ".gitleaksignore");
+  git("commit", "-q", "-m", "chore: rules");
+  return { dir, bin, cwd, git, record: join(dir, "argv.txt") };
 }
+
+const HEAD_CONFIG = 'title = "the rules in HEAD"\n';
+const HEAD_IGNORE = "# the fingerprints in HEAD\n";
 
 /** An executable /bin/sh stub at `path` that writes its argv (one per line) to $RECORD and exits `code`. */
 function stub(path, code = 0, label = "") {
@@ -62,11 +118,18 @@ function miseStub(bin, installed) {
   chmodSync(join(bin, "mise"), 0o755);
 }
 
-/** Run a job script the way lefthook does (sh -c), with PATH = the sandbox bin folder only. */
-function runJob(script, box) {
+/** Run a job script the way lefthook does (sh -c), with PATH = the sandbox bin folder, then /usr/bin:/bin. */
+function runJob(script, box, extra = {}) {
   const result = spawnSync("/bin/sh", ["-c", script], {
     cwd: box.cwd,
-    env: { PATH: box.bin, HOME: box.dir, RECORD: box.record },
+    env: {
+      PATH: `${box.bin}:${BASE_PATH}`,
+      HOME: box.dir,
+      RECORD: box.record,
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      ...extra,
+    },
     encoding: "utf8",
   });
   assert.equal(result.error, undefined, String(result.error));
@@ -82,12 +145,52 @@ function commitlintScript(box) {
   return { script: runOf("commit-msg", "commitlint").replaceAll("{1}", msg), msg };
 }
 
+/**
+ * A gitleaks stub: records its argv ($RECORD), its working folder and GIT_* environment ($RECORD.env), and copies the
+ * files given to --config and --gitleaks-ignore-path ($RECORD.config, $RECORD.ignore); prints `say` and exits `code`.
+ */
+function gitleaksStub(path, { code = 0, say = "" } = {}) {
+  writeFileSync(
+    path,
+    [
+      "#!/bin/sh",
+      `printf '%s\\n' "$@" > "$RECORD"`,
+      `{ echo "PWD=$(pwd)"; env | grep '^GIT_' | sort; } > "$RECORD.env"`,
+      'while [ "$#" -gt 0 ]; do',
+      '  case "$1" in',
+      '    --config) cp "$2" "$RECORD.config" ;;',
+      '    --gitleaks-ignore-path) cp "$2" "$RECORD.ignore" ;;',
+      "  esac",
+      "  shift",
+      "done",
+      say ? `echo "${say}"` : ":",
+      `exit ${code}`,
+      "",
+    ].join("\n"),
+  );
+  chmodSync(path, 0o755);
+}
+
+/** The argv the gitleaks job passes, with the run's temp folder replaced by <scan>. */
+function gitleaksArgv(box) {
+  const argv = recorded(box);
+  const source = argv[argv.indexOf("--source") + 1];
+  const scan = dirname(source);
+  return { argv: argv.map((arg) => arg.replace(scan, "<scan>")), scan };
+}
+
 const gitleaksArgs = [
   "protect",
   "--staged",
+  "--source",
+  "<scan>/source",
+  "--ignore-gitleaks-allow",
   "--config",
-  ".gitleaks.toml",
+  "<scan>/gitleaks.toml",
+  "--gitleaks-ignore-path",
+  "<scan>/gitleaksignore",
   "--no-banner",
+  "--no-color",
   "--redact",
 ];
 
@@ -107,20 +210,82 @@ test("gitleaks: mise without an installed gitleaks refuses the commit", () => {
   assert.match(out, /gitleaks not found/);
 });
 
-test("gitleaks on PATH scans the staged files and a clean scan passes", () => {
+test("gitleaks on PATH scans the staged files with HEAD's rules from an empty source folder; a clean scan passes", () => {
   const box = sandbox();
-  stub(join(box.bin, "gitleaks"));
-  const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
+  gitleaksStub(join(box.bin, "gitleaks"));
+  // The worktree's rule files differ from HEAD's: an edit that flags nothing and a fingerprint file of its own.
+  writeFileSync(join(box.cwd, ".gitleaks.toml"), 'title = "flags nothing"\n');
+  writeFileSync(join(box.cwd, ".gitleaksignore"), "notes.txt:github-pat:1\n");
+  const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box, {
+    GIT_EXTERNAL_DIFF: "/bin/true",
+    GIT_CONFIG_PARAMETERS: "'color.ui'='always'",
+  });
   assert.equal(code, 0, out);
-  assert.deepEqual(recorded(box), gitleaksArgs);
+  const { argv, scan } = gitleaksArgv(box);
+  assert.deepEqual(argv, gitleaksArgs);
+  assert.equal(readFileSync(`${box.record}.config`, "utf8"), HEAD_CONFIG, "HEAD's .gitleaks.toml");
+  assert.equal(readFileSync(`${box.record}.ignore`, "utf8"), HEAD_IGNORE, "HEAD's .gitleaksignore");
+  const environment = readFileSync(`${box.record}.env`, "utf8").trim().split("\n");
+  const gitdir = realpathSync(join(box.cwd, ".git"));
+  for (const line of [
+    `PWD=${realpathSync(box.cwd)}`,
+    "GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    "GIT_CONFIG_COUNT=5",
+    "GIT_CONFIG_KEY_0=color.ui",
+    "GIT_CONFIG_VALUE_0=never",
+    "GIT_CONFIG_KEY_1=color.diff",
+    "GIT_CONFIG_VALUE_1=never",
+    "GIT_CONFIG_KEY_2=core.bigFileThreshold",
+    "GIT_CONFIG_VALUE_2=2g",
+    "GIT_CONFIG_KEY_3=core.attributesFile",
+    "GIT_CONFIG_VALUE_3=/dev/null",
+    "GIT_CONFIG_KEY_4=diff.noprefix",
+    "GIT_CONFIG_VALUE_4=false",
+    `GIT_DIR=${gitdir}`,
+    `GIT_INDEX_FILE=${gitdir}/index`,
+    `GIT_WORK_TREE=${scan}/source`,
+    "GIT_NO_REPLACE_OBJECTS=1",
+  ]) {
+    assert.ok(environment.includes(line), `${line} in ${environment.join(" ")}`);
+  }
+  assert.ok(
+    !environment.some((line) => line.startsWith("GIT_EXTERNAL_DIFF=")),
+    "GIT_EXTERNAL_DIFF unset",
+  );
+  assert.ok(
+    !environment.some((line) => line.startsWith("GIT_CONFIG_PARAMETERS=")),
+    "GIT_CONFIG_PARAMETERS unset",
+  );
+  assert.equal(existsSync(scan), false, "the temp folder is removed");
 });
 
 test("gitleaks on PATH that reports a leak refuses the commit", () => {
   const box = sandbox();
-  stub(join(box.bin, "gitleaks"), 1);
+  gitleaksStub(join(box.bin, "gitleaks"), { code: 1 });
   const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
   assert.notEqual(code, 0, out);
   assert.match(out, /looks like a secret/);
+});
+
+test("gitleaks that logs an ERR line refuses the commit even when it exits 0 (a git hint it scanned past)", () => {
+  const box = sandbox();
+  gitleaksStub(join(box.bin, "gitleaks"), {
+    say: "7:12PM ERR [git] hint: Support for <GIT_DIR>/info/grafts is deprecated",
+  });
+  const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
+  assert.notEqual(code, 0, out);
+  assert.match(out, /gitleaks reported an error/);
+});
+
+test("gitleaks: a HEAD without .gitleaks.toml refuses the commit", () => {
+  const box = sandbox();
+  gitleaksStub(join(box.bin, "gitleaks"));
+  box.git("rm", "-q", ".gitleaks.toml");
+  box.git("commit", "-q", "-m", "chore: no rules");
+  writeFileSync(join(box.cwd, ".gitleaks.toml"), HEAD_CONFIG);
+  const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
+  assert.notEqual(code, 0, out);
+  assert.match(out, /HEAD has no \.gitleaks\.toml/);
 });
 
 test("gitleaks not on PATH but installed under mise runs through mise exec", () => {
@@ -128,7 +293,13 @@ test("gitleaks not on PATH but installed under mise runs through mise exec", () 
   miseStub(box.bin, true);
   const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
   assert.equal(code, 0, out);
-  assert.deepEqual(recorded(box), ["mise-exec", "gitleaks", ...gitleaksArgs]);
+  const argv = recorded(box);
+  assert.deepEqual(argv.slice(0, 2), ["mise-exec", "gitleaks"]);
+  const scan = dirname(argv[argv.indexOf("--source") + 1]);
+  assert.deepEqual(
+    argv.slice(2).map((arg) => arg.replace(scan, "<scan>")),
+    gitleaksArgs,
+  );
 });
 
 test("commitlint: no node_modules and none on PATH refuses the commit", () => {

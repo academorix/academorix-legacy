@@ -5,7 +5,9 @@ import {
   type FieldApi,
 } from "../../contracts/field";
 import { ApiError } from "../errors";
+import { STEP_UP_ID_PATTERN } from "../step-up-id";
 import { recordAudit } from "./admin-state";
+import { iso, stepUpRecordOf } from "./auth-data";
 import { LOCAL_NOW } from "./base";
 import { notFound } from "./reach";
 import type { FixtureRuntime } from "./runtime";
@@ -21,6 +23,15 @@ import type { FixtureRuntime } from "./runtime";
  * actor other than the caller, or an official outside the caller's authority, is `not_found`
  * (the same answer as an id that does not exist). `services/oversight` writes the line through
  * `@academorix/audit` (`inspection.foreign_unsent.discarded`).
+ *
+ * The step-up id is the device's claim until the server finds it (ACA-2620). The server makes the
+ * id again from its own step-up records of the caller (`stepUpRecordOf`: each window a session of
+ * theirs was answered elevated until) and calls the line's reference verified only when one
+ * matches and the deletion day falls inside that session's time (its sign-in day to the window's
+ * last day, and not after today). Otherwise the line is still written — the items are gone from
+ * the device either way, and a refused event would leave no trace at all — but it says the
+ * step-up was not found (`detail` `step_up_unverified`), so nobody reads the reference as proof.
+ * The other officials are named on the line (`officials`), never as ids in its words.
  */
 
 const TAKEN = new Set<string>([...DEVICE_AUDIT_EVENT_FIELDS, "idempotencyKey"]);
@@ -42,7 +53,7 @@ function checkedEvent(input: Record<string, unknown>): DeviceAuditEvent {
     throw invalid("clientEventId", "The event's id is not one a device makes.");
   if (typeof actorId !== "string" || !actorId)
     throw invalid("actorId", "Who discarded is required.");
-  if (typeof stepUpId !== "string" || !/^stp_[0-9a-f]{32}$/.test(stepUpId))
+  if (typeof stepUpId !== "string" || !STEP_UP_ID_PATTERN.test(stepUpId))
     throw invalid("stepUpId", "The step-up's id is not one a device makes.");
   if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_COUNT)
     throw invalid("count", `How many is a whole number from 1 to ${MAX_COUNT}.`);
@@ -68,6 +79,21 @@ function checkedEvent(input: Record<string, unknown>): DeviceAuditEvent {
   };
 }
 
+/**
+ * Whether the server's own records hold the step-up the event names: a window of one of the
+ * caller's sessions whose id is the event's, with the deletion day inside that session's time.
+ */
+function stepUpVerified(rt: FixtureRuntime, officialId: string, event: DeviceAuditEvent): boolean {
+  const record = stepUpRecordOf(rt, officialId, event.stepUpId);
+  if (!record) return false;
+  const day = event.deletionDay;
+  return (
+    day >= iso(record.signedInAt).slice(0, 10) &&
+    day <= iso(record.until).slice(0, 10) &&
+    day <= iso(rt.nowMs()).slice(0, 10)
+  );
+}
+
 export function deviceEventsFixture(rt: FixtureRuntime): Pick<FieldApi, "reportDeviceEvent"> {
   return {
     reportDeviceEvent: (input) =>
@@ -84,19 +110,21 @@ export function deviceEventsFixture(rt: FixtureRuntime): Pick<FieldApi, "reportD
           if (seen.actorId !== official.id) throw notFound();
           return { clientEventId: event.clientEventId, auditId: seen.auditId, recorded: false };
         }
-        for (const id of event.officialIds)
-          if (!world.officials.some((o) => o.id === id)) throw notFound();
+        const officials = event.officialIds.map((id) => {
+          const found = world.officials.find((o) => o.id === id);
+          if (!found) throw notFound();
+          return found.key;
+        });
+        const verified = stepUpVerified(rt, official.id, event);
         const line = recordAudit(rt, caller, LOCAL_NOW, {
           kind: "inspection",
           what: {
             key: "foreign_unsent_discarded",
-            params: {
-              count: event.count,
-              day: event.deletionDay,
-              officials: event.officialIds.join(", "),
-            },
+            params: { count: event.count, day: event.deletionDay },
           },
+          ...(verified ? {} : { detail: { key: "step_up_unverified" } }),
           reference: event.stepUpId,
+          officials,
         });
         store[event.clientEventId] = { ...event, auditId: line.id };
         return { clientEventId: event.clientEventId, auditId: line.id, recorded: true };

@@ -9,8 +9,11 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 }));
 
 import {
+  hasSeenOpening,
   hasSeenWelcome,
+  markOpeningSeen,
   markWelcomeSeen,
+  OPENING_SEEN_KEY,
   readAcademyHint,
   rememberAcademyHint,
   WELCOME_ACADEMY_KEY,
@@ -24,6 +27,17 @@ describe("welcome store", () => {
     await markWelcomeSeen();
     expect(store.get(WELCOME_SEEN_KEY)).toBe("1");
     expect(await hasSeenWelcome()).toBe(true);
+  });
+  it("plays the opening once per install, apart from the welcome flag", async () => {
+    expect(await hasSeenOpening()).toBe(false);
+    await markWelcomeSeen();
+    expect(await hasSeenOpening()).toBe(false);
+    await markOpeningSeen();
+    expect(store.get(OPENING_SEEN_KEY)).toBe("1");
+    expect(await hasSeenOpening()).toBe(true);
+    // A fresh install (empty storage) plays it again.
+    store.clear();
+    expect(await hasSeenOpening()).toBe(false);
   });
   it("keeps the academy hint a link opened the welcome with", async () => {
     expect(await readAcademyHint()).toBeNull();

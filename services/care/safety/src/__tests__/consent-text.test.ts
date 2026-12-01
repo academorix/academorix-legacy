@@ -40,9 +40,50 @@ describe("the AI consent text in the apps", () => {
       "Amazon Bedrock in the EU (Sweden)",
       "is hosted on Google Cloud in Doha, Qatar",
       "directly in the app",
+      // ACA-2499: the match video passage, in the athlete's own words.
+      "If your academy turns it on",
+      "your coaches' questions about a match analysed from video",
+      "times of match events and measured numbers",
+      "never the video, a picture or a face",
+      "only when a coach has confirmed who is who",
+      "said yes to Video analysis",
+      "Only the coaches of your team can ask",
     ])
       expect(self).toContain(item);
     expect(self).not.toContain("child");
+  });
+
+  it("Arabic carries the match video passage; Russian serves the approved English (ACA-2499)", () => {
+    const read = (lang: string): Record<string, string> =>
+      JSON.parse(
+        readFileSync(
+          join(__dirname, `../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
+          "utf8",
+        ),
+      );
+    const ar = read("ar");
+    const ru = read("ru");
+    // A catalogue with no native review recorded never carries consent text (i18n check config
+    // `legalTexts`, CTO ruling 29 Nov). Russian is one of those, so it has no copy of these keys
+    // and a Russian reader gets the approved English text, passage included. Once a native review
+    // of ru is recorded this fails on purpose: then assert the Russian passage again.
+    const config: { legalTexts: { targets: string[] } } = JSON.parse(
+      readFileSync(
+        join(__dirname, "../../../../../packages/figentra/i18n/check.config.json"),
+        "utf8",
+      ),
+    );
+    expect(config.legalTexts.targets).toContain("locales/ru.json");
+    for (const key of [
+      "mobile.safety.consentKind.ai.description",
+      "mobile.safety.consentKind.ai.descriptionSelf",
+    ]) {
+      expect(ar[key]).toContain("«تحليل الفيديو»");
+      expect(ar[key]).toContain("«لاعباً من فريقنا»");
+      expect(ru[key]).toBeUndefined();
+      expect(en[key]).toContain("said yes to Video analysis");
+      expect(en[key]).toContain('"a player of ours"');
+    }
   });
 });
 
@@ -58,8 +99,9 @@ describe("the AI consent text names no condition and no model (ACA-2872 r7)", ()
     }
   });
 
-  it("they are versioned with the ledger: one AI_CONSENT_TEXT_VERSION for both, 2026-11-30.1", () => {
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.1");
+  it("they are versioned with the ledger: one AI_CONSENT_TEXT_VERSION for both, 2026-11-30.2", () => {
+    // 2026-11-30.1 (r7) and the ACA-2499 match video passage together (ACA-2630).
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
     expect(consentTextVersion("ai")).toBe(AI_CONSENT_TEXT_VERSION);
   });
 });

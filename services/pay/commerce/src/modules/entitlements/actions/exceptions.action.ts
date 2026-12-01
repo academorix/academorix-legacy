@@ -35,6 +35,7 @@ import type { SalesPolicy } from "../../tax/functions/tax-policy-rules.function"
 import { holds, me, read, staff } from "../../commerce/services/shared.service";
 import { settleUnresolvedReservation } from "../listeners/consumption.listener";
 import { invoiceHeldPayg } from "../functions/held.function";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.28 / E.31 — the exceptions queue beside the extras (`entitlement_exceptions`).
@@ -346,6 +347,7 @@ export const listEntitlementExceptions = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.view");
       const status = req.status ?? "open";
       if (!["open", "resolved", "all"].includes(status))
@@ -530,6 +532,7 @@ export const resolveEntitlementException = api(
   ): Promise<{ id: string; resolution: EntitlementExceptionResolution }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.adjust");
       const billing = await billingState(a.tenantID);
       const resolution = await writeOp(
@@ -561,6 +564,7 @@ export const resolveEntitlementExceptions = api(
   ): Promise<{ results: { id: string; resolution: EntitlementExceptionResolution }[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.adjust");
       const ids = [...new Set(req.ids)];
       if (!ids.length || ids.length > MAX_BATCH)

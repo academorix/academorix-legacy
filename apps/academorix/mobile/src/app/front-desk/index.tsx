@@ -13,6 +13,8 @@ import { DeskSessionChips } from "@/src/components/front-desk/desk-session-chips
 import { DeskStats } from "@/src/components/front-desk/desk-stats";
 import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
+import { PermissionGateState, usePermissionGate } from "@/src/components/ui/permission-gate";
+import { gateWaits } from "@/src/components/ui/permission-gate-model";
 import { Rise } from "@/src/components/ui/rise";
 import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Section } from "@/src/components/ui/section";
@@ -34,7 +36,10 @@ export default function FrontDeskScreen() {
   const { t } = useI18n();
   // A shared desk offers only the academy's allowed desk actions (row 4.40).
   const deskAllows = deskActionAllowed(useSharedDesk(), "checkIn");
-  const allowed = useCan("reception.checkin") && deskAllows;
+  const permitted = useCan("reception.checkin");
+  const allowed = permitted && deskAllows;
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(permitted);
   // The desk opens on the member's default branch (spec 057 V.28); the picker saves a change.
   const { selectable } = useActiveScope();
   const desk = useDeskBranch(selectable, allowed);
@@ -50,6 +55,8 @@ export default function FrontDeskScreen() {
         title={t("mobile.sharedDesk.actionOff")}
       />
     );
+  if (gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!allowed)
     return (
       <MessageScreen

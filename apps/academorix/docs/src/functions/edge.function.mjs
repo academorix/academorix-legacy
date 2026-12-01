@@ -7,15 +7,22 @@
 // Set-Cookie on the way out. Theme and language choices stay in the browser (localStorage, URL).
 
 /**
- * The page may load only its own files:
+ * The page may load only its own files, and Cloudflare Turnstile's one origin:
  *   script-src 'unsafe-inline'  Next writes page data and the theme bootstrap as inline scripts
+ *   script-src / frame-src https://challenges.cloudflare.com
+ *                               the Assistant's Turnstile check (ACA-2952, lib/turnstile.mjs):
+ *                               loaded only while the backend asks for it, on the first question
  *   style-src 'unsafe-inline'   Fumadocs sets layout variables in style attributes
  *   img-src data:               small inline images in the UI kit
- *   connect-src 'self'          the static search index (/api/search) only
+ *   connect-src 'self'          the static search index (/api/search) and the Assistant's own
+ *                               route (/api/assistant, which asks the backend server side)
  */
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${TURNSTILE_ORIGIN}`,
+  `frame-src ${TURNSTILE_ORIGIN}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",

@@ -18,7 +18,7 @@ import { CaseOpenSheet } from "@/components/case-open-sheet/case-open-sheet";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ExportMenu, type ExportTable } from "@/components/export-menu/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { PageHeader, PageShell } from "@academorix/console-kit";
 import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
   ResourceTable,

@@ -275,6 +275,10 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
   assert.equal(P.maskPrivatePath("/documents/sign/doc_123"), "/documents/sign/:id");
   assert.equal(P.maskPrivatePath("/ar/documents/sign/doc_123?x=1#y"), "/ar/documents/sign/:id");
   assert.equal(P.maskPrivatePath("/Pay/abc"), "/pay/:token");
+  // The account deletion link (ACA-2557): its token can delete the account.
+  assert.equal(P.maskPrivatePath(`/delete-account/${TOKEN}`), "/delete-account/:token");
+  assert.equal(P.maskPrivatePath(`/ar/delete-account/${TOKEN}?x=1#y`), "/ar/delete-account/:token");
+  assert.equal(P.maskPrivatePath("/legal/delete-account"), "/legal/delete-account");
   assert.equal(P.maskPrivatePath("/auth/magic?token=abcdefgh12"), "/auth/magic");
   assert.equal(P.maskPrivatePath("/ar/auth/magic?token=abcdefgh12#x"), "/ar/auth/magic");
   assert.equal(P.maskPrivatePath("/pay"), "/pay");
@@ -303,7 +307,7 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
 
 test("isPrivatePath: every private form, with a language prefix, query, hash and trailing slash", () => {
   const T = "Xk3_aB9-LmN0pQ";
-  for (const route of ["c", "check", "pay", "join", "s", "documents/sign"]) {
+  for (const route of ["c", "check", "pay", "join", "s", "documents/sign", "delete-account"]) {
     for (const prefix of ["", "/ar", "/fr", "/zh-hans", "/pt-br"]) {
       for (const tail of ["", "/", "?x=1", "#h", "/?x=1#h", "?redirect_status=succeeded#x"]) {
         const path = `${prefix}/${route}/${T}${tail}`;
@@ -339,6 +343,9 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
     "/auth/magical",
     "/auth/sign-in",
     "/legal/privacy",
+    "/delete-account",
+    "/legal/delete-account",
+    "/ar/legal/delete-account",
   ])
     assert.equal(P.isPrivatePath(p), false, p);
   // One source of truth: a path is private exactly when masking changes it or it is the magic link.

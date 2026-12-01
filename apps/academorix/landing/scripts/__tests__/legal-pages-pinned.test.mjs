@@ -16,7 +16,7 @@
  *      company-name rule), no "European Union" / "Ireland" and no Arabic or Russian equivalent; the
  *      EU appears only where the approved text places a sub-processor there (PostHog, Sentry, Amazon
  *      Bedrock), never next to Encore or the academy's own data;
- *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.1/<slug>.<en|ar>.md`, the
+ *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.2/<slug>.<en|ar>.md`, the
  *      current version (Russian and the twelve other languages: the English `.md`), whose
  *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs --check`); the
  *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo
@@ -207,7 +207,8 @@ test("the stub answers stale legal text, so a leak would show", () => {
 
 /**
  * Every sentence of v1.0 (English and Arabic) that v1.0.1 no longer holds: the ones that named the
- * company by its unregistered name. Once v1.0.1 is current, no page in any language serves one.
+ * company by its unregistered name. Once v1.0.1, or a later version, is current, no page in any
+ * language serves one (v1.0.2 changed the Terms' trial clause only, so it holds none either).
  */
 function strings(out) {
   const all = new Set();
@@ -223,11 +224,11 @@ function strings(out) {
   }
   return all;
 }
-const NOW = strings(render(CURRENT));
+const NOW = strings(render("1.0.1"));
 const V10_ONLY = [...strings(render("1.0"))].filter((s) => !NOW.has(s));
 
-test("no page serves the v1.0 text once v1.0.1 is current (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.1");
+test("no page serves the v1.0 text once v1.0.1 or a later version is current (ACA-2547)", () => {
+  assert.equal(CURRENT, "1.0.2");
   // v1.0 named the company in the summaries, short versions, about, VAT and contact clauses.
   assert.ok(V10_ONLY.length >= 10, `${V10_ONLY.length} v1.0 sentences`);
   for (const s of V10_ONLY) assert.ok(s.includes(FORMER), `v1.0 differs only by the name: ${s}`);
@@ -246,7 +247,7 @@ test("no page serves the v1.0 text once v1.0.1 is current (ACA-2547)", () => {
   }
 });
 
-test("the v1.0.1 sources match SHA256SUMS and the generated modules are current", () => {
+test("the v1.0.2 sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
     assert.equal(

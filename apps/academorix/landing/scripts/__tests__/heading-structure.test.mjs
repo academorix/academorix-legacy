@@ -45,6 +45,12 @@ const PAGE_OPENING_NOT_HERO = {
   demoBooking: "the demo page is one section, the booking form band carries the h1",
   statusBoard: "the status page is one section, the board carries the h1",
   certificateCheck: "the certificate check page is one section, the form carries the h1",
+  siteSearch: "the website search page is one section, the search band carries the h1",
+  appsStoreHome: "the Apps store home is one section, its title is the page h1 (ACA-2603)",
+  appsLanding:
+    "the landing's Apps page is one section, its intro's title is the page h1 (ACA-2608)",
+  integrationsHub:
+    "the integrations hub opens /integrations, its hero's title is the page h1 (ACA-2609)",
 };
 
 /**
@@ -83,6 +89,10 @@ const ALT_EMPTY = {
     why: "staff photo beside the staff name",
   },
   "src/components/land/sections/home/face.tsx": { n: 2, why: "a face beside the person's name" },
+  "src/components/land/sections/integrations/hub.tsx": {
+    n: 2,
+    why: "the 3D A in the hub's disc (light and dark files) inside the drawing the directory spells out",
+  },
   "src/components/land/sections/home/persona-cards.tsx": {
     n: 1,
     why: "portrait beside the lead text",

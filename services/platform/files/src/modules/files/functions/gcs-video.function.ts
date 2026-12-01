@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the Doha (GCP me-central1) match video store: resumable upload sessions for one raw/ object, object size, short V4 signed reads, create-only V4 signed writes of derived/ job outputs, bounded reads, deletes and prefix sweeps over the GCS JSON API, keyless.
+// Purpose: the Doha (GCP me-central1) match video store: resumable upload sessions for one raw/ object, object size, short V4 signed reads, create-only V4 signed writes of derived/ job outputs, bounded reads, server-side copies (a streamed read and an open-size resumable write of one raw/ object), deletes and prefix sweeps over the GCS JSON API, keyless.
 // Boundary: no SDK and no key file: tokens and signatures come from the runtime identity (metadata server, IAM signBlob); every fetch is injectable; never logs or keeps a session URI, a token or a signed URL; refuses any bucket outside me-central1.
 // Runtime: encore service (files); pure (no Encore import), so its tests run under plain vitest
 // Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
@@ -37,6 +37,10 @@ import type {
  *  - Write (job outputs only): one V4 signed PUT URL per output name, with the content type and
  *    `x-goog-if-generation-match: 0` signed, so it can create its one `derived/` object and never
  *    overwrite one; a key outside `derived/` is refused before anything is signed.
+ *  - Copy (a session's recording filed as its match video, ACA-2831): the server streams the source object's bytes
+ *    (JSON API `alt=media`, the runtime identity) and writes them to one new `raw/` object through its own resumable
+ *    session, create only, whose size is told with the last chunk (the join's size is known only at its end). A copy
+ *    over its limit, or with no bytes, cancels the session: nothing is created.
  *  - Delete: object delete and prefix sweeps of `raw/<tenant uuid>/video/`,
  *    `raw/<tenant uuid>/skills/` and `derived/<tenant uuid>/` (and the older bare prefixes; tenant
  *    erasure). Deletion needs the bucket and the runtime identity only, never the privacy
@@ -279,6 +283,123 @@ export async function startResumableSession(
   if (!location.startsWith(base) || !/[?&]upload_id=[^&]+/.test(location))
     throw new GcsError(502, "session_location_unexpected");
   return location;
+}
+
+/**
+ * A resumable session for one object whose size is told with its last chunk (a copy the server streams itself):
+ * content type pinned, create only. Answers the session URI, checked to be this bucket's own upload URL; it is used
+ * by the server at once and kept nowhere.
+ */
+export async function startOpenResumableSession(
+  env: GcsEnv,
+  o: { objectKey: string; mime: string },
+): Promise<string> {
+  const base = `https://${GCS_HOST}/upload${bucketPath(env.bucket)}/o?`;
+  const res = await call(
+    env,
+    "POST",
+    `${base}uploadType=resumable&name=${encodeRfc3986(o.objectKey)}&ifGenerationMatch=0`,
+    {
+      headers: {
+        "content-type": "application/json; charset=UTF-8",
+        "x-upload-content-type": o.mime,
+      },
+      body: JSON.stringify({ name: o.objectKey, contentType: o.mime }),
+    },
+  );
+  if (!res.ok) throw new GcsError(res.status, await reasonOf(res, "session_start_failed"));
+  const location = res.headers.get("location") ?? "";
+  if (!location.startsWith(base) || !/[?&]upload_id=[^&]+/.test(location))
+    throw new GcsError(502, "session_location_unexpected");
+  return location;
+}
+
+/** One chunk to a session (the runtime identity's token; the session URI is never logged). */
+async function sendChunk(
+  env: GcsEnv,
+  sessionUrl: string,
+  bytes: Uint8Array,
+  range: string,
+): Promise<Response> {
+  const token = await env.identity.accessToken();
+  return (env.fetch ?? fetch)(sessionUrl, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${token}`, "content-range": range },
+    body: bytes,
+  });
+}
+
+/**
+ * Stream bytes into an open session in chunks of GCS_CHUNK_BYTES (a multiple of 256 KiB), the last one with the
+ * total. Over `maxBytes`, or with no bytes at all, the session is cancelled and nothing is created
+ * (`object_too_large`, `object_empty`). Answers the stored size.
+ */
+export async function uploadToSession(
+  env: GcsEnv,
+  sessionUrl: string,
+  bytes: AsyncIterable<Uint8Array>,
+  maxBytes: number,
+): Promise<number> {
+  let pending: Uint8Array[] = [];
+  let buffered = 0;
+  let sent = 0;
+  const cancel = async () => {
+    const token = await env.identity.accessToken();
+    await (env.fetch ?? fetch)(sessionUrl, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}` },
+    }).catch(() => undefined);
+  };
+  try {
+    for await (const chunk of bytes) {
+      if (sent + buffered + chunk.length > maxBytes) throw new GcsError(413, "object_too_large");
+      pending.push(chunk);
+      buffered += chunk.length;
+      while (buffered > GCS_CHUNK_BYTES) {
+        // More than one chunk held: send one now (never the last: its total is not known yet).
+        const all = Buffer.concat(pending);
+        const res = await sendChunk(
+          env,
+          sessionUrl,
+          all.subarray(0, GCS_CHUNK_BYTES),
+          `bytes ${sent}-${sent + GCS_CHUNK_BYTES - 1}/*`,
+        );
+        if (res.status !== 308)
+          throw new GcsError(res.status, await reasonOf(res, "chunk_refused"));
+        sent += GCS_CHUNK_BYTES;
+        const rest = all.subarray(GCS_CHUNK_BYTES);
+        pending = [rest];
+        buffered = rest.length;
+      }
+    }
+    const total = sent + buffered;
+    if (total === 0) throw new GcsError(400, "object_empty");
+    const last = Buffer.concat(pending);
+    const res = await sendChunk(env, sessionUrl, last, `bytes ${sent}-${total - 1}/${total}`);
+    if (res.status !== 200 && res.status !== 201)
+      throw new GcsError(res.status, await reasonOf(res, "upload_not_finished"));
+    return total;
+  } catch (e) {
+    await cancel();
+    throw e;
+  }
+}
+
+/** An object's bytes as they arrive (JSON API `alt=media`, the runtime identity); refused when there is none. */
+export async function* streamGcsObject(env: GcsEnv, key: string): AsyncGenerator<Uint8Array> {
+  const res = await call(env, "GET", `${objectUrl(env, key)}?alt=media`);
+  if (!res.ok) throw new GcsError(res.status, await reasonOf(res, "object_read_failed"));
+  if (!res.body) return;
+  const reader = res.body.getReader();
+  try {
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) return;
+      yield next.value;
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /** The stored object's size, or null when there is none (an upload still in flight has none). */
@@ -740,5 +861,28 @@ export class GcsResumableVideoStorage implements MatchVideoStorage {
     for (const prefix of this.tenantPrefixes(tenantUuid))
       left += (await listGcsPrefix(env, prefix)).length;
     return left;
+  }
+
+  /** A stored original's bytes, for a copy the server makes itself (gated like a read). */
+  async readObject(objectKey: string): Promise<AsyncIterable<Uint8Array>> {
+    const env = await this.env();
+    return streamGcsObject(env, rawObjectKey(objectKey));
+  }
+
+  /**
+   * A new original from bytes the server streams (a copy): one open-size resumable session for the academy's own
+   * `raw/` key, create only. Refused when something is already stored under the key.
+   */
+  async writeObject(
+    slot: { objectKey: string; mime: string; tenantId: string },
+    bytes: AsyncIterable<Uint8Array>,
+    maxBytes: number,
+  ): Promise<{ sizeBytes: number }> {
+    const env = await this.env();
+    const key = rawObjectKey(slot.objectKey, this.tenantUuidOf(slot.tenantId));
+    if ((await gcsObjectSize(env, key)) !== null)
+      throw new Error("a video is already stored under this key");
+    const session = await startOpenResumableSession(env, { objectKey: key, mime: slot.mime });
+    return { sizeBytes: await uploadToSession(env, session, bytes, maxBytes) };
   }
 }

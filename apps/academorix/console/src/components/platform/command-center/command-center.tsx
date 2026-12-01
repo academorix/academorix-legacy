@@ -1,4 +1,9 @@
-import { useEntitySearch, useResolveRecord, MIN_SEARCH_LENGTH } from "@academorix/api/react";
+import {
+  useEntitySearch,
+  useFlag,
+  useResolveRecord,
+  MIN_SEARCH_LENGTH,
+} from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
@@ -10,6 +15,7 @@ import {
   Gear,
   Hashtag,
   MapPin,
+  Megaphone,
   Persons,
   Magnifier,
   Plus,
@@ -26,6 +32,10 @@ import { useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useDebounced } from "@/components/dashboard/filters";
+import {
+  handOffAnnouncementDraft,
+  prefillFromTyped,
+} from "@/components/dashboard/notifications/announcement-handoff";
 import { useCanOpen } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useT } from "@/components/i18n/i18n";
@@ -45,7 +55,9 @@ import {
   groupByCategory,
   type PaletteCategory,
 } from "./grouping";
+import { handOffAthleteName, handOffTeamName } from "./form-handoff";
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
+import { QUICK_ACTION_HREF, quickActionsFor, type QuickAction } from "./quick-actions";
 import { ALWAYS_MATCH, matchesInput } from "./quick-links";
 import { readRecentItems, rememberFrequent, rememberRecentRecord, stillOpenable } from "./recents";
 import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
@@ -61,7 +73,9 @@ import { PhoneSheet } from "../shell/phone-sheet";
  * menu. Typed text puts "Ask the Assistant" first and "See all results" under it, then the
  * records found (grouped by kind, matched words underlined), Navigation, Create, Commands and Help.
  * With nothing typed: the open page's commands, then Recent (the last eight pages and records the
- * person may still open). Everything is a typed `Command` (./registry), so the same list can be
+ * person may still open). Typed words can also start a form with them filled in (K1, ACA-703,
+ * `palette.actions`): "New athlete: “Sara Ali”", "New team", "Send an announcement", each only
+ * where the person may open that form; nothing is saved until they finish it. Everything is a typed `Command` (./registry), so the same list can be
  * offered to the assistant.
  */
 
@@ -72,6 +86,20 @@ export interface CommandCenterProps extends BuiltInHandlers {
 
 /** Entity rows come from the server already matched: the list's own filter must not drop them. */
 const ALWAYS = ALWAYS_MATCH;
+
+/** The words of each "start a form with this" row (K1). */
+const QUICK_TITLE = {
+  athlete: "console.palette.quick.athlete",
+  team: "console.palette.quick.team",
+  announce: "console.palette.quick.announce",
+} as const;
+
+/** Hands the typed words to the form a row opens (in memory, never in the address). */
+function handOff(q: QuickAction): void {
+  if (q.kind === "athlete") handOffAthleteName(q.text);
+  else if (q.kind === "team") handOffTeamName(q.text);
+  else handOffAnnouncementDraft(prefillFromTyped(q.text));
+}
 
 /** A found record (not the Assistant, See all or open-by-id rows): its matched words are underlined. */
 const FOUND = /^entity\.(?!assistant\.|search\.|record\.)/;
@@ -94,6 +122,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const pageGroups = usePageCommandGroups();
   const { commands, navHeadings } = useBuiltInCommands(handlers);
   const assistant = useAssistant();
+  const quickOn = useFlag("palette.actions");
   const userId = me?.user.id ?? null;
   const [input, setInput] = useState("");
   // A display id typed or pasted (ATH-000123) opens that record (spec 056 §16).
@@ -387,6 +416,27 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         run: () => void navigate(searchHref(parsed.term, parsed.kind)),
       }
     : null;
+  // Start a form with the typed words (K1): only the forms this person may open.
+  const quickRows: Command[] = quickOn
+    ? quickActionsFor({ input, kind: parsed.kind, displayId: displayId !== null })
+        .filter((q) => canOpen(QUICK_ACTION_HREF[q.kind]))
+        .map((q) => ({
+          id: `quick.${q.kind}`,
+          title: t(QUICK_TITLE[q.kind], { text: q.text }),
+          description: t("console.palette.quick.hint"),
+          group: "create",
+          icon:
+            q.kind === "announce" ? (
+              <Megaphone aria-hidden className="size-4 shrink-0 text-muted" />
+            ) : (
+              <Plus aria-hidden className="size-4 shrink-0 text-muted" />
+            ),
+          run: () => {
+            handOff(q);
+            void navigate(QUICK_ACTION_HREF[q.kind]);
+          },
+        }))
+    : [];
   const noRecords = searching && !entities.isFetching && !entities.isError && hits.length === 0;
 
   const dialog = (
@@ -456,6 +506,12 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       >
         {group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)}
         {seeAllRow ? group(null, "seeall", [seeAllRow], ALWAYS) : null}
+        {group(
+          catHeading("create", t("console.palette.quick.heading")),
+          "quick",
+          quickRows,
+          ALWAYS,
+        )}
         {group(catHeading("record"), "record", recordCommands, input)}
         {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
         {!input

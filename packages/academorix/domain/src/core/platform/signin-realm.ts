@@ -364,6 +364,284 @@ export function emailDomainAllowed(policy: SignInPolicy, email: string): boolean
   return !!domain && list.some((d) => domain === d || domain.endsWith(`.${d}`));
 }
 
+/*
+ * Guests of an organization that requires single sign-on (owner decision, option A, FIG-88,
+ * 28 Nov 2026; board OrgSignInPolicy "People outside elitegroup.ae"). The single sign-on rule binds
+ * the identities on the organization's VERIFIED single sign-on domains. Anyone else the
+ * organization added is a guest: a guest signs in with a passkey or an email code, and never holds
+ * an owner or admin role there (refused when granted, and refused at sign-in if found). An
+ * organization with no verified domain has no guests: the rule then binds every member, as before
+ * (single sign-on, or an owner's break-glass passkey), so losing a domain never opens a way in.
+ * Classified on every check from the domains verified at that moment: a domain verified or removed
+ * re-classifies the next sign-in and the next grant.
+ */
+
+/** The ways in an off-domain guest has while single sign-on is required. */
+export const ORG_GUEST_SIGN_IN_METHODS: readonly SignInMethod[] = ["passkey", "email_code"];
+
+/** Organization roles a guest can never hold while single sign-on is required. */
+export const ORG_GUEST_FORBIDDEN_ROLES: readonly string[] = ["owner", "admin"];
+
+/** The domain of an address, lower case, or null when it has none. */
+export function emailDomainOf(email: string | null | undefined): string | null {
+  const e = (email ?? "").trim().toLowerCase();
+  const at = e.lastIndexOf("@");
+  const domain = at > 0 ? e.slice(at + 1).replace(/\.$/, "") : "";
+  return domain || null;
+}
+
+/**
+ * Whether an address is a guest's: the organization verified at least one domain and this address
+ * is on none of them (exact domain match, as single sign-on itself checks). No address is never on
+ * a domain, so it is a guest's too.
+ */
+export function isOrganizationGuest(
+  email: string | null | undefined,
+  verifiedDomains: readonly string[],
+): boolean {
+  const verified = verifiedDomains.map((d) => d.trim().toLowerCase()).filter(Boolean);
+  if (verified.length === 0) return false;
+  const domain = emailDomainOf(email);
+  return !domain || !verified.includes(domain);
+}
+
+/** Whether an organization role may be held by a guest of an organization requiring single sign-on. */
+export const guestMayHoldRole = (role: string): boolean =>
+  !ORG_GUEST_FORBIDDEN_ROLES.includes(role);
+
+/*
+ * Owner lockout (CTO ruling, 28 Nov 2026; auth realm r2). A guest holding an owner or admin role is
+ * refused every way in, the owner's break-glass passkey included, so turning "single sign-on
+ * required" on, or changing the verified domains while it is on, must never turn an owner or admin
+ * into a guest: if every owner sat on an off-domain address, nobody could sign in to fix it. The
+ * change is refused while anyone would be locked out, and the refusal says who (names only to a
+ * caller who may already see the members, else a count) and what to do.
+ */
+
+/** An owner or admin as the lockout check sees them (names and addresses read per check). */
+export interface OrgLockoutMember {
+  /** usr_… */
+  userId: string;
+  name: string;
+  email: string | null;
+  role: string;
+}
+
+/** A domain list as the rule reads it: lower case, trimmed, blanks left out. */
+const domainsOf = (list: readonly string[]): string[] =>
+  list.map((d) => d.trim().toLowerCase()).filter(Boolean);
+
+/**
+ * Whether a domain change (or a lapse) takes an organization that had verified domains to none
+ * (auth realm r4). Single sign-on signs in only addresses on a verified domain, so while it is
+ * required that change locks out every owner and admin, though nobody "becomes a guest".
+ * `before` null (turning single sign-on on) is not a domain change.
+ */
+export function leavesNoVerifiedDomain(
+  after: readonly string[],
+  before: readonly string[] | null,
+): boolean {
+  return before !== null && domainsOf(before).length > 0 && domainsOf(after).length === 0;
+}
+
+/**
+ * The owners and admins a change would lock out: a guest under the domains `after`, and not one
+ * under `before` (`null`: the rule did not bind them yet, as when single sign-on is turned on).
+ * A change that leaves no verified domain (`leavesNoVerifiedDomain`, auth realm r4) locks out
+ * every owner and admin: single sign-on then signs nobody in, and every other way in is refused
+ * to a member it binds (the owners' break-glass passkey aside).
+ */
+export function guestLockout(
+  members: readonly OrgLockoutMember[],
+  after: readonly string[],
+  before: readonly string[] | null,
+): OrgLockoutMember[] {
+  if (leavesNoVerifiedDomain(after, before))
+    return members.filter((m) => !guestMayHoldRole(m.role));
+  return members.filter(
+    (m) =>
+      !guestMayHoldRole(m.role) &&
+      isOrganizationGuest(m.email, after) &&
+      (before === null || !isOrganizationGuest(m.email, before)),
+  );
+}
+
+/**
+ * The refusal for requiring single sign-on while the organization has no verified domain (CTO
+ * ruling, 28 Nov 2026; auth realm r5), or null once it has at least one. Single sign-on signs in
+ * only addresses on a verified domain, so requiring it with none would sign nobody in and bind
+ * every owner and admin, locking them out. Blank entries don't count.
+ */
+export function ssoRequiredDomainProblem(verified: readonly string[]): string | null {
+  if (domainsOf(verified).length > 0) return null;
+  return "Verify at least one domain before requiring single sign-on: it signs in only addresses on a verified domain, so with none it would sign nobody in and lock out every owner and admin. Add your organization's domain, verify it, then turn it on.";
+}
+
+/** Which change the lockout check refuses. */
+export type OrgLockoutChange = "require_sso" | "domains";
+
+/**
+ * The refusal for a lockout, or null when nobody would be locked out. `mayName`: the caller may
+ * already see the organization's members, so the people are named; otherwise only counted.
+ * `noDomainLeft`: the change leaves no verified domain (`leavesNoVerifiedDomain`), which says why.
+ */
+export function guestLockoutProblem(
+  locked: readonly OrgLockoutMember[],
+  opts: { mayName: boolean; change: OrgLockoutChange; noDomainLeft?: boolean },
+): string | null {
+  if (locked.length === 0) return null;
+  const n = locked.length;
+  const counted = n === 1 ? "1 owner or admin" : `${n} owners or admins`;
+  const names = locked
+    .map((m) => m.name.trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  const who = opts.mayName && names.length === n ? `${counted} (${names.join(", ")})` : counted;
+  if (opts.noDomainLeft)
+    return `This domain change would leave no verified domain while single sign-on is required, which would lock out ${who}: single sign-on only signs in addresses on a verified domain. Verify another domain first, or stop requiring single sign-on, then try again.`;
+  const what =
+    opts.change === "require_sso"
+      ? "Requiring single sign-on now would lock out"
+      : "This domain change would lock out";
+  const fix =
+    opts.change === "require_sso"
+      ? "Give them an address on a verified domain, or make them viewers, then turn it on."
+      : "Give them an address on a domain that stays verified, or make them viewers, then try again.";
+  return `${what} ${who}: their address is on none of the organization's verified domains, and a guest can't hold an owner or admin role. ${fix}`;
+}
+
+/**
+ * A privileged holder as the lockout checks count them (auth realm r3): an organization's owners
+ * and admins AND the academy-level holders of a grant a guest may not hold (the academy's owner or
+ * admin role, a custom role ranking at admin or holding a management permission, a management
+ * permission) in each of its academies. A guest holding either is refused every way in, so both
+ * count. One entry per person: the academy word is folded to the organization's (`owner` for an
+ * academy owner, else `admin`), so `guestLockout` binds them like an organization's own.
+ */
+export function privilegedHolders(
+  organization: readonly { userId: string; role: string }[],
+  academy: readonly { userId: string; role: string }[],
+): { userId: string; role: string }[] {
+  const out = new Map<string, string>();
+  for (const m of organization) if (!guestMayHoldRole(m.role)) out.set(m.userId, m.role);
+  for (const h of academy) {
+    const role = h.role === "owner" ? "owner" : "admin";
+    const known = out.get(h.userId);
+    if (!known || (known !== "owner" && role === "owner")) out.set(h.userId, role);
+  }
+  return [...out.entries()]
+    .map(([userId, role]) => ({ userId, role }))
+    .sort((a, b) => a.userId.localeCompare(b.userId));
+}
+
+/*
+ * The daily DNS re-check of a verified single sign-on domain (auth realm r3; CTO default 3, pending
+ * confirmation). After its failed checks a lapsed domain drops to pending, unless dropping it would
+ * lock out an owner or admin (organization- or academy-level) of an organization that requires
+ * single sign-on: nobody chose that change, and a guest holding those roles is refused every way
+ * in, break-glass included. Then the domain stays verified with a warning (`lapsed_protected`),
+ * the organization's owners and admins and Ops are told, and nothing is reclassified until a human
+ * acts (re-proves the record, or moves the people off the domain, after which the next check
+ * drops it). The organization's last verified domain locks out every owner and admin when it goes
+ * (`leavesNoVerifiedDomain`, auth realm r4), so it is always protected while single sign-on is
+ * required.
+ *
+ * CTO ruling (28 Nov 2026, auth realm r4): a `lapsed_protected` domain keeps ONLY the lockout
+ * protection, the single sign-on requirement and its existing members' access. Everything else it
+ * grants is suspended (identity sso.ts / scim.ts): no new account is made or taken over through
+ * it, no one joins through it without an invitation, and (r5) single sign-on through it accepts
+ * only a provider subject already linked to the connection, never an address matched by email;
+ * whoever buys the lapsed domain gains nothing.
+ * The owners and admins are warned daily; Ops gets a high alert once it has lasted
+ * `DOMAIN_LAPSE_HIGH_ALERT_DAYS`; it is never removed automatically.
+ */
+
+/** Days a protected lapse lasts before Ops gets a high alert (CTO ruling, 28 Nov 2026). */
+export const DOMAIN_LAPSE_HIGH_ALERT_DAYS = 14;
+
+/**
+ * How long a protected lapse has lasted (whole days since `since`, at least 0) and whether Ops
+ * gets the high alert for it. A lapse with no start recorded counts from now.
+ */
+export function domainLapseAge(
+  since: Date | string | null,
+  now: number = Date.now(),
+): { days: number; high: boolean } {
+  const at = since === null ? Number.NaN : new Date(since).getTime();
+  const days = Number.isFinite(at) ? Math.max(0, Math.floor((now - at) / 86_400_000)) : 0;
+  return { days, high: days >= DOMAIN_LAPSE_HIGH_ALERT_DAYS };
+}
+
+/**
+ * Whether single sign-on through a `lapsed_protected` domain may go on (CTO rulings, 28 Nov 2026;
+ * auth realm r4 and r5): only for a provider subject already linked to the connection whose
+ * account already belongs to the realm. A new account, an account not yet in the realm, a group
+ * mapping that would make a newcomer a member, and a subject the connection has not linked yet (an
+ * address is never matched by email, so whoever bought the domain can't claim a member's mailbox)
+ * are refused: the domain grants no joins and no links while it lapses. An owner or admin who never
+ * used single sign-on is refused too and uses break-glass. A domain in good standing grants as
+ * before.
+ */
+export function lapsedDomainAllows(input: {
+  lapsed: boolean;
+  /** The provider subject is already linked to this connection (`sso_identities`). */
+  linkedSubject: boolean;
+  /** The linked account already belongs to the realm. */
+  existingMember: boolean;
+}): boolean {
+  return !input.lapsed || (input.linkedSubject && input.existingMember);
+}
+
+/** What the re-check does with a domain that failed its checks. */
+export type DomainLapseVerdict = { kind: "drop" } | { kind: "protect"; locked: OrgLockoutMember[] };
+
+export function domainLapseVerdict(input: {
+  /** The realm is an organization whose policy requires single sign-on. */
+  ssoRequired: boolean;
+  /** Its privileged holders (`privilegedHolders`), with the addresses read now. */
+  members: readonly OrgLockoutMember[];
+  /** Its verified domains now, the lapsed one included. */
+  verified: readonly string[];
+  /** The lapsed domain. */
+  domain: string;
+}): DomainLapseVerdict {
+  if (!input.ssoRequired) return { kind: "drop" };
+  const lapsed = input.domain.trim().toLowerCase();
+  const after = input.verified.filter((d) => d.trim().toLowerCase() !== lapsed);
+  const locked = guestLockout(input.members, after, input.verified);
+  return locked.length ? { kind: "protect", locked } : { kind: "drop" };
+}
+
+/**
+ * The refusal for moving an academy into an organization that requires single sign-on while
+ * `count` of the academy's privileged holders would be its guests (counted, never named: the caller
+ * may not see the academy's grants). Null when nobody would be.
+ */
+export function guestMoveProblem(count: number, organization: string): string | null {
+  if (!Number.isInteger(count) || count <= 0) return null;
+  const org = organization.trim() || "That organization";
+  const who =
+    count === 1
+      ? "1 person holding an owner, admin or settings-managing role"
+      : `${count} people holding owner, admin or settings-managing roles`;
+  return `${org} requires single sign-on, and moving this academy into it would make ${who} here a guest: their address is on none of its verified domains, and a guest can't hold those roles. Give them an address on a verified domain, or change their roles, then move the academy.`;
+}
+
+/**
+ * The policy with single sign-on no longer required (its switch off, `sso` out of the required
+ * methods; none left = any allowed method), every other value kept. Undoing a "require single
+ * sign-on" whose after-commit lockout check failed when someone saved the profile since (auth realm
+ * r3, tenancy realms.ts): their other changes stay, only the lockout goes.
+ */
+export function policyWithoutSsoRequired(policy: SignInPolicy): SignInPolicy {
+  const required = policy.methods.required?.filter((m) => m !== "sso") ?? null;
+  return {
+    ...policy,
+    methods: { ...policy.methods, required: required && required.length > 0 ? required : null },
+    sso: { ...policy.sso, required: false },
+  };
+}
+
 /** Whether a session made with `method` satisfies the policy's required methods. */
 export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | null): boolean {
   if (!method || !policy.methods.allowed.includes(method)) return false;
@@ -373,6 +651,18 @@ export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | nul
 /* ------------------------------------------------------------------------- public context */
 
 /** Presentation-safe sign-in context of a host. No ids, counts, plans or statuses. */
+/**
+ * One academy an organization's sign-in page lists (board AuthRealmSignIn B, "One sign-in for every
+ * academy"): its name, the country it is based in and its logo. Live academies only; no id.
+ */
+export interface SignInAcademy {
+  name: string;
+  /** ISO 3166-1 alpha-2 ("AE"), or null when the academy didn't say. */
+  country: string | null;
+  /** A public https logo, or null. */
+  logoUrl: string | null;
+}
+
 export interface SignInContext {
   outcome: "found";
   realm: {
@@ -403,6 +693,8 @@ export interface SignInContext {
   environment: "beta" | "staging" | "production" | null;
   /** The cleaned host the context is for; the auth page returns there after sign-in. */
   host: string;
+  /** An organization's live academies, by name (at most 12); empty for any other realm. */
+  academies?: SignInAcademy[];
 }
 
 export type SignInContextAnswer = SignInContext | { outcome: "unknown_host" };

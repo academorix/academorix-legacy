@@ -143,6 +143,28 @@ export default defineSettings("marketing", {
     group: "delivery",
     surfaces: ["console"],
   },
+  /*
+   * Boost approval (ACA-1521 round 2, CTO ruling 29 Nov): off by default, the member who made or sent a
+   * boost may approve it themselves after a step-up (their second factor, proved just now), audited.
+   * On: two different people always (another member approves; an own boost is refused even with a
+   * step-up). Read by marketing's approval (boost-approval.ts, a failed read counts as on); owners and
+   * admins edit it, and the key's history records who changed it and when.
+   */
+  "marketing.boost.requireSecondApprover": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.marketing.boost.requireSecondApprover",
+      description: "setting.marketing.boost.requireSecondApprover.description",
+    },
+    keywords: ["boost", "approval", "approver", "two people", "meta", "ads", "step-up"],
+    page: "marketing",
+    group: "boost",
+    surfaces: ["console"],
+  },
   // CSV contact import (row 2.75): how long the double opt-in link in the confirmation email works.
   "marketing.importConfirmDays": {
     type: "integer",

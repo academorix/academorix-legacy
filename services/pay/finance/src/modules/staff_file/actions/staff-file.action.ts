@@ -3,8 +3,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "#lib/authz";
-import { guard, coded } from "#lib/errors";
+import { academyRootOf, can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { presentExpenses } from "../../finance/actions/api.action";
 import {
   ExpenseRow,
@@ -29,6 +29,7 @@ import type {
   StaffFileWire,
   StaffPayslipWire,
 } from "../../finance/functions/wire.function";
+import { gate } from "../../finance/functions/gate.function";
 
 /*
  * The staff file (spec 056 §13 — Staff 360 / Coach 360). One read assembles what the console shows
@@ -126,7 +127,12 @@ async function knownStaff(a: Caller, staffId: string) {
 }
 
 const canCareer = (a: Caller) => can(a, "structure.view", null) || can(a, "payroll.view", null);
-const canEditCareer = (a: Caller) => can(a, "structure.edit", null);
+/**
+ * Career entries (experience, achievements) are the academy's HR record of a staff member, who
+ * has no node of their own here: they are edited on the academy root, never from a branch grant
+ * (ACA-2649).
+ */
+const canEditCareer = (a: Caller) => can(a, "structure.edit", academyRootOf(a));
 
 // --- views ---------------------------------------------------------------------------------------
 
@@ -168,6 +174,7 @@ export const staffFile = api(
   async ({ staffId }: { staffId: string }): Promise<StaffFileWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       if (!canCareer(a))
         throw coded.permissionDenied(
           "finance_missing_permission_structure_view",
@@ -320,6 +327,7 @@ export const saveStaffDocument = api(
   async (req: SaveStaffDocumentRequest): Promise<StaffDocumentWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       requirePermission(a, "payroll.manage", null);
       const { entry, profile } = await knownStaff(a, req.staffId);
       if (req.id) fromPublicId("staffDocument", req.id);
@@ -415,6 +423,7 @@ export const saveStaffExperience = api(
   async (req: SaveStaffExperienceRequest): Promise<StaffExperienceWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       if (!canEditCareer(a))
         throw coded.permissionDenied(
           "finance_missing_permission_structure_edit",
@@ -503,6 +512,7 @@ export const saveStaffBenefit = api(
   async (req: SaveStaffBenefitRequest): Promise<StaffBenefitWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       requirePermission(a, "payroll.manage", null);
       const { d, entry, profile } = await knownStaff(a, req.staffId);
       if (req.id) fromPublicId("staffBenefit", req.id);
@@ -587,6 +597,7 @@ export const saveStaffAchievement = api(
   async (req: SaveStaffAchievementRequest): Promise<StaffAchievementWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       if (!canEditCareer(a))
         throw coded.permissionDenied(
           "finance_missing_permission_structure_edit",
@@ -663,6 +674,7 @@ export const archiveStaffFileEntry = api(
   ): Promise<{ archived: boolean }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       const section = oneOf(req.section, SECTIONS, "the section");
       if (section === "documents" || section === "benefits")
         requirePermission(a, "payroll.manage", null);

@@ -2,6 +2,7 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 import { BaseSequencer, type TestSpecification } from "vitest/node";
 import { loadWeights, packShards } from "./scripts/test-shards.ts";
+import { subscriberMap } from "./scripts/test-subscriptions.ts";
 
 // `--shard=i/n` (CI, VITEST_SHARD) packs the files by measured duration instead of by count, so
 // the shards finish together (scripts/test-shards.ts). Without --shard nothing changes.
@@ -40,5 +41,17 @@ export default defineConfig({
     sequence: { sequencer: DurationSequencer },
     testTimeout: 30_000,
     hookTimeout: 60_000,
+    // ACA-2934: under `encore test`, a topic's subscriber modules are imported before its first
+    // publish in each test process, and one that fails to register is an offender
+    // (scripts/test-subscriptions.ts). Report mode (default) lists offenders in
+    // .test-subscriptions-report.json and fails nothing; ACA_2934_SUBSCRIBER_GUARD=fail (the
+    // nightly) fails the test. The map is read from the source once, here.
+    setupFiles: ["./scripts/test-subscriptions.setup.ts"],
+    globalSetup: ["./scripts/test-subscriptions.global.ts"],
+    provide: {
+      subscriberModules: process.env.ENCORE_RUNTIME_LIB
+        ? subscriberMap(import.meta.dirname).byTopic
+        : {},
+    },
   },
 });

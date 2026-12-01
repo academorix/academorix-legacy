@@ -40,6 +40,10 @@ const SERVICES = [
   "academorix/wearables",
   "academorix/assistant",
   "academorix/reports",
+  "comms/showcase",
+  // oversight
+  "oversight/oversight",
+  "oversight/handshake",
 ];
 const ROOT = resolve(__dirname, "../../..");
 

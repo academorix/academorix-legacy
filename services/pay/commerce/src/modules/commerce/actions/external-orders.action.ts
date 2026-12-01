@@ -1,3 +1,4 @@
+import { HIRE_DEPOSIT_LINE } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
@@ -218,8 +219,14 @@ export const cancelExternalOrder = api(
     }),
 );
 
-/** A facility hire's refundable deposit is its own order line; its description starts with this. */
-export const BOOKING_DEPOSIT_LINE = "Refundable deposit";
+/**
+ * A facility hire's refundable deposit is its own order line; its description starts with this (the domain's word, which
+ * a package quote's guest invoice uses too, ACA-1498).
+ */
+export const BOOKING_DEPOSIT_LINE = HIRE_DEPOSIT_LINE;
+
+/** A guest invoice of a hire quote (an outside hirer, V21 / ACA-1498): refunded the way it was paid, never a wallet. */
+const HIRE_QUOTE_REF = /^hire-quote:[A-Za-z0-9_.-]{4,140}$/;
 
 /**
  * Give a facility hire's deposit back (row 2.34): refund the deposit line of the booking's paid
@@ -227,6 +234,11 @@ export const BOOKING_DEPOSIT_LINE = "Refundable deposit";
  * (after the hire ended); the deposit was agreed as refundable when it was charged, so it does
  * not wait in the approvals inbox. Idempotent per booking. `refunded: false` when the booking's
  * order carries no deposit line (nothing was charged through commerce).
+ *
+ * A hire sold through a package quote's pay link (ACA-1498) was paid on the quote's GUEST invoice: facilities names
+ * that invoice's `externalRef` ("hire-quote:<quoteId>", read from its own sale row, never from a request), and the
+ * deposit line goes back the way it was paid (the pay link's card; a guest has no wallet, so a wallet refund is
+ * refused). Still keyed per booking, so a replayed release refunds once.
  */
 export const releaseBookingDeposit = api(
   {
@@ -238,22 +250,30 @@ export const releaseBookingDeposit = api(
   async (req: {
     bookingId: string;
     note: string;
+    /** A package quote's guest invoice ("hire-quote:<quoteId>"): its deposit line goes back the way it was paid. */
+    externalRef?: string;
   }): Promise<{ refunded: boolean; refundId: string | null; amountMinor: number }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("facilityBooking", req.bookingId);
+      const guestRef = req.externalRef ?? null;
+      if (guestRef !== null && !HIRE_QUOTE_REF.test(guestRef))
+        throw coded.invalidArgument(
+          "commerce_externalref_is_malformed",
+          "externalRef is malformed",
+        );
       return writeOp(
         userActor(a),
         {
           op: "releaseBookingDeposit",
           key: `booking-deposit:${req.bookingId}`,
-          request: { bookingId: req.bookingId },
+          request: { bookingId: req.bookingId, externalRef: guestRef },
         },
         async (tx) => {
           const none = { refunded: false, refundId: null as string | null, amountMinor: 0 };
           const o = await tx.em.findOne(
             OrderRow,
-            { externalRef: `booking:${req.bookingId}` },
+            { externalRef: guestRef ?? `booking:${req.bookingId}` },
             { filters: { scope: false } },
           );
           const line = o?.lines.find((l) => l.description.startsWith(BOOKING_DEPOSIT_LINE));
@@ -269,7 +289,8 @@ export const releaseBookingDeposit = api(
             orderId: o.id,
             invoiceId: null,
             amountMinor,
-            destination: "wallet",
+            // a guest has no wallet: the way it was paid (the card of the pay link); never a wallet (refunds.ts refuses)
+            destination: guestRef ? "original" : "wallet",
             reason: "other",
             note: (req.note.trim() || "Facility hire deposit released").slice(0, 500),
             requestedBy: "staff",

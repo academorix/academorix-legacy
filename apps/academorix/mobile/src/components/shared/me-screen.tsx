@@ -1,6 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
-import { useMyStaffPhoto, useMyWebsiteProfile, useTenantContext } from "@academorix/api/react";
+import {
+  useFlag,
+  useMyStaffPhoto,
+  useMyWebsiteProfile,
+  useTenantContext,
+} from "@academorix/api/react";
 import * as Haptics from "@/src/functions/haptics.function";
 import { router, usePathname } from "expo-router";
 import { Button, LinkButton, ListGroup, Skeleton } from "heroui-native";
@@ -14,6 +19,7 @@ import {
   Megaphone,
   Settings,
   UsersRound,
+  Video,
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
@@ -72,6 +78,12 @@ export function MeScreen({
   const leaveGuard = useLeaveGuard();
   // Community is off in production until the module is switched on: with the flag off, no entry.
   const communityOn = useModuleOn("community");
+  // A phone on a tripod (ACA-2830): "Camera" for coaches and staff while the academy's cameras are switched on (both
+  // switches are the server's answer); the code from the console is what makes the phone a camera.
+  const camerasOn = useFlag("venue.cameras") === true;
+  const camerasAvailable = useFlag("venue.cameras.available") === true;
+  const showCamera =
+    camerasOn && camerasAvailable && (persona === "coach" || isStaffPersona(persona));
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   // Never a skeleton for ever: the active membership, else the first one, stands in while the
   // academy's own read is out; with neither and a read that is not coming, a Notice says so.
@@ -296,6 +308,15 @@ export function MeScreen({
           href="/settings"
         />
         <NavRow icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
+        {showCamera ? (
+          <NavRow
+            testID="me.camera"
+            icon={Video}
+            title={t("mobile.camera.title")}
+            description={t("mobile.camera.menuHint")}
+            href="/camera"
+          />
+        ) : null}
         {communityOn ? (
           <NavRow
             testID="me.community"

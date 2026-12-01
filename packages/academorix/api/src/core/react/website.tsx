@@ -1,20 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
-import { withIdempotencyKey } from "../endpoint-registry";
+import {
+  usePublishSiteV2Mutation,
+  useRestoreSiteVersionMutation,
+  useRevertSiteV2Mutation,
+  useSaveSiteV2Mutation,
+} from "../generated/hooks/website-editor";
+import { endpointKeys, endpointSpecs } from "../generated/query-keys";
 import type {
-  SaveSiteV2Input,
-  SiteEditorV2View,
   SitePreviewToken,
   SitePreviewView,
-  SitePublishV2View,
   SiteReferenceKind,
   SiteReferences,
-  SiteRestoreView,
 } from "../comms/marketing";
 import { useApi } from "./api-context";
 import { configKeys, useFlag } from "./config";
+import { useEndpointQuery } from "./endpoint-hooks";
 import { marketingKeys } from "./marketing";
 
 /*
@@ -40,18 +43,35 @@ import { marketingKeys } from "./marketing";
  *   useMintPreviewView()   a one-minute frame handle for the held token: the iframe's address is
  *                          `/~preview/<handle>/…`, so the token itself never appears in a URL
  *
- * Every write carries an idempotency key (`withIdempotencyKey`). The editor's key sits under
- * "marketing", so any marketing write refreshes it; a save writes its answer into the cache
- * instead of refetching, so the screen never jumps while someone types.
+ * Generated (ACA-183): the editor, the versions, one version, unpublish and the share image come
+ * from `generated/hooks/website-editor.ts` (`pnpm gen:hooks`; resources "websiteEditor" and
+ * "siteAnswers" in services/endpoints.json, the "website-editor" domain of hooks.config.json). The
+ * editor's key sits under "marketing", so any marketing write refreshes it. The save, the restore
+ * and the share image sit under "siteAnswers", a resource with no read: they refresh nothing and the
+ * save puts its answer into the cache itself (generated `onSuccess`), so the screen never jumps while
+ * someone types. A publish and a revert refresh "websiteEditor" as well.
+ *
+ * Stays here: the write hooks below, which only add the screen's own cache work to the generated
+ * write; the two references reads, which add a `select` (a Set per render, one record's line) to the
+ * runtime read; and the preview token (no endpoint hook: a tab-wide token with its own timers).
  */
 
+export {
+  useAttachSiteShareImageMutation as useAttachSiteShareImage,
+  useSiteEditorV2,
+  useSiteVersion,
+  useSiteVersions,
+  useUnpublishSiteMutation as useUnpublishSite,
+} from "../generated/hooks/website-editor";
+
+/** The keys the editor reads sit under: the generated ones, so a cache write reaches the read. */
 export const websiteKeys = {
-  editor: ["marketing", "site-v2"] as const,
+  editor: endpointKeys.websiteEditor.siteEditorV2(),
   /** Under "marketing": a publish refreshes the list (a new version is kept). */
-  versions: ["marketing", "site-v2-versions"] as const,
-  version: (id: string) => ["marketing", "site-v2-version", id] as const,
+  versions: endpointKeys.websiteEditor.siteVersions(),
+  version: (id: string) => endpointKeys.websiteEditor.siteVersion(id),
   /** Under "marketing": a publish, revert or unpublish refreshes the chips. */
-  references: (kind: SiteReferenceKind) => ["marketing", "site-references", kind] as const,
+  references: (kind: SiteReferenceKind) => endpointKeys.websiteEditor.siteReferencesFor(kind),
 };
 
 /** The tenancy snapshot (switchers, logo, brand colour) — refreshed when a brand goes live. */
@@ -59,26 +79,11 @@ const TENANT_ROOT = ["tenant"] as const;
 /** Every theming read (the saved theme, a staged theme draft) — refreshed when a brand goes live. */
 const THEMING_ROOT = ["theming"] as const;
 
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
-/** The draft and what is live. Not refetched on focus: the editor owns the draft while open. */
-export const useSiteEditorV2 = (opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: websiteKeys.editor,
-    queryFn: () => api.siteEditorV2(),
-    enabled: opts.enabled ?? true,
-    refetchOnWindowFocus: false,
-  });
-};
-
 /** Autosave. The answer replaces the cached view (new version), nothing refetches. */
 export const useSaveSiteV2 = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<SaveSiteV2Input>) => api.saveSiteV2(withIdempotencyKey(input)),
-    onSuccess: (view: SiteEditorV2View) => {
+  return useSaveSiteV2Mutation({
+    onSuccess: (view) => {
       qc.setQueryData(websiteKeys.editor, view);
       // The old editor's GET answers read-only once a v2 draft exists (F4).
       void qc.invalidateQueries({ queryKey: marketingKeys.site, exact: true });
@@ -91,16 +96,12 @@ export const useSaveSiteV2 = () => {
  * (`result.site`, `result.brand`); a refusal before anything changed rejects as usual.
  */
 export const usePublishSiteV2 = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<{ version: number; idempotencyKey: string }>) =>
-      api.publishSiteV2(withIdempotencyKey(input)),
-    onSuccess: (view: SitePublishV2View) => {
+  return usePublishSiteV2Mutation({
+    onSuccess: (view) => {
       qc.setQueryData(websiteKeys.editor, view);
       if (view.result.brand === "ok") brandChanged(qc);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
   });
 };
 
@@ -113,46 +114,9 @@ function brandChanged(qc: ReturnType<typeof useQueryClient>) {
 
 /** Back to the classic site: the classic copy goes live and becomes the draft again. */
 export const useRevertSiteV2 = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { idempotencyKey?: string } = {}) =>
-      api.revertSiteV2(withIdempotencyKey(input)),
-    onSuccess: (view: SiteEditorV2View) => qc.setQueryData(websiteKeys.editor, view),
-    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
-  });
-};
-
-/**
- * The share image (ACA-712): attach an uploaded `site_share_image` file to the academy and get
- * its public address back for `seo.ogImage`. Changes nothing for visitors until the site is
- * published, so it refreshes no query.
- */
-export const useAttachSiteShareImage = () => {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (input: { fileId: string; idempotencyKey?: string }) =>
-      api.attachSiteShareImage(withIdempotencyKey(input)),
-  });
-};
-
-/** The kept published versions, newest first (canvas EditorHistory). */
-export const useSiteVersions = (opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: websiteKeys.versions,
-    queryFn: () => api.siteVersions(),
-    enabled: opts.enabled ?? true,
-  });
-};
-
-/** One kept version with its document (to compare with what is live). */
-export const useSiteVersion = (id: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: websiteKeys.version(id ?? ""),
-    queryFn: () => api.siteVersion(id!),
-    enabled: !!id,
+  return useRevertSiteV2Mutation({
+    onSuccess: (view) => qc.setQueryData(websiteKeys.editor, view),
   });
 };
 
@@ -161,23 +125,9 @@ export const useSiteVersion = (id: string | null) => {
  * (`aborted` = the draft changed since: reload). The answer replaces the cached editor view.
  */
 export const useRestoreSiteVersion = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<{ id: string; version: number; idempotencyKey: string }>) =>
-      api.restoreSiteVersion(withIdempotencyKey(input)),
-    onSuccess: (view: SiteRestoreView) => qc.setQueryData(websiteKeys.editor, view),
-  });
-};
-
-/** Take the website offline now (visitors get "not found"); the draft stays. */
-export const useUnpublishSite = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { idempotencyKey?: string } = {}) =>
-      api.unpublishSite(withIdempotencyKey(input)),
-    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  return useRestoreSiteVersionMutation({
+    onSuccess: (view) => qc.setQueryData(websiteKeys.editor, view),
   });
 };
 
@@ -187,16 +137,18 @@ export const useUnpublishSite = () => {
  * `sites.builder` is off (the server would answer an empty list anyway).
  */
 export const useSiteReferences = (kind: SiteReferenceKind) => {
-  const api = useApi();
   const on = useFlag("sites.builder");
-  return useQuery({
-    queryKey: websiteKeys.references(kind),
-    queryFn: () => api.siteReferences(kind),
-    // A Set is derived per render, never cached: the query cache may be persisted as JSON.
-    select: (r: { ids: string[] }) => new Set(r.ids),
-    enabled: on,
-    staleTime: 60_000,
-  });
+  return useEndpointQuery(
+    endpointSpecs.websiteEditor.siteReferencesFor,
+    { kind },
+    (api) => api.siteReferences(kind),
+    {
+      // A Set is derived per render, never cached: the query cache may be persisted as JSON.
+      select: (r) => new Set(r.ids),
+      enabled: on,
+      staleTime: 60_000,
+    },
+  );
 };
 
 /**
@@ -205,17 +157,19 @@ export const useSiteReferences = (kind: SiteReferenceKind) => {
  * `useSiteReferences`' cache entry (same key); only the selection differs.
  */
 export const useSiteReference = (kind: SiteReferenceKind, id: string) => {
-  const api = useApi();
   const on = useFlag("sites.builder");
-  return useQuery({
-    queryKey: websiteKeys.references(kind),
-    queryFn: () => api.siteReferences(kind),
-    select: (r: SiteReferences): SiteReferences["refs"][number] | null =>
-      r.refs?.find((x) => x.id === id) ??
-      (r.ids.includes(id) ? { id, label: null, pages: [] } : null),
-    enabled: on,
-    staleTime: 60_000,
-  });
+  return useEndpointQuery(
+    endpointSpecs.websiteEditor.siteReferencesFor,
+    { kind },
+    (api) => api.siteReferences(kind),
+    {
+      select: (r: SiteReferences): SiteReferences["refs"][number] | null =>
+        r.refs?.find((x) => x.id === id) ??
+        (r.ids.includes(id) ? { id, label: null, pages: [] } : null),
+      enabled: on,
+      staleTime: 60_000,
+    },
+  );
 };
 
 // --- preview token ---------------------------------------------------------------------------

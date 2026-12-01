@@ -1,3 +1,5 @@
+import type { LayoutOverview } from "@academorix/domain";
+
 import type { SettingKey } from "../generated/settings";
 
 /*
@@ -117,4 +119,11 @@ export interface SettingsFrameworkApi {
     key: SettingKey;
     scope: SettingsScopeSelector;
   }): Promise<readonly SettingHistoryEntry[]>;
+  /**
+   * `GET /settings/overview/layout` — what the active academy changed from the standard console
+   * (G5, ACA-1249): shared views per list, dashboards with an academy layout and their widgets,
+   * each console role's starting rail. Ids and counts only. Needs `settings.tenant.edit`;
+   * `failed_precondition` (`settings_layout_overview_off`) while `console.layoutOverview` is off.
+   */
+  layoutOverview(): Promise<LayoutOverview>;
 }

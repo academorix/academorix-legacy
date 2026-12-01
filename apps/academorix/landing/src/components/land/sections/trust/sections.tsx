@@ -23,6 +23,7 @@ import { Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { PlaceChip } from "./place-chip";
 import { resolvePlaces } from "./places";
@@ -373,7 +374,7 @@ export function DpaRequest({ section, site }: SectionProps<DpaRequestSection>) {
   return (
     <Section bare head={false} id={id} labelledBy={`${id}-heading`} tone={section.tone}>
       <div className="grid items-start gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="flex min-w-0 flex-col items-start gap-5">
+        <div className="flex min-w-0 flex-col items-start gap-5" {...legalLangAttrs(site.locale)}>
           <SideHead
             eyebrow={section.eyebrow}
             id={id}

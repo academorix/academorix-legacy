@@ -4,6 +4,8 @@ import { defineStrings } from "../../functions/website/i18n.function";
 export const redirectsStrings = defineStrings(
   {
     title: "Redirects",
+    about:
+      "Old addresses that send visitors to a new page. Each one is checked for loops and chains before it goes live.",
     description:
       "{count, plural, one {# redirect} other {# redirects}}. Each one is checked for loops and chains before it goes live.",
     what: "The redirects",
@@ -142,6 +144,8 @@ export const redirectsStrings = defineStrings(
   },
   {
     title: "التحويلات",
+    about:
+      "عناوين قديمة توجّه الزوار إلى صفحة جديدة. يُفحص كل منها بحثًا عن الحلقات والسلاسل قبل أن يصبح مباشرًا.",
     description:
       "{count, plural, zero {لا تحويلات} one {تحويل واحد} two {تحويلان} few {# تحويلات} many {# تحويلًا} other {# تحويل}}. يُفحص كل تحويل بحثًا عن الحلقات والسلاسل قبل أن يصبح مباشرًا.",
     what: "التحويلات",

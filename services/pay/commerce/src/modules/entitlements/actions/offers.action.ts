@@ -26,6 +26,7 @@ import { holds, me, read, today } from "../../commerce/services/shared.service";
 import type { FamilyPriceWire, FirstCycleWire } from "../../commerce/functions/wire.function";
 import { ownChildIds } from "./extras.action";
 import { allowanceUnitsFor, policyInEffect, priceInEffect } from "../services/units.service";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Billing day 1, item 8 — what the academy offers a child, for the family app:
@@ -112,6 +113,7 @@ export const childOffers = api(
   async (req: { athleteId: Query<"athleteId"> }): Promise<ChildOffersWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       fromPublicId("athlete", req.athleteId);
       const athlete = (await loadNames([req.athleteId], [])).athlete(req.athleteId);
       const mine = (await ownChildIds()).includes(req.athleteId);

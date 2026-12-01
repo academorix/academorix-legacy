@@ -11,13 +11,15 @@ import {
   AthleteRow,
   DocumentRow,
   EnrollmentRow,
+  AthleteConsentRow,
   GuardianLinkRow,
   GuardianRow,
   TeamRefRow,
   TrialSessionRow,
+  type GuardianLinkEntity,
 } from "../../../database/entities/entities";
 import { recordAudit } from "../../people/functions/audit-publish.function";
-import { liveAthlete, publishAthleteUpdated } from "../services/core.service";
+import { liveAthlete, publishAthleteUpdated, snapshotPhotoConsent } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
 import {
   OWN_LOGIN_MIN_AGE_FLOOR,
@@ -417,12 +419,20 @@ export const athleteFacts = api(
               athleteId: { $in: rows.map((x) => x.id) as never[] },
             })
           : [];
-        const byAthlete = new Map<string, boolean[]>();
+        const byAthlete = new Map<string, GuardianLinkEntity[]>();
         for (const l of links) {
-          const cur = byAthlete.get(l.athleteId as string) ?? [];
-          cur.push(l.consents.photo === true);
-          byAthlete.set(l.athleteId as string, cur);
+          const cur = byAthlete.get(l.athleteId) ?? [];
+          cur.push(l);
+          byAthlete.set(l.athleteId, cur);
         }
+        // ACA-2584: the Consent Centre's photo answer, from the mirror (`snapshotPhotoConsent`).
+        const photos = rows.length
+          ? await em.find(AthleteConsentRow, {
+              athleteId: { $in: rows.map((x) => x.id) },
+              kind: "photo",
+            })
+          : [];
+        const photoOf = new Map(photos.map((r) => [r.athleteId, r]));
         const enrolments = rows.length
           ? await em.find(
               EnrollmentRow,
@@ -453,7 +463,12 @@ export const athleteFacts = api(
               firstName: x.firstName,
               lastName: x.lastName,
               dateOfBirth: x.dateOfBirth,
-              photoConsent: said.length > 0 && said.every(Boolean),
+              photoConsent: snapshotPhotoConsent(
+                photoOf.get(x.id) ?? null,
+                said,
+                new Date(),
+                x.dateOfBirth,
+              ),
               selfUserId: selfLoginOf(x),
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
@@ -1045,9 +1060,11 @@ export const payerAllowed = api(
         const link = await em.findOne(GuardianLinkRow, {
           userId: req.userId as never,
           athleteId: req.athleteId as never,
-          status: { $in: ["active", "pending_claim", "pending_confirmation"] },
+          status: { $in: ["active", "pending_claim", "pending_confirmation", "former"] },
         });
-        if (link) return { guardian: true, self: false };
+        // ACA-2775: a former guardian pays only when the adult athlete shares payments with them.
+        if (link && (link.status !== "former" || link.shared.includes("payments")))
+          return { guardian: true, self: false };
         const self = await em.findOne(
           AthleteRow,
           { id: req.athleteId as never, userId: req.userId as never },

@@ -2,7 +2,7 @@ import type { ChecklistAnswer, ChecklistPackItem } from "@academorix/oversight-a
 import { Camera, CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { evidenceStatus } from "@/functions/checklist-items.function";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

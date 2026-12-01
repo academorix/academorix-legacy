@@ -12,5 +12,5 @@ export const reportSchedules = defineQuery({
     { from: "../../reports/functions/wire.function", names: ["ReportScheduleViewWire"] },
   ],
   handler: { file: "../actions/endpoints.action", export: "reportSchedulesHandler" },
-  meta: { risk: "L3", app: null, sensitive: false },
+  meta: { risk: "L3", app: null, sensitive: false, module: "reports" },
 });

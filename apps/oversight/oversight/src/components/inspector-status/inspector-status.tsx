@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { onStepUpDone, openStepUp } from "@/components/step-up/step-up";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   useInspectorHost,

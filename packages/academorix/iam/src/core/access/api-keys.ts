@@ -2,6 +2,7 @@ import { isWithin } from "@academorix/domain";
 
 import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "../permissions/permissions";
 import { academorixIam, type AcademorixGrant } from "../permissions/bound";
+import { isRoleBoundPermission } from "../permissions/role-only";
 
 /*
  * Scoped academy API keys (row 20.30). A key carries a scope (a node path, or the whole
@@ -36,7 +37,9 @@ export const isReadPermission = (p: string) => /\.(view|read)$/.test(p);
 /** Whether a key with `permissions` may use `p` (before the creator's own grants cap it). */
 export function keyAllows(p: AcademorixPermission, permissions: ApiKeyPermissions): boolean {
   const info = ACADEMORIX_PERMISSIONS.info(p);
-  if (info.restricted) return false;
+  // Restricted (special-category), role-only (owner / admin) and owner-only (ACA-2774) permissions
+  // (role-only.ts) never reach a key.
+  if (info.restricted || isRoleBoundPermission(p)) return false;
   const level = permissions[apiKeyGroupId(info.group)];
   return level === "full" || (level === "read" && isReadPermission(p));
 }
@@ -104,7 +107,7 @@ export function apiKeyCeiling(
   for (const p of ACADEMORIX_PERMISSIONS.keys) {
     if (!held.mayHave(p)) continue;
     const info = ACADEMORIX_PERMISSIONS.info(p);
-    if (info.restricted) continue;
+    if (info.restricted || isRoleBoundPermission(p)) continue;
     const id = apiKeyGroupId(info.group);
     if (!isReadPermission(p)) out[id] = "full";
     else out[id] ??= "read";

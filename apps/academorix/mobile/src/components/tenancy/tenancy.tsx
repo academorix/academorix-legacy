@@ -3,7 +3,7 @@ import { ACADEMORIX_SCOPE_TYPES } from "@academorix/domain";
 import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/iam";
 import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 
 import { dropPendingAppIcon } from "../../functions/app-icon.function";
 import { secureKV } from "../../functions/appearance.function";
@@ -43,12 +43,18 @@ export function AppTenancy({ children }: { children: ReactNode }) {
     [me],
   );
   const tenancy = useTenancy(status === "signedIn");
+  // Why the snapshot failed and its retry (ACA-2933): until it loads `useCan` answers false, so a
+  // gated screen tells a failed read (can't reach, Try again) from a real "no" (role message).
+  const refetchTenancy = tenancy.refetch;
+  const retryTenancy = useCallback(() => void refetchTenancy(), [refetchTenancy]);
   const switcher = useSwitchTenant();
   return (
     <TenantProvider
       can={can}
       scopeTypes={ACADEMORIX_SCOPE_TYPES}
       snapshot={status === "signedIn" ? tenancy.data : undefined}
+      error={status === "signedIn" && tenancy.isError ? tenancy.error : undefined}
+      onRetry={retryTenancy}
       storage={storage}
       onSwitchTenant={(tenantId) =>
         switcher.mutateAsync({ tenantId }).then((r) => {

@@ -29,6 +29,10 @@ paths:
     - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
     - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
     - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-shared-logic.script.mjs
+    - apps/academorix/console/src/worker/set-cookie.ts
+    - packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -109,6 +113,7 @@ legacy:
     - packages/academorix/domain/**
     - packages/venue/venue/**
     - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/collaboration/**
     - packages/figentra/i18n/**
     - packages/figentra/iam/**

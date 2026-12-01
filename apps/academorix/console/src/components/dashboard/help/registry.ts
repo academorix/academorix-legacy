@@ -106,6 +106,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   wallets: ["/commerce/wallets", ["orders", "invoices", "discounts"]],
   discounts: ["/commerce/discounts", ["plans", "orders", "invoices"]],
   "payment-plans": ["/commerce/payment-plans", ["invoices", "orders", "wallets"]],
+  schools: ["/finance/schools", ["invoices", "payment-plans", "memberships"]],
   reception: ["/front-desk", ["visitors", "approvals", "bookings"]],
   visitors: ["/front-desk/visitors", ["reception", "approvals", "access-log"]],
   approvals: ["/front-desk/approvals", ["reception", "visitors", "registrations"]],
@@ -113,6 +114,9 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   messages: ["/communication/messages", ["announcements", "incidents", "templates"]],
   community: ["/communication/community", ["messages", "announcements", "incidents"]],
   "media-library": ["/communication/media", ["community", "goals", "staff"]],
+  // Showcase (spec 059): the studio and its render queue.
+  showcase: ["/marketing/showcase", ["showcase-renders", "media-library", "community"]],
+  "showcase-renders": ["/marketing/showcase/renders", ["showcase", "media-library", "community"]],
   templates: [
     "/settings/notifications",
     ["notification-templates", "delivery-log", "announcements"],
@@ -180,6 +184,22 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   // Venue in 3D (help-content.test: every live top-level page has a help page).
   venue: ["/venue", ["calendar", "facilities", "bookings"]],
   "venue-bench": ["/academy/facilities/venue-bench", ["facilities", "venue", "bookings"]],
+  // Workforce (ACA-1364, help-content.test: every live top-level page has a help page).
+  "workforce-overview": ["/workforce", ["workforce-rota", "payroll", "staff"]],
+  "workforce-rota": ["/workforce/rota", ["workforce-overview", "workforce-tasks", "staff"]],
+  "workforce-tasks": [
+    "/workforce/tasks",
+    ["workforce-checklists", "workforce-templates", "workforce-rota"],
+  ],
+  "workforce-checklists": [
+    "/workforce/checklists",
+    ["workforce-templates", "workforce-tasks", "facilities"],
+  ],
+  "workforce-templates": [
+    "/workforce/templates",
+    ["workforce-tasks", "workforce-checklists", "workforce-rota"],
+  ],
+  vision: ["/vision", ["venue", "consents", "fixtures"]],
 };
 
 /** Console routes the Related tab links to (page routes plus two settings pages). */

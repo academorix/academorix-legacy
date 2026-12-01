@@ -13,6 +13,8 @@ import { DeskSessionGrid } from "@/src/components/front-desk/desk-session-grid";
 import { DeskStats } from "@/src/components/front-desk/desk-stats";
 import { ConflictRow } from "@/src/components/sync/conflict-row";
 import { MessageScreen } from "@/src/components/ui/message-screen";
+import { PermissionGateState, usePermissionGate } from "@/src/components/ui/permission-gate";
+import { gateWaits } from "@/src/components/ui/permission-gate-model";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -44,7 +46,10 @@ export default function DeskBoardScreen() {
   const allows = (a: DeskAction) => deskActionAllowed(policy, a);
   // Take payment is behind a capability flag (off in staging / production until signed off).
   const paymentsOn = useFlag("frontDesk.mobilePayments");
-  const canCheckInHere = useCan("reception.checkin") && allows("checkIn");
+  const checkInPermitted = useCan("reception.checkin");
+  const canCheckInHere = checkInPermitted && allows("checkIn");
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(checkInPermitted);
   const canRegister = useCan("athletes.create");
   const { query, board, fromDevice } = useDeskBoard(canCheckInHere);
   const { entries, retry, discard } = useQueue();
@@ -61,6 +66,8 @@ export default function DeskBoardScreen() {
         title={t("mobile.sharedDesk.actionOff")}
       />
     );
+  if (gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!canCheckInHere)
     return (
       <MessageScreen

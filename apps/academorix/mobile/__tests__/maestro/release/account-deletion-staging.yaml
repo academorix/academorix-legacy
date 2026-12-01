@@ -9,7 +9,7 @@
 #   4. checks the server ended its sessions, then asks for a new link and asserts the sign-in is
 #      refused (the link screen shows its error, the app stays signed out).
 # The front desk's link is removed again on completion (../scripts/throwaway-cleanup.js); the account
-# stays marked for deletion and is erased after 30 days.
+# stays marked for deletion and is erased within 30 days.
 #
 # Not in `config.yaml` or `journeys/`: it needs the e2e inbox, so it runs only as the `account-deletion`
 # suite of .github/workflows/mobile-e2e.yml (apps/academorix/docs/src/internal/runbooks/mobile-release.md, account deletion).

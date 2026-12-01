@@ -70,6 +70,8 @@ describe("support isolation", () => {
       // ACA-949: the API key request log and file requests inside a case
       "api_key_requests",
       "support_file_requests",
+      // ACA-2607: requests for an app, with or without an academy
+      "app_requests",
     ]) {
       const n = await withGlobal(orm, (em) =>
         em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM ${table}`),

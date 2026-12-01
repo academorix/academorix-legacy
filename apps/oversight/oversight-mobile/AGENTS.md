@@ -49,6 +49,16 @@ named below.
    phone's (`src/functions/data/services.function.ts`). Everything but `native.ts` and `services.ts` / `provider.tsx`
    is pure TypeScript and tested in node (`pnpm test`, property tests in `outbox.property.test.ts`).
 
+7. **The biometric lock** (`components/session-lock.tsx`, rules in `lib/session-lock.ts`; flag
+   `oversight-mobile.biometricUnlock`, off in production, `lib/flags.ts`): a session the app finds
+   when it opens is locked; a sign-in made in this run is not; after `LOCK_AFTER_MS` away it locks
+   again. Nothing of the app shows while locked, while the app is away (the switcher's picture) or
+   before the phone says what it unlocks with. The phone checks the person
+   (`expo-local-authentication` through `@academorix/identity`'s gate): nothing is sent or kept, and
+   the lock never ends or extends the server's session. A phone with no passcode cannot be locked,
+   so the lock does not apply there. A new HIGH part gets its own flag in `lib/flags.ts`, off in
+   production.
+
 ## Verify
 
 ```bash
@@ -67,3 +77,4 @@ pnpm --filter @academorix/oversight-mobile lint
 | Database key | SecureStore, this device only, while unlocked | never in a file, log or the database; removed at sign-out |
 | Push token | sent once to `registerPushDevice` | never kept on the phone or answered by the server; a push carries a change kind and read roots only |
 | Position | read at a visit's start or close, handed to that call | never watched, kept or sent elsewhere; foreground only |
+| Face, fingerprint or passcode (the biometric lock) | the phone's own check (`expo-local-authentication`) | never read by the app: it learns only yes or no; nothing is kept or sent |

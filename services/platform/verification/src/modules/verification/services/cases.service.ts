@@ -17,6 +17,7 @@ import {
   VerificationReviewRow,
   type VerificationCaseEntity,
 } from "../../../database/entities/entities";
+import { syncBusinessRequirement } from "../actions/register-kyb";
 import { getOrm } from "../../../database/orm";
 import type { ConsentRequest, VerificationCaseWire } from "./wire.service";
 
@@ -246,6 +247,8 @@ export async function appealCaseHandler(
   c.reason = "manual_review_required";
   c.updatedAt = now;
   await em.flush();
+  // An appealed business check is a row of the requirements register too (ACA-2586).
+  await syncBusinessRequirement(em, a.tenantID);
   return {
     out: await wire(em, c),
     audit: {

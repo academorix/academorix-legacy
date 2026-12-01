@@ -667,3 +667,122 @@ describe("derived/: the blurred copy and job outputs, written only by create-onl
     expect(await closed.removeJobOutputs(t, job)).toBe(0);
   });
 });
+
+describe("server-side copies (a session's recording filed as its match video, ACA-2831)", () => {
+  async function* bytesOf(...parts: Uint8Array[]): AsyncGenerator<Uint8Array> {
+    for (const p of parts) yield p;
+  }
+  const filled = (n: number, v: number) => new Uint8Array(n).fill(v);
+
+  it("writes one raw/ object through an open-size, create-only session, chunk by chunk", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const s = storeOver(gcs);
+    const t = randomUUID();
+    const key = keyFor(t);
+    // Over one chunk: one 32 MiB chunk with an unknown total, then the rest with the total.
+    const big = filled(GCS_CHUNK_BYTES + 1000, 7);
+    const out = await s.writeObject(
+      { objectKey: key, mime: "video/mp4", tenantId: `ten:${t}` },
+      bytesOf(big.subarray(0, 5), big.subarray(5)),
+      GCS_CHUNK_BYTES * 4,
+    );
+    expect(out).toEqual({ sizeBytes: GCS_CHUNK_BYTES + 1000 });
+    const stored = must(gcs.objects.get(raw(key)), "the copy");
+    expect(stored.size).toBe(GCS_CHUNK_BYTES + 1000);
+    expect(stored.contentType).toBe("video/mp4");
+    const start = must(
+      gcs.calls.find((c) => c.method === "POST"),
+      "the session start",
+    );
+    expect(start.url).toContain("ifGenerationMatch=0");
+    expect(start.headers["x-upload-content-length"]).toBeUndefined();
+    const ranges = gcs.calls
+      .filter((c) => c.method === "PUT")
+      .map((c) => c.headers["content-range"]);
+    expect(ranges).toEqual([
+      `bytes 0-${GCS_CHUNK_BYTES - 1}/*`,
+      `bytes ${GCS_CHUNK_BYTES}-${GCS_CHUNK_BYTES + 999}/${GCS_CHUNK_BYTES + 1000}`,
+    ]);
+  });
+
+  it("reads a stored original back as it comes, through the runtime identity", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const s = storeOver(gcs);
+    const key = keyFor(randomUUID());
+    gcs.objects.set(raw(key), {
+      size: 3,
+      contentType: "video/mp4",
+      bytes: new Uint8Array([1, 2, 3]),
+    });
+    const parts: number[] = [];
+    for await (const p of await s.readObject(key)) parts.push(...p);
+    expect(parts).toEqual([1, 2, 3]);
+    expect(gcs.calls.at(-1)?.url).toContain("alt=media");
+  });
+
+  it("a copy over its limit, or with no bytes, is cancelled: nothing is created", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const s = storeOver(gcs);
+    const t = randomUUID();
+    const tooBig = keyFor(t);
+    await expect(
+      s.writeObject(
+        { objectKey: tooBig, mime: "video/mp4", tenantId: `ten:${t}` },
+        bytesOf(filled(10, 1), filled(10, 2)),
+        15,
+      ),
+    ).rejects.toMatchObject({ reason: "object_too_large" });
+    const empty = keyFor(t);
+    await expect(
+      s.writeObject({ objectKey: empty, mime: "video/mp4", tenantId: `ten:${t}` }, bytesOf(), 15),
+    ).rejects.toMatchObject({ reason: "object_empty" });
+    expect(gcs.objects.size).toBe(0);
+    expect(gcs.sessions.size).toBe(0);
+  });
+
+  it("never overwrites: a key that already holds a video is refused before any session", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const s = storeOver(gcs);
+    const t = randomUUID();
+    const key = keyFor(t);
+    gcs.objects.set(raw(key), { size: 1, contentType: "video/mp4" });
+    expect(
+      await outcome(
+        s.writeObject(
+          { objectKey: key, mime: "video/mp4", tenantId: `ten:${t}` },
+          bytesOf(filled(1, 1)),
+          10,
+        ),
+      ),
+    ).toMatch(/already stored/);
+    expect(gcs.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("is gated like a read: refused until the store may run, and another academy's key never reaches GCS", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const closed = storeOver(gcs, { privacySigned: false });
+    const t = randomUUID();
+    expect(await outcome(closed.readObject(keyFor(t)))).toBe("refused");
+    expect(
+      await outcome(
+        closed.writeObject(
+          { objectKey: keyFor(t), mime: "video/mp4", tenantId: `ten:${t}` },
+          bytesOf(),
+          10,
+        ),
+      ),
+    ).toBe("refused");
+    expect(gcs.calls).toEqual([]);
+    const open = storeOver(gcs);
+    expect(
+      await outcome(
+        open.writeObject(
+          { objectKey: keyFor(randomUUID()), mime: "video/mp4", tenantId: `ten:${t}` },
+          bytesOf(filled(1, 1)),
+          10,
+        ),
+      ),
+    ).toMatch(/^error/);
+    expect(gcs.objects.size).toBe(0);
+  });
+});

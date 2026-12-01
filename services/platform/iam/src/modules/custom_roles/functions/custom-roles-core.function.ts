@@ -1,6 +1,8 @@
 import {
   ACADEMORIX_PERMISSIONS,
   API_KEY_GROUPS,
+  isAuthorityOnlyPermission,
+  isRoleBoundPermission,
   keyAllows,
   validateApiKeyPermissions,
   type AcademorixPermission,
@@ -20,9 +22,15 @@ export const customRoleIdOf = (role: string) => role.slice(CUSTOM_ROLE_PREFIX.le
 /** Permissions a custom role may never hold, whatever its groups. */
 const NEVER = new Set<string>(["iam.grants.manage"]);
 
-/** Whether `p` may sit in a custom role. */
+/**
+ * Whether `p` may sit in a custom role. A role-only permission (`staff.security.reset`, ACA-2767:
+ * owners and admins only) and an owner-only one (`settings.ownership.transfer`, ACA-2774) never do
+ * (@academorix/iam role-only.ts).
+ */
 export function allowedInCustomRole(p: string): boolean {
-  if (NEVER.has(p)) return false;
+  if (NEVER.has(p) || isRoleBoundPermission(p)) return false;
+  // Oversight's keys (ACA-878) are an authority's, never an academy's, restricted or not.
+  if (isAuthorityOnlyPermission(p)) return false;
   try {
     return !ACADEMORIX_PERMISSIONS.info(p as AcademorixPermission).restricted;
   } catch {

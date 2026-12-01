@@ -22,7 +22,8 @@ export async function onTenantErasure(
     await getOrm(),
     msg,
     {
-      globalTables: { known_tenants: "tenant_id" },
+      // assistant_channel_routes: global by design (ACA-2718), the academy's chat routes go with it.
+      globalTables: { known_tenants: "tenant_id", assistant_channel_routes: "tenant_id" },
     },
   );
 }

@@ -1,9 +1,8 @@
 # Academorix pricing — one page
 
 Prices from 2026-11-15 (owner decisions D1–D29; Gulf currencies confirmed 2026-11-14). Source: price book version 4 (`price-books.ts`)
-and `ACADEMY_PLANS` in `@academorix/domain`, and the pricing page. VAT is not currently charged:
-Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees
-where applicable. SAR uses the AED digits.
+and `ACADEMY_PLANS` in `@academorix/domain`, and the pricing page. Prices exclude VAT; VAT is added where the law
+requires it (the VAT ruling, owner 29 Nov 2026, ACA-2812). SAR uses the AED digits.
 
 **Rule for quoting:** quote only what an academy can get today (the first table). Everything under
 "Coming" is decided but not on sale yet: say "coming soon" and never quote its price.

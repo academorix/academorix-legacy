@@ -12,6 +12,10 @@
 // A move or a rollback is therefore one line in owned.ts and one deploy.
 //
 // Usage: node packages/academorix/cli/bin/academorix.mjs deploy cf-edge-routes <staging|production> [--check-only]
+// --check-only prints the plan and writes nothing. The staging run refuses (exit 1, no write) when its
+// plan, or its owned list, touches a production pattern or Worker (refuseProductionTouch). The box's
+// edge deploy (packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh staging edge) runs staging --check-only first and the
+// real run only when that passed; production never runs here until the cutover (apps/academorix/docs/src/internal/runbooks/edge.md).
 // Needs CLOUDFLARE_API_TOKEN (Zone read, Workers Routes edit) and CLOUDFLARE_ACCOUNT_ID (the edge
 // job's GitHub Environment sets both): the zone is looked up by name AND account, so a token that
 // also sees a same-named zone in another account can never move that zone's routes.
@@ -88,6 +92,39 @@ export function planRoutes({ zoneRoutes, catalogue, owned, edge }) {
   return { changes, errors };
 }
 
+/**
+ * The staging run's guard (ACA-2088): staging never touches a production route. A production
+ * pattern is any pattern production's catalogue lists (its hosts, its catch-alls, and the
+ * excluded hosts both tables share); a production Worker is the production edge or any Worker a
+ * production route falls back to. Returns the refusals: an owned pattern that is a production
+ * pattern, a change to one, and a change that would point a route at a production Worker. Empty
+ * means the plan stays inside staging. It runs for --check-only and for the real run alike, before
+ * any write.
+ */
+export function refuseProductionTouch({ changes, owned, productionPatterns, productionWorkers }) {
+  const errors = [];
+  for (const p of owned)
+    if (productionPatterns.has(p))
+      errors.push(`${p} is a production pattern: the staging route step never owns it`);
+  for (const c of changes) {
+    if (productionPatterns.has(c.pattern))
+      errors.push(`${c.op} ${c.pattern} would touch a production pattern`);
+    if (c.script && productionWorkers.has(c.script))
+      errors.push(`${c.op} ${c.pattern} would point at the production Worker ${c.script}`);
+  }
+  return errors;
+}
+
+/** Production's patterns and Workers, as `refuseProductionTouch` wants them. */
+export function productionScope(productionRoutes, productionEdge) {
+  return {
+    productionPatterns: new Set(productionRoutes.map((r) => r.pattern)),
+    productionWorkers: new Set(
+      [productionEdge, ...productionRoutes.map((r) => r.fallback)].filter(Boolean),
+    ),
+  };
+}
+
 async function main() {
   const [envName, flag] = process.argv.slice(2);
   if (envName !== "staging" && envName !== "production") {
@@ -135,6 +172,16 @@ async function main() {
     owned: OWNED[envName],
     edge,
   });
+  // Staging never touches a production route (also in --check-only, so the box's check-first step
+  // refuses before anything is written). The production run is the cutover's own, through CI.
+  if (envName === "staging")
+    errors.push(
+      ...refuseProductionTouch({
+        changes,
+        owned: OWNED.staging,
+        ...productionScope(ROUTES.production, EDGE_WORKER.production),
+      }),
+    );
   if (errors.length) {
     console.error(`cf-edge-routes: refused:\n  ${errors.join("\n  ")}`);
     process.exit(1);

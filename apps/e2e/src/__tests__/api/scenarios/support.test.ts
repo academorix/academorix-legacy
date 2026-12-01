@@ -9,8 +9,8 @@ import { expect, test } from "../support/fixtures";
 import { confirmBody } from "../../support/one-time-link";
 
 /*
- * support: Support Access grants (the grantor's side), in-app help, tickets, the Intercom
- * identity and the operator endpoints (spec 046).
+ * support: Support Access grants (the grantor's side), in-app help, tickets, the support chat
+ * provider and the operator endpoints (spec 046).
  *
  * Rules (services/platform/support/AGENTS.md, policy.ts): an account grant by any member; an academy grant
  * only by an Academy Owner (holds `owner`); hours are 1, 4, 24 or 72; the reason is 10-500
@@ -506,7 +506,6 @@ test.describe("support session, operator and chat identity", () => {
       "/support/session",
       "/support/grants",
       "/support/help",
-      "/support/intercom/identity",
       "/support/chat/identity",
       "/support/operator/tenants",
       "/support/operator/grants",
@@ -833,78 +832,6 @@ test.describe("support session, operator and chat identity", () => {
     );
   });
 
-  test("intercom identity exposes only the allow-listed attributes, only to staff", async ({
-    as,
-  }) => {
-    const ALLOWED = ["user_id", "role", "academy_id", "academy_name", "plan", "locale"];
-    for (const p of [
-      "owner",
-      "admin",
-      "branchManager",
-      "finance",
-      "coach",
-      "frontDesk",
-      "medical",
-    ] as const) {
-      const r = await (await as(p)).get("/support/intercom/identity", { query: { locale: "en" } });
-      const i = ok(r, p, `${p} reads the chat identity`);
-      must(
-        r,
-        p,
-        typeof i.enabled === "boolean" && ["us", "eu", "au"].includes(str(i.region)),
-        "identity has `enabled` and a region",
-        "schema-gap",
-      );
-      if (i.enabled === true) {
-        must(
-          r,
-          p,
-          Object.keys(asRecord(i.attributes)).sort().join() === [...ALLOWED].sort().join(),
-          "attributes are exactly the allow-list",
-          "isolation",
-        );
-        must(
-          r,
-          p,
-          str(i.intercomUserJwt).split(".").length === 3 && str(i.appId) !== "",
-          "an enabled identity has a signed JWT and an app id",
-        );
-      } else {
-        must(
-          r,
-          p,
-          i.attributes === null && i.intercomUserJwt === null && str(i.reason) !== "",
-          "a disabled identity carries a reason and nothing else",
-        );
-      }
-    }
-    for (const p of ["guardian", "athlete"] as const) {
-      const r = await (await as(p)).get("/support/intercom/identity");
-      const i = ok(r, p, `${p} reads the chat identity`);
-      must(
-        r,
-        p,
-        i.enabled === false &&
-          // A guardian may chat only with the mobile flag on and their own consent (ACA-78);
-          // the seed has neither, so chat stays off. An athlete is never in the audience.
-          (p === "guardian"
-            ? i.reason === "disabled" || i.reason === "no_consent"
-            : i.reason === "not_staff") &&
-          i.attributes === null &&
-          i.intercomUserJwt === null,
-        `${p} is not staff: chat is off with no attributes`,
-        "isolation",
-      );
-    }
-    const ar = ok(
-      await (await as("owner")).get("/support/intercom/identity", { query: { locale: "fr" } }),
-      "owner",
-      "unknown locale",
-    );
-    if (ar.enabled === true)
-      expect(asRecord(ar.attributes).locale, "unknown locales fall back to en").toBe("en");
-  });
-
   test("support chat identity names the provider only, and carries no identity", async ({ as }) => {
     for (const p of ["owner", "coach", "frontDesk", "medical", "guardian", "athlete"] as const) {
       const r = await (await as(p)).get("/support/chat/identity");
@@ -912,8 +839,8 @@ test.describe("support session, operator and chat identity", () => {
       must(
         r,
         p,
-        ["none", "intercom"].includes(str(i.provider)),
-        "the answer names one of the providers an operator can pick",
+        str(i.provider) === "none",
+        "the answer names the only provider: none (in-app support, ACA-2884)",
         "schema-gap",
       );
       // ACA-2838: the self-hosted chat is retired; the answer signs nothing for anyone.

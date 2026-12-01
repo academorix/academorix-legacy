@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 
-import { openDevSeedAllowed } from "#lib/seed/policy";
+import { openDevSeedHere } from "../../../../service-kit/seed/open-dev-seed";
 import { runDemoWorld, devSeedWorldRequest, type SeedWorldRequest } from "./demo-run.seeder";
 import type { DemoPasswordSource } from "./dev-seed.seeder";
 import type { DemoRunMode, DemoRunStep, DemoSeedRunRecord } from "./demo-run-types.seeder";
@@ -158,11 +157,16 @@ export function devRunOf(runId: string, nowMs: number = Date.now()): DevSeedRunR
 /** Tests only: forget every run. */
 export const resetDevRunsForTests = () => held.clear();
 
+/** Tests only: how many runs this process holds (a refused start must add none). */
+export const devRunsHeld = (): number => held.size;
+
 /** `POST /dev/seed-world/start` — the body of `POST /dev/seed-world`; answers the run at once. */
 export const startSeedWorld = api(
-  // Public on purpose, as `/dev/seed-world`: the seed scripts call it. Outside local / development it is a 404.
+  // Public only because of the local-dev guard (openDevSeedHere), as `/dev/seed-world`: the seed
+  // scripts call it; every deployed environment answers not_found (CTO ruling 28 Nov, ACA-2654).
   { expose: true, auth: false, method: "POST", path: "/dev/seed-world/start", sensitive: true },
   async (req: SeedWorldRequest): Promise<DevSeedRunRecord> => {
+    if (!openDevSeedHere()) throw coded.notFound("tenancy_not_found", "not found");
     const { mode, source } = devSeedWorldRequest(req);
     return startDevRun(mode, source);
   },
@@ -178,8 +182,7 @@ export const seedWorldRun = api(
     sensitive: true,
   },
   async (req: { runId: string }): Promise<DevSeedRunRecord> => {
-    if (!openDevSeedAllowed(appMeta().environment))
-      throw coded.notFound("tenancy_not_found", "not found");
+    if (!openDevSeedHere()) throw coded.notFound("tenancy_not_found", "not found");
     const run = devRunOf(req.runId);
     if (!run) throw coded.notFound("tenancy_not_found", "not found");
     return run;

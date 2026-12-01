@@ -1,16 +1,23 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { TRIAL_VIDEO_CONSENT_TEXT_VERSION, type HighlightJobSpecV1 } from "@academorix/domain";
+import {
+  PAPER_FORM_ATTESTATION_VERSION,
+  TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+  type HighlightJobSpecV1,
+} from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { people, video_analysis } from "~encore/clients";
 
 import {
   TrialCandidateRow,
   TrialSlotRow,
+  type TrialCandidateEntity,
 } from "../../../../../../academorix/people/src/database/entities/entities";
 import { getOrm as peopleOrm } from "../../../../../../academorix/people/src/database/orm";
 import {
   buildTestWorld,
+  consentFormTemplate,
   letters,
+  paperScan,
   type TestWorld,
 } from "../../../../../../academorix/people/src/__tests__/testing";
 import { idem } from "#lib/testing";
@@ -117,17 +124,33 @@ async function invite(age: number, slot = slotId): Promise<string> {
   return c.id;
 }
 
-const consent = (candidateId: string, granted: boolean, givenBy: string) =>
-  people.recordTrialVideoConsent(
+// ACA-2584 (CTO ruling, FIG-88): the desk can no longer record the family's yes as theirs; a yes
+// from staff is the family's signed paper form on file (valid for the feature), a no is recorded.
+let form: { id: string; version: number } | null = null;
+const consent = async (candidateId: string, granted: boolean, givenBy: string) => {
+  form ??= await consentFormTemplate(A.owner);
+  return people.recordTrialVideoConsent(
     {
       idempotencyKey: idem(),
       candidateId,
       granted,
       givenBy,
       textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+      ...(granted
+        ? {
+            paperForm: {
+              fileId: await paperScan(A.tenantId, A.frontDesk),
+              formTemplateId: form.id,
+              formVersion: form.version,
+            },
+            attest: true,
+            attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+          }
+        : {}),
     },
     desk(),
   );
+};
 
 /** A runner that records the spec it was given (the fake's own answer otherwise). */
 function spyRunner(seen: HighlightJobSpecV1[]): HighlightClipRunner {
@@ -350,6 +373,11 @@ describe("with video.trialDay on", () => {
   });
 
   it("a consent text bump asks again: hidden, but the daily purge deletes nothing (ACA-2125)", async () => {
+    // ACA-2584: the kid's yes on file is a paper form, which a consent text bump doesn't touch.
+    // A text bump asks again only for the family's OWN yes, so the fixture stands in the
+    // guardian's own answer (as the family app records it) against an older text, then puts the
+    // paper form back.
+    let onFile: TrialCandidateEntity["videoConsent"] = null;
     const setTextVersion = async (v: string) =>
       withTenant(await peopleOrm(), { tenantID: A.tenantId }, async (em) => {
         const c = await em.findOneOrFail(
@@ -357,7 +385,17 @@ describe("with video.trialDay on", () => {
           { id: kid as never },
           { filters: { scope: false } },
         );
-        c.videoConsent = { ...c.videoConsent!, textVersion: v };
+        if (v === TRIAL_VIDEO_CONSENT_TEXT_VERSION) c.videoConsent = onFile;
+        else {
+          onFile = c.videoConsent ?? null;
+          c.videoConsent = {
+            granted: true,
+            givenBy: "guardian",
+            recordedByUserId: newPublicId("user"),
+            recordedAt: new Date().toISOString(),
+            textVersion: v,
+          };
+        }
         await em.flush();
       });
     const before = await rows();

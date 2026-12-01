@@ -391,8 +391,8 @@ export const STRINGS: Record<string, string> = {
   "Guardians, households and paperwork live on one record.":
     "يعيش أولياء الأمور والأسر والأوراق على سجل واحد.",
   "One household, every guardian": "أسرة واحدة، وكل أولياء الأمر",
-  "Parents, co-guardians and children on one family account. Invite by WhatsApp or SMS and the app does the rest.":
-    "الآباء والأوصياء المشاركون والأطفال في حساب عائلي واحد. ادعُ عبر واتساب أو رسالة نصية، والتطبيق يتكفّل بالباقي.",
+  "Parents, co-guardians and children on one family account. Invite by SMS and the app does the rest. WhatsApp invites are coming.":
+    "الآباء والأوصياء المشاركون والأطفال في حساب عائلي واحد. ادعُ عبر رسالة نصية، والتطبيق يتكفّل بالباقي. والدعوات عبر واتساب قادمة قريباً.",
   "A household with two guardians, a grandparent invited by WhatsApp and two children":
     "أسرة بوليّي أمر وجدّ مدعوّ عبر واتساب وطفلين",
   "Documents checked, not chased": "مستندات تُفحص ولا تُلاحَق",
@@ -431,7 +431,8 @@ export const STRINGS: Record<string, string> = {
   "Families and people": "العائلات والأشخاص",
   "One record for each family.": "سجل واحد لكل عائلة.",
   "Guardians, households and family links": "أولياء الأمور والأسر وروابط العائلة",
-  "Family invites by WhatsApp and SMS": "دعوات العائلة عبر واتساب والرسائل النصية",
+  "Family invites by SMS": "دعوات العائلة عبر الرسائل النصية",
+  "Family invites by WhatsApp": "دعوات العائلة عبر واتساب",
   "Athlete status and team transfers": "حالة الرياضي ونقل الفرق",
   "Append-only history of every change": "سجل تاريخي لا يُمحى لكل تغيير",
   "Document check with file slots and reasoned rejection": "فحص المستندات بخانات ملفات ورفض معلَّل",

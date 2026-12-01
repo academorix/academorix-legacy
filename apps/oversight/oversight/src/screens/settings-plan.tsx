@@ -14,7 +14,7 @@ import { useState } from "react";
 import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
 import { HostingPicker } from "@/components/hosting-picker/hosting-picker";
 import { PersonLine, QueryState } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { Block, Field, Ltr, SettingsPage, useFail } from "@/components/settings/parts";

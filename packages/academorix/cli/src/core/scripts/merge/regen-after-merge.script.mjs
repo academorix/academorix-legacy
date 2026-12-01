@@ -10,7 +10,7 @@
 //
 // A step runs only when its scripts exist on this branch (package.json of the root or of its package), so the
 // same command works on every lane branch. Order: what a later generator reads comes first (settings before the
-// client, the encore client before the contract client and hooks, the inventory before the catalogues).
+// API pipeline, which runs the encore client before the contract client and hooks; the inventory before the catalogues).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -31,19 +31,19 @@ export const STEPS = [
   // the Encore client (Encore parses the service). ACA-1540.
   { id: "tours-seed", pkg: null, gen: "tours:seed:gen", check: "tours:seed:gen:check" },
   { id: "settings", pkg: null, gen: "settings:gen", check: "settings:gen:check" },
-  // The services' generated files from each service.declaration.ts, before the Encore client and the inventory
-  // that read their endpoints (ACA-2464).
+  // The services' generated files from each service.declaration.ts, before the API pipeline (its Encore client)
+  // and the inventory that read their endpoints (ACA-2464).
   { id: "service-declarations", pkg: null, gen: "gen:service", check: "gen:service:check" },
-  { id: "encore-client", pkg: null, gen: "gen:client", check: "gen:client:check" },
-  { id: "contract-client", pkg: null, gen: "gen:contract", check: "gen:contract:check" },
+  // The API pipeline (packages/academorix/cli/src/core/scripts/deploy/gen.mjs): the Encore client, then the contract client, then hooks + the
+  // console's Refine map, in that order.
+  { id: "api", pkg: null, gen: "gen", check: "gen:check" },
   { id: "contract-parts", pkg: null, gen: "gen:contract-part", check: "gen:contract-part:check" },
-  { id: "hooks", pkg: null, gen: "gen:hooks", check: "gen:hooks:check" },
   { id: "api-inventory", pkg: null, gen: "api:inventory", check: ["api:inventory", "--check"] },
   { id: "api-catalogue", pkg: null, gen: "api:catalogue", check: "api:catalogue:check" },
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
   // The Data residency page's list (apps/academorix/docs/src/internal/api/residency.json) from the domain's processor registry.
   { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
-  // The served legal modules from apps/academorix/docs/src/internal/policies/legal/v1.0.1 (ACA-2547); its check also proves every version
+  // The served legal modules from apps/academorix/docs/src/internal/policies/legal/v1.0.2 (ACA-2547); its check also proves every version
   // matches its SHA256SUMS and the archived v1.0 still renders to the modules production served.
   { id: "legal-v1", pkg: null, gen: "legal:gen", check: "legal:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },
@@ -57,6 +57,10 @@ export const STEPS = [
     gen: "privacy:field-classes",
     check: "privacy:field-classes:check",
   },
+  // The MCP manifest (ACA-2719) reads the action catalogue and the field classes, so it comes after both.
+  { id: "mcp-manifest", pkg: null, gen: "api:mcp-manifest", check: "api:mcp-manifest:check" },
+  // The generated AI tool table (ACA-2721) reads the manifest, so it comes right after it.
+  { id: "ai-tool-table", pkg: null, gen: "ai:tool-table", check: "ai:tool-table:check" },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
   // The assistant's help corpora (services/academorix/assistant/src/modules/assistant/generated/): compiled from the locale catalogues,
   // the Help Centre articles and the marketing pages; their generators sit in services/scripts and each has a --check.
@@ -80,6 +84,9 @@ export const STEPS = [
   },
   // The locale catalogues' Oversight coverage file; `check` also checks the merged catalogues themselves.
   { id: "locale-coverage", pkg: "@academorix/i18n", gen: "oversight:coverage", check: "check" },
+  // The product-boundaries map reads the tracked tree under services, packages, apps, workers, infra and tests
+  // (units, sizes, imports, tables), so it runs last, after every generator above has written (ACA-2838).
+  { id: "product-map", pkg: null, gen: "product:map", check: "product:map:check" },
 ];
 
 const PACKAGE_DIRS = {

@@ -14,6 +14,8 @@ import { Empty } from "@/src/components/ui/empty";
 import { OpenInConsoleRow } from "@/src/components/staff/open-in-console-row";
 import { FormField } from "@/src/components/ui/form-field";
 import { FormScreen } from "@/src/components/ui/form-screen";
+import { PermissionGateState, usePermissionGate } from "@/src/components/ui/permission-gate";
+import { gateWaits } from "@/src/components/ui/permission-gate-model";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import {
   EMPTY_REGISTER_DRAFT,
@@ -50,6 +52,8 @@ export default function DeskRegisterScreen() {
   const { t } = useI18n();
   const { toast } = useToast();
   const allowed = useCan("athletes.create");
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(allowed);
   const add = useQuickAddAthlete(QUICK_ADD_WRITE);
   const online = useIsOnline();
   const [step, setStep] = useState<RegisterStep>("child");
@@ -67,6 +71,8 @@ export default function DeskRegisterScreen() {
   const set = <K extends keyof RegisterDraft>(k: K, v: RegisterDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v }));
 
+  if (gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!allowed)
     return (
       <Empty

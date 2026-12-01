@@ -13,114 +13,119 @@ import { makeRecord, BaseClient } from "./base";
  * `audit.recorded` (v1, events.ts); this service seals each event onto its tenant's chain.
  */
 export namespace audit {
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.auditLog = this.auditLog.bind(this)
-            this.auditSummary = this.auditSummary.bind(this)
-            this.recordHistory = this.recordHistory.bind(this)
-            this.revealAuditEvent = this.revealAuditEvent.bind(this)
-            this.verifyAuditChain = this.verifyAuditChain.bind(this)
-        }
-
-        /**
-         * The tenant's audit log, newest first, limited to the caller's granted scopes and redacted for them.
-         */
-        public async auditLog(params: AuditLogRequest): Promise<AuditLogPageWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                action:      params.action,
-                actorUserId: params.actorUserId,
-                athleteId:   params.athleteId,
-                cursor:      params.cursor,
-                from:        params.from,
-                limit:       params.limit === undefined ? undefined : String(params.limit),
-                module:      params.module,
-                q:           params.q,
-                retention:   params.retention,
-                scopePath:   params.scopePath,
-                targetId:    params.targetId,
-                targetType:  params.targetType,
-                to:          params.to,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/audit/log`, undefined, {query})
-            return await resp.json() as AuditLogPageWire
-        }
-
-        /**
-         * `GET /audit/summary` — the log page's KPI group. Counted in the database over the caller's
-         * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
-         */
-        public async auditSummary(): Promise<AuditSummaryWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/audit/summary`)
-            return await resp.json() as AuditSummaryWire
-        }
-
-        /**
-         * Every event on one record; an athlete's also includes records that belong to them.
-         */
-        public async recordHistory(targetType: string, targetId: string): Promise<RecordHistoryWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/audit/history/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}`)
-            return await resp.json() as RecordHistoryWire
-        }
-
-        /**
-         * One event with the values the caller may reveal. The reveal is itself audited (`record.viewed`).
-         */
-        public async revealAuditEvent(params: RevealRequest): Promise<AuditEventViewWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                eventId: params.eventId,
-                reason:  params.reason,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/audit/reveal`, JSON.stringify(body), {headers})
-            return await resp.json() as AuditEventViewWire
-        }
-
-        /**
-         * Re-verify the whole chain now.
-         */
-        public async verifyAuditChain(): Promise<AuditChainStatusWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/audit/verify`)
-            return await resp.json() as AuditChainStatusWire
-        }
-    }
-
-    export interface AuditLogRequest {
-        actorUserId?: string
-        action?: string
-        module?: string
-        retention?: string
-        targetType?: string
-        targetId?: string
-        athleteId?: string
+    export interface AiActivityExportRequest {
+        idempotencyKey: string
+        person?: string
+        client?: string
+        channel?: string
+        kind?: string
         from?: string
         to?: string
-        scopePath?: string
-        q?: string
-        cursor?: string
-        limit?: number
     }
 
-    export interface RevealRequest {
-        idempotencyKey: string
-        eventId: string
-        reason: string
+    /**
+     * The AI activity export: CSV text with its file name, the row count and whether it was cut.
+     */
+    export interface AiActivityExportWire {
+        filename: string
+        contentType: string
+        csv: string
+        rows: number
+        truncated: boolean
+    }
+
+    /**
+     * One row of the AI activity view (ACA-2745): ids, words and counts only. Mirrors
+     * `@academorix/api`'s `AiActivityItem` with its literal unions widened to strings.
+     */
+    export interface AiActivityItemWire {
+        id: string
+        seq: number
+        occurredAt: string
+        kind: string
+        action: string
+        label: string
+        person: {
+            userId: string | null
+            name: string | null
+        }
+        by: {
+            kind: string
+            name: string
+        }
+        client: {
+            id: string
+            name: string
+        } | null
+        channel: string | null
+        tool: string | null
+        code: string | null
+        subject: {
+            type: string
+            id: string
+        } | null
+        counts: {
+            field: string
+            value: number
+        }[]
+        scopes: string[]
+        fields: string[]
+        redacted: boolean
+    }
+
+    /**
+     * A page of the academy's AI activity, with the filter options in the reader's scopes.
+     */
+    export interface AiActivityPageWire {
+        /**
+         * `ai.policies` is on for this academy (otherwise the page is empty).
+         */
+        enabled: boolean
+
+        items: AiActivityItemWire[]
+        nextCursor: string | null
+        people: {
+            userId: string
+            name: string
+        }[]
+        clients: {
+            id: string
+            name: string
+        }[]
+        /**
+         * The reader holds `audit.reveal_special` (special-category words are shown).
+         */
+        canRevealSpecial: boolean
+    }
+
+    export interface AiActivityRequest {
+        /**
+         * A member's user id (`usr_…`).
+         */
+        person?: string
+
+        /**
+         * An outside app's name or client id.
+         */
+        client?: string
+
+        /**
+         * chat | mcp | whatsapp | telegram | email | apple
+         */
+        channel?: string
+
+        /**
+         * grant | revoke | channel_link | tool_call | approval | refusal | control
+         */
+        kind?: string
+
+        from?: string
+        to?: string
+        cursor?: string
+        /**
+         * 1–50, default 50.
+         */
+        limit?: number
     }
 
     export interface AuditActorWire {
@@ -187,6 +192,22 @@ export namespace audit {
         }[]
     }
 
+    export interface AuditLogRequest {
+        actorUserId?: string
+        action?: string
+        module?: string
+        retention?: string
+        targetType?: string
+        targetId?: string
+        athleteId?: string
+        from?: string
+        to?: string
+        scopePath?: string
+        q?: string
+        cursor?: string
+        limit?: number
+    }
+
     export interface AuditRevealGrantWire {
         pii: boolean
         special: boolean
@@ -223,11 +244,192 @@ export namespace audit {
         masked: boolean
     }
 
+    /**
+     * A page of the caller's own AI activity (Connected apps).
+     */
+    export interface MyAiActivityPageWire {
+        enabled: boolean
+        items: AiActivityItemWire[]
+        nextCursor: string | null
+    }
+
+    export interface MyAiActivityRequest {
+        channel?: string
+        kind?: string
+        cursor?: string
+        /**
+         * 1–50, default 50.
+         */
+        limit?: number
+    }
+
     export interface RecordHistoryWire {
         targetType: string
         targetId: string
         items: AuditEventViewWire[]
         canReveal: AuditRevealGrantWire
         chain: AuditChainStatusWire
+    }
+
+    export interface RevealRequest {
+        idempotencyKey: string
+        eventId: string
+        reason: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.aiActivity = this.aiActivity.bind(this)
+            this.auditLog = this.auditLog.bind(this)
+            this.auditSummary = this.auditSummary.bind(this)
+            this.exportAiActivity = this.exportAiActivity.bind(this)
+            this.myAiActivity = this.myAiActivity.bind(this)
+            this.recordHistory = this.recordHistory.bind(this)
+            this.revealAuditEvent = this.revealAuditEvent.bind(this)
+            this.verifyAuditChain = this.verifyAuditChain.bind(this)
+        }
+
+        /**
+         * The academy's AI activity, newest first, within the caller's scopes (`audit.view`).
+         */
+        public async aiActivity(params: AiActivityRequest): Promise<AiActivityPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel: params.channel,
+                client:  params.client,
+                cursor:  params.cursor,
+                from:    params.from,
+                kind:    params.kind,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                person:  params.person,
+                to:      params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/ai-activity`, undefined, {query})
+            return await resp.json() as AiActivityPageWire
+        }
+
+        /**
+         * The tenant's audit log, newest first, limited to the caller's granted scopes and redacted for them.
+         */
+        public async auditLog(params: AuditLogRequest): Promise<AuditLogPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                action:      params.action,
+                actorUserId: params.actorUserId,
+                athleteId:   params.athleteId,
+                cursor:      params.cursor,
+                from:        params.from,
+                limit:       params.limit === undefined ? undefined : String(params.limit),
+                module:      params.module,
+                q:           params.q,
+                retention:   params.retention,
+                scopePath:   params.scopePath,
+                targetId:    params.targetId,
+                targetType:  params.targetType,
+                to:          params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/log`, undefined, {query})
+            return await resp.json() as AuditLogPageWire
+        }
+
+        /**
+         * `GET /audit/summary` — the log page's KPI group. Counted in the database over the caller's
+         * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
+         */
+        public async auditSummary(): Promise<AuditSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/summary`)
+            return await resp.json() as AuditSummaryWire
+        }
+
+        /**
+         * The academy's AI activity as CSV (`audit.view`, the same rows and redaction as the view, newest
+         * first, at most 2,000). The export is audited once per Idempotency-Key: who, the filter words and
+         * the row count, never a row.
+         */
+        public async exportAiActivity(params: AiActivityExportRequest): Promise<AiActivityExportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+                client:  params.client,
+                from:    params.from,
+                kind:    params.kind,
+                person:  params.person,
+                to:      params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/audit/ai-activity/export`, JSON.stringify(body), {headers})
+            return await resp.json() as AiActivityExportWire
+        }
+
+        /**
+         * The caller's own AI activity (Connected apps): their connections, links, tool calls, approvals,
+         * refusals and revokes in this academy. The person is always the caller; no permission beyond
+         * membership is needed, and nobody else's row is ever read.
+         */
+        public async myAiActivity(params: MyAiActivityRequest): Promise<MyAiActivityPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel: params.channel,
+                cursor:  params.cursor,
+                kind:    params.kind,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/ai-activity/mine`, undefined, {query})
+            return await resp.json() as MyAiActivityPageWire
+        }
+
+        /**
+         * Every event on one record; an athlete's also includes records that belong to them.
+         */
+        public async recordHistory(targetType: string, targetId: string): Promise<RecordHistoryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/history/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}`)
+            return await resp.json() as RecordHistoryWire
+        }
+
+        /**
+         * One event with the values the caller may reveal. The reveal is itself audited (`record.viewed`).
+         */
+        public async revealAuditEvent(params: RevealRequest): Promise<AuditEventViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                eventId: params.eventId,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/audit/reveal`, JSON.stringify(body), {headers})
+            return await resp.json() as AuditEventViewWire
+        }
+
+        /**
+         * Re-verify the whole chain now.
+         */
+        public async verifyAuditChain(): Promise<AuditChainStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/audit/verify`)
+            return await resp.json() as AuditChainStatusWire
+        }
     }
 }

@@ -12,6 +12,7 @@ import {
 } from "../functions/chat-dispatch.function";
 import { checkDraft } from "../../capabilities/functions/checks.function";
 import { assertNotMinorAthlete } from "../../ai_consent/functions/minors.function";
+import { assertAiResidency } from "../../ai_consent/functions/policy/residency-api";
 import { assertCapabilityPermitted } from "../../sidekick/actions/permissions.action";
 import { guard, coded } from "#lib/errors";
 import {
@@ -22,6 +23,9 @@ import {
   type AssistantLocale,
 } from "../../capabilities/functions/capabilities.function";
 import type { BuiltContext } from "../../assistant/functions/context.function";
+import { inAppAdapter } from "../../ai_consent/functions/channels/adapter";
+import { inAppInbound, recordingEmit } from "../../ai_consent/functions/channels/brain";
+import { logTurn } from "../../ai_consent/functions/channels/turn-log";
 
 /*
  * `/assistant/chat` — the console Assistant's streaming chat (api.streamInOut: a WebSocket after
@@ -115,6 +119,8 @@ export type ChatGenerate = (req: {
   system: string;
   prompt: string;
   contextRecords: number;
+  /** The person's quality mode (ACA-1515); the engine decides and enforces the lock. */
+  qualityMode?: string | null;
 }) => Promise<ChatAttempt>;
 
 /** What one `ask` needs from outside; the handler passes the live ones, tests pass fakes. */
@@ -129,7 +135,7 @@ export interface ChatDeps {
 }
 
 /** The live engine call: one `ai.stream` generation, collected whole. */
-const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) => {
+const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords, qualityMode }) => {
   const up = await ai.stream();
   try {
     await up.send({
@@ -139,6 +145,7 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
       prompt,
       maxOutputTokens: 1200,
       contextRecords,
+      ...(qualityMode ? { qualityMode } : {}),
     });
     let text = "";
     for await (const out of up) {
@@ -170,7 +177,10 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
 };
 
 const LIVE: ChatDeps = {
-  notMinor: () => assertNotMinorAthlete(),
+  notMinor: async () => {
+    await assertNotMinorAthlete();
+    await assertAiResidency(tenantCaller(), "chat"); // ACA-2747: the academy's data region
+  },
   permitted: () => assertCapabilityPermitted(tenantCaller(), "assistant.chat"),
   context: (kind, recordId) => guard(() => chatContext(kind, recordId)),
   generate: streamGenerate,
@@ -201,7 +211,13 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
     const prompt = chatPrompt(transcript(f, ENGINE_MAX_PROMPT - chatPrompt("", ctx).length), ctx);
     const system = systemPrompt(locale);
     return await checkedAnswer(
-      () => deps.generate({ system, prompt, contextRecords: ctx?.records ?? 0 }),
+      () =>
+        deps.generate({
+          system,
+          prompt,
+          contextRecords: ctx?.records ?? 0,
+          ...(f.qualityMode ? { qualityMode: f.qualityMode } : {}),
+        }),
       prompt,
       locale,
     );
@@ -214,17 +230,26 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
   { expose: true, auth: true, path: "/assistant/chat", sensitive: true },
   async (stream) => {
-    const send = async (f: ChatOutFrame) => {
+    const write = async (f: ChatOutFrame) => {
       try {
         await stream.send(f);
       } catch {
         // the client went away
       }
     };
+    // ACA-2717: the in-app adapter renders each reply part (as it is) and every turn is recorded
+    // with its channel; each frame in goes through the adapter and the brain's checks first.
+    const send = recordingEmit(
+      "in_app",
+      async (part) => {
+        for (const f of inAppAdapter.render(part, null)) await write(f);
+      },
+      logTurn,
+    );
     try {
       const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
       const agent = agentSession(a, send);
-      await dispatchChat(stream, send, {
+      await dispatchChat(inAppInbound(inAppAdapter, stream, send), send, {
         // Read per frame: an operator can turn the agent off mid-session.
         agentOn: () => agentFlag(a).catch(() => false),
         v1: (f) => answerAsk(f),

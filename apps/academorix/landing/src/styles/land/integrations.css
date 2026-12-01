@@ -606,6 +606,9 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .ig-box {
     display: flex;
@@ -1645,4 +1648,403 @@
   box-shadow:
     inset 0 0 0 1px var(--border),
     inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+
+/* ── The integrations hub (ACA-2609; boards AppsStoreHub, AppsStoreHubDark, AppsStoreHubPhone P1-P2
+   and Dark; apps/academorix/docs/src/internal/standards/ui.md "The integrations hub" and "Partner tiles"): the hero beside the
+   drift-and-connect drawing, the directory with "In the app", and the solid partner tile
+   (kit/partner-tile.tsx) the drawing, the directory and a "Works with" band share. Tokens only,
+   logical properties; motion is transform only (`translate`) and runs only while the drawing carries
+   `data-run` (sections/integrations/hub-stage.tsx), never under reduced motion. ── */
+@layer components {
+  /* the solid partner tile: 64 px in the drawing and a band, 48 px in a directory card */
+  .ih-t {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      var(--overlay-shadow);
+  }
+  .ih-t.is-wide {
+    width: 92px;
+  }
+  .ih-t svg {
+    width: 30px;
+    height: 30px;
+    fill: var(--ig-mark, currentColor);
+  }
+  .dark .ih-t svg {
+    fill: currentColor;
+  }
+  .ih-t.is-file img {
+    display: block;
+    width: auto;
+    max-width: 78px;
+    height: 13px;
+    object-fit: contain;
+  }
+  /* an official file is shown unaltered, so on night its tile stays paper (styles/land.css .ig-logo) */
+  .dark .ih-t.is-file {
+    background: var(--paper);
+  }
+  .ih-tn {
+    font: 700 13px/1.1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .ih-t-sm {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .ih-t-sm.is-wide,
+  .ih-t-sm.is-name {
+    width: auto;
+    min-width: 48px;
+    padding-inline: 8px;
+  }
+  .ih-t-sm svg {
+    width: 24px;
+    height: 24px;
+  }
+  .ih-t-sm.is-file img {
+    max-width: 44px;
+    height: 12px;
+  }
+  .ih-t-sm .ih-tn {
+    font-size: 12px;
+  }
+  /* our own app's tile is the card's tile itself */
+  .ih-t-sm.is-app {
+    background: none;
+    box-shadow: none;
+  }
+  .ld-st.ih-st-sm {
+    height: 22px;
+    padding-inline: 6px 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .ld-st.ih-st-sm svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ── the hero: words at the start, the drawing at the end ── */
+  .ih-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .ih-words .ld-actions {
+    margin-top: 26px;
+  }
+  .ih-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin: 24px 0 0;
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .ih-key {
+    display: inline-block;
+    width: 28px;
+    height: 0;
+    margin-inline-end: 6px;
+    border-top: 2px solid var(--foreground);
+    vertical-align: middle;
+  }
+  .ih-key.is-coming {
+    border-top-style: dashed;
+    border-top-color: var(--muted);
+  }
+
+  /* ── the drawing: a 700 x 740 field, every place in % of it ── */
+  .ih-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+    width: min(100%, 700px);
+  }
+  .ih-map {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 700 / 740;
+  }
+  .ih-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  [dir="rtl"] .ih-lines {
+    transform: scaleX(-1);
+  }
+  .ih-ln {
+    fill: none;
+    stroke: color-mix(in oklab, var(--foreground) 46%, transparent);
+    stroke-width: 1.5;
+  }
+  .ih-ln.is-coming {
+    stroke: color-mix(in oklab, var(--foreground) 30%, transparent);
+    stroke-dasharray: 5 6;
+  }
+  .ih-dot {
+    fill: var(--accent);
+    stroke: var(--foreground);
+    stroke-width: 1.2;
+    transform-box: fill-box;
+  }
+  .ih-core {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: 50%;
+    width: 176px;
+    height: 176px;
+    margin-block-start: -88px;
+    margin-inline-start: -88px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      var(--overlay-shadow);
+  }
+  .ih-core-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 54%;
+    transform: scale(1.5);
+  }
+  .ih-core-dark,
+  .dark .ih-core-light {
+    display: none;
+  }
+  .dark .ih-core-dark {
+    display: block;
+  }
+  .ih-tiles {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ih-tile {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 112px;
+    margin-block-start: -44px;
+    margin-inline-start: -56px;
+    text-align: center;
+    transform: rotate(var(--tilt));
+  }
+  .ih-tile b {
+    font: 600 13px/1.2 var(--font-sans);
+  }
+  /* a tile opens the connection's own page for a pointer (the drawing is aria-hidden, out of the tab
+     order: the directory's card is the keyboard's and the screen reader's link) */
+  .ih-tile-a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .ih-tile .ld-st {
+    margin-top: -2px;
+  }
+  .ih-drift {
+    display: grid;
+  }
+  .ih-pause {
+    align-self: center;
+  }
+
+  /* motion: transform only, held where it is while paused or out of view, none under reduced motion */
+  @media (prefers-reduced-motion: no-preference) {
+    .ih-drift {
+      animation: ih-drift var(--dds, 9s) ease-in-out infinite alternate both;
+      animation-play-state: paused;
+    }
+    .ih-dot {
+      animation: ih-run var(--dts, 5s) ease-in-out infinite alternate both;
+      animation-play-state: paused;
+    }
+    .ih-map[data-run] .ih-drift,
+    .ih-map[data-run] .ih-dot {
+      animation-play-state: running;
+    }
+  }
+
+  /* ── the directory: one card per connection ── */
+  .ih-dir {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* a card: the whole card is the link to the connection's own page */
+  .ih-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    height: 100%;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out,
+      transform 140ms ease-out;
+  }
+  /* the tile's link is out of the tab order, but a focus that lands on it (a script, a pointer's
+     focus) shows the card's ring */
+  .ih-cell:focus-visible,
+  .ih-tile-a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ih-cell:active {
+    background: var(--surface-secondary);
+    transform: scale(0.98);
+  }
+  @media (hover: hover) {
+    .ih-cell:hover {
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    .ih-tile-a:hover b {
+      text-decoration: underline;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ih-cell:active {
+      transform: none;
+    }
+  }
+  .ih-cell-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ih-cell-n {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ih-cell-n b {
+    font: 600 16px/1.25 var(--font-sans);
+  }
+  .ih-cell-n small {
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .ih-cell p {
+    margin: 0;
+    font: 400 14px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* ── a "Works with" band of partner tiles (Marketing): a wrapping row, 16 px apart ── */
+  .ih-partners {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ih-partner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 92px;
+    text-align: center;
+  }
+  .ih-partner b {
+    font: 600 13px/1.2 var(--font-sans);
+  }
+
+  /* ── phones and tablets: the disc over a grid of the tiles, no lines ── */
+  @media (max-width: 899px) {
+    .ih-hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .ih-stage {
+      justify-self: stretch;
+      width: 100%;
+    }
+    .ih-map {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 8px;
+      aspect-ratio: auto;
+    }
+    .ih-lines {
+      display: none;
+    }
+    .ih-core {
+      position: relative;
+      inset-inline-start: auto;
+      top: auto;
+      grid-column: 1 / -1;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 8px;
+    }
+    .ih-tiles {
+      display: contents;
+    }
+    .ih-tile {
+      position: relative;
+      inset-inline-start: auto;
+      top: auto;
+      width: auto;
+      margin: 0;
+      transform: none;
+    }
+    .ih-dir {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+}
+
+@keyframes ih-drift {
+  to {
+    translate: var(--ddx) var(--ddy);
+  }
+}
+@keyframes ih-run {
+  to {
+    translate: var(--dx) var(--dy);
+  }
 }

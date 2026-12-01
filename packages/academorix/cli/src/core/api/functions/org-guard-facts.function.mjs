@@ -38,6 +38,7 @@ export const ORG_GUARDS = Object.freeze({
     files: Object.freeze([
       "services/platform/tenancy/src/modules/org/services/org-guard.service.ts",
       "services/id/identity/src/modules/org/functions/org-guard.function.ts",
+      "services/academorix/assistant/src/modules/ai_consent/functions/policy/org-guard.ts",
     ]),
     actionArgument: 1,
   }),

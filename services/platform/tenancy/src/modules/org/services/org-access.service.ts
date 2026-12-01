@@ -57,6 +57,20 @@ export async function organizationAcademyIds(accountId: string): Promise<string[
 
 const SKIPPABLE = new Set<string>([ErrCode.FailedPrecondition, ErrCode.ResourceExhausted]);
 
+/**
+ * Why an organization took its access away (ACA-2773): an owner or admin changed the member's
+ * role or reach, removed them, or the academy left (`removed`); or the organization's directory did
+ * it through single sign-on or SCIM (`deprovisioned`).
+ */
+export type AccessEndCause = "removed" | "deprovisioned";
+
+/**
+ * The skip reason when the academy itself removed the person (or they left): the organization's
+ * sync gives no access there until the academy invites them back (ACA-2773 D2).
+ */
+export const HELD_BY_ACADEMY =
+  "the academy removed this person (or they left it); only the academy can invite them back";
+
 /** Give or take the organization's access in one academy. Returns a skip reason, or null. */
 async function syncOne(
   actor: AuthData,
@@ -64,14 +78,38 @@ async function syncOne(
   userId: string,
   tenantId: string,
   role: OrgRole | null,
+  cause: AccessEndCause = "removed",
 ): Promise<string | null> {
   const authData = actingIn(actor, tenantId);
   try {
-    if (role) await identity.addMembership({ userId, tenantId, personas: [] });
-    await iam.syncOrganizationGrant(
+    // ACA-2773 D2: a membership the academy ended stays ended (identity leaves it alone for an
+    // organization's sync), and the organization's grant there is taken away, not given: signing
+    // in again through single sign-on, a SCIM update or a role change can't undo the removal.
+    if (role) {
+      const m = await identity.addMembership({
+        userId,
+        tenantId,
+        personas: [],
+        organization: true,
+      });
+      if (m.heldByAcademy) {
+        await iam.syncOrganizationGrant(
+          { subjectUserId: userId, accountId, role: null },
+          { authData },
+        );
+        return HELD_BY_ACADEMY;
+      }
+    }
+    const out = await iam.syncOrganizationGrant(
       { subjectUserId: userId, accountId, role: role ? orgIamRole(role) : null },
       { authData },
     );
+    // ACA-2773: the organization was the member's only way into this academy (no grant the
+    // academy gave directly is left): the removal ends their access there too: the membership,
+    // the sessions in that academy, their API keys and invites. identity skips an academy the
+    // person never belonged to, and every step is a no-op the second time, so a retry heals.
+    if (!role && out.remaining === 0)
+      await identity.endAcademyAccess({ userId, cause }, { authData });
     return null;
   } catch (e) {
     if (role && e instanceof APIError && SKIPPABLE.has(e.code)) return e.message;
@@ -88,6 +126,7 @@ export async function applyMemberAccess(
   accountId: string,
   userId: string,
   reach: OrgReach | null,
+  cause: AccessEndCause = "removed",
 ): Promise<OrganizationSkipWire[]> {
   const all = await organizationAcademyIds(accountId);
   const inReach = new Set(reach ? academiesInReach(reach, all) : []);
@@ -99,6 +138,7 @@ export async function applyMemberAccess(
       userId,
       tenantId,
       reach && inReach.has(tenantId) ? reach.role : null,
+      cause,
     );
     if (reason) skipped.push({ tenantId, reason });
   }

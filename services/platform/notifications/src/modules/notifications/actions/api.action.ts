@@ -79,10 +79,13 @@ import {
   type TemplateReadiness,
 } from "../../whatsapp/actions/whatsapp-templates.action";
 import { isWebPushToken, parseWebPushToken } from "../functions/web-push.function";
+import { gate } from "./gate";
 
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the
  * internal `emitIntent` other services call for intents that are not events (safety, identity).
+ * Every module answer here (the announcements gate and the notification categories' modules) is
+ * the shared gate's (./gate.ts, makeModuleGate; ACA-2630, ACA-2890), never a private read.
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -486,19 +489,18 @@ export interface CategoryViewWire {
 type ModuleOn = (module: NotificationCategoryModule) => boolean;
 
 /**
- * Which category modules are on for the caller (config's answer, as the apps show it). A module
- * config can't answer for is treated as off: its category is left out, never offered by mistake.
+ * Which category modules are on for the caller, answered by the shared module gate (./gate.ts,
+ * makeModuleGate; ACA-2890), never a private read: a stored OFF leaves the category out, so does a
+ * global kill switch over the academy's ON, and while config can't be read the shared rules decide
+ * (kill switch last known engaged or not known: off; else the academy's last-known answer; else
+ * the row's `whenUnknown`, closed for the community, so its category is never offered by mistake).
  */
-async function categoryModulesOn(): Promise<ModuleOn> {
+async function categoryModulesOn(a: Caller): Promise<ModuleOn> {
   const modules = [...new Set(Object.values(NOTIFICATION_CATEGORY_MODULES))];
-  const on = new Set<string>();
+  const on = new Set<NotificationCategoryModule>();
   await Promise.all(
     modules.map(async (m) => {
-      try {
-        if ((await config.moduleFlag({ key: m })).on) on.add(m);
-      } catch {
-        // off
-      }
+      if (await gate.moduleOn(m, a.tenantID)) on.add(m);
     }),
   );
   return (m) => on.has(m);
@@ -561,7 +563,7 @@ export const notificationPreferences = api(
   async (): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
-      const moduleOn = await categoryModulesOn();
+      const moduleOn = await categoryModulesOn(a);
       const view = await read(a, (em) => preferencesView(em, a, moduleOn));
       return { ...view, children: await childrenOf() };
     }),
@@ -625,7 +627,7 @@ export const updateNotificationPreferences = api(
     guard(async () => {
       const a = me();
       checkPatch(req.patch);
-      const moduleOn = await categoryModulesOn();
+      const moduleOn = await categoryModulesOn(a);
       return idempotent(
         idempotencyStore,
         {
@@ -885,8 +887,9 @@ export const adminNotificationSettings = api(
   async (): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "console.access", null);
-      const moduleOn = await categoryModulesOn();
+      const moduleOn = await categoryModulesOn(a);
       return read(a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         return adminView(
@@ -910,6 +913,7 @@ export const updateNotificationDefaults = api(
   ): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.settings.edit", null);
       checkPatch(req);
       checkFallback(req.fallback);
@@ -970,7 +974,7 @@ export const updateNotificationDefaults = api(
             next.copies,
             next.avail,
             next.wa,
-            await categoryModulesOn(),
+            await categoryModulesOn(a),
           );
         },
       );
@@ -1056,6 +1060,7 @@ export const adminAudienceOptions = api(
   async (): Promise<AudienceOptionsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "announcements.send", null);
       const d = await audienceDirectory();
       return {
@@ -1140,6 +1145,7 @@ export const previewAudience = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "announcements.send", null);
       const r = await resolveAudience(a, req);
       const names = await namesOf(r.userIds.slice(0, 5));
@@ -1182,6 +1188,7 @@ export const sendAnnouncement = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "announcements.send", null);
       if (req.title.trim().length < 3)
         throw coded.invalidArgument("notifications_add_title", "Add a title");
@@ -1316,6 +1323,7 @@ export const announcements = api(
   async (): Promise<{ items: AnnouncementWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       const all = can(a, "announcements.send", null);
       const rows = await read(a, (em) =>
         em.find(
@@ -1434,6 +1442,7 @@ export const adminDeliveryLog = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.deliveries.retry", null);
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
       const q = req.q?.trim().toLowerCase() || null;
@@ -1526,6 +1535,7 @@ export const retryDelivery = api(
   async (req: Idem & { id: string }): Promise<DeliveryLogRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.deliveries.retry", null);
       fromPublicId("delivery", req.id);
       return idempotent(
@@ -1595,6 +1605,10 @@ export interface IntentWire {
  * recipient: what is the same for every intent is read once, what belongs to a recipient is read
  * once for the set, and the rows go in with multi-row inserts (`fanout.ts`); each recipient gets
  * exactly the rows a lone `deliverIntent` writes.
+ *
+ * `pushesOnlyInline` (safety's emergency hand-off, ACA-2249): only the emergency pushes are sent
+ * inside the call; every other row (the emails, the texts) is recorded the same way and left to the
+ * dispatch lanes, so the hand-off's next chunk never waits on the email provider's rate.
  */
 export const emitIntents = api(
   {
@@ -1604,7 +1618,10 @@ export const emitIntents = api(
     path: "/internal/notifications/intents",
     tags: ["writes-as-caller"],
   },
-  async (req: { intents: IntentWire[] }): Promise<{ delivered: number; duplicates: number }> =>
+  async (req: {
+    intents: IntentWire[];
+    pushesOnlyInline?: boolean;
+  }): Promise<{ delivered: number; duplicates: number }> =>
     guard(async () => {
       const a = me();
       // Every intent, however many: a request used to be cut at 500 with a 200 answer, so the
@@ -1628,6 +1645,7 @@ export const emitIntents = api(
             }) as unknown as NotificationIntent,
         ),
         now,
+        { pushesOnlyInline: req.pushesOnlyInline === true },
       );
       let duplicates = 0;
       for (const r of results) if (r.duplicate) duplicates++;

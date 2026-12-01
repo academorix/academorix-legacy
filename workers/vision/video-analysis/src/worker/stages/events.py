@@ -51,6 +51,17 @@ class EventOut:
     x_m: float
     y_m: float
     confidence: float
+    # Match data (``video.analysis.matchData``, ACA-2829): all absent unless the job asked for it.
+    side: Optional[str] = None
+    period: Optional[int] = None
+    receiver: Optional[str] = None
+    end_x_m: Optional[float] = None
+    end_y_m: Optional[float] = None
+    direction: Optional[str] = None
+    outcome: Optional[str] = None
+    set_piece: Optional[str] = None
+    pressers: Optional[int] = None
+    detail_confidence: Optional[float] = None
 
 
 def speeds(path: PlayerPath, fps: float) -> np.ndarray:
@@ -105,6 +116,21 @@ def sprint_events(
     return out
 
 
+# A pass the other side takes the ball from (an incomplete pass) is a pass only when the ball travelled
+# at least this far since its passer last had it, in at most PASS_MAX_S: closer, or later, it is a
+# dispossession or a ball won in a loose scramble, not a pass.
+MIN_PASS_M = 3.0
+PASS_MAX_S = 4.0
+# The confidence of a pass's match-data fields: this share of the less covered of passer and receiver.
+PASS_DETAIL_SHARE = 0.7
+LOST_PASS_SHARE = 0.65
+LOST_DETAIL_SHARE = 0.5
+
+
+def _t_ms(frame: int, fps: float) -> int:
+    return int(round(frame * 1000 / fps))
+
+
 def ball_events(
     players: list[PlayerPath],
     ball: BallPath,
@@ -112,8 +138,16 @@ def ball_events(
     length_m: float,
     width_m: float,
     owner_radius_m: float = OWNER_RADIUS_M,
+    detail: bool = False,
 ) -> list[EventOut]:
-    """Possession, passes and shots from who is nearest the ball, frame by frame."""
+    """Possession, passes and shots from who is nearest the ball, frame by frame.
+
+    With ``detail`` (match data, ACA-2829) a pass is stamped when its passer last had the ball, at the
+    ball's place then, and carries where it went (``end_x_m`` / ``end_y_m``), its receiver and
+    ``complete``; a ball the other side takes inside ``PASS_MAX_S`` after at least ``MIN_PASS_M`` of
+    travel is an ``incomplete`` pass with an end point and no receiver (the other side stays
+    anonymous). Without it a pass is stamped at the owner change, as before.
+    """
     where: dict[str, dict[int, np.ndarray]] = {
         p.track_id: {int(f): p.xy[i] for i, f in enumerate(p.frames)} for p in players
     }
@@ -122,10 +156,13 @@ def ball_events(
     out: list[EventOut] = []
     owner: Optional[str] = None
     in_goal = False
+    # Where and when the owner last had the ball (detail only).
+    last_f = 0
+    last_b: Optional[np.ndarray] = None
     for i, f in enumerate(ball.frames):
         f = int(f)
         b = ball.xy[i]
-        t_ms = int(round(f * 1000 / fps))
+        t_ms = _t_ms(f, fps)
         mouth = (b[0] <= GOAL_DEPTH_M or b[0] >= length_m - GOAL_DEPTH_M) and abs(
             b[1] - width_m / 2.0
         ) <= GOAL_HALF_WIDTH_M
@@ -143,13 +180,58 @@ def ball_events(
             d = float(np.linalg.norm(pos - b))
             if d < best_d:
                 best, best_d = tid, d
+        if best is not None and best == owner:
+            last_f, last_b = f, b
         if best is None or best == owner:
             continue
         if owner is not None and side[owner] == side[best] and side[best] != "unknown":
-            out.append(EventOut("pass", t_ms, owner, round(float(b[0]), 2), round(float(b[1]), 2), round(0.75 * cov[owner], 2)))
+            if detail and last_b is not None:
+                conf = round(0.75 * cov[owner], 2)
+                out.append(
+                    EventOut(
+                        "pass",
+                        _t_ms(last_f, fps),
+                        owner,
+                        round(float(last_b[0]), 2),
+                        round(float(last_b[1]), 2),
+                        conf,
+                        receiver=best,
+                        end_x_m=round(float(b[0]), 2),
+                        end_y_m=round(float(b[1]), 2),
+                        outcome="complete",
+                        detail_confidence=min(conf, round(PASS_DETAIL_SHARE * min(cov[owner], cov[best]), 2)),
+                    )
+                )
+            else:
+                out.append(EventOut("pass", t_ms, owner, round(float(b[0]), 2), round(float(b[1]), 2), round(0.75 * cov[owner], 2)))
         elif owner is None or side[owner] != side[best]:
             out.append(EventOut("possession", t_ms, best, round(float(b[0]), 2), round(float(b[1]), 2), round(0.75 * cov[best], 2)))
+            if (
+                detail
+                and owner is not None
+                and last_b is not None
+                and side[owner] in ("home", "away")
+                and side[best] in ("home", "away")
+                and (f - last_f) / fps <= PASS_MAX_S
+                and float(np.linalg.norm(b - last_b)) >= MIN_PASS_M
+            ):
+                conf = round(LOST_PASS_SHARE * cov[owner], 2)
+                out.append(
+                    EventOut(
+                        "pass",
+                        _t_ms(last_f, fps),
+                        owner,
+                        round(float(last_b[0]), 2),
+                        round(float(last_b[1]), 2),
+                        conf,
+                        end_x_m=round(float(b[0]), 2),
+                        end_y_m=round(float(b[1]), 2),
+                        outcome="incomplete",
+                        detail_confidence=min(conf, round(LOST_DETAIL_SHARE * min(cov[owner], cov[best]), 2)),
+                    )
+                )
         owner = best
+        last_f, last_b = f, b
     return out
 
 

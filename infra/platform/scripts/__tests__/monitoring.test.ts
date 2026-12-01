@@ -8,6 +8,7 @@ import {
   heartbeatDrift,
   judgeProbe,
   loadMonitoring,
+  logAlertPlan,
   monitorAttributes,
   planSync,
   smokeTargets,
@@ -87,6 +88,125 @@ describe("betterstack.json", () => {
   });
 });
 
+describe("log alerts", () => {
+  it("page the on-call when an account-erased subscriber gives up (ACA-2557)", () => {
+    const plan = logAlertPlan(cfg).filter(
+      (a) => a.message === "identity.account_erased_dead_letter",
+    );
+    expect(plan.map((a) => a.env).sort()).toEqual(["prod", "staging"]);
+    expect(plan.find((a) => a.env === "prod")).toMatchObject({
+      level: "error",
+      threshold: 1,
+      runbook: "apps/academorix/docs/src/internal/runbooks/incident.md",
+      notify: { call: true, email: true },
+    });
+    expect(plan.find((a) => a.env === "staging")).toMatchObject({
+      notify: { call: false, email: true },
+    });
+    expect(
+      readFileSync(
+        join(repo, "apps", "academorix", "docs", "src", "internal", "runbooks", "incident.md"),
+        "utf8",
+      ),
+    ).toMatch(/identity\.account_erased_dead_letter/);
+  });
+
+  it("page the same named on-call when the hourly erase sweep cannot erase an account (ACA-2557)", () => {
+    const plan = logAlertPlan(cfg);
+    const sweep = plan.filter((a) => a.message === "identity.account_erase_failed");
+    const deadLetter = plan.filter((a) => a.message === "identity.account_erased_dead_letter");
+    expect(sweep.map((a) => `${a.env}/${a.level}`).sort()).toEqual(["prod/error", "staging/error"]);
+    for (const env of ["prod", "staging"] as const) {
+      const ours = sweep.find((a) => a.env === env);
+      const theirs = deadLetter.find((a) => a.env === env);
+      expect(ours?.onCall).toBe(cfg.alertPolicy.onCall);
+      expect(ours?.onCall).toBe(theirs?.onCall);
+      expect(ours?.notify).toEqual(theirs?.notify);
+      expect(ours).toMatchObject({
+        threshold: 1,
+        runbook: "apps/academorix/docs/src/internal/runbooks/incident.md",
+      });
+    }
+    expect(cfg.alertPolicy.onCall).toBe("owner");
+    expect(
+      readFileSync(
+        join(repo, "apps", "academorix", "docs", "src", "internal", "runbooks", "incident.md"),
+        "utf8",
+      ),
+    ).toMatch(/identity\.account_erase_failed/);
+  });
+
+  it("safeguarding routing pages through the Pub/Sub canary heartbeat, not a log alert (ACA-2933 r2)", () => {
+    // A log alert pages nobody until the backend's logs reach Better Stack; the heartbeat does.
+    expect((cfg.logAlerts ?? []).map((a) => a.message)).not.toContain(
+      "safety.dsl_rota_routing_delayed",
+    );
+    const canary = cfg.heartbeats.find((h) => h.secret === "BetterStackHeartbeatPubsubCanary");
+    expect(canary).toMatchObject({ period: 300, grace: 600 });
+    const source = readFileSync(
+      join(repo, "services", "platform", "config", "pubsub-canary.ts"),
+      "utf8",
+    );
+    expect(source).toContain("safety.dslRotaDeliveryHealth()");
+    expect(source).toContain("canaryPingDecision(");
+    expect(
+      readFileSync(
+        join(repo, "apps", "academorix", "docs", "src", "internal", "runbooks", "incident.md"),
+        "utf8",
+      ),
+    ).toMatch(/canary down: check the DSL rota first/i);
+  });
+
+  it("the services log the line the alert matches", () => {
+    for (const a of cfg.logAlerts ?? []) {
+      const out = spawnSync("git", ["grep", "-l", "-F", `"${a.message}"`, "--", "services"], {
+        cwd: repo,
+        encoding: "utf8",
+      });
+      expect(out.stdout.trim(), a.message).not.toBe("");
+    }
+  });
+
+  it("catches a missing twin, a bad level, no threshold and a missing runbook", () => {
+    const bad = clone();
+    bad.logAlerts = (bad.logAlerts ?? []).filter((a) => a.env === "prod");
+    expect(validateMonitoring(bad)).toContain(
+      "log prod/account-erased-dead-letter: no staging twin",
+    );
+
+    const worse = clone();
+    for (const a of worse.logAlerts ?? [])
+      Object.assign(a, {
+        level: "info",
+        threshold: 0,
+        runbook: "apps/academorix/docs/src/internal/runbooks/none-such.md",
+      });
+    const errs = validateMonitoring(worse).join("\n");
+    expect(errs).toMatch(/level must be one of error, warn/);
+    expect(errs).toMatch(/threshold must be a whole number/);
+    expect(errs).toMatch(/none-such\.md does not exist/);
+  });
+
+  it("catches a log alert that pages someone else, or no named on-call at all", () => {
+    const other = clone();
+    for (const a of other.logAlerts ?? [])
+      if (a.key === "account-erase-failed" && a.env === "prod") a.onCall = "someone-else";
+    const errs = validateMonitoring(other);
+    expect(errs).toContain(
+      "log prod/account-erase-failed: onCall must name the on-call person alertPolicy.onCall names",
+    );
+    expect(errs).toContain(
+      "log staging/account-erase-failed: the twin must match the same message and level and page the same on-call",
+    );
+
+    const nobody = clone();
+    nobody.alertPolicy.onCall = " ";
+    expect(validateMonitoring(nobody)).toContain(
+      "alertPolicy.onCall: name the on-call person every alert pages",
+    );
+  });
+});
+
 describe("sync plan", () => {
   const rec = (id: string, attributes: Record<string, unknown>): ApiRecord => ({ id, attributes });
 
@@ -143,7 +263,10 @@ describe("sync plan", () => {
       rec("h1", { name: first!.name, period: first!.period, grace: first!.grace }),
       rec("h2", { name: second!.name, period: 60, grace: second!.grace }),
     ]);
-    expect(drift.map((d) => d.name)).toEqual([second!.name, cfg.heartbeats[2]!.name]);
+    expect(drift.map((d) => d.name)).toEqual([
+      second!.name,
+      ...cfg.heartbeats.slice(2).map((h) => h.name),
+    ]);
     expect(drift[1]!.problem).toBe("missing");
   });
 });
@@ -151,7 +274,7 @@ describe("sync plan", () => {
 describe("post-deploy smoke", () => {
   it("the backend smoke probes the API checks of one environment", () => {
     const t = smokeTargets(cfg, "prod", ["api"]);
-    expect(t.map((m) => m.key).sort()).toEqual(["api", "api-deep", "sign-in"]);
+    expect(t.map((m) => m.key).sort()).toEqual(["api", "api-deep", "pubsub", "sign-in"]);
     expect(t.every((m) => m.env === "prod")).toBe(true);
     expect(() => smokeTargets(cfg, "dev")).toThrow(/env must be/);
     expect(() => smokeTargets(cfg, "prod", ["mobile"])).toThrow(/unknown surface/);
@@ -163,6 +286,8 @@ describe("post-deploy smoke", () => {
     expect(judgeProbe(by("web"), 503)).toBe("status 503");
     expect(judgeProbe(by("sign-in"), 200, '{"ok":true}')).toBeNull();
     expect(judgeProbe(by("api-deep"), 200, '{"ok":false}')).toMatch(/no "ok":true/);
+    expect(judgeProbe(by("pubsub"), 200, '{"ok":true,"status":"ok"}')).toBeNull();
+    expect(judgeProbe(by("pubsub"), 503, '{"ok":false,"status":"degraded"}')).toBe("status 503");
     expect(judgeProbe(by("sites"), 404)).toBeNull();
     expect(judgeProbe(by("sites"), 200)).toMatch(/want 404/);
   });

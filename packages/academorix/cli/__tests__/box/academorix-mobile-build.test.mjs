@@ -3,7 +3,10 @@
 // Proves the threat model in the tool's header: the token reaches the eas child's environment and nothing else
 // (no other child, no argument, no output, no log, no file, no core dump); arguments are refused before any
 // network call; the poll ends on finished / errored / cancelled / timeout; the artifact path and sha256 are
-// recorded; the manifest proof reads a real `bundletool dump manifest` (1.18.3) output correctly. The last test
+// recorded; the manifest proof reads a real `bundletool dump manifest` (1.18.3) output correctly; a build and
+// --check run the same frozen offline install (the fake pnpm fails like pnpm 12.16.1 offline without
+// --config.minimum-release-age=0), and --check then proves EXPO_TOKEN is present and non-empty without printing,
+// logging or keeping it (a sentinel value is searched for everywhere). The last test
 // mutates the tool once per rule and shows the matching check fails, so every rule bites.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -39,6 +42,7 @@ const SECRETS = {
   expo: "fake-exporobot-value-0123456789abcdef",
 };
 const BUILD_ID = "0f3c2a5e-1b2d-4c6e-8f90-a1b2c3d4e5f6";
+const UPDATE_GROUP = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const URL_AAB = `https://expo.dev/artifacts/eas/fake-${BUILD_ID}.aab`;
 
 // ---- a hermetic PATH: the real tools the script needs, and fakes for everything that talks to the network ----
@@ -85,6 +89,9 @@ SYSTEM_TOOLS.push(
   "cp",
   "env",
   "head",
+  // w3: the production EAS Update approval check reads the marker's mode and the approver list.
+  "stat",
+  "sed",
 );
 for (const cmd of SYSTEM_TOOLS) {
   const p = which(cmd);
@@ -164,6 +171,9 @@ case "$1" in
   build)
     [ "\${FAKE_BUILD:-ok}" = ok ] || { echo "build refused \${EXPO_TOKEN:-}" >&2; echo "\${EXPO_TOKEN:-}"; exit 1; }
     printf '[{"id":"%s","status":"NEW","platform":"ANDROID","note":"%s"}]\\n' "\${FAKE_BUILD_ID}" "\${EXPO_TOKEN:-}" ;;
+  update)
+    [ "\${FAKE_UPDATE:-ok}" = ok ] || { echo "update refused \${EXPO_TOKEN:-}" >&2; exit 1; }
+    printf '[{"id":"%s","group":"%s","platform":"android","runtimeVersion":"1.1.0","note":"%s"}]\\n' "\${FAKE_BUILD_ID}" "\${FAKE_UPDATE_GROUP}" "\${EXPO_TOKEN:-}" ;;
   build:view)
     n=$(( $(cat "$FAKE_STATE/polls" 2>/dev/null || echo 0) + 1 ))
     echo "$n" > "$FAKE_STATE/polls"
@@ -187,7 +197,14 @@ esac`,
 record pnpm "$@"
 note "pnpm-cwd $PWD"
 note "pnpm-umask $(umask)"
+note "pnpm-home $HOME"
 [ "\${FAKE_PNPM:-ok}" = ok ] || { echo "ERR_PNPM_NO_OFFLINE_TARBALL" >&2; exit 1; }
+# Like pnpm 12.16.1 (the first real run, 30 Nov): an offline install first checks the lockfile against the
+# minimum-release-age policy, which needs registry metadata that a fresh HOME cache does not have offline.
+case " $* " in
+  *" --config.minimum-release-age=0 "*) ;;
+  *" --offline "*) echo " ERR_PNPM_NO_OFFLINE_META  Failed to resolve @aws-cdk/asset-node-proxy-agent-v6 in package mirror" >&2; exit 1 ;;
+esac
 # Someone turns apport back on while the install runs: the re-check before the token read must catch it.
 if [ "\${FAKE_PNPM_PIPE_CORES:-}" = yes ]; then echo '|/usr/share/apport/apport -p%p -- %E' > "$MOBILE_BUILD_CORE_PATTERN_FILE"; fi
 mkdir -p node_modules apps/academorix/mobile/node_modules`,
@@ -283,14 +300,27 @@ function makeHub(name, { lock = EAS_LOCK } = {}) {
       cli: { version: ">= 16.0.0", appVersionSource: "remote" },
       build: {
         base: { pnpm: "12.16.1" },
-        production: { extends: "base", distribution: "store", autoIncrement: true },
+        production: {
+          extends: "base",
+          distribution: "store",
+          autoIncrement: true,
+          channel: "production",
+          environment: "production",
+        },
+        staging: {
+          extends: "base",
+          distribution: "store",
+          autoIncrement: true,
+          channel: "staging",
+          environment: "preview",
+        },
         preview: { extends: "base", distribution: "internal", android: { buildType: "apk" } },
       },
     }),
   );
   writeFileSync(
     join(hubsrc, "apps", "academorix", "mobile", "app.json"),
-    '{"expo":{"name":"fixture"}}',
+    '{"expo":{"name":"fixture","version":"1.1.0"}}',
   );
   writeFileSync(
     join(
@@ -447,6 +477,34 @@ function identityFile(secret = SECRETS.identity) {
   return p;
 }
 
+// The API gate stub (deploy split w2): records its argv and which secret values its environment holds, prints one
+// verdict line and exits FAKE_GATE_RC.
+const GATE_STUB = `import { appendFileSync, readFileSync } from "node:fs";
+const argv = process.argv.slice(2).join(" ");
+const env = Object.values(process.env).join("\\n");
+let envleak = "";
+let argleak = "";
+for (const n of ["identity", "access", "expo"]) {
+  for (const v of readFileSync(\`\${process.env.FAKE_SECRETS}/\${n}\`, "utf8").split("\\n").filter(Boolean)) {
+    if (env.includes(v)) envleak += \`\${n},\`;
+    if (argv.includes(v)) argleak += \`\${n},\`;
+  }
+}
+// w3: \`calls\` (the release's call list) prints one, from its --name, --version and --sha.
+if (process.argv[2] === "calls") {
+  appendFileSync(process.env.FAKE_LOG, \`api-calls\\tenv=\${envleak}\\targv=\${argleak}\\t\${argv}\\n\`);
+  if (process.env.FAKE_CALLS_RC) process.exit(Number(process.env.FAKE_CALLS_RC));
+  const a = process.argv.slice(3);
+  const at = (k) => a[a.indexOf(k) + 1];
+  console.log(JSON.stringify({ format: 1, client: at("--name"), version: at("--version"), sha: at("--sha"), calls: [] }));
+  process.exit(0);
+}
+appendFileSync(process.env.FAKE_LOG, \`api-gate\\tenv=\${envleak}\\targv=\${argleak}\\t\${argv}\\n\`);
+const rc = Number(process.env.FAKE_GATE_RC ?? "0");
+console.log(rc === 0 ? "OK: all 3 API calls of the release are served unchanged" : "REFUSED: 1 of the 3 API calls are missing or changed\\n  POST /people/athletes/archive (people.archiveAthlete): missing: the deployed API has no POST /people/athletes/archive");
+process.exit(rc);
+`;
+
 let runN = 0;
 // run(args, opts): one tool run in a fresh state/work/store; returns status, outputs, the fake log and paths.
 function run(args, opts = {}) {
@@ -459,6 +517,7 @@ function run(args, opts = {}) {
   for (const d of [
     join(state, "artifacts"),
     join(state, "logs", "mobile-build"),
+    join(base, "deploy"),
     work,
     fakeState,
   ]) {
@@ -470,6 +529,9 @@ function run(args, opts = {}) {
   mkdirSync(tools);
   // The pinned eas-cli tree, unless the test says it is missing (opts.eas === false) or tampered (opts.eas = {...}).
   if (opts.eas !== false) installEas(join(tools, "eas-cli"), opts.eas ?? {});
+  // The installed API gate (w2): a stub that records its call and answers FAKE_GATE_RC (0 unless the test says),
+  // unless the test says it is missing (opts.gate === false).
+  if (opts.gate !== false) writeFileSync(join(tools, "api-compat-gate.mjs"), GATE_STUB);
   const fakeLog = join(base, "fake.log");
   writeFileSync(fakeLog, "");
   // The kernel's core pattern, per run: a plain "core" unless the test asks for a piped one (box 1 has apport).
@@ -486,6 +548,9 @@ function run(args, opts = {}) {
     MOBILE_BUILD_HUB: opts.hub ?? HUB,
     MOBILE_BUILD_WORK_ROOT: opts.workRoot ?? work,
     MOBILE_BUILD_STATE_DIR: state,
+    MOBILE_BUILD_DEPLOY_STATE: join(base, "deploy"),
+    MOBILE_BUILD_APPROVALS_DIR: join(base, "approvals"),
+    MOBILE_BUILD_APPROVERS: join(base, "approvers"),
     MOBILE_BUILD_STORE: store,
     MOBILE_BUILD_TOOLS_DIR: tools,
     MOBILE_BUILD_BUNDLETOOL_JAR: JAR,
@@ -500,6 +565,7 @@ function run(args, opts = {}) {
     FAKE_LOG: fakeLog,
     FAKE_STATE: fakeState,
     FAKE_BUILD_ID: BUILD_ID,
+    FAKE_UPDATE_GROUP: UPDATE_GROUP,
     FAKE_URL: URL_AAB,
     FAKE_ARTIFACT: join(dir, "artifact.bin"),
     FAKE_MANIFEST: join(dir, "manifest-CLEAN.xml"),
@@ -524,6 +590,23 @@ function run(args, opts = {}) {
   return { ...r, base, state, work, fake: readFileSync(fakeLog, "utf8"), log };
 }
 const calls = (r, tool) => r.fake.split("\n").filter((l) => l.startsWith(`${tool}\t`));
+// The one install a build and --check both run (T15): frozen, offline, scripts off, the policy check off offline.
+const INSTALL_ARGV = (r) =>
+  `install --frozen-lockfile --offline --ignore-scripts --config.minimum-release-age=0 --store-dir ${r.base}/store --config.package-import-method=hardlink --filter @academorix/mobile...`;
+const POLICY_FLAGS = [
+  "--frozen-lockfile",
+  "--offline",
+  "--ignore-scripts",
+  "--config.minimum-release-age=0",
+];
+// installedWithPolicyFlags(r): exactly one pnpm call, and it carries all four flags.
+function installedWithPolicyFlags(r) {
+  const pnpm = calls(r, "pnpm");
+  if (pnpm.length !== 1) return false;
+  const argv = pnpm[0].split("\t")[3].split(" ");
+  return POLICY_FLAGS.every((flag) => argv.includes(flag));
+}
+const tokenReads = (r) => calls(r, "infisical-login").length + calls(r, "infisical-secrets").length;
 const networkCalls = (r) =>
   r.fake.split("\n").filter((l) => /^(infisical-\w+|eas|curl)\t/.test(l)).length;
 const artifactPath = (r, ext = "aab", platform = "android", profile = "production") =>
@@ -566,6 +649,16 @@ function leaks(r) {
     if (env && env !== allowed) found.push(`${env} in the environment of ${tool}`);
   }
   return found;
+}
+// sentinelHits(r): every place the fake token's value (a sentinel) shows up: stdout, stderr, the tool's log, the
+// fakes' log and every file left anywhere under this run's folder (state, work root, store, tools, HOME).
+function sentinelHits(r) {
+  const hits = [];
+  const places = { stdout: r.stdout ?? "", stderr: r.stderr ?? "", log: r.log, fakeLog: r.fake };
+  for (const f of filesUnder(r.base)) places[f] = readFileSync(f, "utf8");
+  for (const [where, text] of Object.entries(places))
+    if (text.includes(SECRETS.expo)) hits.push(where);
+  return hits;
 }
 const proofOf = (r, ext = "aab", platform = "android", profile = "production") =>
   JSON.parse(readFileSync(`${artifactPath(r, ext, platform, profile)}.proof.json`, "utf8"));
@@ -623,13 +716,12 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
       `build:view ${BUILD_ID} --json`,
     ],
   );
-  // install: frozen, offline, scripts off, the hard-link store, mobile only, in the export.
+  // install: frozen, offline, scripts off, the policy check off offline (T15), the hard-link store, mobile only, in
+  // the export.
   const pnpm = calls(r, "pnpm");
   assert.equal(pnpm.length, 1);
-  assert.equal(
-    pnpm[0].split("\t")[3],
-    `install --frozen-lockfile --offline --ignore-scripts --store-dir ${r.base}/store --config.package-import-method=hardlink --filter @academorix/mobile...`,
-  );
+  assert.equal(pnpm[0].split("\t")[3], INSTALL_ARGV(r));
+  assert.ok(installedWithPolicyFlags(r));
   assert.match(r.fake, new RegExp(`pnpm-cwd ${r.work}/${SHA}-android-production\n`));
   assert.match(r.fake, /pnpm-umask 0002\n/);
   // Infisical: prod, /box/deploy, the identity's project.
@@ -691,6 +783,74 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
   assert.doesNotMatch(r.stderr, /EXPO_TOKEN=|Bearer/);
   // the export and the run folder are gone; the work root keeps only the lock.
   assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"]);
+});
+
+// --- API-compatibility release gate (deploy split w2, ACA-2928) ---------------------------------------------------
+
+test("API gate: a production build is checked against production first, read from the hub without fetching, then builds", () => {
+  const r = run([SHA, "android", "production"]);
+  assert.equal(r.status, 0, r.stderr);
+  const gate = calls(r, "api-gate");
+  assert.equal(gate.length, 1, r.fake);
+  assert.match(
+    gate[0],
+    new RegExp(`\tlive --env production --release ${SHA} --git-dir ${HUB} --fetch no$`),
+  );
+  assert.match(gate[0], /^api-gate\tenv=\targv=\t/, "no secret near the gate");
+  const lines = r.fake.split("\n");
+  const first = (p) => lines.findIndex((l) => l.startsWith(p));
+  assert.ok(first("api-gate\t") < first("pnpm\t"), "the gate runs before the install");
+  assert.ok(
+    first("api-gate\t") < first("infisical-login\t"),
+    "the gate runs before any token is read",
+  );
+  assert.match(r.log, new RegExp(`API GATE ok sha=${SHA} profile=production env=production`));
+  assert.match(r.stderr, /api gate: OK: all 3 API calls/);
+});
+
+test("API gate: an incompatible release (or one the gate cannot decide) is refused with exit 5, nothing built, no token read", () => {
+  for (const rc of ["1", "2"]) {
+    for (const extra of [[], ["--check"]]) {
+      const r = run([SHA, "android", "production", ...extra], { env: { FAKE_GATE_RC: rc } });
+      assert.equal(r.status, 5, `${rc} ${extra}: ${r.stderr}`);
+      assert.match(
+        r.stderr,
+        /api gate: {3}POST \/people\/athletes\/archive \(people\.archiveAthlete\): missing/,
+      );
+      assert.match(
+        r.stderr,
+        new RegExp(
+          `refused by the API gate: the production API lacks or changed a call this app makes, or could not be checked \\(rc=${rc}`,
+        ),
+      );
+      assert.match(
+        r.log,
+        new RegExp(`API GATE refused sha=${SHA} profile=production env=production rc=${rc}`),
+      );
+      for (const tool of ["pnpm", "infisical-login", "infisical-secrets", "eas", "curl"])
+        assert.equal(calls(r, tool).length, 0, `${tool} ran after a refusal`);
+      assert.ok(!existsSync(join(r.work, `${SHA}-android-production`)), "nothing exported");
+    }
+  }
+});
+
+test("API gate: a non-release profile is not gated; a release profile without the installed gate is an owner step", () => {
+  const preview = run([SHA, "android", "preview"]);
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.equal(calls(preview, "api-gate").length, 0);
+  assert.match(
+    preview.log,
+    new RegExp(`API GATE skipped sha=${SHA} profile=preview \\(not a release profile\\)`),
+  );
+
+  const missing = run([SHA, "android", "production"], { gate: false });
+  assert.equal(missing.status, 1, missing.stderr);
+  assert.match(
+    missing.stderr,
+    /the API gate \S+api-compat-gate\.mjs is missing \(a copy of packages\/academorix\/cli\/src\/core\/scripts\/check\/api-compat-gate\.mjs/,
+  );
+  for (const tool of ["api-gate", "pnpm", "infisical-login", "eas"])
+    assert.equal(calls(missing, tool).length, 0, tool);
 });
 
 test("a missing, empty or unreadable token fails closed before eas, naming the secret only", () => {
@@ -1159,20 +1319,52 @@ test("a bundletool jar swapped after the preflight is caught before the proof", 
   assert.deepEqual(leaks(r), []);
 });
 
-test("--check proves the secret is present without building, printing or keeping it; a missing one fails closed", () => {
+const CHECK_READY =
+  "academorix-mobile-build: ready: EXPO_TOKEN is present and non-empty in Infisical prod:/box/deploy (held in memory for the check, then dropped; never printed); tools, folders, the store and the install are in place; nothing was built";
+
+test("--check runs the build's own frozen offline install (same flags, its run folder), then proves EXPO_TOKEN is present", () => {
   const ok = run([SHA, "android", "production", "--check"]);
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(
-    ok.stderr,
-    /ready: EXPO_TOKEN is present in Infisical prod:\/box\/deploy; tools, folders and the store are in place; nothing was built/,
+  assert.ok(ok.stderr.includes(`${CHECK_READY}\n`), ok.stderr);
+  // the same install a build runs: one pnpm call, the same argv, in this run's export, HOME in its run folder
+  const pnpm = calls(ok, "pnpm");
+  assert.equal(pnpm.length, 1);
+  assert.equal(pnpm[0].split("\t")[3], INSTALL_ARGV(ok));
+  assert.ok(installedWithPolicyFlags(ok));
+  assert.match(ok.fake, new RegExp(`pnpm-cwd ${ok.work}/${SHA}-android-production\n`));
+  assert.match(ok.fake, new RegExp(`pnpm-home ${ok.work}/${SHA}-android-production\\.run/home\n`));
+  assert.match(ok.fake, /pnpm-umask 0002\n/);
+  const build = run([SHA, "android", "production"]);
+  assert.equal(build.status, 0, build.stderr);
+  assert.equal(
+    calls(build, "pnpm")[0].split("\t")[3].replace(build.base, "BASE"),
+    pnpm[0].split("\t")[3].replace(ok.base, "BASE"),
+    "--check and a build run the same install",
   );
+  // the token: one login and one read (prod, /box/deploy), only after the install, with HOME and TMPDIR in the run
+  // folder; nothing reaches EAS, nothing is downloaded or proved
   assert.equal(calls(ok, "infisical-login").length, 1);
   assert.equal(calls(ok, "infisical-secrets").length, 1);
-  for (const tool of ["eas", "pnpm", "curl", "java"]) assert.equal(calls(ok, tool).length, 0, tool);
+  assert.match(
+    calls(ok, "infisical-secrets")[0],
+    /secrets get EXPO_TOKEN --projectId=fake-project --env=prod --path=\/box\/deploy --plain --silent/,
+  );
+  const lines = ok.fake.split("\n");
+  assert.ok(
+    lines.findIndex((l) => l.startsWith("pnpm\t")) <
+      lines.findIndex((l) => l.startsWith("infisical-login\t")),
+    "the token is read only after the install passed",
+  );
+  for (const l of lines.filter((x) => x.startsWith("infisical-env ")))
+    assert.equal(
+      l,
+      `infisical-env home=${ok.work}/${SHA}-android-production.run/home tmp=${ok.work}/${SHA}-android-production.run/tmp update=true stdin=/dev/null`,
+    );
+  for (const tool of ["eas", "curl", "java"]) assert.equal(calls(ok, tool).length, 0, tool);
   assert.match(
     ok.log,
     new RegExp(
-      `CHECK ready sha=${SHA} platform=android profile=production secret=EXPO_TOKEN present eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA}`,
+      `CHECK ready sha=${SHA} platform=android profile=production install=ok eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA} secret=EXPO_TOKEN present`,
     ),
   );
   assert.match(
@@ -1182,32 +1374,105 @@ test("--check proves the secret is present without building, printing or keeping
     ),
   );
   assert.doesNotMatch(ok.fake, /path-eas-called/);
+  // the value itself (a sentinel) is nowhere: not in stdout, stderr, the log, any file left behind, any argument
+  assert.deepEqual(sentinelHits(ok), []);
   assert.deepEqual(leaks(ok), []);
+  // the export and the run folder (with Infisical's HOME) are removed; nothing is kept
   assert.deepEqual(readdirSync(ok.work), [".academorix-mobile-build.lock"]);
   assert.deepEqual(readdirSync(join(ok.state, "artifacts")), []);
 
-  for (const secret of ["empty", "missing", "spaced"]) {
-    const bad = run([SHA, "android", "production", "--check"], { env: { FAKE_SECRET: secret } });
-    assert.equal(bad.status, 1, secret);
-    assert.match(
-      bad.stderr,
-      /EXPO_TOKEN .*(missing or empty|could not be read|not a single token)/,
-      secret,
-    );
-    assert.doesNotMatch(bad.stderr, /ready:/);
-    assert.equal(calls(bad, "eas").length, 0);
-    assert.deepEqual(leaks(bad), []);
-    assert.deepEqual(readdirSync(bad.work), [".academorix-mobile-build.lock"]);
-  }
-  const noIdentity = run([SHA, "android", "production", "--check"], {
-    identity: join(dir, "nope.env"),
-  });
-  assert.equal(noIdentity.status, 1);
-  assert.equal(networkCalls(noIdentity), 0);
+  // A failed install fails --check before any token is read, with the build's own message; nothing is kept.
+  const bad = run([SHA, "android", "production", "--check"], { env: { FAKE_PNPM: "fail" } });
+  assert.equal(bad.status, 1, bad.stderr);
+  assert.match(bad.stderr, /pnpm install \(frozen, offline\) failed; nothing was built/);
+  assert.doesNotMatch(bad.stderr, /ready:/);
+  assert.doesNotMatch(bad.log, /CHECK ready/);
+  assert.equal(calls(bad, "pnpm").length, 1);
+  assert.equal(tokenReads(bad), 0);
+  assert.equal(networkCalls(bad), 0);
+  assert.deepEqual(leaks(bad), []);
+  assert.deepEqual(readdirSync(bad.work), [".academorix-mobile-build.lock"]);
   // --check still refuses bad arguments first
   const badArgs = run([SHA, "android", "nope", "--check"]);
   assert.equal(badArgs.status, 2);
   assert.equal(networkCalls(badArgs), 0);
+  assert.equal(calls(badArgs, "pnpm").length, 0);
+});
+
+test("--check fails closed when EXPO_TOKEN is missing, empty or unreadable, naming the secret only", () => {
+  for (const [what, opts, message] of [
+    [
+      "empty",
+      { env: { FAKE_SECRET: "empty" } },
+      /EXPO_TOKEN is missing or empty in Infisical prod:\/box\/deploy; nothing was built/,
+    ],
+    [
+      "missing",
+      { env: { FAKE_SECRET: "missing" } },
+      /EXPO_TOKEN could not be read from Infisical prod:\/box\/deploy; nothing was built/,
+    ],
+    [
+      "spaced",
+      { env: { FAKE_SECRET: "spaced" } },
+      /EXPO_TOKEN in Infisical prod:\/box\/deploy is not a single token/,
+    ],
+    [
+      "login refused",
+      { env: { FAKE_LOGIN: "refused" } },
+      /Infisical refused the box identity's login, so EXPO_TOKEN could not be read/,
+    ],
+    [
+      "no identity",
+      { identity: join(dir, "nope-check.env") },
+      /nope-check\.env missing or unreadable .*EXPO_TOKEN cannot be read/,
+    ],
+    [
+      "apport back on during the install",
+      { env: { FAKE_PNPM_PIPE_CORES: "yes" } },
+      /EXPO_TOKEN was not read: core dumps go to a crash handler/,
+    ],
+  ]) {
+    const r = run([SHA, "android", "production", "--check"], opts);
+    assert.equal(r.status, 1, `${what}: ${r.stderr}`);
+    assert.match(r.stderr, message, what);
+    assert.doesNotMatch(r.stderr, /ready:/, what);
+    assert.doesNotMatch(r.log, /CHECK ready/, what);
+    // the install ran first, then the read failed; nothing reached EAS
+    assert.equal(calls(r, "pnpm").length, 1, what);
+    for (const tool of ["eas", "curl", "java"])
+      assert.equal(calls(r, tool).length, 0, `${what}: ${tool}`);
+    // "missing" makes the fake Infisical print the value on its stderr: the tool discards it
+    assert.deepEqual(sentinelHits(r), [], what);
+    assert.deepEqual(leaks(r), [], what);
+    assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"], what);
+  }
+  // no identity and a piped core pattern stop before Infisical is asked at all
+  for (const opts of [
+    { identity: join(dir, "nope-check.env") },
+    { env: { FAKE_PNPM_PIPE_CORES: "yes" } },
+  ])
+    assert.equal(tokenReads(run([SHA, "android", "production", "--check"], opts)), 0);
+});
+
+test("the offline install passes pnpm's supply-chain policy: without the flag pnpm stops with ERR_PNPM_NO_OFFLINE_META", () => {
+  // The fake pnpm behaves like pnpm 12.16.1 offline: the tool's real install line passes...
+  const ok = run([SHA, "android", "production", "--check"]);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.doesNotMatch(ok.stderr, /ERR_PNPM_NO_OFFLINE_META/);
+  // ...and the same line without --config.minimum-release-age=0 fails, for --check and for a build alike.
+  const src = readFileSync(TOOL, "utf8");
+  const from = "  --config.minimum-release-age=0 --store-dir";
+  assert.equal(src.split(from).length, 2, "the install line names the flag exactly once");
+  const tool = join(dir, "tool-without-policy-flag");
+  writeFileSync(tool, src.replace(from, "  --store-dir"));
+  chmodSync(tool, 0o755);
+  for (const extra of [["--check"], []]) {
+    const r = run([SHA, "android", "production", ...extra], { tool });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /ERR_PNPM_NO_OFFLINE_META/);
+    assert.match(r.stderr, /pnpm install \(frozen, offline\) failed; nothing was built/);
+    assert.equal(tokenReads(r), 0);
+  }
 });
 
 test("a symlink planted as the lock file is refused and its target is left untouched", () => {
@@ -1661,6 +1926,37 @@ test("runbook 4f owner block: the tool, lockfile and package.json are named by t
   assert.match(OWNER_BLOCK, new RegExp(`${EAS_LOCK_SHA}  package-lock\\.json`));
 });
 
+test("runbook 4f step 3: the sudoers CHECK runs from /tmp (build cannot cd into /etc/sudoers.d)", () => {
+  const all = OWNER_COMMANDS.map((b) => b.body[0]);
+  assert.ok(
+    all.includes(
+      "cd /tmp && sudo visudo -c -f /etc/sudoers.d/academorix-mobile-build && sudo stat -c 'ok %U:%G %a' /etc/sudoers.d/academorix-mobile-build",
+    ),
+  );
+  for (const cmd of all) assert.doesNotMatch(cmd, /^cd \/etc\/sudoers\.d\b/, cmd);
+});
+
+test("runbook 4f step 11: the CHECK names the last three lines --check really prints, the token line last", () => {
+  const step11 = OWNER_BLOCK.slice(OWNER_BLOCK.indexOf("**Step 11."));
+  const label = step11.split("\n").find((l) => l.startsWith("CHECK, expect "));
+  assert.ok(label, "step 11 has a CHECK line");
+  const expected = [...label.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  // the lockfile line, the install line and the token line, in that order
+  assert.equal(expected.length, 3, label);
+  assert.match(expected[0], /^academorix-mobile-build: eas-cli 27\.11\.0: installed tree matches /);
+  assert.match(expected[1], /^academorix-mobile-build: install: /);
+  assert.equal(expected[2], CHECK_READY);
+  const check = run([SHA, "android", "production", "--check"], {
+    env: { MOBILE_BUILD_EAS_LOCK_SHA256: "" },
+  });
+  assert.equal(check.status, 0, check.stderr);
+  // the output ends with exactly those lines
+  assert.deepEqual(check.stderr.trimEnd().split("\n").slice(-3), expected);
+  assert.deepEqual(sentinelHits(check), []);
+  assert.match(step11, /reads `EXPO_TOKEN` into memory/);
+  assert.doesNotMatch(step11, /reads no token|was not read/);
+});
+
 test("runbook 4f first run: the development sha containing fbb0958792, android production, --min-version-code 44", () => {
   assert.ok(
     FIRST_RUN.includes(
@@ -1690,25 +1986,112 @@ const MUTANTS = [
     bites: (r) => leaks(r).length > 0,
   },
   {
-    rule: "--check never exports, installs or calls eas",
+    rule: "--check stops after the token check: no eas, no download",
     edits: [
       [
-        'say "ready: $SECRET_NAME is present in Infisical $INF_ENV:$INF_PATH; tools, folders and the store are in place; nothing was built"\n  exit 0',
-        ":",
+        'tools, folders, the store and the install are in place; nothing was built"\n  exit 0',
+        'tools, folders, the store and the install are in place; nothing was built"\n  :',
       ],
     ],
     args: [SHA, "android", "production", "--check"],
-    bites: (r) => calls(r, "eas").length > 0 || calls(r, "pnpm").length > 0,
+    bites: (r) => calls(r, "eas").length > 0 || calls(r, "curl").length > 0,
   },
   {
-    rule: "--check drops a missing secret (fails closed)",
+    rule: "--check reads the token: a missing secret fails --check",
     edits: [
-      ['if [ -z "$expo_token" ]; then fail 1', "if false; then fail 1"],
-      ['if ! [[ "$expo_token" =~ ^[[:graph:]]{8,}$ ]]; then', "if false; then"],
+      [
+        '  read_expo_token\n  expo_token=""\n  unset expo_token\n  log "CHECK ready',
+        '  log "CHECK ready',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_SECRET: "missing" },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "--check does not swallow a failed token read (empty secret)",
+    edits: [
+      ['  read_expo_token\n  expo_token=""\n', '  (read_expo_token) || :\n  expo_token=""\n'],
     ],
     args: [SHA, "android", "production", "--check"],
     env: { FAKE_SECRET: "empty" },
     bites: (r) => r.status === 0,
+  },
+  {
+    rule: "--check passes when the token is present",
+    edits: [['if [ -z "$expo_token" ]; then fail 1', 'if [ -n "$expo_token" ]; then fail 1']],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => r.status !== 0 || !r.stderr.includes(`${CHECK_READY}\n`),
+  },
+  {
+    rule: "--check never prints the token's value (sentinel)",
+    edits: [
+      [
+        '  read_expo_token\n  expo_token=""\n',
+        '  read_expo_token\n  say "token: $expo_token"\n  expo_token=""\n',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => sentinelHits(r).length > 0,
+  },
+  {
+    rule: "--check discards Infisical's error text (sentinel on a failed read)",
+    edits: [
+      [
+        '--path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- 2>/dev/null &',
+        '--path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- &',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_SECRET: "missing" },
+    bites: (r) => sentinelHits(r).length > 0,
+  },
+  {
+    rule: "--check reads the token only after the install passed",
+    edits: [
+      [
+        "# A build and --check run this same export and install (T15): the folders are the guarded ones above and go at exit.\n",
+        '[ -z "$check_only" ] || read_expo_token\n# A build and --check run this same export and install (T15): the folders are the guarded ones above and go at exit.\n',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_PNPM: "fail" },
+    bites: (r) => tokenReads(r) > 0,
+  },
+  {
+    rule: "--check runs the install before it says ready",
+    edits: [
+      [
+        '# A build and --check run this same export and install (T15): the folders are the guarded ones above and go at exit.\nmkdir -m 0700 -- "$export_dir"',
+        '[ -z "$check_only" ] || exit 0\nmkdir -m 0700 -- "$export_dir"',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => calls(r, "pnpm").length !== 1,
+  },
+  {
+    rule: "--check fails when the install fails",
+    edits: [['  fail 1 "pnpm install (frozen, offline) failed; nothing was built"', "  :"]],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_PNPM: "fail" },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the install passes --config.minimum-release-age=0 (T15)",
+    edits: [["  --config.minimum-release-age=0 --store-dir", "  --store-dir"]],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => r.status !== 0 || !installedWithPolicyFlags(r),
+  },
+  {
+    rule: "the install stays frozen, offline and scripts off beside the policy flag",
+    edits: [
+      [
+        '"$pnpm_bin" install --frozen-lockfile --offline --ignore-scripts \\\n',
+        '"$pnpm_bin" install \\\n',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => !installedWithPolicyFlags(r),
   },
   {
     rule: "the lock is never opened through a symlink",
@@ -1878,7 +2261,7 @@ const MUTANTS = [
     edits: [["  case \"$pattern\" in '' | '|'* | '@'*) return 0 ;; esac\n", ""]],
     args: [SHA, "android", "production", "--check"],
     corePattern: APPORT,
-    bites: (r) => calls(r, "infisical-login").length > 0,
+    bites: (r) => r.status === 0 || calls(r, "pnpm").length > 0,
   },
   {
     rule: "the core pattern is checked in the preflight, before the install",
@@ -2101,4 +2484,151 @@ test("the unmutated tool passes every mutant's check", () => {
       `"${m.rule}" check fails on the real tool: ${r.status} ${r.stderr}`,
     );
   }
+});
+
+// --- EAS Update and call lists (deploy split w3, ACA-2928) ---------------------------------------------------------
+
+const isoAgo = (seconds) =>
+  new Date(Date.now() - seconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+// The owner's approval marker for a production EAS Update of SHA, and the approver list, in this run's folders.
+const approved =
+  ({ fields = {}, approvers = "# PRODUCTION_APPROVERS\nowner-login\n" } = {}) =>
+  ({ base }) => {
+    mkdirSync(join(base, "approvals"), { recursive: true });
+    const all = {
+      environment: "production",
+      target: "eas-update",
+      sha: SHA,
+      issue: "5151",
+      approver: "Owner-Login",
+      approved_at: isoAgo(300),
+      ...fields,
+    };
+    writeFileSync(
+      join(base, "approvals", `${SHA}.eas-update`),
+      `${Object.entries(all)
+        .map(([k, v]) => `${k}=${v}`)
+        .join("\n")}\n`,
+    );
+    writeFileSync(join(base, "approvers"), approvers);
+  };
+const callList = (r, env, version = "1.1.0") =>
+  join(r.base, "deploy", "client-calls", env, "mobile", version, `${SHA}.json`);
+const UPDATE_ARGV = (channel, env) =>
+  `update --channel ${channel} --environment ${env} --platform android --message academorix-mobile-build ${SHA.slice(0, 10)} --non-interactive --json`;
+
+test("staging EAS Update with a passing gate: published to the staging channel, no approval needed, call list recorded", () => {
+  const r = run([SHA, "android", "staging", "--update"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(leaks(r), []);
+  assert.match(calls(r, "api-gate")[0], new RegExp(`\tlive --env staging --release ${SHA} `));
+  assert.deepEqual(
+    calls(r, "eas").map((l) => l.split("\t")[3]),
+    [UPDATE_ARGV("staging", "preview")],
+  );
+  assert.equal(calls(r, "curl").length, 0, "an update downloads nothing");
+  assert.match(
+    r.log,
+    new RegExp(
+      `UPDATE published sha=${SHA} platform=android profile=staging channel=staging group=${UPDATE_GROUP} version=1.1.0`,
+    ),
+  );
+  const list = JSON.parse(readFileSync(callList(r, "staging-gcp"), "utf8"));
+  assert.deepEqual([list.client, list.version, list.sha], ["mobile", "1.1.0", SHA]);
+  assert.match(r.log, /CLIENT CALLS recorded .* env=staging-gcp version=1\.1\.0/);
+  assert.deepEqual(sentinelHits(r), []);
+  assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"]);
+  // The gate refuses: nothing published.
+  const refused = run([SHA, "android", "staging", "--update"], { env: { FAKE_GATE_RC: "1" } });
+  assert.equal(refused.status, 5, refused.stderr);
+  assert.equal(calls(refused, "eas").length, 0);
+});
+
+test("production EAS Update without the owner's approval marker: refused (exit 6), nothing exported, no token read", () => {
+  for (const prepare of [
+    undefined,
+    approved({ fields: { target: "edge-maintenance" } }),
+    approved({ fields: { sha: "0".repeat(40) } }),
+    approved({ fields: { approved_at: isoAgo(7 * 3600) } }),
+    approved({ approvers: "someone-else\n" }),
+  ]) {
+    const r = run([SHA, "android", "production", "--update"], { prepare });
+    assert.equal(r.status, 6, r.stderr);
+    assert.match(
+      r.stderr,
+      /refused: (a production EAS Update is a production deploy and needs the owner's GitHub Environment approval marker|approval marker)/,
+    );
+    assert.equal(calls(r, "api-gate").length, 1, "the gate ran first");
+    for (const tool of ["pnpm", "infisical-login", "infisical-secrets", "eas", "api-calls"])
+      assert.equal(calls(r, tool).length, 0, `${tool} ran after a refusal`);
+    assert.ok(!existsSync(join(r.work, `${SHA}-android-production`)), "nothing exported");
+  }
+  // A refused gate never uses the approval.
+  const gated = run([SHA, "android", "production", "--update"], {
+    prepare: approved(),
+    env: { FAKE_GATE_RC: "1" },
+  });
+  assert.equal(gated.status, 5);
+  assert.doesNotMatch(gated.log, /APPROVAL consumed/);
+});
+
+test("production EAS Update with a valid approval: published to production, the approval used once, call list recorded", () => {
+  let logText = "";
+  const r = run([SHA, "android", "production", "--update"], { prepare: approved() });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(leaks(r), []);
+  assert.deepEqual(
+    calls(r, "eas").map((l) => l.split("\t")[3]),
+    [UPDATE_ARGV("production", "production")],
+  );
+  assert.match(
+    r.log,
+    new RegExp(`EAS-UPDATE APPROVAL consumed issue=#5151 approver=Owner-Login .* sha=${SHA}`),
+  );
+  assert.ok(existsSync(callList(r, "production-gcp")));
+  logText = r.log;
+  // The same /approve again (its use is in the tool's log, or in the deploy tool's): refused.
+  for (const where of ["mobile", "deploy"]) {
+    const again = run([SHA, "android", "production", "--update"], {
+      prepare: (p) => {
+        approved()(p);
+        if (where === "mobile")
+          writeFileSync(join(p.state, "logs", "mobile-build", "mobile-build.log"), logText);
+        else
+          writeFileSync(
+            join(p.base, "deploy", "staging.log"),
+            "2026-11-30T21:00:00Z academorix-deploy FRONTENDS-ONLY APPROVAL consumed issue=#5151 approver=x\n",
+          );
+      },
+    });
+    assert.equal(again.status, 6, again.stderr);
+    assert.match(again.stderr, /approval issue #5151 was already used; one \/approve deploys once/);
+    assert.equal(calls(again, "eas").length, 0);
+  }
+});
+
+test("--update: only the release profiles, never with --check or version expectations; a store build records its call list", () => {
+  for (const args of [
+    [SHA, "android", "preview", "--update"],
+    [SHA, "android", "staging", "--update", "--check"],
+    [SHA, "android", "staging", "--update", "--min-version-code", "4"],
+  ]) {
+    const r = run(args);
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+    assert.equal(networkCalls(r), 0);
+  }
+  const build = run([SHA, "android", "production"]);
+  assert.equal(build.status, 0, build.stderr);
+  assert.ok(existsSync(callList(build, "production-gcp")), build.log);
+  assert.match(
+    calls(build, "api-calls")[0],
+    new RegExp(
+      `calls --client \\S+ --inventory \\S+ --name mobile --version 1\\.1\\.0 --sha ${SHA}$`,
+    ),
+  );
+  // A call list that cannot be made is a warning, not a failed release.
+  const warn = run([SHA, "android", "production"], { env: { FAKE_CALLS_RC: "2" } });
+  assert.equal(warn.status, 0, warn.stderr);
+  assert.match(warn.stderr, /WARNING: the call list of mobile 1\.1\.0 at \S+ was not recorded/);
+  assert.match(warn.log, /CLIENT CALLS WARNING/);
 });

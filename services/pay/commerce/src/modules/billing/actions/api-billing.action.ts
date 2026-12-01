@@ -95,6 +95,7 @@ import type {
   MembershipsBoardWire,
   Money,
 } from "../../commerce/functions/wire.function";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Pilot billing (BE-1, 2026-09-30): Finance › Memberships, Finance › Invoices (issue, void,
@@ -128,6 +129,25 @@ async function myChildIds(): Promise<string[]> {
     });
     return [];
   }
+}
+
+/** The school each of these invoices bills (ACA-783), by invoice id; family invoices are absent. */
+async function schoolBuyerNames(
+  em: EntityManager,
+  invoiceIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (!invoiceIds.length) return new Map();
+  const rows = await em.execute<{ invoice_id: string; legal_name: string }[]>(
+    `SELECT si.invoice_id::text AS invoice_id, a.legal_name
+       FROM school_invoices si
+       JOIN billing_accounts a ON a.id = si.account_id
+        AND a.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      WHERE si.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND si.invoice_id = ANY(?::uuid[])`,
+    // A Postgres array literal: the driver would expand a JS array into a list.
+    [`{${invoiceIds.map((id) => fromPublicId("invoice", id)).join(",")}}`],
+  );
+  return new Map(rows.map((r) => [toPublicId("invoice", r.invoice_id), r.legal_name]));
 }
 
 /** Payer labels commerce itself knows (the walk-in payer). */
@@ -284,6 +304,7 @@ export const adminMemberships = api(
   async (req: { status?: Query<"status"> }): Promise<MembershipsBoardWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       const b = await boardRows(a, null, req.status);
       return {
@@ -331,6 +352,7 @@ export const adminUpdateMembership = api(
   async (req: DeskChangeRequest): Promise<MembershipBoardRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       const change = deskChange(req);
@@ -497,6 +519,7 @@ export const payerUpdateMembership = api(
   async (req: PayerActionRequest): Promise<MembershipContractWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       fromPublicId("membership", req.id);
       if (!["pause", "resume", "cancel_at_period_end", "reactivate"].includes(req.action))
         throw coded.invalidArgument(
@@ -596,6 +619,7 @@ export const familyBilling = api(
   async (): Promise<FamilyBillingWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       const kids = await myChildIds();
       // Review L2: the VAT-included setting once, before the read.
       const vat = await vatIncludedSetting(a.tenantID);
@@ -644,6 +668,7 @@ export const familyInvoices = api(
   async (req: { status?: Query<"status"> }): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       const kids = await myChildIds();
       const vat = await vatIncludedSetting(a.tenantID);
       return read(a, async (em) => {
@@ -674,6 +699,7 @@ export const familyInvoice = api(
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       fromPublicId("invoice", id);
       const inv = await read(a, (em) =>
         em.findOne(InvoiceRow, { id: id as never }, { filters: { scope: false } }),
@@ -698,6 +724,7 @@ export const invoicePdf = api(
   async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       fromPublicId("invoice", req.id);
       if (req.lang && req.lang !== "en" && req.lang !== "ar")
         throw coded.invalidArgument("commerce_lang_is_en_or_ar", "lang is en or ar");
@@ -731,6 +758,7 @@ export const creditNotePdf = api(
   async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       fromPublicId("creditNote", req.id);
       if (req.lang && req.lang !== "en" && req.lang !== "ar")
         throw coded.invalidArgument("commerce_lang_is_en_or_ar", "lang is en or ar");
@@ -865,6 +893,9 @@ async function invoiceFile(
     rateBps: inv.rateBps,
     notes: inv.notes ?? null,
     payerName: frozen.payer.name || names.payer(inv.payerUserId).name,
+    // A business buyer (a school, ACA-783) as issued; null on every family invoice.
+    payerAddress: frozen.payer.address,
+    payerTaxNumber: frozen.payer.taxNumber,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
     issuer: frozen.supplier && {
       legalName: frozen.supplier.legalName,
@@ -923,10 +954,18 @@ async function adminRows(
   em: EntityManager,
   rows: readonly Invoice[],
   vat: VatIncludedSetting,
-): Promise<{ wires: InvoiceWire[]; labels: Map<string, string> }> {
+): Promise<{
+  wires: InvoiceWire[];
+  labels: Map<string, string>;
+  schools: Map<string, string>;
+}> {
   return {
     wires: await Promise.all(rows.map((i) => invoiceWire(em, i, vat))),
     labels: await payerLabels(em),
+    schools: await schoolBuyerNames(
+      em,
+      rows.map((r) => r.id),
+    ),
   };
 }
 
@@ -935,6 +974,7 @@ async function enrich(
   rows: readonly Invoice[],
   wires: readonly InvoiceWire[],
   labels: Map<string, string>,
+  schools: Map<string, string>,
 ): Promise<AdminInvoiceRowWire[]> {
   const paused = billingPausedFor(a);
   const names = await loadNames(
@@ -945,7 +985,8 @@ async function enrich(
   return rows.map((inv, k) => ({
     ...wires[k]!,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : "",
-    payerName: names.payer(inv.payerUserId).name,
+    // A school invoice (ACA-783) is billed through the walk-in payer: the list names the school.
+    payerName: schools.get(inv.id) ?? names.payer(inv.payerUserId).name,
     teamName: names.athlete(inv.athleteId)?.teamName ?? null,
     notes: inv.notes ?? null,
     voidReason: inv.voidReason ?? null,
@@ -965,7 +1006,7 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
     const rows = await em.find(InvoiceRow, { id: { $in: [...ids] as never[] } });
     return { rows, ...(await adminRows(em, rows, vat)) };
   });
-  return enrich(a, got.rows, got.wires, got.labels);
+  return enrich(a, got.rows, got.wires, got.labels, got.schools);
 }
 
 /**
@@ -991,6 +1032,7 @@ export const adminInvoices = api(
   }): Promise<{ invoices: AdminInvoiceRowWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       const desk = Boolean(req.payerUserId) && holds(a, "payments.record_desk");
       if (!holds(a, "finance.manage") && !desk) staff(a, "finance.manage");
       // Review L2: the VAT-included setting once, before the read (not per invoice).
@@ -1016,7 +1058,7 @@ export const adminInvoices = api(
         );
         return { rows, ...(await adminRows(em, rows, vat)) };
       });
-      return { invoices: await enrich(a, got.rows, got.wires, got.labels) };
+      return { invoices: await enrich(a, got.rows, got.wires, got.labels, got.schools) };
     }),
 );
 
@@ -1038,6 +1080,7 @@ export const adminInvoice = api(
   async ({ id }: { id: string }): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
         staff(a, "finance.manage");
       if (!tryFromPublicId("invoice", id))
@@ -1087,6 +1130,7 @@ export const issueOneOffInvoice = api(
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       await assertMayRaiseInvoice(a);
       fromPublicId("athlete", req.athleteId);
@@ -1176,6 +1220,7 @@ export const voidInvoices = api(
   async (req: VoidRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
       if (!ids.length || req.invoiceIds.length > MAX_BULK)
@@ -1229,6 +1274,7 @@ export const creditInvoiceBalanceEndpoint = api(
   ): Promise<{ creditNoteId: string | null; balance: Money; status: string }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       fromPublicId("invoice", req.id);
       const reason = req.reason?.trim() ?? "";
@@ -1265,6 +1311,7 @@ export const remindInvoices = api(
   async (req: Idem & { invoiceIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
       if (!ids.length || ids.length > MAX_BULK)
@@ -1352,6 +1399,7 @@ export const recordInvoicePayment = api(
   async (req: RecordPaymentRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
         throw coded.permissionDenied(
           "commerce_your_role_cannot_record_payments",
@@ -1413,6 +1461,7 @@ export const createCardSetup = api(
   async (req: Idem): Promise<CardSetupWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return writeOp(
         userActor(a),
         { op: "createCardSetup", key: req.idempotencyKey, request: req },
@@ -1488,6 +1537,7 @@ export const adminPayers = api(
   }): Promise<{ payers: PayerOptionWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "orders.manage");
       const needle = (req.q ?? "").trim().toLowerCase();
       // After the permission check: a caller without `orders.manage` gets the refusal, never an id error.

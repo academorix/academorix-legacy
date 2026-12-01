@@ -33,6 +33,19 @@ const ev = (over: Partial<VideoEventView>): VideoEventView => ({
   confidence: 0.8,
   source: "detected",
   editedAt: null,
+  // Match data (`video.analysis.matchData`) is null for an event with none.
+  reviewState: "detected",
+  side: null,
+  period: null,
+  receiverTrackId: null,
+  endXM: null,
+  endYM: null,
+  lengthM: null,
+  direction: null,
+  outcome: null,
+  setPiece: null,
+  pressers: null,
+  detailConfidence: null,
   ...over,
 });
 

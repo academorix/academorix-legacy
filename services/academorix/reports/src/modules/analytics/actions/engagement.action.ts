@@ -18,6 +18,7 @@ import type {
   EngagementStatsWire,
   MetricWire,
 } from "../../reports/functions/wire.function";
+import { gate } from "../../reports/functions/gate.function";
 
 /*
  * Engagement analytics (row 2.20, ANALYTICS.md section 8 and `engagementStats`): how fast
@@ -69,6 +70,7 @@ export const engagementStats = api(
   async (): Promise<EngagementStatsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       if (!can(a, "reports.view", null))
         throw coded.permissionDenied(
           "reports_your_role_cannot_see_these_figures",

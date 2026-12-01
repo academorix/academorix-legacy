@@ -132,15 +132,73 @@ export interface ConsentStateWire {
   askAgain?: boolean;
   /**
    * ACA-1883: a photo yes with no wording version that is asked again still counts until this
-   * time, then counts as no until it is answered again. Absent otherwise.
+   * time, then counts as no until it is answered again. R4 (ACA-2584, CTO ruling 28 Nov): also an
+   * unattributed legacy tick of any kind but emergency treatment and medical sharing (R6),
+   * whatever the re-ask setting. Absent otherwise.
    */
   graceUntil?: string | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88): who stands behind the latest decision. person (the guardian,
+   * or an adult athlete for their own kinds) | paper (staff attested the guardian's signed paper
+   * form: "Paper form on file") | paper_legacy (a decision staff recorded before the ruling,
+   * migrated with no form attached). The guardian may confirm a paper one or withdraw it.
+   */
+  basis?: "person" | "paper" | "paper_legacy";
+  /** The paper form behind a paper / paper_legacy decision; null otherwise. */
+  paperForm?: PaperFormRefWire | null;
+  /**
+   * R2 (ACA-2584): a signed paper form received after a guardian's own "no" that still stands:
+   * "received, waiting for the guardian to confirm". Not a yes; the guardian's confirmation in the
+   * app makes it their own. null when there is none.
+   */
+  pendingPaper?: PaperFormRefWire | null;
+  /**
+   * The latest decision time on record for the kind (set-aside ones included); consumers that keep
+   * the answer order by it, never by `at`. null when nothing is on record.
+   */
+  decisionsThrough?: string | null;
+  /**
+   * R6 (ACA-2584, CTO ruling 28 Nov): the athlete is 18 or over and has not answered this kind
+   * themself yet. A guardian's answer from their childhood still stands until they do; nobody else
+   * may decide it now, and the athlete's own Consent Centre asks them.
+   */
+  adultToAnswer?: boolean;
+  /**
+   * CTO ruling (1) (ACA-2584 r8): legacy records of this kind made on or after the athlete's 18th
+   * birthday by a guardian or staff, kept in the history and not counted. Absent when none.
+   */
+  notCountedAfterAdult?: number;
+}
+
+/** A paper form on file, as every reader sees it: ids, version, who attested and when. */
+export interface PaperFormRefWire {
+  id: string;
+  source: "upload" | "legacy_people_link" | "legacy_guest";
+  formTemplateId: string | null;
+  formVersion: number | null;
+  /** A scan is attached (signed per read: `paperFormFileUrl`); a legacy record has none. */
+  hasFile: boolean;
+  attestedByName: string;
+  attestedAt: string;
+  /**
+   * R4 (ACA-2584): a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+   * confirmed", never counted in coverage. For every kind but emergency treatment and medical
+   * sharing (R6) it counts only through its grace (`graceUntil` on the state), then as not given
+   * until a guardian confirms.
+   */
+  unattributed?: boolean;
+  /** When the record was put on file in the Consent Centre (a migrated tick: its hand-over). */
+  filedAt?: string;
 }
 
 export interface ConsentSetWire {
   photo: ConsentStateWire;
   video: ConsentStateWire;
   medical_sharing: ConsentStateWire;
+  /** ACA-2584: emergency medical treatment (moved here from people's link consents). */
+  emergency_treatment: ConsentStateWire;
+  /** ACA-2584: transport to fixtures (moved here from people's link consents). */
+  transport: ConsentStateWire;
   data_sharing: ConsentStateWire;
   marketing: ConsentStateWire;
   /** C9: may this athlete's data be sent to Academorix AI (opt-in). */
@@ -164,6 +222,23 @@ export interface ConsentEntryWire {
   note: string | null;
   /** The wording version the decision was given against (A9); null if unversioned or older. */
   textVersion: string | null;
+  /** ACA-2584: who stands behind the decision (see `ConsentStateWire.basis`). */
+  basis?: "person" | "paper" | "paper_legacy";
+  paperForm?: PaperFormRefWire | null;
+  /**
+   * ACA-2584 (CTO ruling, 28 Nov): from 18 the athlete's own decision supersedes a guardian's
+   * decision from their childhood for that kind; on the athlete's first own decision, the id of the
+   * guardian's decision it superseded. Ids only; null or absent otherwise.
+   */
+  supersedes?: string | null;
+  /** R6: the athlete themself made this decision (their own account, from 18). */
+  byAthlete?: boolean;
+  /**
+   * CTO ruling (1) (ACA-2584 r8): a legacy record brought over from people dated on or after the
+   * athlete's 18th birthday, by a guardian (`basis: person`) or staff (otherwise). Shown in the
+   * history as "Recorded after 18, not counted"; never counted. Absent = counted as usual.
+   */
+  recordedAfterAdult?: boolean;
 }
 
 export interface ConsentCenterWire {
@@ -176,6 +251,16 @@ export interface ConsentCenterWire {
    */
   visibleKinds: string[];
   history: ConsentEntryWire[];
+  /**
+   * R6 (ACA-2584, CTO ruling 28 Nov), the server's answer for the caller: `self` when the caller is
+   * the adult athlete reading their own, `guardian` otherwise.
+   */
+  viewer?: "guardian" | "self";
+  /**
+   * R6: may the caller record a new decision here? A guardian of an athlete who is 18 or over may
+   * not (on any kind): the athlete decides. The adult athlete, and a child's guardian, may.
+   */
+  canDecide?: boolean;
 }
 
 export interface AccessLogEntryWire {
@@ -411,6 +496,8 @@ export interface SafeguardingQueueWire {
   queue: SafeguardingCaseRowWire[];
   closed: SafeguardingCaseRowWire[];
   dslNames: string[];
+  /** Hours to triage by severity that apply to this academy (the platform standard or its own, shorter, value). */
+  triageHours: { immediate_risk: number; high: number; medium: number; low: number };
 }
 
 export interface CredentialCellWire {
@@ -462,17 +549,40 @@ export interface ConsentReportWire {
   /** The kinds the academy asks about (D3); the others keep their stored answers, unshown. */
   visibleKinds: string[];
   rows: ConsentReportRowWire[];
+  /**
+   * Coverage per kind over the athletes in reach (ACA-2584): `granted` counts only the person's
+   * own yes in force (guardian, or an adult athlete for their own kinds); `paper` a paper form on
+   * file, in force; `paperLegacy` a migrated staff-recorded yes with no form, in force. A report
+   * never adds them together.
+   */
   totals: {
-    photo: { granted: number; total: number };
-    video: { granted: number; total: number };
-    medical_sharing: { granted: number; total: number };
-    data_sharing: { granted: number; total: number };
-    marketing: { granted: number; total: number };
-    ai: { granted: number; total: number };
-    video_analysis: { granted: number; total: number };
-    leaderboard_name: { granted: number; total: number };
-    skills_challenges: { granted: number; total: number };
+    photo: ConsentTotalWire;
+    video: ConsentTotalWire;
+    medical_sharing: ConsentTotalWire;
+    emergency_treatment: ConsentTotalWire;
+    transport: ConsentTotalWire;
+    data_sharing: ConsentTotalWire;
+    marketing: ConsentTotalWire;
+    ai: ConsentTotalWire;
+    video_analysis: ConsentTotalWire;
+    leaderboard_name: ConsentTotalWire;
+    skills_challenges: ConsentTotalWire;
   };
+}
+
+export interface ConsentTotalWire {
+  granted: number;
+  paper: number;
+  paperLegacy: number;
+  total: number;
+}
+
+/** ACA-2584: a paper form staff put on file, as the staff answer shows it. */
+export interface PaperFormRecordedWire {
+  athleteId: string;
+  kind: string;
+  paperForm: PaperFormRefWire;
+  current: ConsentSetWire;
 }
 
 export interface EmergencyRecipientWire {

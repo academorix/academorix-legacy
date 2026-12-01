@@ -1,3 +1,4 @@
+import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import type { SiteDesign, SiteLocale } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -6,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import "@/src/styles/fonts.css";
 import "@/src/styles/site.css";
 
+import { ConsoleNotice } from "@/src/components/site/console-notice";
 import { PrefsSheet } from "@/src/components/site/prefs-sheet";
 import { RouteEffects } from "@/src/components/site/route-effects";
 import { brandColors } from "@/src/functions/color.function";
@@ -126,8 +128,10 @@ function RevampedRoot({
             type="font/woff2"
           />
         ))}
-        {children}
+        <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
         <RouteEffects locale={locale} />
+        <ChunkReloadGuard />
+        <ConsoleNotice locale={locale} />
       </body>
     </html>
   );
@@ -221,7 +225,11 @@ export default async function SiteRootLayout({ children, params }: Props) {
   }
   return (
     <html dir={dirFor(locale)} lang={locale} style={style}>
-      <body>{children}</body>
+      <body>
+        <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
+        <ChunkReloadGuard />
+        <ConsoleNotice locale={locale} />
+      </body>
     </html>
   );
 }

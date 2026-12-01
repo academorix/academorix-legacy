@@ -253,6 +253,62 @@ export function revealAudit(r: AuditFacts, reason: string): AuditInput {
 }
 
 /**
+ * The academy's audit record of a send (`requirement.submitted`): who (the actor), the row, its kind, the
+ * state it left, how many documents it holds and which submission it was. A single document's opaque id
+ * is kept as ACA-2444 recorded it; whether a reference came with it, never the reference.
+ */
+export function submittedAudit(
+  r: { id: string; kind: string; rootPath: string },
+  sent: {
+    previousState: string | null;
+    attempt: number;
+    fileIds: readonly string[];
+    referenceSet: boolean;
+  },
+): AuditInput {
+  return {
+    action: "requirement.submitted",
+    scopePath: r.rootPath,
+    target: { type: "requirement", id: r.id, label: r.kind },
+    changes: [
+      { field: "state", before: sent.previousState, after: "submitted", class: "public" },
+      { field: "attempt", after: sent.attempt, class: "public" },
+      { field: "documents", after: sent.fileIds.length, class: "public" },
+      ...(sent.fileIds.length === 1
+        ? [{ field: "file", after: sent.fileIds[0], class: "internal" as const }]
+        : []),
+      ...(sent.referenceSet
+        ? [{ field: "reference", after: "set", class: "internal" as const }]
+        : []),
+    ],
+  };
+}
+
+/**
+ * The academy's audit record of a reviewer's decision (`requirement.review_<decision>`): who (the actor),
+ * the row, its kind, the state before and after and, when the academy reads one (`forAcademy`), its reason. The
+ * reviewer's own reason goes in the record's `reason` (the caller sets it), never the reference.
+ */
+export function decisionAudit(
+  r: { id: string; kind: string; rootPath: string },
+  action: RequirementDecision,
+  moved: { from: string; to: string },
+  forAcademy: string | null,
+): AuditInput {
+  return {
+    action: `requirement.review_${action}`,
+    scopePath: r.rootPath,
+    target: { type: "requirement", id: r.id, label: r.kind },
+    changes: [
+      { field: "state", before: moved.from, after: moved.to, class: "public" },
+      ...(forAcademy !== null
+        ? [{ field: "academy_reason", after: forAcademy, class: "internal" as const }]
+        : []),
+    ],
+  };
+}
+
+/**
  * The academy's audit record of an Ops reviewer asking it for a document (`requirement.asked`):
  * who (the actor), when (the record's time), why (the reviewer's reason), the kind and who it is
  * for. Nothing was sent yet, so there is no value or file to leave out.
@@ -273,7 +329,7 @@ export function askAudit(r: AuditFacts, reason: string): AuditInput {
 
 /** The operator trail line for an ask / an opening / a reveal / a decision: ids, kinds, reason. */
 export function trailBody(
-  r: Pick<AuditFacts, "id" | "kind">,
+  r: { id: string; kind: string },
   what: "asked" | "opened" | "revealed" | RequirementDecision,
   reason?: string,
 ): string {

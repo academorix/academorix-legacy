@@ -1,13 +1,15 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { eraseDeletedAccounts } from "../modules/account/actions/account-erase-job.action";
 import { breachRecheck } from "../modules/identity/actions/breach-check.action";
 import { purgeExpiredExportsNow } from "../modules/identity/actions/data-export.action";
+import { sweepAccountMerges } from "../modules/identity/actions/account-merge-ops";
+import { eraseDeletedAccountsCron } from "../modules/identity/actions/cron-heartbeats";
+import { runMemberRecovery } from "../modules/identity/actions/member-recovery";
 import { pendingReconcile } from "../modules/identity/actions/pending-reconcile.action";
-import { checkVerifyCodeLength } from "../modules/identity/actions/verify-code-length.action";
 import { purgeSecurityEvents } from "../modules/security/events/security-events.event";
 import { purgeSignInResidue } from "../modules/sign_in/actions/sign-in-residue.action";
 import { sweepSsoDomains } from "../modules/sso/actions/sso.action";
+import { checkVerifyCodeLength } from "../modules/identity/actions/verify-code-length.action";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
@@ -16,11 +18,16 @@ export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
   endpoint: breachRecheck,
 });
 
-/** Erase deleted accounts after 30 days (App Store guideline 5.1.1(v)). */
-export const _eraseDeletedAccountsDaily = new CronJob("identity-erase-deleted-accounts", {
-  title: "Erase accounts older than 30 days after deletion request",
-  schedule: "3 2 * * *", // Daily at 02:03 UTC
-  endpoint: eraseDeletedAccounts,
+/**
+ * Erase deleted accounts within 30 days of the request (App Store guideline 5.1.1(v), Legal v2.2).
+ * Hourly: an account is erased by the first run after its request is 28 days old, two days before
+ * the deadline (account-erase-job.ts). account-erase-job.test.ts fails if this goes back to daily.
+ * The endpoint runs the job, then pings the Better Stack heartbeat (cron-heartbeats.ts, ACA-2933).
+ */
+export const _eraseDeletedAccountsHourly = new CronJob("identity-erase-deleted-accounts", {
+  title: "Erase deleted accounts within 30 days of the deletion request",
+  schedule: "3 * * * *", // Every hour at :03 UTC
+  endpoint: eraseDeletedAccountsCron,
 });
 
 /** Re-publish identity.email-verified for verified users still holding a pending membership. */
@@ -49,6 +56,26 @@ export const _verifyCodeLengthHourly = new CronJob("identity-verify-code-length"
   title: "Check the SMS Verify code length is six",
   schedule: "11 * * * *",
   endpoint: checkVerifyCodeLength,
+});
+
+/**
+ * ACA-2768: member recovery requests whose wait is over are completed (factors cleared, a 24-hour
+ * set-up window), set-up windows that passed are closed, and spent codes are deleted.
+ */
+export const _memberRecoveryEveryTenMinutes = new CronJob("identity-member-recovery", {
+  title: "Complete member recovery requests whose wait is over",
+  schedule: "*/10 * * * *",
+  endpoint: runMemberRecovery,
+});
+
+/**
+ * ACA-2777: unfinished merges past their time lapse; an approved Ops-assisted merge past its 72 hours
+ * runs (its refusals checked again); an address kept as a merged account's alias goes after 90 days.
+ */
+export const _accountMergeSweep = new CronJob("identity-account-merge-sweep", {
+  title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
+  every: "15m",
+  endpoint: sweepAccountMerges,
 });
 
 export const _purgeSecurityEvents = new CronJob("identity-security-events-purge", {

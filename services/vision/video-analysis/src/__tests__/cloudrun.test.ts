@@ -39,7 +39,7 @@ import {
   CLOUDRUN_NEEDS_ASSESSMENT,
   CLOUDRUN_UNAVAILABLE,
 } from "../modules/match_analysis/functions/runner-choice.function";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
@@ -71,7 +71,14 @@ const recording: VideoAllowanceHook = {
 const as = () => ({ authData: w.coach });
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: w.operator },
   );
 const job = async (id: string) =>

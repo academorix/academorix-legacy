@@ -435,7 +435,12 @@ function BoardEditor({
     onRemoteChange: v2 ? ai.onRemoteChange : undefined,
   });
   const liveOn = live.active && live.state?.status !== "unavailable";
+  // ACA-2650: the Live Board's sync code failed to load. The board says "Not synced" (word +
+  // icon) and offers a retry; the edits stay in this editor and go out once the retry loads.
+  const notSynced = liveOn && live.sync === "notSynced";
   const dirty = (!liveOn && history.revision !== savedRev) || metaDirty;
+  // Leaving asks first while there are unsaved edits, or edits a not-synced board never sent.
+  const keepEdits = dirty || (notSynced && !readOnly && history.revision !== savedRev);
   // Offline on a live board (CoachStudioLive): when the connection dropped and how many changes
   // were made since; they stay in this window and go out when it is back.
   // Only a dropped connection counts: "connecting" (the first join) is not offline.
@@ -1232,18 +1237,18 @@ function BoardEditor({
   };
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!keepEdits) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [keepEdits]);
 
   // In-app navigation (back link, StudioNav, sidebar, browser Back) away from unsaved edits
   // asks "Discard unsaved changes?" first — beforeunload only covers reload / tab close.
   const leaving = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      keepEdits && currentLocation.pathname !== nextLocation.pathname,
   );
 
   // --- playback ----------------------------------------------------------------------------
@@ -1681,32 +1686,36 @@ function BoardEditor({
 
   const sameSportTeams = (teams.data ?? []).filter((t) => t.sportKey === board.sportKey);
   const liveStatus = live.state?.status;
-  const savedLabel = readOnly
-    ? liveOn && liveStatus === "live"
-      ? tr("console.studio.board.readOnlyLive")
-      : tr("console.studio.common.readOnly")
-    : save.isPending
-      ? tr("console.studio.common.saving")
-      : liveOn && liveStatus === "connecting"
-        ? tr("console.studio.board.connecting")
-        : liveOn && liveStatus !== "live"
-          ? tr("console.studio.board.reconnecting")
-          : dirty
-            ? tr("console.studio.common.unsaved")
-            : liveOn
-              ? tr("console.studio.board.liveSaved")
-              : tr("console.studio.common.allSaved");
-  const saveState: SaveState = readOnly
-    ? "readOnly"
-    : save.isPending
-      ? "saving"
-      : liveOn && liveStatus === "connecting"
+  const savedLabel = notSynced
+    ? tr("console.studio.board.notSynced")
+    : readOnly
+      ? liveOn && liveStatus === "live"
+        ? tr("console.studio.board.readOnlyLive")
+        : tr("console.studio.common.readOnly")
+      : save.isPending
+        ? tr("console.studio.common.saving")
+        : liveOn && liveStatus === "connecting"
+          ? tr("console.studio.board.connecting")
+          : liveOn && liveStatus !== "live"
+            ? tr("console.studio.board.reconnecting")
+            : dirty
+              ? tr("console.studio.common.unsaved")
+              : liveOn
+                ? tr("console.studio.board.liveSaved")
+                : tr("console.studio.common.allSaved");
+  const saveState: SaveState = notSynced
+    ? "notSynced"
+    : readOnly
+      ? "readOnly"
+      : save.isPending
         ? "saving"
-        : liveOn && liveStatus !== "live"
-          ? "reconnecting"
-          : dirty
-            ? "unsaved"
-            : "saved";
+        : liveOn && liveStatus === "connecting"
+          ? "saving"
+          : liveOn && liveStatus !== "live"
+            ? "reconnecting"
+            : dirty
+              ? "unsaved"
+              : "saved";
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1747,8 +1756,24 @@ function BoardEditor({
     </div>
   );
 
+  // ACA-2650: a live board whose sync code failed to load says so and offers a retry.
+  const syncNotice = notSynced ? (
+    <Notice
+      actions={
+        <Button size="sm" variant="secondary" onPress={() => live.retrySync()}>
+          {tr("console.studio.board.notSyncedRetry")}
+        </Button>
+      }
+      kind="warning"
+      title={tr("console.studio.board.notSyncedTitle")}
+    >
+      {tr("console.studio.board.notSyncedBody")}
+    </Notice>
+  ) : null;
   // Soft-lock + newer-version notice (single-editor mode only: live boards merge instead).
-  const collabNotices = liveOn ? null : (
+  const collabNotices = liveOn ? (
+    syncNotice
+  ) : (
     <>
       <SoftLockBanner noun="board" view={presence} />
       <NewerVersionNotice noun="board" version={version} view={presence} onReload={onReload} />
@@ -1986,7 +2011,11 @@ function BoardEditor({
           panelTab={panelTabV2}
           share={shareMenu}
           status={
-            <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
+            <Chip
+              color={(dirty && !readOnly) || notSynced ? "warning" : "default"}
+              size="sm"
+              variant="soft"
+            >
               <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
             </Chip>
           }

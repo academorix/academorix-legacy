@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { decodeCursor, encodeCursor, pageLimit } from "../cursor";
 import { defineEntityIds } from "../entity";
+import { createOrmConfig } from "../orm";
 import { definePublicIds, InvalidIdError } from "../ids/public-id";
 import { tenantTableSql } from "../rls/rls";
 import { scopePredicate } from "../rls/scope-predicate";
@@ -100,5 +101,25 @@ describe("cursors", () => {
     expect(pageLimit(1000)).toBe(100);
     expect(pageLimit(0)).toBe(1);
     expect(pageLimit(undefined)).toBe(50);
+  });
+});
+
+describe("orm config", () => {
+  const opts = { connectionString: () => "postgres://svc:pw@db.invalid:5432/svc", entities: [] };
+
+  it("waits as long as it takes for a pooled connection by default", () => {
+    const c = createOrmConfig(opts);
+    expect(c.pool?.max).toBe(10);
+    expect(c.driverOptions).toBeUndefined();
+  });
+
+  it("gives a small pool an acquire timeout so its callers fail closed instead of waiting", () => {
+    const c = createOrmConfig({ ...opts, poolMax: 2, acquireTimeoutMillis: 5_000 });
+    expect(c.pool?.max).toBe(2);
+    expect(c.driverOptions).toEqual({ connectionTimeoutMillis: 5_000 });
+  });
+
+  it("gives every instance its own transaction context name", () => {
+    expect(createOrmConfig(opts).contextName).not.toBe(createOrmConfig(opts).contextName);
   });
 });

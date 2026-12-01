@@ -512,6 +512,7 @@ describe("localizeScopeOptions", () => {
     const t = Object.assign((key: string) => key, {
       has: () => false,
       dynamic: (_key: string, fallback: string) => fallback,
+      langOf: () => null,
     });
     const out = localizeScopeOptions(custom, m.levels, { t, language: "en" });
     expect(out[0]?.label).toBe("All branches");

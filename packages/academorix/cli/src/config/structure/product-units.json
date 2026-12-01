@@ -142,6 +142,10 @@
       "labels": ["os:unknown"]
     },
     "services/academorix/marketing": {
+      "services/comms/showcase": {
+        "product": "showcase",
+        "labels": ["os:unknown"]
+      },
       "product": "academorix",
       "labels": ["os:marketing", "os:experience"],
       "note": "the site builder tables are the Sites side; website_leads and crm_leads are Academorix's own sales",
@@ -375,6 +379,10 @@
       "labels": ["os:audit"]
     },
     "packages/figentra/backend-kit": {
+      "product": "platform",
+      "labels": ["os:unknown"]
+    },
+    "packages/figentra/chunk-reload": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
@@ -862,7 +870,7 @@
     },
     {
       "unit": "packages/academorix/domain",
-      "match": "^src/(player-card|avatars?|avatar-builder|avatar-config|avatar-seasons|default-avatars|role-avatars|development/shares)(\\.|/|$)",
+      "match": "^src/(player-card|avatars?|avatar-builder|avatar-config|avatar-seasons|default-avatars|role-avatars|development/shares|showcase)(\\.|/|$)",
       "product": "showcase",
       "note": "player card, the character avatar, share cards"
     },
@@ -955,7 +963,7 @@
     },
     {
       "unit": "packages/academorix/api",
-      "match": "^src/((generated/(hooks|fixtures)/|react/)?(player-card|shares)(\\.|/|$)|http/(routes|contract-scenarios)-(player-card|shares)(\\.|$))|^src/react/avatars(\\.|$)",
+      "match": "^src/((generated/(hooks|fixtures)/|react/)?(player-card|shares|showcase)(\\.|/|$)|http/(routes|contract-scenarios)-(player-card|shares|showcase)(\\.|$))|^src/react/avatars(\\.|$)",
       "product": "showcase",
       "note": "player card, shares and avatars"
     },
@@ -1276,6 +1284,12 @@
     },
     {
       "unit": "apps/academorix/console",
+      "match": "^src/components/dashboard/showcase/",
+      "product": "showcase",
+      "note": "Showcase: home, editor, output and the render queue (spec 059)"
+    },
+    {
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/(avatar-picker|role-avatar)(\\.|$)",
       "product": "showcase",
       "note": "the character avatar and its picker (used by many screens)"
@@ -1429,7 +1443,7 @@
     },
     {
       "unit": "apps/academorix/console",
-      "match": "^src/lib/(i18n|theme|theme-defs|theme-reset|theme-sync|tenancy|console-session|session-check|session-status|access|config|remote-config|identity|error-reporting|sentry-sdk|analytics|network-error|stale-chunk|ui-state|ui-state-model|workspace-[a-z-]+|support-session|intercom|intercom-policy|signed-in-hint|return-origin|uae-pass-session|locale-sync-model|web-push|install-prompt|branding-health|logo-handover|logo-slot|auth-branding|brand-import|live|no-shiki|save-file|console-handoff)(\\.test)?(\\.|$)",
+      "match": "^src/lib/(i18n|theme|theme-defs|theme-reset|theme-sync|tenancy|console-session|session-check|session-status|access|config|remote-config|identity|error-reporting|sentry-sdk|analytics|network-error|stale-chunk|ui-state|ui-state-model|workspace-[a-z-]+|support-session|chat-routes|intercom|intercom-policy|signed-in-hint|return-origin|uae-pass-session|locale-sync-model|web-push|install-prompt|branding-health|logo-handover|logo-slot|auth-branding|brand-import|live|no-shiki|save-file|console-handoff)(\\.test)?(\\.|$)",
       "product": "platform",
       "note": "session, tenancy, theme, i18n, support chat, error reporting, realtime client"
     },
@@ -1447,7 +1461,7 @@
     },
     {
       "unit": "apps/academorix/console",
-      "match": "^scripts/(check-[a-z-]+|aria-locales|auth-[a-z-]+|boot-splash|catalog-[a-z-]+|command-[a-z-]+|context-menus|density-tokens|custom-host|hosts|same-origin-api|session-[a-z-]+|settings-[a-z-]+|stale-chunk|theme-[a-z-]+|ui-[a-z-]+|web-push|workspace-hint|locale-sync|logo-[a-z-]+|intercom-policy|error-[a-z-]+|errors|polish-baseline|typography-ratchet|radius-codemod|run-node-tests|sub-page-header|success-state|notice-layout|choice-previews|table-[a-z-]+|virtualize|value-diff|record-pager|route-[a-z-]+|palette-grouping|filter-commands|shortcuts|flow-draft|guide-player|walkthroughs|welcome-tour|nav-[a-z-]+|sidebar-auto|scope-combobox|row-actions-visibility|jobs-centre|announcement-translations|encore-binds|brand-[a-z-]+|product-logo|app-icon-card|invite-emails|invite-flow|install-prompt|preferences|return-origin|module-routes|legacy-routes|access-map|sidekick)(\\.test)?\\.",
+      "match": "^scripts/(check-[a-z-]+|aria-locales|auth-[a-z-]+|boot-splash|catalog-[a-z-]+|command-[a-z-]+|context-menus|density-tokens|custom-host|hosts|same-origin-api|session-[a-z-]+|settings-[a-z-]+|stale-chunk|theme-[a-z-]+|ui-[a-z-]+|web-push|workspace-hint|locale-sync|logo-[a-z-]+|intercom-policy|chat-routes|error-[a-z-]+|errors|polish-baseline|typography-ratchet|radius-codemod|run-node-tests|sub-page-header|success-state|notice-layout|choice-previews|table-[a-z-]+|virtualize|value-diff|record-pager|route-[a-z-]+|palette-grouping|filter-commands|shortcuts|flow-draft|guide-player|walkthroughs|welcome-tour|nav-[a-z-]+|sidebar-auto|scope-combobox|row-actions-visibility|jobs-centre|announcement-translations|encore-binds|brand-[a-z-]+|product-logo|app-icon-card|invite-emails|invite-flow|install-prompt|preferences|return-origin|module-routes|legacy-routes|access-map|sidekick)(\\.test)?\\.",
       "product": "platform",
       "note": "kernel tests and checks (sign-in, theme, settings, layout, help, tours)"
     },

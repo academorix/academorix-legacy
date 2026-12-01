@@ -58,8 +58,16 @@ export interface AcademySignIn {
 
 const academies = new Map<string, { at: number; answer: AcademySignIn }>();
 
-/** The academy's sign-in policy (`ten_…`): its own keys held to the floor once it opted in. */
-export async function academySignInPolicy(tenantId: string): Promise<AcademySignIn> {
+/**
+ * The academy's sign-in policy (`ten_…`): its own keys held to the floor once it opted in.
+ * `failClosed` (outside assistants' connections, ACA-2715): when the Settings Service can't answer
+ * and nothing was read in the last hour, throw instead of answering "not opted in", so a policy
+ * that requires single sign-on is never skipped by an outage.
+ */
+export async function academySignInPolicy(
+  tenantId: string,
+  failClosed = false,
+): Promise<AcademySignIn> {
   const hit = academies.get(tenantId);
   if (hit && Date.now() - hit.at < ACADEMY_TTL_MS) return hit.answer;
   try {
@@ -86,6 +94,7 @@ export async function academySignInPolicy(tenantId: string): Promise<AcademySign
       error: e instanceof Error ? e.name : "error",
     });
     if (hit && Date.now() - hit.at < STALE_MS) return hit.answer;
+    if (failClosed) throw new Error("academy_sign_in_policy_unavailable", { cause: e });
     return { optedIn: false, policy: defaultSignInPolicy("academy") };
   }
 }

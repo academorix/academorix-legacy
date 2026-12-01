@@ -1,0 +1,7 @@
+// Live score tokens are minted at runtime: opt back out of the layout's dynamicParams = false.
+export const dynamicParams = true;
+import { scoreboardRoute } from "@/components/scoreboard/scoreboard-route";
+
+const route = scoreboardRoute();
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

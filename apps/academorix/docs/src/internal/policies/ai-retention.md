@@ -36,7 +36,8 @@ a maximum, not a floor.
 | AI consent decisions | per child (guardian) or adult athlete: yes / no, who, when | as the consent ledger (append-only; it is the proof) | as the consent ledger | built | `services/care/safety` consent kind `ai` |
 | Product analytics events | catalogued enums, counts, public ids (see `cbc6fc6270:docs/plans/ai-analytics-events.md`) | the PostHog project's retention | owner sets it in PostHog | built (catalogue proposed) | PostHog, after consent |
 | Dictation audio | spoken question on mobile | **never leaves the device**; only the text is sent | — | proposed (phase 4) | on-device speech to text |
-| Provider copy (Anthropic) | what was sent and returned for one call | not used for training; retention per Anthropic's commercial terms; zero data retention requested where offered | — | owner to confirm in the DPA | Claude API, inference in the United States |
+| Provider copy (Anthropic) | what was sent and returned for one call | not used for training; zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies (Anthropic's commercial terms) | — | owner to confirm the period in the DPA | Claude API, inference in the United States; used for athlete data only when the academy chooses it (ACA-2892) |
+| Provider copy (Amazon Bedrock) | what was sent and returned for one call | not passed to the model maker (AWS's stated rule for Bedrock) | — | as the AWS terms | eu-north-1; the platform default (ACA-2892) |
 
 ## 3. Video and performance (phase 5, not built)
 
@@ -75,4 +76,4 @@ Everything here is **proposed**. It needs the video-analysis DPIA and a separate
 | Raw video | 30 days |
 | Derived stats and clips | the academy's performance-data retention; clips deleted on consent withdrawal |
 | Drafts about a child after AI consent is withdrawn | deleted at withdrawal |
-| Provider retention | ask Anthropic for zero data retention; state the period that applies in the DPA and the privacy policy |
+| Provider retention | zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. State the period that applies in the DPA and the privacy policy; Amazon Bedrock is the default and the only route for athlete data unless the academy chooses the Claude API (ACA-2892) |

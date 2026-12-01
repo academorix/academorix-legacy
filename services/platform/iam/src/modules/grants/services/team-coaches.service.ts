@@ -6,7 +6,7 @@ import type { TeamChangedV1, TeamSnapshotV1 } from "../../../../../tenancy/src/i
 import { COACH_ROLES } from "#lib/coach-scope";
 import { systemAuditMessage } from "#lib/system-audit";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
-import { publishGrant } from "../events/events.event";
+import { publishGrantChangesSoon, stageGrantChange } from "../actions/grant-outbox";
 import { bumpVersion } from "./grants.service";
 import { getOrm } from "../../../database/orm";
 
@@ -136,12 +136,15 @@ export async function onTeamCoachesChanged(msg: TeamChangedV1): Promise<void> {
     );
     const users = new Set([...revoked, ...given].map((g) => g.subjectUserId as string));
     for (const u of users) await bumpVersion(em, tenantUuid, fromPublicId("user", u));
+    // ACA-2929: the events commit with the grants (iam's outbox), published just below.
+    for (const g of given) await stageGrantChange(em, msg.tenantId, "given", g);
+    for (const g of revoked) await stageGrantChange(em, msg.tenantId, "revoked", g);
     return { revoked, given };
   });
   if (!done) return;
+  await publishGrantChangesSoon(msg.tenantId);
 
   for (const g of done.given) {
-    await publishGrant(msg.tenantId, "given", g);
     await auditRecorded.publish(
       systemAuditMessage(msg.tenantId, SYSTEM, {
         action: "grant.given",
@@ -156,7 +159,6 @@ export async function onTeamCoachesChanged(msg: TeamChangedV1): Promise<void> {
     );
   }
   for (const g of done.revoked) {
-    await publishGrant(msg.tenantId, "revoked", g);
     await auditRecorded.publish(
       systemAuditMessage(msg.tenantId, SYSTEM, {
         action: "grant.revoked",

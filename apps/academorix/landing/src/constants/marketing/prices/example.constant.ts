@@ -2,6 +2,12 @@
  * The best-price example month of `/pricing/add-ons`: one illustrative usage on Pro, rated by the
  * catalogue's own rater (`cappedMonth`, G6) in each currency the catalogue authors. The usage is an
  * illustration, not a customer. Its lines are the `example.*` price tokens.
+ *
+ * Built from what production runs only (landing truth, ACA-2971): no Coming add-on and no add-on
+ * or meter production is not configured for (`NOT_CONFIGURED_ADD_ONS`, `NOT_CONFIGURED_CHANNELS`),
+ * so Own WhatsApp number and WhatsApp messages stay out of it. White label (on sale, included on
+ * Business) took Own WhatsApp number's place, so the example still shows the best-price
+ * adjustment it is there for. The guard (`scripts/live-claims.test.mjs`) holds this.
  */
 import {
   ACADEMY_PLANS,
@@ -21,21 +27,20 @@ export const EXAMPLE_USAGE: MonthUsage = {
   branches: 3,
   staffLogins: 17,
   addOns: [
+    { id: "white_label" },
     { id: "email_sender" },
-    { id: "whatsapp_number" },
     { id: "payroll", units: EXAMPLE_PAYROLL },
   ],
   meters: {
     "ai.credits": 1_800,
     "video.footage_minutes": 300,
     "sms.segments.ae": 120,
-    "whatsapp.utility.ae": 900,
   },
 };
 
 const ADDON_LINES = [
+  "add_on:white_label",
   "add_on:email_sender",
-  "add_on:whatsapp_number",
   "add_on:extra_branch",
   "add_on:extra_staff_login",
 ];

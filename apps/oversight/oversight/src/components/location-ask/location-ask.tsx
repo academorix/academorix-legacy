@@ -4,7 +4,7 @@ import { useAskForLocation, useIntentKey } from "@academorix/oversight-api/react
 import { Clock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

@@ -6,10 +6,18 @@ import { identity, tenancy } from "~encore/clients";
 import { idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth.service";
 import { getAuth } from "../services/better-auth.service";
+import { NO_ROTATION_COOKIE, sessionRotationGate } from "../actions/session-rotation";
+
+// ACA-2769: these tests run with session rotation on (`identity.sessionRotation`), whatever the
+// environment's default for the flag.
+beforeAll(() => {
+  sessionRotationGate.flag = async () => true;
+});
 
 /*
  * One account, two academies, one person in both (ported from the retired fixture suite):
- * memberships list both, switching moves the session and is idempotent per key.
+ * memberships list both, switching moves the session and is idempotent per key. ACA-2769: every
+ * switch replaces the session's token; the answer carries the new one and the old one is refused.
  */
 
 // A throwaway credential minted per run — never a fixed value in a file.
@@ -73,11 +81,52 @@ describe("switch-tenant across an account's academies", () => {
       { idempotencyKey: key, tenantId: B.tenantId },
       { authData: a },
     );
-    expect(again).toEqual(first);
+    // The snapshot replays; each answer carries the session's newest token (never kept for replay).
+    expect(again.tenant).toEqual(first.tenant);
+    expect(again.memberships).toEqual(first.memberships);
     expect(first.tenant.id).toBe(B.tenantId);
     expect(first.tenant.name).toBe("Switch Ace");
     expect(first.memberships).toHaveLength(2);
+    const old = token;
+    token = again.sessionToken ?? "";
+    expect(token).not.toBe("");
+    expect(first.sessionToken).not.toBe(old);
     expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantID).toBe(B.tenantId);
+  });
+
+  it("ACA-2769: the token from before a switch is refused; the cookie session gets a new cookie", async () => {
+    const before = token;
+    const a = await resolveAuth({ authorization: `Bearer ${before}` });
+    const moved = await identity.switchTenant(
+      { idempotencyKey: idem(), tenantId: A.tenantId },
+      { authData: a },
+    );
+    expect(moved.setCookie).toBe(NO_ROTATION_COOKIE);
+    token = moved.sessionToken ?? "";
+    expect(token).toMatch(/^[A-Za-z0-9]{32}$/);
+    await expect(resolveAuth({ authorization: `Bearer ${before}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantID).toBe(A.tenantId);
+    // A cookie session: the answer is a Set-Cookie for the same session, and only it works now.
+    const { setCookie, sessionToken } = await identity.switchTenant(
+      { idempotencyKey: idem(), tenantId: B.tenantId },
+      {
+        authData: {
+          ...(await resolveAuth({ authorization: `Bearer ${token}` })),
+          method: "session_cookie",
+        },
+      },
+    );
+    expect(sessionToken).toBeUndefined();
+    const pair = (setCookie ?? "").split(";")[0] ?? "";
+    expect(setCookie).toContain("HttpOnly");
+    expect((await resolveAuth({ cookie: pair })).tenantID).toBe(B.tenantId);
+    await expect(resolveAuth({ authorization: `Bearer ${token}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    const signed = decodeURIComponent(pair.slice(pair.indexOf("=") + 1));
+    token = signed.split(".")[0] ?? "";
   });
 
   // Regression: the mobile app calls the API with a JWT minted from its session token, and
@@ -93,7 +142,10 @@ describe("switch-tenant across an account's academies", () => {
       { authData: a },
     );
     expect(snap.tenant.id).toBe(A.tenantId);
-    // The session itself moved: the next JWT (and the session token) carry the new academy.
+    // The session itself moved: the next JWT (and the session token) carry the new academy. The
+    // app's session token was replaced (set-auth-token); the old one is refused.
+    expect(snap.sessionToken).toBeDefined();
+    token = snap.sessionToken ?? token;
     expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantID).toBe(A.tenantId);
     const { token: fresh } = await getAuth().api.getToken({
       headers: new Headers({ authorization: `Bearer ${token}` }),

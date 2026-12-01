@@ -16,7 +16,7 @@ import {
   ApprovalSent,
   approvalHref,
 } from "@/components/approval-kit/approval-kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, PageShell } from "@academorix/console-kit";
 import { ActionLink } from "@/components/pressable/pressable";
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
@@ -24,8 +24,7 @@ import { CountedText } from "@/components/fields/fields";
 import { Fact, Facts, LoadError, Loading, Panel } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useNames } from "@/functions/names.function";

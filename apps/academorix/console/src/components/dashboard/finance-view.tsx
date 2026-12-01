@@ -3,7 +3,6 @@ import { useInvoicePdf, useZatcaSubmissions } from "@academorix/api/react";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import {
   ArrowDownToLine,
-  ArrowUpFromLine,
   Bell,
   CircleCheck,
   CircleExclamation,
@@ -33,14 +32,13 @@ import {
   useResource,
   type ResourceColumn,
   type RowAction,
-  ShortcutButton,
 } from "./crud";
 import { useConsoleList, type InvoiceRecord } from "./refine";
 import { toastError } from "./commerce/kit";
-import { formatDate } from "./format";
+import { formatDate, formatMonthYear } from "./format";
 import { moneyTotals } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
-import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi, moneySum } from "./analytics";
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "./analytics";
 import { ALL } from "./filters";
 import {
   OPEN_STATUSES,
@@ -52,6 +50,10 @@ import {
 import { CreditBalanceDialog, InvoicePaymentsSection } from "./commerce/invoice-money";
 import { InvoiceFamilySection, InvoicePlanSection } from "./commerce/invoice-plan";
 import { dueWords, invoiceActionsByCost } from "./finance-ops/finance-model";
+import { useTaxExport } from "./finance-ops/money-alerts";
+import { isOpenNotDue, isOverdue, owedNow, periodBilling } from "./finance-ops/overview-model";
+import { RoleAvatar } from "./role-avatar";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import {
   ZATCA_LIST_CAP,
   zatcaStateIndex,
@@ -119,6 +121,35 @@ function ZatcaChip({ view }: { view: ZatcaStateView }) {
   );
 }
 
+/**
+ * The family an invoice bills (FinanceInvoices): the payer, who stands for the household, with the
+ * athlete it is for, or the walk-in sale it was. A drawn avatar, never a photo (5f).
+ */
+function FamilyCell({ row }: { row: AdminInvoiceRow }) {
+  const { t } = useI18n();
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <RoleAvatar
+        className="size-8 shrink-0"
+        decorative
+        name={row.payerName}
+        role="guardian"
+        seed={row.payerUserId}
+      />
+      <span className="block min-w-0">
+        <span className="block truncate font-semibold">{row.payerName}</span>
+        <span className="type-small block truncate text-muted">
+          {row.walkIn
+            ? t("console.finance.invoices.family.walkIn")
+            : row.athleteName
+              ? t("console.finance.invoices.family.for", { name: row.athleteName })
+              : t("console.finance.invoices.family.pays")}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[] => [
   {
     id: "number",
@@ -126,21 +157,32 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     isPrimary: true,
     sortable: true,
     value: (r) => r.number,
-    cell: (r) => <span className="type-data font-semibold whitespace-nowrap">{r.number}</span>,
+    cell: (r) => (
+      <span className="block whitespace-nowrap">
+        <span className="block font-mono font-semibold">{r.number}</span>
+        <span className="type-small block text-muted">
+          {r.status === "draft"
+            ? t("console.finance.invoices.notSentYet")
+            : t("console.finance.invoices.issuedOn", { date: formatDate(r.issuedOn) })}
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: "family",
+    header: t("console.finance.invoices.col.family"),
+    sortable: true,
+    card: "subtitle",
+    group: (r) => r.payerName,
+    value: (r) => r.payerName,
+    cell: (r) => <FamilyCell row={r} />,
   },
   {
     id: "athlete",
     header: t("console.finance.invoices.col.athlete"),
     sortable: true,
-    card: "subtitle",
+    defaultHidden: true,
     value: (r) => r.athleteName,
-  },
-  {
-    id: "payer",
-    header: t("console.finance.invoices.col.payer"),
-    sortable: true,
-    group: (r) => r.payerName,
-    value: (r) => r.payerName,
   },
   {
     id: "team",
@@ -159,6 +201,15 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     cell: (r) => <span className="type-data">{formatDate(r.issuedOn)}</span>,
   },
   {
+    id: "status",
+    header: t("console.finance.invoices.col.status"),
+    sortable: true,
+    card: "status",
+    group: (r) => INVOICE_LABEL(r.status),
+    value: (r) => INVOICE_LABEL(r.status),
+    cell: (r) => <InvoiceChip status={r.status} />,
+  },
+  {
     id: "due",
     header: t("console.finance.invoices.col.due"),
     sortable: true,
@@ -168,7 +219,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
   },
   {
     id: "total",
-    header: t("console.finance.invoices.col.total"),
+    header: t("console.finance.invoices.col.amount"),
     align: "end",
     sortable: true,
     value: (r) => r.total.amountMinor,
@@ -176,22 +227,13 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
   },
   {
     id: "amountDue",
-    header: t("console.finance.invoices.col.amountDue"),
+    header: t("console.finance.invoices.col.balance"),
     align: "end",
     sortable: true,
     card: "field",
     value: (r) => r.amountDue.amountMinor,
     cell: (r) =>
       r.amountDue.amountMinor ? money(r.amountDue) : <span className="text-muted">—</span>,
-  },
-  {
-    id: "status",
-    header: t("console.finance.invoices.col.status"),
-    sortable: true,
-    card: "status",
-    group: (r) => INVOICE_LABEL(r.status),
-    value: (r) => INVOICE_LABEL(r.status),
-    cell: (r) => <InvoiceChip status={r.status} />,
   },
 ];
 
@@ -455,7 +497,7 @@ function invoiceActions(
 }
 
 export function FinanceView() {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   // R1-68: the ZATCA state, only where the server returns a clearance / reporting row (a KSA issuer).
   // A role that may not read the queue, or an academy without one, simply gets no column.
   const zatca = useZatcaSubmissions();
@@ -531,25 +573,32 @@ export function FinanceView() {
   const [status, setStatus] = useState<string>(() => {
     // `?status=open|overdue|…` (from the overview and the payments page) starts the list filtered.
     const asked = params.get("status");
-    return asked === "open" || STATUSES.includes(asked as InvoiceStatus) ? asked! : ALL;
+    return asked && (asked === "open" || asked === "notDue" || STATUSES.some((x) => x === asked))
+      ? asked
+      : ALL;
   });
   const toggle = filterToggle(status, setStatus);
   const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id, "invoice");
 
+  // The academy's day and month, not UTC's (FS-4, ACA-1213).
+  const [today] = useState(todayIso);
+  const academy = useAcademyDefaults();
+  const taxExport = useTaxExport();
+  const month = today.slice(0, 7);
+  const monthRange = useMemo(() => {
+    const [y = 1970, m = 1] = month.split("-").map(Number);
+    return { from: `${month}-01`, to: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
+  }, [month]);
+  // One currency on the tiles: an invoice of another currency is left out, never converted.
+  const currency = invoices.rows?.[0]?.total.currency ?? academy.currency;
   const summary = useMemo(() => {
     const all = invoices.rows ?? [];
-    const open = all.filter((i) => OPEN.has(i.status));
-    const overdue = all.filter((i) => i.status === "overdue");
-    const paid = all.filter((i) => i.status === "paid");
     return {
-      outstanding: moneySum(open.map((i) => i.amountDue)),
-      openCount: open.length,
-      overdue: moneySum(overdue.map((i) => i.amountDue)),
-      overdueCount: overdue.length,
-      collected: moneySum(paid.map((i) => i.total)),
-      paidCount: paid.length,
+      billing: periodBilling(all, { ...monthRange, currency }),
+      owed: owedNow(all, today, currency),
     };
-  }, [invoices.rows]);
+  }, [invoices.rows, monthRange, currency, today]);
+  const monthName = formatMonthYear(month);
 
   return (
     <div className="space-y-6">
@@ -569,15 +618,16 @@ export function FinanceView() {
         }
         secondary={
           can.manage ? (
-            <ShortcutButton
-              shortcut="pageImport"
+            <Button
+              aria-label={t("console.money.taxExport.aria")}
               className="max-sm:flex-1"
+              isPending={taxExport.isPending}
               variant="secondary"
-              onPress={() => void navigate("import")}
+              onPress={() => void taxExport(monthRange)}
             >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.finance.openingBalances.import")}
-            </ShortcutButton>
+              <ArrowDownToLine aria-hidden className="size-4" />
+              {t("console.money.taxExport.button")}
+            </Button>
           ) : undefined
         }
         status="live"
@@ -619,31 +669,56 @@ export function FinanceView() {
       ) : null}
 
       {!invoices.rows ? (
-        <KpiStripSkeleton count={3} label={t("console.finance.invoices.kpi.label")} />
+        <KpiStripSkeleton count={4} label={t("console.finance.invoices.kpi.label")} />
       ) : (
         <KpiStrip label={t("console.finance.invoices.kpi.label")}>
           <MetricKpi
-            detail={t("console.finance.invoices.kpi.openCount", { count: summary.openCount })}
-            label={t("console.finance.invoices.kpi.outstanding")}
-            {...summary.outstanding}
-            {...toggle("open")}
+            currency={currency}
+            detail={t("console.finance.invoices.kpi.billedDetail", {
+              count: summary.billing.count,
+            })}
+            kind="money"
+            label={t("console.finance.invoices.kpi.billedIn", { month: monthName })}
+            value={summary.billing.billedMinor}
           />
           <MetricKpi
+            currency={currency}
             detail={
-              summary.overdueCount
-                ? t("console.finance.invoices.kpi.pastDue", { count: summary.overdueCount })
+              summary.billing.share === null
+                ? undefined
+                : t("console.finance.overview.kpi.collectedDetail", {
+                    share: format.percent(summary.billing.share, { maximumFractionDigits: 0 }),
+                  })
+            }
+            kind="money"
+            label={t("console.finance.invoices.kpi.collected")}
+            value={summary.billing.collectedMinor}
+          />
+          <MetricKpi
+            currency={currency}
+            detail={t("console.finance.overview.kpi.overdueDetail", {
+              count: summary.owed.notDueCount,
+            })}
+            kind="money"
+            label={t("console.finance.invoices.kpi.notDue")}
+            value={summary.owed.notDueMinor}
+            {...toggle("notDue")}
+          />
+          <MetricKpi
+            currency={currency}
+            detail={
+              summary.owed.overdueCount
+                ? t("console.finance.invoices.kpi.overdueDetail", {
+                    count: summary.owed.overdueCount,
+                    days: summary.owed.oldestDays,
+                  })
                 : t("console.finance.invoices.kpi.nothingOverdue")
             }
+            kind="money"
             label={t("console.finance.invoices.kpi.overdue")}
-            tone={summary.overdueCount ? "danger" : undefined}
-            {...summary.overdue}
+            tone={summary.owed.overdueCount ? "warning" : undefined}
+            value={summary.owed.overdueMinor}
             {...toggle("overdue")}
-          />
-          <MetricKpi
-            detail={t("console.finance.invoices.kpi.paidCount", { count: summary.paidCount })}
-            label={t("console.finance.invoices.kpi.collected")}
-            {...summary.collected}
-            {...toggle("paid")}
           />
         </KpiStrip>
       )}
@@ -679,9 +754,14 @@ export function FinanceView() {
           description: t("console.empty.invoices.body"),
           illustration: "payment",
           action: can.manage ? (
-            <Button size="sm" onPress={() => void navigate("new")}>
-              {t("console.empty.invoices.action")}
-            </Button>
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              <Button size="sm" onPress={() => void navigate("new")}>
+                {t("console.empty.invoices.action")}
+              </Button>
+              <Button size="sm" variant="secondary" onPress={() => void navigate("import")}>
+                {t("console.finance.openingBalances.import")}
+              </Button>
+            </span>
           ) : undefined,
         }}
         filters={[
@@ -691,9 +771,19 @@ export function FinanceView() {
             allLabel: t("console.finance.invoices.filter.allStatuses"),
             options: [
               { id: "open", label: t("console.finance.invoices.filter.open") },
+              { id: "notDue", label: t("console.finance.invoices.kpi.notDue") },
               ...STATUSES.map((s) => ({ id: s, label: INVOICE_LABEL(s) })),
             ],
-            match: (r, v) => (v === "open" ? OPEN.has(r.status) : r.status === v),
+            // Overdue and "open, not yet due" are what the tiles count: an open invoice past its
+            // due day is overdue here even before the server's nightly status change.
+            match: (r, v) =>
+              v === "open"
+                ? OPEN.has(r.status)
+                : v === "notDue"
+                  ? isOpenNotDue(r, today)
+                  : v === "overdue"
+                    ? isOverdue(r, today)
+                    : r.status === v,
             value: status,
             onChange: setStatus,
           },
@@ -701,6 +791,36 @@ export function FinanceView() {
         displayId={(r) => r.id}
         getRowId={(r) => r.id}
         initialSort={{ column: "due", direction: "descending" }}
+        presetViews={[
+          {
+            id: "open",
+            label: t("console.finance.invoices.filter.open"),
+            filters: { status: "open" },
+          },
+          {
+            id: "overdue",
+            label: t("console.finance.invoices.kpi.overdue"),
+            filters: { status: "overdue" },
+            note: summary.owed.overdueCount
+              ? {
+                  text: t("console.finance.invoices.view.overdueNote", {
+                    amount: formatMoney({ amountMinor: summary.owed.overdueMinor, currency }),
+                  }),
+                  tone: "danger",
+                }
+              : undefined,
+          },
+          {
+            id: "drafts",
+            label: t("console.finance.invoices.view.drafts"),
+            filters: { status: "draft" },
+          },
+          {
+            id: "void",
+            label: t("console.finance.invoices.view.void"),
+            filters: { status: "void" },
+          },
+        ]}
         resource={invoices}
         rowActions={invoiceActions(t, can, {
           view: (r) => setOpenId(r.id),

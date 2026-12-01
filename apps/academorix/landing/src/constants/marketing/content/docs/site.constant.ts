@@ -527,6 +527,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     hostingFlag: "Flag of Qatar",
     menu: { panel: "{menu} menu", clipLength: "{seconds} s" },
     sticky: { label: "Next step" },
+    fold: { more: "More", less: "Show less" },
     pbar: {
       overview: "Overview",
       help: "Help",

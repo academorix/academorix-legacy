@@ -15,6 +15,7 @@ import { flagEnvForTest } from "../../../config/src/modules/flags/services/store
 import {
   AI_MONTHLY_BUDGET_REACHED,
   AI_PUBLIC_DAILY_CAP_REACHED,
+  budgetPercent,
   budgetReached,
   platformSpend,
   utcDayStart,
@@ -26,9 +27,10 @@ import { getOrm } from "../database/orm";
 /*
  * AI day 1 (owner decision 2026-11-25, "enable all ai day 1"; CTO additions the same day):
  *  1. With the PRODUCTION catalogue defaults and no stored override, the engine is on and
- *     token-priced credits are off (CTO ruling 27 Nov: off until the owner decides). With token
- *     pricing on for the academy, the per-member cap (150) refuses the member's next question, the
- *     academy's 80% / 100% alerts go out once each, and the academy pauses at 100% of its credits.
+ *     token-priced credits are on (owner approval 27 Nov, relayed by the CTO, logged on FIG-88:
+ *     `ai.credits.tokenPriced` is on from launch). With no academy override, the per-member cap
+ *     (150) refuses the member's next question, the academy's 80% / 100% alerts go out once each,
+ *     and the academy pauses at 100% of its credits.
  *  2. The platform's monthly spend ceiling (`ai.budget.monthlyCapMicros`, budget.ts): the 80% /
  *     100% operator alert once each, then every new call is refused, member and platform alike.
  *  3. The public help chat's daily cap (`ai.publicHelp.dailyCapCredits`): refused once today's
@@ -149,7 +151,7 @@ const publicAsk = () =>
 const resets = resetDay(aiCreditResetsAt());
 
 describe("AI day 1: production defaults with no stored override", () => {
-  it("the engine is on and token pricing off; turned on for an academy: the 150 member cap, the 80% / 100% alerts, the 100% pause", async () => {
+  it("the engine and token pricing are on: the 150 member cap, the 80% / 100% alerts, the 100% pause", async () => {
     const A = await academy("aid1p");
     flagEnvForTest("production");
     try {
@@ -157,12 +159,8 @@ describe("AI day 1: production defaults with no stored override", () => {
         on: true,
         source: "store",
       });
-      // Token-priced credits stay off by default until the owner decides (CTO ruling 27 Nov);
-      // an operator turns them on for one academy.
-      expect(
-        await config.capabilityFlag({ key: "ai.credits.tokenPriced" }, { authData: A.owner }),
-      ).toEqual({ on: false, source: "store" });
-      await tenantFlag(A.tenantId, "ai.credits.tokenPriced", true);
+      // Token-priced credits are on from launch (owner approval 27 Nov, ACA-2915): the
+      // production default alone applies the cap, the alerts and the pause; no academy override.
       expect(
         await config.capabilityFlag({ key: "ai.credits.tokenPriced" }, { authData: A.owner }),
       ).toEqual({ on: true, source: "store" });
@@ -192,7 +190,6 @@ describe("AI day 1: production defaults with no stored override", () => {
       });
       expect(await creditAlerts(A)).toEqual([80, 100]);
     } finally {
-      await tenantFlag(A.tenantId, "ai.credits.tokenPriced", null);
       flagEnvForTest(null);
     }
   });
@@ -274,14 +271,17 @@ describe("public help chat daily cap (ai.publicHelp.dailyCapCredits)", () => {
       await expect(publicAsk()).rejects.toMatchObject(refused);
       await globalFlag("ai.publicHelp.dailyCapCredits", 0);
       await expect(publicAsk()).rejects.toMatchObject(refused);
-      // The operator bucket is not capped by the public chat's figure.
+      // The operator bucket is not capped by the public chat's figure. (The operator's assistant
+      // with no academy chosen: triage names its ticket's academy, ACA-2747.)
       await expect(
         ai.generatePlatform(
           {
             bucket: "operator",
-            capability: "operator.ticket-triage",
+            capability: "operator.assistant",
             system: "Triage.",
             prompt: "A ticket",
+            // ACA-2896: support text runs on the Claude API (Bedrock off here) only redacted.
+            redacted: true,
           },
           platformAuth(),
         ),
@@ -296,5 +296,58 @@ describe("public help chat daily cap (ai.publicHelp.dailyCapCredits)", () => {
     expect(utcDayStart(new Date("2026-11-25T23:59:59.000Z")).toISOString()).toBe(
       "2026-11-25T00:00:00.000Z",
     );
+  });
+});
+
+describe("the owner's cap reading on the Ops AI spend screen (ACA-1400, AI-D15)", () => {
+  const reading = async () =>
+    (await ai.aiOperatorSpend({ months: 1 }, { authData: operator })).platform;
+
+  it("serves the ceiling, this month's spend against it, the alerts sent and the public daily cap", async () => {
+    const month = aiCreditMonth();
+    await sql("DELETE FROM ai_platform_budget_alerts WHERE month = ?", [month]);
+    await globalFlag("ai.budget.monthlyCapMicros", 1_000_000); // US$1
+    await globalFlag("ai.publicHelp.dailyCapCredits", 50); // US$0.50 a day
+    try {
+      await setSpend(850_000);
+      await sql(
+        `INSERT INTO ai_platform_budget_alerts (id, month, threshold, sent_at)
+         VALUES (?, ?, 80, now())`,
+        [randomUUID(), month],
+      );
+      const under = await reading();
+      expect(under).toMatchObject({
+        month,
+        capMicros: 1_000_000,
+        reached: false,
+        alertsSent: [80],
+        publicDailyCapMicros: 500_000,
+      });
+      // Other suites' calls can add to the global total meanwhile: at least what was set.
+      expect(under.spendMicros).toBeGreaterThanOrEqual(850_000);
+      expect(under.percent).toBe(budgetPercent(under.spendMicros, 1_000_000));
+      expect(under.publicTodayMicros).toBeGreaterThanOrEqual(0);
+      // Money only: no academy, member or question.
+      expect(JSON.stringify(under)).not.toMatch(/ten_|usr_|ath_/);
+
+      await setSpend(1_000_000);
+      expect(await reading()).toMatchObject({ reached: true });
+      expect((await reading()).percent).toBeGreaterThanOrEqual(100);
+
+      // No ceiling (the development default): no percent, never reached.
+      await globalFlag("ai.budget.monthlyCapMicros", null);
+      expect(await reading()).toMatchObject({ capMicros: 0, percent: null, reached: false });
+    } finally {
+      await globalFlag("ai.budget.monthlyCapMicros", null);
+      await globalFlag("ai.publicHelp.dailyCapCredits", null);
+      await sql("DELETE FROM ai_platform_budget_alerts WHERE month = ?", [month]);
+    }
+  });
+
+  it("budgetPercent: whole percent rounded down; null with no ceiling", () => {
+    expect(budgetPercent(799_999, 1_000_000)).toBe(79);
+    expect(budgetPercent(1_000_000, 1_000_000)).toBe(100);
+    expect(budgetPercent(1_500_000, 1_000_000)).toBe(150);
+    expect(budgetPercent(10 ** 9, 0)).toBeNull();
   });
 });

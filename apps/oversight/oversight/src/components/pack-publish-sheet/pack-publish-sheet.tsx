@@ -24,7 +24,7 @@ import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, DayField } from "@/components/fields/fields";
 import { AsOfLine, Fact, Facts, Loading } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";

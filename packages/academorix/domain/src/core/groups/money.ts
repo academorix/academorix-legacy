@@ -14,5 +14,6 @@ export * from "../billing/organization-billing";
 export * from "../addons";
 export * from "../billing/pricing-catalogue";
 export * from "../addons/add-on-stacking";
+export * from "../site/add-on-availability";
 export * from "../billing/billing-catalogue";
 export * from "../billing/resident-pricing";

@@ -6,10 +6,12 @@ import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { areaKey, areaWhat, useRoleCanOpen } from "@/functions/access.function";
+import { useConsoleSession } from "@/components/console-session/console-session";
 import { isKioskPath } from "@/functions/desktop-env.function";
 import { canonicalPath } from "@/functions/legacy-routes.function";
 import { moduleForPath, pathEnabled } from "@/functions/modules.function";
 
+import { ErrorState } from "@/components/platform/error-state";
 import { StatePage } from "@/components/platform/state-page";
 
 import { StationRefusal } from "./front-desk/kiosk/station-refusal";
@@ -29,11 +31,20 @@ import { PageHeader } from "./ui";
  * gated by the server's Operator Flag inside its page — neither is a role area.
  */
 const SUPPORT_PATHS = ["/help/support-access", "/operator"];
+
+/**
+ * ACA-2928: what the gate shows when the session read got no answer. Always the "couldn't reach the
+ * server" category (`unavailable` reads as network in `classifyError`), whatever the failure looked
+ * like (a 502 would otherwise read as a connected service's fault): the words and "Try again" of the
+ * console's can't-reach state.
+ */
+const CANT_REACH = { code: "unavailable" } as const;
 const isSupportPath = (p: string) => SUPPORT_PATHS.some((s) => p === s || p.startsWith(`${s}/`));
 
 export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const canOpen = useRoleCanOpen();
+  const { unreachable, retrySession } = useConsoleSession();
   // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
   if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return children;
   // The check-in station refuses with its own page: one way out (sign out), no link into the console.
@@ -42,6 +53,14 @@ export function RouteGate({ children }: { children: ReactNode }) {
   if (!pathEnabled(pathname))
     return onStation ? <StationRefusal moduleOff /> : <ModuleOffPage pathname={pathname} />;
   if (canOpen(pathname)) return children;
+  // ACA-2928: the session could not be read (no connection, the API down or in maintenance), so no
+  // role is known: say so, never "Your role can't see …". Still closed: the page does not render.
+  if (unreachable)
+    return (
+      <div className="mx-auto max-w-2xl space-y-6" data-testid="cant-reach">
+        <ErrorState error={CANT_REACH} illustration="error" onRetry={retrySession} />
+      </div>
+    );
   return onStation ? <StationRefusal moduleOff={false} /> : <NoAccessPage pathname={pathname} />;
 }
 

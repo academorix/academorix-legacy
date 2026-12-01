@@ -8,6 +8,12 @@ import { commerce } from "~encore/clients";
 import { openDevSeedAllowed } from "#lib/seed/policy";
 import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { authAs, grant } from "#lib/synthetic-auth";
+import {
+  commerceSeedSkip,
+  SEED_DISCOUNT,
+  SEED_KIT,
+  SEED_PRODUCTS,
+} from "../../modules/commerce/actions/dev-seed-plan";
 import { InvoiceRow, ProductRow } from "../entities/entities";
 import { getOrm } from "../orm";
 import { knownTenants } from "../../modules/commerce/actions/outbox.action";
@@ -19,7 +25,8 @@ import { knownTenants } from "../../modules/commerce/actions/outbox.action";
  * After `/dev/seed` (memberships + first invoices), give every seeded academy a small shop and
  * some money history so the console's money screens and the contract recordings have rows:
  * products, a promo code, wallet credit, a paid kit order with a return and a refund, a saved
- * test card. Idempotent: an academy that already has products is left alone, and every step
+ * test card. Idempotent: an academy that already has the seed's kit is left alone (products made
+ * elsewhere, such as the website step's camp, don't count: ./dev-seed-plan.ts), and every step
  * carries a fixed Idempotency-Key, so a retried run replays.
  * Every write goes through the real endpoints (their permissions, ledger postings and audit).
  */
@@ -46,10 +53,24 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
       `SELECT root_path::text AS root_path FROM known_tenants
         WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     );
-    const products = await em.count(ProductRow, {}, { filters: { scope: false } });
-    return { invoices, root: root[0]?.root_path ?? null, products };
+    // Only the seed's own kit marks it as done: the website step's camp product (made earlier in
+    // the demo run) or an academy's own shop must not skip it (./dev-seed-plan.ts).
+    const markerProducts = await em.count(
+      ProductRow,
+      { kind: SEED_KIT.kind, name: SEED_KIT.name },
+      { filters: { scope: false } },
+    );
+    return { invoices, root: root[0]?.root_path ?? null, markerProducts };
   });
-  if (!state.root || state.invoices.length === 0 || state.products > 0) return false;
+  if (
+    !state.root ||
+    commerceSeedSkip({
+      root: state.root,
+      membershipInvoices: state.invoices.length,
+      markerProducts: state.markerProducts,
+    })
+  )
+    return false;
   const owner = authAs({
     tenantID: tenantId,
     grants: [grant("owner", state.root)],
@@ -62,36 +83,27 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
   const payerAuth = (userId: string) =>
     authAs({ tenantID: tenantId, userID: userId, grants: [grant("parent_guardian", state.root!)] });
 
-  const product = (
-    what: string,
-    kind: string,
-    name: string,
-    priceMinor: number,
-    extra: { returnWindowDays?: number; variants?: string[]; sessions?: number } = {},
-  ) =>
-    step(`product ${what}`, () =>
+  let kit: { id: string } | null = null;
+  for (const spec of SEED_PRODUCTS) {
+    const made = await step(`product ${spec.what}`, () =>
       commerce.upsertProduct(
         {
-          idempotencyKey: key(tenantId, `prd2-${what}`),
-          kind,
-          name,
-          description: name,
-          priceMinor,
+          idempotencyKey: key(tenantId, `prd2-${spec.what}`),
+          kind: spec.kind,
+          name: spec.name,
+          description: spec.name,
+          priceMinor: spec.priceMinor,
           currency,
-          returnWindowDays: extra.returnWindowDays ?? null,
-          variants: extra.variants ?? [],
-          sessions: extra.sessions ?? null,
+          returnWindowDays: spec.returnWindowDays,
+          variants: spec.variants,
+          sessions: spec.sessions,
           active: true,
         },
         as,
       ),
     );
-  const kit = await product("kit", "kit", "Home kit (shirt + shorts)", 18_000, {
-    returnWindowDays: 30,
-    variants: ["S", "M", "L"],
-  });
-  await product("pack", "session_pack", "Private sessions · 5-pack", 75_000, { sessions: 5 });
-  await product("event", "event", "Autumn tournament entry", 15_000);
+    if (spec === SEED_KIT) kit = made;
+  }
   // A rate the ECB doesn't publish (row 2.48): finance enters KWD → the reporting currency.
   await step("fx rate", () =>
     commerce.setFxRate(
@@ -108,16 +120,16 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
     commerce.upsertDiscount(
       {
         idempotencyKey: key(tenantId, "dsc-welcome"),
-        name: "Welcome 10%",
-        code: "WELCOME10",
-        kind: "percent",
-        value: 1000,
+        name: SEED_DISCOUNT.name,
+        code: SEED_DISCOUNT.code,
+        kind: SEED_DISCOUNT.kind,
+        value: SEED_DISCOUNT.value,
         currency: null,
-        appliesTo: ["kit", "session_pack", "camp", "event"],
+        appliesTo: SEED_DISCOUNT.appliesTo,
         validFrom: null,
         validUntil: null,
-        maxRedemptions: 100,
-        perPayerLimit: 1,
+        maxRedemptions: SEED_DISCOUNT.maxRedemptions,
+        perPayerLimit: SEED_DISCOUNT.perPayerLimit,
         minSubtotalMinor: 0,
         active: true,
       },

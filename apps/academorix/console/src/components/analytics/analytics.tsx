@@ -11,6 +11,7 @@ import {
   ConsentBanner,
   type ConsentBannerCopy,
   localStorageConsent,
+  posthogScriptLoader,
   posthogWebAdapter,
   useTrackPage,
 } from "@academorix/analytics/web";
@@ -20,18 +21,31 @@ import { useLocation } from "react-router";
 import { isDesktop, isKioskPath, KIOSK_ROUTE } from "@/functions/desktop-env.function";
 import { useWelcomePending } from "@/functions/desktop-welcome.function";
 import { useI18n } from "@/components/i18n/i18n";
+import { POSTHOG_DEFAULT_HOST, POSTHOG_SDK, posthogEndpoints } from "@/functions/posthog-sdk";
 import { SUPPORT_SESSION_AT_LOAD } from "@/functions/support-session.function";
 
 /*
  * Console analytics. The PostHog key is read from the env NAME `VITE_POSTHOG_KEY` (set per
  * environment by a human; never in a file). Without it, events go to the local debug adapter
- * only. Nothing reaches PostHog before the consent banner is answered.
+ * only. Nothing reaches PostHog before the consent banner is answered: the console bundles no
+ * PostHog code, and only after a yes does the adapter add PostHog's pinned SDK build from
+ * PostHog's asset host, checked by its integrity hash (`lib/posthog-sdk.ts`, ACA-2643). A
+ * host that is not a plain https address leaves PostHog off.
  */
 const key = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
+const posthog = key ? posthogEndpoints(host || POSTHOG_DEFAULT_HOST) : null;
 
 const adapters: AnalyticsAdapter[] = [];
-if (key) adapters.push(posthogWebAdapter({ apiKey: key, ...(host ? { apiHost: host } : {}) }));
+if (key && posthog)
+  adapters.push(
+    posthogWebAdapter({
+      apiKey: key,
+      apiHost: posthog.api,
+      load: posthogScriptLoader({ src: posthog.script, integrity: POSTHOG_SDK.integrity }),
+      externalScripts: false,
+    }),
+  );
 if (!key || import.meta.env.DEV) adapters.push(debugAdapter({ silent: !import.meta.env.DEV }));
 
 export const analytics = createAnalytics({

@@ -17,7 +17,7 @@ import {
   QueryState,
   SafetyValue,
 } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink, Pressable } from "@/components/pressable/pressable";
 import { useFmt } from "@/functions/format.function";

@@ -451,28 +451,131 @@ function liveStreaming(base: AoHeroWords): Section[] {
 
 /* ─── ads-connector ───────────────────────────────────────────────────────────────────────── */
 
+/**
+ * Boards LandAddOnAdsConnectorV2P1 to P3 (29 Nov). Boost on Meta from the academy's own ad account.
+ * Meta only (CTO 29 Nov): the page names no other channel (the console's Channels tab lists the
+ * ones being built, each backed by its own Linear issue).
+ * The add-on is off sale, so the page is Coming (the price book's state wins over every record):
+ * the words say how a boost will work, in the future tense (ACA-2971), and carry no price, no amount
+ * and nothing to buy.
+ */
 function adsConnector(base: AoHeroWords): Section[] {
   return [
     {
       ...hero("aoAdsHero", base),
-      flow: {
-        event: "Trial booked",
-        gate: "Consent gate",
-        hashed: "Hashed here",
-        notSent: "Not sent",
-        foot: "Opens only for an adult who said yes",
-        lanes: [
-          { who: "Guardian · said yes to ads", yes: true },
-          { who: "Guardian · no yes recorded", yes: false },
-          { who: "Adult athlete · said yes to ads", yes: true },
-          { who: "Athlete under 18", yes: false },
-        ],
-        targets: [
-          { name: "Meta", state: "Not connected", note: "Connect on its own page" },
-          { name: "Google", state: "Not connected", note: "Connect on its own page" },
+      boost: {
+        title: "New boost",
+        crumb: "Marketing · Ads · Meta",
+        steps: ["What to promote", "Picture", "Audience", "Budget and dates", "Check and approve"],
+        current: 2,
+        question: "Who should see it?",
+        area: {
+          title: "Near Marina, within 8 km",
+          note: "From the venue's address. Never a family's home.",
+        },
+        lock: {
+          title: "Never people under 18",
+          note: "Fixed for every boost. The audience starts at 18. It isn't an option.",
+          chip: "Can't be changed",
+        },
+        ad: {
+          academy: "Elite Sports Academy",
+          sponsored: "Sponsored",
+          text: "Meet our coaches and try every programme. Free, 09:00 to 13:00.",
+          host: "elitesports.academorix.com",
+          headline: "Open day at Marina, Sat 13 Dec",
+          cta: "Sign up",
+        },
+        caption:
+          "Boost an open day. Under 18 is never an option, and a second member approves the spend.",
+      },
+      alt: "The New boost drawer at its audience step: the advert is shown near the Marina venue, within 8 km, and a locked row says it is never shown to people under 18. Beside it, the advert's preview for Elite Sports Academy: an open day at Marina on Saturday 13 December, with a Sign up button.",
+    },
+    {
+      _type: "aoAdsSteps",
+      _key: "steps",
+      anchor: "how",
+      label: "How a boost will work",
+      title: "Four steps, then a second member approves",
+      titleMark: "a second member approves",
+      steps: [
+        {
+          title: "Connect your own ad account",
+          text: "You will sign in on Meta's own page and choose your academy's Business ad account. Your academy will pay Meta directly.",
+        },
+        {
+          title: "Choose what to promote",
+          text: "A trial offer, an event, an open day or a post from your feed, with your own words and picture.",
+        },
+        {
+          title: "Pictures pass a consent check",
+          text: "A child appears in an ad only if their photo consent covers advertising. An ad never carries a child's name.",
+        },
+        {
+          title: "Approve, then see results",
+          text: "A member who did not make the boost will approve its spend. Reach, clicks and sign-ups will come back as totals.",
+        },
+      ],
+      connect: {
+        name: "Meta",
+        sub: "Facebook and Instagram",
+        chip: "Connected",
+        line: "Ad account Elite Sports Academy · ending 4821",
+      },
+      promote: {
+        question: "What do you want to promote?",
+        options: ["Trial offer", "Event", "Open day", "Post"],
+      },
+      consent: {
+        title: "Photo consent check",
+        rows: [
+          { name: "Maya", state: "Covers ads", ok: true },
+          { name: "Layla", state: "Covers ads", ok: true },
+          { name: "Hana", state: "Doesn't cover ads", ok: false },
         ],
       },
-      alt: "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both shown as not connected. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.",
+      results: {
+        name: "Holiday camp trial week",
+        chip: "Running",
+        stats: [
+          { label: "Reach", value: "9,840" },
+          { label: "Clicks", value: "312" },
+          { label: "Sign-ups", value: "11" },
+        ],
+      },
+    },
+    {
+      _type: "aoAdsChannels",
+      _key: "channels",
+      anchor: "channels",
+      label: "Works with",
+      title: "Meta, on Facebook and Instagram",
+      titleMark: "Facebook and Instagram",
+      meta: {
+        name: "Meta",
+        text: "Coming: boosts on Facebook and Instagram, from your own ad account",
+        note: "Will work with Meta. Not endorsed by Meta.",
+      },
+    },
+    {
+      _type: "aoAdsMoney",
+      _key: "money",
+      anchor: "money",
+      label: "Your money",
+      title: "Your ad account, your spend",
+      titleMark: "your spend",
+      body: "Every boost will be paid to Meta by your academy, at the budget a second member approves.",
+      academy: { title: "Your academy", text: "Elite Sports Academy" },
+      lines: [
+        {
+          title: "Ad spend",
+          text: "From your own Meta ad account, at the budget that is approved",
+        },
+        { title: "The add-on", text: "On your Academorix billing, from the day it opens" },
+      ],
+      payee: { title: "Meta", text: "Charges your ad account" },
+      never: { title: "Academorix", text: "Never holds ad money" },
+      alt: "Your academy pays two things apart: ad spend goes from its own Meta ad account to Meta, and the add-on goes on its Academorix billing. Academorix never holds ad money.",
     },
     {
       _type: "aoAdsLeaves",
@@ -481,7 +584,7 @@ function adsConnector(base: AoHeroWords): Section[] {
       label: "What leaves",
       title: "What leaves, and what never does",
       titleMark: "what never does",
-      body: "Email and mobile become one-way hashes on our servers before anything leaves. Results come back as totals, never joined to a person in Academorix.",
+      body: "When a family books a trial, the booking will be reported to your ad account only for an adult who said yes to ads. Results will come back as totals, never joined to a person.",
       sent: {
         tag: "Leaves",
         title: "What is sent",
@@ -498,8 +601,8 @@ function adsConnector(base: AoHeroWords): Section[] {
           },
           {
             title: "A click id",
-            text: "The platform's own id for the ad click, so it can match the trial to its ad.",
-            code: "fbclid · gclid",
+            text: "Meta's own id for the ad click, so it can match the trial to its ad.",
+            code: "fbclid",
           },
         ],
       },
@@ -509,11 +612,11 @@ function adsConnector(base: AoHeroWords): Section[] {
         items: [
           {
             title: "A name",
-            text: "The platform gets no name and no record from Academorix.",
+            text: "Meta gets no name and no record from Academorix.",
           },
           {
             title: "A child",
-            text: "An athlete under 18 is never a candidate, matched, counted or sent.",
+            text: "Nobody under 18 is ever targeted, matched, counted or sent.",
           },
           {
             title: "An address",
@@ -522,10 +625,10 @@ function adsConnector(base: AoHeroWords): Section[] {
         ],
       },
       extra: {
-        title: "Lead forms land in Leads",
-        text: "A lead form you run in an ad platform becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken. Campaigns and budgets stay in each platform. Academorix is not an ads manager.",
+        title: "Lead forms will land in Leads",
+        text: "A lead form you run on Meta will become a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.",
       },
-      sentAlt: "What leaves: a hashed email, a hashed mobile number and a click id",
+      sentAlt: "What leaves: a hashed email, a hashed mobile number and Meta's click id",
       neverAlt: "What never leaves: a name, a child, an address, a plain email or number",
     },
     {
@@ -538,7 +641,7 @@ function adsConnector(base: AoHeroWords): Section[] {
       body: "A yes to ads is its own choice, kept apart from email or SMS marketing. It can be taken back as easily as it was given.",
       tag: "Example wording",
       quote:
-        "I agree that Elite Sports Academy may share a one-way hash of my email and mobile number with Meta and Google, so it can report my trial booking to its ads. This is separate from news and offers by email or SMS. I can take it back at any time.",
+        "I agree that Elite Sports Academy may share a one-way hash of my email and mobile number with Meta, so it can report my trial booking to its ads. This is separate from news and offers by email or SMS. I can take it back at any time.",
       source:
         "An adult reads this and says yes. Their yes is recorded on its own line in the consent ledger, with the wording they saw.",
     },

@@ -44,6 +44,7 @@ export const WITHHELD_CALLS = [
   "submitSecondFactor",
   "beginPasskeyRegistration",
   "beginStepUp",
+  "beginSsoStepUp",
   "beginPortalSignIn",
   "completePortalSignIn",
   "startSignIn",

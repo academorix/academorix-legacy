@@ -62,6 +62,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
         file: "./modules/structure/services/structure-tree.service",
         export: "adminStructureHandler",
       },
+      meta: { risk: "L0", module: "structure" },
     },
     {
       kind: "query",
@@ -84,6 +85,8 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
         file: "./modules/structure/functions/custom-attributes.function",
         export: "listCustomAttributesHandler",
       },
+      // the academy's field definitions: no person in them
+      meta: { risk: "L0", module: "structure" },
     },
     {
       kind: "action",
@@ -109,6 +112,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
         file: "./modules/structure/functions/custom-attributes.function",
         export: "createCustomAttributeHandler",
       },
+      meta: { risk: "L2", module: "structure" },
     },
     {
       kind: "action",
@@ -140,6 +144,7 @@ type and sport stay fixed; a change that could reject a stored value bumps \`ver
         file: "./modules/structure/functions/custom-attributes.function",
         export: "updateCustomAttributeHandler",
       },
+      meta: { risk: "L2", module: "structure" },
     },
     {
       kind: "action",
@@ -171,6 +176,7 @@ second call is a no-op. Stored values are kept and keep rendering.`,
         file: "./modules/structure/functions/custom-attributes.function",
         export: "archiveCustomAttributeHandler",
       },
+      meta: { risk: "L2", module: "structure" },
     },
   ],
   handWritten: {

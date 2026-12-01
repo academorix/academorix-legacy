@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  aboutAccess,
   crumbs,
   isReadOnlyItem,
   locate,
@@ -34,6 +35,10 @@ test("each capability shows exactly its items", () => {
   assert.ok(!roster.includes("invites") && !roster.includes("announcements"));
   const config = ids(["platform_config"]);
   assert.ok(config.includes("announcements"));
+  // Operator recovery requests (ACA-2707): platform_config only.
+  assert.ok(config.includes("recoveryRequests"));
+  assert.ok(!ids(["roster"]).includes("recoveryRequests"));
+  assert.ok(!ids([]).includes("recoveryRequests"));
   assert.ok(!config.includes("operators") && !config.includes("tickets"));
   // `billing` gates actions on an academy's page, not a navigation item.
   assert.deepEqual(ids(["billing"]), ids([]));
@@ -211,4 +216,30 @@ test("Website paths find their own item; the overview does not swallow the other
     { labelKey: "ops.nav.detail" },
   ]);
   assert.equal(titleKey("/website/status"), "ops.nav.websiteStatus");
+});
+
+test("About this page: every page outside Website names its text in the shared catalogue", () => {
+  for (const section of NAV_SECTIONS)
+    for (const item of section.items) {
+      // Website keeps its words in its own bundles (an `about` per page, AGENTS.md rule 5), apart
+      // from Words, Templates and Policy templates, which are shared-catalogue screens.
+      const bundled = section.id === "website" && !item.cap;
+      if (bundled) assert.equal(item.aboutKey, undefined, item.id);
+      else assert.ok(item.aboutKey, item.id);
+    }
+});
+
+test("About this page says who may open a page and who may change it", () => {
+  const item = (id: string) => {
+    const found = NAV_ITEMS.find((i) => i.id === id);
+    assert.ok(found, id);
+    return found;
+  };
+  assert.deepEqual(aboutAccess(item("tenants"), []), { kind: "all" });
+  assert.deepEqual(aboutAccess(item("operators"), ["roster"]), { kind: "cap", cap: "roster" });
+  assert.deepEqual(aboutAccess(item("websiteApprovals"), []), {
+    kind: "readOnly",
+    cap: "website",
+  });
+  assert.deepEqual(aboutAccess(item("websiteApprovals"), ["website"]), { kind: "all" });
 });

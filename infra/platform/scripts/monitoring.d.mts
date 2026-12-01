@@ -17,6 +17,8 @@ export interface AlertPolicy {
   requestTimeout: number;
   recoveryPeriod: number;
   confirmationPeriod: number;
+  /** The on-call person every alert pages (a role, no personal name). */
+  onCall: string;
   notify: Record<Env, Notify>;
 }
 
@@ -38,10 +40,42 @@ export interface Heartbeat {
   grace: number;
 }
 
+export type LogLevel = "error" | "warn";
+
+export interface LogAlert {
+  key: string;
+  env: Env;
+  name: string;
+  /** The exact log message the alert matches. */
+  message: string;
+  level: LogLevel;
+  /** Lines within `window` that open an incident. */
+  threshold: number;
+  /** Seconds. */
+  window: number;
+  /** Who it pages: always alertPolicy.onCall. */
+  onCall: string;
+  /** What the on-call does: a apps/academorix/docs/src/internal/runbooks/*.md file. */
+  runbook: string;
+}
+
+export interface LogAlertStep {
+  name: string;
+  env: Env;
+  message: string;
+  level: LogLevel;
+  threshold: number;
+  window: number;
+  runbook: string;
+  onCall: string;
+  notify: Notify;
+}
+
 export interface MonitoringConfig {
   alertPolicy: AlertPolicy;
   monitors: Monitor[];
   heartbeats: Heartbeat[];
+  logAlerts?: LogAlert[];
 }
 
 export interface ApiRecord {
@@ -58,6 +92,7 @@ export const CONFIG_PATH: URL;
 export const ENVS: Env[];
 export const SURFACES: Surface[];
 export const TYPES: MonitorType[];
+export const LOG_LEVELS: LogLevel[];
 
 export function loadMonitoring(path?: URL | string): MonitoringConfig;
 export function validateMonitoring(cfg: MonitoringConfig): string[];
@@ -75,5 +110,6 @@ export function heartbeatDrift(
   cfg: MonitoringConfig,
   existing: ApiRecord[],
 ): { name: string; problem: string }[];
+export function logAlertPlan(cfg: MonitoringConfig, opts?: { env?: Env }): LogAlertStep[];
 export function smokeTargets(cfg: MonitoringConfig, env: string, surfaces?: string[]): Monitor[];
 export function judgeProbe(m: Monitor, status: number, body?: string): string | null;

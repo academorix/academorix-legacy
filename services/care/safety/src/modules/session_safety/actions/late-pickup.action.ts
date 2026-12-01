@@ -6,6 +6,7 @@ import { notifications, scheduling, settings } from "~encore/clients";
 
 import { authAs } from "#lib/synthetic-auth";
 import { dslRota, loadSettings } from "../../read_model/services/core.service";
+import { afterLatePickups } from "../../../../cron-heartbeats";
 import { MarkRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal.action";
 import { getOrm } from "../../../database/orm";
@@ -202,7 +203,8 @@ export const runLatePickups = api(
   },
 );
 
+/** The cron's endpoint: the check, then the Better Stack heartbeat when it finished (ACA-2933). */
 export const latePickupsNow = api(
   { expose: false, method: "POST", path: "/internal/safety/late-pickups/cron" },
-  async (): Promise<{ sessions: number }> => runLatePickups({}),
+  async (): Promise<{ sessions: number }> => afterLatePickups(() => runLatePickups({})),
 );

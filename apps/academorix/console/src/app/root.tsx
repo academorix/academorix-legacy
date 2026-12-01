@@ -35,6 +35,7 @@ import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { StripProvider } from "@/components/platform/shell/strip-state";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
+import { WebWelcomeGate } from "@/components/onboarding/web-welcome-gate";
 import { FamilyConsentGate } from "@/components/family-consent/family-consent-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
@@ -73,6 +74,7 @@ import { clearAcademyBrand, storedBrandTenant } from "@/components/theme/theme";
 import { ThemeSync } from "@/components/theme-sync/theme-sync";
 import {
   CONSOLE_IDLE_LOCK_MINUTES,
+  learnLockSession,
   LockGate,
   useClearSensitiveOnLock,
   useIdleLock,
@@ -81,6 +83,7 @@ import {
 } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConsoleLockScreen } from "@/components/security/lock-screen";
+import { StepUpPrompt } from "@/components/security/step-up-prompt";
 import { sessionLock } from "@/functions/session-lock.function";
 
 declare module "react-aria-components" {
@@ -234,11 +237,19 @@ function useSessionLock(ready: boolean, idle: boolean): boolean {
     sessionLock.bindServer((reason) => lockOnServer({ reason }));
     return () => sessionLock.bindServer(null);
   }, [lockOnServer]);
-  const state = useSessionLockState(ready);
-  const serverLocked = state.data?.locked === true;
+  // A signed-in tab names its session to the lock store, if it does not know it yet (ACA-2901).
   useEffect(() => {
-    if (serverLocked) sessionLock.markLocked();
-  }, [serverLocked]);
+    if (ready) void learnLockSession(sessionLock, () => identity.session());
+  }, [ready]);
+  // The page follows the server both ways (ACA-2901): locked locks every tab of this session; not
+  // locked opens this tab, unless it has only just locked and the server may not know yet.
+  const state = useSessionLockState(ready);
+  const serverLocked = state.data?.locked;
+  const answeredAt = state.dataUpdatedAt;
+  useEffect(() => {
+    // Every answer counts (`answeredAt`), not only a change: a tab opens on the next "not locked".
+    if (serverLocked !== undefined && answeredAt > 0) sessionLock.followServer(serverLocked);
+  }, [serverLocked, answeredAt]);
   useIdleLock(sessionLock, state.data?.idleLockMinutes ?? CONSOLE_IDLE_LOCK_MINUTES, ready && idle);
   useLockShortcut(sessionLock, ready && idle && !locked);
   return locked;
@@ -285,6 +296,8 @@ export function ConsoleGate() {
   return (
     // Nothing of the console is mounted behind the lock screen: the shell and routes unmount.
     <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
+      {/* ACA-2769: "Confirm it's you" for any request refused with step_up_required. */}
+      <StepUpPrompt />
       <ConsoleRefine>
         <MemberConfigSync
           key={me?.activeTenantId ?? "none"}
@@ -308,6 +321,8 @@ export function ConsoleGate() {
               <AssistantProvider>
                 {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
                 <UiToolsProvider>
+                  {/* Web only: the brand opening, silent, the first time a member opens the console. */}
+                  <WebWelcomeGate />
                   <GuideHost />
                   {/* A new account's journey opens before the home screen (spec 045). */}
                   <JourneyAutoOpen />

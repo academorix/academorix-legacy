@@ -1,3 +1,10 @@
+/**
+ * @file notification-policy.ts
+ * @description Purpose: Per-kind notification policy: the channel cap for newer kinds, the SMS / WhatsApp rule per kind, and quiet-hours classes.
+ * Boundary: pure tables and predicates; delivery decisions are made by shouldDeliver in notifications.ts.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: notification gaps audit 2026-11-11; FOLLOWUP-B quiet hours.
+ */
 import type {
   NotificationCategory,
   NotificationChannel,
@@ -37,11 +44,15 @@ type Channels = readonly NotificationChannel[];
 const I: Channels = ["in_app"];
 const IP: Channels = ["in_app", "push"];
 const IE: Channels = ["in_app", "email"];
+const IPS: Channels = ["in_app", "push", "sms"];
 
 /** The cap, for the kinds added by the gaps audit only (see above). */
 export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channels>>> = {
   // "No safeguarding lead" (owner review 2026-11-15): in-app and email, never a push.
   "account.no_safeguarding_lead": IE,
+  // ACA-2768: a member's recovery, to their devices and number (the account mailer sends the email).
+  "account.member_recovery_requested": IPS,
+  "account.member_recovery_completed": IPS,
   "schedule.private_session_update": IP,
   "schedule.booking_confirmed": IP,
   "schedule.booking_cancelled": IP,
@@ -56,6 +67,9 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.expense_decided": IP,
   "staff.expense_paid": IP,
   "staff.card_suggestion_proposed": I,
+  "staff.showcase_render_ready": I,
+  "staff.showcase_render_failed": I,
+  "staff.showcase_taken_down": IP,
   "staff.message_reported": IP,
   // Sites revamp asks: a person's own answer is wanted (push), the outcome to the asker in-app.
   "staff.website_profile_asked": IP,
@@ -68,6 +82,8 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.staff_photo_waiting": IP,
   "staff.staff_photo_approved": IP,
   "staff.staff_photo_rejected": IP,
+  // ACA-2768: an academy's owners hear that a member asked to recover their sign-in (in-app, push).
+  "staff.member_recovery_requested": IP,
   "account.trial_ended": IE,
   "account.subscription_payment_failed": IE,
   "account.operator_action": IE,
@@ -76,7 +92,14 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.invite_accepted": I,
   "account.invite_expiring": I,
   "account.organization_member_changed": IE,
+  "account.ownership_transfer": IE,
+  "account.organization_break_glass": I,
+  "account.organization_domain_lapsed": I,
   "account.requirement_requested": IE,
+  // ACA-2901 f4: the email-unlock notice is in-app only here; identity mails it with its link.
+  "account.email_unlock": I,
+  // ACA-2881: naming the safeguarding lead, in-app only (ids and a status word, never a case).
+  "account.safeguarding_lead_nomination": I,
 };
 
 /** New kinds that carry special-category facts (a status word at most): never an email. */
@@ -86,6 +109,9 @@ export const DETAIL_FREE_KINDS: readonly NotificationKindKey[] = [
   "documents.document_update",
   "staff.card_suggestion_proposed",
   "staff.message_reported",
+  "staff.showcase_render_ready",
+  "staff.showcase_render_failed",
+  "staff.showcase_taken_down",
 ];
 
 /**
@@ -126,6 +152,9 @@ export function kindChannels(i: Pick<NotificationIntent, "category" | "kind">): 
  *   opt_in    the member's matrix decides (the academy's defaults first); off by default (cost)
  *   academy   the academy's own switch decides (family invites, NS11): no member matrix, since
  *             the person has no account yet
+ *   always    a member's own account-recovery notices (ACA-2768): SMS every time, whether or not
+ *             push reaches them, and no matrix cell can turn it off (the text may be the only
+ *             channel the person holding the mailbox doesn't); WhatsApp never
  *   consent   marketing: the consent ledger in both layers (unchanged)
  *
  * Whatever the rule, every text send still needs the channel configured (`channelAvailable`),
@@ -137,7 +166,7 @@ export function kindChannels(i: Pick<NotificationIntent, "category" | "kind">): 
  */
 
 export type TextChannel = "sms" | "whatsapp";
-export type TextRule = "never" | "fallback" | "opt_in" | "academy" | "consent";
+export type TextRule = "never" | "fallback" | "opt_in" | "academy" | "consent" | "always";
 export interface TextPolicy {
   sms: TextRule;
   whatsapp: TextRule;
@@ -148,6 +177,7 @@ const OPT_IN: TextPolicy = { sms: "opt_in", whatsapp: "opt_in" };
 const NONE: TextPolicy = { sms: "never", whatsapp: "never" };
 const ACADEMY: TextPolicy = { sms: "academy", whatsapp: "academy" };
 const CONSENT: TextPolicy = { sms: "consent", whatsapp: "consent" };
+const ALWAYS_SMS: TextPolicy = { sms: "always", whatsapp: "never" };
 
 export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   // Everyday family notices: opt-in (WhatsApp template `academy_update`; SMS off by default).
@@ -253,6 +283,9 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.expense_decided": NONE,
   "staff.expense_paid": NONE,
   "staff.card_suggestion_proposed": NONE,
+  "staff.showcase_render_ready": NONE,
+  "staff.showcase_render_failed": NONE,
+  "staff.showcase_taken_down": NONE,
   "staff.message_reported": NONE,
   "staff.website_profile_asked": NONE,
   "staff.website_quote_answered": NONE,
@@ -261,6 +294,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.staff_photo_waiting": NONE, // capped to in-app + push
   "staff.staff_photo_approved": NONE,
   "staff.staff_photo_rejected": NONE,
+  "staff.member_recovery_requested": NONE, // capped to in-app + push
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead
   "safeguarding.pickup_notice": SAFETY, // pickup release
   "safeguarding.pickup_blocked": SAFETY,
@@ -273,6 +307,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.new_sign_in": SAFETY, // security sign-in alert
   "account.password_changed": SAFETY,
   "account.access_changed": SAFETY,
+  "account.member_recovery_requested": ALWAYS_SMS, // ACA-2768: the member's number, every time
+  "account.member_recovery_completed": ALWAYS_SMS,
   "account.trial_reminder": NONE,
   "account.subscription_unpaid": NONE,
   "account.provider_paused": NONE,
@@ -286,15 +322,23 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.invite_accepted": NONE,
   "account.invite_expiring": NONE,
   "account.organization_member_changed": NONE,
+  "account.ownership_transfer": NONE,
+  "account.organization_break_glass": NONE,
+  "account.organization_domain_lapsed": NONE,
   "account.requirement_requested": NONE,
   // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
   "account.ai_credits_low": NONE,
+  "account.ai_approval_waiting": NONE, // in-app + push only: the change is shown in Academorix
   "account.ai_credits_used_up": NONE,
   // Video Analytics allowance alerts: numbers only, in-app and email (never push or text).
   "account.ai_video_low": NONE,
   "account.ai_video_used_up": NONE,
+  // ACA-2901 f4: never by text (the link is a credential); in-app here, email from identity.
+  "account.email_unlock": NONE,
   // "No safeguarding lead": owners and admins, in-app and email, fixed wording, never a text.
   "account.no_safeguarding_lead": NONE,
+  // Naming the safeguarding lead (ACA-2881): in-app only, never a text.
+  "account.safeguarding_lead_nomination": NONE,
   "marketing.promotion": CONSENT,
 };
 
@@ -366,10 +410,16 @@ export const NON_SUPPRESSIBLE_KINDS = [
   "account.new_sign_in",
   "account.password_changed",
   "account.access_changed",
+  "account.member_recovery_requested",
+  "account.member_recovery_completed",
   "account.role_changed",
   "account.file_quarantined",
   "account.organization_member_changed",
+  "account.ownership_transfer",
+  "account.organization_break_glass",
+  "account.organization_domain_lapsed",
   "account.support_access",
+  "account.email_unlock",
 ] as const;
 
 /** Does the academy's quiet-hours setting govern this kind? */

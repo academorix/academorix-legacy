@@ -48,7 +48,11 @@ const nextConfig = {
       },
     ];
   },
-  transpilePackages: ["@academorix/brand"],
+  transpilePackages: [
+    "@academorix/brand",
+    "@academorix/chunk-reload",
+    "@academorix/console-notice",
+  ],
   // The internal documents (src/internal) never ship: no server bundle traces them.
   outputFileTracingExcludes: { "*": ["./src/internal/**"] },
   turbopack: {

@@ -47,6 +47,8 @@ test("the token pages are found by address, with or without a language prefix, q
     "/en/auth/magic",
     "/s/abcdef",
     "/ar/s/abcdef/",
+    "/delete-account/Xk3_aB9-LmN0pQ",
+    "/ar/delete-account/Xk3_aB9-LmN0pQ/?x=1#top",
   ])
     assert.equal(T.isTokenPage(p), true, p);
   for (const p of [
@@ -57,6 +59,9 @@ test("the token pages are found by address, with or without a language prefix, q
     "/s",
     "/join",
     "/product/s/x",
+    "/delete-account",
+    "/legal/delete-account",
+    "/ar/legal/delete-account",
     null,
   ])
     assert.equal(T.isTokenPage(p), false, String(p));
@@ -68,6 +73,9 @@ test("a token never reaches analytics or an error report: the address is masked 
   assert.equal(M.maskPrivatePath("/documents/sign/doc_9"), "/documents/sign/:id");
   assert.equal(M.maskPrivatePath("/check/AX-1"), "/check/:number");
   assert.equal(M.maskPrivatePath("/c/tok"), "/c/:token");
+  assert.equal(M.maskPrivatePath("/delete-account/Xk3_aB9"), "/delete-account/:token");
+  assert.equal(M.maskPrivatePath("/ru/delete-account/Xk3_aB9?x=1#y"), "/ru/delete-account/:token");
+  assert.equal(M.maskPrivatePath("/legal/delete-account"), "/legal/delete-account");
   assert.equal(M.maskPrivatePath("/pricing"), "/pricing");
 });
 
@@ -101,7 +109,13 @@ test("a plain GET never consumes a token: the pages never call an API with it", 
 
 test("the token addresses are noindex and send no Referer, from the server too", () => {
   const cfg = read("next.config.mjs");
-  for (const p of ["/join/:token", "/documents/sign/:id", "/auth/magic", "/s/:token"])
+  for (const p of [
+    "/join/:token",
+    "/documents/sign/:id",
+    "/delete-account/:token",
+    "/auth/magic",
+    "/s/:token",
+  ])
     assert.ok(cfg.includes(p), p);
   assert.match(cfg, /Referrer-Policy/);
 });

@@ -1,6 +1,7 @@
+import { STAFF_PHOTO_NOTICE_VERSION } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, iam, identity, tenancy } from "~encore/clients";
+import { files, iam, identity, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
@@ -11,7 +12,9 @@ import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
  * The website's staff photo reads (sites revamp, content contract §4): the same clause as
  * `GET /tenancy/staff/photos/links`. Only an approved photo of an active staff record whose person
  * still holds a staff role appears; a waiting photo, a leaver, another academy's record or a junk
- * id never does, and the link is the derived copy's, signed now.
+ * id never does, and the link is the derived copy's, signed now. The staff photo notice line
+ * (ACA-683): a coach who has not acknowledged it is not shown on the website (initials), unless the
+ * academy turned the notice off; the coach's own website profile still counts their photo.
  */
 
 const as = (a: AuthData) => ({ authData: a });
@@ -59,6 +62,18 @@ async function coach(t: Academy, name: string) {
   return { userId, staffId, auth, name };
 }
 
+/** The coach acknowledges the staff photo notice line (ACA-683) in their academy. */
+const acknowledge = (who: AuthData) =>
+  settings.putValue(
+    {
+      idempotencyKey: idem(),
+      scope: "user",
+      key: "staff.photo.noticeAcknowledged",
+      value: STAFF_PHOTO_NOTICE_VERSION,
+    },
+    as(who),
+  );
+
 /** An image uploaded by `who`, left as the scanner and the deriver would leave it. */
 async function upload(who: AuthData): Promise<string> {
   const r = await files.requestUpload(
@@ -93,6 +108,7 @@ describe("siteStaffPhotos / siteStaffPhotoUrl", () => {
     const waiting = await coach(A, "Wael Waiting");
     const leaver = await coach(A, "Lina Leaver");
     const elsewhere = await coach(B, "Dina Elsewhere");
+    for (const c of [approved, waiting, leaver, elsewhere]) await acknowledge(c.auth);
     for (const c of [approved, leaver])
       await tenancy.setStaffPhoto(
         { idempotencyKey: idem(), staffId: c.staffId, fileId: await upload(A.owner) },
@@ -140,5 +156,68 @@ describe("siteStaffPhotos / siteStaffPhotoUrl", () => {
       as(A.owner),
     );
     expect((await url(approved.staffId)).url).toBeNull();
+  });
+});
+
+describe("the staff photo notice line on the website (ACA-683)", () => {
+  async function photographed(t: Academy, name: string) {
+    const c = await coach(t, name);
+    await tenancy.setStaffPhoto(
+      { idempotencyKey: idem(), staffId: c.staffId, fileId: await upload(t.owner) },
+      as(t.owner),
+    );
+    return c;
+  }
+
+  it("before the acknowledgement the website shows initials; after it, the photo", async () => {
+    const c = await photographed(A, "Nadia Notyet");
+    const shown = () => tenancy.siteStaffPhotos({ tenantId: A.tenantId, staffIds: [c.staffId] });
+    const url = () =>
+      tenancy.siteStaffPhotoUrl({ tenantId: A.tenantId, staffId: c.staffId, size: "256" });
+    expect((await shown()).staffIds).toEqual([]);
+    expect((await url()).url).toBeNull();
+    // The coach's own website profile still counts their own photo; nobody else's view does.
+    expect(
+      (
+        await tenancy.siteStaffPhotos({
+          tenantId: A.tenantId,
+          staffIds: [c.staffId],
+          viewerUserId: c.userId,
+        })
+      ).staffIds,
+    ).toEqual([c.staffId]);
+    expect(
+      (
+        await tenancy.siteStaffPhotos({
+          tenantId: A.tenantId,
+          staffIds: [c.staffId],
+          viewerUserId: newPublicId("user"),
+        })
+      ).staffIds,
+    ).toEqual([]);
+
+    await acknowledge(c.auth);
+    expect((await shown()).staffIds).toEqual([c.staffId]);
+    expect((await url()).url).toMatch(/^https?:\/\//);
+  });
+
+  it("with the academy setting off, the website shows the photo without the acknowledgement", async () => {
+    const C = await academy("ssr");
+    const c = await photographed(C, "Omar Off");
+    expect(
+      (await tenancy.siteStaffPhotos({ tenantId: C.tenantId, staffIds: [c.staffId] })).staffIds,
+    ).toEqual([]);
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "staff.photo.requireAcknowledgement",
+        value: false,
+      },
+      as(C.owner),
+    );
+    expect(
+      (await tenancy.siteStaffPhotos({ tenantId: C.tenantId, staffIds: [c.staffId] })).staffIds,
+    ).toEqual([c.staffId]);
   });
 });

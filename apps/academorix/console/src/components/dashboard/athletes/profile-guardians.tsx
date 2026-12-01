@@ -1,11 +1,29 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
-import { useSetConsents, useUpsertGuardianLink } from "@academorix/api/react";
-import { channelLabel, CONSENT_KINDS, type ConsentKind } from "@academorix/domain";
-import { ChevronRight, CircleCheck, CircleXmark, Envelope, Handset, Plus } from "@gravity-ui/icons";
-import { Button, Switch } from "@heroui/react";
+import {
+  useConsentReport,
+  useRecordPaperConsentForm,
+  useUpsertGuardianLink,
+} from "@academorix/api/react";
+import {
+  channelLabel,
+  CONSENT_CENTER_KINDS,
+  CONSENT_KINDS,
+  fullName,
+  PAPER_FORM_KINDS,
+} from "@academorix/domain";
+import {
+  ChevronRight,
+  CircleCheck,
+  CircleXmark,
+  Envelope,
+  FileArrowUp,
+  Handset,
+  Plus,
+} from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { PersonAvatar } from "@academorix/ui/web";
-import { errorSentence, notify } from "@/components/platform/notify";
+import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
 import { useIsTeamScoped } from "@/functions/access.function";
@@ -21,7 +39,15 @@ import {
   guardianName,
   guardianUpsertInput,
 } from "./guardian-360";
-import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
+import { useSafetyLabels } from "../safety/kit";
+import {
+  ConsentStandingChip,
+  PaperFormDrawer,
+  PaperFormMeta,
+  PaperScanLink,
+} from "../safety/paper-consent";
+import { consentStandingWord, decidedByPerson } from "../safety/safeguarding-model";
+import { RowsSkeleton } from "../ui";
 import { TabHeader } from "./profile-kit";
 import { CONSENT_LABEL, guardianFormFlow, useExistingGuardians } from "./register-flow";
 import { Notice } from "@/components/platform";
@@ -30,7 +56,8 @@ import { Notice } from "@/components/platform";
  * Profile tabs: Guardians (relationship badges, payer, pick-up, custody; a row opens the
  * guardian's own drawer — guardian-360.tsx — where edit / make primary / remove live; "Add"
  * links an account or creates one) and Consents (the effective consent per kind + each
- * guardian's latest decision; staff record a decision on a named guardian's behalf).
+ * guardian's latest decision, read-only; staff put a guardian's signed paper form on file,
+ * ACA-2584).
  * Every write is gated by the server's `can` on the detail read.
  */
 
@@ -181,11 +208,41 @@ function Granted({ on }: { on: boolean }) {
 
 const when = (at: string | null) => (at ? formatDate(at.slice(0, 10)) : null);
 
+const PAPER_STACK_ID = "profile-paper-form";
+
+/*
+ * ACA-2584 (CTO ruling, FIG-88): staff never record a consent as if the guardian gave it. This tab
+ * reads the decisions (each with who stands behind it) and, for staff the server lets manage
+ * guardians, puts a guardian's signed paper form on file. A guardian changes their own decision in
+ * the family app; there is no staff switch here.
+ */
 export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const t = useT();
-  const setConsents = useSetConsents();
-  const [confirm, setConfirm] = useState<NoteDialogSpec | null>(null);
+  const labels = useSafetyLabels();
+  const stack = useStackedOverlay();
+  const report = useConsentReport();
+  const record = useRecordPaperConsentForm();
   const can = detail.can.manageGuardians;
+  const athleteId = detail.athlete.id;
+  const row = report.data?.rows.find((r) => r.athleteId === athleteId) ?? null;
+  const onPaper = row
+    ? PAPER_FORM_KINDS.filter((k) => {
+        const word = consentStandingWord(row.current[k]);
+        return (
+          ((word === "paper" || word === "paperLegacy" || word === "unconfirmed") &&
+            row.current[k].paperForm) ||
+          (word === "pending" && row.current[k].pendingPaper)
+        );
+      })
+    : [];
+  // CTO ruling (1) (ACA-2584 r8): legacy records made after the athlete's 18th birthday by a
+  // guardian or staff stay in the history and are not counted (the server's count per kind).
+  const notCounted = row
+    ? CONSENT_CENTER_KINDS.flatMap((k) => {
+        const count = row.current[k].notCountedAfterAdult ?? 0;
+        return count > 0 ? [{ kind: k, count }] : [];
+      })
+    : [];
 
   const history = useMemo(
     () =>
@@ -205,44 +262,6 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
     [detail.guardians],
   );
 
-  // The switch follows the click at once; the server's answer replaces it when the read refreshes.
-  const [pending, setPending] = useState<Readonly<Record<string, boolean>>>({});
-  const apply = async (g: GuardianView, kind: ConsentKind, on: boolean) => {
-    const key = `${g.userId}-${kind}`;
-    setPending((p) => ({ ...p, [key]: on }));
-    try {
-      await setConsents.mutateAsync({
-        athleteId: detail.athlete.id,
-        consents: { [kind]: on },
-        guardianUserId: g.userId,
-      });
-      notify.success(t("console.athletes.consents.recorded"));
-    } finally {
-      setPending(({ [key]: _done, ...rest }) => rest);
-    }
-  };
-  const record = (g: GuardianView, kind: ConsentKind, on: boolean) => {
-    // Giving a consent is one click; withdrawing one asks first.
-    if (on) {
-      apply(g, kind, true).catch((e: unknown) => notify.danger(errorSentence(e)));
-      return;
-    }
-    setConfirm({
-      title: on
-        ? t("console.athletes.consents.recordTitle", { name: name(g) })
-        : t("console.athletes.consents.withdrawTitle", { name: name(g) }),
-      body: t("console.athletes.consents.recordBody", {
-        consent: t(CONSENT_LABEL[kind]),
-        name: name(g),
-      }),
-      confirmLabel: on
-        ? t("console.athletes.consents.record")
-        : t("console.athletes.consents.withdraw"),
-      tone: on ? "default" : "danger",
-      run: () => apply(g, kind, false),
-    });
-  };
-
   return (
     <div className="space-y-5">
       <TabHeader title={t("console.athletes.consents.effective")}>
@@ -261,16 +280,51 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                     : t("console.athletes.consents.noDecision")}
                 </p>
               </div>
-              <Granted on={c.granted} />
+              <ConsentStandingChip state={c} />
             </li>
           );
         })}
       </ul>
 
+      <TabHeader
+        action={
+          can ? (
+            <Button variant="secondary" onPress={() => stack.setIsOpen(PAPER_STACK_ID, true)}>
+              <FileArrowUp aria-hidden className="size-4" />
+              {t("console.paperForm.action")}
+            </Button>
+          ) : null
+        }
+        title={t("console.paperForm.sectionTitle")}
+      >
+        {t("console.paperForm.sectionHint")}
+      </TabHeader>
+      {report.isPending ? (
+        <RowsSkeleton label={t("console.paperForm.sectionTitle")} rows={2} />
+      ) : onPaper.length && row ? (
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
+          {onPaper.map((k) => {
+            const s = row.current[k];
+            // R2: a form received after the guardian's own no is shown as waiting for them.
+            const form = s.paperForm ?? s.pendingPaper ?? null;
+            return (
+              <li key={k} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">{labels.consentKind(k)}</p>
+                  {form ? <PaperFormMeta paperForm={form} /> : null}
+                  {form ? <PaperScanLink athleteId={athleteId} paperForm={form} /> : null}
+                </div>
+                <ConsentStandingChip state={s} />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="type-small text-muted">{t("console.paperForm.none")}</p>
+      )}
+
       <TabHeader title={t("console.athletes.consents.byGuardian")}>
-        {can
-          ? t("console.athletes.consents.byGuardianStaff")
-          : t("console.athletes.consents.byGuardianFamily")}
+        {t("console.athletes.consents.familyOnly")}
       </TabHeader>
       {detail.guardians.length === 0 ? (
         <EmptyState
@@ -303,22 +357,7 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
                           : t("console.athletes.consents.neverRecorded")}
                       </span>
                     </span>
-                    {can ? (
-                      <Switch
-                        aria-label={`${t(CONSENT_LABEL[k])} — ${name(g)}`}
-                        isDisabled={`${g.userId}-${k}` in pending}
-                        isSelected={pending[`${g.userId}-${k}`] ?? g.consents[k]}
-                        onChange={(on) => record(g, k, on)}
-                      >
-                        <Switch.Content>
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
-                        </Switch.Content>
-                      </Switch>
-                    ) : (
-                      <Granted on={g.consents[k]} />
-                    )}
+                    <Granted on={g.consents[k]} />
                   </li>
                 ))}
               </ul>
@@ -353,7 +392,45 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
       ) : (
         <p className="type-small text-muted">{t("console.athletes.consents.noDecisions")}</p>
       )}
-      <NoteDialog spec={confirm} onClose={() => setConfirm(null)} />
+      {notCounted.length ? (
+        <ul className="space-y-1">
+          {notCounted.map((n) => (
+            <li key={n.kind} className="type-small text-muted">
+              {t("console.athletes.consents.notCountedAfterAdult", {
+                consent: labels.consentKind(n.kind),
+                count: n.count,
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {can ? (
+        <PaperFormDrawer
+          id={PAPER_STACK_ID}
+          kinds={PAPER_FORM_KINDS.map((k) => ({
+            kind: k,
+            disabledReason:
+              row && decidedByPerson(row.current[k])
+                ? t("console.paperForm.kindDecided")
+                : undefined,
+          }))}
+          subtitle={fullName(detail.athlete)}
+          onSave={async (v) => {
+            if (!v.kind) return "on_file";
+            const out = await record.mutateAsync({
+              athleteId,
+              kind: v.kind,
+              fileId: v.fileId,
+              formTemplateId: v.formTemplateId,
+              formVersion: v.formVersion,
+              attest: true,
+              attestationVersion: v.attestationVersion,
+            });
+            const s = out.current[v.kind];
+            return !s.granted && s.pendingPaper ? "pending" : "on_file";
+          }}
+        />
+      ) : null}
     </div>
   );
 }

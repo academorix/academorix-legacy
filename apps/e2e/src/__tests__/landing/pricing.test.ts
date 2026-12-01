@@ -167,8 +167,14 @@ function expectedFit(
 const asText = (text: string) =>
   new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s"));
 
-/** The result's estimate line: the screen-reader word, then the amount (money, every decimal). */
-const estimate = (amount: string) => asText(`Estimate: ${amount}`);
+/**
+ * The result's estimate line: the screen-reader word, then the amount (money, every decimal). The
+ * word is its own visually hidden element (`<span class="sr-only">Estimate:</span>`) and the amount
+ * is the price line after it (`<p class="ld-price">`), so the rendered text breaks the line between
+ * them ("Estimate:\n\nUSD 126.00" in a browser's innerText, checked on 30 Nov) while the DOM text
+ * joins them with no space ("Estimate:USD 126.00"). Any space or none may sit between the two.
+ */
+const estimate = (amount: string) => new RegExp(`Estimate:\\s*${asText(amount).source}`);
 
 /** The result's headline for a fit: "Pro plan, 180 of 200 athletes". */
 const planLine = (fit: Fit, athletes: number) =>
@@ -192,9 +198,13 @@ async function setSlider(slider: Locator, value: number) {
   await expect(slider).toHaveValue(String(value));
 }
 
-/** A stepper's value: the number field's input sits between the Fewer and More buttons. */
+/**
+ * A stepper's value: the number field's input sits between the Fewer and More buttons. The stepper
+ * is the library NumberField (bea4341168), whose input React Aria leaves without a role
+ * (`useNumberField` sets `role: null`), so it is a textbox named by the stepper's label.
+ */
 async function setStepper(estimator: Locator, label: string, value: number) {
-  const output = estimator.getByRole("spinbutton", { name: label });
+  const output = estimator.getByRole("textbox", { name: label });
   const fewer = estimator.getByRole("button", { name: `Fewer: ${label}` });
   const more = estimator.getByRole("button", { name: `More: ${label}` });
   for (let i = 0; i < 80; i++) {

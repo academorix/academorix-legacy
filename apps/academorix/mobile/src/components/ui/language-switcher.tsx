@@ -7,7 +7,7 @@ import {
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import { BottomSheetSectionList } from "@gorhom/bottom-sheet";
 import { getLocales } from "expo-localization";
-import { BottomSheet } from "heroui-native";
+import { BottomSheet, Button } from "heroui-native";
 import { Check, ChevronRight, Globe, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { I18nManager, Text, TextInput, View } from "react-native";
@@ -131,17 +131,18 @@ export function LanguageSwitcher({
                 value={query}
                 onChangeText={setQuery}
               />
-              <PressableScale
+              <Button
+                variant="ghost"
+                size="sm"
+                className="min-h-11"
                 accessibilityLabel={t("mobile.language.close")}
-                accessibilityRole="button"
-                className="min-h-11 justify-center px-2"
                 testID={`${testID ?? "language"}.close`}
                 onPress={close}
               >
-                <Text className="font-body-semibold text-base text-foreground">
+                <Button.Label className="font-body-semibold text-base text-foreground">
                   {t("mobile.language.close")}
-                </Text>
-              </PressableScale>
+                </Button.Label>
+              </Button>
             </View>
             <BottomSheetSectionList
               keyboardShouldPersistTaps="handled"

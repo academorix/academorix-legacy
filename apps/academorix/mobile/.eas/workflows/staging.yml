@@ -6,6 +6,7 @@
 # A native change therefore needs a version bump; `check-store-version.mjs` (mobile lint) fails if this
 # workflow goes back to matching by fingerprint while the policy is `appVersion`.
 # `staging` builds use the `preview` EAS environment (staging API). Runbook: apps/academorix/docs/src/internal/runbooks/mobile-release.md.
+# Both wait for `api_gate` (deploy split w3): the staging channel is automatic once the API gate passes.
 name: Staging
 
 # Manual only: automatic per-PR/per-push builds used up the EAS build credits (2026-10-04).
@@ -13,6 +14,19 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  # Deploy split w3 (ACA-2928, apps/academorix/docs/src/internal/standards/deploy-cases.md): an EAS Update or a store build of this commit may go
+  # out only when the staging API serves every call it makes, with the shapes it expects (its GET /health names the
+  # commit it serves; both inventories come from git). Refused or undecidable (API down, revision not fetchable):
+  # nothing below runs. Unvalidated (needs `workflow:validate` + a dry run by a human).
+  api_gate:
+    name: API compatibility gate (staging)
+    steps:
+      - uses: eas/checkout
+      - name: The staging API serves every call of this commit
+        run: |
+          root="$(git rev-parse --show-toplevel)"
+          node "$root/packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs" live --env staging --release HEAD --git-dir "$root"
+
   runtime:
     name: Runtime version
     outputs:
@@ -45,7 +59,7 @@ jobs:
 
   build_ios:
     name: Build iOS (staging)
-    needs: [get_ios_build]
+    needs: [get_ios_build, api_gate]
     if: ${{ !needs.get_ios_build.outputs.build_id }}
     type: build
     params:
@@ -54,7 +68,7 @@ jobs:
 
   build_android:
     name: Build Android (staging)
-    needs: [get_android_build]
+    needs: [get_android_build, api_gate]
     if: ${{ !needs.get_android_build.outputs.build_id }}
     type: build
     params:
@@ -73,7 +87,7 @@ jobs:
 
   update_ios:
     name: Publish iOS update to the staging channel
-    needs: [get_ios_build]
+    needs: [get_ios_build, api_gate]
     if: ${{ needs.get_ios_build.outputs.build_id }}
     type: update
     environment: preview
@@ -83,7 +97,7 @@ jobs:
 
   update_android:
     name: Publish Android update to the staging channel
-    needs: [get_android_build]
+    needs: [get_android_build, api_gate]
     if: ${{ needs.get_android_build.outputs.build_id }}
     type: update
     environment: preview

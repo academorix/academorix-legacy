@@ -43,6 +43,7 @@ import {
 import { sessionPaygRate } from "./funding.action";
 import { stageNotice } from "../functions/notices.function";
 import { policyInEffect } from "../services/units.service";
+import { gate as moduleGate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.16 — extra sessions. An attendance mark of present / late that no reservation,
@@ -543,6 +544,7 @@ export const listExtras = api(
   }> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       staff(a, "entitlements.view");
       const statuses = req.status ? req.status.split(",") : null;
       for (const s of statuses ?? [])
@@ -759,6 +761,7 @@ export const decideExtraSession = api(
   async (req: DecideExtraRequest): Promise<{ id: string; status: ExtraStatus }> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       staff(a, "extras.decide");
       const decision = decisionOf(req.decision);
       const status = await writeOp(
@@ -782,6 +785,7 @@ export const decideExtraSessions = api(
   async (req: DecideExtrasRequest): Promise<{ results: { id: string; status: ExtraStatus }[] }> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       staff(a, "extras.decide");
       const decision = decisionOf(req.decision);
       const ids = [...new Set(req.ids)];
@@ -830,6 +834,7 @@ export const myExtras = api(
   async (): Promise<{ extras: FamilyExtraWire[] }> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       const payer = fromPublicId("user", a.userID);
       const rows = await read(a, (em) =>
         em.execute<ExtraRow[]>(
@@ -1023,6 +1028,7 @@ export const listExtraAuthorizations = api(
   async (req: ListAuthorizationsRequest): Promise<{ authorizations: ExtraAuthorizationWire[] }> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       const athlete = fromPublicId("athlete", req.athleteId);
       const isStaff = holds(a, "entitlements.view");
       if (!isStaff && !(await ownChildIds()).includes(req.athleteId))
@@ -1147,6 +1153,7 @@ export const giveExtraAuthorization = api(
   async (req: GiveAuthorizationRequest): Promise<ExtraAuthorizationWire> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       const athlete = fromPublicId("athlete", req.athleteId);
       const problem = checkAuthorizationInput(req);
       if (problem) throw coded.invalidArgument("commerce_extras_invalid_input", problem);
@@ -1235,6 +1242,7 @@ export const revokeExtraAuthorization = api(
   async (req: RevokeAuthorizationRequest): Promise<ExtraAuthorizationWire> =>
     guard(async () => {
       const a = me();
+      await moduleGate.requireModule("memberships", a.tenantID);
       const uuid = fromPublicId("extraAuthorization", req.id);
       const deskStaff = holds(a, "extras.decide");
       const [mine] = await read(a, (em) =>

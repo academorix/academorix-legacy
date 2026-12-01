@@ -64,6 +64,9 @@ export const VIDEO_METRIC_DISPLAY: Readonly<
   saves: { unit: "count", factor: 1, decimals: 0 },
   minutes_on_pitch: { unit: "min", factor: 1, decimals: 0 },
   involvements: { unit: "count", factor: 1, decimals: 0 },
+  // Match data (ACA-2829): the per-period numbers that are not development readings.
+  passes_received: { unit: "count", factor: 1, decimals: 0 },
+  presses: { unit: "count", factor: 1, decimals: 0 },
 };
 
 /** A metric's display value (converted, rounded) and unit; unknown metrics pass through. */

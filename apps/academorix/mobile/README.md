@@ -65,6 +65,24 @@ Profiles, workflows, OTA channels and the release runbook:
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
 
+## Desk hardware (receipt printer, cash drawer, card terminal)
+
+The desk's receipt printer (Epson and Star over TCP, Sunmi and PAX built-in) and cash drawer are reached only through
+`useDeskPeripherals()` (`lib/use-desk-peripherals.ts`), the ports of `@academorix/peripherals` built by the desk
+hardware home [`peripherals/`](peripherals/README.md) over the local Expo modules `modules/receipt-printer` and
+`modules/cash-drawer` (ACA-2792). Every device is off until the academy's Ops switch and this device's setting are
+both on. Vendor SDKs are linked only by the `development-printer` EAS profile (`ACADEMORIX_DESK_PRINTER_VENDORS`,
+`ACADEMORIX_DESK_DRAWER_VENDORS`); every other build compiles the modules alone. Not certified on a device.
+
+The card terminal (wave h5: Stripe Terminal, a Bluetooth reader or Tap to Pay on the phone) is the local module
+`modules/card-terminal` behind the `CardTerminal` and `CardPayment` ports; its connection tokens, reader location and
+card-present payment come from commerce (`services/pay/commerce/src/modules/commerce/actions/terminal.ts`) through the api hooks, and the card
+stays inside Stripe Terminal. **Off**: the academy's Ops switch `peripherals.cardTerminal` is off everywhere, and
+commerce refuses while Stripe does not offer Terminal in the academy's Stripe account country, which today excludes the
+UAE and Qatar (checked 29 Nov 2026). Stripe Terminal is linked only by the `development-card-terminal` EAS profile
+(`ACADEMORIX_DESK_CARD_TERMINAL=1`, `ACADEMORIX_TAP_TO_PAY=1` for the Tap to Pay on iPhone entitlement); every other
+build compiles the module's off half. The desk's "Take payment" offers Tap to Pay only on the server's word.
+
 ## Release build on a physical iPhone (staging)
 
 A Release build embeds the JS bundle, so it runs without Metro and talks to staging. The values

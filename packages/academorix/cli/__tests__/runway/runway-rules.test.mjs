@@ -477,6 +477,48 @@ test("A4: an account of the wrong provider for the kind", () => {
   assert.deepEqual(r.errors, [], "the right provider passes");
 });
 
+test("A4: an Encore environment may name a gcp account only when the root lists it for that environment", () => {
+  const onGcp = (listed) => (m) => {
+    m.root.accounts["gcp-prod"] = { provider: "gcp", purpose: "production in Doha" };
+    if (listed) m.root.environments.production.gcp = ["gcp-prod"];
+    m.root.regions.data.special.push("me-central1");
+    m.api.environments.production = {
+      trigger: "dispatch",
+      account: "gcp-prod",
+      region: "me-central1",
+      data: "special",
+      approval: "approve-production",
+    };
+  };
+  let r = check(onGcp(true));
+  assert.deepEqual(r.errors, [], "Encore Cloud deploying into a listed gcp project passes");
+  assert.deepEqual(only(r.warnings, "A5"), [], "a gcp-hosted production is not the legacy path");
+  r = check(onGcp(false));
+  assert.ok(
+    has(
+      r.errors,
+      "A4",
+      /environments\.production\.account "gcp-prod" is a gcp account, but the root's environments\.production\.gcp does not list it/,
+    ),
+  );
+  r = check((m) => {
+    m.root.accounts["gcp-prod"] = { provider: "gcp", purpose: "production in Doha" };
+    m.app.environments.staging.account = "gcp-prod";
+  });
+  assert.ok(
+    has(r.errors, "A4", /staging\.account "gcp-prod" belongs to gcp, but .* runs on cloudflare/),
+    "only an Encore environment may name a gcp account",
+  );
+  r = check((m) => (m.root.environments.production.gcp = ["ks"]));
+  assert.ok(
+    has(
+      r.errors,
+      "A3",
+      /environments\.production\.gcp names account "ks", which accounts does not define as a gcp account/,
+    ),
+  );
+});
+
 test("A5: Encore Cloud staging and production warn, and turn into errors after errorAfter", () => {
   const legacy = (m) => {
     m.api.environments.staging = {

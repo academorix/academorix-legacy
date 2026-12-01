@@ -33,6 +33,16 @@ paths:
     - packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs
     - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
     - packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs
+    # ACA-2603: the Apps store host test reads the edge table, its owned routes and the wrangler parser.
+    - workers/platform/edge/src/functions/table.function.ts
+    - packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs
+    - workers/platform/edge/src/functions/owned.function.ts
+    # ACA-2603 (a2): the Apps store catalogue reads the docs screenshot catalogue and its manifest.
+    - apps/academorix/docs/src/constants/shots.catalogue.json
+    - apps/academorix/docs/src/constants/shots.generated.json
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]
@@ -55,6 +65,8 @@ environments:
   staging:
     trigger: push to main, or workflow_dispatch env=staging (frontends.yml), while STAGING_ENCORE_ENV is not staging-aws
     target: academorix-web-staging
+    # The staging Apps store (apps-staging.academorix.com, ACA-2603) is a route of the staging edge to
+    # this Worker, not a route of its own (workers/platform/edge/src/functions/owned.function.ts).
     hosts: [staging.academorix.com]
     region: edge
     data: none
@@ -71,7 +83,7 @@ environments:
   production:
     trigger: workflow_dispatch env=prod on main only (frontends.yml), after approve-production
     target: academorix-web
-    hosts: [academorix.com, www.academorix.com]
+    hosts: [academorix.com, www.academorix.com, apps.academorix.com] # apps.: the Apps store (ACA-2603)
     region: edge
     data: none
     approval: approve-production
@@ -132,6 +144,7 @@ legacy:
     - packages/venue/venue/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/collaboration/**
     - packages/figentra/forms/**
     - packages/figentra/iam/**

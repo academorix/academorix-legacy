@@ -27,7 +27,7 @@ import { AddChainSheet } from "@/components/settings/add-chain-sheet";
 import { CountedText, DayField } from "@/components/fields/fields";
 import { PersonLine, QueryState } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";

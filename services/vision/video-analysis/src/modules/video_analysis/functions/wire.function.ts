@@ -1,8 +1,39 @@
+import type { VideoPassMapResult } from "@academorix/domain";
+
 /*
  * video-analysis on the wire (mirrored by packages/academorix/api/src/core/vision/video.ts). Numbers with
  * their confidence, ids and the coach's roster names only: never a frame, a face, a URL to the
  * raw video or another family's child.
  */
+
+/*
+ * The match-data types below are written out in full (no `(typeof LIST)[number]` from the domain
+ * package): Encore's parser reads these signatures and cannot resolve an indexed access type. The
+ * domain's closed lists (`VIDEO_SET_PIECE_TYPES`, `VIDEO_REVIEW_STATES`, `VIDEO_TAG_COLOURS`) are the
+ * source of truth; a test (wire-types.test.ts) keeps these unions equal to them.
+ */
+export type VideoReviewStateWire = "confirmed" | "needs_review" | "detected";
+export type VideoSetPieceWire =
+  | "corner"
+  | "free_kick"
+  | "throw_in"
+  | "penalty"
+  | "goal_kick"
+  | "kick_off";
+export type VideoTagColourWire = "default" | "accent" | "success" | "warning" | "danger";
+
+/** What the pipeline produces for a sport (`videoMatchDataSupport`); anything else "needs the pipeline". */
+export interface VideoMatchDataSupportWire {
+  passDetail: boolean;
+  side: boolean;
+  periods: { count: number; minutes: number | null };
+  press: boolean;
+  setPieces: VideoSetPieceWire[];
+  goalsSaves: boolean;
+  tags: boolean;
+  /** Expected goals is never produced: no model with measured error exists. */
+  expectedGoals: false;
+}
 
 export interface VideoJobWire {
   id: string;
@@ -269,7 +300,7 @@ export interface VideoMatchEventsWire {
 /** One event on the review timeline (a coach may correct, remove or add events in review). */
 export interface VideoEventWire {
   id: string;
-  /** sprint | pass | shot | possession | press */
+  /** sprint | pass | shot | possession | press | goal | save | set_piece */
   kind: string;
   tMs: number;
   /** A track of our side, or null (team level). Never an athlete id. */
@@ -282,6 +313,33 @@ export interface VideoEventWire {
   /** detected | coach_corrected | coach_added */
   source: string;
   editedAt: string | null;
+  /**
+   * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
+   * save, press or set piece, or anything under the family floor) | detected (found by the run, at
+   * or above the floor, untouched). Server-set from the event's kind, source and confidences.
+   */
+  reviewState: VideoReviewStateWire;
+  // Match data (`video.analysis.matchData`): all null while the flag is off and for an event with none.
+  /** ours | theirs | unknown: whose event it is; null before the pipeline knew. */
+  side: "ours" | "theirs" | "unknown" | null;
+  /** The half / quarter the event falls in (1-based); null between periods or unknown. */
+  period: number | null;
+  /** A pass's receiver: a track of our side (never an opponent). */
+  receiverTrackId: string | null;
+  /** Where a pass went. */
+  endXM: number | null;
+  endYM: number | null;
+  /** A pass's length in metres (start to end), derived. */
+  lengthM: number | null;
+  /** forward | backward | lateral against the team's attacking direction; null when not known. */
+  direction: "forward" | "backward" | "lateral" | null;
+  /** A pass: complete | incomplete. A set piece: retained | lost | shot. */
+  outcome: string | null;
+  setPiece: VideoSetPieceWire | null;
+  /** A press: how many players closed the carrier down. */
+  pressers: number | null;
+  /** The confidence of the match-data fields above (`confidence` is the event's own). */
+  detailConfidence: number | null;
 }
 
 export interface VideoEventsWire {
@@ -299,4 +357,166 @@ export interface VideoEventsWire {
   sample: boolean;
   /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
   processedIn: "doha" | "eu" | "us" | null;
+}
+
+// --- match data (video.analysis.matchData, ACA-2829) -------------------------------------------
+
+/** A half / quarter of the match in video time. */
+export interface VideoPeriodWire {
+  /** 1-based, in order. */
+  index: number;
+  startMs: number;
+  endMs: number;
+  /** coach (marked by a coach, or the marks the worker was told) | detected (the worker found the break). */
+  source: "coach" | "detected";
+  confidence: number;
+  /** A detected break waits for a coach to confirm it by marking the periods. */
+  reviewState: "confirmed" | "needs_review";
+}
+
+/** One per-player number for a period (1..n) or the whole match (0). */
+export interface VideoPeriodMetricWire {
+  trackId: string;
+  period: number;
+  metric: string;
+  value: number;
+  confidence: number;
+  /** At or above the family threshold. */
+  confident: boolean;
+}
+
+/** Counts of one side's events in a period (0: the whole match); an opponent's events are anonymous. */
+export interface VideoTeamFiguresWire {
+  side: "ours" | "theirs";
+  /** 0 = the whole match. */
+  period: number;
+  passesComplete: number;
+  passesIncomplete: number;
+  shots: number;
+  presses: number;
+  setPieces: { type: VideoSetPieceWire; count: number }[];
+  /** Events of this side still waiting for a coach's check. */
+  needsReview: number;
+}
+
+/** Completed passes between two of our tracks in a period (0: the whole match): the pass network. */
+export interface VideoPassEdgeWire {
+  fromTrackId: string;
+  toTrackId: string;
+  period: number;
+  count: number;
+}
+
+export interface VideoMatchDataWire {
+  matchId: string;
+  sportKey: string;
+  /** Our side in the fixture: home | away. */
+  teamSide: string;
+  durationS: number | null;
+  /** What the pipeline produces for this sport; anything else "needs the pipeline". */
+  support: VideoMatchDataSupportWire;
+  periods: VideoPeriodWire[];
+  /** The periods can be marked (the match is in review). */
+  periodsEditable: boolean;
+  /**
+   * Periods are known but their per-period numbers are not (a coach marked them after the run): a
+   * new analysis recomputes them. The whole-match numbers (period 0) are always there.
+   */
+  periodMetricsPending: boolean;
+  /** Our side's tracks the numbers are for; `name` only for a track linked to a still-consented player. */
+  tracks: { trackId: string; shirtNumber: number | null; name: string | null }[];
+  playerMetrics: VideoPeriodMetricWire[];
+  teams: VideoTeamFiguresWire[];
+  passEdges: VideoPassEdgeWire[];
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
+  /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+  processedIn: "doha" | "eu" | "us" | null;
+}
+
+// --- coach tags and clip playlists (video.analysis.matchData) ----------------------------------
+
+export interface VideoTagWire {
+  id: string;
+  /** A sport's suggested tag (its words come from the apps' catalogs), or null for a coach's own. */
+  presetKey: string | null;
+  /** The coach's own name (1..40 plain characters), or null for a preset. */
+  name: string | null;
+  colour: VideoTagColourWire;
+}
+
+/** A tag on a moment of the match: a clip window from `tMs`, optionally on an event and one of our tracks. */
+export interface VideoTagMarkWire {
+  id: string;
+  tagId: string;
+  tMs: number;
+  durationMs: number;
+  eventId: string | null;
+  /** A track of our side or null; never an athlete id. */
+  trackId: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface VideoPlaylistWire {
+  id: string;
+  title: string;
+  note: string | null;
+  /** The playlist's tagged moments in order. */
+  items: { markId: string; note: string | null }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VideoLibraryWire {
+  matchId: string;
+  sportKey: string;
+  /** Tags and playlists can be changed (the match is in review or approved). */
+  editable: boolean;
+  /** The match video is still kept (30 days): its moments can be played. */
+  videoKept: boolean;
+  /** The sport's suggested tags. */
+  presets: { key: string; colour: VideoTagColourWire }[];
+  tags: VideoTagWire[];
+  marks: VideoTagMarkWire[];
+  playlists: VideoPlaylistWire[];
+  /** Our side's tracks a mark may name; `name` only for a track linked to a still-consented player. */
+  tracks: { trackId: string; shirtNumber: number | null; name: string | null }[];
+}
+
+// --- Pass map and spoken note (video.passMap, video.matchNote; ACA-1430) -------------------------
+
+/**
+ * A match's pass map, patterns and quadrant chart for the team's coach (`buildPassMap` in the
+ * domain package). A track carries a number and a label only when a coach confirmed it and its
+ * athlete still has a video consent (re-read on every call); every other track of ours is just its
+ * track id. Never an athlete id, an opponent or a frame.
+ */
+export interface VideoPassMapWire extends VideoPassMapResult {
+  matchId: string;
+  sportKey: string;
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
+}
+
+/** What is known of a match's spoken note (never the audio or a link: `VideoMatchNotePlayWire`). */
+export interface VideoMatchNoteInfoWire {
+  id: string;
+  durationS: number;
+  recordedAt: string;
+  /** The caller recorded it (a team's other coach may replace or remove it too). */
+  mine: boolean;
+}
+
+export interface VideoMatchNoteWire {
+  matchId: string;
+  /** Null: no note on this match yet. */
+  note: VideoMatchNoteInfoWire | null;
+}
+
+/** A five-minute signed link to the recording; not cached, one per press, every one audited. */
+export interface VideoMatchNotePlayWire {
+  url: string;
+  expiresAt: string;
+  durationS: number;
 }

@@ -6,6 +6,7 @@ import { can, tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
 import { EventRow, SessionBookingRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import { gate } from "../functions/gate.function";
 
 /*
  * `GET /scheduling/admin/fill-forecast?days=14` (spec 058 E.43): for each upcoming bookable
@@ -37,6 +38,7 @@ export const sessionFillForecast = api(
   async (req: { days?: Query<"days"> }): Promise<{ sessions: SessionFillWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const days = Math.min(Math.max(Number(req.days) || 14, 1), 60);
       const now = new Date();
       return withTenant(await getOrm(), a, async (em) => {

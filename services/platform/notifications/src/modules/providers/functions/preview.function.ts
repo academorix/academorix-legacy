@@ -1,8 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { outboxTenant, recordOutbox } from "../../notifications/services/test-outbox.service";
+import {
+  outboxTenant,
+  recordOutbox,
+  type OutboxMetadata,
+} from "../../notifications/services/test-outbox.service";
 import { ProviderError, type SmsProvider } from "../services/sms.service";
 import type { WhatsAppProvider, WhatsAppSendInput } from "./whatsapp.function";
+import { interactiveReplyIds, interactiveText } from "./whatsapp-interactive-message";
 
 /*
  * The preview environment's fake senders (row 14.25; selected by services/platform/service-kit/provider-mode.ts,
@@ -55,8 +60,29 @@ export function previewSms(real: SmsProvider): SmsProvider {
   };
 }
 
-const whatsappText = (input: WhatsAppSendInput) =>
-  input.message.kind === "text" ? input.message.body : input.message.params.join("\n");
+const whatsappText = (input: WhatsAppSendInput) => {
+  const m = input.message;
+  if (m.kind === "text") return m.body;
+  if (m.kind === "interactive") return interactiveText(m.interactive);
+  return m.params.join("\n");
+};
+
+const whatsappMetadata = (input: WhatsAppSendInput): OutboxMetadata => {
+  const m = input.message;
+  if (m.kind === "template")
+    return {
+      template: m.name,
+      language: m.language,
+      replyIds: (m.buttons ?? []).map((b) => b.payload).join(" "),
+    };
+  if (m.kind === "interactive")
+    return {
+      template: null,
+      interactive: m.interactive.type,
+      replyIds: interactiveReplyIds(m.interactive).join(" "),
+    };
+  return { template: null };
+};
 
 /** A preview WhatsApp sender: records the message; the academy comes from its callback data. */
 export const previewWhatsApp: Pick<WhatsAppProvider, "send"> = {
@@ -66,10 +92,7 @@ export const previewWhatsApp: Pick<WhatsAppProvider, "send"> = {
       channel: "whatsapp",
       recipient: input.to,
       body: whatsappText(input),
-      metadata:
-        input.message.kind === "template"
-          ? { template: input.message.name, language: input.message.language }
-          : { template: null },
+      metadata: whatsappMetadata(input),
     }).catch(() => {
       throw new ProviderError("UNKNOWN", "outbox:unavailable");
     });

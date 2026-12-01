@@ -1,15 +1,16 @@
 import { normalizePath } from "@academorix/analytics";
 import { useTrack } from "@academorix/analytics/native";
 import { useHelpForRoute, useSupportGrants } from "@academorix/api/react";
+import { STATUS_URL } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ListGroup, Skeleton } from "heroui-native";
 import {
+  Activity,
   BookOpen,
   KeyRound,
   LifeBuoy,
   MessageSquare,
-  MessagesSquare,
   Search,
   ShieldCheck,
 } from "lucide-react-native";
@@ -25,17 +26,14 @@ import { Screen } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { presentSupportChat } from "@/src/components/support-chat-runtime/support-chat-runtime";
-import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast.function";
-import { useMobileSupportChat } from "@/src/hooks/use-support-chat";
 
 type Entry = "settings" | "profile" | "panel";
 
 /**
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6): the articles for the screen the person came
- * from (`?from=`), the Help Centre, "Contact support", "Grant support access" and the list of
- * support access given. Reached from Settings, every persona's profile and the support-access
+ * from (`?from=`), the Help Centre, "Contact support", "Grant support access", "System status"
+ * (ACA-2938, the public status page) and the list of
+ * support access given. Support is in the app and runs on Zoho Desk: there is no chat. Reached from Settings, every persona's profile and the support-access
  * notification (which links to `/help` with no `from`).
  */
 export default function Help() {
@@ -56,19 +54,6 @@ export default function Help() {
     tracked.current = true;
     track("help_opened", { route: normalizePath(route), category: entry });
   }, [track, route, entry]);
-
-  // The guardian's chat row: only while the whole gate holds (flag, consent, identity, route).
-  const chat = useMobileSupportChat();
-  const { toast } = useToast();
-  const openChat = () => {
-    // The one chat provider an operator can pick is Intercom: its native Messenger.
-    void presentSupportChat().catch((e: unknown) => {
-      // The SDK's own error text stays out of the toast (the fallback replaces it).
-      toastFailure(toast, t("support.mobile.chat.failed"), e, {
-        fallback: t("mobile.feedback.wentWrong"),
-      });
-    });
-  };
 
   const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
   const articles = help.data?.articles ?? [];
@@ -153,15 +138,6 @@ export default function Help() {
       <Rise index={2} className="gap-2">
         <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
         <ListGroup className="rounded-md">
-          {chat.load ? (
-            <NavRow
-              icon={MessagesSquare}
-              title={t("support.mobile.chat.row")}
-              description={t("support.mobile.chat.rowHint")}
-              onPress={openChat}
-              testID="help.chat"
-            />
-          ) : null}
           <NavRow
             icon={MessageSquare}
             title={t("support.help.contact")}
@@ -182,6 +158,14 @@ export default function Help() {
               grants.data ? t("support.mobile.help.activeGrants", { count: active }) : undefined
             }
             href="/help/access"
+          />
+          {/* ACA-2938: the public status page (one shared address, STATUS_URL). */}
+          <NavRow
+            icon={Activity}
+            title={t("support.help.systemStatus")}
+            external
+            testID="help.systemStatus"
+            onPress={() => open(STATUS_URL)}
           />
         </ListGroup>
       </Rise>

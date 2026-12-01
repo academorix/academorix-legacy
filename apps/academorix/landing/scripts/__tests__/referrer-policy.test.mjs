@@ -38,6 +38,7 @@ const CREDENTIAL_PATHS = [
   "/pay/tok_123",
   "/join/abc123",
   "/documents/sign/sig_1",
+  "/delete-account/del-token",
   "/s/share-token",
   "/c/qr-token",
   "/check",

@@ -6,14 +6,16 @@ import {
   appGate,
   appIncludedInPlan,
   assertApp,
+  heldWhileComing,
   sourcesFromHoldings,
   type CatalogueAnswer,
   type HoldingsAnswer,
 } from "../app-gate";
 
 /*
- * The order of the app gate (ADR 0053, F13): unknown app, not launched, the plan, then the seams in a fixed order. The apps are
- * picked from the catalogue by their properties, so a change of the catalogue moves the picks, not the rules under test.
+ * The order of the app gate (ADR 0053, F13): unknown app, not launched, the plan, then the seams in a fixed order; an app
+ * off sale (Coming, no DPIA) opens only for a running purchase, order form or grant (CTO 28 Nov). The apps are picked from
+ * the catalogue by their properties, so a change of the catalogue moves the picks, not the rules under test.
  */
 const entries = Object.entries(ADD_ONS) as [AddOnId, (typeof ADD_ONS)[AddOnId]][];
 const planIds = ["starter", "pro", "business", "enterprise"] as const;
@@ -32,6 +34,10 @@ const notIncludedLive = pick(
 );
 const dpiaApp = entries.find(([, d]) => d.needsDpia === true)?.[0];
 const notLiveApp = entries.find(([, d]) => d.launchState !== "live")?.[0];
+/** An app off sale that an academy may keep while it holds it: Coming (soon / after_launch), no DPIA. */
+const comingApp = entries.find(
+  ([, d]) => (d.launchState === "soon" || d.launchState === "after_launch") && d.needsDpia !== true,
+)?.[0];
 
 describe("appIncludedInPlan (pure)", () => {
   it("an app the catalogue does not know is refused as unknown", () => {
@@ -134,13 +140,14 @@ describe("appGate: the plan first, then each seam in a fixed order", () => {
     });
     expect(seam).not.toHaveBeenCalled();
   });
-  it("an app that is not launched is not opened by a seam either", async () => {
+  it("an app that is not launched is not opened by a plan that includes it or by a trial", async () => {
     if (!notLiveApp) return;
-    const seam = vi.fn(async () => true);
-    expect(
-      await appGate(notLiveApp, plan("enterprise"), { purchased: seam, operatorGrant: seam }),
-    ).toEqual({ ok: false, reason: "not_launched" });
-    expect(seam).not.toHaveBeenCalled();
+    const trial = vi.fn(async () => true);
+    expect(await appGate(notLiveApp, plan("enterprise"), { trial })).toEqual({
+      ok: false,
+      reason: "not_launched",
+    });
+    expect(trial).not.toHaveBeenCalled();
   });
   it("a seam that throws makes the gate throw (the caller sees the fault, never a silent admit)", async () => {
     const boom = async () => {
@@ -348,18 +355,18 @@ describe("P21: the seams from the academy's add-ons", () => {
       });
   });
 
-  it("a holding cannot open an app that is not launched, or an unknown one", async () => {
-    const read = vi.fn(async () => ({
-      addOns: [
-        { id: notLiveApp ?? "x", active: true, source: "purchase" },
-        { id: "no_such_app", active: true, source: "purchase" },
-      ],
-    }));
-    if (notLiveApp)
-      expect(await appGate(notLiveApp, async () => ({ plan }), sourcesFromHoldings(read))).toEqual({
-        ok: false,
-        reason: "not_launched",
-      });
+  // Changed 28 Nov (CTO: "if the demo has it active, keep it working but show Coming"): a running purchase now keeps
+  // an app that is off sale open; before, a holding could not open any app that was not launched. An
+  // unknown app is still refused and nothing is read.
+  it("existing holding keeps a Coming app for the demo", async () => {
+    const held = (id: string) =>
+      vi.fn(async () => ({ addOns: [{ id, active: true, source: "purchase" }] }));
+    const off: AddOnId = comingApp ?? "ads_connector";
+    expect(await appGate(off, async () => ({ plan }), sourcesFromHoldings(held(off)))).toEqual({
+      ok: true,
+      via: "purchased",
+    });
+    const read = held("no_such_app");
     expect(
       await appGate("no_such_app" as AddOnId, async () => ({ plan }), sourcesFromHoldings(read)),
     ).toEqual({ ok: false, reason: "unknown_app" });
@@ -381,5 +388,117 @@ describe("P21: the seams from the academy's add-ons", () => {
         sourcesFromHoldings(async () => ({ addOns: [] })),
       ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+});
+
+describe("off sale, still held (CTO 28 Nov: keep a holder working, show everyone else Coming)", () => {
+  /** The app off sale under test (the catalogue's pick; the Ads connector today). */
+  const app: AddOnId = comingApp ?? "ads_connector";
+  const holdings = (id: string, source: string | null, active = true): HoldingsAnswer => ({
+    addOns: [{ id, active, source }],
+  });
+  const gate = async (gated: AddOnId, plan: string | null, a: HoldingsAnswer, status?: string) => {
+    const read = vi.fn(async () => a);
+    const answer = await appGate(gated, async () => ({ plan, status }), sourcesFromHoldings(read));
+    return { answer, read };
+  };
+
+  it("the catalogue has an app off sale to keep for its holders (the Ads connector)", () => {
+    expect(comingApp).toBeDefined();
+    expect(ADD_ONS.ads_connector.launchState).toBe("soon");
+    expect(heldWhileComing("ads_connector")).toBe(true);
+  });
+
+  it("only Coming apps without a DPIA are kept for holders: live and DPIA-bound apps are not", () => {
+    expect(dpiaApp).toBeDefined();
+    expect(heldWhileComing(includedLive?.app ?? "own_domain")).toBe(false);
+    expect(heldWhileComing(dpiaApp ?? "live_streaming")).toBe(false);
+    expect(heldWhileComing("own_domain")).toBe(false);
+  });
+
+  it("a running purchase or order form opens it as purchased, an operator's grant as operator_grant", async () => {
+    for (const plan of [...planIds, null]) {
+      expect((await gate(app, plan, holdings(app, "purchase"))).answer).toEqual({
+        ok: true,
+        via: "purchased",
+      });
+      expect((await gate(app, plan, holdings(app, "contract"))).answer).toEqual({
+        ok: true,
+        via: "purchased",
+      });
+      expect((await gate(app, plan, holdings(app, "operator"))).answer).toEqual({
+        ok: true,
+        via: "operator_grant",
+      });
+    }
+  });
+
+  it("a non-holder is refused: a trial, a stopped stretch, no source, another app's holding or nothing held", async () => {
+    for (const a of [
+      holdings(app, "trial"),
+      holdings(app, "purchase", false),
+      holdings(app, null),
+      holdings(app, "gift"),
+      holdings("other_app", "purchase"),
+      { addOns: [] },
+    ])
+      expect((await gate(app, "enterprise", a)).answer).toEqual({
+        ok: false,
+        reason: "not_launched",
+      });
+  });
+
+  it("a plan that includes it does not open it without a holding", async () => {
+    const including = Object.entries(ADD_ONS[app].perPlan)
+      .filter(([, on]) => on.kind === "included")
+      .map(([p]) => p);
+    expect(including.length).toBeGreaterThan(0);
+    for (const plan of [...including, null])
+      expect((await gate(app, plan, { addOns: [] })).answer).toEqual({
+        ok: false,
+        reason: "not_launched",
+      });
+  });
+
+  it("an unknown plan stays refused, and the holdings are not read", async () => {
+    const r = await gate(app, null, holdings(app, "purchase"), UNKNOWN_PLAN_STATUS);
+    expect(r.answer).toEqual({ ok: false, reason: "not_launched" });
+    expect(r.read).not.toHaveBeenCalled();
+  });
+
+  it("an app that needs a signed DPIA stays refused whatever is held, and the holdings are not read", async () => {
+    if (!dpiaApp) return;
+    for (const source of ["purchase", "contract", "operator", "trial"]) {
+      const r = await gate(dpiaApp, "enterprise", holdings(dpiaApp, source));
+      expect(r.answer).toEqual({ ok: false, reason: "not_launched" });
+      expect(r.read).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a reader that throws closes the seams: refused, never admitted", async () => {
+    const read = async (): Promise<HoldingsAnswer> => {
+      throw new Error("tenancy down");
+    };
+    expect(await appGate(app, async () => ({ plan: "pro" }), sourcesFromHoldings(read))).toEqual({
+      ok: false,
+      reason: "not_launched",
+    });
+  });
+
+  it("assertApp lets the holder in and tells anyone else it is not available yet", async () => {
+    await expect(
+      assertApp(
+        app,
+        async () => ({ plan: "pro" }),
+        sourcesFromHoldings(async () => holdings(app, "purchase")),
+      ),
+    ).resolves.toBeUndefined();
+    const e = await assertApp(
+      app,
+      async () => ({ plan: "enterprise" }),
+      sourcesFromHoldings(async () => ({ addOns: [] })),
+    ).catch((x) => x);
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(String(e.message)).toContain("is not available yet");
   });
 });

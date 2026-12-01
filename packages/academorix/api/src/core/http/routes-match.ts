@@ -3,6 +3,7 @@
  * match-events.ts) and the per-role match reports (services/academorix/assistant match-reports.ts).
  * Spread into `HTTP_ROUTES` (routes.ts); the wire cast is checked by `routes-match.fit.ts`.
  */
+import type { PublicScoreboard } from "../academy/match";
 import type { HttpRoutes } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
@@ -85,5 +86,40 @@ export const MATCH_ROUTES: HttpRoutes = {
     endpoint: "POST /assistant/match-reports/:id/discard",
     impl: (c) => (i) =>
       wire(c.enc.assistant.discardMatchReport(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  createScoreboardLink: {
+    service: "competition",
+    endpoint: "POST /competition/fixtures/:fixtureId/scoreboard-links",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.createScoreboardLink(i.fixtureId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.ttlHours != null ? { ttlHours: i.ttlHours } : {}),
+          ...(i.showOpponent !== undefined ? { showOpponent: i.showOpponent } : {}),
+          ...(i.locale ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
+  scoreboardLinks: {
+    service: "competition",
+    endpoint: "GET /competition/fixtures/:fixtureId/scoreboard-links",
+    impl: (c) => (fixtureId) => wire(c.enc.competition.scoreboardLinks(fixtureId)),
+  },
+  revokeScoreboardLink: {
+    service: "competition",
+    endpoint: "POST /competition/scoreboard-links/:id/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.competition.revokeScoreboardLink(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  // PUBLIC: needs no session (the landing's /live page reads it); the answer is the view or null.
+  publicScoreboard: {
+    service: "competition",
+    endpoint: "GET /public/scoreboard/:token",
+    impl: (c) => async (token) =>
+      (
+        await wire<{ scoreboard: PublicScoreboard | null }>(
+          c.enc.competition.publicScoreboardLink(token),
+        )
+      ).scoreboard,
   },
 };

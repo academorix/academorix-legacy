@@ -6,6 +6,7 @@ import { identity, support } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth.service";
+import { issueBackupCodes } from "../actions/backup-codes";
 import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
 import { forgetSupportCaches } from "../actions/impersonation.action";
@@ -149,6 +150,10 @@ describe("operator authority through the real authHandler (claim required)", () 
     op = await signedIn("opsclaim", "Sam Support");
     await support.ensurePreviewOperator({ userId: op.userId });
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${op.uuid}`;
+    // ACA-2764: a finished enrolment (two factors plus backup codes), so the claim alone decides.
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk-claim-${op.uuid}`}, ${"test-public-key"}, ${op.uuid}, ${`cred-claim-${op.uuid}`}, 0, 'multiDevice', true)`;
+    await issueBackupCodes(op.uuid);
     await db.exec`UPDATE session SET "secondFactor" = 'totp', "secondFactorAt" = now() WHERE token = ${op.token}`;
     forgetSupportCaches();
     await forgetOperatorSession();

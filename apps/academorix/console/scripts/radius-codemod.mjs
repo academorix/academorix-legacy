@@ -3,7 +3,9 @@
  * Radius codemod and counter (cbc6fc6270:docs/plans/radius-and-field-unification.md, sections 4 and 5).
  *
  * A screen may write only `rounded-control`, `rounded-surface` and `rounded-full` (and their side
- * forms), plus `rounded-none` and `rounded-inherit`, which pick no value. This script
+ * forms), plus `rounded-none` and `rounded-inherit`, which pick no value. The bare `rounded-app-tile`
+ * (the app tile role, ui.md "Radius roles") is kept and not counted: only the tile component writes
+ * it, which `app-tile-corner.test.mjs` holds; a side form of it counts like any other. This script
  *
  *   - renames the hand-typed corner classes by the rules of plan 4.1 (control or container, the mark
  *     rule, the pill review, side forms, arbitrary values listed for a person), and
@@ -325,9 +327,13 @@ export function parseCorner(token) {
 /** Sizes that pick no value or are the three roles: never counted as hand-typed. */
 const ALLOWED_SIZES = new Set(["control", "surface", "full", "none", "inherit"]);
 
+/** The app tile role (ui.md "Radius roles"): kept only bare, never as a side form. */
+const APP_TILE = "app-tile";
+
 /** True when the token is a corner class that picks a value other than the three roles. */
 export function isOtherCorner(token) {
-  const { size } = parseCorner(token);
+  const { side, size } = parseCorner(token);
+  if (size === APP_TILE) return side !== undefined;
   return !(size !== undefined && ALLOWED_SIZES.has(size));
 }
 
@@ -453,6 +459,7 @@ export function mapCorner(token, el) {
   const to = (sz) => `rounded${side ? `-${side}` : ""}-${sz}`;
   if (size === "none" || size === "inherit" || size === "control" || size === "surface")
     return { action: "keep", rule: "kept" };
+  if (size === APP_TILE && side === undefined) return { action: "keep", rule: "kept" };
   if (size === "full") return { action: "list", rule: "pill", note: "pill review" };
   if (size?.startsWith("["))
     return { action: "list", rule: "arbitrary", note: "value in brackets" };
@@ -699,7 +706,7 @@ function formatSummary(s, root, skipped) {
     lines.push(`  ${String(s.listed.get(k) ?? 0).padStart(5)}  ${text}`);
   lines.push(
     "",
-    `kept as they are (rounded-none, rounded-inherit, rounded-control, rounded-surface): ${s.kept}`,
+    `kept as they are (rounded-none, rounded-inherit, rounded-control, rounded-surface, rounded-app-tile): ${s.kept}`,
   );
   return lines.join("\n");
 }

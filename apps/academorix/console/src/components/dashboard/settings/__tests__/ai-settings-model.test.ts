@@ -7,6 +7,7 @@ const full = {
   enabled: true,
   noticeOutdated: false,
   canManage: true,
+  videoOutsideUs: { on: true, wordingVersion: "2026-11-27.1", wordingOutdated: false },
   provider: "anthropic",
   providerChoice: "default",
   capabilityProviders: [{ capability: "video.match-summary", provider: "bedrock" }],
@@ -55,6 +56,7 @@ describe("readAiSettings", () => {
       enabled: false,
       noticeOutdated: false,
       canManage: false,
+      videoOutsideUs: { on: false, wordingVersion: "", wordingOutdated: false },
       provider: null,
       providerChoice: null,
       capabilityProviders: [],
@@ -134,6 +136,25 @@ describe("readAiSettings", () => {
       outputTokens: 0,
       byCapability: [],
     });
+  });
+
+  it("reads match video AI outside the US as off unless the server said on (ACA-2499)", () => {
+    for (const videoOutsideUs of [undefined, null, "on", [], { on: "true" }, { on: 1 }])
+      assert.deepEqual(ok({ ...full, videoOutsideUs }).videoOutsideUs, {
+        on: false,
+        wordingVersion: "",
+        wordingOutdated: false,
+      });
+    assert.deepEqual(
+      ok({ ...full, videoOutsideUs: { on: false, wordingVersion: "v2", wordingOutdated: true } })
+        .videoOutsideUs,
+      { on: false, wordingVersion: "v2", wordingOutdated: true },
+    );
+    assert.equal(
+      ok({ ...full, videoOutsideUs: { on: true, wordingVersion: 7 } }).videoOutsideUs
+        .wordingVersion,
+      "",
+    );
   });
 
   it("treats a monthly limit that is not a number as no limit", () => {

@@ -1,11 +1,15 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { people, tenancy } from "~encore/clients";
+import { documents, files, marketing, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { GuardianLinkRow } from "../database/entities/entities";
+import { AthleteRow, GuardianLinkRow, LeadRow } from "../database/entities/entities";
 import type { TeamSyncWire } from "../modules/athletes/actions/internal.action";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
+import { onAthleteRegistered } from "../../../../care/safety/src/modules/read_model/actions/internal.action";
+import { activeGuardiansOf } from "../modules/athletes/services/core.service";
 import { getOrm as peopleOrm } from "../database/orm";
 
 /*
@@ -91,7 +95,9 @@ export async function buildTestWorld(
     const branch = over.branch === 2 ? b2 : b1;
     const n = await node("team", branch.id, over.name);
     const team: TeamSyncWire = {
-      id: newPublicId("team"),
+      // A team's id is its scope node's (as tenancy publishes it), so scheduling and attendance
+      // can know the same team when a suite syncs it there too.
+      id: toPublicId("team", fromPublicId("scope", n.id)),
       scopeId: n.id,
       scopePath: n.path,
       branchScopeId: branch.id,
@@ -204,7 +210,7 @@ export function draft(teamId: string | null, over: Record<string, unknown> = {})
         email,
         phone: "+971 50 111 2222",
         relationship: "mother",
-        consents: { photo: true, medical: true },
+        // ACA-2584 (CTO ruling, FIG-88): staff never record a guardian's consent; none is sent.
         communication: { channels: ["whatsapp", "email"], language: "ar" },
       },
     ],
@@ -283,4 +289,158 @@ export async function linkedAthletes(
   const pool = Array.from({ length: n }, () => newPublicId("athlete"));
   await linkFamily(tenantId, userId, pool);
   return { next: () => pool.shift() ?? newPublicId("athlete") };
+}
+
+/*
+ * Paper consent forms (ACA-2584): a clean scan of a signed form (purpose `consent_paper_form`,
+ * uploaded by the staff member who puts it on file) and the academy's consent form (a documents
+ * template of kind `consent`). Tests only.
+ */
+
+/** A clean `consent_paper_form` upload by `by` in `tenantId`. */
+export async function paperScan(tenantId: string, by: AuthData): Promise<string> {
+  const scan = await pendingPaperScan(tenantId, by);
+  await scan.finish();
+  return scan.fileId;
+}
+
+/**
+ * A `consent_paper_form` upload by `by` that is not finished yet (attaching it fails until
+ * `finish()` uploads, completes and scans it clean): for the "the scan failed to bind" retries.
+ */
+export async function pendingPaperScan(
+  tenantId: string,
+  by: AuthData,
+): Promise<{ fileId: string; finish: () => Promise<void> }> {
+  const purpose = "consent_paper_form";
+  const up = await files.requestUpload(
+    { idempotencyKey: idem(), purpose, name: "form.pdf", mime: "application/pdf", sizeBytes: 5 },
+    { authData: by },
+  );
+  const finish = async () => {
+    const key = `${fromPublicId("tenant", tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("%PDF-"), { contentType: "application/pdf" });
+    await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: up.file.id,
+      tenantId,
+      fileId: up.file.id,
+      purpose,
+      ownerId: null,
+      mime: "application/pdf",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+  };
+  return { fileId: up.file.id, finish };
+}
+
+/**
+ * Hand safety's read model the athlete and its active guardians exactly as people's
+ * `athlete-registered` event carries them (`activeGuardiansOf`, the same list `publishRegistered`
+ * sends), through safety's own subscription handler (add-only, a redelivery is a no-op). Under
+ * `encore test` the topic's delivery to safety is not prompt (the 22d box runs saw it arrive in
+ * bursts minutes apart), so a test hands the event over itself, as care's own world does with
+ * `safety.syncAthlete`. Safety still decides from its own read model: an unclaimed guardian is not
+ * active, is not handed over, and stays unknown to the Consent Centre.
+ */
+async function handSafetyTheAthlete(tenantId: string, athleteId: string): Promise<void> {
+  const athlete = await withTenant(await peopleOrm(), { tenantID: tenantId }, (em) =>
+    em.findOne(AthleteRow, { id: athleteId }, { filters: { scope: false } }),
+  );
+  if (!athlete) return;
+  await onAthleteRegistered({
+    version: 1,
+    dedupeKey: `test.safety-hand-over:${athleteId}:${Date.now()}`,
+    tenantId,
+    scopeId: athlete.scopeId,
+    scopePath: athlete.scopePath,
+    athleteId,
+    athlete: {
+      firstName: athlete.firstName,
+      lastName: athlete.lastName,
+      dateOfBirth: athlete.dateOfBirth,
+    },
+    guardians: await activeGuardiansOf(tenantId, athleteId),
+    enrollment: null,
+    membership: null,
+    source: "create",
+    sourceId: null,
+    actorUserId: null,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+/**
+ * Make safety's read model know `auth` as a guardian of `athleteId`, then check that the Consent
+ * Centre answers them: it refuses a guardian it doesn't know (ACA-2584, `recordOwnConsents`), so a
+ * test that answers as the guardian right after linking calls this first. The athlete is handed
+ * over again on each try, so a guardian whose link turns active meanwhile is picked up.
+ */
+export async function untilSafetyKnowsGuardian(athleteId: string, auth: AuthData): Promise<void> {
+  const tenantId = auth.tenantID;
+  if (!tenantId) throw new Error("a guardian answers inside an academy: auth has no tenant");
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    try {
+      await handSafetyTheAthlete(tenantId, athleteId);
+      await safety.consentCenter({ athleteId }, { authData: auth });
+      return;
+    } catch (e) {
+      if (Date.now() > deadline) throw e;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+}
+
+/** The academy's printed consent form, version 1 (saved by `owner`). */
+export async function consentFormTemplate(
+  owner: AuthData,
+): Promise<{ id: string; version: number }> {
+  const t = await documents.saveDocumentTemplate(
+    {
+      idempotencyKey: idem(),
+      kind: "consent",
+      title: "Photo, medical and transport consent",
+      body: "I agree to team photos, emergency treatment and transport to fixtures for my child.",
+      validForMonths: null,
+      requiredForRegistration: false,
+    },
+    { authData: owner },
+  );
+  return { id: t.id, version: t.version };
+}
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): marketing consent is never given by staff. A test that needs an
+ * opted-in recipient has the person opt in (or out) themselves (`PUT /me/marketing-consent`,
+ * source `mobile_self`), one call per channel, against the academy's current consent text.
+ */
+export async function recipientMarketingConsent(
+  w: Pick<TestWorld, "guardianAuth">,
+  userId: string,
+  channels: readonly string[],
+  value: "opt_in" | "opt_out" = "opt_in",
+) {
+  const as = { authData: w.guardianAuth(userId) };
+  const text = (await marketing.myMarketingConsent(as)).consentText.version;
+  for (const channel of channels)
+    await marketing.setMyMarketingConsent(
+      { idempotencyKey: idem(), channel, value, textVersion: text },
+      as,
+    );
+}
+
+/**
+ * ACA-2584: a lead's marketing consent is the family's own tick on the website form (staff can't
+ * record one any more). Stands in for that form in tests: the lead's consent as the web form saves
+ * it (`via: web_form`).
+ */
+export async function familyLeadMarketingConsent(tenantId: string, leadId: string): Promise<void> {
+  await withTenant(await peopleOrm(), { tenantID: tenantId }, async (em) => {
+    const l = await em.findOneOrFail(LeadRow, { id: leadId }, { filters: { scope: false } });
+    l.consent = { marketing: true, recordedAt: new Date().toISOString(), via: "web_form" };
+    await em.flush();
+  });
 }

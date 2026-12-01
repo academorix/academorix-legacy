@@ -1,3 +1,5 @@
+import { scrubBreadcrumb } from "@academorix/analytics";
+import type { PasskeyBreadcrumb } from "@academorix/identity";
 import * as Sentry from "@sentry/react-native";
 import * as Updates from "expo-updates";
 import type { ComponentType } from "react";
@@ -30,8 +32,10 @@ if (errorReportingConfigured) {
     enableAutoSessionTracking: true,
     // No performance tracing: HTTP spans carry full request URLs (ath_ / per_ ids, queries).
     tracesSampleRate: 0,
-    // Breadcrumbs from the console and network carry URLs and messages: keep navigation only.
-    beforeBreadcrumb: (b) => (b.category === "navigation" ? b : null),
+    // Breadcrumbs from the console and network carry URLs and messages: keep navigation, and the
+    // value-free passkey failure (ACA-2765: ceremony, error name, app), read back strictly.
+    beforeBreadcrumb: (b) =>
+      b.category === "navigation" ? b : b.category === "passkey" ? scrubBreadcrumb(b) : null,
   });
   Sentry.getGlobalScope().setTag("expo-update-id", Updates.updateId ?? "embedded");
 }
@@ -51,3 +55,9 @@ export function reportError(error: unknown, context: Record<string, string> = {}
 /** Wrap the root component: native crash handlers + the error boundary. */
 export const withErrorReporting = <P extends Record<string, unknown>>(C: ComponentType<P>) =>
   errorReportingConfigured ? Sentry.wrap(C) : C;
+
+/** A failed passkey ceremony as one breadcrumb (ACA-2765): the three value-free facts only. */
+export function addPasskeyBreadcrumb(crumb: PasskeyBreadcrumb): void {
+  if (!errorReportingConfigured) return;
+  Sentry.addBreadcrumb({ ...crumb, data: { ...crumb.data } });
+}

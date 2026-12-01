@@ -11,7 +11,8 @@ import { RETENTION_WINDOWS } from "@academorix/domain";
  * paraphrase), and a failure goes through the shared toast path (rule 4: the server's own message, `aborted`
  * means it changed meanwhile), not a hand-written line. The days come from the registry
  * (`retention.account.deletionGraceDays`, ACA-1547): the stored text holds `{period}` and renders to
- * the approved words with the registry's default.
+ * the approved words with the registry's default. ACA-2557 (Legal v2.2 T10, approved 27 Nov): the
+ * data is erased "within" the period, the promise the legal text makes, no longer "after" it.
  */
 const dir = resolve(
   __dirname,
@@ -50,21 +51,21 @@ const screen = readFileSync(
 const APPROVED: Record<string, Record<string, string>> = {
   en: {
     "accountDeletion.explanation":
-      "Your account will be deleted. You won't be able to sign in again. Your data is erased after 30 days.",
+      "Your account will be deleted. You won't be able to sign in again. Your data is erased within 30 days.",
     "accountDeletion.retention":
       "The academy keeps attendance and payment records it must keep by law.",
     "accountDeletion.error": "We couldn't delete the account. Try again.",
   },
   ar: {
     "accountDeletion.explanation":
-      "سيتم حذف حسابك. لن تتمكن من تسجيل الدخول مرة أخرى. يتم محي بياناتك بعد 30 يومًا.",
+      "سيتم حذف حسابك. لن تتمكن من تسجيل الدخول مرة أخرى. يتم محو بياناتك خلال 30 يومًا.",
     "accountDeletion.retention":
       "تحتفظ الأكاديمية بسجلات الحضور والمدفوعات التي يجب عليها الاحتفاظ بها بموجب القانون.",
     "accountDeletion.error": "تعذّر حذف الحساب. حاول مرة أخرى.",
   },
   ru: {
     "accountDeletion.explanation":
-      "Ваш аккаунт будет удалён. Вы не сможете войти снова. Ваши данные стираются через 30 дней.",
+      "Ваш аккаунт будет удалён. Вы не сможете войти снова. Ваши данные стираются в течение 30 дней.",
     "accountDeletion.retention":
       "Академия хранит записи о посещаемости и платежах, которые она обязана хранить по закону.",
     "accountDeletion.error": "Не удалось удалить аккаунт. Попробуйте ещё раз.",

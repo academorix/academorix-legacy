@@ -5,6 +5,8 @@ import {
   addOnMonthlyMinor,
   includedFromPlan,
   minimumPlanFindings,
+  STACKING_EXCEPTION_MAX_DAYS,
+  stackingExceptionDaysOk,
   stackingOffer,
   stackingOffers,
 } from "../add-on-stacking";
@@ -164,5 +166,17 @@ describe("minimumPlanFindings", () => {
       },
     };
     expect(minimumPlanFindings(fixed).map((f) => f.addOn)).not.toContain("developer_api");
+  });
+});
+
+describe("stackingExceptionDaysOk (ACA-2492)", () => {
+  it("takes a whole number of days from 1 to a year", () => {
+    expect(STACKING_EXCEPTION_MAX_DAYS).toBe(365);
+    for (const d of [1, 30, 90, 365]) expect(stackingExceptionDaysOk(d)).toBe(true);
+  });
+
+  it("refuses zero, negatives, fractions, more than a year and anything not a number", () => {
+    for (const d of [0, -1, 1.5, 366, Number.NaN, Number.POSITIVE_INFINITY, "30", null, undefined])
+      expect(stackingExceptionDaysOk(d)).toBe(false);
   });
 });

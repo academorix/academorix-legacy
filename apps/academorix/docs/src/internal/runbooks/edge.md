@@ -167,6 +167,34 @@ Every answer the edge hands on carries `X-Academorix-Edge: <app>`. Its own 404s 
 6. `node packages/academorix/cli/src/core/scripts/deploy/cf-host-routes.script.mjs academorix.com --check-only`: the ACA-2032 host check. No
    app host answers with the console.
 
+### What runs on the box (staging; production deploy only)
+
+`bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh staging edge` (box 1's frontends tool, target `edge`) runs the
+same steps as the CI job, in the same order, with the route step made safe:
+
+1. `cf-edge-bindings.mjs staging` (every bound Worker exists);
+2. `wrangler deploy --env staging` in `workers/platform/edge`;
+3. `cf-edge-routes.mjs staging --check-only`: prints the plan, writes nothing, and **refuses (exit 1)** on any
+   refusal of the plan or on a plan that touches a **production pattern** (any pattern of `ROUTES.production`,
+   including the hosts both tables share such as `api.`) or points a route at a production Worker
+   (`refuseProductionTouch`, which also guards the real run and CI's);
+4. only when step 3 passed, `cf-edge-routes.mjs staging` (the real run).
+
+A failed step stops the rest: a failed deploy never reaches the routes, and a refused check never reaches the real
+run. The target fails if any of them fails. The Cloudflare token comes through the tool's usual injection
+(`vault`), never printed; the account id (an id, not a secret) is `/ci`'s `CLOUDFLARE_ACCOUNT_ID` or the one in
+`workers/platform/edge/wrangler.jsonc`.
+
+**Production is deploy only** (CTO ruling, 29 Nov 2026, ACA-2864): `bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh prod edge`
+(box 1's `frontends-production-launch <sha> edge`, behind the deploy tool's production gates) runs
+`cf-edge-bindings.mjs production` and `wrangler deploy --env ""` in `workers/platform/edge` (the top-level Worker, whose `routes`
+are empty), then stops. It runs **no route command**, check-only or real: the script has no production route step
+(`edge_routes` refuses anything but staging), and production's routes still move one host at a time through
+`frontends.yml`, behind the owner's `/approve` (the cutover, step 4). Box 1's `everything` stays staging only.
+
+**Every other environment** (`staging-aws`, `dev`, `preview`) is refused for target `edge` before any command runs:
+no wrangler, no route command. The target is not part of `all`.
+
 When it runs:
 
 - **Staging:** every push to `main` that touches a frontend, and `workflow_dispatch` with env
@@ -176,6 +204,11 @@ When it runs:
   touches the edge.
 
 ### Production order
+
+**First, the maintenance move (ACA-2928, CTO ruling 30 Nov): `console.` and `ops.`.** Maintenance mode
+is answered by the edge Worker, so the hosts it switches must go through the edge. These two move
+first, together, ahead of help and sites; see [Maintenance move](#maintenance-move-console-and-ops-aca-2928).
+The order below then applies to every other host.
 
 Move one host per change, in this order:
 
@@ -190,7 +223,49 @@ Oversight is not a production move: it has no production Worker (owner, 29 Nov).
 its own binding and a table entry in one change.
 
 A test enforces the order: nothing of a later step may be owned before every route of the earlier
-steps. If time is short, the minimum is help and sites.
+steps (the maintenance move's two hosts are the only exception). If time is short, the minimum is
+help and sites.
+
+### Maintenance move: console and ops (ACA-2928)
+
+**Hold:** prepared on `feat/aca-2928-prod-edge-routes-2026-11-30`, not landed. It lands only when the
+CTO relays the owner's word. The holds of [First production move](#first-production-move-help) still
+apply (ACA-2152 item 1 must have landed, every bound Worker must exist, and the edge must have been deployed once with an empty list),
+and the maintenance KV namespace and cron are already in the production block of
+`workers/platform/edge/wrangler.jsonc`.
+
+The change (one pull request, high risk):
+
+- `workers/platform/edge/src/functions/owned.function.ts` `production`: `"console.academorix.com/*"` and `"ops.academorix.com/*"`,
+  the exact patterns of `ROUTES.production` (`workers/platform/edge/src/functions/table.function.ts`) and of
+  `env.declared-production` (`workers/platform/edge/wrangler.jsonc`). Nothing else: `auth.`, `go.`, the academy
+  hosts (`*.academorix.com/*`) and custom hostnames (`*/*`) follow in their own change after the watch.
+- `workers/platform/edge/src/functions/detach.function.ts` `DETACH_PENDING.production`: `console.academorix.com` and
+  `ops.academorix.com`. Both still have their app's Custom Domain (`apps/academorix/console/wrangler.jsonc`,
+  `apps/academorix/ops/wrangler.jsonc`); the edge's zone route wins over it during the watch.
+- No app `wrangler.jsonc` changes: neither host is a zone route of its app.
+
+Deploy and check:
+
+1. After it lands: `frontends` by `workflow_dispatch` on `main`, env `prod`, target `edge`. The owner
+   approves on the approval issue.
+2. In the job, the routes step names both moves and the host check passes for `console.academorix.com`
+   (served by `console`) and `ops.academorix.com` (served by `ops`, Access still in front).
+3. Run `box-secrets -- node packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs live production`: both hosts are
+   listed as pending (Custom Domain underneath), nothing else.
+4. Sign in on the console, open an academy page, and sign in on Ops: both answer normally (maintenance
+   is off).
+
+**The 24-hour rule.** Watch both hosts for 24 hours: their Better Stack status-page monitors stay green
+and the console's and Ops's own errors stay flat. During the watch the Custom Domains stay. After the
+watch: the owner detaches the two Custom Domains (Production: the cut-over plan, step 3), then Change B
+takes the `custom_domain` entries out of `apps/academorix/console/wrangler.jsonc` and `apps/academorix/ops/wrangler.jsonc`
+and both hosts out of `DETACH_PENDING.production`, in one change. A host that fails the watch is rolled
+back (below): its line out of `owned.ts` and out of `DETACH_PENDING.production`, in one change, and its
+Custom Domain serves it again.
+
+Maintenance mode covers these two hosts only while just they are owned: `auth.`, `go.`, academy hosts
+and custom hostnames still reach the console directly and are not switched until they move too.
 
 ### How to move one host
 
@@ -285,8 +360,8 @@ never counted: a more specific route always wins over them, and they are the tab
 - `workers/platform/edge/src/functions/detach.function.ts` lists the hosts whose Custom Domain is not detached yet. They are
   reported as pending and do not fail. A listed host that is no longer ambiguous does fail the static
   check (take it off the list in the same change that removes the app's `custom_domain` entry).
-  Today: the four staging hosts. Production: nothing is owned yet; later, a host sits on the list for
-  its 24-hour watch only.
+  Today: the four staging hosts. Production: `console.` and `ops.` once the maintenance move lands
+  (ACA-2928), for their 24-hour watch only; later hosts the same way.
 
 #### Staging: detach the four Custom Domains (owner, Cloudflare dashboard)
 

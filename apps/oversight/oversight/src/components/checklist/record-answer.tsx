@@ -2,7 +2,7 @@ import { Input, TextField, FieldError } from "@heroui/react";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { FieldLabel } from "@/components/field-label/field-label";
 import { CircleCheck, CircleExclamation, CircleXmark } from "@gravity-ui/icons";

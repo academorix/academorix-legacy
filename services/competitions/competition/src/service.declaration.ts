@@ -36,16 +36,14 @@ through the \`fixture-changed\` event (scheduling owns the event).`,
       "LadderRow",
       "LadderPlayerRow",
       "LadderChallengeRow",
+      "ScoreboardLinkRow",
+      "ScoreboardTokenRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   audit: { recorders: ["recordAudit"] },
-  erasure: {
-    mode: "standard",
-    summary: `competition's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
-every tenant-owned table — competitions, fixtures and line-ups are operational data.
-\`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
-  },
+  // Written by hand (erasure.ts): the global scoreboard_tokens rows go with the academy too.
+  erasure: { mode: "hand" },
   resources: {
     topics: [
       { name: "fixture-changed", export: "fixtureChanged", file: "./infra/topics" },
@@ -103,6 +101,8 @@ every tenant-owned table — competitions, fixtures and line-ups are operational
       { export: "syncTeam", file: "./modules/competition/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "linkFixtureEvent", file: "./modules/competition/actions/internal.action" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "videoFixture", file: "./modules/competition/actions/video-fixture" },
       // the endpoint is called as a function from other code of its own file
       { export: "ladders", file: "./modules/ladders/actions/ladders.action" },
       // the endpoint is called as a function from other code of its own file
@@ -130,6 +130,18 @@ every tenant-owned table — competitions, fixtures and line-ups are operational
       { export: "saveTeamSite", file: "./modules/competition/actions/site-results.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "siteResults", file: "./modules/competition/actions/site-results.action" },
+      // live scoreboard links (L-C1, ACA-1452): a second transaction (the global token table, withGlobal)
+      { export: "createScoreboardLink", file: "./modules/competition/actions/scoreboard-links" },
+      // live scoreboard links (L-C1, ACA-1452): written by hand in their own file beside the public read
+      { export: "scoreboardLinks", file: "./modules/competition/actions/scoreboard-links" },
+      // live scoreboard links (L-C1, ACA-1452): a second transaction (the global token table, withGlobal)
+      { export: "revokeScoreboardLink", file: "./modules/competition/actions/scoreboard-links" },
+      // PUBLIC (auth: false): the token is the credential; a global read before the tenant's (withGlobal)
+      { export: "publicScoreboardLink", file: "./modules/competition/actions/scoreboard-links" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "athleteSeasonMatches", file: "./modules/competition/actions/season-reads" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "receptionScores", file: "./modules/competition/actions/season-reads" },
     ],
   },
 });

@@ -9,6 +9,13 @@ import { resolveAuth } from "../services/auth.service";
 import { getAuth } from "../services/better-auth.service";
 import { MembershipRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import { sessionRotationGate } from "../actions/session-rotation";
+
+// ACA-2769: these tests run with session rotation on (`identity.sessionRotation`), whatever the
+// environment's default for the flag.
+beforeAll(() => {
+  sessionRotationGate.flag = async () => true;
+});
 
 // A throwaway credential minted per run — never a fixed value in a file.
 const password = randomBytes(18).toString("base64url");
@@ -94,6 +101,13 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
     );
     expect(snap.tenant.id).toBe(A.tenantId);
     expect(snap.memberships.map((m) => m.tenant.id)).toEqual([A.tenantId]);
+    // The switch replaced the session's token (ACA-2769): the old one is refused from now on.
+    const old = token;
+    token = snap.sessionToken ?? token;
+    expect(token).not.toBe(old);
+    await expect(resolveAuth({ authorization: `Bearer ${old}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
     const after = await resolveAuth({ authorization: `Bearer ${token}`, scopePath: A.rootPath });
     expect(after.tenantID).toBe(A.tenantId);
     expect(after.grantedPaths).toEqual([A.rootPath]);

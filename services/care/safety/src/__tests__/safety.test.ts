@@ -1,6 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   AI_CONSENT_TEXT_VERSION,
+  CONSENT_CENTER_KINDS,
   PHOTO_CONSENT_TEXT_VERSION,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
@@ -11,7 +12,10 @@ import { config, safety } from "~encore/clients";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { authAs, grant, idem } from "#lib/testing";
 import { forgetConsentFeatures } from "../modules/safety/listeners/consent-features.listener";
-import { ADULT_DECIDES_AI } from "../modules/read_model/services/core.service";
+import {
+  ADULT_DECIDES_AI,
+  ADULT_DECIDES_CONSENT,
+} from "../modules/read_model/services/core.service";
 import {
   sessionLaterToday,
   soonSession,
@@ -27,6 +31,7 @@ import {
   onMedicalAccessed,
   runCredentialsFor,
 } from "../modules/read_model/actions/internal.action";
+import { consentEntries } from "../modules/read_model/functions/views.function";
 import { getOrm } from "../database/orm";
 import {
   careWorld,
@@ -722,14 +727,17 @@ describe("consent center + access log", () => {
       code: "failed_precondition",
       message: ADULT_DECIDES_AI,
     });
-    // …but still decides the other kinds they decide today.
-    expect(await code(decide(w.guardian, adult, "photo"))).toBe("ok");
-    // The adult athlete decides their own AI, and only that kind.
+    // …nor (R6, CTO ruling 28 Nov) any other kind: from 18 the athlete decides them all.
+    await expect(decide(w.guardian, adult, "photo")).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: ADULT_DECIDES_CONSENT,
+    });
+    // The adult athlete decides their own AI, and every other kind too.
     expect(await code(decide(adultUser, adult, "ai"))).toBe("ok");
     expect(
       (await safety.aiConsents({ athleteIds: [adult] }, { authData: w.coach })).allowed,
     ).toEqual([adult]);
-    expect(await code(decide(adultUser, adult, "photo"))).toBe("not_found");
+    expect(await code(decide(adultUser, adult, "photo"))).toBe("ok");
     // An athlete under 18 can't decide their own AI (their guardian does).
     expect(await code(decide(w.teen, w.teenAthleteId, "ai"))).toBe("not_found");
   });
@@ -768,11 +776,19 @@ describe("consent center + access log", () => {
       );
     const allowed = async () =>
       (await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed;
+    const decideKind = (who: typeof w.guardian, kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: who },
+      );
+    const history = async () =>
+      withTenant(await getOrm(), w.owner, (em) => consentEntries(em, [id]));
 
     // 17, the birthday ten days away: the guardian decides, and their yes counts.
     await sync(dob(10));
     await giveFamilyConsent(w.guardian); // the family consent covers the child under 18
     await decide(w.guardian, true);
+    await decideKind(w.guardian, "video_analysis", true);
     expect(await allowed()).toEqual([id]);
 
     // Ten days after the 18th birthday: the guardian's yes no longer counts, and the athlete
@@ -788,6 +804,140 @@ describe("consent center + access log", () => {
     expect(await allowed()).toEqual([id]);
     await decide(athleteUser, false);
     expect(await allowed()).toEqual([]);
+
+    // CTO ruling (FIG-88, 28 Nov): from 18 the athlete's own decision supersedes the guardian's
+    // childhood decision for that kind, and the history records it on their first own decision
+    // (the superseded decision's id only, no name); a later own decision supersedes nothing more.
+    const rows = await history();
+    const guardianAi = rows.find((e) => e.kind === "ai" && e.by === w.guardian.userID);
+    const ownAi = rows.filter((e) => e.kind === "ai" && e.by === athleteUser.userID);
+    expect(guardianAi).toBeDefined();
+    expect(ownAi.find((e) => e.granted)?.supersedes).toBe(guardianAi?.id);
+    expect(ownAi.find((e) => !e.granted)?.supersedes ?? null).toBeNull();
+
+    // Video analysis: the guardian's yes from their childhood counts until the athlete decides…
+    expect(
+      (await safety.consentCenter({ athleteId: id }, { authData: athleteUser })).current
+        .video_analysis.granted,
+    ).toBe(true);
+    // …and the athlete's own no supersedes it, recorded in the history.
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const own = await decideKind(athleteUser, "video_analysis", false);
+    const changed = audits.mock.calls
+      .map(([m]) => m)
+      .filter((m) => m.action === "consent.changed" && m.target.id === id)
+      .flatMap((m) => m.changes ?? []);
+    audits.mockRestore();
+    expect(own.current.video_analysis).toMatchObject({ granted: false, basis: "person" });
+    const guardianVa = (await history()).find(
+      (e) => e.kind === "video_analysis" && e.by === w.guardian.userID,
+    );
+    const ownVa = (await history()).find(
+      (e) => e.kind === "video_analysis" && e.by === athleteUser.userID,
+    );
+    expect(ownVa?.supersedes).toBe(guardianVa?.id);
+    // The audit names the superseded decision by id only.
+    expect(changed).toContainEqual(
+      expect.objectContaining({ field: "supersedesGuardianDecision", after: guardianVa?.id }),
+    );
+  });
+
+  it("R6 (CTO ruling, 28 Nov): from 18 a guardian decides nothing new on any kind; their childhood answer stands until the adult answers, who is asked", async () => {
+    const athleteUser = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("athlete", w.rootPath)],
+      name: "Lina Grown",
+    });
+    const id = newPublicId("athlete");
+    const now = new Date();
+    /** The date of birth of someone whose 18th birthday is `days` from today (negative: past). */
+    const dob = (days: number) =>
+      new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate() + days))
+        .toISOString()
+        .slice(0, 10);
+    const sync = (dateOfBirth: string) =>
+      safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Lina",
+          lastName: "Grown",
+          dateOfBirth,
+          athleteUserId: athleteUser.userID,
+          guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+    const decide = (who: typeof w.guardian, kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: who },
+      );
+    const photoAllowed = async () =>
+      (await safety.photoConsents({ athleteIds: [id] }, { authData: w.coach })).allowed;
+    const medicalSharing = async () =>
+      (await safety.careContext({ athleteIds: [id] }, { authData: w.owner })).athletes.find(
+        (x) => x.id === id,
+      )?.medicalSharing;
+    const history = async () =>
+      withTenant(await getOrm(), w.owner, (em) => consentEntries(em, [id]));
+
+    // 17: the guardian decides photo, transport and medical sharing.
+    await sync(dob(10));
+    for (const kind of ["photo", "transport", "medical_sharing"])
+      await decide(w.guardian, kind, true);
+
+    // 18: the guardian's NEW decision is refused on every kind, whatever the answer.
+    await sync(dob(-10));
+    for (const kind of CONSENT_CENTER_KINDS)
+      for (const granted of [true, false])
+        await expect(decide(w.guardian, kind, granted), `${kind} ${granted}`).rejects.toMatchObject(
+          {
+            code: "failed_precondition",
+            message: kind === "ai" ? ADULT_DECIDES_AI : ADULT_DECIDES_CONSENT,
+          },
+        );
+    expect((await history()).filter((e) => e.by === w.guardian.userID)).toHaveLength(3);
+
+    // The childhood answers still count until the adult answers.
+    expect(await photoAllowed()).toEqual([id]);
+    expect(await medicalSharing()).toBe(true);
+    const asGuardian = await safety.consentCenter({ athleteId: id }, { authData: w.guardian });
+    expect(asGuardian).toMatchObject({ viewer: "guardian", canDecide: false });
+    expect(asGuardian.current.transport).toMatchObject({ granted: true, byName: "Sara Parent" });
+
+    // The adult is asked: their own Consent Centre marks every kind they have not answered.
+    const asked = await safety.consentCenter({ athleteId: id }, { authData: athleteUser });
+    expect(asked).toMatchObject({ viewer: "self", canDecide: true });
+    for (const kind of CONSENT_CENTER_KINDS)
+      expect(asked.current[kind].adultToAnswer, kind).toBe(true);
+
+    // The adult's first answer supersedes the guardian's, is recorded and names it by id.
+    const photoNo = await decide(athleteUser, "photo", false);
+    expect(photoNo.current.photo).toMatchObject({
+      granted: false,
+      basis: "person",
+      adultToAnswer: false,
+    });
+    expect(await photoAllowed()).toEqual([]);
+    const sameYes = await decide(athleteUser, "transport", true);
+    expect(sameYes.current.transport).toMatchObject({ granted: true, adultToAnswer: false });
+    await decide(athleteUser, "medical_sharing", false);
+    expect(await medicalSharing()).toBe(false);
+    const rows = await history();
+    for (const kind of ["photo", "transport", "medical_sharing"]) {
+      const guardian = rows.find((e) => e.kind === kind && e.by === w.guardian.userID);
+      const own = rows.find((e) => e.kind === kind && e.by === athleteUser.userID);
+      expect(own, kind).toMatchObject({ byAthlete: true, supersedes: guardian?.id });
+      expect(guardian?.byAthlete).toBe(false);
+    }
+    // Kinds the adult has answered are no longer asked; the rest still are.
+    const after = await safety.consentCenter({ athleteId: id }, { authData: athleteUser });
+    expect(after.current.photo.adultToAnswer).toBe(false);
+    expect(after.current.marketing.adultToAnswer).toBe(true);
+    // The guardian is still refused afterwards.
+    expect(await code(decide(w.guardian, "photo", true))).toBe("failed_precondition");
   });
 
   it("medical reads reach the family's log; safeguarding reads never do", async () => {

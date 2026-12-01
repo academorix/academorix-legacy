@@ -5,6 +5,8 @@ import { WORKFLOW_GLOBAL_TABLES } from "@academorix/workflows";
 import { getOrm } from "../database/orm";
 
 const GLOBAL = [
+  "assistant_whatsapp_contacts",
+  "assistant_whatsapp_inbound",
   "known_tenants",
   "qa_outbox",
   "platform_copy_versions",

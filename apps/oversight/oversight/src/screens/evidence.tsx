@@ -19,12 +19,10 @@ import {
   useWaitWords,
 } from "@/components/evidence-kit/evidence-kit";
 import { Loading, Panel } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip, EmptyState, PageHeader, PageShell } from "@academorix/console-kit";
 import { Stat } from "@/components/kpi/kpi";
-import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
   ResourceTable,

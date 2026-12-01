@@ -4,7 +4,7 @@
   "apps/academorix/docs": 0,
   "workers/platform/edge": 0,
   "apps/academorix/landing": 4,
-  "apps/academorix/mobile": 17,
+  "apps/academorix/mobile": 2,
   "apps/academorix/ops": 10,
   "apps/oversight/oversight": 0,
   "apps/academorix/pitch": 0,
@@ -30,5 +30,12 @@
   "packages/figentra/settings": 0,
   "packages/figentra/tenancy": 0,
   "packages/figentra/theming": 0,
-  "packages/figentra/workflows": 0
+  "packages/figentra/workflows": 0,
+  "apps/oversight/oversight-mobile": 0,
+  "packages/academorix/console-notice": 0,
+  "packages/academorix/iam": 0,
+  "packages/platform/ui": 0,
+  "packages/platform/web-ui": 0,
+  "packages/figentra/chunk-reload": 0,
+  "packages/platform/console-kit": 0
 }

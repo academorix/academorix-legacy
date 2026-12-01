@@ -75,6 +75,8 @@ export interface ChargeParams {
   idempotencyKey: string;
   /** The scheduled run (nobody to complete 3-D Secure); false: the payer is in the app. */
   offSession: boolean;
+  /** A card-present payment at the desk (Stripe Terminal, ACA-2792 wave h5); default false. */
+  cardPresent?: boolean;
 }
 
 export interface ChargeResult {
@@ -127,6 +129,7 @@ export async function chargeIntent(tenantID: string, p: ChargeParams): Promise<C
       metadata: p.metadata,
       idempotencyKey: p.idempotencyKey,
       offSession: p.offSession,
+      cardPresent: p.cardPresent === true,
     });
   } catch (e) {
     failed = cardFailure(e);

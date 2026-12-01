@@ -2,7 +2,7 @@ import { generateKeyPair, SignJWT, exportJWK, createLocalJWKSet } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "@academorix/db";
 
 import { hostMap } from "#lib/host-map";
 import { authAs, idem, testSlug } from "#lib/testing";
@@ -217,6 +217,31 @@ describe("single sign-on (OIDC, end to end)", () => {
     expect(savedView?.oidc?.clientSecretSet).toBe(true);
     expect(silentBeforeTest).toBeNull();
     expect(testPassed).toBe(true);
+  });
+
+  it("stores the attribute map, group reach and test steps as values SQL reads (ACA-2640)", async () => {
+    // Bound as JSON text straight to jsonb they were stored as jsonb strings; now they are an
+    // object, an object and an array, read by key in SQL.
+    const conn = await db.queryRow<{
+      map_kind: string;
+      steps_kind: string;
+      email: string | null;
+      first_step: string | null;
+    }>`
+      SELECT jsonb_typeof(attribute_map) AS map_kind, jsonb_typeof(last_test_steps) AS steps_kind,
+             attribute_map->>'email' AS email, last_test_steps->0->>'step' AS first_step
+      FROM sso_connections WHERE realm_id = ${A.id}`;
+    expect(conn).toEqual({
+      map_kind: "object",
+      steps_kind: "array",
+      email: "email",
+      first_step: "reachable",
+    });
+    const groups = await db.queryAll<{ group_name: string; kind: string; ids: string | null }>`
+      SELECT g.group_name, jsonb_typeof(g.reach) AS kind, jsonb_typeof(g.reach->'academyIds') AS ids
+      FROM sso_group_roles g JOIN sso_connections c ON c.id = g.connection_id
+      WHERE c.realm_id = ${A.id}`;
+    expect(groups).toEqual([{ group_name: "Coaches", kind: "object", ids: "null" }]);
   });
 
   it("signs a new person in just in time with the mapped role, once", async () => {
@@ -564,6 +589,32 @@ describe("who manages an organization's single sign-on (manage_sso, CTO ruling 2
     expect(
       await identity.organizationScim({ id: C.id, enabled: false }, { authData: wideAdmin.auth }),
     ).toEqual({ enabled: false, token: null });
+  });
+
+  it("refuses an owner the organization's single sign-on rule refuses, under every spelling of its id", async () => {
+    // ACA-2778: tenancy's guard judges the organization the id names, not the id's spelling (acc_
+    // with its body in upper case, or the raw uuid the database also reads).
+    const refused = { authData: { ...C.owner.auth, orgSignInRequired: [C.id] } };
+    const before = await revision();
+    const uuid = fromPublicId("account", C.id);
+    for (const id of [C.id, `acc_${C.id.slice(4).toUpperCase()}`, uuid, uuid.toUpperCase()]) {
+      expect(await code(identity.getOrganizationSso({ id }, refused))).toBe("failed_precondition");
+      expect(
+        await code(
+          identity.saveOrganizationSso(
+            { idempotencyKey: idem(), id, revision: before, ...connection([]) },
+            refused,
+          ),
+        ),
+      ).toBe("failed_precondition");
+      expect(await code(identity.organizationScim({ id, enabled: true }, refused))).toBe(
+        "failed_precondition",
+      );
+      expect(await code(identity.organizationSecurityEvents({ id }, refused))).toBe(
+        "failed_precondition",
+      );
+    }
+    expect(await revision()).toBe(before);
   });
 });
 

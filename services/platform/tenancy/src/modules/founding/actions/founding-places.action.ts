@@ -1,10 +1,9 @@
-import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { foundingOffer } from "@academorix/domain";
 
 import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
+import { openDevSeedHere } from "../../../../../service-kit/seed/open-dev-seed";
 import { offersHeld, setDevFoundingChoice } from "../services/founding-grants.service";
 import { foundingTerms } from "../services/founding-terms.service";
 
@@ -60,12 +59,13 @@ export const foundingPlaces = api(
 );
 
 /*
- * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts;
- * `not_found` everywhere else): which path the next self-serve academy founded by `email` takes,
- * whatever earlier runs left in the local database: `founding: true` takes a founding place (12
- * months free on Pro), `false` gets the standard 15-day trial as if the places were used up, `null`
- * forgets the choice. Used once, per address, in this process only; the Ops setting
- * (`foundingOffer.places`) is never written. E2e journey 01 runs both paths with it.
+ * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (`openDevSeedHere`, the one guard of the four
+ * open tenancy seeds, lib/seed/open-dev-seed.ts; `not_found` in every deployed environment): which
+ * path the next self-serve academy founded by `email` takes, whatever earlier runs left in the local
+ * database: `founding: true` takes a founding place (12 months free on Pro), `false` gets the
+ * standard 15-day trial as if the places were used up, `null` forgets the choice. Used once, per
+ * address, in this process only; the Ops setting (`foundingOffer.places`) is never written. E2e
+ * journey 01 runs both paths with it.
  */
 export const devFoundingChoice = api(
   {
@@ -77,8 +77,7 @@ export const devFoundingChoice = api(
   },
   async (req: { email: string; founding: boolean | null }): Promise<{ ok: true }> =>
     guard(async () => {
-      if (!localDevOnly(appMeta().environment))
-        throw coded.notFound("tenancy_not_found", "not found");
+      if (!openDevSeedHere()) throw coded.notFound("tenancy_not_found", "not found");
       setDevFoundingChoice(String(req.email ?? ""), req.founding === null ? null : !!req.founding);
       return { ok: true };
     }),

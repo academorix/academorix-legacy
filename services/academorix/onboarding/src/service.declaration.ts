@@ -235,6 +235,8 @@ never change, and a complete run ignores it. Same ownership as every other run w
         { from: "./modules/onboarding/actions/sample.action", names: ["SampleStateWire"] },
       ],
       handler: { file: "./modules/onboarding/actions/sample.action", export: "sampleStateHandler" },
+      // whether sample data is loaded, and how much: no person in it
+      meta: { risk: "L0" },
     },
   ],
   handWritten: {

@@ -11,8 +11,8 @@ const DL_AR = DATA_LOCATION.ar;
 export const STRINGS: Record<string, string> = {
   "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.":
     "أرسل الرسائل النصية عبر حسابك على Unifonic أو Twilio. الربط مجاني. وواتساب يأتي لاحقاً.",
-  "Send texts through your own Unifonic or Twilio account. Connecting is free, and so is your own WhatsApp account.":
-    "أرسل الرسائل النصية عبر حسابك على Unifonic أو Twilio. الربط مجاني، وكذلك حسابك على واتساب.",
+  "Send texts through your own Unifonic or Twilio account. Connecting is free. Your own WhatsApp account is coming.":
+    "أرسل الرسائل النصية عبر حسابك على Unifonic أو Twilio. الربط مجاني. وربط حسابك على واتساب قادم قريباً.",
   "Memberships, session packs and pay as you go on one invoice per family, paid from the phone, with the money going to your own Stripe account.":
     "اشتراكات وباقات حصص والدفع لكل حصة في فاتورة واحدة لكل عائلة، تُدفع من الهاتف، وتصل الأموال إلى حسابك على Stripe.",
   "Fees paid, not chased": "رسوم تُدفع بلا مطاردة",
@@ -528,16 +528,16 @@ export const STRINGS: Record<string, string> = {
   "A staff thread with an athlete under 18 on a phone: the guardian is copied and a notice says so":
     "محادثة موظف مع لاعب دون 18 على هاتف: ولي الأمر في النسخة وإشعار يذكر ذلك",
   "Announcements and notices that arrive": "إعلانات وتنبيهات تصل",
-  "Tell a whole team about a pitch change and see who has read it. Push, email, text and WhatsApp follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners.":
-    "أخبر فريقاً كاملاً بتغيير الملعب وشاهد من قرأ. تتبع الإشعارات الفورية والبريد والرسائل النصية وواتساب إعدادات كل شخص، مع ساعات هدوء وملخص أسبوعي للعائلات والمدرّبين والمالكين.",
+  "Tell a whole team about a pitch change and see who has read it. Push, email and text follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners. WhatsApp is coming.":
+    "أخبر فريقاً كاملاً بتغيير الملعب وشاهد من قرأ. تتبع الإشعارات الفورية والبريد والرسائل النصية إعدادات كل شخص، مع ساعات هدوء وملخص أسبوعي للعائلات والمدرّبين والمالكين. وواتساب قادم قريباً.",
   "Announcements with read receipts": "إعلانات مع إيصالات قراءة",
   "Choose an audience, write once, and see who has read it and who has not yet.":
     "اختر الجمهور، واكتب مرة واحدة، وشاهد من قرأ ومن لم يقرأ بعد.",
   "A new announcement to U10 Boys families with push, email and text chosen":
     "إعلان جديد لعائلات تحت 10 بنين مع اختيار الإشعار الفوري والبريد والرسالة النصية",
   "Your wording, in each language": "صياغتك، بكل لغة",
-  "Change how any notice reads for push, texts, WhatsApp and the first lines of an email.":
-    "غيّر طريقة قراءة أي تنبيه في الإشعارات الفورية والرسائل النصية وواتساب وأول أسطر البريد.",
+  "Change how any notice reads for push, texts and the first lines of an email.":
+    "غيّر طريقة قراءة أي تنبيه في الإشعارات الفورية والرسائل النصية وأول أسطر البريد.",
   "Notification wording settings with the session moved, session cancelled and payment notices":
     "إعدادات صياغة الإشعارات مع تغيير موعد الحصة وإلغائها وتنبيهات الدفع",
   "Your own channels": "قنواتك الخاصة",
@@ -593,8 +593,7 @@ export const STRINGS: Record<string, string> = {
   "Reach everyone": "صِل إلى الجميع",
   "Direct, group, team and broadcast threads": "محادثات مباشرة وجماعية وللفرق وللبث",
   "Announcements to an audience with read receipts": "إعلانات لجمهور مع إيصالات قراءة",
-  "Push, email, text and WhatsApp with retries":
-    "إشعارات فورية وبريد ورسائل نصية وواتساب مع إعادة محاولة",
+  "Push, email and text with retries": "إشعارات فورية وبريد ورسائل نصية مع إعادة محاولة",
   "Quiet hours and digest mode per person": "ساعات هدوء ونمط ملخص لكل شخص",
   "Weekly digests for families, coaches and owners": "ملخصات أسبوعية للعائلات والمدرّبين والمالكين",
   "Notice wording per academy and language": "صياغة الإشعارات لكل أكاديمية ولغة",

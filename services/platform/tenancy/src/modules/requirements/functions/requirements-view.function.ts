@@ -1,4 +1,5 @@
 import {
+  isOwedRow,
   AGREEMENT_KINDS,
   LEGAL_LOCALES,
   LEGAL_REGISTRY,
@@ -207,6 +208,7 @@ export interface AcceptanceRecord {
 
 export type RequirementDetailWire =
   | { kind: "payout"; state: PayFactsLite["state"]; dueCount: number }
+  | { kind: "business_verification"; caseId: string | null }
   | { kind: "background_checks"; total: number; valid: number; expired: number; missing: number }
   | { kind: "safeguarding_lead"; leadCount: number | null };
 
@@ -231,6 +233,32 @@ export interface RequirementItemWire {
   text: string | null;
   /** Derived items: the facts behind the status, counts and words only. */
   detail: RequirementDetailWire | null;
+}
+
+/**
+ * A requirement someone else asked for, from the same register (Stripe, the telecom regulator, safety, or
+ * Academorix asking for a document of its own): the second list on the page. A row the academy owes by
+ * key is an item (above), never also a request: one row, one place.
+ */
+export interface RequirementRequestRecord {
+  id: string;
+  /** The register kind (trade_licence, proof_of_address, background_check, sms_sender_letter, …). */
+  kind: string;
+  /** stripe | telecom_regulator | safety | academorix */
+  requester: string;
+  status: RequirementStatus;
+  reason: string | null;
+  referenceMasked: string | null;
+  fileCount: number;
+  sentAt: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+/** The KYB case's row in the register: its status as the Requirements centre words it. */
+export interface BusinessRecord {
+  status: RequirementStatus;
+  caseId: string | null;
 }
 
 export interface AgreementAcceptanceWire {
@@ -298,9 +326,25 @@ export interface RequirementsWire {
   foundingOffer: boolean;
   gate: GoLiveGate;
   items: RequirementItemWire[];
+  /** Documents others asked for, from the same register (ACA-2586); never an item above. */
+  requests: RequirementRequestRecord[];
   agreements: AgreementWire[];
   coaches: CoachVerificationWire[];
+  /**
+   * The caller may accept agreements here (ACA-2585): an owner or admin (`settings.tenant.edit` on
+   * the academy) in their own session, never a support session. The console shows Accept only
+   * when this is true; `POST /tenancy/agreements/accept` checks the same thing again.
+   */
+  canAccept: boolean;
 }
+
+/** Who is reading the page, as far as the page shows actions (decided by the endpoint from AuthData). */
+export interface RequirementsViewer {
+  canAccept: boolean;
+}
+
+/** Nobody may accept unless the endpoint says so: a page built without a viewer shows no action. */
+export const NO_ACTIONS: RequirementsViewer = { canAccept: false };
 
 export interface RequirementsInput {
   businessType: string | null;
@@ -308,6 +352,16 @@ export interface RequirementsInput {
   cardPayments: boolean;
   foundingOffer: boolean;
   items: readonly ItemRecord[];
+  /** The register's other rows: what others asked for (`RequirementRequestRecord`). */
+  requests: readonly RequirementRequestRecord[];
+  /** The academy's business verification row; null before a case was ever opened. */
+  business: BusinessRecord | null;
+  /**
+   * The register answered and holds everything the academy sent. False keeps the gate shut (no rows read
+   * means nothing is approved) and keeps every writer of `verified_at` from acting on an empty or partial
+   * read: it is also false while the academy still has old items waiting to be handed over.
+   */
+  registerKnown: boolean;
   acceptances: readonly AcceptanceRecord[];
   founding: FoundingAgreementDoc | null;
   pay: PayFactsLite | null;
@@ -344,6 +398,7 @@ export function requirementStatesOf(input: RequirementsInput): RequirementItemSt
   }
   for (const i of input.items) out.push({ key: i.key, status: i.status });
   out.push({ key: "payout_details", status: payoutStatus(input.pay) });
+  out.push({ key: "business_verification", status: input.business?.status ?? "todo" });
   out.push({ key: "staff_background_checks", status: backgroundChecksStatus(input.safety) });
   out.push({ key: "safeguarding_lead", status: safeguardingLeadStatus(input.safety) });
   return out;
@@ -363,6 +418,8 @@ const detailOf = (key: RequirementKey, input: RequirementsInput): RequirementDet
     return input.pay
       ? { kind: "payout", state: input.pay.state, dueCount: input.pay.dueCount }
       : null;
+  if (key === "business_verification")
+    return { kind: "business_verification", caseId: input.business?.caseId ?? null };
   if (key === "safeguarding_lead")
     return { kind: "safeguarding_lead", leadCount: input.safety?.leadCount ?? null };
   if (key === "staff_background_checks") {
@@ -392,8 +449,11 @@ const acceptanceWire = (a: AcceptanceRecord): AgreementAcceptanceWire => ({
   orderForm: a.orderForm,
 });
 
-/** The whole `GET /tenancy/requirements` answer. */
-export function buildRequirements(input: RequirementsInput): RequirementsWire {
+/** The whole `GET /tenancy/requirements` answer, with the actions `viewer` may take (none by default). */
+export function buildRequirements(
+  input: RequirementsInput,
+  viewer: RequirementsViewer = NO_ACTIONS,
+): RequirementsWire {
   const kind = requirementsKindOf(input.businessType);
   const rows = requirementRowsOf(input);
   const byKey = new Map(input.items.map((i) => [i.key as string, i] as const));
@@ -459,8 +519,10 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
     foundingOffer: input.foundingOffer,
     gate: goLiveGate(rows),
     items,
+    requests: [...input.requests],
     agreements,
     coaches,
+    canAccept: viewer.canAccept === true,
   };
 }
 
@@ -482,3 +544,70 @@ export const groupRows = (
   rows: readonly RequirementRow[],
   group: GateGroup,
 ): readonly RequirementRow[] => rows.filter((r) => r.gates && gateGroupOf(r.key) === group);
+
+// --- the register's rows -------------------------------------------------------------------------------------------
+
+/** A row of the one requirements register, as the verification service answers it (register.ts `RegisterItemWire`). */
+export interface RegisterRowLite {
+  id: string;
+  kind: string;
+  requester: string;
+  status: RequirementStatus;
+  reason: string | null;
+  fileIds: string[];
+  numberLast4: string | null;
+  referenceMasked: string | null;
+  text: string | null;
+  attempt: number;
+  caseId: string | null;
+  createdAt: string;
+  submittedAt: string | null;
+  decidedAt: string | null;
+}
+
+export interface RegisterRecords {
+  items: ItemRecord[];
+  requests: RequirementRequestRecord[];
+  business: BusinessRecord | null;
+}
+
+/**
+ * Sort the register's current rows into the page's three places (ACA-2586): the items an academy owes by
+ * key (a review kind at its usual requester), the business verification row, and everything else asked
+ * of it. Every row lands in exactly one of them, so nothing is listed, or counted, twice.
+ */
+export function registerRecords(rows: readonly RegisterRowLite[]): RegisterRecords {
+  const out: RegisterRecords = { items: [], requests: [], business: null };
+  for (const r of rows) {
+    if (r.kind === "business_verification") {
+      out.business = { status: r.status, caseId: r.caseId };
+    } else if (isOwedRow(r.kind, r.requester)) {
+      out.items.push({
+        itemId: r.id,
+        key: r.kind,
+        status: r.status,
+        fileIds: [...r.fileIds],
+        numberLast4: r.numberLast4,
+        text: r.text,
+        submittedAt: r.submittedAt,
+        decidedAt: r.decidedAt,
+        decisionReason: r.reason,
+        attempt: r.attempt,
+      });
+    } else {
+      out.requests.push({
+        id: r.id,
+        kind: r.kind,
+        requester: r.requester,
+        status: r.status,
+        reason: r.reason,
+        referenceMasked: r.referenceMasked,
+        fileCount: r.fileIds.length,
+        sentAt: r.submittedAt,
+        decidedAt: r.decidedAt,
+        createdAt: r.createdAt,
+      });
+    }
+  }
+  return out;
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  afterPasskeyRegistered,
   backupCodesText,
   enrolProblem,
   groupSecret,
@@ -73,4 +74,10 @@ test("a QR code is refused past its capacity and sized by length", () => {
   assert.equal(versionFor(1), 1);
   assert.equal(versionFor(14), 1);
   assert.equal(versionFor(15), 2);
+});
+
+test("a passkey enrolment shows the backup codes the server issued before the gate opens (ACA-2707)", () => {
+  assert.equal(afterPasskeyRegistered(["aaaa-bbbb"]), "passkeyCodes");
+  // The account still has unused codes: the server issued none, straight to the assertion.
+  assert.equal(afterPasskeyRegistered([]), "passkey");
 });

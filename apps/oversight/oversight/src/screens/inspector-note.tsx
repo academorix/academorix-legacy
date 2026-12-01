@@ -10,7 +10,7 @@ import { CountedText } from "@/components/fields/fields";
 import { PhotoStep } from "@/components/field-kit/field-kit";
 import { OptionalMark } from "@/components/field-label/field-label";
 import { QueryState } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Picker } from "@/components/picker/picker";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

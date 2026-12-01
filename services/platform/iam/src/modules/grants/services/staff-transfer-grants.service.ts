@@ -6,7 +6,7 @@ import type { StaffTransferCompletedV1 } from "../../../../../tenancy/src/infra/
 import { COACH_ROLES } from "#lib/coach-scope";
 import { systemAuditMessage } from "#lib/system-audit";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
-import { publishGrant } from "../events/events.event";
+import { publishGrantChangesSoon, stageGrantChange } from "../actions/grant-outbox";
 import { bumpVersion } from "./grants.service";
 import { getOrm } from "../../../database/orm";
 
@@ -115,12 +115,15 @@ export async function onStaffTransferCompleted(msg: StaffTransferCompletedV1): P
       : [];
     await em.flush();
     await bumpVersion(em, tenantUuid, userUuid);
+    // ACA-2929: the events commit with the grants (iam's outbox), published just below.
+    for (const g of given) await stageGrantChange(em, msg.tenantId, "given", g);
+    for (const g of old) await stageGrantChange(em, msg.tenantId, "revoked", g);
     return { revoked: old, given };
   });
   if (!done) return;
+  await publishGrantChangesSoon(msg.tenantId);
 
   for (const g of done.given) {
-    await publishGrant(msg.tenantId, "given", g);
     await auditRecorded.publish(
       systemAuditMessage(msg.tenantId, SYSTEM, {
         action: "grant.given",
@@ -136,7 +139,6 @@ export async function onStaffTransferCompleted(msg: StaffTransferCompletedV1): P
     );
   }
   for (const g of done.revoked) {
-    await publishGrant(msg.tenantId, "revoked", g);
     await auditRecorded.publish(
       systemAuditMessage(msg.tenantId, SYSTEM, {
         action: "grant.revoked",

@@ -16,7 +16,10 @@ import {
   type RichText,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { HELP_CENTRE_URL } from "@/src/constants/marketing/content/collections.constant";
+import {
+  HELP_CENTRE_URL,
+  helpCentreLanguage,
+} from "@/src/constants/marketing/content/collections.constant";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
 /** The kit on a document's sections (the hub page carries it). */
@@ -50,9 +53,12 @@ export async function libraryIndex(locale: Locale): Promise<Map<string, LibraryD
   );
 }
 
-/** A page of the Help Centre in the visitor's language (`path` inside it, "" for its home). */
+/**
+ * A page of the Help Centre in the visitor's language (`path` inside it, "" for its home), or in
+ * English when the Help Centre does not serve that language (`helpCentreLanguage`).
+ */
 export function helpHref(locale: Locale, path = ""): string {
-  return `${HELP_CENTRE_URL}/${locale}${path}`;
+  return `${HELP_CENTRE_URL}/${helpCentreLanguage(locale)}${path}`;
 }
 
 /** What kind a card is on the hub's filters. */

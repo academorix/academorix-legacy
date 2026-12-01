@@ -1,11 +1,14 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { PHOTO_CONSENT_TEXT_VERSION, PHOTO_REASK_SETTING } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { safety, settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
+import type { SettingsChangedV1 } from "../../../../../../platform/settings/src/infra/topics";
 import { dropConsentPolicy, photoPolicyFrom } from "../services/consent-policy.service";
+import { onPhotoReaskChanged } from "../../../../consent-reannounce";
 import { ConsentRow } from "../../../database/entities/entities";
+import * as events from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
 import { careWorld, type CareWorld } from "../../../__tests__/test-world";
 
@@ -166,5 +169,92 @@ describe("photo consent with no wording version (ACA-1883)", () => {
     const photo = (await safety.consentCenter({ athleteId: id }, g())).current.photo;
     expect(photo.askAgain).toBe(true);
     expect(await allowed([id])).toEqual([id]);
+  });
+
+  it("D4: the re-ask setting turned on announces the grace end, off announces none, a lapsed yes counts again", async () => {
+    const id = await childWithOldYes("Toggle");
+    const change: SettingsChangedV1 = {
+      version: 1,
+      dedupeKey: `reask:${idem()}`,
+      tenantId: w.tenantId,
+      scope: "tenant",
+      ref: null,
+      key: PHOTO_REASK_SETTING,
+      seq: 1,
+      occurredAt: new Date().toISOString(),
+    };
+    /** The subscription handler run as a delivery would; what it announced for this child. */
+    const deliver = async () => {
+      const spy = vi.spyOn(events.consentChanged, "publish").mockResolvedValue("msg");
+      try {
+        await onPhotoReaskChanged(change);
+        return spy.mock.calls.map(([m]) => m).filter((m) => m.athleteId === id);
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const media = async () =>
+      (await safety.mediaConsents({ authData: w.owner })).decisions.find(
+        (d) => d.athleteId === id && d.kind === "photo",
+      );
+    try {
+      // On: announced in force with the end of its grace.
+      await setReask(true);
+      const on = await deliver();
+      expect(on).toEqual([
+        expect.objectContaining({
+          kind: "photo",
+          granted: true,
+          inForce: true,
+          inForceUntil: expect.any(String),
+        }),
+      ]);
+      expect(Date.parse(on[0]?.inForceUntil ?? "")).toBeGreaterThan(Date.now() + 29 * DAY);
+      // Its grace runs out (safety's clock 31 days on): it lapses, a no for community and sites.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date(Date.now() + 31 * DAY));
+        dropConsentPolicy(w.tenantId);
+        expect(await media()).toMatchObject({ granted: false });
+        expect(await allowed([id])).toEqual([]);
+      } finally {
+        vi.useRealTimers();
+        dropConsentPolicy(w.tenantId);
+      }
+      // Off: announced again, read later, in force with no end; the lapsed yes counts again.
+      await setReask(false);
+      const off = await deliver();
+      expect(off).toEqual([
+        expect.objectContaining({ kind: "photo", inForce: true, inForceUntil: null }),
+      ]);
+      expect(off[0]?.decisionsThrough).toBe(on[0]?.decisionsThrough);
+      expect(Date.parse(off[0]?.resolvedAt ?? "")).toBeGreaterThanOrEqual(
+        Date.parse(on[0]?.resolvedAt ?? ""),
+      );
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date(Date.now() + 31 * DAY));
+        dropConsentPolicy(w.tenantId);
+        expect(await media()).toMatchObject({ granted: true });
+        expect(await allowed([id])).toEqual([id]);
+      } finally {
+        vi.useRealTimers();
+        dropConsentPolicy(w.tenantId);
+      }
+      // Another setting changes nothing.
+      expect(
+        await (async () => {
+          const spy = vi.spyOn(events.consentChanged, "publish").mockResolvedValue("msg");
+          try {
+            await onPhotoReaskChanged({ ...change, key: "consent.other" });
+            return spy.mock.calls.length;
+          } finally {
+            spy.mockRestore();
+          }
+        })(),
+      ).toBe(0);
+    } finally {
+      await setReask(true);
+    }
   });
 });

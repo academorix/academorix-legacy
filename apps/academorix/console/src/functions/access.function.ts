@@ -1,3 +1,4 @@
+import { useFlag } from "@academorix/api/react";
 import {
   canOpenConsolePath,
   consoleAreaFor,
@@ -13,6 +14,7 @@ import { useCallback, useMemo } from "react";
 
 import { useConsoleSession } from "../components/console-session/console-session";
 import { pathEnabled } from "./modules.function";
+import { switchedOn } from "./switched-pages";
 
 /*
  * What the signed-in person may open (nav, settings menu, ⌘K and the route gate) — a UI
@@ -52,15 +54,21 @@ export function useHolds(): (permission: AcademorixPermission) => boolean {
 }
 
 /**
- * `(path) => boolean` for the person's permissions AND the build's module flags: a module
- * that is off in this environment is not listed in the nav or ⌘K (the route gate shows its
- * "Coming soon" page for a typed link).
+ * `(path) => boolean` for the person's permissions AND the build's module flags AND the
+ * academy switches the server answers (lib/switched-pages.ts): a module that is off in this
+ * environment is not listed in the nav or ⌘K (the route gate shows its "Coming soon" page for
+ * a typed link), and neither is a page whose academy switch is off (Vision while cameras are).
  */
 export function useCanOpen(): (path: string) => boolean {
   const holds = useHolds();
+  // Both are the server's answer for the academy (Member Config); each hook runs on every render.
+  const camerasAvailable = useFlag("venue.cameras.available") === true;
+  const camerasOn = useFlag("venue.cameras") === true;
+  const cameras = camerasAvailable && camerasOn;
   return useCallback(
-    (path: string) => pathEnabled(path) && canOpenConsolePath(holds, path),
-    [holds],
+    (path: string) =>
+      pathEnabled(path) && switchedOn(path, { cameras }) && canOpenConsolePath(holds, path),
+    [holds, cameras],
   );
 }
 

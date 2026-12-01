@@ -5,7 +5,7 @@ import {
   useMySecurity,
   useRequestSecondFactorCode,
 } from "@academorix/api/react";
-import { isIdentityError } from "@academorix/identity";
+import { isIdentityError, passkeyFailure } from "@academorix/identity";
 import {
   CircleInfo,
   Envelope,
@@ -21,6 +21,7 @@ import { Notice } from "@/components/platform";
 import { ArrowButton } from "@/components/platform/arrow-link";
 import { CodeField } from "@/components/platform/code-field";
 import { identity } from "@/functions/identity.function";
+import { reportPasskeyFailure } from "@/functions/passkey-failure";
 import { useT } from "@/components/i18n/i18n";
 
 import { useWidgetT } from "./strings";
@@ -111,6 +112,8 @@ export function ConfirmItsYou({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A closed or timed-out passkey prompt: the muted line, announced politely (ui.md 5g.8).
+  const [notUsed, setNotUsed] = useState(false);
   const [wrong, setWrong] = useState(false);
   // The server took the code: the cells wave once (code-field.css) before the dialog closes.
   const [accepted, setAccepted] = useState(false);
@@ -143,6 +146,7 @@ export function ConfirmItsYou({
     setView("choose");
     setCode("");
     setError(null);
+    setNotUsed(false);
     setWrong(false);
     setAccepted(false);
     setBusy(false);
@@ -163,16 +167,22 @@ export function ConfirmItsYou({
   async function passkey() {
     setView("waiting");
     setError(null);
+    setNotUsed(false);
     try {
       const outcome = await identity.signInPasskey();
       if (outcome.status === "signed_in") return done("passkey");
       setError(w("console.website.widgets.confirm.failed"));
     } catch (e) {
-      setError(
-        isIdentityError(e, "cancelled")
-          ? w("console.website.widgets.confirm.cancelled")
-          : w("console.website.widgets.confirm.failed"),
-      );
+      // The one shared map (ACA-2765): the emailed code is always the other way here.
+      reportPasskeyFailure(e, "sign_in");
+      const failure = passkeyFailure(e, { ceremony: "sign_in", otherWay: true });
+      if (isIdentityError(e, "cancelled") || failure.cancelled) setNotUsed(true);
+      else
+        setError(
+          isIdentityError(e) && failure.name === "UnknownError"
+            ? w("console.website.widgets.confirm.failed")
+            : t(failure.copyKey),
+        );
     }
     setView("choose");
   }
@@ -181,6 +191,7 @@ export function ConfirmItsYou({
   async function emailCode() {
     if (lockMinutesLeft()) return setView("code");
     setError(null);
+    setNotUsed(false);
     setWrong(false);
     setCode("");
     try {
@@ -392,6 +403,11 @@ export function ConfirmItsYou({
                     <Smartphone aria-hidden className="size-4" />
                     {w("console.website.widgets.confirm.code")}
                   </Button>
+                ) : null}
+                {notUsed ? (
+                  <p className="type-small text-muted" role="status">
+                    {t("passkey.failure.notUsedOther")}
+                  </p>
                 ) : null}
                 {error ? (
                   <p className="type-small text-danger" role="alert">

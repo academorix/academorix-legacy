@@ -6,7 +6,7 @@ import {
   validateAttendanceHistoryImport,
   type AttendanceHistoryReport,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { activity, scheduling } from "~encore/clients";
 
@@ -19,12 +19,14 @@ import { recordChanged } from "../../../../../../platform/live/src/infra/topics"
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
+  ImportBatchRow,
   MarkRow,
   RegisterRow,
   type Register as RegisterEntity,
 } from "../../../database/entities/entities";
 import { attendanceHistoryImported } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
+import { gate } from "./gate";
 
 /*
  * `POST /attendance/history` (backlog J2) — the attendance marks of sessions the history import
@@ -82,6 +84,8 @@ export interface AttendanceHistoryResultWire {
   sessions: string[];
   /** Marks written (0 on a dry run). */
   written: number;
+  /** The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was written. */
+  batchId: string | null;
 }
 
 function wireOf(report: AttendanceHistoryReport) {
@@ -115,6 +119,7 @@ export const importAttendanceHistory = api(
   async (req: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       if (!isOwnerOrAdmin(a))
         throw coded.permissionDenied(
           "attendance_history_owner_or_admin_only",
@@ -195,7 +200,7 @@ export const importAttendanceHistory = api(
           blockedEvents: blocked,
         });
         const wire = wireOf(report);
-        if (req.dryRun) return { ...wire, dryRun: true, sessions: [], written: 0 };
+        if (req.dryRun) return { ...wire, dryRun: true, sessions: [], written: 0, batchId: null };
         if (report.fileErrors.length)
           throw coded.failedPrecondition("attendance_history_file_invalid", report.fileErrors[0]!);
         if (report.invalid)
@@ -204,7 +209,8 @@ export const importAttendanceHistory = api(
             `${report.invalid} row${report.invalid > 1 ? "s have" : " has"} errors — fix them (a dry run lists them) and send the file again`,
           );
         const todo = report.rows.flatMap((r) => (r.row && !r.exists ? [r.row] : []));
-        if (!todo.length) return { ...wire, dryRun: false, sessions: [], written: 0 };
+        if (!todo.length)
+          return { ...wire, dryRun: false, sessions: [], written: 0, batchId: null };
 
         const byEvent = new Map(sessions.map((s) => [s.eventId, s]));
         const touched = await withTenant(orm, a, async (em) => {
@@ -212,6 +218,9 @@ export const importAttendanceHistory = api(
             `attendance:${a.tenantID}:history`,
           ]);
           const out = new Set<string>();
+          // What THIS run created (never a mark that was already there), so it can be undone (history-undo.ts).
+          const createdMarks: string[] = [];
+          const createdRegisters: string[] = [];
           const marksByEvent = new Map<string, { athleteId: string; status: HistoryStatus }[]>();
           const registers = new Map<string, RegisterEntity | null>();
           let written = 0;
@@ -227,6 +236,7 @@ export const importAttendanceHistory = api(
                 );
             if (reg && reg.state !== "confirmed") continue; // started meanwhile: leave it
             if (!reg) {
+              createdRegisters.push(r.eventId);
               reg = em.create(RegisterRow, {
                 eventId: r.eventId as never,
                 tenantId: a.tenantID as never,
@@ -268,6 +278,7 @@ export const importAttendanceHistory = api(
               updatedAt: now,
             });
             out.add(r.eventId);
+            createdMarks.push(`${r.eventId}:${r.athleteId}`);
             marksByEvent.set(r.eventId, [
               ...(marksByEvent.get(r.eventId) ?? []),
               { athleteId: r.athleteId, status: r.status as HistoryStatus },
@@ -275,7 +286,24 @@ export const importAttendanceHistory = api(
             written++;
           }
           await em.flush();
-          return { sessions: [...out], written, marksByEvent };
+          let batchId: string | null = null;
+          if (createdMarks.length) {
+            batchId = newPublicId("importBatch");
+            em.create(ImportBatchRow, {
+              id: batchId,
+              tenantId: a.tenantID,
+              kind: "attendance_history",
+              createdBy: a.userID,
+              createdAt: now,
+              status: "done",
+              createdIds: createdMarks,
+              createdRegisters,
+              undoneAt: null,
+              undoneBy: null,
+            });
+            await em.flush();
+          }
+          return { sessions: [...out], written, marksByEvent, batchId };
         });
         // Reports only (not `attendance-submitted`: no notices, no streaks; not
         // `attendance-recorded`: no units): so the history counts in the attendance analytics.
@@ -316,7 +344,13 @@ export const importAttendanceHistory = api(
             reason: "History import",
             idempotencyKey: req.idempotencyKey,
           });
-        return { ...wire, dryRun: false, sessions: touched.sessions, written: touched.written };
+        return {
+          ...wire,
+          dryRun: false,
+          sessions: touched.sessions,
+          written: touched.written,
+          batchId: touched.batchId,
+        };
       };
       return req.dryRun
         ? run()

@@ -120,8 +120,8 @@ export const STRINGS: Record<string, string> = {
   Registers: "Журналы посещаемости",
   "Check-in and out": "Приход и уход",
   "Emergency alerts": "Экстренные оповещения",
-  "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.":
-    "Сообщения, которые они отправляют через пуш, почту, СМС или WhatsApp, никогда не расходуют лимит.",
+  "The messages these send, by push, email or SMS, are never counted against an allowance.":
+    "Сообщения, которые они отправляют через пуш, почту или СМС, никогда не расходуют лимит.",
 
   // Enterprise
   "Enterprise starts at 2,000 athletes and five academies under one organization, with a named manager and terms agreed with you.":
@@ -158,6 +158,8 @@ export const STRINGS: Record<string, string> = {
     "Начиная с Pro: без Powered by Academorix. Входит в Business и Enterprise.",
   "Business, Enterprise": "Business, Enterprise",
   "Pro or higher": "Pro или выше",
+  // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
+  "Not on sale yet": "Пока не продаётся",
   "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} в месяц",
   "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
     "Начиная с Business, оплата за год, плюс {{price:addon.branded_app.business.setup}} за настройку.",
@@ -231,7 +233,7 @@ export const STRINGS: Record<string, string> = {
   "Add-ons and plans compared": "Дополнения и тарифы в сравнении",
   "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. No VAT charged.":
     "Каждое дополнение Academorix с одной ценой: на этой странице, в панели управления и в вашем счёте она одинаковая. Оцените свой месяц и сравните все тарифы. НДС не взимается.",
-  Breadcrumb: "Хлебные крошки",
+  Breadcrumb: "Навигационная цепочка",
   "Every extra, one honest price": "Каждое дополнение: одна честная цена",
   "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
     "Скрытые доплаты делают дешёвый тариф дорогим. Тарифы отличаются только размером. Всё остальное — дополнения с одной ценой, одинаковой на этой странице, в панели управления и в счёте, а старшие тарифы включают их больше.",
@@ -315,8 +317,8 @@ export const STRINGS: Record<string, string> = {
   "An example month on Pro": "Пример месяца на Pro",
   "Pro plan": "Тариф Pro",
 
-  "Own email sender, own WhatsApp number, extra branch and 2 staff logins":
-    "Свой адрес отправителя, свой номер WhatsApp, дополнительный филиал и 2 входа для сотрудников",
+  "White label, own email sender, extra branch and 2 staff logins":
+    "White label, свой адрес отправителя, дополнительный филиал и 2 входа для сотрудников",
 
   "Payroll and WPS for 19 employees": "Зарплаты и WPS для 19 сотрудников",
 

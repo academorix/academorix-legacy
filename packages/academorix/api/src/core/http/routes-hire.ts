@@ -1,6 +1,12 @@
 import type { AcademorixClient } from "../client";
 import type Client from "../generated/encore-client";
-import type { HireExtraView, HireQuoteDraft, HireQuoteView, HireTermsView } from "../academy/hire";
+import type {
+  HireExtraView,
+  HirePackageDraft,
+  HireQuoteDraft,
+  HireQuoteView,
+  HireTermsView,
+} from "../academy/hire";
 import type { HttpRoutes } from "./routes";
 
 /*
@@ -24,6 +30,20 @@ const quoteBody = (d: HireQuoteDraft) => ({
   hirerEmail: d.hirerEmail,
   ...(d.hirerPhone !== undefined ? { hirerPhone: d.hirerPhone } : {}),
   minorsTakePart: d.minorsTakePart,
+  ...(d.packageId !== undefined ? { packageId: d.packageId } : {}),
+  ...(d.guests !== undefined ? { guests: d.guests } : {}),
+});
+
+/** A package draft as the endpoint takes it (mutable arrays, the same fields). */
+const packageBody = (d: HirePackageDraft) => ({
+  name: d.name,
+  kind: d.kind,
+  durationMinutes: d.durationMinutes,
+  priceMinor: d.priceMinor,
+  maxGuests: d.maxGuests,
+  ...(d.depositMinor !== undefined ? { depositMinor: d.depositMinor } : {}),
+  spaceIds: [...d.spaceIds],
+  ...(d.included ? { included: d.included.map((x) => ({ ...x })) } : {}),
 });
 
 export const HIRE_ROUTES: HttpRoutes = {
@@ -149,6 +169,71 @@ export const HIRE_ROUTES: HttpRoutes = {
         ...quoteBody(i),
       })) as HireQuoteView,
   },
+
+  // --- events and parties packages (ACA-1498)
+  hirePackages: {
+    service: "facilities",
+    endpoint: "GET /facilities/hire/packages",
+    impl: (c) => async () => (await c.enc.facilities.hirePackages()).packages,
+  },
+  createHirePackage: {
+    service: "facilities",
+    endpoint: "POST /facilities/hire/packages",
+    impl: (c) => async (i) =>
+      c.enc.facilities.createHirePackage({
+        idempotencyKey: i.idempotencyKey,
+        ...packageBody(i),
+      }),
+  },
+  updateHirePackage: {
+    service: "facilities",
+    endpoint: "PUT /facilities/hire/packages/:packageId",
+    impl: (c) => async (i) =>
+      c.enc.facilities.updateHirePackage(i.packageId, {
+        idempotencyKey: i.idempotencyKey,
+        version: i.version,
+        ...packageBody(i),
+      }),
+  },
+  setHirePackageActive: {
+    service: "facilities",
+    endpoint: "PUT /facilities/hire/packages/:packageId/active",
+    impl: (c) => async (i) =>
+      c.enc.facilities.setHirePackageActive(i.packageId, {
+        idempotencyKey: i.idempotencyKey,
+        version: i.version,
+        active: i.active,
+      }),
+  },
+  approvePackageQuote: {
+    service: "facilities",
+    endpoint: "POST /facilities/hire/quotes/:quoteId/approve",
+    impl: (c) => async (i) =>
+      c.enc.facilities.approvePackageQuote(i.quoteId, {
+        idempotencyKey: i.idempotencyKey,
+        version: i.version,
+      }),
+  },
+  sendPackagePayLink: {
+    service: "facilities",
+    endpoint: "POST /facilities/hire/quotes/:quoteId/pay-link",
+    impl: (c) => async (i) =>
+      c.enc.facilities.sendPackagePayLink(i.quoteId, {
+        idempotencyKey: i.idempotencyKey,
+        ...(i.acknowledgeWarnings !== undefined
+          ? { acknowledgeWarnings: i.acknowledgeWarnings }
+          : {}),
+      }),
+  },
+  withdrawPackagePayLink: {
+    service: "facilities",
+    endpoint: "POST /facilities/hire/quotes/:quoteId/pay-link/withdraw",
+    impl: (c) => async (i) =>
+      c.enc.facilities.withdrawPackagePayLink(i.quoteId, {
+        idempotencyKey: i.idempotencyKey,
+        reason: i.reason,
+      }),
+  },
 };
 
 // --- type-level drift check (as `routes.fit.ts`): each contract result fits its wire, field for field --------------
@@ -183,4 +268,13 @@ export const HIRE_ROUTE_FITS = {
   createHireQuote: fits<Fits<Out<"createHireQuote">, Wire<"createHireQuote">>>(true),
   setHireQuoteStatus: fits<Fits<Out<"setHireQuoteStatus">, Wire<"setHireQuoteStatus">>>(true),
   replaceHireQuote: fits<Fits<Out<"replaceHireQuote">, Wire<"replaceHireQuote">>>(true),
+  hirePackages:
+    fits<Fits<ElementOf<Out<"hirePackages">>, Wire<"hirePackages">["packages"][number]>>(true),
+  createHirePackage: fits<Fits<Out<"createHirePackage">, Wire<"createHirePackage">>>(true),
+  updateHirePackage: fits<Fits<Out<"updateHirePackage">, Wire<"updateHirePackage">>>(true),
+  setHirePackageActive: fits<Fits<Out<"setHirePackageActive">, Wire<"setHirePackageActive">>>(true),
+  approvePackageQuote: fits<Fits<Out<"approvePackageQuote">, Wire<"approvePackageQuote">>>(true),
+  sendPackagePayLink: fits<Fits<Out<"sendPackagePayLink">, Wire<"sendPackagePayLink">>>(true),
+  withdrawPackagePayLink:
+    fits<Fits<Out<"withdrawPackagePayLink">, Wire<"withdrawPackagePayLink">>>(true),
 } as const;

@@ -60,8 +60,6 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   profile: { section: "privacy", personas: ["athlete"] },
   // a staff member's own yes to their photo on the academy's public website (FA-12g)
   websitePhoto: { section: "privacy", personas: ["coach", "staff"] },
-  // support chat (Intercom) runs only after this consent (spec 046)
-  chat: { section: "privacy" },
   // Sidekick reply preferences, dictation and hints: their editor is the Sidekick settings sheet
   // (src/app/ai/settings.tsx, from the assistant's gear)
   preferences: { section: "help" },

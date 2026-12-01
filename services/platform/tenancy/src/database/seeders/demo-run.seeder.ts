@@ -35,10 +35,11 @@ import {
 
 import { COVERAGE_EXEMPT } from "#lib/seed/coverage-exempt";
 import { DEMO_RPC_LIMIT, mapLimit } from "#lib/seed/map-limit";
-import { openDevSeedAllowed, resetConfirmed } from "#lib/seed/policy";
-import { purgeAllRows, type PurgeAllRequest, type PurgeAllResponse } from "#lib/seed/purge-all";
+import { resetConfirmed } from "#lib/seed/policy";
+import { type PurgeAllRequest, type PurgeAllResponse, purgeAllRows } from "#lib/seed/purge-all";
 import { buildDemoWorld } from "#lib/seed/demo-world";
 import type { PurgeSampleRequest, PurgeSampleResponse } from "#lib/seed/sample-data";
+import { openDevSeedHere } from "#lib/seed/open-dev-seed";
 import {
   assertDemoSeedAllowed,
   countTenantRows,
@@ -613,17 +614,19 @@ export interface SeedWorldRequest {
  * backend. Open like the other `/dev/seed*` endpoints, and like them not_found anywhere else.
  */
 export const seedWorld = api(
-  // Public on purpose: the local seed script calls it. Outside local / development it is a 404.
+  // Public only because of the local-dev guard (openDevSeedHere): the local seed script calls it;
+  // every deployed environment answers not_found (CTO ruling 28 Nov, ACA-2654).
   { expose: true, auth: false, method: "POST", path: "/dev/seed-world", sensitive: true },
   async (req: SeedWorldRequest): Promise<DemoRunResult> => {
+    if (!openDevSeedHere()) throw coded.notFound("tenancy_not_found", "not found");
     const { mode, source } = devSeedWorldRequest(req);
     return runDemoWorld(mode, source);
   },
 );
 
 /**
- * What an open `/dev/seed-world…` request asks for, checked: not_found outside local /
- * development, a password of 12+ characters, a reset only with this environment's name, a top-up
+ * What an open `/dev/seed-world…` request asks for, checked: not_found outside a local run
+ * (openDevSeedHere, again: the helper is exported), a password of 12+ characters, a reset only with this environment's name, a top-up
  * never with a reset. Shared by the one-request seed above and the start-and-poll pair
  * (dev-seed-runs.ts), so the world is the same either way.
  */
@@ -631,8 +634,7 @@ export function devSeedWorldRequest(req: SeedWorldRequest): {
   mode: Exclude<DemoRunMode, "review">;
   source: DemoPasswordSource;
 } {
-  if (!openDevSeedAllowed(appMeta().environment))
-    throw coded.notFound("tenancy_not_found", "not found");
+  if (!openDevSeedHere()) throw coded.notFound("tenancy_not_found", "not found");
   if (req.demoPassword !== undefined && req.demoPassword.length < 12)
     throw coded.invalidArgument(
       "tenancy_demopassword_must_be_at_least_12",

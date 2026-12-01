@@ -1,4 +1,6 @@
 // Desktop-only code in the console build (console bundle diet, round 2; CTO ruling 28 Nov).
+// The Electron app (apps/desktop, ACA-1201) builds the console the same way with
+// `ACADEMORIX_DESKTOP_SHELL=electron` (`pnpm build:desktop:electron`), so both shells share one flag.
 //
 // The desktop app (Tauri, `src-tauri`) builds the console itself, through `beforeBuildCommand`
 // (`pnpm build:desktop`) and `beforeDevCommand`, and Tauri's CLI sets `TAURI_ENV_PLATFORM` for
@@ -9,11 +11,25 @@
 // web console every import of that code folds away; `scripts/no-desktop-in-web.mjs` then scans a
 // web `dist` for the markers below. What the web console needs stays in both builds: the
 // `/desktop/authorize` page (the browser half of the app's sign-in), `lib/desktop-env.ts` and the
-// shell bridge web pages call (`lib/desktop.ts`, a no-op in a browser).
+// shell bridge web pages call (`lib/desktop.ts`, a no-op in a browser). Their Electron half (the
+// desktop layer, `lib/electron-commands.ts`) sits behind `__DESKTOP__` and folds away with it.
 
-/** Whether this build is the desktop app's: Tauri's CLI is running it. */
+/**
+ * Which desktop shell this build is for: Tauri's CLI is running it (`TAURI_ENV_PLATFORM`), or the
+ * Electron app's build asked for it (`ACADEMORIX_DESKTOP_SHELL=electron`, `pnpm build:desktop:electron`,
+ * apps/desktop README "Building"); null for the web console.
+ */
+export function desktopShell(
+  env: Readonly<Record<string, string | undefined>>,
+): "tauri" | "electron" | null {
+  if ((env.TAURI_ENV_PLATFORM ?? "").trim() !== "") return "tauri";
+  if ((env.ACADEMORIX_DESKTOP_SHELL ?? "").trim().toLowerCase() === "electron") return "electron";
+  return null;
+}
+
+/** Whether this build is a desktop app's (Tauri or Electron): it carries the desktop-only code. */
 export function desktopBuild(env: Readonly<Record<string, string | undefined>>): boolean {
-  return (env.TAURI_ENV_PLATFORM ?? "").trim() !== "";
+  return desktopShell(env) !== null;
 }
 
 /** The desktop-only modules: no web source map may list one. */
@@ -33,6 +49,11 @@ export const DESKTOP_ONLY_SOURCES: readonly string[] = [
   "src/functions/desktop-feel.function.ts",
   "src/functions/desktop-feel-model.function.ts",
   "src/functions/desktop-session-end.function.ts",
+  "src/lib/electron-shell.ts",
+  "src/lib/electron-session.ts",
+  "src/lib/electron-commands.ts",
+  "src/lib/electron-launcher-model.ts",
+  "src/components/dashboard/electron-launcher.tsx",
 ];
 
 /**
@@ -47,6 +68,14 @@ export const DESKTOP_MARKERS: readonly string[] = [
   "desktop_set_theme",
   "desktop-sign-in-browser",
   "console.desktop.menu.",
+  "academorixDesktop",
+  "auth.sign_out",
+  "launcher.set_today",
+  "welcome.status",
+  "menu.set_typing",
+  "shell.set_open_at_login",
+  "notify.allow",
+  "shell.ready",
 ];
 
 export interface DistFile {

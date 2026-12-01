@@ -1,13 +1,9 @@
-import { createUnlockFlow, passkeysUsableHere, useUnlockActions } from "@academorix/web-ui/lock";
-import { Fingerprint } from "@gravity-ui/icons";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { SecondFactorPanel, passkeysUsableHere, useUnlockActions } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 
 import { CodeField } from "@/components/code-field/code-field";
-import { FactorTile } from "@/components/factor-tile/factor-tile";
 import { useT } from "@/components/i18n/i18n";
-import { cleanCode } from "@/functions/sign-in.function";
 
 /*
  * "Confirm it's you": the account already has a passkey and / or an authenticator app, so the
@@ -16,73 +12,55 @@ import { cleanCode } from "@/functions/sign-in.function";
  * WebAuthn assertion checked against this account's stored key). No new session is made and none
  * is revoked, so other tabs and requests in flight carry on. On success the queries are refetched.
  *
- * Nothing starts by itself (ui.md "Lock screen": press to start): the passkey prompt opens only
- * from its tile, under our own AbortController, which a code, a backup code or leaving the dialog
- * aborts. The code field is never disabled while a prompt is open. A prompt the operator closed,
- * cancelled or let time out is not an error (ui.md 5g.8, ACA-2521): one neutral line (muted,
- * `role="status"`) names the other way in (the authenticator code, or the passkey again when the
- * account has no authenticator), and the code field is never marked invalid. The rules are the
- * lock screen's (`@academorix/web-ui/lock` unlock-flow.ts). Nothing typed is stored or logged.
+ * The second step is the shared one (`SecondFactorPanel` from `@academorix/web-ui/lock`, the lock
+ * screen's, ACA-2901): nothing starts by itself (a passkey opens only from a press); "Use another
+ * way" names every way the account has: Passkey, Authenticator app, Backup code. Code by email is
+ * listed only when the server's factor answer says it may confirm (`emailCode` on
+ * `GET /identity/me/security`), which it never does for an operator (ACA-2901 f3; the server
+ * refuses the emailed code to operators, security review 16 Nov), so Ops falls back to the
+ * authenticator or a backup code. With neither, the choice says to ask another operator instead
+ * of showing an empty list. A passkey prompt the operator closed or let time out returns to that
+ * choice with one neutral line (muted, `role="status"`, ui.md 5g.8, ACA-2521), never a dead end. A
+ * passkey that fails for another reason says why in plain words and its error name goes to the
+ * sign-in trail (ACA-2707). Backup codes are offered beside either factor (ACA-2707). `onCantUse`
+ * adds "Can't use any of these?" under the choice (the sign-in gate: operator recovery, ACA-2707).
+ * Nothing typed is stored or logged.
  */
 export function ConfirmFactor({
   passkey,
   totp,
+  backupCodes = false,
+  emailCode = false,
   title,
   body,
   onConfirmed,
+  onCantUse,
 }: {
   passkey: boolean;
   totp: boolean;
+  /** The account has unused backup codes (the server's answer: `gatePlan`'s `backup`). */
+  backupCodes?: boolean;
+  /**
+   * The server's answer (`emailCode` on `GET /identity/me/security`): the emailed code may confirm
+   * for this caller. Never true for an operator; absent reads as no.
+   */
+  emailCode?: boolean;
   /** The heading and line above the factors (default: the gate's "Confirm it's you"). */
   title?: string;
   body?: string;
   /** Called once the server accepted the factor (the step-up dialog answers its request here). */
   onConfirmed?: () => void;
+  /** "Can't use any of these?" (the sign-in gate only: operator recovery, ACA-2707). */
+  onCantUse?: () => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
-  const actions = useUnlockActions();
+  // Ops reports no errors to Sentry: the value-free server report is the only trail (ACA-2765).
+  const actions = useUnlockActions({ app: "ops" });
   const confirmed = useRef(onConfirmed);
   useEffect(() => {
     confirmed.current = onConfirmed;
   }, [onConfirmed]);
-  const canPasskey = passkey && passkeysUsableHere();
-  const [flow] = useState(() =>
-    createUnlockFlow({
-      factors: { passkey, totp, passkeyUsable: canPasskey, emailCode: false },
-      actions,
-      onUnlocked: () => {
-        confirmed.current?.();
-        void qc.invalidateQueries();
-      },
-    }),
-  );
-  // Leaving ends any open prompt (the browser's sheet closes with it).
-  useEffect(() => () => flow.dispose(), [flow]);
-  const s = useSyncExternalStore(flow.subscribe, flow.state, flow.state);
-  const [code, setCode] = useState("");
-  const backup = s.mode === "backup";
-  const confirm = (value: string) => {
-    // A code ends any open prompt quietly; the field never waited for it.
-    if (s.mode === "passkey") flow.useCode();
-    flow.submitCode(value);
-  };
-
-  const notice = s.notice;
-  // A closed passkey prompt: the neutral line names the way in this account has (ACA-2521).
-  const line =
-    notice?.kind === "passkey_not_used"
-      ? t(totp ? "ops.confirm.passkeyCancelledCode" : "ops.confirm.passkeyNotUsed")
-      : notice?.kind === "bad_code"
-        ? t("auth.twoFactor.invalid")
-        : notice?.kind === "rate_limited"
-          ? t("auth.field.rateLimited")
-          : notice?.kind === "network"
-            ? t("auth.error.network")
-            : notice?.kind === "error"
-              ? notice.message
-              : null;
-  const quiet = notice?.kind === "passkey_not_used";
 
   return (
     <div className="space-y-4">
@@ -90,95 +68,36 @@ export function ConfirmFactor({
         <h2 className="text-lg font-semibold">{title ?? t("ops.confirm.title")}</h2>
         <p className="text-sm text-muted">{body ?? t("ops.confirm.body")}</p>
       </div>
-
-      {passkey ? (
-        <div className="space-y-1">
-          <FactorTile
-            hint={t(
-              s.busy === "passkey" ? "ops.confirm.passkeyWaiting" : "ops.confirm.passkeyHint",
-            )}
-            icon={<Fingerprint className="size-4" />}
-            isDisabled={!canPasskey || s.busy === "code"}
-            isPending={s.busy === "passkey"}
-            title={t("ops.confirm.passkey")}
-            onPress={() => {
-              flow.usePasskey();
-              flow.unlock();
-            }}
+      <SecondFactorPanel
+        key={`${passkey}:${totp}:${backupCodes}:${emailCode}`}
+        actions={actions}
+        codeField={(p) => (
+          <CodeField
+            autoFocus={p.autoFocus}
+            errorMessage={p.errorMessage}
+            label={p.label}
+            status={p.status}
+            value={p.value}
+            onChange={p.onChange}
+            onComplete={p.onComplete}
           />
-          {!canPasskey ? (
-            <p className="text-xs text-muted">{t("ops.confirm.passkeyUnavailable")}</p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {totp ? (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            confirm(code);
-          }}
-        >
-          {backup ? (
-            <TextField
-              fullWidth
-              isInvalid={notice?.kind === "bad_code"}
-              isRequired
-              name="backupCode"
-              value={code}
-              onChange={(v) => setCode(cleanCode("backup", v))}
-            >
-              <Label>{t("ops.confirm.backupLabel")}</Label>
-              <Input
-                autoCapitalize="off"
-                autoComplete="one-time-code"
-                autoCorrect="off"
-                className="font-mono tracking-[0.2em]"
-                dir="ltr"
-                spellCheck={false}
-              />
-            </TextField>
-          ) : (
-            <CodeField
-              errorMessage={quiet ? null : line}
-              errorShownElsewhere
-              label={t("ops.confirm.code")}
-              status={
-                notice?.kind === "bad_code" ? "invalid" : s.busy === "code" ? "verifying" : "idle"
-              }
-              value={code}
-              onChange={(v) => setCode(v)}
-              onComplete={(v) => confirm(v)}
-            />
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button isPending={s.busy === "code"} type="submit" variant="primary">
-              {t("ops.confirm.submit")}
-            </Button>
-            <Button
-              isDisabled={s.busy === "code"}
-              variant="ghost"
-              onPress={() => {
-                if (s.mode === "passkey") flow.useCode();
-                flow.toggleBackup();
-                setCode("");
-              }}
-            >
-              {t(backup ? "ops.confirm.useAppCode" : "ops.confirm.backup")}
-            </Button>
-          </div>
-        </form>
-      ) : null}
-
-      {line ? (
-        <p
-          className={quiet ? "text-sm text-muted" : "text-sm text-danger"}
-          role={quiet ? "status" : "alert"}
-        >
-          {line}
-        </p>
-      ) : null}
+        )}
+        factors={{
+          passkey,
+          totp,
+          // With a passkey too (ACA-2707); waysOf offers them only beside a factor they back.
+          backupCodes,
+          passkeyUsable: passkeysUsableHere(),
+          emailCode,
+        }}
+        noOtherWay={t("lock.noOtherWayOperator")}
+        submitLabel={t("ops.confirm.submit")}
+        onCantUse={onCantUse}
+        onDone={() => {
+          confirmed.current?.();
+          void qc.invalidateQueries();
+        }}
+      />
     </div>
   );
 }

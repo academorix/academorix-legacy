@@ -64,7 +64,6 @@ catalog:
   # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
   "@heroui/react": 3.2.8
   "@heroui/styles": 3.2.8
-  "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
   # The Oversight mobile app map (OM-M4, ACA-1344): native MapLibre, the same open styles as the web map.
@@ -115,7 +114,6 @@ catalog:
   "@tiptap/starter-kit": 3.34.0
   "@tiptap/suggestion": 3.34.0
   "@types/geojson": 7946.0.16
-  "@types/jsonwebtoken": 9.0.10
   "@types/mdx": 2.0.14
   # The version the repository had before the 16 Nov upgrade (70d0e4e22). 24.19.x added a setKeepAlive overload that
   # encore.dev 1.58.x (its .ts sources are its types) does not match.
@@ -139,6 +137,7 @@ catalog:
   country-flag-icons: 1.6.20
   cspell: 10.5.1
   date-fns: 4.4.0
+  eas-cli: 27.11.0
   encore.dev: 1.58.8
   expo: 58.0.25
   expo-apple-authentication: 58.0.3
@@ -185,7 +184,6 @@ catalog:
   intl-messageformat: 12.1.5
   jiti: 2.7.0
   jose: 6.2.17
-  jsonwebtoken: 9.0.3
   konva: 10.9.1
   lucide-react-native: 1.73.0
   maplibre-gl: 6.18.0
@@ -399,6 +397,13 @@ catalogs:
     "@commitlint/config-conventional": 21.2.4
   build:
     turbo: 2.11.11
+  # The Electron desktop app (apps/desktop, ACA-1201; plan desktop-stackra-electron-plan.md, CTO grant 28 Nov): exact pins,
+  # each at least 14 days old when added. electron 45.3.2 (13 Nov), electron-builder 26.18.0 (npm latest, 20 Oct),
+  # @napi-rs/keyring 2.1.2 (19 Oct; prebuilt per-platform binaries, the session token's OS keychain store).
+  desktop:
+    "@napi-rs/keyring": 2.1.2
+    electron: 45.3.2
+    electron-builder: 26.18.0
 catalogMode: strict
 # Not strict (ACA-2086): Encore Cloud builds the backend on Node 22, and one dev-only tool (@stackra/commitlint-config)
 # declares node >=24, which made every staging deploy fail at install. The root engines field holds the real minimum
@@ -409,9 +414,17 @@ engineStrict: false
 # package with a script fails the install with ERR_PNPM_IGNORED_BUILDS). true = allowed, false = denied on purpose.
 # The three licensed UI packages are false: their installers need a token or keyring and fail the whole install on Linux, so each app runs them
 # itself (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs, apps/academorix/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
+# lefthook is false: its only script is a postinstall that runs `lefthook install` with no guard, which re-pointed the build box's
+# shared hub hooks (ACA-2864). The binary comes from its platform package and needs no build; `prepare` (packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs
+# install) installs the hooks, and skips that on a shared hub or with ACADEMORIX_SKIP_HOOK_INSTALL=1.
 allowBuilds:
+  # The desktop app (CTO grant 28 Nov): electron's binary download and the keyring's native build only.
+  electron: true
+  "@napi-rs/keyring": true
+  # electron-builder > electron-winstaller runs a 7-Zip picker at install; denied (packaging resolves it in CI).
+  electron-winstaller: false
   esbuild: true
-  lefthook: true
+  lefthook: false
   workerd: true
   "@sentry/cli": true
   "@shopify/react-native-skia": true

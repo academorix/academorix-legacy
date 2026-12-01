@@ -1,7 +1,13 @@
 {
   "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
+    // core/passkey-errors.ts re-exports the shared passkey map from @academorix/domain; unmapped, the
+    // bundle kept it external and the server failed to start on the unbuilt dist/ (STARTUP-SMOKE).
+    "paths": {
+      "@academorix/domain": ["../../academorix/domain/src/index.ts"]
+    }
   },
   "include": ["src"]
 }

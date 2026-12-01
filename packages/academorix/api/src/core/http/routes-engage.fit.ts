@@ -1,3 +1,7 @@
+/**
+ * Type-level drift check of the engage routes: every wire serves its contract result (the
+ * held-replies notice of ACA-2889's follow-up included).
+ */
 import type { AcademorixClient } from "../client";
 import type Client from "../generated/encore-client";
 
@@ -54,11 +58,26 @@ export const ENGAGE_ROUTE_SERVES = {
   markThreadRead: fits<Serves<Wire<"messaging", "markThreadRead">, Out<"markThreadRead">>>(true),
   muteThread: fits<Serves<Wire<"messaging", "muteThread">, Out<"muteThread">>>(true),
   reactToMessage: fits<Serves<Wire<"messaging", "reactToMessage">, Out<"reactToMessage">>>(true),
+  messagingQuickReactions:
+    fits<Serves<Wire<"messaging", "messagingQuickReactions">, Out<"messagingQuickReactions">>>(
+      true,
+    ),
+  updateMessagingQuickReactions:
+    fits<
+      Serves<
+        Wire<"messaging", "updateMessagingQuickReactions">,
+        Out<"updateMessagingQuickReactions">
+      >
+    >(true),
+  messagingCrestReaction:
+    fits<Serves<Wire<"messaging", "messagingCrestReaction">, Out<"messagingCrestReaction">>>(true),
   editMessage: fits<Serves<Wire<"messaging", "editMessage">, Out<"editMessage">>>(true),
   pinThread: fits<Serves<Wire<"messaging", "pinThread">, Out<"pinThread">>>(true),
   archiveThread: fits<Serves<Wire<"messaging", "archiveThread">, Out<"archiveThread">>>(true),
   reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
   searchMessages: fits<Serves<Wire<"messaging", "searchMessages">, Out<"searchMessages">>>(true),
+  heldRepliesNotice:
+    fits<Serves<Wire<"messaging", "heldRepliesNotice">, Out<"heldRepliesNotice">>>(true),
   messageContacts:
     fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),
   // hideMessage: the wire says `hidden: boolean`, the contract the literal `true` (always true on success).
@@ -86,6 +105,8 @@ export const ENGAGE_ROUTE_SERVES = {
   previewReportDigest:
     fits<Serves<Wire<"reports", "previewReportDigest">, Out<"previewReportDigest">>>(true),
   savedReports: fits<Serves<Wire<"reports", "savedReports">["reports"], Out<"savedReports">>>(true),
+  savedReportSummary:
+    fits<Serves<Wire<"reports", "savedReportSummary">, Out<"savedReportSummary">>>(true),
   reportRecipients:
     fits<Serves<Wire<"reports", "reportRecipients">["recipients"], Out<"reportRecipients">>>(true),
   reportSchedules:
@@ -94,6 +115,7 @@ export const ENGAGE_ROUTE_SERVES = {
   frontDeskToday: fits<Serves<Wire<"frontdesk", "frontDeskToday">, Out<"frontDeskToday">>>(true),
   gateCheckIn: fits<Serves<Wire<"attendance", "checkIn">, Out<"gateCheckIn">>>(true),
   receptionBoard: fits<Serves<Wire<"frontdesk", "receptionBoard">, Out<"receptionBoard">>>(true),
+  receptionScreen: fits<Serves<Wire<"frontdesk", "receptionScreen">, Out<"receptionScreen">>>(true),
   deskCheckIn: fits<Serves<Wire<"frontdesk", "deskCheckIn">, Out<"deskCheckIn">>>(true),
   deskVerifyPickup:
     fits<Serves<Wire<"frontdesk", "deskVerifyPickup">, Out<"deskVerifyPickup">>>(true),

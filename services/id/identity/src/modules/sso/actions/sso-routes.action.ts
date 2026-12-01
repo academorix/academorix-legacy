@@ -18,6 +18,7 @@ import {
   verifyOidc,
   verifySaml,
 } from "./sso.action";
+import { finishSsoStepUp } from "../../identity/actions/sso-step-up";
 
 /*
  * The browser's trips to and from a realm's identity provider (sign-in by realm, step d). Raw
@@ -71,6 +72,9 @@ async function finish(
   if (!verified)
     return redirect(resp, completePage({ error: failure ?? "sso_failed", ref: reference() }));
   const { conn, state, claims } = verified;
+  // A step-up before a named record confirms the session that asked; it signs no one in.
+  if (state.purpose === "step_up")
+    return redirect(resp, await finishSsoStepUp(conn, state, claims));
   if (state.purpose === "test") {
     const passed = await recordTest(conn, claims, null);
     await recordSecurityEvent({

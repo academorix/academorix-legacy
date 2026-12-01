@@ -74,6 +74,10 @@ export interface ImportDrawerProps {
   next?: string;
   /** The last step's follow-up actions (for example "Send invites now"). */
   followUp?: ReactNode;
+  /** Under the first step (for example the recent imports, each with its own undo). */
+  uploadExtra?: ReactNode;
+  /** The last step waits for the person instead of closing on its own (it offers something to do, such as an undo). */
+  holdComplete?: boolean;
   /** The label of the created count when "Created" is the wrong word ("Invited", "Linked"). */
   createdLabel?: string;
   /** Keep the step in the address as `?step=` (a refresh lands on the same step; no file, no step). */
@@ -229,6 +233,7 @@ function Body(props: ImportDrawerProps) {
           }}
         />
       ) : null}
+      {step === STEP_UPLOAD ? props.uploadExtra : null}
 
       {step === STEP_MAP ? (
         <MapStep
@@ -281,8 +286,8 @@ function Body(props: ImportDrawerProps) {
 
       {step === STEP_COMPLETE && done && !done.queued ? (
         <SuccessState
-          // An invite or a row that did not go through needs reading: no countdown then.
-          autoDismissSeconds={done.incomplete?.length ? 0 : undefined}
+          // An invite or a row that did not go through needs reading, and an offered undo needs time: no countdown then.
+          autoDismissSeconds={done.incomplete?.length || props.holdComplete ? 0 : undefined}
           countLabels={props.createdLabel ? { created: props.createdLabel } : undefined}
           counts={{
             created: done.created,

@@ -14,8 +14,10 @@ import { getOrm } from "../../../database/orm";
 
 /*
  * competition's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
- * every tenant-owned table — competitions, fixtures and line-ups are operational data.
- * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
+ * every tenant-owned table — competitions, fixtures and line-ups are operational data — and the
+ * academy's rows in the global `scoreboard_tokens` (hash + ids only), so no public scoreboard link
+ * of a closed academy resolves. `requested` / `cancelled` change nothing. Idempotent: a
+ * redelivery deletes zero rows. Written by hand (`erasure: { mode: "hand" }`) for the global table.
  */
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
@@ -25,6 +27,7 @@ export async function onTenantErasure(
     "competition",
     await getOrm(),
     msg,
+    { globalTables: { scoreboard_tokens: "tenant_id" } },
   );
 }
 

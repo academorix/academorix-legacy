@@ -27,6 +27,7 @@ import type {
   MedicalAccessDecision,
   MedicalCard,
   MedicalCardScope,
+  PaperFormRef,
   PickupAuthorisation,
   PickupCode,
   PickupCodeState,
@@ -149,6 +150,16 @@ export interface ConsentCenterView {
   /** The kinds the academy asks about (D3), decided by the server; hidden kinds keep their answers. */
   visibleKinds: readonly ConsentCenterKind[];
   history: readonly ConsentEntry[];
+  /**
+   * R6 (ACA-2584, CTO ruling 28 Nov), the server's answer: `self` when the caller is the adult
+   * athlete reading their own Consent Centre, `guardian` otherwise.
+   */
+  viewer?: "guardian" | "self";
+  /**
+   * R6: may the caller record a new decision? From 18 the athlete decides every kind, so their
+   * guardian reads but may not decide (the server refuses it). Absent: yes (an older server).
+   */
+  canDecide?: boolean;
 }
 
 export interface AccessLogView {
@@ -171,6 +182,8 @@ export interface MedicalCardView {
   cardScope: MedicalCardScope;
   /** Guardian may edit. */
   canEdit: boolean;
+  /** True when the caller may read the card and nobody has saved one yet (the card is then all empty). */
+  empty?: boolean;
 }
 
 /** A child whose guardian is asked to enter or confirm the medical card (J3). No card value. */
@@ -318,6 +331,11 @@ export interface SafeguardingQueue {
   queue: readonly SafeguardingCaseRow[];
   closed: readonly SafeguardingCaseRow[];
   dslNames: readonly string[];
+  /**
+   * Hours to triage by severity that apply to this academy: the platform standard
+   * (`TRIAGE_SLA_HOURS` unless an operator shortened it) or the academy's own, shorter, value.
+   */
+  triageHours: Readonly<Record<"immediate_risk" | "high" | "medium" | "low", number>>;
 }
 
 export interface CredentialCell {
@@ -366,7 +384,42 @@ export interface ConsentReport {
   /** The kinds the academy asks about (D3), decided by the server. */
   visibleKinds: readonly ConsentCenterKind[];
   rows: readonly ConsentReportRow[];
-  totals: Record<ConsentCenterKind, { granted: number; total: number }>;
+  /**
+   * Coverage per kind (ACA-2584): `granted` is the person's own yes in force; `paper` a paper form
+   * on file; `paperLegacy` a migrated staff-recorded yes with no form. Never add them together.
+   */
+  totals: Record<
+    ConsentCenterKind,
+    { granted: number; paper: number; paperLegacy: number; total: number }
+  >;
+}
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): what staff put on file from a guardian's signed paper form. It is
+ * never the guardian's consent: the answer reads "Paper form on file" until the guardian confirms
+ * or withdraws it in the family app.
+ */
+export interface PaperFormRecorded {
+  athleteId: Id<"athlete">;
+  kind: ConsentCenterKind;
+  paperForm: PaperFormRef;
+  current: Record<ConsentCenterKind, ConsentState>;
+}
+
+/** The staff input: the scan, the academy's consent form version signed, and the attestation. */
+export interface RecordPaperFormInput extends Idempotent {
+  athleteId: Id<"athlete">;
+  /** photo | medical_sharing | emergency_treatment | transport (`PAPER_FORM_KINDS`). */
+  kind: ConsentCenterKind;
+  /** The caller's own `consent_paper_form` upload. */
+  fileId: Id<"file">;
+  /** A documents template of kind `consent`, and the version the guardian signed. */
+  formTemplateId: Id<"documentTemplate">;
+  formVersion: number;
+  /** The staff attestation was ticked … */
+  attest: boolean;
+  /** … against `PAPER_FORM_ATTESTATION_VERSION`. */
+  attestationVersion: string;
 }
 
 /** A family consent given: when, against which version, and where (mobile app or console). */
@@ -526,6 +579,14 @@ export interface SafetyApi {
       shownTextVersion?: string | null;
     },
   ): Promise<ConsentCenterView>;
+  /**
+   * A 5-minute link to a paper form's scan (ACA-2584): the child's guardians, or staff who may put
+   * paper forms on file for the child. Anyone else, or a legacy record with no scan: not_found.
+   */
+  paperFormFileUrl(input: {
+    athleteId: Id<"athlete">;
+    paperFormId: string;
+  }): Promise<{ url: string; expiresAt: string }>;
   accessLog(athleteId: Id<"athlete">): Promise<AccessLogView>;
   /**
    * The caller's first-use family consent (owner decision of 27 Nov 2026): whether the app must
@@ -677,6 +738,16 @@ export interface SafetyApi {
   consentReport(): Promise<ConsentReport>;
   /** Every family's first-use consent, read-only, with the consent report's permission. */
   familyConsentReport(): Promise<FamilyConsentReport>;
+  /**
+   * ACA-2584: put a guardian's signed paper form on file (`guardians.manage` at the child's node;
+   * anyone else gets not_found). Photo, medical sharing, emergency treatment and transport only;
+   * every other kind answers `safety_consent_kind_not_on_paper`, and a kind the guardian already
+   * said yes to in the app answers `safety_consent_decided_by_guardian`. After a guardian's own no
+   * (CTO rules R1/R2) the form is stored as received, waiting for the guardian to confirm
+   * (`current[kind].pendingPaper`): the no stands until that guardian confirms it in the app.
+   */
+  recordPaperConsentForm(input: RecordPaperFormInput): Promise<PaperFormRecorded>;
+
   adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
   adminIncidents(): Promise<readonly IncidentView[]>;
   /** The server's answer to "may this caller report an incident" (attendance.take on a team). */

@@ -1,9 +1,10 @@
 /**
- * A certificate number, a QR token, a pay link token, a join token, a share token, a document
- * signing id and a magic-link token in the address are credentials of their own: they never go to
- * analytics or to an error report. `maskPrivatePath` turns the address into its route
- * (`/c/:token`, `/check/:number`, `/pay/:token`, `/join/:token`, `/s/:token`,
- * `/documents/sign/:id`), with or without a language prefix, and drops the query and the hash of a
+ * A certificate number, a QR token, a pay link token, a join token, a share token, a live score
+ * token, a document signing id, an account deletion token and a magic-link token in the address are
+ * credentials of their own: they never go to analytics or to an error report. `maskPrivatePath`
+ * turns the address into its route (`/c/:token`, `/check/:number`, `/pay/:token`, `/join/:token`,
+ * `/s/:token`, `/live/:token`, `/documents/sign/:id`, `/delete-account/:token`), with or without a
+ * language prefix, and drops the query and the hash of a
  * private address (`?redirect_status=...`, `?token=...`). `/auth/magic` has no credential in the
  * path but one in the query, so its query goes too. Pure, so the client analytics, the error
  * scrubber and the node test all use the one rule. A new credential-in-the-path page is added to
@@ -15,7 +16,9 @@ const ROUTES: Record<string, string> = {
   pay: ":token",
   join: ":token",
   s: ":token",
+  live: ":token",
   "documents/sign": ":id",
+  "delete-account": ":token",
 };
 const PRIVATE = new RegExp(
   `^(\\/(?:[a-z]{2,3}(?:-[a-z]{2,4})?))??\\/(${Object.keys(ROUTES).join("|")})\\/[^/?#]+`,

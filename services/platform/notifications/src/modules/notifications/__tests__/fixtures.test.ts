@@ -88,6 +88,8 @@ describe("notifications ← competition.fixture-changed", () => {
     const r = await scheduling.teamAudience({ teamId }, { authData: P.owner });
     expect(r.teamName).toBe("U10 Boys");
     expect(r.users.map((u) => u.userId).sort()).toEqual([adultAthlete, coach, guardian].sort());
+    // The athlete's own login, paired with the athlete (the own-child goal alert names them).
+    expect(r.selves).toEqual([{ userId: adultAthlete, athleteId }]);
   });
 
   it("another academy can't resolve the team (notFound)", async () => {

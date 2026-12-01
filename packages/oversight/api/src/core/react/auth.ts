@@ -214,6 +214,11 @@ export const useRemovePasskey = () => useOversightWrite("removePasskey", ["sessi
 export const useBeginStepUp = () => useAuthCall("beginStepUp");
 /** Finishes it; the session says `elevated` afterwards, so the session is asked again. */
 export const useCompleteStepUp = () => useAuthCall("completeStepUp", ["session"]);
+/**
+ * Starts a confirmation through the authority's single sign-on (board AuthRealmStates F); the
+ * answer is the provider's single-use page, never cached.
+ */
+export const useBeginSsoStepUp = () => useAuthCall("beginSsoStepUp");
 
 /** Whether the last step-up still counts and for how long (`null` until a session is known). */
 export function useStepUp(): Pick<SessionExpiry, "stepUpFresh" | "stepUpMs"> | null {

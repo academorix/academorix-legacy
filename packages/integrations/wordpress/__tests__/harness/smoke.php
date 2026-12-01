@@ -150,12 +150,23 @@ $post = function ( $fields ) {
 	finishes( 'academorix_widgets_save_connection' );
 	return end( $GLOBALS['wp']['redirects'] );
 };
-$good = array( 'key' => $KEY, 'shop' => 'https://www.elitesports.example', 'site_host' => 'elitesports.sites.academorix.com', 'academy' => '<b>Elite Sports Academy</b>', 'by' => 'Mariam Saleh', 'at' => gmdate( 'c', time() - 60 ), 'console' => 'https://console.academorix.com' );
+$PROOF = 'Lp0' . str_repeat( 'x', 38 ) . '_-';
+$good = array( 'key' => $KEY, 'shop' => 'https://www.elitesports.example', 'site_host' => 'elitesports.sites.academorix.com', 'academy' => '<b>Elite Sports Academy</b>', 'by' => 'Mariam Saleh', 'at' => gmdate( 'c', time() - 60 ), 'console' => 'https://console.academorix.com', 'left_proof' => $PROOF );
 $r = $post( $good );
 $o = academorix_widgets_options();
 check( 'save: a good answer connects', $o['key'] === $KEY && $o['status'] === 'connected' && $o['shop'] === 'https://www.elitesports.example' && strpos( $r, 'academorix_notice=connected' ) !== false );
 check( 'save: the site address comes from the answer', $o['site'] === 'https://elitesports.sites.academorix.com' && $o['console'] === 'https://console.academorix.com' );
 check( 'save: names are stored as text', $o['academy'] === 'Elite Sports Academy' && $o['by'] === 'Mariam Saleh' && $o['at'] > time() - 120 );
+check( 'save: the connection\'s left proof is kept with the key', $o['left_proof'] === $PROOF );
+foreach ( array( '', 'short', $PROOF . 'x', str_repeat( '=', 43 ), substr( $PROOF, 0, 42 ) . '/' ) as $bad_proof ) {
+	reset_wp();
+	$post( array_merge( $good, array( 'left_proof' => $bad_proof ) ) );
+	$o = academorix_widgets_options();
+	check( 'save: a malformed left proof is dropped, the connection still saved: ' . $bad_proof, $o['key'] === $KEY && $o['left_proof'] === '' );
+}
+reset_wp();
+$post( array_diff_key( $good, array( 'left_proof' => true ) ) );
+check( 'save: an answer without a proof (an older API) connects without one', academorix_widgets_options()['key'] === $KEY && academorix_widgets_options()['left_proof'] === '' );
 reset_wp();
 $r = $post( array_merge( $good, array( 'key' => 'sk_live_ae1_' . str_repeat( 'a', 32 ) ) ) );
 check( 'save: a key that is not publishable is refused', academorix_widgets_options()['key'] === '' && strpos( $r, 'expired' ) !== false );
@@ -223,11 +234,12 @@ check( 'status: nothing to check without a key', $bad[0] === false );
 
 // --- disconnect ---
 reset_wp();
-update_option( 'academorix_widgets', array( 'site' => 'https://elitesports.sites.academorix.com', 'key' => $KEY, 'shop' => 'https://www.elitesports.example', 'status' => 'connected', 'academy' => 'E' ) );
+update_option( 'academorix_widgets', array( 'site' => 'https://elitesports.sites.academorix.com', 'key' => $KEY, 'shop' => 'https://www.elitesports.example', 'status' => 'connected', 'academy' => 'E', 'left_proof' => $PROOF ) );
 $_POST = array();
 finishes( 'academorix_widgets_disconnect' );
 $o = academorix_widgets_options();
 check( 'disconnect forgets the key, keeps the address', $o['key'] === '' && $o['status'] === '' && $o['academy'] === '' && $o['site'] === 'https://elitesports.sites.academorix.com' );
+check( 'disconnect forgets the left proof', $o['left_proof'] === '' );
 
 // --- the settings page prints escaped ---
 reset_wp();
@@ -260,7 +272,7 @@ academorix_widgets_register_settings();
 check( 'sanitizer: registered on the option, like register_setting does', false !== has_filter( 'sanitize_option_academorix_widgets', 'academorix_widgets_sanitize_options' ) );
 $r = $post( $good );
 $o = academorix_widgets_options();
-check( 'sanitizer: the connection answer is kept (no reconnect loop)', $o['status'] === 'connected' && $o['academy'] === 'Elite Sports Academy' && $o['by'] === 'Mariam Saleh' && $o['shop'] === 'https://www.elitesports.example' && academorix_widgets_status() === 'connected' );
+check( 'sanitizer: the connection answer is kept (no reconnect loop)', $o['status'] === 'connected' && $o['academy'] === 'Elite Sports Academy' && $o['by'] === 'Mariam Saleh' && $o['shop'] === 'https://www.elitesports.example' && academorix_widgets_status() === 'connected' && $o['left_proof'] === $PROOF );
 check( 'sanitizer: the internal write puts the sanitizer back', false !== has_filter( 'sanitize_option_academorix_widgets', 'academorix_widgets_sanitize_options' ) );
 $ajax( 'revoked' );
 check( 'sanitizer: the browser check result is kept', academorix_widgets_status() === 'revoked' && academorix_widgets_options()['revoked_at'] > 0 );
@@ -271,6 +283,7 @@ check( 'sanitizer: a form save with the same pair keeps the connection', $o['sta
 update_option( 'academorix_widgets', array( 'site' => $o['site'], 'key' => $KEY2, 'version' => 'latest' ) );
 $o = academorix_widgets_options();
 check( 'sanitizer: a form save with another key forgets the connection', $o['status'] === '' && $o['academy'] === '' && $o['key'] === $KEY2 );
+check( 'sanitizer: a form save with another key forgets the left proof', $o['left_proof'] === '' );
 $r = $post( $good );
 $_POST = array();
 finishes( 'academorix_widgets_disconnect' );

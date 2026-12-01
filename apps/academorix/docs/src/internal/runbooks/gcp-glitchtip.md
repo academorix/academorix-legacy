@@ -58,10 +58,10 @@ Google identity) must post errors. `infra/gcp-modules/cloud-run-service` never t
 invoker list; public calls are its separate `public_invoker` switch, which GlitchTip sets from
 `public_ingestion` (no default in `variables.tf`, so a tfvars without it does not plan).
 
-**The web UI goes behind Cloudflare Access; the ingest paths stay outside it.** The repository does not
-manage Cloudflare Access in code (no `cloudflare_zero_trust_access_application` anywhere; the Ops hosts'
-Access is an owner step too, `apps/academorix/docs/src/internal/runbooks/ops-access.md`), so this is an owner step in the Zero Trust
-dashboard, done before the first DSN points at `errors.figentra.com` (there is no staging host: staging
+**The web UI goes behind Cloudflare Access; the ingest paths stay outside it.** The applications are
+declared as code in `infra/cloudflare/access` (ACA-2952 f5, scope `figentra`, `errors` and `errors-ingest`, both
+`off`) and are made by hand until the CTO adopts them there (the Ops hosts' Access likewise,
+`apps/academorix/docs/src/internal/runbooks/ops-access.md`), so today this is an owner step in the Zero Trust dashboard, done before the first DSN points at `errors.figentra.com` (there is no staging host: staging
 apps use this host with their staging project's DSN). Access picks the application with the most specific matching path, so
 the UI application covers the whole host and one **Bypass** application covers the ingest paths. Idris creates
 both through the Cloudflare API with the exact bodies in

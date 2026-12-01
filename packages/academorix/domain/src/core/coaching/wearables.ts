@@ -71,6 +71,59 @@ export function checkCanConnect(
  */
 export const FOOTBAR_CONSENT_TEXT_VERSION = "2026-11-26.1";
 
+/**
+ * Who is giving the Footbar data-sharing consent, as the server sees the caller for this athlete:
+ * the athlete themself (their own login), one of their guardians, or anyone else (staff, a coach).
+ */
+export type FootbarConsentGiver = "athlete" | "guardian" | "other";
+
+/** Why this person may not give the Footbar consent for this athlete: a stable code and the words. */
+export interface FootbarConsentGiverRefusal {
+  code: "wearables_adult_athlete_decides" | "wearables_guardian_decides";
+  message: string;
+}
+
+/**
+ * The from-18 rule for the Footbar data-sharing consent (ACA-2674, found in the ACA-2584 verify):
+ * from 18 only the athlete records it, for themself; under 18 only a guardian of the athlete does.
+ * Staff and coaches never record it, whatever their permissions. `adult` is the server's answer
+ * (an unknown or unreadable date of birth counts as under 18: the guardian rule). Returns null when
+ * this giver fits, else the refusal to show.
+ */
+export function footbarConsentGiverRefusal(input: {
+  adult: boolean;
+  giver: FootbarConsentGiver;
+}): FootbarConsentGiverRefusal | null {
+  if (input.adult)
+    return input.giver === "athlete"
+      ? null
+      : {
+          code: "wearables_adult_athlete_decides",
+          message:
+            "From 18, athletes give this consent themselves. They connect Footbar in their own app",
+        };
+  return input.giver === "guardian"
+    ? null
+    : {
+        code: "wearables_guardian_decides",
+        message: "For an athlete under 18, a parent or guardian gives this consent in their app",
+      };
+}
+
+/**
+ * Who the caller is for this athlete, from the server's relationships feed (people's
+ * `relationships`, never the client): the athlete's own login, one of their guardians, or anyone
+ * else (staff, a coach). An empty or unreadable feed answers "other", which never records consent.
+ */
+export function footbarConsentGiverOf(
+  athleteId: string,
+  rel: { athleteId?: string | null; childIds?: readonly string[] },
+): FootbarConsentGiver {
+  if (rel.athleteId && rel.athleteId === athleteId) return "athlete";
+  if (rel.childIds?.includes(athleteId)) return "guardian";
+  return "other";
+}
+
 // --- connections -------------------------------------------------------------------
 
 export type ConnectionStatus = "connected" | "needs_reconnect" | "revoked";

@@ -977,6 +977,14 @@ export const siteSettings = defineType({
           strings(["panel", "clipLength"], { panel: "{menu}", clipLength: "{seconds}" }),
         ),
         group("sticky", "Phone action bar", strings(["label"])),
+        // ACA-2364 / ACA-2488: optional, like the landing's type (`LandCopy.fold?`). A document
+        // without it reads the product bar's "more" and "close"; once added, both words are needed.
+        obj("fold", strings(["more", "less"]), {
+          title: 'Phone "More" fold',
+          description:
+            'The button under a band of words beside a picture on a phone: "more" opens the rest of the band, "less" folds it again.',
+          collapsed: true,
+        }),
         group(
           "pbar",
           "Product bar",

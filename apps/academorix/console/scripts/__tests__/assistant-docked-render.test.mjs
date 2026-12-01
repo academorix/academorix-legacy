@@ -85,6 +85,7 @@ let assistantKeys;
 let ConsoleI18n;
 let AssistantProvider;
 let AssistantDocked;
+let AssistantPill;
 
 before(async () => {
   server = await createServer({
@@ -121,6 +122,7 @@ before(async () => {
   await i18n.loadCatalog("en");
   ({ AssistantProvider } = await load("/src/components/dashboard/assistant/assistant-context.tsx"));
   ({ AssistantDocked } = await load("/src/components/dashboard/assistant/assistant-panel.tsx"));
+  ({ AssistantPill } = await load("/src/components/dashboard/assistant/assistant-pill.tsx"));
 });
 
 after(async () => {
@@ -180,4 +182,78 @@ test("the docked host keeps its layers out of the URL (ACA-2436)", () => {
   );
   // A route drawer's stacked layers own `?layer=` slot 0: the docked host must not share it.
   assert.match(panel, /<StackedOverlayProvider\s+addressed=\{false\}/);
+});
+
+/*
+ * ACA-906: the Assistant's opener (`AssistantPill`, ui.md "The Assistant's fixed places") and the
+ * docked panel's "Looking at" chip naming the page.
+ */
+
+const docked = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  qc.setQueryData(assistantKeys.availability, {
+    available: true,
+    features: { settings: false, permissions: false },
+  });
+  return qc;
+};
+
+test("the opener is an AI action in its edge that names the page (ACA-906)", () => {
+  const html = render(
+    h(AssistantPill, { isOpen: false, showWords: true, onPress: () => {} }),
+    docked(),
+    "/",
+  );
+  assert.match(html, /class="ai-edge[^"]*"/);
+  assert.match(html, /data-testid="assistant-button"/);
+  assert.match(html, /aria-pressed="false"/);
+  assert.match(html, /aria-label="Ask about Overview with Academorix AI"/);
+  // One mark, beside the words (decorative), and the small "AI" tag: never a sparkle or a glow.
+  assert.equal((html.match(/data-slot="ai-mark"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /glow|sparkle|shadow-ai/i);
+});
+
+test("open, the opener is pressed; narrow, the mark alone keeps the words in its name", () => {
+  const html = render(
+    h(AssistantPill, { isOpen: true, showWords: false, onPress: () => {} }),
+    docked(),
+    "/",
+  );
+  assert.match(html, /aria-pressed="true"/);
+  assert.match(html, /aria-label="Ask about Overview with Academorix AI"/);
+  assert.match(html, /min-h-11 min-w-11/);
+});
+
+test("on a closed page the opener never names it", () => {
+  for (const url of ["/health/medical", "/health/safeguarding", "/settings/safeguarding"]) {
+    const html = render(
+      h(AssistantPill, { isOpen: false, showWords: true, onPress: () => {} }),
+      docked(),
+      url,
+    );
+    assert.match(html, /aria-label="Ask the Assistant with Academorix AI"/, url);
+    assert.doesNotMatch(html, /Ask about/, url);
+  }
+});
+
+test("the opener's keys reach the element: React Aria's Button drops aria-keyshortcuts", () => {
+  const action = readFileSync(join(SRC, "components", "platform", "ai-action.tsx"), "utf8");
+  assert.match(action, /el\.setAttribute\("aria-keyshortcuts", keyshortcuts\)/);
+  const pill = readFileSync(
+    join(SRC, "components", "dashboard", "assistant", "assistant-pill.tsx"),
+    "utf8",
+  );
+  assert.match(pill, /keyshortcuts="Meta\+J Control\+J"/);
+});
+
+test("Looking at names the page when the page registered no record", () => {
+  const html = render(h(AssistantDocked), docked(), "/");
+  assert.match(html, /data-looking-at="page"/);
+  assert.match(html, /Looking at/);
+  assert.match(html, /aria-label="Stop looking at Overview"/);
+});
+
+test("Looking at names nothing on a closed page", () => {
+  const html = render(h(AssistantDocked), docked(), "/health/medical");
+  assert.doesNotMatch(html, /data-testid="assistant-context"/);
 });

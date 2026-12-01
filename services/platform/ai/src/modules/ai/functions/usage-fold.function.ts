@@ -19,6 +19,8 @@ export interface UsageDetail {
   /** Migration 4 (ADR 0038): the row's credits and provider cost; absent = 0. */
   credits?: number;
   costMicros?: number;
+  /** Migration 14 (ACA-2751): the channel the call served; absent = in_app. */
+  channel?: string;
 }
 
 export interface UsageTotal {
@@ -26,6 +28,8 @@ export interface UsageTotal {
   capability: string;
   provider: string;
   outcome: string;
+  /** The channel the calls served (ACA-2751); part of the key, so channel totals survive the fold. */
+  channel: string;
   calls: number;
   inputTokens: number;
   outputTokens: number;
@@ -37,19 +41,22 @@ const monthOf = (d: Date) =>
   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 
 /**
- * Detail rows → one total per (month, capability, provider, outcome); who called is dropped. The
- * credits and provider cost totals are kept (ADR 0038 §4).
+ * Detail rows → one total per (month, capability, provider, outcome, channel); who called is
+ * dropped. The credits and provider cost totals are kept (ADR 0038 §4), and so is the channel
+ * (ACA-2751).
  */
 export function foldUsage(rows: readonly UsageDetail[]): UsageTotal[] {
   const totals = new Map<string, UsageTotal>();
   for (const r of rows) {
     const month = monthOf(r.createdAt);
-    const key = [month, r.capability, r.provider, r.outcome].join("\u0000");
+    const channel = r.channel || "in_app";
+    const key = [month, r.capability, r.provider, r.outcome, channel].join("\u0000");
     const t = totals.get(key) ?? {
       month,
       capability: r.capability,
       provider: r.provider,
       outcome: r.outcome,
+      channel,
       calls: 0,
       inputTokens: 0,
       outputTokens: 0,
@@ -67,8 +74,9 @@ export function foldUsage(rows: readonly UsageDetail[]): UsageTotal[] {
 }
 
 /** The same key, for matching an existing monthly row. */
-export const totalKey = (t: Pick<UsageTotal, "month" | "capability" | "provider" | "outcome">) =>
-  [t.month, t.capability, t.provider, t.outcome].join("\u0000");
+export const totalKey = (
+  t: Pick<UsageTotal, "month" | "capability" | "provider" | "outcome" | "channel">,
+) => [t.month, t.capability, t.provider, t.outcome, t.channel || "in_app"].join("\u0000");
 
 /**
  * Whether a usage row is one AI credit (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md, C2): a

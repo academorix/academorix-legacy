@@ -241,6 +241,32 @@ export function broadcastRecipients(
   return [...out].map(([userId, kind]) => ({ userId, kind }));
 }
 
+/**
+ * ACA-2775: an athlete member of a thread turned 18 and took over. Their member row is no longer a
+ * minor's, and the guardian copy that was there only for them ends: a guardian the system added
+ * (never one who was a party in their own right) and who is now a former guardian leaves, unless
+ * another member of the thread is still a minor (a sibling keeps the copy). Messages stay (they are
+ * evidence) and so does the thread's minor retention.
+ */
+export function handoverMemberChanges(
+  members: readonly { userId: string; kind: string; addedBy: string; minor: boolean }[],
+  athleteUserId: string,
+  formerGuardianUserIds: readonly string[],
+): { adultAthlete: boolean; dropGuardians: string[] } {
+  const me = members.find((m) => m.kind === "athlete" && m.userId === athleteUserId);
+  if (!me) return { adultAthlete: false, dropGuardians: [] };
+  const otherMinor = members.some(
+    (m) => m.kind === "athlete" && m.minor && m.userId !== athleteUserId,
+  );
+  const former = new Set(formerGuardianUserIds);
+  const dropGuardians = otherMinor
+    ? []
+    : members
+        .filter((m) => m.kind === "guardian" && m.addedBy === "system" && former.has(m.userId))
+        .map((m) => m.userId);
+  return { adultAthlete: me.minor, dropGuardians };
+}
+
 export function isMember(t: Pick<MessageThread, "members">, userId: string): boolean {
   return t.members.some((m) => m.userId === userId);
 }

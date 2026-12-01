@@ -1,3 +1,4 @@
+import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
@@ -6,6 +7,8 @@ import type { ReactNode } from "react";
 
 import "@/src/styles/globals.css";
 
+import { AssistantButton } from "@/src/components/brand-illustration/assistant-button";
+import { ConsoleNotice } from "@/src/components/brand-illustration/console-notice";
 import { Logo } from "@/src/components/logo/logo";
 import { SidebarFoot } from "@/src/components/preferences/preferences";
 import HelpSearchDialog from "@/src/components/search-dialog/search-dialog";
@@ -90,6 +93,7 @@ export default async function LangLayout({ children, params }: Props) {
         className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased"
         suppressHydrationWarning
       >
+        <ChunkReloadGuard />
         <RootProvider
           dir={dir}
           i18n={{
@@ -105,6 +109,8 @@ export default async function LangLayout({ children, params }: Props) {
           <DocsLayout
             containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
             links={[
+              // "Ask the Assistant" (ACA-2732): renders nothing unless the backend has it on.
+              { type: "custom", children: <AssistantButton lang={lang} /> },
               { text: copy.contact, url: langPath("/troubleshooting/contact-support", lang) },
               { text: copy.status, url: STATUS_URL, external: true },
               { text: copy.landing, url: LANDING_URL, external: true },
@@ -120,9 +126,10 @@ export default async function LangLayout({ children, params }: Props) {
             slots={{ languageSelect: false, themeSwitch: false }}
             tree={helpTree(lang)}
           >
-            {children}
+            <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
           </DocsLayout>
         </RootProvider>
+        <ConsoleNotice locale={lang} />
       </body>
     </html>
   );

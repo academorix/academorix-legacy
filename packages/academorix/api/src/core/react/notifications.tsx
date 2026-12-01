@@ -9,53 +9,83 @@ import type {
   NotificationCounts,
   NotificationQuery,
 } from "../platform/notifications";
+import { endpointKeys } from "../generated/query-keys";
+import {
+  useBackgroundJobsFor,
+  useEmailBrandingPreviewFor,
+  useMarkNotificationsMutation,
+  useNotificationTemplateCopyFor,
+} from "../generated/hooks/notifications";
 import { useApi } from "./api-context";
-import { useIdempotentWrite } from "./idempotent-write";
 import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
 import { optimisticUpdate } from "./optimistic";
 
 /*
  * Notification center hooks. Every key sits under "notifications" (the user's inbox and
- * preferences) or "admin" (console reads), so a write refreshes exactly what it touches.
+ * preferences, and the console's reads), so a write refreshes exactly what it touches.
+ *
+ * Generated (ACA-183): the inbox, counts, preferences and the console's reads (settings, audience
+ * options, delivery log, template copy, email preview) and nine writes come from
+ * `generated/hooks/notifications.ts` (`pnpm gen:hooks`; resource "notifications" in
+ * services/endpoints.json, the "notifications" domain of hooks.config.json). Every read is keyed
+ * ["notifications", <name>, params] (the console's reads used to sit under "admin", whose writes
+ * refresh the dashboards, not these), and a write refreshes "notifications". This file keeps the
+ * names and arguments screens import.
+ *
+ * Stays here, with its reason:
+ *   - `useBackgroundJobs`, `useJob`, `useFollowJobs`: a finished job refreshes what it made (an
+ *     effect over the generated read, which takes the poll decided from the answer: 2 s while a
+ *     job runs).
+ *   - `useJobFileDownload`: a signed link asked on press, a read taken as a mutation.
+ *   - `useAudiencePreview`: a POST read (the audience is the body), which the registry counts as a write.
  */
+
+export {
+  useActOnNotificationMutation as useActOnNotification,
+  useAdminAudienceOptions,
+  useAdminDeliveryLog,
+  useAdminNotificationSettings,
+  useDiscardBackgroundJobMutation as useDiscardBackgroundJob,
+  useNotificationCounts,
+  useNotificationPreferences,
+  useNotifications,
+  useRegisterPushDeviceMutation as useRegisterPushDevice,
+  useRetryBackgroundJobMutation as useRetryBackgroundJob,
+  useRetryDeliveryMutation as useRetryDelivery,
+  useSaveNotificationTemplateCopyMutation as useSaveNotificationTemplateCopy,
+  useSendAnnouncementMutation as useSendAnnouncement,
+  useTestNotificationChannelMutation as useTestNotificationChannel,
+  useUpdateNotificationDefaultsMutation as useUpdateNotificationDefaults,
+  useUpdateNotificationPreferencesMutation as useUpdateNotificationPreferences,
+} from "../generated/hooks/notifications";
+
+/** Backlog 2.47: the academy's wording for one notification in one language; null key = idle. */
+export const useNotificationTemplateCopy = (key: string | null, locale: string) =>
+  useNotificationTemplateCopyFor(key === null ? null : { key, locale });
+
+/** #65: one sample email in the academy's own frame ("" locale = the academy's language). */
+export const useEmailBrandingPreview = (template: EmailBrandingTemplate, locale = "") =>
+  useEmailBrandingPreviewFor({ template, ...(locale ? { locale } : {}) });
 
 export const notificationKeys = {
   /** Everything of the member's own: inbox, counts, jobs, preferences. */
   all: ["notifications"] as const,
-  inbox: (q?: NotificationQuery) => ["notifications", "inbox", q ?? {}] as const,
-  counts: ["notifications", "counts"] as const,
-  jobs: ["notifications", "jobs"] as const,
-  preferences: ["notifications", "preferences"] as const,
-  adminSettings: ["admin", "notifications", "settings"] as const,
-  audienceOptions: ["admin", "notifications", "audienceOptions"] as const,
+  inbox: (q?: NotificationQuery) => endpointKeys.notifications.notifications(q ?? {}),
+  counts: endpointKeys.notifications.notificationCounts(),
+  jobs: endpointKeys.notifications.backgroundJobsFor(),
+  preferences: endpointKeys.notifications.notificationPreferences(),
+  adminSettings: endpointKeys.notifications.adminNotificationSettings(),
+  audienceOptions: endpointKeys.notifications.adminAudienceOptions(),
   audiencePreview: (a: AnnouncementAudience) =>
     ["admin", "notifications", "audiencePreview", a] as const,
-  deliveryLog: (q?: DeliveryLogQuery) =>
-    ["admin", "notifications", "deliveryLog", q ?? {}] as const,
+  deliveryLog: (q?: DeliveryLogQuery) => endpointKeys.notifications.adminDeliveryLog(q ?? {}),
   templateCopy: (key: string, locale: string) =>
-    ["admin", "notifications", "templateCopy", key, locale] as const,
+    endpointKeys.notifications.notificationTemplateCopyFor({ key, locale }),
   emailBrandingPreview: (template: string, locale: string) =>
-    ["admin", "notifications", "emailBrandingPreview", template, locale] as const,
-};
-
-// --- reads -------------------------------------------------------------------
-export const useNotifications = (q?: NotificationQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.inbox(q),
-    queryFn: () => api.notifications(q),
-    placeholderData: keepPreviousData,
-  });
-};
-/** Header bell badge. Polls every minute while mounted (push will replace this). */
-export const useNotificationCounts = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.counts,
-    queryFn: () => api.notificationCounts(),
-    enabled,
-    refetchInterval: 60_000,
-  });
+    endpointKeys.notifications.emailBrandingPreviewFor({
+      template,
+      ...(locale ? { locale } : {}),
+    }),
 };
 /**
  * The caller's background jobs (rows 20.3 / 20.14) for the bell's "Running" group: polls every
@@ -64,14 +94,9 @@ export const useNotificationCounts = (enabled = true) => {
  * export refreshes every open read (its rows can land on any list: athletes, teams, invoices …).
  */
 export const useBackgroundJobs = (enabled = true) => {
-  const api = useApi();
   const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: notificationKeys.jobs,
-    queryFn: () => api.backgroundJobs(),
-    enabled,
-    refetchInterval: (query) =>
-      query.state.data?.items.some((j) => j.status === "running") ? 2_000 : 60_000,
+  const q = useBackgroundJobsFor(enabled, {
+    refetchInterval: (data) => (data?.items.some((j) => j.status === "running") ? 2_000 : 60_000),
   });
   const running = useRef<ReadonlyMap<string, BackgroundJobKind>>(new Map());
   const items = q.data?.items;
@@ -119,46 +144,6 @@ export const useJobFileDownload = () => {
   const api = useApi();
   return useMutation({ mutationFn: (fileId: string) => api.downloadUrl(fileId as Id<"file">) });
 };
-export const useNotificationPreferences = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.preferences,
-    queryFn: () => api.notificationPreferences(),
-  });
-};
-export const useAdminNotificationSettings = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.adminSettings,
-    queryFn: () => api.adminNotificationSettings(),
-  });
-};
-/** Backlog 2.47: the academy's wording for one notification in one language; null key = idle. */
-export const useNotificationTemplateCopy = (key: string | null, locale: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.templateCopy(key ?? "", locale),
-    queryFn: () => api.notificationTemplateCopy({ key: key!, locale }),
-    enabled: key !== null,
-  });
-};
-/** #65: one sample email in the academy's own frame ("" locale = the academy's language). */
-export const useEmailBrandingPreview = (template: EmailBrandingTemplate, locale = "") => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.emailBrandingPreview(template, locale),
-    queryFn: () => api.emailBrandingPreview({ template, ...(locale ? { locale } : {}) }),
-    placeholderData: keepPreviousData,
-  });
-};
-export const useAdminAudienceOptions = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.audienceOptions,
-    queryFn: () => api.adminAudienceOptions(),
-    staleTime: 5 * 60_000,
-  });
-};
 /** Live recipient count for the audience picker; pass `null` until the step is reached. */
 export const useAudiencePreview = (a: AnnouncementAudience | null) => {
   const api = useApi();
@@ -169,29 +154,12 @@ export const useAudiencePreview = (a: AnnouncementAudience | null) => {
     placeholderData: keepPreviousData,
   });
 };
-export const useAdminDeliveryLog = (q?: DeliveryLogQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.deliveryLog(q),
-    queryFn: () => api.adminDeliveryLog(q),
-    placeholderData: keepPreviousData,
-  });
-};
 
 // --- writes ------------------------------------------------------------------
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-/** A notification write: the optimistic patch (if any) rides along; the refresh is the authority. */
-function useNotificationWrite<K extends keyof AcademorixClient>(
-  method: K,
-  roots: string[],
-  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
-) {
-  return useIdempotentWrite(method, { roots, ...(optimistic ? { options: optimistic } : {}) });
-}
+type MarkInput = Omit<Parameters<AcademorixClient["markNotifications"]>[0], "idempotencyKey"> & {
+  idempotencyKey?: string;
+};
 
 /**
  * Marking read answers at once (inbox rows + bell badge); anything else waits for the server.
@@ -199,10 +167,8 @@ function useNotificationWrite<K extends keyof AcademorixClient>(
  */
 export const useMarkNotifications = () => {
   const qc = useQueryClient();
-  return useNotificationWrite(
-    "markNotifications",
-    ["notifications"],
-    optimisticUpdate(qc, [["notifications"]], (input: WithoutKey<Arg<"markNotifications">>) => {
+  return useMarkNotificationsMutation(
+    optimisticUpdate(qc, [["notifications"]], (input: MarkInput) => {
       if (input.action !== "read" || input.ids === "all") return false;
       const ids = new Set(input.ids);
       const readAt = new Date().toISOString();
@@ -219,35 +185,6 @@ export const useMarkNotifications = () => {
     }),
   );
 };
-/**
- * "Try again" on a failed queued job (V2): the server runs it from its last checkpoint and the
- * jobs poll (and the live feed) follow the new attempt.
- */
-export const useRetryBackgroundJob = () =>
-  useNotificationWrite("retryBackgroundJob", ["notifications"]);
-/**
- * "Discard" on a failed queued job (ACA-2467): the input kept for "Try again" is deleted and the
- * job no longer offers it.
- */
-export const useDiscardBackgroundJob = () =>
-  useNotificationWrite("discardBackgroundJob", ["notifications"]);
-/** RSVP answers also refresh schedule reads. */
-export const useActOnNotification = () =>
-  useNotificationWrite("actOnNotification", ["notifications", "events", "event", "family"]);
-export const useUpdateNotificationPreferences = () =>
-  useNotificationWrite("updateNotificationPreferences", ["notifications"]);
-export const useRegisterPushDevice = () =>
-  useNotificationWrite("registerPushDevice", ["notifications"]);
-export const useUpdateNotificationDefaults = () =>
-  useNotificationWrite("updateNotificationDefaults", ["admin"]);
-/** Sends land in announcements lists, the delivery log and (for staff recipients) the inbox. */
-export const useSendAnnouncement = () =>
-  useNotificationWrite("sendAnnouncement", ["admin", "notifications", "announcements"]);
-export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["admin"]);
-/** An in-app test lands in the caller's own inbox. */
-export const useTestNotificationChannel = () =>
-  useNotificationWrite("testNotificationChannel", ["notifications"]);
+
 /** #65: the sample email to the caller's own address; nothing on screen changes. */
-export const useSendEmailBrandingTest = () => useNotificationWrite("sendEmailBrandingTest", []);
-export const useSaveNotificationTemplateCopy = () =>
-  useNotificationWrite("saveNotificationTemplateCopy", ["admin"]);
+export { useSendEmailBrandingTestMutation as useSendEmailBrandingTest } from "../generated/hooks/notifications";

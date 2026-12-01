@@ -403,23 +403,28 @@ export function packsFixture(rt: FixtureRuntime): ChecklistPacksApi {
         const s = spineOf(rt, visit.id);
         void s;
         const place = placeOf(rt, visit, caller.world);
-        // A batch of single-use challenges travels with the pack, so a start with no signal can be signed.
+        // A batch of single-use challenges per purpose travels with the pack, so a start, a piece of evidence and the
+        // close can each be stamped with no signal. The start's ids are the ones it always had.
         const challenges: PreIssuedChallenge[] = [];
-        for (let n = 1; n <= INSPECTION_ASSUMPTIONS.preIssuedChallenges; n += 1) {
-          const id = `pre_${visit.id}_${n}`;
-          const stored = (rt.state.spine.challenges[id] ??= {
-            id,
-            official: visit.inspector,
-            purpose: "start",
-            inspectionId: visit.id,
-            challenge: `ch_${contentHashOf(id)}`,
-            expiresAtMs: rt.nowMs() + 12 * 3_600_000,
-          });
-          challenges.push({
-            challengeId: id,
-            challenge: stored.challenge,
-            expiresAt: new Date(stored.expiresAtMs).toISOString(),
-          });
+        for (const purpose of ["start", "evidence", "close"] as const) {
+          for (let n = 1; n <= INSPECTION_ASSUMPTIONS.preIssuedChallenges[purpose]; n += 1) {
+            const id =
+              purpose === "start" ? `pre_${visit.id}_${n}` : `pre_${visit.id}_${purpose}_${n}`;
+            const stored = (rt.state.spine.challenges[id] ??= {
+              id,
+              official: visit.inspector,
+              purpose,
+              inspectionId: visit.id,
+              challenge: `ch_${contentHashOf(id)}`,
+              expiresAtMs: rt.nowMs() + 12 * 3_600_000,
+            });
+            challenges.push({
+              challengeId: id,
+              challenge: stored.challenge,
+              purpose,
+              expiresAt: new Date(stored.expiresAtMs).toISOString(),
+            });
+          }
         }
         const onFile: OnFileFact[] = items
           .filter((i) => i.onFile)
@@ -436,10 +441,13 @@ export function packsFixture(rt: FixtureRuntime): ChecklistPacksApi {
           onFile,
           place,
           challenges,
-          etag: contentHashOf({ ref: pin.ref.packVersionId, margin: place.marginM, onFile }).slice(
-            0,
-            12,
-          ),
+          // The challenges' ids are in it, so a pack saved before a batch per purpose is fetched again.
+          etag: contentHashOf({
+            ref: pin.ref.packVersionId,
+            margin: place.marginM,
+            onFile,
+            challenges: challenges.map((c) => c.challengeId),
+          }).slice(0, 12),
           pinnedAt: pin.pinnedAt,
         };
       }),

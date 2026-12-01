@@ -109,6 +109,12 @@ test("access follows the server's answer: roster first, then the second factor",
   assert.equal(accessOf(at("idle")), "locked");
   assert.equal(accessOf(at("expired")), "expired");
   assert.equal(accessOf(at("something-new")), "expired");
+  // ACA-2764: one factor or no codes yet: the gate asks for the rest, never "ready".
+  assert.equal(accessOf(at("enrol")), "enrol_more");
+  assert.equal(
+    accessOf({ operator: true, operatorFactor: false, operatorSession: { state: "enrol" } }),
+    "factor_required",
+  );
   assert.equal(accessOf({ operator: true, operatorFactor: true, operatorSession: null }), "ready");
   // The factor comes first: without one there is nothing to unlock.
   assert.equal(

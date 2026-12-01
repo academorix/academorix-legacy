@@ -5,6 +5,7 @@
 // Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import type { FootageMinutePrice } from "../../video_analysis/functions/metering-rules.function";
+import type { VideoFootageWire } from "../../../../../../platform/ai/src/modules/ai/functions/video-pool.function";
 
 /** One academy's runs in the window. */
 export interface VideoRunsAcademyWire {
@@ -105,4 +106,9 @@ export interface VideoOperatorRunsWire {
   failures: VideoRunFailureWire[];
   recent: VideoRunWire[];
   rates: VideoRunsRatesWire;
+  /**
+   * Footage hours per academy this month, in videos (ai, V21): who is close to or past the plan's
+   * videos. Null when the allowance could not be read just now.
+   */
+  footage: VideoFootageWire | null;
 }

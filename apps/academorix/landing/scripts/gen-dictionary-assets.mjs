@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Writes the Arabic and Russian dictionaries as static assets: `public/i18n/ar.json` and
- * `public/i18n/ru.json`, `{ strings, marks }`, from their TypeScript sources
+ * `public/i18n/ru.json`, `{ strings, marks, scoped? }`, from their TypeScript sources
  * (`lib/marketing/content/{ar,ru}`), which stay the place they are written (and what
  * `apps/academorix/cms/scripts/seed.ts` reads).
  *
@@ -15,6 +15,10 @@
  *   node scripts/gen-dictionary-assets.mjs           write both files
  *   node scripts/gen-dictionary-assets.mjs --check   exit 1 when a file is stale (writes nothing)
  *
+ * A language with no native review recorded in `@academorix/i18n` (Russian today; Arabic is native)
+ * is written without its legal and consent entries (`land-legal.mjs` `legalFilter`, CTO rulings of
+ * 29 Nov 2026, ACA-2837): the TypeScript source keeps them, the asset the site reads does not.
+ *
  * Run it after editing a dictionary under `content/ar` or `content/ru`;
  * `pnpm test` runs it with --check and fails on drift; `build:cf` regenerates both. It needs Node's type transform (Node 24,
  * `mise.toml`) and re-runs itself with it when started without.
@@ -23,6 +27,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { legalFilter, renderAsset } from "./land-legal.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TRANSFORM = "--experimental-transform-types";
@@ -36,18 +42,20 @@ export const DICTIONARY_ASSETS = [
 /** Where a locale's asset is written. */
 export const assetPath = (locale) => join(WEB, "public", "i18n", `${locale}.json`);
 
-/** The file text of a dictionary asset (same layout as the twelve on-demand languages). */
-export function renderAsset(dict) {
-  return `${JSON.stringify({ strings: dict.strings, marks: dict.marks }, null, 2)}\n`;
-}
+/**
+ * The file text of a dictionary asset (same layout as the twelve on-demand languages), plus the
+ * section words (`scoped`, by section type) when the dictionary has any (`land-legal.mjs`).
+ */
+export { renderAsset };
 
 /** `{ locale, path, text }` for every dictionary asset, from the TypeScript dictionaries. */
 export async function dictionaryAssets() {
   await import("../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs");
+  const served = await legalFilter();
   const out = [];
   for (const { locale, module, name } of DICTIONARY_ASSETS) {
     const mod = await import(join(WEB, "src", "constants", "marketing", "content", module));
-    out.push({ locale, path: assetPath(locale), text: renderAsset(mod[name]) });
+    out.push({ locale, path: assetPath(locale), text: renderAsset(served(locale, mod[name])) });
   }
   return out;
 }

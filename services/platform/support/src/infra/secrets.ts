@@ -3,9 +3,6 @@ import { secret } from "encore.dev/config";
 
 export const opsBootstrapOperators = secret("OpsBootstrapOperators");
 
-/** Intercom Messenger API secret for JWT signing (Intercom › Settings › Authentication › Messenger API Secret). */
-export const intercomIdentitySecret = secret("IntercomIdentitySecret");
-
 /**
  * Slack incoming-webhook URL for ops lifecycle posts (row 20.41, `ops-slack.ts`). Unset = no posts
  * (local / test / any environment the owner leaves blank).
@@ -29,3 +26,9 @@ export const cloudflareWorkersReadToken = secret("CloudflareWorkersReadToken");
 
 /** The Expo robot token push already uses (notifications `ExpoAccessToken`); here it reads EAS Update. */
 export const expoAccessToken = secret("ExpoAccessToken");
+
+/*
+ * Proof for the client IP our own Workers forward (`platform/service-kit/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");

@@ -14,6 +14,7 @@ export default defineConfig({
     "src/core/groups/insights.ts",
     "src/core/integrations.ts",
     "src/core/company-facts.ts",
+    "src/core/site/ai-mcp-cards.ts",
     "src/core/generated/id-types.ts",
   ],
   format: "esm",

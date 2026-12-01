@@ -23,7 +23,7 @@ import {
 import { BulkBar } from "@/components/bulk-bar/bulk-bar";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { PageHeader, PageShell, StatusChip } from "@academorix/console-kit";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -31,7 +31,6 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { AsOfLine, LevelChip, PersonLine } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer.function";
 import { useKeyedState } from "@/functions/keyed-state.function";

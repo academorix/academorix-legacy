@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Playwright end-to-end journeys for the console (apps/academorix/console) and the landing (apps/academorix/landing). Starts its own servers on :4200 (console preview) and :4100 (landing); E2E_CONSOLE_PORT / E2E_LANDING_PORT move them (CI rows without a backend).",
+  "description": "Playwright end-to-end journeys for the console (apps/academorix/console), the landing (apps/academorix/landing) and Oversight on its mock server (apps/oversight, E2E_ONLY=oversight). Starts its own servers on :4200 (console preview) and :4100 (landing); E2E_CONSOLE_PORT / E2E_LANDING_PORT move them (CI rows without a backend).",
   "scripts": {
     "e2e": "playwright test",
     "e2e:console": "playwright test --project=console --project=console-mobile",
@@ -27,7 +27,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.jsonc .",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
-    "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check ."
+    "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
+    "e2e:oversight": "E2E_ONLY=oversight playwright test --project=oversight --project=oversight-a11y --project=oversight-a11y-rtl"
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",

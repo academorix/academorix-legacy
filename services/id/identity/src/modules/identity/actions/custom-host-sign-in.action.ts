@@ -21,6 +21,7 @@ import { recordSecurityEvent } from "../../security/services/security-events-sto
 import { authorityPrincipalOf } from "../services/authority-principal-store.service";
 import { parentIdleFor } from "../services/realm-policy.service";
 import { membershipOf } from "../services/membership-store.service";
+import { guestRoleRefusalMessage, heldGuestRole } from "./org-sso-sign-in";
 
 /*
  * Sign-in on a realm's own host (ADR-0014 §4, row 15.23; generalised by sign-in by realm, step b,
@@ -42,6 +43,9 @@ import { membershipOf } from "../services/membership-store.service";
  *
  * The new session is a child of the auth-host session: signing out there deletes it (FK
  * cascade), and removing the domain deletes every session on that host (subscription below).
+ * It runs no Better Auth sign-in hook, so the exchange asks the organization guest rule itself
+ * (org-sso-sign-in.ts `heldGuestRole`, auth realm r3): a guest holding an owner, admin or
+ * forbidden academy-level role of a strict organization gets no child session.
  *
  * No Idempotency-Key: authorize mints a fresh short-lived code each call and exchange is single
  * use by construction — a replay must fail, not return the earlier token.
@@ -99,6 +103,11 @@ export interface HostRealm {
 export interface RealmHostDeps {
   realmOf(host: string): Promise<HostRealm | null>;
   belongs(userId: string, realm: HostRealm): Promise<boolean>;
+  /**
+   * The organization whose guest rule the person breaks (a guest holding an owner, admin or
+   * forbidden academy-level role there; Better Auth user id), or null. Throws when it can't be read.
+   */
+  guestRoleIn(userUuid: string): Promise<string | null>;
 }
 
 /**
@@ -125,7 +134,11 @@ async function belongsTo(userId: string, realm: HostRealm): Promise<boolean> {
   return !!(await authorityPrincipalOf(userId, realm.id));
 }
 
-export const liveRealmHostDeps: RealmHostDeps = { realmOf: realmOfHost, belongs: belongsTo };
+export const liveRealmHostDeps: RealmHostDeps = {
+  realmOf: realmOfHost,
+  belongs: belongsTo,
+  guestRoleIn: async (userUuid) => (await heldGuestRole(userUuid))?.name ?? null,
+};
 
 /**
  * Mint a one-time code for a realm host (the allow-list): the host must be a registered host of a
@@ -247,6 +260,29 @@ export async function exchangeRealmHostCode(
   if (!(await deps.belongs(toPublicId("user", row.userId), now))) {
     await db.exec`DELETE FROM "session" WHERE token = ${token}`;
     throw refused();
+  }
+  // A child session runs no sign-in hook, so the guest rule is asked here (auth realm r3): a role
+  // that became forbidden since the parent's sign-in isn't carried onto the realm's host. Refused,
+  // and refused too when the rule can't be read.
+  let organization: string | null;
+  try {
+    organization = await deps.guestRoleIn(row.userId);
+  } catch (e) {
+    await db.exec`DELETE FROM "session" WHERE token = ${token}`;
+    throw e;
+  }
+  if (organization !== null) {
+    await db.exec`DELETE FROM "session" WHERE token = ${token}`;
+    await recordSecurityEvent({
+      action: "sign_in.refused",
+      actorId: toPublicId("user", row.userId),
+      realm: { kind: now.kind, id: now.id },
+      details: { reason: "organization_guest_role", route: "realm-host.exchange" },
+    });
+    throw coded.permissionDenied(
+      "identity_guest_role_refused",
+      guestRoleRefusalMessage(organization),
+    );
   }
   return { token, expiresAt: new Date(row.expiresAt).toISOString() };
 }

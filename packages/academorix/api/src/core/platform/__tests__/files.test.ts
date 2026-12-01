@@ -1,3 +1,4 @@
+import { MATCH_NOTE_PURPOSE } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../../errors";
@@ -11,6 +12,7 @@ import {
   sha256Hex,
   uploadFileVia,
   UPLOAD_MAX_BYTES,
+  UPLOAD_PURPOSES,
   type FilesApi,
   type StoredFileView,
 } from "../files";
@@ -104,6 +106,59 @@ describe("SVG (academy logo slots only)", () => {
       await expect(
         uploadFileVia(api, file, { ...opts, hash: () => Promise.resolve(null) }),
       ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});
+
+describe("a match's spoken note (ACA-1430)", () => {
+  const recording = () =>
+    Object.assign(new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mp4" }), {
+      name: "match note.m4a",
+    });
+
+  it("is an upload purpose of the service, as the domain names it", () => {
+    expect(UPLOAD_PURPOSES).toContain(MATCH_NOTE_PURPOSE);
+  });
+
+  it("goes up as a voice recording with its length, like a message's voice note", async () => {
+    const api = fakeApi();
+    await uploadFileVia(api, recording(), {
+      purpose: "match_note",
+      durationSeconds: 42,
+      put: vi.fn(async () => undefined),
+      hash: () => Promise.resolve(null),
+    });
+    expect(api.requestUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ purpose: "match_note", mime: "audio/mp4", durationSeconds: 42 }),
+    );
+  });
+
+  it("is refused without its length or past five minutes, before any request", async () => {
+    const api = {
+      requestUpload: () => Promise.reject(new Error("must not be called")),
+      completeUpload: () => Promise.reject(new Error("must not be called")),
+    };
+    for (const durationSeconds of [undefined, 0, 301])
+      await expect(
+        uploadFileVia(api, recording(), {
+          purpose: "match_note",
+          ...(durationSeconds === undefined ? {} : { durationSeconds }),
+          hash: () => Promise.resolve(null),
+        }),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("is not for a document: a recording of another purpose still needs the message rules", async () => {
+    const api = {
+      requestUpload: () => Promise.reject(new Error("must not be called")),
+      completeUpload: () => Promise.reject(new Error("must not be called")),
+    };
+    await expect(
+      uploadFileVia(api, recording(), {
+        purpose: "document",
+        durationSeconds: 42,
+        hash: () => Promise.resolve(null),
+      }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });
 

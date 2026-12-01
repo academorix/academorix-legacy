@@ -5,8 +5,10 @@ import { onMatchEvents } from "../listeners/match-notices.listener";
 
 /*
  * Match Day alerts: who gets what is tested purely in the domain (match/notices.test.ts: no
- * child's name to other families, the named push to the scorer's guardians only, injuries to
- * medical staff + guardians, quiet hours and digests). Here: the flag-off path does nothing.
+ * child's name to other families or staff, the named alert to the scorer's guardians and the
+ * scorer themself only, injuries to medical staff + guardians, quiet hours and digests). The push
+ * words per recipient: push-text.test.ts, push-channel-text.test.ts. Here: the flag-off path does
+ * nothing.
  */
 
 const msg = (kind: "goal" | "full_time" | "injury_flag" | "note") => ({

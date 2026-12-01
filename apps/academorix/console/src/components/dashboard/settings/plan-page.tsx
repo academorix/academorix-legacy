@@ -33,10 +33,14 @@ import {
   serverListPrice,
 } from "@/functions/plan-price.function";
 
+import { AddOnRows } from "../plan/add-on-rows";
 import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
+import { AiChannelRows } from "./ai-channel-usage";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
+import { OverageRows } from "./billing-overage";
+import { UsageLedgerCard } from "./billing-usage-ledger";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 import { flowReturnUrl } from "@/functions/return-origin.function";
 
@@ -87,7 +91,8 @@ export function PlanSettingsPage() {
 function PlanBody({ view }: { view: AcademyPlanView }) {
   const { t } = useI18n();
   const v2 = useFlag("console.shell.v2");
-  // One page: current plan -> usage -> choose -> AI credits -> invoices (launch feedback #38).
+  // One page: current plan -> usage -> above the plan -> usage this month (R1-73) -> choose ->
+  // AI credits -> invoices (launch feedback #38).
   return (
     <>
       <SettingsCard flush title={t("console.plan.page.current")}>
@@ -100,6 +105,16 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       >
         <UsageRows />
       </SettingsCard>
+      {view.overage ? (
+        <SettingsCard
+          flush
+          helper={t("console.billing.overage.helper")}
+          title={t("console.billing.overage.title")}
+        >
+          <OverageRows overage={view.overage} />
+        </SettingsCard>
+      ) : null}
+      <UsageLedgerCard enabled={view.canManageBilling === true} />
       {view.plan === null ? null : v2 ? (
         <SettingsCard helper={t("console.plans.r171.helper")} title={t("console.plans.r171.title")}>
           <PlanChangeFlow view={view} />
@@ -109,10 +124,24 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       )}
       <SettingsCard
         flush
+        helper={t("console.billing.addOns.helper")}
+        title={t("console.billing.addOns.title")}
+      >
+        <AddOnRows />
+      </SettingsCard>
+      <SettingsCard
+        flush
         helper={t("console.settings.billing.ai.helper")}
         title={t("console.settings.billing.ai.title")}
       >
         <AiCreditRows />
+      </SettingsCard>
+      <SettingsCard
+        flush
+        helper={t("console.ai.channels.helper")}
+        title={t("console.ai.channels.title")}
+      >
+        <AiChannelRows />
       </SettingsCard>
       <SettingsCard flush title={t("console.settings.billing.invoicesTitle")}>
         <InvoiceRows />

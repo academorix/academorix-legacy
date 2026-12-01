@@ -140,7 +140,11 @@ let B: Academy;
 beforeAll(async () => {
   A = await academy("wfa");
   B = await academy("wfb");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
   })) as never);
@@ -166,7 +170,11 @@ describe("who may clock", () => {
   });
 
   it("refuses while the module is off for the academy", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     const r = await fail(
       workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: A.staff }),
     );
@@ -544,6 +552,29 @@ describe("the log", () => {
     expect(ids.has(other.userID)).toBe(true);
     const one = await workforce.listClock({ staffId: other.userID }, { authData: A.owner });
     expect(one.items.every((e) => e.staffId === other.userID)).toBe(true);
+  });
+
+  it("a manager reading with their own staff id gets only their own events (the phone's clock)", async () => {
+    const manager = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("branch_manager", A.rootPath)],
+      name: "Bea Branch",
+    });
+    // Without the staff id a workforce.view holder is answered a colleague's latest event.
+    const everyone = await workforce.listClock({ limit: 1 }, { authData: manager });
+    expect(everyone.items[0]?.staffId).not.toBe(manager.userID);
+    const before = await workforce.listClock(
+      { staffId: manager.userID, limit: 1 },
+      { authData: manager },
+    );
+    expect(before.items).toHaveLength(0);
+    await workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: manager });
+    const after = await workforce.listClock(
+      { staffId: manager.userID, limit: 1 },
+      { authData: manager },
+    );
+    expect(after.items).toHaveLength(1);
+    expect(after.items[0]).toMatchObject({ staffId: manager.userID, kind: "in" });
   });
 
   it("exceptions=true returns only events with flags", async () => {

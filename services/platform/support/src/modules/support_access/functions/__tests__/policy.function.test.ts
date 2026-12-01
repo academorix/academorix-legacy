@@ -4,13 +4,6 @@ import { grant } from "#lib/testing";
 
 import supportSettingDefs from "../../../support_chat/support_chat.settings";
 import { articlesFor } from "../../../support/functions/help-articles.function";
-import {
-  chatAudience,
-  INTERCOM_ATTRIBUTE_KEYS,
-  intercomAttributes,
-  intercomJwt,
-} from "../../../support_chat/queries/intercom.query";
-import jwt from "jsonwebtoken";
 import { grantNotice } from "../../services/notify.service";
 import {
   DEFAULT_GRANT_HOURS,
@@ -109,100 +102,22 @@ describe("support policy (spec 046)", () => {
   });
 });
 
-describe("Intercom identity (Property 10, server half)", () => {
-  it("JWT is signed with secret and contains user_id + attributes, expires in 1h", () => {
-    const secret = "test-secret";
-    const userId = "usr_123";
-    const attributes = intercomAttributes({
-      userId: "usr_123",
-      role: "owner",
-      academyId: "ten_1",
-      academyName: "Elite",
-      plan: "growth",
-      locale: "en",
-    });
-
-    const token = intercomJwt(secret, attributes);
-
-    // Verify the JWT can be decoded and verified
-    const decoded = jwt.verify(token, secret) as jwt.JwtPayload;
-    expect(decoded.user_id).toBe(userId);
-    expect(decoded.role).toBe("owner");
-    expect(decoded.academy_id).toBe("ten_1");
-    expect(decoded.academy_name).toBe("Elite");
-    expect(decoded.plan).toBe("growth");
-    expect(decoded.locale).toBe("en");
-
-    // Verify expiration is ~1 hour (within 5 seconds tolerance)
-    const now = Math.floor(Date.now() / 1000);
-    const expiresAt = decoded.exp ?? 0;
-    const hourInSeconds = 3600;
-    expect(Math.abs(expiresAt - now - hourInSeconds)).toBeLessThan(5);
-  });
-
-  it("attributes are exactly the allow-list", () => {
-    const attrs = intercomAttributes({
-      userId: "usr_1",
-      role: "owner",
-      academyId: "ten_1",
-      academyName: "Elite",
-      plan: "growth",
-      locale: "xx",
-    });
-    expect(Object.keys(attrs).sort()).toEqual([...INTERCOM_ATTRIBUTE_KEYS].sort());
-    expect(attrs.locale).toBe("en");
-  });
-});
-
-describe("support.chat.provider (ACA-2838: one provider an operator can pick)", () => {
-  it("offers none and intercom only, and defaults to none", () => {
+describe("support.chat.provider (ACA-2884: in-app support only)", () => {
+  it("offers none only, and defaults to none", () => {
     const def = supportSettingDefs["support.chat.provider"];
     expect(def.default).toBe("none");
-    expect(def.ui?.options?.map((o) => o.id)).toEqual(["none", "intercom"]);
-  });
-});
-
-describe("chatAudience (criteria 6.7, 6.10)", () => {
-  const base = {
-    consoleRole: null,
-    grantRoles: ["guardian"],
-    chatEnabled: false,
-    chatMobile: true,
-    guardianConsent: true,
-  };
-
-  it("staff follow the academy setting, never the mobile flag", () => {
-    expect(chatAudience({ ...base, consoleRole: "admin", chatEnabled: true })).toEqual({
-      role: "admin",
-    });
-    expect(chatAudience({ ...base, consoleRole: "admin", chatEnabled: false })).toEqual({
-      off: "disabled",
-    });
+    expect(def.ui?.options?.map((o) => o.id)).toEqual(["none"]);
   });
 
-  it("a guardian chats only with the academy switch, the platform setting and their consent", () => {
-    const on = { ...base, chatEnabled: true };
-    // All three on: an identity.
-    expect(chatAudience(on)).toEqual({ role: "guardian" });
-    expect(chatAudience({ ...on, grantRoles: ["parent_guardian"] })).toEqual({
-      role: "guardian",
-    });
-    // Owner decision 2026-11-13: academy off + platform on + consent → disabled.
-    expect(chatAudience({ ...on, chatEnabled: false })).toEqual({ off: "disabled" });
-    expect(chatAudience({ ...on, chatMobile: false })).toEqual({ off: "disabled" });
-    expect(chatAudience({ ...on, guardianConsent: false })).toEqual({ off: "no_consent" });
-  });
-
-  it("the academy setting alone never opens chat for a guardian", () => {
-    expect(chatAudience({ ...base, chatEnabled: true, chatMobile: false })).toEqual({
-      off: "disabled",
-    });
-  });
-
-  it("an athlete or a member without roles is not an audience", () => {
-    const on = { ...base, chatEnabled: true };
-    expect(chatAudience({ ...on, grantRoles: ["athlete"] })).toEqual({ off: "not_staff" });
-    expect(chatAudience({ ...on, grantRoles: [null] })).toEqual({ off: "not_staff" });
+  it("the chat's retired switches, consent and workspace settings are gone from the Registry", () => {
+    // Settings migration 5 resets their stored values; only the provider is left in the group.
+    const chatKeys = Object.entries(supportSettingDefs)
+      .filter(([, def]) => def.group === "chat")
+      .map(([key]) => key);
+    expect(chatKeys).toEqual(["support.chat.provider"]);
+    expect(
+      Object.keys(supportSettingDefs).filter((key) => key.startsWith("support.chat.")),
+    ).toEqual(["support.chat.provider"]);
   });
 });
 

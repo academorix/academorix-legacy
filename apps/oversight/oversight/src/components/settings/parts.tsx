@@ -2,7 +2,7 @@ import { isApiError, type AccessRole } from "@academorix/oversight-api";
 import { clsx } from "clsx";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 
-import { LifecycleChip, type Lifecycle } from "@/components/kit-console/status-chip";
+import { LifecycleChip, type Lifecycle } from "@academorix/console-kit";
 import { OverlaySheet, type OverlayWidth } from "@/components/overlay/overlay";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";

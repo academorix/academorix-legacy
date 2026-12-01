@@ -6,6 +6,7 @@ export default defineConfig({
   entry: [
     "src/core/feedback.ts",
     "src/core/names.ts",
+    "src/core/opening.ts",
     "src/core/person.ts",
     "src/core/web/index.ts",
   ],

@@ -24,9 +24,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
 from .detectors.fake import AWAY_KIT, HOME_KIT, FakeDetector, FakeShirtReader
-from .schema import VideoResultV1
+from .schema import SetPieceType, VideoResultV1
 from .stages.detect import detect_all
 from .stages.events import BallPath, PlayerPath, ball_events, sprint_events
+from .stages.matchdata import (
+    completed_only,
+    event_wire,
+    period_metrics_wire,
+    periods_wire,
+    run_match_data,
+)
 from .stages.frames import FrameSpec, NotConfigured, video_frames
 from .stages.identity import identify
 from .stages.metrics import player_metrics
@@ -95,6 +102,41 @@ class Calibration(_Spec):
     points: list[CalibrationPoint] = Field(min_length=4, max_length=12)
 
 
+class PeriodMark(_Spec):
+    """A coach's mark of a half / quarter in video time (milliseconds from the start)."""
+
+    start_ms: int = Field(alias="startMs", ge=0)
+    end_ms: int = Field(alias="endMs", ge=1)
+
+
+class PressSpec(_Spec):
+    """Pressing (``sportMatchData(key).press``): who closes a ball carrier down, and for how long."""
+
+    radius_m: float = Field(alias="radiusM", gt=0, le=30)
+    min_s: float = Field(alias="minS", gt=0, le=30)
+    min_pressers: int = Field(alias="minPressers", ge=1, le=11)
+
+
+class SetPieceGeometrySpec(_Spec):
+    penalty_mark_m: float = Field(alias="penaltyMarkM", gt=0, le=30)
+    goal_area_depth_m: float = Field(alias="goalAreaDepthM", gt=0, le=30)
+    goal_area_half_width_m: float = Field(alias="goalAreaHalfWidthM", gt=0, le=30)
+
+
+class MatchDataSpec(_Spec):
+    """Match data (``video.analysis.matchData``, ACA-2829): the service sends it only while the
+    academy's flag is on. Periods come from the coach's marks, or the worker finds the breaks (and
+    ``expectedPeriods``, the sport's usual count, only picks which breaks to keep); ``setPieces`` are
+    the set pieces the sport looks for (none: none are searched); ``press`` the sport's pressing rule
+    (absent: no press events). Numbers only: never an athlete id."""
+
+    periods: Optional[list[PeriodMark]] = Field(default=None, max_length=8)
+    expected_periods: int = Field(default=2, alias="expectedPeriods", ge=1, le=8)
+    set_pieces: list[SetPieceType] = Field(default_factory=list, alias="setPieces", max_length=6)
+    set_piece_geometry: Optional[SetPieceGeometrySpec] = Field(default=None, alias="setPieceGeometry")
+    press: Optional[PressSpec] = None
+
+
 class JobSpec(_Spec):
     """The analysis job the service hands the worker (``job-spec-v1``)."""
 
@@ -117,6 +159,11 @@ class JobSpec(_Spec):
     class_thresholds: Optional[dict[str, float]] = Field(default=None, alias="classThresholds")
     # Only while the academy's `video.studioMoment` flag is on (positions for Coach Studio).
     paths: Optional[PathsSpec] = None
+    # Only while the academy's `video.analysis.matchData` flag is on (ACA-2829).
+    match_data: Optional[MatchDataSpec] = Field(default=None, alias="matchData")
+    # Only while the academy's `video.analysis.dataPlatform` flag is on and the job runs remotely
+    # (ADR 0080): every track's positions are also written as the tracking file (Parquet).
+    tracking_store: bool = Field(default=False, alias="trackingStore")
 
 
 def _paths(tracks, h, total_frames: int):
@@ -147,21 +194,46 @@ def _paths(tracks, h, total_frames: int):
     return paths, numbered
 
 
+def write_tracking_file(spec: JobSpec, numbered, ball_frames, ball_xy, total_frames: int, duration_ms: int, sink: Optional[str]) -> None:
+    """The tracking file (ADR 0080), only when the job asked for it and the caller gave a path."""
+    if not spec.tracking_store or not sink:
+        return
+    from .tracking.store import TrackingMeta, from_run, write_tracking
+
+    meta = TrackingMeta(
+        fps=float(spec.analysis_fps),
+        total_frames=int(total_frames),
+        duration_ms=int(duration_ms),
+        pitch_length_m=float(spec.pitch.length_m),
+        pitch_width_m=float(spec.pitch.width_m),
+    )
+    write_tracking(from_run(numbered, ball_frames, ball_xy, meta), sink)
+
+
 def run_job(
     raw_spec: dict,
     report=None,
     weights_path: Optional[str] = None,
     boxes_sink: Optional[dict] = None,
+    tracking_sink: Optional[str] = None,
 ) -> dict:
     """One analysis. With ``boxes_sink`` the run also leaves every person box it saw there
-    (``boxes_sink["boxes"]``, ``TrackBoxes`` wire): a clip job's re-run on the Doha CPU job."""
+    (``boxes_sink["boxes"]``, ``TrackBoxes`` wire): a clip job's re-run on the Doha CPU job. With
+    ``tracking_sink`` and ``trackingStore`` in the spec, every track's positions are written there as
+    the tracking file (Parquet, ADR 0080)."""
     spec = JobSpec.model_validate(raw_spec)
     if spec.detector == "rf-detr":
         if not spec.video_path:
             raise NotConfigured("the rf-detr detector needs a staged local video (videoPath)")
         from .real import run_real
 
-        return run_real(spec, weights_path=weights_path, report=report, boxes_sink=boxes_sink)
+        return run_real(
+            spec,
+            weights_path=weights_path,
+            report=report,
+            boxes_sink=boxes_sink,
+            tracking_sink=tracking_sink,
+        )
     if spec.detector != "fake":
         raise NotConfigured(f"detector {spec.detector!r} is not configured (ADR 0042)")
     if spec.frame is None or spec.duration_s is None:
@@ -199,15 +271,38 @@ def run_job(
     ball_xy = apply_homography(h, np.array([o.detection.foot_point for o in tracked.ball], dtype=float))
     ball_xy[:, 1] -= 0.15  # the ball box's foot point is its bottom edge; use the centre
     outfield = [p for p, (_tid, t, _f, _xy) in zip(paths, numbered) if t.role != "referee"]
+    ball_path = BallPath(ball_frames, ball_xy)
+    write_tracking_file(
+        spec, numbered, ball_frames, ball_xy, tracked.total_frames, spec.duration_s * 1000, tracking_sink
+    )
+    match_data = spec.match_data
     events = []
     for p in outfield:
         events.extend(sprint_events(p, spec.analysis_fps))
-    events.extend(ball_events(outfield, BallPath(ball_frames, ball_xy), spec.analysis_fps, length, width))
+    events.extend(
+        ball_events(outfield, ball_path, spec.analysis_fps, length, width, detail=match_data is not None)
+    )
     events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
+    matched = None
+    if match_data is not None:
+        matched = run_match_data(
+            match_data,
+            outfield,
+            ball_path,
+            {tid: t.role for tid, t, _f, _xy in numbered},
+            events,
+            spec.analysis_fps,
+            length,
+            width,
+            spec.duration_s * 1000,
+            spec.speeds.high_speed_mps,
+            spec.speeds.involvement_radius_m,
+        )
+        events = matched.events
 
     metrics = []
     for p in outfield:
-        metrics.extend(player_metrics(p, events, spec.analysis_fps))
+        metrics.extend(player_metrics(p, completed_only(events), spec.analysis_fps))
 
     result = {
         "schemaVersion": 1,
@@ -230,10 +325,7 @@ def run_job(
             }
             for tid, t, f, xy in numbered
         ],
-        "events": [
-            {"kind": e.kind, "tMs": e.t_ms, "trackId": e.track_id, "xM": e.x_m, "yM": e.y_m, "confidence": e.confidence}
-            for e in events
-        ],
+        "events": [event_wire(e) for e in events],
         "metrics": [
             {"trackId": m.track_id, "metric": m.metric, "value": m.value, "confidence": m.confidence}
             for m in metrics
@@ -248,6 +340,9 @@ def run_job(
             spec.paths.step_ms,
             spec.duration_s,
         )
+    if matched is not None:
+        result["periods"] = periods_wire(matched.periods)
+        result["periodMetrics"] = period_metrics_wire(matched.metrics)
     # The result is checked against the shared schema before it leaves the worker.
     return VideoResultV1.model_validate(result).to_wire()
 
@@ -262,6 +357,10 @@ def cli(argv: Optional[list[str]] = None) -> int:
         "--boxes-out",
         help="where to write every person box the run saw (TrackBoxes JSON, for the clip step)",
     )
+    ap.add_argument(
+        "--tracking-out",
+        help="where to write the tracking file (Parquet) when the spec asks for it (ADR 0080)",
+    )
     args = ap.parse_args(argv)
     with open(args.job, encoding="utf-8") as fh:
         spec = json.load(fh)
@@ -272,7 +371,7 @@ def cli(argv: Optional[list[str]] = None) -> int:
         report = RunReport()
     sink: Optional[dict] = {} if args.boxes_out else None
     try:
-        result = run_job(spec, report=report, boxes_sink=sink)
+        result = run_job(spec, report=report, boxes_sink=sink, tracking_sink=args.tracking_out)
     except NotConfigured as e:
         print(f"not configured: {e}", file=sys.stderr)
         return 3
@@ -295,4 +394,4 @@ if __name__ == "__main__":
     raise SystemExit(cli())
 
 
-__all__ = ["run_job", "cli", "JobSpec", "AWAY_KIT"]
+__all__ = ["run_job", "cli", "JobSpec", "AWAY_KIT", "write_tracking_file"]

@@ -20,7 +20,9 @@
     "seed:documents": "node --no-warnings --experimental-transform-types scripts/render-demo-documents.ts",
     "lint": "oxlint -c ../.oxlintrc.jsonc . && node ../packages/academorix/cli/bin/academorix.mjs events versions && node ../packages/academorix/cli/bin/academorix.mjs check queries && node ../packages/academorix/cli/bin/academorix.mjs check ai-deps --root .. && node ../packages/academorix/cli/bin/academorix.mjs check lazy-imports && node ../packages/academorix/cli/src/core/scripts/deploy/check-backend-closure.mjs",
     "format": "oxfmt -c ../.oxfmtrc.jsonc .",
-    "format:check": "oxfmt -c ../.oxfmtrc.jsonc --check ."
+    "format:check": "oxfmt -c ../.oxfmtrc.jsonc --check .",
+    "ai:red-team": "vitest run insights/assistant/security insights/assistant/evals/evals.test.ts insights/assistant/confirm-rule.test.ts",
+    "ai:fast-eval": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/ai-fast-tier-eval.ts"
   },
   "dependencies": {
     "@academorix/api": "workspace:^",
@@ -53,7 +55,6 @@
     "encore.dev": "^1.58.8",
     "heic-decode": "catalog:",
     "jose": "catalog:",
-    "jsonwebtoken": "catalog:",
     "node-forge": "catalog:",
     "pg": "catalog:",
     "qrcode": "catalog:",
@@ -68,7 +69,6 @@
     "@node-saml/node-saml": "catalog:"
   },
   "devDependencies": {
-    "@types/jsonwebtoken": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",

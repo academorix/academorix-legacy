@@ -384,7 +384,8 @@ describe("item 7: the desk books a visiting child, paid on the spot", () => {
           firstName: "Sara",
           lastName: "Visitor",
         },
-        consent: { version: "visitor-2026-11", terms: true, photo: false, medical: true },
+        // ACA-2584 (CTO ruling, FIG-88): the desk no longer records the guardian's medical consent.
+        consent: { version: "visitor-2026-11", terms: true, photo: false, medical: false },
       },
       { authData: w.owner },
     );

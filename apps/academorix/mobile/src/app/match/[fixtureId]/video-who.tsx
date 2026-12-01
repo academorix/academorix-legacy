@@ -167,7 +167,7 @@ function WhoSheet({
           {title}
         </Text>
         <Button
-          variant="tertiary"
+          variant="secondary"
           size="sm"
           testID="videoWho.cancel"
           accessibilityLabel={t("mobile.video.review.cancel")}

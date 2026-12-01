@@ -9,7 +9,12 @@ import {
   type EngineEvent,
 } from "../outbox-engine.function.ts";
 import { META, type OutboxStore } from "../outbox-store.function.ts";
-import { openInspectorVault, vaultStore, type SeqLocks } from "../outbox-vault.function.ts";
+import {
+  openInspectorVault,
+  rekeyInspectorVault,
+  vaultStore,
+  type SeqLocks,
+} from "../outbox-vault.function.ts";
 import type { OutboxDraft, OutboxItem, OutboxPayload } from "../outbox.function.ts";
 
 /*
@@ -426,14 +431,47 @@ test("a purge of the device is refused while anything waits, and clears everythi
   h.net.online = false;
   h.engine.browserChanged();
   await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
-  assert.equal(await h.engine.purgeDevice(), false);
+  assert.equal(await h.engine.purgeDevice(), "waiting");
   assert.equal(h.engine.getSnapshot().items.length, 1);
   h.net.online = true;
   h.engine.browserChanged();
   await h.engine.idle();
-  assert.equal(await h.engine.purgeDevice(), true);
+  assert.equal(await h.engine.purgeDevice(), "purged");
   assert.equal(h.engine.getSnapshot().items.length, 0);
   assert.equal((await h.store.load("o1")).items.length, 0);
+});
+
+test("a purge the device's storage refuses is told, never thrown, and leaves the sent list as it was", async () => {
+  const store = await newDevice().page();
+  let broken = false;
+  const failing = {
+    ...store,
+    async clearOwner(ownerId: string) {
+      if (broken) throw new Error("QuotaExceededError");
+      return store.clearOwner(ownerId);
+    },
+  };
+  const h = await harness({ store: failing }, store);
+  await h.engine.enqueue({ drafts: [draft(answerOf("a")), draft(answerOf("b"))] });
+  await h.engine.idle();
+  assert.equal(h.sent.length, 2);
+  broken = true;
+  // It answers, it does not reject: the screen is told once and nothing claims the queue is kept.
+  assert.equal(await h.engine.purgeDevice(), "storage_error");
+  assert.equal(h.events.filter((e) => e.type === "storage_error").length, 1);
+  assert.equal(h.engine.getSnapshot().persistent, false);
+  // A known state: the same two items, both sent, so nothing goes again.
+  const left = h.engine.getSnapshot().items;
+  assert.equal(left.length, 2);
+  assert.ok(left.every((i) => i.state === "sent"));
+  await h.engine.idle();
+  assert.equal(h.sent.length, 2);
+  // The chain is not stuck: a later purge, once storage takes it, forgets everything.
+  broken = false;
+  assert.equal(await h.engine.purgeDevice(), "purged");
+  assert.equal(h.engine.getSnapshot().items.length, 0);
+  assert.equal((await store.load("o1")).items.length, 0);
+  h.engine.dispose();
 });
 
 /** The browser's Web Locks as the tabs see them: one holder of a name at a time, the rest wait in turn. */
@@ -808,4 +846,52 @@ test("another official's sealed work goes unread once the authority's limit has 
   await later.setMeta(META.foreignUnsentMaxDays, 2);
   (await harness({ ownerId: "o2", browserOnline: () => false }, later)).engine.dispose();
   assert.equal((await (await device.page("o1")).load("o1")).items.length, 0);
+});
+
+test("after the server rotates the key, what waits under the old one is re-sealed: read, numbered on, nothing lost", async () => {
+  const device = newDevice();
+  const a = await harness({ browserOnline: () => false }, await device.page());
+  const ds = [draft(answerOf("a")), draft({ kind: "note", text: "Kept.across.the.rotation" })];
+  await a.engine.enqueue({ drafts: ds });
+  await a.engine.idle();
+  const before = a.engine.getSnapshot().items.map((i) => i.seq);
+  a.engine.dispose();
+
+  // The server's answer after 30 days: a new key, the old one handed beside it (`previous`).
+  const old = await keyOf("o1");
+  const bytes = new Uint8Array(32).map((_, i) => (i * 13 + 5) & 255);
+  const rotated = await importDeviceKey({
+    keyId: "dk_o1_rotated",
+    key: btoa(String.fromCharCode(...bytes))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, ""),
+    officialId: "o1",
+    issuedAt: "2026-12-27T08:00:00Z",
+    expiresAt: "2026-12-27T20:00:00Z",
+  });
+  // Under the new key alone the old work is out of reach: that is what the re-seal is for.
+  const unseen = vaultStore(openInspectorVault(device.storage, rotated));
+  assert.deepEqual((await unseen.load("o1")).items, []);
+
+  assert.ok((await rekeyInspectorVault(device.storage, old, rotated)) >= ds.length);
+  const raw = device.raw();
+  assert.ok(!raw.includes('"keyId":"dk_o1"'), "nothing is left under the old key");
+  assert.ok(!raw.includes("Kept.across.the.rotation"), "still sealed");
+
+  const b = await harness(
+    { browserOnline: () => false },
+    vaultStore(openInspectorVault(device.storage, rotated)),
+  );
+  await b.engine.enqueue({ drafts: [draft(answerOf("c"))] });
+  await b.engine.idle();
+  const items = b.engine.getSnapshot().items;
+  assert.deepEqual(
+    items.map((i) => i.key),
+    [...ds.map((d) => d.key), items[2]?.key],
+  );
+  const seqs = items.map((i) => i.seq);
+  assert.deepEqual(seqs.slice(0, 2), before);
+  assert.equal(new Set(seqs).size, seqs.length);
+  assert.ok((seqs[2] ?? 0) > Math.max(...before), "the counter carried on");
 });

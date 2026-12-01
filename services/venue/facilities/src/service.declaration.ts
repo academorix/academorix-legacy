@@ -30,19 +30,36 @@ against scheduling's sessions by the same conflict engine.`,
       "HireSeriesRow",
       "VenueModelRow",
       "VenueVersionRow",
+      "VenueTourRow",
+      "PlannedCameraRow",
       "HireTermsRow",
       "HireExtraRow",
       "HireQuoteRow",
+      "RecorderCodeRow",
+      "RecorderRow",
+      "FoundCameraRow",
+      "VenueCameraRow",
+      "SessionRecordingRow",
+      "ArmLeaseRow",
+      "RecordingRow",
+      "LiveViewRow",
+      "LiveInputRow",
+      "PhoneCodeRow",
+      "StreamInputRow",
+      "StreamWindowRow",
+      "StreamRetiredRow",
+      "StreamArmIntentRow",
+      "SessionVideoRow",
+      "PriceSuggestionRow",
+      "HirePackageRow",
+      "HirePackageSaleRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
-  audit: { recorders: ["recordAudit"] },
-  erasure: {
-    mode: "standard",
-    summary: `facilities' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
-every tenant-owned table — venues, resources and their settings are operational data.
-\`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
-  },
+  audit: { recorders: ["recordAudit", "recordSystemAudit"] },
+  // by hand (./erasure.ts): it also removes the academy's row in the global `hire_known_tenants` (ACA-749)
+  // and the venue recorder's global `recorder_keys` rows (ACA-2832)
+  erasure: { mode: "hand" },
   resources: {
     topics: [
       {
@@ -52,6 +69,58 @@ every tenant-owned table — venues, resources and their settings are operationa
       },
       { name: "booking-created", export: "bookingCreated", file: "./infra/topics" },
       { name: "booking-cancelled", export: "bookingCancelled", file: "./infra/topics" },
+    ],
+  },
+  generated: {
+    crons: [
+      {
+        name: "facilities-hire-contact-retention",
+        export: "_hireContactRetention",
+        title:
+          "Clear an outside hirer's name, email and phone 24 months after the hire (first run: dry run)",
+        schedule: "20 3 * * *",
+        endpoint: {
+          file: "./modules/venues/functions/hire-contact-retention",
+          export: "purgeHirerContactsDaily",
+        },
+      },
+      {
+        name: "facilities-recorder-retention",
+        export: "_recorderRetention",
+        title: "Purge venue recordings 30 days after they were made",
+        schedule: "40 3 * * *",
+        endpoint: {
+          file: "./modules/venues/functions/recorder-retention",
+          export: "recorderRetentionDaily",
+        },
+      },
+      {
+        name: "facilities-stream-gate",
+        export: "_streamGate",
+        title: "Run the consent gate for cameras that stream themselves",
+        schedule: "* * * * *",
+        endpoint: { file: "./modules/venues/functions/stream-gate", export: "streamGateTick" },
+      },
+      {
+        name: "facilities-stream-retention",
+        export: "_streamRetention",
+        title: "Tidy camera drafts and purge camera stream recordings after 30 days",
+        schedule: "50 3 * * *",
+        endpoint: {
+          file: "./modules/venues/functions/stream-retention",
+          export: "streamRetentionDaily",
+        },
+      },
+      {
+        name: "facilities-session-videos",
+        export: "_sessionVideos",
+        title: "File recorded sessions as their match videos",
+        schedule: "*/5 * * * *",
+        endpoint: {
+          file: "./modules/venues/functions/session-videos",
+          export: "sessionVideosTick",
+        },
+      },
     ],
   },
   order: [
@@ -163,6 +232,136 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "replaceHireQuote", file: "./modules/hire/actions/hire-quotes.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "siteSpaceAvailability", file: "./modules/hire/actions/hire-availability.action" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "purgeHirerContacts", file: "./modules/venues/functions/hire-contact-retention" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      {
+        export: "purgeHirerContactsDaily",
+        file: "./modules/venues/functions/hire-contact-retention",
+      },
+      // The venue recorder (ACA-2832), staff side: behind two flags read before the permission, each row checked at its own scope.
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "createRecorderCode", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "recorderCode", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "cancelRecorderCode", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and each row is filtered by its own scope
+      { export: "venueCameras", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and each row is checked at its own scope
+      { export: "addRecorderCameras", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "updateVenueCamera", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "removeVenueCamera", file: "./modules/venues/functions/recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "unpairRecorder", file: "./modules/venues/functions/recorder-staff" },
+      // the permission is checked at a scope computed from the session (scheduling's sessionInfo)
+      { export: "setSessionRecording", file: "./modules/venues/functions/recorder-staff" },
+      // The venue recorder, the box's side: no session (a one-time code, then the box's credential header).
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "pairRecorder", file: "./modules/venues/functions/recorder-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "recorderReport", file: "./modules/venues/functions/recorder-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "announceRecording", file: "./modules/venues/functions/recorder-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "recordingUploaded", file: "./modules/venues/functions/recorder-device" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "recorderRetentionDaily", file: "./modules/venues/functions/recorder-retention" },
+      // The coach live view (ACA-2833), the coach's side: behind three flags read before the permission; a restricted
+      // permission checked on the session's team (scheduling's sessionInfo), everyone else not_found.
+      // the permission is checked at a scope computed from the session (scheduling's sessionInfo)
+      { export: "liveViewCameras", file: "./modules/venues/functions/live-view" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "openLiveView", file: "./modules/venues/functions/live-view" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "renewLiveView", file: "./modules/venues/functions/live-view" },
+      // the flag check (requireLiveViewOn) runs before the permission, and the row is the caller's own view
+      { export: "endLiveView", file: "./modules/venues/functions/live-view" },
+      // The coach live view, the recorder's side: no session (the box's credential header).
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "recorderLiveCheck", file: "./modules/venues/functions/live-view-device" },
+      // Cameras that stream themselves (ACA-2830), staff side: behind two flags read before the permission, each row
+      // checked at its own scope.
+      // the flag check (requireCamerasOn) runs before the permission, and the venue and space are checked at their own scope
+      { export: "createStreamCamera", file: "./modules/venues/functions/stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "streamCamera", file: "./modules/venues/functions/stream-staff" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "showStreamKey", file: "./modules/venues/functions/stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "addStreamCamera", file: "./modules/venues/functions/stream-staff" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "createPhoneCode", file: "./modules/venues/functions/stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "phoneCode", file: "./modules/venues/functions/stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "cancelPhoneCode", file: "./modules/venues/functions/stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and each row is filtered by its own scope
+      { export: "camerasOverview", file: "./modules/venues/functions/cameras-overview" },
+      // The phone's side: no session (a one-time code, then the phone's credential header).
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "pairPhone", file: "./modules/venues/functions/phone-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "phoneState", file: "./modules/venues/functions/phone-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "phoneRecord", file: "./modules/venues/functions/phone-device" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "streamGateTick", file: "./modules/venues/functions/stream-gate" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "streamRetentionDaily", file: "./modules/venues/functions/stream-retention" },
+      // A session's recording filed as its match video (ACA-2831).
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "sessionVideosTick", file: "./modules/venues/functions/session-videos" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "recordCameraPitch", file: "./modules/venues/functions/camera-pitch" },
+      // the flag check (requireTourOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "venueTour", file: "./modules/venues/functions/venue-tour" },
+      // the flag check (requireTourOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "setVenueTour", file: "./modules/venues/functions/venue-tour" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteVenueTours", file: "./modules/venues/functions/venue-tour" },
+      // the flag check (requireCameraPlanOn) runs before the venue lookup; facilities.view reads at the venue's scope
+      { export: "venueCameraPlan", file: "./modules/venues/functions/venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "addPlannedCamera", file: "./modules/venues/functions/venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "updatePlannedCamera", file: "./modules/venues/functions/venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "removePlannedCamera", file: "./modules/venues/functions/venue-camera-plan" },
+      // the flag check (requireSpaceMoneyOn) and the money gate run before the permission, and each row is filtered by its own scope
+      { export: "spaceUse", file: "./modules/venues/functions/space-money" },
+      // the flag check (requireSpaceMoneyOn) and the money gate run before the permission, and each row is filtered by its own scope
+      { export: "priceSuggestions", file: "./modules/venues/functions/space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "runPriceSuggestions", file: "./modules/venues/functions/space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "proposePriceChange", file: "./modules/venues/functions/space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "approvePriceChange", file: "./modules/venues/functions/space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "rejectPriceChange", file: "./modules/venues/functions/space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "withdrawPriceChange", file: "./modules/venues/functions/space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "dismissPriceSuggestion", file: "./modules/venues/functions/space-money" },
+      // the flag checks (requireHireOn, requirePackagesOn) and the money gate run before the permission, and each row is filtered by its own scope
+      { export: "hirePackages", file: "./modules/venues/functions/hire-packages" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flags and money gate run first
+      { export: "createHirePackage", file: "./modules/venues/functions/hire-packages" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flags and money gate run first
+      { export: "updateHirePackage", file: "./modules/venues/functions/hire-packages" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flags and money gate run first
+      { export: "setHirePackageActive", file: "./modules/venues/functions/hire-packages" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "approvePackageQuote", file: "./modules/venues/functions/hire-packages" },
+      // an api() option the generator does not know (sensitive): option sensitive; the pay link's token never enters the idempotency store
+      { export: "sendPackagePayLink", file: "./modules/venues/functions/hire-packages" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "withdrawPackagePayLink", file: "./modules/venues/functions/hire-packages" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteHirePackages", file: "./modules/venues/functions/hire-packages" },
     ],
   },
 });

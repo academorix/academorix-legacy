@@ -18,6 +18,7 @@ import {
   loadCloudRunTrialAnalysis,
   loadCloudRunTrialClips,
 } from "../../trial_day/services/trial-day.service";
+import { failTrackingJob, loadTrackingResult } from "../../video_analysis/functions/tracking-jobs";
 
 /*
  * Each loader is idempotent: a result loaded twice (the worker's `complete` and the poll after a
@@ -45,6 +46,8 @@ export async function loadKindResult(
       return loadCloudRunSkill(a, job, result);
     case "blur":
       return loadBlurResult(tenantId, job, result);
+    case "tracking":
+      return loadTrackingResult(tenantId, job, result);
     default:
       return "invalid_result";
   }
@@ -62,6 +65,8 @@ export async function failKind(tenantId: string, job: VideoJob, code: string): P
       return failCloudRunSkill(tenantId, job, code);
     case "blur":
       return failBlur(tenantId, job, code);
+    case "tracking":
+      return failTrackingJob(tenantId, job, code);
     default:
       return;
   }
@@ -76,4 +81,5 @@ registerKindLoaders({
   trial_analysis: loader,
   trial_clips: loader,
   blur: loader,
+  tracking: loader,
 });

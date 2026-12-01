@@ -6,7 +6,7 @@ import {
 import { fromPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 
-import type { Ctx, Em } from "../../access/services/context.service";
+import { inAudience, type Ctx, type Em } from "../../access/services/context.service";
 import {
   CommentRow,
   LiveRow,
@@ -55,7 +55,8 @@ export function visibleLive(c: Ctx, l: Live): boolean {
 export async function memberLive(em: Em, c: Ctx, liveId: string): Promise<Live> {
   fromPublicId("communityLive", liveId);
   const l = await em.findOne(LiveRow, { id: liveId as never });
-  if (!l || !visibleLive(c, l)) throw APIError.notFound("live session not found");
+  if (!l || !visibleLive(c, l) || !inAudience(c, l.scopePath))
+    throw APIError.notFound("live session not found");
   return l;
 }
 
@@ -65,7 +66,9 @@ export async function memberTarget(em: Em, c: Ctx, type: string, id: string): Pr
   if (type === "post") {
     fromPublicId("communityPost", id);
     const p = await em.findOne(PostRow, { id: id as never });
-    if (!p || !visiblePost(c, p)) throw notFound();
+    // Seen, and on a node the caller is in the audience of (ACA-2649: a grant on one branch
+    // never reaches another branch's items).
+    if (!p || !visiblePost(c, p) || !inAudience(c, p.scopePath)) throw notFound();
     return {
       type: "post",
       id,
@@ -126,7 +129,7 @@ export async function memberTarget(em: Em, c: Ctx, type: string, id: string): Pr
 export async function parentOf(em: Em, c: Ctx, m: Comment): Promise<Target> {
   if (m.targetType === "post") {
     const p = await em.findOne(PostRow, { id: m.targetId as never });
-    if (!p || !visiblePost(c, p)) throw notFound();
+    if (!p || !visiblePost(c, p) || !inAudience(c, p.scopePath)) throw notFound();
     return memberTarget(em, c, "post", p.id);
   }
   const l = await em.findOne(LiveRow, { id: m.targetId as never });

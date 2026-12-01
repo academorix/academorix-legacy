@@ -1,10 +1,10 @@
 import { APIError } from "encore.dev/api";
-import { competition, config, safety } from "~encore/clients";
+import { competition, config, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { holdsAsStaff } from "#lib/authz";
 import { coachPaths } from "#lib/coach-scope";
-import { isOwnerOrAdmin } from "#lib/relations";
+import { allowedOn, isOwnerOrAdmin } from "#lib/relations";
 import { recordAudit } from "../../video_analysis/functions/audit-publish.function";
 import {
   ASSESSMENT_SIGNED_FLAG,
@@ -65,6 +65,41 @@ export async function playerStatsOn(a: Caller): Promise<boolean> {
  */
 export async function studioMomentOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.studioMoment" }, { authData: a })).on;
+}
+
+/**
+ * `video.analysis.matchData` (tenant, off in production, ACA-2829): off → the worker is not asked
+ * for a pass's receiver and end point, sides, periods, press or set pieces, any a result carries
+ * are dropped at ingest, and the match-data, periods, tags and playlists endpoints answer not_found.
+ */
+export async function matchDataOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.analysis.matchData" }, { authData: a })).on;
+}
+
+/**
+ * `video.analysis.dataPlatform` (tenant, off in production, ACA-2834, ADR 0080): off → no tracking
+ * file is kept, no tracking job starts, nothing is aggregated or indexed and the analytics, recompute
+ * and search endpoints answer not_found.
+ */
+export async function dataPlatformOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.analysis.dataPlatform" }, { authData: a })).on;
+}
+
+/**
+ * `video.passMap` (tenant, off everywhere): off → the pass map endpoint answers not_found (the
+ * feature does not exist for this academy). It reads events already stored; nothing is asked of
+ * the worker.
+ */
+export async function passMapOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.passMap" }, { authData: a })).on;
+}
+
+/**
+ * `video.matchNote` (tenant, off everywhere): off → every spoken-note endpoint answers not_found
+ * and nothing is stored.
+ */
+export async function matchNoteOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.matchNote" }, { authData: a })).on;
 }
 
 /** One kind's runner flag value for the caller ("fake" everywhere; runner-choice.ts). */
@@ -166,6 +201,22 @@ export async function fixtureCoachedBy(a: Caller, fixtureId: string): Promise<Co
   }
   const side = f.ourSide === "home" || f.ourSide === "away" ? f.ourSide : null;
   if (!f.team || !side || !f.canEnterResult) throw APIError.notFound(NOT_FOUND);
+  // And here, on the team's own node (ACA-2649): the coach key held there, unconditionally or as
+  // the team's coach (competition's own `canEnterResult` check). A grant on another branch never
+  // reaches this fixture's video. Asked as the caller, like the fixture above: a call with no
+  // request behind it (a job, a workflow step, a suite) has no auth of its own to lend, and the
+  // team must be read in the same academy and as the same person the fixture was.
+  const team = (await scheduling.teamsInfo({ teamIds: [f.team.id] }, { authData: a })).teams[0];
+  if (
+    !team ||
+    !allowedOn(a, "competitions.results.enter", {
+      type: "team",
+      id: team.id,
+      scopePath: team.scopePath,
+      ownerIds: [team.id],
+    })
+  )
+    throw APIError.notFound(NOT_FOUND);
   // An owner or admin who is not a coach opens a team's video by the academy's policy
   // (`video.teamAccess.ownerAdminView`): by default allowed with EACH VIEW LOGGED, or refused when
   // the academy chose "coaches and families only". A person who also holds a coach grant is

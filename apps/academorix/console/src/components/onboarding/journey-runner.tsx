@@ -7,8 +7,11 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import {
+  openSteps,
   resumeStep,
-  stepState,
+  screenFor,
+  screenSettled,
+  screenState,
   stepWriteKey,
   type JourneyId,
   type StepId,
@@ -27,9 +30,14 @@ import { WizardFrame, WizardNavProvider, type WizardNav } from "./wizard-frame";
 /*
  * Runs one journey on the console: resumes on the step the person last had on screen (else the
  * run's current step; the celebration when complete), records each step shown (`lastStep`, map
- * R10 / S16), marks the run as opened for the auto-open gate, moves Back / forward with direction-aware transitions, records Skip and Finish later,
- * shows the celebration when the run completes, and emits the onboarding analytics (catalogued
- * enums and labels only).
+ * R10 / S16), marks the run as opened for the auto-open gate, moves Back / Forward with
+ * direction-aware transitions, records Skip and Finish later, shows the celebration when the run
+ * completes, and emits the onboarding analytics (catalogued enums and labels only).
+ *
+ * A step on screen may answer several run steps (`covers`, ACA-2627: the personal profile screen
+ * answers language and appearance); its id is the first of them, the one recorded as on screen.
+ * Run steps this surface does not ask (`unasked`) are closed with their stated answers the first
+ * time a step is completed or skipped, so the run can complete (`CONSOLE_UNASKED_PERSONAL_STEPS`).
  */
 
 /** The step last on screen, as the run carries it (null until one is recorded). */
@@ -64,10 +72,15 @@ export interface FinishContext {
 }
 
 export interface StepDefinition {
+  /** The run step recorded as on screen: the first of `covers` when it is given. */
   id: StepId;
   name: string;
+  /** Every run step this screen answers, `id` first. Absent: the screen answers `id` alone. */
+  covers?: readonly StepId[];
   render: (ctx: StepContext) => ReactNode;
 }
+
+const coveredBy = (def: StepDefinition): readonly StepId[] => def.covers ?? [def.id];
 
 const bucket = (ms: number | null) =>
   ms === null
@@ -85,15 +98,15 @@ export function JourneyRunner({
   docTitle,
   steps,
   celebrate,
-  headerChip,
+  unasked,
   assist,
 }: {
   journey: JourneyId;
   docTitle: string;
   steps: readonly StepDefinition[];
   celebrate: (j: UseJourney, finish: FinishContext) => ReactNode;
-  /** A small chip beside the Academorix wordmark (the academy being set up). */
-  headerChip?: ReactNode;
+  /** Run steps this surface does not ask, closed with `answers` (they say nothing was chosen). */
+  unasked?: { steps: readonly StepId[]; answers: Answers };
   /**
    * Optional helper beside the step (the AI guide, row 20.20). `apply` merges accepted answers
    * into the draft and remounts the step so its form shows them.
@@ -124,11 +137,12 @@ export function JourneyRunner({
   // and the run known), so it runs once, and on the first render when the run is cached.
   if (!view && j.run) {
     const at = resumeStep(j.run, lastStepOf(j.run));
-    const target = at === "finish" ? "celebrate" : at;
-    setView({
-      step: target === "celebrate" || (target && ids.includes(target)) ? target! : ids[0]!,
-      dir: 1,
-    });
+    if (at === "finish") setView({ step: "celebrate", dir: 1 });
+    else {
+      const screens = steps.map((s) => ({ key: s.id, steps: coveredBy(s) }));
+      const landing = screenFor(screens, j.run, at)?.key ?? null;
+      if (landing) setView({ step: landing, dir: 1 });
+    }
   }
 
   // The journey route is the gate's "opened": nothing bounces a person who leaves on purpose.
@@ -178,10 +192,21 @@ export function JourneyRunner({
   const index = view.step === "celebrate" ? ids.length : ids.indexOf(view.step);
   const run = j.run;
 
+  const defOf = (id: StepId) => steps.find((s) => s.id === id);
+  const coversOf = (id: StepId): readonly StepId[] => {
+    const d = defOf(id);
+    return d ? coveredBy(d) : [id];
+  };
+
   function advance(from: StepId) {
-    const done = new Set<StepId>([...run.completed, ...run.skipped, from]);
+    // The screen just answered counts as settled; the run read here may not show it yet.
+    const after = {
+      completed: [...run.completed, ...coversOf(from)],
+      skipped: run.skipped,
+    };
+    const unsettled = (s: StepDefinition) => !screenSettled(after, coveredBy(s));
     const i = ids.indexOf(from);
-    const next = ids.slice(i + 1).find((s) => !done.has(s)) ?? ids.find((s) => !done.has(s));
+    const next = (steps.slice(i + 1).find(unsettled) ?? steps.find(unsettled))?.id;
     if (next) {
       setView({ step: next, dir: 1 });
       return;
@@ -212,31 +237,51 @@ export function JourneyRunner({
       persona: persona as "coach" | "family" | "athlete" | "staff",
     });
 
+  /** Close the run steps this surface does not ask, once (never over an answer already there). */
+  async function closeUnasked() {
+    if (!unasked) return;
+    for (const id of openSteps(run, unasked.steps)) await j.complete(id, unasked.answers);
+  }
+
   async function skipStep(s: StepId) {
-    await j.skip(s);
+    // A step put off records a skip for each run step it answers that is still open.
+    for (const id of openSteps(run, coversOf(s))) await j.skip(id);
+    await closeUnasked();
     outcome(s, "skipped");
     advance(s);
   }
 
-  const nav: WizardNav | null =
-    view.step === "celebrate"
-      ? null
-      : {
-          index,
-          total: ids.length,
-          names: steps.map((s) => s.name),
-          states: ids.map((id) =>
-            stepState(run, id, { securityEnrolled }, id === view.step ? id : null),
-          ),
-          direction: view.dir,
-          offline: j.offline,
-          back: index > 0 ? () => setView({ step: ids[index - 1]!, dir: -1 }) : null,
-          skip: () => skipStep(view.step as StepId),
-          finishLater: async () => {
-            await j.finishLater();
-            void navigate("/", { replace: true });
-          },
-        };
+  const current = view.step === "celebrate" ? null : view.step;
+  const backTo = index > 0 ? ids[index - 1] : undefined;
+  // Forward returns to a step already answered after going Back; never past an unanswered one.
+  const forwardTo =
+    current && index < ids.length - 1 && screenSettled(run, coversOf(current))
+      ? ids[index + 1]
+      : undefined;
+  const draft = run.draft;
+
+  const nav: WizardNav | null = current
+    ? {
+        index,
+        total: ids.length,
+        names: steps.map((s) => s.name),
+        states: steps.map((s) =>
+          screenState(run, coveredBy(s), { securityEnrolled }, s.id === current),
+        ),
+        direction: view.dir,
+        offline: j.offline,
+        draftSavedAt: draft && coversOf(current).includes(draft.stepId) ? draft.updatedAt : null,
+        back: backTo ? () => setView({ step: backTo, dir: -1 }) : null,
+        backName: backTo ? (defOf(backTo)?.name ?? null) : null,
+        forward: forwardTo ? () => setView({ step: forwardTo, dir: 1 }) : null,
+        forwardName: forwardTo ? (defOf(forwardTo)?.name ?? null) : null,
+        skip: () => skipStep(current),
+        finishLater: async () => {
+          await j.finishLater();
+          void navigate("/", { replace: true });
+        },
+      }
+    : null;
 
   const def = steps.find((s) => s.id === view.step);
   const ctx: StepContext | null = def
@@ -246,7 +291,8 @@ export function JourneyRunner({
         answers: j.answersFor(def.id),
         setAnswers: (a) => j.setAnswer(def.id, a),
         complete: async (a) => {
-          await j.complete(def.id, a);
+          for (const id of coveredBy(def)) await j.complete(id, a);
+          await closeUnasked();
           outcome(def.id, "completed");
           advance(def.id);
         },
@@ -258,7 +304,7 @@ export function JourneyRunner({
 
   return (
     <WizardNavProvider value={nav}>
-      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)} chip={headerChip}>
+      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)}>
         {ctx && def ? (
           <>
             {assist?.(def.id, (patch) => {

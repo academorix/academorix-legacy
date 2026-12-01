@@ -106,4 +106,25 @@ describe("resetPerUserState (sign-out / account switch)", () => {
     expect(dropPendingAppIcon).toHaveBeenCalledTimes(1);
     expect(forgetRequestKeys).toHaveBeenCalledTimes(1);
   });
+  it("forgets a phone camera's credential on every reset (ACA-2830)", async () => {
+    const qc = new QueryClient();
+    const forgetCameraCredential = vi.fn();
+    await resetPerUserState({
+      forgetApiState: () => undefined,
+      queryClient: qc,
+      forgetCameraCredential,
+    });
+    expect(forgetCameraCredential).toHaveBeenCalledTimes(1);
+  });
+
+  it("a camera credential store that fails never blocks the reset", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(["me"], { user: { id: "usr_a" } });
+    await resetPerUserState({
+      forgetApiState: () => undefined,
+      queryClient: qc,
+      forgetCameraCredential: () => Promise.reject(new Error("secure store locked")),
+    });
+    expect(qc.getQueryCache().getAll()).toHaveLength(0);
+  });
 });

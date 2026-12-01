@@ -6,10 +6,9 @@ import {
   avatarToday,
   type AvatarSeason,
 } from "@academorix/domain";
-import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { useApi } from "./api-context";
+import { useTenantContext } from "../generated/hooks/core";
 import { useEffectiveSettings } from "./settings-fw";
 
 /**
@@ -21,7 +20,7 @@ import { useEffectiveSettings } from "./settings-fw";
  */
 export function useAvatarSeason(now?: Date): AvatarSeason | null {
   const settings = useEffectiveSettings("tenant");
-  const ctx = useTenantContextQuery();
+  const ctx = useTenantContext();
   // Read once per mount: a theme changes at most daily, and the next screen reads it again.
   const [mounted] = useState(() => new Date());
   const day = now ?? mounted;
@@ -45,15 +44,4 @@ export function useAvatarSeason(now?: Date): AvatarSeason | null {
       seasonStartsOn: season?.startsOn ?? null,
     });
   }, [settings.data, ctx.data, day]);
-}
-
-/** The tenant context (the same query as `useTenantContext`, kept here to avoid an import cycle). */
-function useTenantContextQuery() {
-  const api = useApi();
-  return useQuery({
-    // `queryKeys.tenant` in ./index: the same cache entry as `useTenantContext`.
-    queryKey: ["tenant"] as const,
-    queryFn: () => api.tenantContext(),
-    staleTime: 10 * 60_000,
-  });
 }

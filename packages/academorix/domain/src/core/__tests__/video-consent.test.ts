@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id, Iso } from "../ids";
+import { parseId, type Id, type Iso } from "../ids";
 import {
   CONSENT_CENTER_KINDS,
   CONSENT_CENTER_LABELS,
@@ -19,7 +19,7 @@ import {
   type ConsentEntry,
 } from "../safety/consent";
 
-const ath = "ath_x" as Id<"athlete">;
+const ath = parseId("athlete", "ath_x");
 let n = 0;
 const entry = (kind: ConsentCenterKind, granted: boolean): ConsentEntry => ({
   id: `cns_${n}` as ConsentEntry["id"],
@@ -37,12 +37,9 @@ const entry = (kind: ConsentCenterKind, granted: boolean): ConsentEntry => ({
 describe("video analysis consent (ADR 0041)", () => {
   it("is its own opt-in kind, decided by an adult athlete for themselves", () => {
     expect(CONSENT_CENTER_KINDS).toContain("video_analysis");
-    expect(SELF_DECIDED_CONSENT_KINDS).toEqual([
-      "ai",
-      "video_analysis",
-      "leaderboard_name",
-      "skills_challenges",
-    ]);
+    // R6 (ACA-2584, CTO ruling 28 Nov): from 18 an athlete decides every kind, this one included.
+    expect(SELF_DECIDED_CONSENT_KINDS).toContain("video_analysis");
+    expect(SELF_DECIDED_CONSENT_KINDS).toEqual(CONSENT_CENTER_KINDS);
   });
 
   it("no decision means no; photo, video and AI do not stand in for it", () => {

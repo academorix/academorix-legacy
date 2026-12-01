@@ -21,6 +21,7 @@ import { idempotent } from "#lib/idempotency";
 import { requireOperatorStepUp, validOperatorReason } from "#lib/operator-authority";
 import {
   OPERATOR_FACTOR_REQUIRED,
+  OPERATOR_ENROLMENT_INCOMPLETE,
   OPERATOR_SESSION_EXPIRED,
   OPERATOR_SESSION_LOCKED,
   operatorFactorPresent,
@@ -224,13 +225,15 @@ export function changedFields(a: PlatformTour | null, b: PlatformTour): string[]
 
 // ── the operator's gate (same rules as the website's: sites/website/src/modules/site_control/services/authority.service.ts) ─────────────
 
-interface Operator {
+/** An operator as the platform-content gates see them (Ops > Tours, Ops > AI > Assistant apps). */
+export interface PlatformOperator {
   auth: AuthData;
   userId: string;
   canEdit: boolean;
 }
 
-async function operatorToRead(): Promise<Operator> {
+/** Any operator with a satisfied, unlocked, unexpired session (everyone else: `not_found`). */
+export async function operatorToRead(): Promise<PlatformOperator> {
   const a = caller();
   if (a.operator !== true || a.actingFor) throw coded.notFound("assistant_not_found", "not found");
   if (!operatorFactorPresent(a))
@@ -240,12 +243,14 @@ async function operatorToRead(): Promise<Operator> {
     throw coded.permissionDenied("operator_session_locked", OPERATOR_SESSION_LOCKED);
   if (block === "expired")
     throw coded.permissionDenied("operator_session_expired", OPERATOR_SESSION_EXPIRED);
+  if (block === "enrol")
+    throw coded.permissionDenied("operator_enrolment_incomplete", OPERATOR_ENROLMENT_INCOMPLETE);
   const { capabilities } = await support.operatorCapabilities({ userId: a.userID });
   return { auth: a, userId: a.userID, canEdit: capabilities.includes(TOURS_CAPABILITY) };
 }
 
 /** `platform_config` first (anyone without it gets `not_found`), then the fresh second factor. */
-async function operatorToWrite(): Promise<Operator> {
+export async function operatorToWrite(): Promise<PlatformOperator> {
   const o = await operatorToRead();
   if (!o.canEdit) throw coded.notFound("assistant_not_found", "not found");
   requireOperatorStepUp(o.auth);
@@ -253,7 +258,7 @@ async function operatorToWrite(): Promise<Operator> {
 }
 
 /** The operator trail: ids, field names and states, never a tour's words. A failure is logged, never thrown. */
-async function trail(o: Operator, action: string, body: string): Promise<void> {
+async function trail(o: PlatformOperator, action: string, body: string): Promise<void> {
   try {
     await support.recordOperatorAction(
       {

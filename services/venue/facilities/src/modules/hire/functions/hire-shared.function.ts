@@ -14,7 +14,12 @@ import { can, requirePermission } from "#lib/authz";
 import type { AuthData } from "#lib/auth-data";
 import { coded } from "#lib/errors";
 import { idempotencyActor } from "#lib/idempotency";
-import type { HireQuoteLineRecord, HireQuoteRecord } from "../../../database/entities/entities";
+import type {
+  HirePackageSaleRecord,
+  HireQuoteLineRecord,
+  HireQuoteRecord,
+} from "../../../database/entities/entities";
+import { isClearedHirer } from "../../venues/functions/hire-contact-retention-rule";
 import {
   checkFreeLines,
   checkHirer,
@@ -128,6 +133,54 @@ export interface HireQuoteInput {
   hirerPhone?: string;
   /** "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken. */
   minorsTakePart: boolean;
+  /**
+   * A hire only: an events and parties package (ACA-1498). The quote is priced from the package (its price, the extras it
+   * includes, `extras` as add-ons) and its `end` follows from the package's length (leave it out or send exactly that).
+   */
+  packageId?: string;
+  /** A package quote: how many guests (1 to the package's most). */
+  guests?: number;
+}
+
+/** The sale of a quote made from an events and parties package (ACA-1498): ids, counts and minor units only. */
+export interface PackageSaleWire {
+  packageId: string;
+  /** The package version the quote was priced on. */
+  packageVersion: number;
+  guests: number;
+  /** quoted | awaiting_payment | paid | withdrawn */
+  state: string;
+  /** Anyone under 18 takes part: a second manager approves before a pay link. */
+  needsApproval: boolean;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  /** The booking that holds the space while the pay link is out (confirmed once paid). */
+  bookingId: string | null;
+  /** Pay links minted for the quote's one invoice. */
+  payLinkCount: number;
+  payLinkSentAt: string | null;
+  paidAt: string | null;
+  paidMinor: number | null;
+  /** Optimistic lock of the sale (approve sends it back). */
+  version: number;
+}
+
+export function saleWire(sale: HirePackageSaleRecord, minorsTakePart: boolean): PackageSaleWire {
+  return {
+    packageId: sale.packageId,
+    packageVersion: sale.packageVersion,
+    guests: sale.guests,
+    state: sale.state,
+    needsApproval: minorsTakePart,
+    approvedBy: sale.approvedBy ?? null,
+    approvedAt: sale.approvedAt?.toISOString() ?? null,
+    bookingId: sale.bookingId ?? null,
+    payLinkCount: sale.linkCount,
+    payLinkSentAt: sale.linkIssuedAt?.toISOString() ?? null,
+    paidAt: sale.paidAt?.toISOString() ?? null,
+    paidMinor: sale.paidMinor ?? null,
+    version: sale.version,
+  };
 }
 
 export interface QuoteLineWire {
@@ -173,6 +226,8 @@ export interface HireQuoteWire {
   hirerOrganisation: string | null;
   hirerEmail: string;
   hirerPhone: string | null;
+  /** True once the retention job cleared the hirer's contact (ACA-749): show "hirer removed", not the name or email. */
+  hirerRemoved: boolean;
   minorsTakePart: boolean;
   /** True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged. */
   needsApproval: boolean;
@@ -180,12 +235,18 @@ export interface HireQuoteWire {
   replacedBy: string | null;
   /** Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval). */
   route?: string;
+  /** A quote made from an events and parties package: its sale (null for any other quote). */
+  packageSale: PackageSaleWire | null;
   version: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export function quoteWire(row: HireQuoteRecord, route?: string): HireQuoteWire {
+export function quoteWire(
+  row: HireQuoteRecord,
+  route?: string,
+  sale?: HirePackageSaleRecord | null,
+): HireQuoteWire {
   const t: QuoteTotals = row.totals;
   return {
     id: row.id,
@@ -221,10 +282,12 @@ export function quoteWire(row: HireQuoteRecord, route?: string): HireQuoteWire {
     hirerOrganisation: row.hirerOrganisation ?? null,
     hirerEmail: row.hirerEmail,
     hirerPhone: row.hirerPhone ?? null,
+    hirerRemoved: isClearedHirer(row.hirerName),
     minorsTakePart: row.minorsTakePart,
     needsApproval: row.minorsTakePart,
     replacedBy: row.replacedBy ?? null,
     ...(route ? { route } : {}),
+    packageSale: sale ? saleWire(sale, row.minorsTakePart) : null,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -370,6 +433,8 @@ export function checkQuoteInput(
   }
   if (input.start != null || input.end != null || (input.extras != null && input.extras.length > 0))
     throw invalid("a window and extras belong to a hire: this kind of quote has lines");
+  if (input.packageId != null || input.guests != null)
+    throw invalid("an events or parties package is quoted as a hire");
   return {
     kind,
     payToConfirmBps,

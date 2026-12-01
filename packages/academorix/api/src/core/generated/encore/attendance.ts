@@ -70,6 +70,11 @@ export namespace attendance {
         late: number
         absent: number
         excused: number
+
+        /**
+         * The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was written.
+         */
+        batchId: string | null
     }
 }> {
             // Convert our params into the objects we need for the request
@@ -201,6 +206,72 @@ export namespace attendance {
     holderKind: string
     holderId: string
 }): Promise<CredentialWire> {
+    export interface KeptSessionWire {
+        sessionId: string
+        reasons: string[]
+    }
+
+    export interface MarksUndoPreviewWire {
+        batchId: string
+        undoable: boolean
+        reason: string | null
+        willRemove: number
+        willKeep: number
+        /**
+         * Marks that stay and why (the first 200): session id and athlete id, never a name.
+         */
+        kept: {
+            sessionId: string
+            athleteId: string
+            reasons: string[]
+        }[]
+    }
+
+    export interface UndoImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoPreviewWire {
+        batchId: string
+        /**
+         * false when the import cannot be undone at all (already undone, too old, outside your reach): `reason` says why.
+         */
+        undoable: boolean
+
+        reason: string | null
+        /**
+         * Sessions an undo would remove.
+         */
+        willRemove: number
+
+        /**
+         * Sessions that stay, and why (the first 200).
+         */
+        willKeep: number
+
+        kept: KeptSessionWire[]
+        /**
+         * What the check does NOT cover, so the person reads it before confirming (design note in the ticket).
+         */
+        limits: string
+    }
+
+            this.undoImport = this.undoImport.bind(this)
+            this.undoImportPreview = this.undoImportPreview.bind(this)
+            this.undoMarks = this.undoMarks.bind(this)
+            this.undoMarksPreview = this.undoMarksPreview.bind(this)
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -454,6 +525,45 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
+        }
+
+        public async undoImport(batchId: string, params: UndoImportRequest): Promise<{
+    removed: number
+    kept: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/attendance/imports/${encodeURIComponent(batchId)}/undo`, JSON.stringify(params))
+            return await resp.json() as {
+    removed: number
+    kept: number
+}
+        }
+
+        /**
+         * What an undo of this import would remove and what would stay: read it before confirming. Changes nothing.
+         */
+        public async undoImportPreview(batchId: string): Promise<UndoPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/imports/${encodeURIComponent(batchId)}/undo-preview`)
+            return await resp.json() as UndoPreviewWire
+        }
+
+        public async undoMarks(batchId: string, params: UndoImportRequest): Promise<{
+    removed: number
+    kept: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/attendance/history/${encodeURIComponent(batchId)}/undo`, JSON.stringify(params))
+            return await resp.json() as {
+    removed: number
+    kept: number
+}
+        }
+
+        public async undoMarksPreview(batchId: string): Promise<MarksUndoPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/history/${encodeURIComponent(batchId)}/undo-preview`)
+            return await resp.json() as MarksUndoPreviewWire
         }
     }
 

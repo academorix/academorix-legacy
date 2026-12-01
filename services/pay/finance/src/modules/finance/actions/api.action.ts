@@ -768,7 +768,7 @@ async function tellExpenses(
  * it — `expenses.approve` holders in its branch's scope, or `expenses.approve_large` over the
  * academy's threshold — never the submitter or the payee. Kind-only copy: no amount, no payee.
  */
-async function notifyApprovers(e: Expense, overThreshold: boolean): Promise<void> {
+export async function notifyApprovers(e: Expense, overThreshold: boolean): Promise<void> {
   await pushToStaff(
     {
       holders: (req) => iam.permissionHolders(req),

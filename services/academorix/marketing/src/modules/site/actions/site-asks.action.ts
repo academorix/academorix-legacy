@@ -279,7 +279,8 @@ async function profileOf(a: Caller): Promise<WebsiteProfileWire> {
   const [answers, photos, hosts, rows] = await Promise.all([
     settings.memberAnswers({ tenantId: a.tenantID, key: SHOW_ME_KEY, userIds: [a.userID] }),
     tenancy
-      .siteStaffPhotos({ tenantId: a.tenantID, staffIds: [staff.ref] })
+      // The coach's own view (ACA-683): their own approved photo counts before the notice line.
+      .siteStaffPhotos({ tenantId: a.tenantID, staffIds: [staff.ref], viewerUserId: a.userID })
       .catch(() => ({ staffIds: [] as string[] })),
     tenancy.academySiteHosts({ tenantId: a.tenantID }).catch(() => ({ primary: null })),
     inTenant(a, async (em) => ({

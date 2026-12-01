@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -140,10 +140,38 @@ describe("domain connect: pure helpers", () => {
     ) as {
       providerId: string;
       serviceId: string;
-      records: { type: string; host: string; data?: string; pointsTo?: string }[];
+      version: number;
+      logoUrl: string;
+      hostRequired: boolean;
+      syncBlock: boolean;
+      records: { type: string; host: string; ttl: number; data?: string; pointsTo?: string }[];
     };
     expect(tpl.providerId).toBe("academorix.com");
     expect(tpl.serviceId).toBe("custom-domain");
+    // Domain Connect template shape: the fields a provider's review needs, and only the
+    // variables the apply URL sends.
+    expect(tpl.version).toBe(1);
+    expect(tpl.hostRequired).toBe(true);
+    expect(tpl.syncBlock).toBe(false);
+    for (const r of tpl.records) expect(Number.isInteger(r.ttl)).toBe(true);
+    const used = new Set(
+      tpl.records.flatMap((r) =>
+        [r.data, r.pointsTo].flatMap((v) => [...(v ?? "").matchAll(/%(\w+)%/g)].map((m) => m[1])),
+      ),
+    );
+    expect([...used].sort()).toEqual(["target", "txtValue"]);
+    // The logo a provider shows is a file the public site serves (it answered 404 before).
+    const logo = new URL(tpl.logoUrl);
+    expect(logo.origin).toBe("https://academorix.com");
+    expect(
+      existsSync(
+        resolve(
+          __dirname,
+          "../../../../../../../apps/academorix/landing/public",
+          `.${logo.pathname}`,
+        ),
+      ),
+    ).toBe(true);
     const asked = recordsOf(
       {
         hostname: "portal.elitefc.ae",

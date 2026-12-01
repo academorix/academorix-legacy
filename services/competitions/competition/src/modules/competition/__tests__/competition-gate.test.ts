@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { competition, config } from "~encore/clients";
 
-import type { AuthData } from "#lib/auth-data";
+import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
 import {
   declaredEndpoints,
   endpointsGatedAs,
@@ -14,7 +14,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "#lib/testing";
+} from "../../../../../../platform/service-kit/testing";
 import { gate } from "../functions/gate.function";
 import { world, type World } from "../../../__tests__/test-world";
 
@@ -35,6 +35,7 @@ const FILES = [
   "../actions/endpoints.action.ts",
   "../../ladders/actions/ladders.action.ts",
   "../../match_day/events/match-events.event.ts",
+  "../actions/scoreboard-links.ts",
 ].map(file);
 const ALL = [
   ...FILES,
@@ -54,6 +55,7 @@ const DIRECT = [
   "confirmFullTime",
   "createCompetition",
   "createLadder",
+  "createScoreboardLink",
   "enterFixtureResult",
   "enterLadderResult",
   "forfeitLadderChallenge",
@@ -64,6 +66,8 @@ const DIRECT = [
   "removeLadderPlayer",
   "reorderLadder",
   "rescheduleFixture",
+  "revokeScoreboardLink",
+  "scoreboardLinks",
   "syncMatchEvents",
   "updateLadder",
   "voidMatchEvent",
@@ -76,6 +80,8 @@ const OPEN = [
   "fixture",
   "fixtures",
   "importPastMatches",
+  // public: the token is the credential; it answers null (never module_off) while the module is off
+  "publicScoreboardLink",
   "saveTeamSite",
   "siteResultTeams",
   "teamSite",

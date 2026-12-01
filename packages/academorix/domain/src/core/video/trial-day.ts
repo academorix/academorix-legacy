@@ -41,13 +41,54 @@ const DAY = 86_400_000;
 export const TRIAL_VIDEO_CONSENT_GIVERS = ["guardian", "trialist"] as const;
 export type TrialVideoConsentGiver = (typeof TRIAL_VIDEO_CONSENT_GIVERS)[number];
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): staff never record a trial video consent as if the guardian (or
+ * the adult trialist) gave it. Staff may only put a signed paper form on file (`paper_form`): a
+ * scan in a private file slot, the academy's form version and the staff attestation. The guardian
+ * (or the adult trialist) confirms it in the family app, which makes it their own decision.
+ */
+export type TrialVideoConsentBasis = TrialVideoConsentGiver | "paper_form";
+
+/** The paper form behind a `paper_form` trial video consent (never the form's contents). */
+export interface TrialVideoPaperForm {
+  /** The scan (`consent_paper_form` file); null only for a migrated legacy record. */
+  fileId: string | null;
+  /** The academy's consent form (a documents template of kind `consent`) and its version. */
+  formTemplateId: string | null;
+  formVersion: number | null;
+  attestedByUserId: string;
+  attestedAt: string;
+  attestationVersion: string;
+  /**
+   * A consent staff recorded before the ruling, migrated with no form attached (it was recorded
+   * as the guardian's or the trialist's): asked again until the family confirms it.
+   */
+  legacy?: boolean;
+  /**
+   * R8 (ACA-2584, D1): whose signed form it is. From 18 the desk puts on file only the trialist's
+   * own signed form (`trialist`), which is their own decision; under 18 it is the guardian's. Read
+   * by the giver rule for the trialist's age today (`trialVideoConsentGiverError`): a guardian's
+   * form (or one with no signer recorded) is asked again from 18, never valid, never deleted.
+   */
+  signedBy?: TrialVideoConsentGiver;
+}
+
 /** What the trial record keeps about the video consent (who gave it, who recorded it, when). */
 export interface TrialVideoConsent {
   granted: boolean;
-  givenBy: TrialVideoConsentGiver;
+  givenBy: TrialVideoConsentBasis;
   recordedByUserId: string;
   recordedAt: string;
   textVersion: string;
+  /** Present when `givenBy` is `paper_form`. */
+  paperForm?: TrialVideoPaperForm | null;
+  /**
+   * R1/R2 (ACA-2584, CTO rules): the guardian said no (or withdrew) themself in the family app, and
+   * that no still stands. Kept across every later staff write (a desk refusal, a paper form), so a
+   * paper form received after it is only "received, waiting for the guardian to confirm"
+   * (`trialVideoPaperPending`) and never a yes. Cleared only by the guardian's own yes.
+   */
+  guardianRefusal?: { userId: string; at: string } | null;
 }
 
 /**
@@ -80,9 +121,34 @@ export function trialVideoConsentState(
   age: number,
 ): TrialVideoConsentState {
   if (!c) return "missing";
-  if (c.granted !== true) return "refused";
+  // R1: the guardian's own no wins over paper or the desk, whatever their dates.
+  if (c.granted !== true || c.guardianRefusal) return "refused";
+  // A paper form on file counts (its form version stands in for the consent text) when its signer
+  // fits the trialist's age today (R8: from 18 only the trialist's own form); a migrated legacy
+  // record with no form, or a guardian's form from 18, is asked again: blur, keep, never delete.
+  if (c.givenBy === "paper_form")
+    return paperFormOnFile(c.paperForm) &&
+      trialVideoConsentGiverError(c.paperForm?.signedBy ?? "guardian", age) === null
+      ? "valid"
+      : "ask_again";
   if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return "ask_again";
   return trialVideoConsentGiverError(c.givenBy, age) === null ? "valid" : "ask_again";
+}
+
+/**
+ * R2 (ACA-2584): a paper form staff put on file after the guardian's own no: stored as "received,
+ * waiting for the guardian to confirm". Video stays off (the state is `refused`) until the guardian
+ * confirms it in the family app, which makes it their own yes.
+ */
+export function trialVideoPaperPending(c: TrialVideoConsent | null | undefined): boolean {
+  return !!c && c.granted === true && c.givenBy === "paper_form" && !!c.guardianRefusal;
+}
+
+/** A paper form with its scan and the academy's form version, not a migrated legacy record. */
+export function paperFormOnFile(p: TrialVideoPaperForm | null | undefined): boolean {
+  return (
+    !!p && p.legacy !== true && !!p.fileId && !!p.formTemplateId && Number.isInteger(p.formVersion)
+  );
 }
 
 /**

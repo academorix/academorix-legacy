@@ -1,4 +1,5 @@
 import type { Idempotent } from "../idempotency";
+import type { PasskeyFailureReport } from "../platform/passkey-failure";
 
 /*
  * The session lock and the passkey step-up on the existing session (CTO 27 Nov 2026; ui.md "Lock
@@ -61,4 +62,10 @@ export interface SessionLockApi {
   confirmSecondFactorWithPasskey(
     input: Idempotent & { response: PasskeyAssertion },
   ): Promise<{ confirmedAt: string }>;
+  /**
+   * `POST /identity/passkey/client-failed` — a passkey ceremony failed in the browser (ACA-2765):
+   * value-free (the ceremony, the error name read against the shared list, the app; the server adds
+   * the host) and recorded as `passkey.client_failed`. This session admits it. Changes nothing.
+   */
+  reportPasskeyFailure(input: PasskeyFailureReport): Promise<{ recorded: boolean }>;
 }

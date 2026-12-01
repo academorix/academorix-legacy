@@ -31,3 +31,4 @@ Cloud with a green gate.
 ## Consequences
 
 - Path B or C (Stackra as a dependency, or a rebuild on it) stays the owner's choice; nothing here starts it.
+- Copying a single component with a `NOTICE` falls under decision 3; decision 4 means we never take Stackra's UI library as a whole (CTO, 29 Nov 2026, ACA-2857).

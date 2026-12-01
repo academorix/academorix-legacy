@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { allowedOn } from "#lib/relations";
-import { checkedInCounts } from "../functions/checked-in-rule.function";
+import { checkedInAthletes, checkedInCounts } from "../functions/checked-in-rule.function";
 import { MarkRow, RegisterRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 
@@ -67,6 +67,42 @@ export const checkedInCountsFor = api(
             })),
           ),
         };
+      });
+    }),
+);
+
+/**
+ * Venue cameras (ACA-2830): the athletes observed in at one session, for the automatic consent gate in facilities,
+ * which then asks safety for each one's filming consent. Ids only: never a name or a mark's status. `known: false`
+ * when the session has no observed mark yet (the gate then holds recording: unknown is never "nobody").
+ *
+ * Who is the gate: internal only (`expose: false`). The caller is facilities' camera gate, acting for the academy
+ * itself (a scheduled job or a consent / check-in event, with a server-built caller and no person behind it); the
+ * tenant comes from that caller, so one academy's sessions are never read for another. Members never reach it.
+ */
+export const checkedInAthletesFor = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/attendance/checked-in-athletes" },
+  async (req: { eventId: string }): Promise<{ known: boolean; athleteIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!tryFromPublicId("event", req.eventId))
+        throw coded.invalidArgument("attendance_unknown_event", "unknown session");
+      return withTenant(await getOrm(), a, async (em) => {
+        const marks = await em.find(
+          MarkRow,
+          { eventId: req.eventId },
+          { filters: { scope: false } },
+        );
+        const ids = checkedInAthletes(
+          marks.map((m) => ({
+            eventId: String(m.eventId),
+            athleteId: String(m.athleteId),
+            status: m.status,
+            observedAt: m.observedAt ?? null,
+          })),
+          req.eventId,
+        );
+        return ids === null ? { known: false, athleteIds: [] } : { known: true, athleteIds: ids };
       });
     }),
 );

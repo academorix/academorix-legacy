@@ -66,7 +66,7 @@ import { OpenInApp, OpenInAppHandoff } from "./apps/open-in-app";
 import { DesktopMenuSync } from "./desktop-menu-lazy";
 import { InstallNudge } from "./install-nudge";
 
-import { useAssistant } from "./assistant";
+import { AssistantPill, useAssistant } from "./assistant";
 
 // The assistant panel (and the HeroUI Pro chat parts it draws) loads on first open, not with the
 // console's first page (row 30, bundle budget); once opened it stays mounted.
@@ -88,7 +88,6 @@ import { AvatarDefs } from "./role-avatar";
 import { StaffAvatar } from "./staff-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "@academorix/web-ui";
-import { AiMark } from "@/components/platform/ai-mark";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { OPEN_ACADEMY_SWITCHER_EVENT } from "@/components/platform/ui-tools/runner-model";
 
@@ -202,34 +201,13 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-/** Academorix AI: the AI mark plus the word (UX backlog A11); opens the assistant (every width; ⌘J / Ctrl+J). */
-function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean }) {
+/**
+ * Academorix AI's opener (ui.md "The Assistant's fixed places", ACA-906): the `AssistantPill`, "Ask
+ * about <page>" from 1024 px, the mark in its edge below; opens the assistant (⌘J / Ctrl+J).
+ */
+function AssistantButton({ showWord }: { showWord: boolean }) {
   const { open, isOpen } = useAssistant();
-  const t = useT();
-  return (
-    <Button
-      isIconOnly={!showWord}
-      aria-expanded={isOpen}
-      aria-keyshortcuts="Meta+J Control+J"
-      aria-label={t("console.shell.assistant")}
-      className={
-        showWord
-          ? "h-9 shrink-0 gap-1.5 px-2.5"
-          : wide
-            ? "size-9 shrink-0"
-            : "size-11 shrink-0 sm:size-9"
-      }
-      data-testid="assistant-button"
-      size="sm"
-      variant="ghost"
-      onPress={() => open()}
-    >
-      <AiMark size={16} />
-      {showWord ? (
-        <span className="type-small font-medium">{t("console.shell.assistantShort")}</span>
-      ) : null}
-    </Button>
-  );
+  return <AssistantPill isOpen={isOpen} showWords={showWord} onPress={() => open()} />;
 }
 
 /**
@@ -611,7 +589,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       </span>
                     </GuideAnchor>
                     <GuideAnchor guideId="header.assistant">
-                      <AssistantButton showWord={lg} wide={sm} />
+                      <AssistantButton showWord={lg} />
                     </GuideAnchor>
                     <GuideAnchor guideId="header.help">
                       <HelpButton wide={sm} />

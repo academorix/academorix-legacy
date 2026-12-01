@@ -230,6 +230,11 @@ export interface SavedReportView extends SavedReport {
   schedules: number;
 }
 
+/** The layout overview's count of saved reports shared with every member (G5, ACA-1249). */
+export interface SavedReportSummary {
+  shared: number;
+}
+
 export interface SaveReportInput extends Idempotent {
   id?: SavedReportId;
   name: string;
@@ -345,6 +350,12 @@ export interface ReportsApi extends AnalyticsApi {
   ): Promise<TermReviewExport>;
 
   savedReports(): Promise<readonly SavedReportView[]>;
+  /**
+   * `GET /reports/saved/summary` — how many saved reports the academy shares (a count only; the
+   * layout overview, G5). Needs `reports.view` and `settings.tenant.edit`; `failed_precondition`
+   * (`reports_layout_overview_off`) while `console.layoutOverview` is off.
+   */
+  savedReportSummary(): Promise<SavedReportSummary>;
   saveReport(input: SaveReportInput): Promise<SavedReportView>;
   /** Only the owner (or an owner / admin) removes a saved report; its schedules go with it. */
   removeSavedReport(input: Idempotent & { id: SavedReportId }): Promise<{ removed: true }>;

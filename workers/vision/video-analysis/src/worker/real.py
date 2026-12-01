@@ -30,6 +30,13 @@ from .stages.events import BallPath, PlayerPath, ball_events, goal_save_events, 
 from .stages.frames import ffmpeg_frames, probe_video
 from .stages.paths import result_paths
 from .stages.identity import IdentifiedTrack, identify, kmeans2_farthest
+from .stages.matchdata import (
+    completed_only,
+    event_wire,
+    period_metrics_wire,
+    periods_wire,
+    run_match_data,
+)
 from .stages.metrics import goal_save_metrics, player_metrics
 from .stages.pitch import apply_homography, fake_camera_homography, homography_from_calibration
 from .stages.stats import heatmap, involvements, minutes_on_pitch, smooth_path
@@ -169,14 +176,76 @@ def keep_squad_numbers(
             t.shirt_number, t.shirt_number_confidence = None, 0.0
 
 
+def derive_events_and_numbers(
+    spec,
+    outfield: list[PlayerPath],
+    roles: dict[str, str],
+    ball_path: BallPath,
+    fps: float,
+    length: float,
+    width: float,
+    duration_ms: int,
+):
+    """The events, the per-player numbers and, with a ``matchData`` spec, the match data, from a run's
+    paths and ball. The pure half of ``run_real``: no detector, no video, so it is tested on its own.
+
+    Returns ``(events, metrics, matched)``: the events (sprints, passes, possession, shots, goals and
+    saves, then with match data also the press and set-piece events and every event's side and
+    period), ``(track, metric, value, confidence)`` tuples (before the uncalibrated factor) and the
+    ``MatchData`` (periods and the numbers per period) or None.
+    """
+    speeds = spec.speeds
+    match_data = getattr(spec, "match_data", None)
+    events = []
+    for p in outfield:
+        events.extend(sprint_events(p, fps, speeds.sprint_mps, speeds.sprint_min_s))
+    events.extend(
+        ball_events(outfield, ball_path, fps, length, width, speeds.involvement_radius_m, detail=match_data is not None)
+    )
+    # Goals and saves (G-10): guesses below the family floor, for the coach to confirm.
+    events.extend(goal_save_events(outfield, ball_path, fps, length, width, roles, speeds.involvement_radius_m))
+    events = [e for e in events if e.t_ms <= duration_ms]
+    events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
+    # Match data (``video.analysis.matchData``): periods, sides, pass detail, press, set pieces and the
+    # numbers per period, from the same paths, ball and events.
+    matched = None
+    if match_data is not None:
+        matched = run_match_data(
+            match_data,
+            outfield,
+            ball_path,
+            roles,
+            events,
+            fps,
+            length,
+            width,
+            duration_ms,
+            speeds.high_speed_mps,
+            speeds.involvement_radius_m,
+        )
+        events = [e for e in matched.events if e.t_ms <= duration_ms]
+    inv = involvements(outfield, ball_path, speeds.involvement_radius_m)
+
+    metrics = []
+    for p in outfield:
+        for m in [*player_metrics(p, completed_only(events), fps, speeds.high_speed_mps), *goal_save_metrics(p, events)]:
+            metrics.append((m.track_id, m.metric, m.value, m.confidence))
+        conf = round(0.92 * p.coverage, 2)
+        metrics.append((p.track_id, "minutes_on_pitch", round(minutes_on_pitch(p, fps), 2), conf))
+        metrics.append((p.track_id, "involvements", float(inv.get(p.track_id, 0)), round(conf * 0.9, 2)))
+    return events, metrics, matched
+
+
 def run_real(
     spec,
     *,
     weights_path: Optional[str] = None,
     report: Optional[RunReport] = None,
     boxes_sink: Optional[dict] = None,
+    tracking_sink: Optional[str] = None,
 ) -> dict:
-    """Run the real pipeline over ``spec.video_path``; returns the result (wire dict)."""
+    """Run the real pipeline over ``spec.video_path``; returns the result (wire dict). With
+    ``tracking_sink`` and ``trackingStore`` in the spec, the tracking file is written there (ADR 0080)."""
     import supervision as sv
 
     from .detectors.ocr import PaddleShirtReader, PrecomputedReader, number_crop
@@ -342,25 +411,15 @@ def run_real(
     )
     ball_path = BallPath(ball_frames, ball_xy)
     outfield = [p for p, (_tid, t, _f, _xy) in zip(paths, numbered) if t.role != "referee"]
-    events = []
-    for p in outfield:
-        events.extend(sprint_events(p, fps, speeds.sprint_mps, speeds.sprint_min_s))
-    events.extend(ball_events(outfield, ball_path, fps, length, width, speeds.involvement_radius_m))
-    # Goals and saves (G-10): guesses below the family floor, for the coach to confirm.
     roles = {tid: t.role for tid, t, _f, _xy in numbered}
-    events.extend(goal_save_events(outfield, ball_path, fps, length, width, roles, speeds.involvement_radius_m))
     duration_ms = int(info.duration_s * 1000)
-    events = [e for e in events if e.t_ms <= duration_ms]
-    events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
-    inv = involvements(outfield, ball_path, speeds.involvement_radius_m)
+    # The positions the numbers below are measured from (smoothed), so a recompute gives the same.
+    from .main import write_tracking_file
 
-    metrics = []
-    for p in outfield:
-        for m in [*player_metrics(p, events, fps, speeds.high_speed_mps), *goal_save_metrics(p, events)]:
-            metrics.append((m.track_id, m.metric, m.value, m.confidence))
-        conf = round(0.92 * p.coverage, 2)
-        metrics.append((p.track_id, "minutes_on_pitch", round(minutes_on_pitch(p, fps), 2), conf))
-        metrics.append((p.track_id, "involvements", float(inv.get(p.track_id, 0)), round(conf * 0.9, 2)))
+    write_tracking_file(spec, numbered, ball_frames, ball_xy, n, duration_ms, tracking_sink)
+    events, metrics, matched = derive_events_and_numbers(
+        spec, outfield, roles, ball_path, fps, length, width, duration_ms
+    )
     heatmaps = [heatmap(p, length, width, spec.heatmap.cols, spec.heatmap.rows) for p in outfield]
 
     detector.close()
@@ -386,23 +445,16 @@ def run_real(
             }
             for tid, t, f, xy in numbered
         ],
-        "events": [
-            {
-                "kind": e.kind,
-                "tMs": e.t_ms,
-                "trackId": e.track_id,
-                "xM": round(float(np.clip(e.x_m, -10, 200)), 2),
-                "yM": round(float(np.clip(e.y_m, -10, 200)), 2),
-                "confidence": round(e.confidence * scale, 2),
-            }
-            for e in events
-        ],
+        "events": [event_wire(e, scale) for e in events],
         "metrics": [
             {"trackId": tid, "metric": k, "value": float(min(max(v, 0.0), 100_000.0)), "confidence": round(c * scale, 2)}
             for tid, k, v, c in metrics
         ],
         "heatmaps": [{"trackId": hm.track_id, "cols": hm.cols, "rows": hm.rows, "cells": hm.cells} for hm in heatmaps],
     }
+    if matched is not None:
+        result["periods"] = periods_wire(matched.periods)
+        result["periodMetrics"] = period_metrics_wire(matched.metrics, scale)
     if getattr(spec, "paths", None) is not None:
         result["paths"] = result_paths(
             [(tid, f, xy) for tid, _t, f, xy in numbered],

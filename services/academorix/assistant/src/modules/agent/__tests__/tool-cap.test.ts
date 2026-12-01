@@ -45,10 +45,17 @@ const g = (role: string) => ({ role, scopePath: "t.academy" });
 const everyone = {
   tenantID: "tnt_x",
   userID: "usr_x",
-  grants: ["coach", "guardian", "athlete", "owner", "finance", "admin"].map(g),
+  grants: ["coach", "guardian", "athlete", "owner", "finance", "admin", "front_desk"].map(g),
   grantedPaths: ["t.academy"],
 } as unknown as AuthData & { tenantID: string; userID: string };
-const ALL_ON = { coach: true, family: true, athlete: true, owner: true, finance: true };
+const ALL_ON = {
+  coach: true,
+  family: true,
+  athlete: true,
+  owner: true,
+  finance: true,
+  frontdesk: true,
+};
 
 /** Everything a caller with every role, every flag and a screen registering every action is offered. */
 function everything(): AgentTool[] {
@@ -57,6 +64,7 @@ function everything(): AgentTool[] {
     video: true,
     videoAsk: true,
     personas: ALL_ON,
+    roleSet: true,
   });
   const ui = uiToolsFor({ on: true, web: false, screen: UI_ACTION_NAMES, allowed: null });
   const guide = guideTool({ can: () => true, app: null, specialTerms: () => [] });
@@ -240,6 +248,7 @@ describe("the request tool cap (ACA-2131)", () => {
         video: true,
         videoAsk: true,
         personas: ALL_ON,
+        roleSet: true,
       });
       // A screen that registers every UI action is the worst case for the page budget.
       const offered = [...domain, ...ui, guide];
@@ -259,6 +268,10 @@ describe("the request tool cap (ACA-2131)", () => {
       "goal_checkin",
       "send_guardian_note",
       "send_payment_reminder",
+      // The role tool set's writes (ACA-2722).
+      "book_trial",
+      "register_lead",
+      "mark_attendance",
     ])
       expect(seen.has(w), w).toBe(true);
   });

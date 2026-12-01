@@ -15,9 +15,10 @@ packages/integrations/shopify/academorix-app/
   src/webhooks.ts           webhook HMAC check
   src/shopify.ts            token exchange, the metafield, the shop's address, the uninstall subscription
   src/connect.ts            Academorix' public connect endpoints, the stored shape
+  src/seal.ts               the connection's left proof, sealed with the client secret (AES-GCM, HKDF)
   src/page.ts, texts.ts     the one screen (server-rendered), its CSP; words in en, ar, ru
   public/assets/            app.js, app.css (brand tokens), bundled fonts with their licences
-  __tests__/                node --test: JWT, webhooks, routes, screen, tokens, no secret
+  tests/                    node --test: JWT, webhooks, routes, screen, tokens, the seal, no secret
 ```
 
 ## The screen
@@ -49,23 +50,30 @@ The same flow as the WordPress plugin (`apps/academorix/docs/src/internal/integr
 3. On `approved`, the page tells the Worker (`POST /api/connection`, with the session token). **The Worker reads the answer
    from Academorix itself** (it never stores what the browser claims), checks the key's shape and that the academy has a
    website address, and writes the metafield `academorix.connection` (type JSON) on the app installation:
-   `{ "v": 1, "site": "https://<academy site>", "key": "<publishable key>", "shop": "<shop address>", ... }`. Public values
-   only: the publishable key is public by design. **The shop address must be the session's own** (the verified
+   `{ "v": 1, "site": "https://<academy site>", "key": "<publishable key>", "shop": "<shop address>", ... }`. Public values,
+   and one sealed one: the publishable key is public by design, and the connection's **left proof** (the approved
+   answer's `leftProof`, contract address 4, which lets only this shop say it left) is stored as `leftSeal`, sealed by
+   `src/seal.ts` with AES-GCM under a key derived (HKDF-SHA-256) from the app's client secret and bound to this key and
+   shop, so the theme, a log or a copy to another connection learns nothing from it. Never the proof in the clear. **The shop address must be the session's own** (the verified
    token's `dest`, `https://<shop>.myshopify.com`) **or that shop's primary domain as the Admin API answers it for the
    same session**; anything else the page typed is refused with `403 shop_mismatch` and never echoed (SI8).
 4. The Worker also subscribes this shop to `app/uninstalled`, at an address that carries the public values
-   `/sites/connect/left` needs (the app keeps no database to look them up later). The webhook is verified by HMAC.
-5. **Leave** (page) clears the metafield, removes that subscription and calls `POST <api>/sites/connect/left`. Uninstalling the
-   app does the last part through the webhook. `left` only marks the connection in the console; an admin removes the
-   address from the key there (a public call cannot remove an address safely).
+   `/sites/connect/left` needs and the same seal (`p`) (the app keeps no database to look them up later, and the
+   installation's metafield is gone by the time the app is uninstalled). The webhook is verified by HMAC.
+5. **Leave** (page) clears the metafield, removes that subscription and calls `POST <api>/sites/connect/left` with the
+   proof opened from the seal. Uninstalling the app does the last part through the webhook (the proof opened from `p`).
+   With the proof the console believes it and shows "<shop> left on <date>"; without one (a connection made before
+   1.1.0, or a seal that does not open) the mark is recorded unproven and the console shows nothing. `left` only marks
+   the connection in the console; an admin removes the address from the key there (a public call cannot remove an
+   address safely).
 
    **Replays.** The webhook has no replay guard by webhook id, on purpose: Shopify's `X-Shopify-Webhook-Id` and
    `X-Shopify-Triggered-At` headers are not covered by the HMAC (only the body is), so a guard built on them could be
    walked round by whoever replays a captured delivery, and the Worker keeps no storage to remember ids. What a replay
    can do is limited by the server: `left` acts only when the site host, the key and the shop address together match
    the stored connection, it only sets the "the shop disconnected" mark once, and it never removes an address or a
-   key. A replayed old uninstall after a reconnect can therefore show that mark again until the shop presses
-   Connect; it cannot cut the site off.
+   key. A replayed old uninstall after a reconnect carries the old connection's proof, which a new Allow stopped
+   proving anything, so the console shows nothing for it; it cannot cut the site off either way.
 
 Every call from the page to the Worker carries a **session token**: the HS256 JWT App Bridge gives
 (`shopify.idToken()`). The Worker checks the signature with the app's client secret, `exp`, `nbf`, that `aud` is the
@@ -78,7 +86,7 @@ exchange", Shopify managed installation, `use_legacy_install_flow = false`) per 
 The app asks for **no scopes**, so no customer, order or product of any shop ever reaches it. The three mandatory privacy
 webhooks (`customers/data_request`, `customers/redact`, `shop/redact`) are declared in `shopify.app.toml`, verified by
 HMAC at `/webhooks/compliance`, and answered 200 with nothing to hand over or erase. The one thing kept per shop is the
-metafield above, which Shopify removes with the installation. No cookie is ever set; the Worker has no storage binding.
+metafield above (public values and the sealed left proof), which Shopify removes with the installation. No cookie is ever set; the Worker has no storage binding.
 
 ## Names and secrets
 
@@ -122,3 +130,14 @@ walk through each:
 
 Nothing here: the API address is per environment (`wrangler.jsonc`), the academy's website address comes from the connect
 answer, and `academorix.site` is reserved, not wired.
+
+## Releases
+
+The app's version is `package.json`'s. A release is the Worker (`owner:deploy-worker`) and, when the configuration or the
+extension changed, the app (`owner:deploy-app`); both are owner steps.
+
+- **1.1.0** (ACA-2625): the connection's left proof. The approved answer's `leftProof` is kept sealed (`leftSeal` in the
+  metafield, `p` in the uninstall address) and sent with `left` on Leave and on uninstall, so the academy's console
+  believes the shop left. Worker only: no configuration, scope or extension change. A shop connected with 1.0.0 keeps
+  working; its next Connect gives Leave its proof.
+- **1.0.0**: the embedded app, Connect, Leave, the uninstall webhook, the privacy webhooks.

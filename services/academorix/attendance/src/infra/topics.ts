@@ -205,6 +205,23 @@ export const attendanceHistoryImported = new Topic<AttendanceHistoryImportedV1>(
 );
 
 /*
+ * `attendance.attendance-history-undone` v1 (row MS-1e) — an undo took imported marks out again. Only reports follows it, so the
+ * marks it counted from `attendance-history-imported` stop counting. Ids only; silent like the import.
+ */
+export interface AttendanceHistoryUndoneV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  marks: { eventId: string; athleteId: string }[];
+  occurredAt: string;
+}
+
+export const attendanceHistoryUndone = new Topic<AttendanceHistoryUndoneV1>(
+  "attendance-history-undone",
+  { deliveryGuarantee: "at-least-once" },
+);
+
+/*
  * `attendance.attendance-conflict-detected` v1 (spec 058 E.31) — an offline mark synced late
  * disagreed with the register: another device had already recorded a different mark for the same
  * athlete since the coach tapped, or the register was confirmed before the mark arrived. The

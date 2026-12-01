@@ -31,7 +31,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 <!-- gen:routes:start contents -->
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 35 | 15 |
+| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 36 | 15 |
 | OVERVIEW | 4 | 0 |
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
@@ -58,7 +58,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **368** | **191** |
+| **All** | **369** | **191** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -230,6 +230,7 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `listMyPasskeys()` | `GET /oversight/me/passkeys` | B | signed-in official | no | 200; session official; service identity; provider side (not mapped by the HTTP adapter) | id, name, created, last used; never the public key |
 | `removePasskey({ passkeyId })` | `DELETE /oversight/me/passkeys/:passkeyId` | - | signed-in official | yes, step-up `security_setting` | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | `404` for anyone else's; asks for a step-up (`security_setting`); removing the last one is an audit line |
 | `beginStepUp({ purpose })` | `POST /oversight/session/step-up` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `purpose`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Provider-side.** what a step-up asks for: a second-factor code, its length and the attempts left (the server has no begin: `completeStepUp` is the one call) |
+| `beginSsoStepUp({ returnHost, returnPath })` | `POST /identity/me/step-up/sso` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `returnHost`, `returnPath`; `X-Oversight-Request`; service identity | **Write:** no (a new provider round trip each time). The single sign-on confirmation before a record that names a person (board AuthRealmStates F): `{ startUrl, provider }`, the authority's provider page and the connection's label. The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A named record answers `permission_denied`, reason `sso_reauth_required` (details `purpose`, `provider`), without a confirmation in the last ten minutes |
 | `completeStepUp({ code })` | `POST /identity/me/step-up` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `code`; `X-Oversight-Request`; service identity | **Write:** no (the code is the proof; the platform's endpoint wants an `Idempotency-Key` header, which the adapter sends as a fresh one per attempt on a real server). the second-factor code (`POST /identity/me/step-up { code }`, the platform answers `{ confirmedAt }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up |
 <!-- gen:routes:end -->
 
@@ -504,8 +505,8 @@ CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INS
 | `getInspectionRoute({ date, scope?, inspectorId? })` | `GET /oversight/inspections/routes` | A, B | `inspections` section | no | 200; session official; query `date`, `scope`, `inspectorId` | a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`, `lock { state, presenceLock, amended? }`: not today, locked until the place is confirmed, ready, started, paused, closed or reassigned, and how many amendments after the close), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule |
 | `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | 200; session official; body `date`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | `not_found` for an inspector with no visit in reach that day. Audited |
 | `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, what was sent today, the findings recorded today |
-| `getInspectorDeviceKey()` | `GET /oversight/inspector/device/key` | B | `can.conductInspections` | no | 200; session official | the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out |
-| `reportDeviceEvent({ event, clientEventId, actorId, stepUpId, count, officialIds, deletionDay })` | `POST /oversight/inspector/device/events` | B | `can.conductInspections` | yes | 200; session official; body `event`, `clientEventId`, `actorId`, `stepUpId`, `count`, `officialIds`, `deletionDay`; `X-Oversight-Request`, `Idempotency-Key` | an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id) |
+| `getInspectorDeviceKey()` | `GET /oversight/inspector/device/key` | B | `can.conductInspections` | no | 200; session official | the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it (every 30 days), `expiresAt` when the device asks again (12 hours at most), `previous` the key the last rotation retired for 14 days after it (the device re-seals what it holds under it, then drops it) or `null`. Drawn at random and kept sealed by services/oversight; `Cache-Control: no-store`; never logged, traced or audited by value; the device holds it in memory only and drops it at sign-out |
+| `reportDeviceEvent({ event, clientEventId, actorId, stepUpId, count, officialIds, deletionDay })` | `POST /oversight/inspector/device/events` | B | `can.conductInspections` | yes | 200; session official; body `event`, `clientEventId`, `actorId`, `stepUpId`, `count`, `officialIds`, `deletionDay`; `X-Oversight-Request`, `Idempotency-Key` | an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id, the other officials named on the line). The step-up id is checked against the caller's own step-up records (ACA-2620): one the server does not hold, or a deletion day outside that session, still records the line with the detail `step_up_unverified` |
 | `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recordedBeforeEvidenceRule` on an older answer kept as it was before the evidence and reason rules, `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
 | `startVisit({ inspectionId, stampId? })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `stampId`; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started`. With the presence lock on, a start needs the start stamp (`stampId`) with `startAllowed`: `failed_precondition` `place_not_confirmed` |
 | `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
@@ -555,9 +556,21 @@ Details the server must honour:
   deletes every entry of another official and keeps the inspector's own, and refuses with
   `step_up_required` unless the session's own answer (`auth.authLevel` `elevated` and
   `auth.stepUpUntil` after `auth.serverNow`) shows a step-up that still counts. The step-up's
-  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). Nothing reaches the
-  server: the discard is a device action, and the step-up sheet asks the person to press again
-  rather than discarding behind their back.
+  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). The step-up sheet asks
+  the person to press again rather than discarding behind their back.
+- **The discard is audited on the server (ACA-862, the CTO's ruling of 26 Nov 2026).** A discard
+  that deleted anything queues exactly one event on the device, `inspection.foreign_unsent.discarded`,
+  with `DEVICE_AUDIT_EVENT_FIELDS` only: a `clientEventId` made on the device, the actor's official
+  id, the step-up's id (`stepUpIdOf`: `stp_` and 32 hex digits of the session and its window's end,
+  never the session's handle), the item count, the other officials' ids and the deletion day. It
+  never carries an item, its content, a key or ciphertext. When the device is next online
+  (`reportPendingEvents`) it sends the event with `reportDeviceEvent`; only the official who
+  discarded sends it, and a failed send keeps it for the next time. The server takes the authority
+  from the session, accepts the allowlisted fields only (`invalid_argument` names any other),
+  answers `not_found` for an actor other than the caller or an official outside the caller's
+  authority, and is idempotent on `clientEventId`: a replay answers the first receipt with
+  `recorded: false` and adds no line. It records one audit line (kind `inspection`,
+  `foreign_unsent_discarded`, reference the step-up id) through `@academorix/audit`.
 - **Photos are of places.** A photo is kept only when the device's check finds no person in it;
   otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
   attachment names children is `blocked`: not opened, not kept, and the academy is told to send a
@@ -2743,7 +2756,7 @@ constant (`INSPECTION_ASSUMPTIONS`, `contracts/visit-kinds.ts`) or one fixture r
 | # | Question | Assumed, owner to confirm | Where it is one switch |
 | --- | --- | --- | --- |
 | 1 | Does the web `/inspector` follow the presence lock? | Yes, with assurance `web_passkey`, behind a flag: `VisitRules.presenceLock` is `off` until turned on | `webInspectorFollowsLock`, `presenceLockDefault`, `saveVisitRules` |
-| 2 | Offline start | Single-use challenges pre-issued with the pack (`VisitPack.challenges`, six of them) | `offlineStart`, `preIssuedChallenges` |
+| 2 | Offline start (and an offline evidence or close stamp) | Single-use challenges pre-issued with the pack, a batch per purpose (`VisitPack.challenges`: five for a start, five for evidence, two for the close; each signs only its own purpose's stamp) | `offlineStart`, `preIssuedChallenges` |
 | 3 | Severity | From the pack; the inspector can only raise it (`severity_below_pack`) | `severity`, `severityRaises` |
 | 4 | An immediate measure from an incident | The duty officer takes it for four hours; a second person (never the same: `same_approver`) confirms within 24 hours | `immediateMeasure` |
 | 5 | Who decides "appears permanently closed" | A licensing officer: the new capability `can.decideClosures`, never automatic | `closureDecidedBy` |

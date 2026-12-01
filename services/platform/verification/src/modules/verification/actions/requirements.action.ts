@@ -1,6 +1,5 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { requirementRequestedIntents } from "@academorix/domain";
-import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
@@ -27,12 +26,13 @@ import {
 import { getOrm } from "../../../database/orm";
 import {
   academyReason,
+  academyStatus,
   academyView,
   askAudit,
   askRecipients,
   AWAITING_REVIEW,
+  decisionAudit,
   DECIDED_ACTIONS,
-  decideRequirement,
   DEFAULT_REQUESTER,
   DOCUMENT_LINK_TTL_S,
   isRequirementDecision,
@@ -40,11 +40,12 @@ import {
   isRequirementRequester,
   maskReference,
   needsAcademyReason,
-  OPEN_FOR_UPLOAD,
   OPEN_STATES,
   openingAudit,
+  REQUIREMENT_KINDS,
   revealAudit,
   startOfUtcDay,
+  submittedAudit,
   trailBody,
   validReference,
   type AcademyRequirementStatus,
@@ -53,10 +54,16 @@ import {
   type RequirementRequester,
   type RequirementState,
 } from "../functions/requirement-domain.function";
+import { isDocumentKind, isOwedItem, registerRequesterOf } from "./register-domain";
+import { afterDecision, applyDecision, submitToRegister, type RegisterItemWire } from "./register";
 import { requireReviewOperator, withPrivileged } from "./review.action";
 
 /*
- * The academy requirement register (ACA-2444, board OpsRequirements).
+ * The academy requirement register (ACA-2444, board OpsRequirements) — one front door to the one
+ * register (ACA-2586, register.ts). These routes keep their wire: the four document kinds, and the rows
+ * that are current. A row ACA-2165 listed by key (a trade licence asked by Academorix) is the same row
+ * as the Requirements centre's item: it is decided here or in the Ops review queue, never twice, and
+ * the centre lists it once, as an item. Sending and deciding are the shared functions in register.ts.
  *
  * Academy side (owner / admin; tenant from AuthData):
  *   GET  /verification/requirements          the academy's requirements and what it sees of each
@@ -227,7 +234,7 @@ export interface RequirementReviewWire extends RequirementQueueItem {
 
 async function loadReview(em: EntityManager, id: string): Promise<RequirementReviewWire> {
   const r = await em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER);
-  if (!r) throw notFound();
+  if (!r || !isDocumentKind(r.kind)) throw notFound();
   const history = await em.find(
     RequirementDecisionRow,
     { requirementId: r.id as never },
@@ -261,7 +268,11 @@ export const listRequirements = api(
     guard(async () => {
       const a = ownerOrAdmin();
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.find(RequirementRow, {}, { orderBy: { id: "desc" }, limit: 200 }),
+        em.find(
+          RequirementRow,
+          { isCurrent: true, kind: { $in: [...REQUIREMENT_KINDS] } },
+          { orderBy: { id: "desc" }, limit: 200 },
+        ),
       );
       return { items: rows.map(academyWire) };
     }),
@@ -333,127 +344,68 @@ export const submitRequirement = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
-          const inReview = () =>
-            coded.failedPrecondition(
-              "verification_requirement_already_in_review",
-              "this requirement is already waiting for review",
-            );
-          // The open requirement of this kind and requester, if any (RLS: this academy only).
-          const open = await withTenant(orm, a, (em) =>
-            em.findOne(
-              RequirementRow,
-              {
-                kind,
-                requester,
-                state: { $in: [...OPEN_FOR_UPLOAD, ...AWAITING_REVIEW] },
-              },
-              { orderBy: { id: "desc" } },
-            ),
-          );
-          if (open && AWAITING_REVIEW.includes(open.state as RequirementState)) throw inReview();
           if (req.caseId != null) {
-            const known = await withTenant(orm, a, (em) =>
+            const caseId = req.caseId;
+            const known = await withTenant(await getOrm(), a, (em) =>
               em.execute<{ n: number }[]>(
                 "SELECT count(*)::int AS n FROM verification_cases WHERE id = ?::uuid",
-                [fromPublicId("verificationCase", req.caseId!)],
+                [fromPublicId("verificationCase", caseId)],
               ),
             );
             if (!known[0]?.n)
               throw coded.notFound("verification_case_not_found", "verification case not found");
           }
-          const id = (open?.id as string | undefined) ?? newPublicId("requirement");
-          // The file joins the requirement as the caller: only their own upload, made for this
-          // purpose and not still uploading or quarantined (files refuses anything else).
-          await files.attachFiles({
+          // One front door for sending, shared with the Requirements centre (register.ts): the
+          // requirement waits for a reviewer, or opens (again) for the document.
+          const sent = await submitToRegister(a, rootPath, {
+            kind,
+            requester: registerRequesterOf(kind, requester),
             fileIds: [req.fileId],
-            ownerId: id,
-            readers: [],
-            purposes: ["requirement_document"],
-          });
-          const done = await withTenant(orm, a, async (em) => {
-            const now = new Date();
-            let r = open
-              ? await em.findOneOrFail(
-                  RequirementRow,
-                  { id: id as never },
-                  { lockMode: LockMode.PESSIMISTIC_WRITE },
-                )
-              : null;
-            if (r && !OPEN_FOR_UPLOAD.includes(r.state as RequirementState)) throw inReview();
-            const before = (r?.state as RequirementState | undefined) ?? null;
-            if (r) {
-              r.state = "submitted";
-              r.documentFileId = req.fileId as never;
-              if (reference !== null) r.reference = reference;
-              if (req.caseId != null) r.caseId = req.caseId as never;
-              r.sentBy = a.userID as never;
-              r.sentAt = now;
-              r.academyReason = null;
-              r.decidedAt = null;
-              r.escalatedAt = null;
-              r.updatedAt = now;
-            } else {
-              r = em.create(RequirementRow, {
-                id: id as never,
-                tenantId: a.tenantID as never,
-                rootPath,
-                kind,
-                requester,
-                state: "submitted",
-                documentFileId: req.fileId as never,
-                reference,
-                sentBy: a.userID as never,
-                sentAt: now,
-                caseId: (req.caseId ?? null) as never,
-                academyReason: null,
-                createdBy: a.userID as never,
-                createdAt: now,
-                updatedAt: now,
-                decidedAt: null,
-                escalatedAt: null,
-              });
-            }
-            // Write the requirement before its history entry: requirement_decisions.requirement_id
-            // references requirements(id), and the ids are plain columns (no ORM relation), so one
-            // flush has no insert order between the two tables and puts the later-created row first.
-            await em.flush();
-            em.create(RequirementDecisionRow, {
-              id: newPublicId("requirementDecision") as never,
-              tenantId: a.tenantID as never,
-              requirementId: id as never,
-              actorUserId: a.userID as never,
-              actorKind: "academy",
-              action: "submit",
-              fileId: req.fileId as never,
-              academyReason: null,
-              operatorReason: null,
-              stateBefore: before,
-              stateAfter: "submitted",
-              decidedAt: now,
-            });
-            await em.flush();
-            return { wire: academyWire(r), before };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "requirement.submitted",
-            scopePath: rootPath,
-            target: { type: "requirement", id, label: kind },
-            changes: [
-              { field: "state", before: done.before, after: "submitted", class: "public" },
-              { field: "file", after: req.fileId, class: "internal" },
-              // Whether a reference came with it, never the reference itself.
-              ...(reference !== null
-                ? [{ field: "reference", after: "set", class: "internal" as const }]
-                : []),
-            ],
+            numberLast4: null,
+            text: null,
+            reference,
+            caseId: req.caseId ?? null,
             idempotencyKey: req.idempotencyKey,
           });
-          return done.wire;
+          const submitted = submittedAudit(
+            { id: sent.item.id, kind, rootPath },
+            {
+              previousState: sent.previousState,
+              attempt: sent.item.attempt,
+              fileIds: [req.fileId],
+              referenceSet: reference !== null,
+            },
+          );
+          await recordAudit(a, a.tenantID, {
+            action: "requirement.submitted",
+            scopePath: submitted.scopePath,
+            target: submitted.target,
+            changes: submitted.changes,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return academyWireOf(sent.item);
         },
       );
     }),
 );
+
+/** What the academy sees of a register row of one of the four document kinds. */
+function academyWireOf(r: RegisterItemWire): AcademyRequirementWire {
+  if (!isDocumentKind(r.kind))
+    throw coded.notFound("verification_requirement_not_found", "requirement not found");
+  return {
+    id: r.id,
+    kind: r.kind,
+    requester: r.requester,
+    status: academyStatus(r.state),
+    reason: r.reason,
+    referenceMasked: r.referenceMasked,
+    hasDocument: r.fileIds.length > 0,
+    sentAt: r.submittedAt,
+    decidedAt: r.decidedAt,
+    createdAt: r.createdAt,
+  };
+}
 
 // --- Ops side -------------------------------------------------------------------------------------
 
@@ -478,6 +430,8 @@ export const requirementQueue = api(
         const rows = await em.find(
           RequirementRow,
           {
+            isCurrent: true,
+            kind: { $in: [...REQUIREMENT_KINDS] },
             state: req.escalated ? "escalated" : { $in: [...AWAITING_REVIEW] },
             ...(req.cursor ? { id: { $gt: req.cursor as never } } : {}),
           },
@@ -571,7 +525,7 @@ export const openRequirementDocument = api(
       const r = await withPrivileged((em) =>
         em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
       );
-      if (!r) throw notFound();
+      if (!r || !isDocumentKind(r.kind)) throw notFound();
       if (!r.documentFileId)
         throw coded.failedPrecondition(
           "verification_requirement_has_no_document",
@@ -585,7 +539,7 @@ export const openRequirementDocument = api(
       // Signed per opening by files, as the academy that holds the file (its private bucket):
       // the requirement must own the file and the file must be clean.
       const signed = await files.ownedFileUrl(
-        { fileId, ownerId: id, purpose: "requirement_document" },
+        { fileId, ownerId: r.fileOwnerId ?? id, purpose: "requirement_document" },
         { authData: authAs({ tenantID: tenantId, name: "Verification" }) },
       );
       const facts = {
@@ -650,7 +604,7 @@ export const revealRequirementReference = api(
       const r = await withPrivileged((em) =>
         em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
       );
-      if (!r) throw notFound();
+      if (!r || !isDocumentKind(r.kind)) throw notFound();
       if (!r.reference)
         throw coded.failedPrecondition(
           "verification_requirement_has_no_reference",
@@ -730,91 +684,27 @@ export const decideRequirementReview = api(
           const target = await withPrivileged((em) =>
             em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
           );
-          if (!target) throw notFound();
+          if (!target || !isDocumentKind(target.kind)) throw notFound();
           // The reviewer's reason goes into the decision row, the audit record and the trail, and
           // the academy's reason into the row and the audit record: either is refused before any
           // of them when it carries the requirement's reference.
           reasonWithoutReference(reason, target.reference);
           if (forAcademy !== null) reasonWithoutReference(forAcademy, target.reference);
           const tenantId = target.tenantId as string;
-          const done = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-            // Locked: two reviewers deciding at once cannot both apply.
-            const r = await em.findOneOrFail(
-              RequirementRow,
-              { id: id as never },
-              { lockMode: LockMode.PESSIMISTIC_WRITE },
-            );
-            if ((r.sentBy as string | null) === a.userID)
-              throw coded.permissionDenied(
-                "verification_reviewer_cannot_decide_own_requirement",
-                "a reviewer cannot decide a requirement they sent",
-              );
-            const from = r.state as RequirementState;
-            const to = decideRequirement(from, action);
-            if (!to)
-              throw coded.failedPrecondition(
-                "verification_requirement_not_awaiting_review",
-                "this requirement is not waiting for this decision",
-              );
-            const now = new Date();
-            em.create(RequirementDecisionRow, {
-              id: newPublicId("requirementDecision") as never,
-              tenantId: tenantId as never,
-              requirementId: r.id as never,
-              actorUserId: a.userID as never,
-              actorKind: "reviewer",
-              action,
-              fileId: r.documentFileId as never,
-              academyReason: forAcademy,
-              operatorReason: reason,
-              stateBefore: from,
-              stateAfter: to,
-              decidedAt: now,
-            });
-            r.state = to;
-            r.updatedAt = now;
-            if (action === "escalate") r.escalatedAt = now;
-            else {
-              r.decidedAt = now;
-              r.academyReason = forAcademy;
-            }
-            await em.flush();
-            return { from, to, rootPath: r.rootPath, kind: r.kind as RequirementKind };
-          });
+          // Locked, decided, recorded and announced by the shared core (register.ts): the decision, its
+          // audit record, the operator trail, and the word to tenancy so the verified badge follows.
+          const done = await applyDecision(tenantId, id, a, action, reason, forAcademy);
           await recordAudit(a, tenantId, {
-            action: `requirement.review_${action}`,
-            scopePath: done.rootPath,
-            target: { type: "requirement", id, label: done.kind },
-            changes: [
-              { field: "state", before: done.from, after: done.to, class: "public" },
-              ...(forAcademy !== null
-                ? [{ field: "academy_reason", after: forAcademy, class: "internal" as const }]
-                : []),
-            ],
+            ...decisionAudit(
+              { id, kind: done.kind, rootPath: done.rootPath },
+              action,
+              done,
+              forAcademy,
+            ),
             reason,
             idempotencyKey: req.idempotencyKey,
           });
-          // The decision and its audit record are committed: a trail failure is not thrown back
-          // (the reviewer must not decide twice); the trail write itself logs ids only.
-          await support
-            .recordOperatorAction(
-              {
-                tenantId,
-                action: `requirement.review_${action}`,
-                body: trailBody({ id, kind: done.kind }, action, reason),
-                key: "requirement.state",
-                before: done.from,
-                after: done.to,
-              },
-              { authData: a },
-            )
-            .catch((e: unknown) =>
-              logError("verification: requirement decision not in the operator trail", {
-                requirement: id,
-                operator: a.userID,
-                error: e instanceof Error ? e.name : "unknown",
-              }),
-            );
+          await afterDecision(a, tenantId, id, action, done, reason, { trail: true });
           return withPrivileged((em) => loadReview(em, id));
         },
       );
@@ -920,16 +810,24 @@ export const askRequirement = api(
             await em.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [
               `requirement-ask:${tenantId}:${kind}:${requester}`,
             ]);
-            const open = await em.count(RequirementRow, {
-              kind,
-              requester,
-              state: { $in: [...OPEN_STATES] },
-            });
-            if (open > 0)
+            const cur = await em.findOne(RequirementRow, { kind, requester, isCurrent: true });
+            if (cur && OPEN_STATES.some((s) => s === cur.state))
               throw coded.failedPrecondition(
                 "verification_requirement_already_open",
                 "this academy already has this requirement open",
               );
+            // What the academy owes by key (ACA-2165) is not reopened by asking again once approved: the
+            // gate would close under an academy that passed.
+            if (cur && isOwedItem(kind, registerRequesterOf(kind, requester)))
+              throw coded.failedPrecondition(
+                "verification_requirement_already_approved",
+                "this requirement was already approved",
+              );
+            // An earlier, decided row of the same identity stays as history; the new one is current.
+            if (cur) {
+              cur.isCurrent = false;
+              await em.flush();
+            }
             const now = new Date();
             em.create(RequirementRow, {
               id: id as never,
@@ -949,6 +847,9 @@ export const askRequirement = api(
               updatedAt: now,
               decidedAt: null,
               escalatedAt: null,
+              isCurrent: true,
+              decidedBy: null,
+              fileOwnerId: null,
             });
             // The requirement first: its history entry references it (see submitRequirement).
             await em.flush();
@@ -1030,52 +931,70 @@ export const decidedRequirements = api(
         }
       }
       return withPrivileged(async (em) => {
-        const where = {
-          action: { $in: [...DECIDED_ACTIONS] },
-          ...(req.cursor ? { id: { $lt: req.cursor as never } } : {}),
-        };
-        const [rows, total] = await Promise.all([
-          em.find(RequirementDecisionRow, where, {
-            ...NO_TENANT_FILTER,
-            orderBy: { id: "desc" },
-            limit: limit + 1,
-          }),
-          em.count(
-            RequirementDecisionRow,
-            { action: { $in: [...DECIDED_ACTIONS] } },
-            NO_TENANT_FILTER,
-          ),
-        ]);
+        // The four document kinds this board shows; a reviewer decision on any of them, across
+        // academies, newest first (the history rows stay with the row they were made on).
+        const kinds = REQUIREMENT_KINDS.map(() => "?").join(",");
+        const actions = DECIDED_ACTIONS.map(() => "?").join(",");
+        const params: unknown[] = [...DECIDED_ACTIONS, ...REQUIREMENT_KINDS];
+        const rows = await em.execute<
+          {
+            decision_id: string;
+            requirement_id: string;
+            tenant_id: string;
+            kind: string;
+            requester: string;
+            action: string;
+            actor_user_id: string;
+            decided_at: Date;
+          }[]
+        >(
+          `SELECT d.id::text AS decision_id, d.requirement_id::text AS requirement_id,
+                  d.tenant_id::text AS tenant_id, r.kind, r.requester, d.action,
+                  d.actor_user_id::text AS actor_user_id, d.decided_at
+             FROM requirement_decisions d JOIN requirements r ON r.id = d.requirement_id
+            WHERE d.action IN (${actions}) AND r.kind IN (${kinds})
+              ${req.cursor ? "AND d.id < ?::uuid" : ""}
+            ORDER BY d.id DESC LIMIT ?`,
+          [
+            ...params,
+            ...(req.cursor ? [fromPublicId("requirementDecision", req.cursor)] : []),
+            limit + 1,
+          ],
+        );
+        const [count] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n
+             FROM requirement_decisions d JOIN requirements r ON r.id = d.requirement_id
+            WHERE d.action IN (${actions}) AND r.kind IN (${kinds})`,
+          params,
+        );
         const page = rows.slice(0, limit);
-        const owners = page.length
-          ? await em.find(
-              RequirementRow,
-              { id: { $in: [...new Set(page.map((d) => d.requirementId as string))] as never[] } },
-              { ...NO_TENANT_FILTER, fields: ["id", "kind", "requester"] },
-            )
-          : [];
-        const of = new Map(owners.map((r) => [r.id as string, r]));
+        const last = page[page.length - 1];
         return {
-          items: page.flatMap((d) => {
-            const r = of.get(d.requirementId as string);
-            return r
+          items: page.flatMap((d) =>
+            isDocumentKind(d.kind) && isRequirementRequester(d.requester) && isDecided(d.action)
               ? [
                   {
-                    decisionId: d.id as string,
-                    requirementId: d.requirementId as string,
-                    tenantId: d.tenantId as string,
-                    kind: r.kind as RequirementKind,
-                    requester: r.requester as RequirementRequester,
-                    action: d.action as DecidedRequirementItem["action"],
-                    actorUserId: d.actorUserId as string,
-                    decidedAt: d.decidedAt.toISOString(),
+                    decisionId: toPublicId("requirementDecision", d.decision_id),
+                    requirementId: toPublicId("requirement", d.requirement_id),
+                    tenantId: toPublicId("tenant", d.tenant_id),
+                    kind: d.kind,
+                    requester: d.requester,
+                    action: d.action,
+                    actorUserId: toPublicId("user", d.actor_user_id),
+                    decidedAt: new Date(d.decided_at).toISOString(),
                   },
                 ]
-              : [];
-          }),
-          nextCursor: rows.length > limit ? (page[page.length - 1]!.id as string) : null,
-          total,
+              : [],
+          ),
+          nextCursor:
+            rows.length > limit && last
+              ? toPublicId("requirementDecision", last.decision_id)
+              : null,
+          total: Number(count?.n ?? 0),
         };
       });
     }),
 );
+
+const isDecided = (a: string): a is DecidedRequirementItem["action"] =>
+  a === "approve" || a === "request_reupload" || a === "reject";

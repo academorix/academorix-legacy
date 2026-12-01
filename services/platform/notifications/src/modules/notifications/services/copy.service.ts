@@ -7,6 +7,7 @@ import {
 import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { batchScope } from "../functions/batch-reads.function";
 import { formatInstant, type FamilyContext } from "../functions/family-copy.function";
 import { publishedPlatformCopy } from "../functions/platform-copy.function";
 import { NOTIFICATION_TEMPLATES } from "../functions/templates.function";
@@ -127,6 +128,23 @@ export interface CopySource {
 }
 
 /**
+ * ACA-368: keys whose copy is filled from the common slots and the key's own list only, never from
+ * another `data` field. A team family's goal push names no child: even a row stored without the
+ * save check (`unknownVariables`, which already refuses any other slot) can't place the scorer's
+ * name or athlete id.
+ */
+export const LISTED_VARIABLES_ONLY: ReadonlySet<string> = new Set(["schedule.match_goal"]);
+
+/** The notice's `data` an academy's copy may read for this key. */
+function copyData(key: string, data: unknown): Record<string, unknown> {
+  if (typeof data !== "object" || data === null) return {};
+  const entries = Object.entries(data);
+  if (!LISTED_VARIABLES_ONLY.has(key)) return Object.fromEntries(entries);
+  const listed = TEMPLATE_VARIABLES[key] ?? {};
+  return Object.fromEntries(entries.filter(([name]) => name in listed));
+}
+
+/**
  * Pick the published row for the recipient's language and fill it. No row for that language ⇒
  * the producer's text (the catalogue default); never another language's copy.
  */
@@ -140,7 +158,7 @@ export function applyCopy(
   const row = rows.find((r) => r.locale === locale);
   if (!row) return { title: n.title, body: n.body };
   const vars = {
-    ...(n.data as Record<string, unknown>),
+    ...copyData(`${n.category}.${n.kind}`, n.data),
     academyName,
     defaultTitle: n.title,
     defaultBody: n.body,
@@ -165,6 +183,35 @@ export async function publishedCopy(
   );
 }
 
+/**
+ * `publishedCopy`, read once per key + channel inside one request's batch (batch-reads.ts,
+ * ACA-2249) instead of once per send: every send of a batch is the same academy's, and its copy is
+ * the same for each of them. Outside a batch (or for another academy's `tenantId`) it reads as
+ * always. A shared read that failed is never kept: the send that sees the failure reads itself.
+ */
+async function academyCopy(
+  em: EntityManager,
+  key: string,
+  channel: string,
+  tenantId: string | undefined,
+): Promise<CopyRow[]> {
+  const scope = tenantId ? batchScope(tenantId) : undefined;
+  if (!scope) return publishedCopy(em, key, channel);
+  const id = `${key}|${channel}`;
+  const shared = scope.copy?.get(id);
+  if (shared) {
+    const rows = await shared.catch(() => null);
+    if (rows) return rows;
+  }
+  const read = publishedCopy(em, key, channel);
+  scope.copy ??= new Map();
+  scope.copy.set(id, read);
+  read.catch(() => {
+    if (scope.copy?.get(id) === read) scope.copy.delete(id);
+  });
+  return read;
+}
+
 /** What `renderCopy` needs about the recipient; the zone and digits (U3) are optional. */
 export interface CopyContext {
   locale: EmailLocale;
@@ -178,18 +225,21 @@ export interface CopyContext {
  * The text one channel sends for a notification: the academy's published copy in the
  * recipient's language, else the platform's published default, else the producer's. `context` is only resolved when an override
  * exists, so academies without overrides pay one indexed query and no cross-service call.
+ * `tenantId` (the academy `em` is scoped to): inside a request's batch that query is made once for
+ * the whole batch (`academyCopy`, ACA-2249).
  */
 export async function renderCopy(
   em: EntityManager,
   n: CopySource,
   channel: string,
   context: () => Promise<CopyContext>,
+  tenantId?: string,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   const key = `${n.category}.${n.kind}`;
   // The academy's own published copy, else the platform's default wording (Ops), else the code's.
   // Per language: an academy's own row for a language wins; the platform's wording fills the
   // languages the academy has not written (never another language's text).
-  const own = await publishedCopy(em, key, channel);
+  const own = await academyCopy(em, key, channel, tenantId);
   const platform = await publishedPlatformCopy(em, key, channel);
   const rows = [...own, ...platform.filter((p) => !own.some((o) => o.locale === p.locale))];
   // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A

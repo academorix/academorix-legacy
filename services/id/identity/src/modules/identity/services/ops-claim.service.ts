@@ -5,6 +5,7 @@ import { appMeta } from "encore.dev";
 import { isPreview, isProduction, isStagingFamily, type SeedEnvironment } from "#lib/seed/policy";
 import { readAppSecret } from "#lib/secrets";
 import { opsClaimSecret } from "../../../infra/secrets";
+import { envConfig, type EnvConfig } from "../../../../../../platform/service-kit/env-config";
 
 /*
  * The Ops claim (ACA-2141, ADR 0056 decision 4: the ops host is a realm). The Ops Worker (apps/academorix/ops/src/worker) verifies
@@ -19,12 +20,30 @@ import { opsClaimSecret } from "../../../infra/secrets";
  * required: no Ops Worker stands in front there, and the preview's own operator account reads the recorded inbox.
  */
 
-/** The Ops hosts a claim may name (the host the Worker saw): an exact list, so a claim minted elsewhere does not pass. */
+/**
+ * Every environment's Ops host. A local run and `encore test` accept any of them (no Ops Worker stands in front there, and
+ * the tests mint claims for each); a deployed environment accepts only its own (`opsClaimHostsFor`).
+ */
 export const OPS_HOSTS = [
   "ops.academorix.com",
   "staging.ops.academorix.com",
   "ops.academorix.online",
 ] as const;
+
+/**
+ * The Ops hosts a claim may name in an environment (the host the Worker saw), ACA-2766: exactly that environment's own
+ * Ops host, so a claim minted for staging's Ops never passes on production and the reverse, even if a secret were ever
+ * shared. An environment with no Ops host accepts none. Pure.
+ */
+export function opsClaimHostsFor(c: Pick<EnvConfig, "name" | "opsUrl">): readonly string[] {
+  if (c.name === "local" || c.name === "test") return OPS_HOSTS;
+  if (!c.opsUrl) return [];
+  try {
+    return [new URL(c.opsUrl).hostname.toLowerCase()];
+  } catch {
+    return [];
+  }
+}
 
 const MAX_LENGTH = 1024;
 const SKEW_SECONDS = 5;
@@ -41,7 +60,7 @@ export function verifyOpsClaim(
   secrets: readonly string[],
   expectedEmail: string | null,
   nowMs: number = Date.now(),
-  hosts: readonly string[] = OPS_HOSTS,
+  hosts: readonly string[] = opsClaimHostsFor(envConfig()),
 ): ClaimVerdict {
   const keys = secrets.map((s) => s.trim()).filter(Boolean);
   if (!keys.length) return { ok: false, reason: "no secret" };

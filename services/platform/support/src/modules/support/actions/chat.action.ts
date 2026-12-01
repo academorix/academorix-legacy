@@ -6,16 +6,15 @@ import { supportSettings } from "../../support_chat/services/settings-read.servi
 import type { SupportChatIdentityWire } from "../functions/wire.function";
 
 /*
- * Which support chat the platform runs (spec 046; `support.chat.provider`: none | intercom, default
- * none). `GET /support/chat/identity` answers the provider only, so both apps follow the server and
- * never keep a copy of the setting:
+ * Which support chat the platform runs (spec 046; `support.chat.provider`, default and only
+ * choice "none": in-app support only). `GET /support/chat/identity` answers the provider only, so
+ * both apps follow the server and never keep a copy of the setting. With "none" they load no chat:
+ * help articles, the Help Centre and contact-support tickets are the support path.
  *
- *   none      no chat anywhere (the default)
- *   intercom  the apps go on to `GET /support/intercom/identity` (intercom.ts), which applies the
- *             audience rule, the academy and mobile switches and the guardian's consent
- *
- * The answer carries no identity and no personal data. The self-hosted support chat this endpoint
- * used to sign for was retired on 29 Nov 2026 (ACA-2838): support runs on Zoho Desk, not in a chat.
+ * The answer carries no identity and no personal data. Support runs on Zoho Desk, not in a chat:
+ * the self-hosted chat was retired on 29 Nov 2026 (ACA-2838) and the outside chat provider was
+ * declined by the owner on 23 Nov 2026 (ACA-2884). A new provider needs a processors-registry row
+ * and a privacy review first.
  */
 
 /** `GET /support/chat/identity`: the platform's support chat provider for the caller's academy. */

@@ -48,6 +48,13 @@ export interface IdentitySession {
   token: string | null;
   /** Whether the account has two-step verification on (undefined when the adapter can't tell). */
   twoFactorEnabled?: boolean;
+  /**
+   * How the session was made (`passkey`, `password`, `sso` …), when the server recorded it; a realm
+   * host's session keeps its parent's. Undefined when the adapter can't tell.
+   */
+  signInMethod?: string | null;
+  /** When the sign-in happened (ISO); a realm host's session keeps its parent's. */
+  signedInAt?: string | null;
 }
 
 /** A workspace (academy) the identifier belongs to, for the picker. Hints only. */
@@ -88,7 +95,16 @@ export interface LookupResult {
 /** Outcome of a sign-in attempt. */
 export type SignInOutcome =
   | { status: "signed_in"; session: IdentitySession }
-  | { status: "two_factor_required"; factors: readonly SecondFactor[] }
+  | {
+      status: "two_factor_required";
+      factors: readonly SecondFactor[];
+      /**
+       * ACA-2770: how many days "Don't ask again on this device" may offer for this account (the
+       * realm policy; 0 or absent: show no box). A device the account trusted already skipped this
+       * step, so it never reaches here.
+       */
+      rememberDays?: number;
+    }
   | { status: "redirect"; url: string };
 
 export interface SessionSummary {
@@ -105,6 +121,15 @@ export interface PasskeySummary {
   name: string | null;
   createdAt: string;
   deviceType: "singleDevice" | "multiDevice" | null;
+}
+
+/**
+ * A passkey just registered (ACA-2707). `backupCodes`: the account's new backup codes when the
+ * server issued them with this enrolment (an account with no unused codes, or one enrolling after
+ * an approved operator recovery); empty otherwise. Shown once, never stored client-side.
+ */
+export interface RegisteredPasskey extends PasskeySummary {
+  backupCodes: readonly string[];
 }
 
 export interface TwoFactorEnrollment {

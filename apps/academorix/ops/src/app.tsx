@@ -30,6 +30,7 @@ import { IdleLock } from "./components/idle-lock/idle-lock";
 import { RouteError } from "./components/route-error/route-error";
 import { StepUpDialog } from "./components/step-up-dialog/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./functions/access.function";
+import { useEnrolHold } from "./functions/enrol-hold";
 import { api, identity, sessionLock } from "./functions/backend.function";
 import { OpsI18n, useI18n } from "./components/i18n/i18n";
 import { NAV_ITEMS } from "./functions/nav.function";
@@ -43,25 +44,31 @@ import { endSession, SESSION_KEY } from "./functions/session.function";
 import { onOperatorSessionRefused } from "./functions/step-up.function";
 import { AccessScreen } from "./screens/access";
 import { OpsLockScreen } from "./screens/lock";
+import { AiClientsScreen } from "./screens/ai-clients";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { MaintenanceScreen } from "./screens/maintenance";
+import { StatusNoticeScreen } from "./screens/status-notice";
 import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
 import { HistoryScreen } from "./screens/history";
+import { IncidentDetailScreen, IncidentsScreen } from "./screens/incidents";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
 import { RequirementsScreen } from "./screens/requirements";
 import { NotificationCopyScreen } from "./screens/notification-copy";
 import { OperatorsScreen } from "./screens/operators";
+import { RecoveryRequestsScreen } from "./screens/recovery-requests";
 import { PaymentsScreen } from "./screens/payments";
 import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { StarterPoliciesScreen } from "./screens/starter-policies";
+import { StepUpPolicyScreen } from "./screens/step-up-policy";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
 import { SalesPathScreen } from "./screens/sales-path";
@@ -72,6 +79,7 @@ import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
 import { ErasureScreen } from "./screens/erasure";
+import { ProposalDetailScreen, ProposalsScreen } from "./screens/proposals";
 import { TenantsScreen } from "./screens/tenants";
 import { TourEditorScreen } from "./screens/tour-editor";
 import { ToursScreen } from "./screens/tours";
@@ -104,20 +112,26 @@ const SCREENS: Record<string, ReactNode> = {
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
   calculator: <CalculatorScreen />,
+  proposals: <ProposalsScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   platformSettings: <PlatformSettingsScreen />,
+  stepUpPolicy: <StepUpPolicyScreen />,
   starterPolicies: <StarterPoliciesScreen />,
   notificationCopy: <NotificationCopyScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
   tours: <ToursScreen />,
   health: <HealthScreen />,
+  incidents: <IncidentsScreen />,
+  maintenance: <MaintenanceScreen />,
+  statusEmail: <StatusNoticeScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
   support: <SupportScreen />,
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
+  recoveryRequests: <RecoveryRequestsScreen />,
   history: <HistoryScreen />,
   words: <WordsScreen />,
   templates: <TemplatesScreen />,
@@ -125,6 +139,7 @@ const SCREENS: Record<string, ReactNode> = {
   aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  aiClients: <AiClientsScreen />,
   videoRuns: <VideoRunsScreen />,
 };
 
@@ -236,6 +251,8 @@ const router = createBrowserRouter([
       { path: "/tenants/:id/erasure", element: <ErasureScreen /> },
       { path: "/tours/:id", element: <TourEditorScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
+      { path: "/incidents/:id", element: <IncidentDetailScreen /> },
+      { path: "/proposals/:id", element: <ProposalDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
       // Signed out, every address shows the sign-in; signed in, the sign-in addresses lead home
@@ -291,6 +308,14 @@ function Shell() {
     }
   }, [signedIn, session.isPending]);
 
+  // The session lock follows this session (ACA-2901): another session starts unlocked, and none
+  // (signed out) resets it. A failed read changes nothing (the error screen shows instead).
+  const sessionId = session.data?.sessionId ?? null;
+  const sessionKnown = !session.isPending && !session.isError;
+  useEffect(() => {
+    if (sessionKnown) sessionLock.setSession(sessionId);
+  }, [sessionKnown, sessionId]);
+
   /**
    * Every sign-out (the menu, the gate, the lock screen) and the operator maximum age
    * (`expired`: the sign-in says "expired") end here (`functions/session.function.ts` `endSession`): the server
@@ -301,7 +326,11 @@ function Shell() {
     const out = await endSession({
       signOut: () => identity.signOut(),
       cache: qc,
-      toSignIn: () => void navigate(SIGN_IN_PATH, { replace: true }),
+      toSignIn: () => {
+        // The session lock ends with the session (ACA-2901): whoever signs in next starts unlocked.
+        sessionLock.reset();
+        void navigate(SIGN_IN_PATH, { replace: true });
+      },
     });
     if (out === "ended") return;
     signedOutByUser.current = false;
@@ -358,6 +387,8 @@ function OperatorGate({
   }, [lockOnServer]);
 
   const access = support.data ? accessOf(support.data) : null;
+  // ACA-2764: the operator-floor set-up holds the gate until its codes are saved (enrol-hold.ts).
+  const enrolHold = useEnrolHold();
   // Past the operator maximum age the server refuses every operator route: end the session here
   // too, once, so the sign-in screen says why.
   const expired = access === "expired";
@@ -375,11 +406,16 @@ function OperatorGate({
   }, [unauthenticated, qc]);
 
   // The server says locked (idle past the operator policy, or a lock from elsewhere): every tab
-  // shows the lock screen. ⌘L / Ctrl+L locks while Ops is open.
-  const serverLocked = access === "locked";
+  // of this session shows the lock screen. The server says ready: this tab opens again, unless it
+  // has only just locked and the server may not know yet (ACA-2901). ⌘L / Ctrl+L locks while Ops
+  // is open.
+  const answeredAt = support.dataUpdatedAt;
   useEffect(() => {
-    if (serverLocked) sessionLock.markLocked();
-  }, [serverLocked]);
+    // Every answer counts (`answeredAt`), not only a change: a tab opens on the next "ready".
+    if (answeredAt === 0) return;
+    if (access === "locked") sessionLock.followServer(true);
+    else if (access === "ready") sessionLock.followServer(false);
+  }, [access, answeredAt]);
   useLockShortcut(sessionLock, access === "ready" && !locked);
 
   if (support.isPending || unauthenticated) return <BootSplash label={t("ops.state.loading")} />;
@@ -394,11 +430,16 @@ function OperatorGate({
   // gate does the same the moment this tab or another one locks, before the server is re-read).
   if (access === "locked") return <OpsLockScreen onSignOut={onSignOut} />;
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
+  if (enrolHold) return <AccessScreen access="enrol_more" onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
     <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>
       <ReasonRuleProvider>
-        <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        <AppShell
+          caps={support.data.capabilities}
+          operatorName={support.data.self?.name ?? null}
+          onSignOut={onSignOut}
+        >
           {policy ? (
             <IdleLock
               expiresAt={policy.expiresAt}

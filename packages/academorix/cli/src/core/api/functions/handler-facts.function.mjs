@@ -205,16 +205,28 @@ export function createFactsReader(ts, { read } = {}) {
     return [];
   }
 
-  /** Parameter name -> literals, for the arguments of `call` that can be read. */
+  /**
+   * Parameter name -> literals, for the arguments of `call` that can be read. A parameter handed
+   * `null` / `undefined` (or nothing, or a parameter that was) is recorded under `nullKey(name)`,
+   * so a scope it carries reads as "anywhere" (`nullScope`).
+   */
   function bind(file, fn, call, bindings) {
     const next = new Map();
     (fn.parameters ?? []).forEach((p, i) => {
-      if (!ts.isIdentifier(p.name) || !call.arguments[i]) return;
+      if (!ts.isIdentifier(p.name)) return;
+      if (!p.initializer && nullScope(call.arguments[i], bindings)) {
+        next.set(nullKey(p.name.text), []);
+        return;
+      }
+      if (!call.arguments[i]) return;
       const values = literalsOf(file, call.arguments[i], bindings);
       if (values.length) next.set(p.name.text, values);
     });
     return next;
   }
+
+  /** The binding key that marks a parameter handed `null` (never an identifier's text). */
+  const nullKey = (name) => `\0null:${name}`;
   const bindingKey = (b) => JSON.stringify([...b].sort(([x], [y]) => byCodePoint(x, y)));
 
   function auditActions(file, call, out, bindings) {
@@ -577,6 +589,43 @@ export function createFactsReader(ts, { read } = {}) {
     return Boolean(init && permissionSet(init, depth + 1));
   }
 
+  /**
+   * Whether a scope argument asks "anywhere": absent, `null`, `undefined`, or a parameter the call
+   * site handed one of those (`bind`).
+   */
+  function nullScope(arg, bindings) {
+    const n = unwrap(arg);
+    return (
+      !n ||
+      n.kind === ts.SyntaxKind.NullKeyword ||
+      (ts.isIdentifier(n) && (n.text === "undefined" || Boolean(bindings?.has(nullKey(n.text)))))
+    );
+  }
+
+  /**
+   * Whether a resolved permission set (see `permissionSet`) was resolved on no node:
+   * `resolvePermissions(grants, null)`, directly or through a local bound from it. Its `.has` /
+   * `.mayHave` answers for a grant anywhere in the academy.
+   */
+  function anyNodeSet(node, bindings, depth = 0) {
+    const n = unwrap(node);
+    if (!n || depth > 3) return false;
+    if (ts.isCallExpression(n) && calleeName(n) === "resolvePermissions")
+      return nullScope(n.arguments[1], bindings);
+    const base = baseIdentifier(n);
+    const init = base && boundFrom(base.text, base);
+    if (init) return anyNodeSet(init, bindings, depth + 1);
+    let found = false;
+    const visit = (x) => {
+      if (found || ts.isFunctionLike(x)) return;
+      if (ts.isCallExpression(x) && calleeName(x) === "resolvePermissions")
+        found = nullScope(x.arguments[1], bindings);
+      else ts.forEachChild(x, visit);
+    };
+    visit(n);
+    return found;
+  }
+
   /** The name a call is made by: `f` of `f(…)` and of `ns.f(…)`. */
   function calleeName(call) {
     const c = call.expression;
@@ -766,6 +815,28 @@ export function createFactsReader(ts, { read } = {}) {
     return false;
   }
 
+  /** Whether a path through a statement leaves by `throw` (in a block or nested if). */
+  function throwsFrom(st) {
+    if (!st) return false;
+    if (ts.isThrowStatement(st)) return true;
+    if (ts.isBlock(st)) return st.statements.some(throwsFrom);
+    if (ts.isIfStatement(st)) return throwsFrom(st.thenStatement) || throwsFrom(st.elseStatement);
+    return false;
+  }
+
+  /** Whether work (a statement that is not only a fixed answer) follows `st` before `fn` ends. */
+  function workAfter(st, fn) {
+    for (let p = st; p && p !== fn; p = p.parent) {
+      const parent = p.parent;
+      const list =
+        parent && (ts.isBlock(parent) || ts.isCaseClause(parent) || ts.isDefaultClause(parent))
+          ? parent.statements
+          : null;
+      if (list && list.slice(list.indexOf(p) + 1).some((r) => !answersOnly(r))) return true;
+    }
+    return false;
+  }
+
   /** The names an expression reads (not property names, keys or the names it declares). */
   function readsNames(node, names) {
     const visit = (x) => {
@@ -802,12 +873,20 @@ export function createFactsReader(ts, { read } = {}) {
    * guards on them (`returned`), and, followed back through the names they read, the initializers
    * of those names, what was pushed into them and what was assigned to them. A permission asked
    * anywhere inside one of these guards the flow; asked anywhere else it only fills a flag.
+   *
+   * Inside a helper (`inner`, depth > 0) whose caller ignores its answer (not `returned`), an `if`
+   * that leaves only by `return` / `continue` / `break` ends only the helper: it guards the work
+   * that follows it in the helper, and nothing when nothing does (ACA-2649, CTO 28 Nov, FIG-88),
+   * so `function outer(a) { if (!can(…)) return; }` called as `outer(a); await work(a)` gates
+   * nothing, while `if (!can(…)) return; await work(a)` inside it and `if (!can(…)) throw …` stay
+   * gates. The same rule as a catch that leaves by `return` (see the try in `collect`).
    */
-  function guardRoots(fn, returned) {
+  function guardRoots(fn, returned, inner = false) {
     let cached = rootsCache.get(fn);
     if (!cached) rootsCache.set(fn, (cached = {}));
-    const k = returned ? "returned" : "own";
+    const k = `${returned ? "returned" : "own"}:${inner && !returned ? "inner" : "flow"}`;
     if (cached[k]) return cached[k];
+    const endsOnlyHelper = inner && !returned;
     const roots = new Set();
     const decls = [];
     const loops = [];
@@ -815,9 +894,15 @@ export function createFactsReader(ts, { read } = {}) {
     const assigns = [];
     const assignKinds = ASSIGNS();
     const scan = (n) => {
-      if (ts.isIfStatement(n) && (exits(n.thenStatement) || exits(n.elseStatement)))
-        roots.add(n.expression);
-      else if (ts.isVariableDeclaration(n) && n.initializer) decls.push(n);
+      if (ts.isIfStatement(n) && (exits(n.thenStatement) || exits(n.elseStatement))) {
+        if (
+          !endsOnlyHelper ||
+          throwsFrom(n.thenStatement) ||
+          throwsFrom(n.elseStatement) ||
+          workAfter(n, fn)
+        )
+          roots.add(n.expression);
+      } else if (ts.isVariableDeclaration(n) && n.initializer) decls.push(n);
       else if (
         (ts.isForOfStatement(n) || ts.isForInStatement(n)) &&
         ts.isVariableDeclarationList(n.initializer)
@@ -875,8 +960,8 @@ export function createFactsReader(ts, { read } = {}) {
   }
 
   /** Whether `n` (inside `fn`) is part of an expression that decides a throw or a return. */
-  function guards(n, fn, returned) {
-    const roots = guardRoots(fn, returned);
+  function guards(n, fn, returned, inner = false) {
+    const roots = guardRoots(fn, returned, inner);
     for (let p = n; p; p = p.parent) {
       if (roots.has(p)) return true;
       if (p === fn) break;
@@ -927,7 +1012,7 @@ export function createFactsReader(ts, { read } = {}) {
     const follow = (name, target, call, args) => {
       if (!target || depth >= MAX_DEPTH) return;
       const next = args ? bind(file, target.fn, call, bindings) : new Map();
-      const guarded = !mode && guards(call, node, returned);
+      const guarded = !mode && guards(call, node, returned, depth > 0);
       const id = `${target.file}:${target.fn.pos}:${bindingKey(next)}:${mode}:${guarded}`;
       if (seen.has(id)) return;
       seen.add(id);
@@ -997,7 +1082,11 @@ export function createFactsReader(ts, { read } = {}) {
         permissionSet(n.expression.expression)
       ) {
         // `resolvePermissions(toIamGrants(a), path).has("x")` / `.mayHave("x")`: read like can().
-        const gate = !mode && guards(n, node, returned);
+        // Resolved with a null path it asks "anywhere": never a gate (see `anyNodeSet`).
+        const gate =
+          !mode &&
+          !anyNodeSet(n.expression.expression, bindings) &&
+          guards(n, node, returned, depth > 0);
         for (const key of literalsOf(file, n.arguments[0], bindings)) {
           if (gate) gateOrCheck(key, n);
           else if (mode) out.swallowed.add(key);
@@ -1027,8 +1116,14 @@ export function createFactsReader(ts, { read } = {}) {
           // throws on); one that only fills a flag is a check. The same for `holdsAsStaff(a, "x")`
           // (lib/authz.ts: `can` anywhere in the academy, or the key on the caller's own teams) and
           // `allowedOn(a, "x", object)` (lib/relations.ts, the key on one object; `requireOn` is its
-          // gate, like `requirePermission`).
-          const gate = !mode && guards(n, node, returned);
+          // gate, like `requirePermission`). Asked on no node — `can(a, "x", null)`, or
+          // `holdsAsStaff`, which is always "anywhere in the academy" — it is never a gate: a grant
+          // on one branch would decide a write about another branch's record (record-node rule,
+          // narrow form, ACA-2649, CTO 28 Nov, FIG-88). `requirePermission` / `requireOn` with a
+          // null node still gate in this form.
+          const anyNode =
+            name === "holdsAsStaff" || (name === "can" && nullScope(n.arguments[2], bindings));
+          const gate = !mode && !anyNode && guards(n, node, returned, depth > 0);
           for (const key of literalsOf(file, n.arguments[1], bindings)) {
             if (gate) gateOrCheck(key, n);
             else if (mode) out.swallowed.add(key);

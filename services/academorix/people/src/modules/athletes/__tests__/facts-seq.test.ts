@@ -12,7 +12,13 @@ import {
 import { athleteUpdated, type AthleteUpdatedV1 } from "../../../infra/topics";
 import { onScopeChanged } from "../listeners/subscriptions.listener";
 import { getOrm } from "../../../database/orm";
-import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
+import {
+  buildTestWorld,
+  draft,
+  idem,
+  untilSafetyKnowsGuardian,
+  type TestWorld,
+} from "../../../__tests__/testing";
 
 /*
  * `athletes.facts_seq` (migration 17): every write to the athlete row or one of its guardian
@@ -43,6 +49,9 @@ const lastEvent = (): AthleteUpdatedV1 => spy.mock.calls.at(-1)![0];
 async function child() {
   const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
   for (const g of r.guardians) await W.claim(g.userId);
+  // The Consent Centre checks the guardian itself (ACA-2584): wait until it knows them.
+  for (const g of r.guardians)
+    await untilSafetyKnowsGuardian(r.athlete.id, W.guardianAuth(g.userId, "Mona Nasser"));
   return r;
 }
 

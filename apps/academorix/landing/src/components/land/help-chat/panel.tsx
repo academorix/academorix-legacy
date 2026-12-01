@@ -11,6 +11,7 @@ import type { HelpChatCopy } from "@/src/constants/marketing/content/schema/site
 import { AiMark } from "../brand/ai-mark";
 import { More } from "../kit/base";
 import { askHelp, type HelpAnswer } from "./ask";
+import { turnstileToken } from "./turnstile";
 
 /*
  * The panel of "Ask Academorix AI" (board LandHelpChat, states 2 to 5 and 7), loaded on the first
@@ -19,7 +20,9 @@ import { askHelp, type HelpAnswer } from "./ask";
  * focus returns to the launcher. The conversation is a polite live log. Every answer says who
  * wrote it: Academorix AI from the public pages, or the site itself without AI (health, injuries
  * or safeguarding; the backend answers those with fixed words and no model call). Nothing is
- * stored in the browser and no analytics event carries a question.
+ * stored in the browser and no analytics event carries a question. While the backend asks for a
+ * Cloudflare Turnstile check (`siteKey`, ACA-2952), each question first gets a single-use token in
+ * the panel's own box (shown only when Cloudflare needs the person to act); no token, no question.
  */
 
 type Turn =
@@ -37,12 +40,15 @@ export default function HelpChatPanel({
   copy,
   locale,
   open,
+  siteKey = null,
   onClose,
   onReady,
 }: {
   copy: HelpChatCopy;
   locale: Locale;
   open: boolean;
+  /** The public Turnstile site key while the backend asks for the check; null = not asked. */
+  siteKey?: string | null;
   onClose: () => void;
   onReady: () => void;
 }) {
@@ -54,6 +60,7 @@ export default function HelpChatPanel({
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const check = useRef<HTMLDivElement>(null);
   const next = useRef(0);
 
   const busy = turns.some((t) => t.kind === "pending");
@@ -123,7 +130,13 @@ export default function HelpChatPanel({
     setFailed(false);
     setQuestion("");
     setTurns((t) => [...t.slice(-(KEEP - 1)), { id, q, kind: "pending" }]);
-    const r = await askHelp(q.slice(0, 500), locale);
+    // Fail closed: while the check is asked, a question without a token is not sent.
+    const token =
+      siteKey && check.current
+        ? await turnstileToken({ siteKey, box: check.current, locale })
+        : undefined;
+    const r =
+      token === null ? ({ kind: "error" } as const) : await askHelp(q.slice(0, 500), locale, token);
     if (r.kind === "error") {
       // Nothing was answered: the question goes back in the field to try again.
       setTurns((t) => t.filter((x) => x.id !== id));
@@ -273,6 +286,9 @@ export default function HelpChatPanel({
           </p>
         ) : null}
       </div>
+
+      {/* The Turnstile widget's box (ACA-2952): empty unless Cloudflare needs the person to act. */}
+      {siteKey ? <div className="hc-check" ref={check} /> : null}
 
       <form className="hc-f" onSubmit={ask}>
         <TextField

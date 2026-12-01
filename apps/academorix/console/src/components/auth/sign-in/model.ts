@@ -27,7 +27,17 @@ export type Step<W extends StepWorkspace = StepWorkspace> =
   | ({ kind: "code"; sentAt: number } & Chosen<W>)
   | ({ kind: "two-factor"; factor: "totp" | "backup_code" } & Chosen<W>)
   | { kind: "passkey-offer" }
-  | { kind: "find" };
+  | { kind: "find" }
+  /** Home-realm discovery found the realm's single sign-on for this address (ADR 0056). */
+  | { kind: "sso"; email: string; label: string; required: boolean; startUrl: string }
+  /** "Can't sign in?" (board AuthRecovery). */
+  | { kind: "help" }
+  /**
+   * Self-serve recovery after losing every second factor (ACA-2768): the address, then the emailed
+   * code typed in this browser (recovery-steps.tsx). `from` is where Back returns to.
+   */
+  | { kind: "recover"; from: "help" | "two-factor" }
+  | { kind: "recover-code"; email: string; sentAt: number; from: "help" | "two-factor" };
 
 /** The emailed code: six digits, ten minutes, five tries (server, R1-07). */
 export const CODE_LENGTH = 6;
@@ -35,18 +45,21 @@ export const CODE_VALID_MINUTES = 10;
 /** A new link and code can be asked for after this many seconds. */
 export const RESEND_AFTER_S = 30;
 
-/** What the method step offers for an account. The password is a normal option, always. */
+/**
+ * What the method step offers for an account. The password is a normal option wherever the realm
+ * allows one (owner, 16 Nov): every academy, and an organization unless its policy drops it.
+ */
 export interface MethodPlan {
   /** "Email me a link and a code": the server offers the emailed link. */
   code: boolean;
-  /** Always true: a password field stays a normal way in (owner, 16 Nov). */
-  password: true;
+  /** A password field: a normal way in where the realm allows it (lib/sign-in-realm.ts). */
+  password: boolean;
   /** A passkey button here; with the quick methods on it sits on the email step instead. */
   passkey: boolean;
   /** Providers shown here (UAE PASS only where switched on; Google and Apple move up with `quick`). */
   providers: readonly SocialProvider[];
-  /** The one accent button of the step. */
-  primary: "code" | "password";
+  /** The one accent button of the step ("none": no link and no password, a passkey or provider only). */
+  primary: "code" | "password" | "none";
 }
 
 export function methodPlan(input: {
@@ -54,14 +67,17 @@ export function methodPlan(input: {
   providers: readonly SocialProvider[];
   /** The quick methods above the email field (the `earlyAccess` flag). */
   quick: boolean;
+  /** The realm allows a password (default: yes, as on every academy). */
+  password?: boolean;
 }): MethodPlan {
   const code = input.methods.includes("magic_link");
+  const password = input.password ?? true;
   return {
     code,
-    password: true,
+    password,
     passkey: !input.quick && input.methods.includes("passkey"),
     providers: input.providers.filter((p) => !input.quick || p === "uaepass"),
-    primary: code ? "code" : "password",
+    primary: code ? "code" : password ? "password" : "none",
   };
 }
 

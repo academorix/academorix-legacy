@@ -24,6 +24,9 @@ paths:
     - packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs
     - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
     - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs
+    - services/academorix/wearables/src/modules/wearables/actions/connect.action.ts
+    - services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts
 
 ci:
   stages: [typecheck, lint, test, format, preview, e2e, store-build]
@@ -57,7 +60,7 @@ secrets:
   ci: [EXPO_TOKEN, HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN]
   # EAS-side secrets and files, held in EAS and not in GitHub.
   runtime: [SENTRY_AUTH_TOKEN, GOOGLE_SERVICES_JSON, GOOGLE_SERVICE_INFO_PLIST]
-  manual: [MAESTRO_DEMO_PASSWORD, MAESTRO_EMAIL_SARA, MAESTRO_EMAIL_LINA, MAESTRO_EMAIL_ZAIN, MAESTRO_EMAIL_HESSA]
+  manual: [MAESTRO_DEMO_PASSWORD, MAESTRO_EMAIL_SARA, MAESTRO_EMAIL_LINA, MAESTRO_EMAIL_ZAIN, MAESTRO_EMAIL_HESSA, MAESTRO_EMAIL_REEM]
 
 variables:
   - CI_RUNNER

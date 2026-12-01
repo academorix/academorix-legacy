@@ -15,6 +15,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { ResourceRow, type Event, type Resource } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import type { EventPictureWire, VenuePictureWire } from "../functions/wire.function";
+import { gate } from "../functions/gate.function";
 
 /*
  * A venue's picture (ACA-706, FA-12e): the photo of the ground the family app shows on a session
@@ -96,6 +97,7 @@ export const setVenuePicture = api(
   async (req: SetVenuePictureRequest): Promise<VenuePictureResult> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("resource", req.id);
       const fileId = pictureId(req.fileId);
       return idempotent(

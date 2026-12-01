@@ -18,7 +18,17 @@ describe("safety follow-ups (35, 36, 38, 41, 42, 39, 40, 48)", () => {
 
   it("safety writes are never retried by the library under a fresh idempotency key", () => {
     const s = read("../../../../../../../packages/academorix/api/src/core/react/safety.tsx");
-    expect(s).toMatch(/networkMode: "always",[\s\S]*?retry: false,[\s\S]*?mutationFn/);
+    // The key and the call are the shared idempotent write's (ACA-1813): the safety write sets
+    // "always" and no retry on it, and the shared write makes the key inside its mutationFn.
+    expect(s).toMatch(
+      /function useSafetyWrite[\s\S]*?useIdempotentWrite\(method, \{[\s\S]*?networkMode: "always",[\s\S]*?retry: false,/,
+    );
+    const shared = read(
+      "../../../../../../../packages/academorix/api/src/core/react/idempotent-write.ts",
+    );
+    expect(shared).toMatch(
+      /mutationFn: \(input: WriteInput<K>\)[\s\S]*?idempotencyKey: input\.idempotencyKey \?\? newIdempotencyKey\(\)/,
+    );
   });
 
   it("the profile's medical card says when it was read, not when it was updated", () => {
@@ -84,6 +94,8 @@ describe("desk pickup release (R6, F40)", () => {
     expect(s).toMatch(
       /useDeskVerifyPickup = \(\) =>\s+useDeskWrite\("deskVerifyPickup", \["safety"\], 0, \{ networkMode: "always" \}\)/,
     );
-    expect(s).toContain("...(networkMode ? { networkMode, retry: false } : {})");
+    // The shared idempotent write takes the mode (ACA-1813); the desk turns the retry off with it.
+    expect(s).toContain("...(networkMode ? { networkMode } : {})");
+    expect(s).toContain("...(networkMode ? { retry: false as const } : {})");
   });
 });

@@ -10,6 +10,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { quickAddGuardian } from "./quick-add.action";
 import { getOrm } from "../../../database/orm";
 import type { CreateAthleteResultWire } from "../../people/functions/wire.function";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * Guest / tourist athletes (spec 058 E.21, requirement R-25). A visiting child who books bookable
@@ -22,8 +23,13 @@ import type { CreateAthleteResultWire } from "../../people/functions/wire.functi
  *                                      or a single pack, never an allowance)
  *
  * The athlete is an ordinary `athletes` row (the create flow, plan limit and duplicate check apply),
- * with no enrollment. `guest_visits` says "guest of this academy until <day>" and what the guardian
- * agreed to: the visitor terms (required), photos, emergency treatment. Registering needs
+ * with no enrollment. `guest_visits` says "guest of this academy until <day>" and that the guardian
+ * accepted the visitor terms (required). ACA-2584 (CTO ruling, FIG-88): the desk never records the
+ * guardian's photo or emergency treatment consent (`people_guest_consent_paper_only`): the family
+ * answers in the app's Consent Centre, or staff put the signed paper form on file through safety.
+ * The guest's photo / medical answer is read from the Consent Centre (the mirror, in force); a desk
+ * tick stored before the ruling is legacy paper, never the guardian's (photo doesn't count until it
+ * is handed over; emergency treatment counts as legacy paper on file). Registering needs
  * `athletes.create` at the caller's home scope, like quick-add. A guest is never a team member: no
  * roster, no attendance register entry, no allowance, no medical notes captured here.
  */
@@ -46,6 +52,10 @@ export interface RegisterGuestRequest {
     version: string;
     /** The academy's visitor terms: required. */
     terms: boolean;
+    /**
+     * Refused when true (ACA-2584): the desk never records the guardian's photo or emergency
+     * treatment consent. Send false; the family answers in the app, or put the paper form on file.
+     */
     photo: boolean;
     medical: boolean;
   };
@@ -95,6 +105,7 @@ export const registerGuestAthlete = api(
   async (req: RegisterGuestRequest): Promise<RegisterGuestResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const guardian = quickAddGuardian(req);
       if (!isEmail(guardian.email))
         throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");
@@ -102,6 +113,11 @@ export const registerGuestAthlete = api(
         throw coded.invalidArgument(
           "people_guardian_must_accept_visitor_terms",
           "The guardian must accept the visitor terms",
+        );
+      if (req.consent.photo === true || req.consent.medical === true)
+        throw coded.permissionDenied(
+          "people_guest_consent_paper_only",
+          "Staff can't record a guest's photo or medical consent. The family answers in the app, or upload their signed paper form.",
         );
       if (!VERSION.test(req.consent.version ?? ""))
         throw coded.invalidArgument(
@@ -150,8 +166,8 @@ export const registerGuestAthlete = api(
                 row.scope_path,
                 athleteUuid,
                 req.consent.version,
-                req.consent.photo === true,
-                req.consent.medical === true,
+                false,
+                false,
                 validUntil,
                 fromPublicId("user", a.userID),
               ],
@@ -163,8 +179,9 @@ export const registerGuestAthlete = api(
               athleteId: created.athlete.id,
               validUntil,
               consentVersion: req.consent.version,
-              photoConsent: req.consent.photo === true,
-              medicalConsent: req.consent.medical === true,
+              // Nobody decided yet: the family answers in the Consent Centre (ACA-2584).
+              photoConsent: false,
+              medicalConsent: false,
             },
           };
         },
@@ -199,11 +216,23 @@ export const guestAthletesInternal = api(
             consent_medical: boolean;
           }[]
         >(
-          `SELECT athlete_id::text AS athlete_id, valid_until::text AS valid_until, consent_version,
-                  consent_photo, consent_medical
-             FROM guest_visits
-            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-              AND athlete_id = ANY(?::uuid[]) AND valid_until >= ?::date`,
+          // ACA-2584: the Consent Centre's answer IN FORCE (the mirror; a lapsed photo yes is a
+          // no, ACA-1883). Before the hand-over a desk tick is a staff-recorded legacy yes, never
+          // the guardian's: it counts only where the Consent Centre would count it with no
+          // wording version, so emergency treatment (an unversioned kind) yes, photo (asked again
+          // under the academy's policy, unknown here) no until it is handed over and mirrored.
+          `SELECT g.athlete_id::text AS athlete_id, g.valid_until::text AS valid_until,
+                  g.consent_version,
+                  COALESCE(p.granted AND (p.in_force_until IS NULL OR p.in_force_until > now()),
+                           false) AS consent_photo,
+                  COALESCE(m.granted AND (m.in_force_until IS NULL OR m.in_force_until > now()),
+                           g.consent_medical) AS consent_medical
+             FROM guest_visits g
+             LEFT JOIN athlete_consents p ON p.athlete_id = g.athlete_id AND p.kind = 'photo'
+             LEFT JOIN athlete_consents m
+                    ON m.athlete_id = g.athlete_id AND m.kind = 'emergency_treatment'
+            WHERE g.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND g.athlete_id = ANY(?::uuid[]) AND g.valid_until >= ?::date`,
           [`{${ids.join(",")}}`, todayIso()],
         ),
       );

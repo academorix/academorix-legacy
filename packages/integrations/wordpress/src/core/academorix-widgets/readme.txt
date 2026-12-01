@@ -4,7 +4,7 @@ Tags: sports academy, timetable, booking, trial, widgets
 Requires at least: 6.3
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ Academorix runs sports academies: programmes, timetables, trials, registration a
 
 Each widget runs in its own sealed frame, in your academy's colours, and shows only what your Academorix website already shows. It reads nothing about your families. Requests land in Enrolment inside Academorix, never in WordPress.
 
-**Beta.** This is the first release. The plugin's own words are written in fifteen languages (English, Arabic, Hindi, Urdu, Bengali, Malayalam, Filipino, Persian, Russian, Simplified Chinese, French, Spanish, Brazilian Portuguese, German and Turkish). All but English, Arabic and Russian are drafts that a native reader has not yet read.
+**Beta.** This is an early release. The plugin's own words are written in fifteen languages (English, Arabic, Hindi, Urdu, Bengali, Malayalam, Filipino, Persian, Russian, Simplified Chinese, French, Spanish, Brazilian Portuguese, German and Turkish). All but English, Arabic and Russian are drafts that a native reader has not yet read.
 
 = What you need =
 
@@ -54,7 +54,7 @@ What loads, and when:
 * **The loader script.** On a page that shows an Academorix widget, the visitor's browser loads one script from your academy's Academorix site, the address you enter in Settings, Academorix (for example `https://yourname.sites.academorix.com/embed/v1/loader.js`). It is added only on pages that contain a widget. The browser sends what it sends with any request: the visitor's IP address, browser details and the address of the page.
 * **The widget frame.** The loader then opens the widget in a frame from the same Academorix site. The frame's address carries your publishable key and the options you chose (widget, look, theme, language, branch). Academorix counts a view per site address for your academy's usage page: no cookie, no visitor id, nothing kept on the visitor's device, and counts below 10 are shown as "under 10".
 * **The loader's words.** The loader asks the same site once for the words of its buttons in the visitor's language, with no credentials.
-* **Connecting and checking (the admin's browser, on Settings, Academorix only).** When an admin presses Connect, their browser (not your server) asks Academorix's public API (`https://api.academorix.com`; for an academy site on Academorix's test domains, the matching test API: `https://api.academorix.online` or `https://staging.api.academorix.com`) to start a request, sending only this site's public address and the word "wordpress", opens the Academorix console in a new tab where an admin of the academy says yes, and asks the API every few seconds for the answer. The answer is the publishable key and the academy's name, which the plugin saves. When the settings page opens (at most once an hour) or when Check connection is pressed, the browser asks the API whether this site is still on the key's allowed sites, sending the publishable key and your Academorix site address. When Disconnect is pressed, the browser tells the API that this site left, sending the same two values and this site's address. No cookie or sign-in is sent in any of these requests. Visitors to your site never make them.
+* **Connecting and checking (the admin's browser, on Settings, Academorix only).** When an admin presses Connect, their browser (not your server) asks Academorix's public API (`https://api.academorix.com`; for an academy site on Academorix's test domains, the matching test API: `https://api.academorix.online` or `https://staging.api.academorix.com`) to start a request, sending only this site's public address and the word "wordpress", opens the Academorix console in a new tab where an admin of the academy says yes, and asks the API every few seconds for the answer. The answer is the publishable key, the academy's name and the connection's left proof, which the plugin saves. When the settings page opens (at most once an hour) or when Check connection is pressed, the browser asks the API whether this site is still on the key's allowed sites, sending the publishable key and your Academorix site address. When Disconnect is pressed, the browser tells the API that this site left, sending the same two values, this site's address and the connection's left proof (a random value Academorix handed over when the connection was approved; it only proves that this site is the one that connected, so the academy's console can believe it left, and it opens or reads nothing). No cookie or sign-in is sent in any of these requests. Visitors to your site never make them.
 
 All Academorix data is kept in the United Arab Emirates.
 
@@ -94,18 +94,24 @@ The language of the page, as WordPress knows it, when it is one of the fifteen A
 
 = What does Disconnect do? =
 
-It forgets the key in this plugin. To close the connection completely, remove this site from the key in Academorix (Website, Widgets, Keys).
+It tells Academorix that this site left (the academy's console then shows it and offers to remove this site from the key) and forgets the key in this plugin. To close the connection completely, remove this site from the key in Academorix (Website, Widgets, Keys).
 
 = What does it store? =
 
-One option with your site address, your publishable key and what the connection recorded (the academy's name, who connected it and when). Uninstalling the plugin deletes it.
+One option with your site address, your publishable key, what the connection recorded (the academy's name, who connected it and when) and the connection's left proof (it only lets this site tell Academorix that it left). Uninstalling the plugin deletes it.
 
 == Changelog ==
+
+= 1.1.0 =
+* Disconnect now proves to Academorix that it comes from the site that connected: the connection's left proof, handed over with the approval, is kept with the key and sent with Disconnect, so the academy's console shows "this site left" and offers to remove it from the key. Connections made with 1.0.0 keep working; connect again to give Disconnect its proof.
 
 = 1.0.0 =
 * First release (Beta): eight widget blocks, the shortcode, the classic editor chooser, Settings, Academorix with Connect, Check connection and Disconnect, the pinned loader option, and the interface in fifteen languages.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Disconnect is now believed by your academy's console. Connect again once to give it its proof.
 
 = 1.0.0 =
 First release.

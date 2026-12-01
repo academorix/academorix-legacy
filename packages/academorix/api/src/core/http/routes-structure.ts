@@ -326,6 +326,25 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           capacity: i.capacity,
           ...(i.status ? { status: i.status } : {}),
           coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
+          ...(i.namePrefix ? { namePrefix: i.namePrefix } : {}),
+        }),
+      ),
+  },
+  namingRules: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/naming-rules",
+    impl: (c) => () => wire(c.enc.tenancy.namingRules()),
+  },
+  updateNamingRules: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/naming-rules",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.updateNamingRules({
+          idempotencyKey: i.idempotencyKey,
+          team: [...i.team],
+          group: [...i.group],
+          channel: [...i.channel],
         }),
       ),
   },

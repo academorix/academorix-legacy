@@ -1,6 +1,6 @@
 import type { SampleDataState } from "@academorix/api";
 import { useAcademyPlan, useAdminHouseholds, useTenantContext } from "@academorix/api/react";
-import { stepState, type JourneyFacts, type StepId } from "@academorix/domain";
+import { stepState, type JourneyFacts, type StepId, type StepState } from "@academorix/domain";
 import { ArrowRight, Check, Circle, CircleCheckFill, Flask } from "@gravity-ui/icons";
 import { Button, buttonVariants, Chip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -11,7 +11,7 @@ import { sizeLayout, type AcademySize } from "./scale-sizes-model";
 
 import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
-import { AppLinks } from "@/components/dashboard/apps/get-apps";
+import { FinishApps } from "@/components/dashboard/apps/get-apps";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { useI18n } from "@/components/i18n/i18n";
 import { Notice } from "@/components/platform";
@@ -215,6 +215,69 @@ export function FinishReady({
   );
 }
 
+export interface ReadyItem {
+  /** The step a "Finish now" reopens. */
+  id: StepId;
+  label: string;
+  state: StepState;
+}
+
+/**
+ * "What's ready" as one compact ticked list (ACA-2627, ui.md 5c): a tick for each part done, a
+ * hollow ring with the words "to finish" and "Finish now" (it reopens the part inside the journey)
+ * for each part put off. Parts never reached are left out. The states come from the domain
+ * (`stepState` / `screenState`), the same as the progress bar's.
+ */
+export function ReadyList({
+  items,
+  onFinish,
+}: {
+  items: readonly ReadyItem[];
+  onFinish: (id: StepId) => void;
+}): ReactNode {
+  const { t } = useI18n();
+  const shown = items.filter((i) => i.state === "done" || i.state === "to_finish");
+  if (!shown.length) return null;
+  return (
+    <section aria-labelledby="onb-ready" className="space-y-2 text-start">
+      <h2 className="type-small font-semibold" id="onb-ready">
+        {t("console.onb.finish.ready")}
+      </h2>
+      <ul className="divide-y divide-separator rounded-surface border border-separator">
+        {shown.map((item) => (
+          <li key={item.id} className="flex min-h-11 items-center gap-3 px-3 py-2">
+            {item.state === "done" ? (
+              <CircleCheckFill aria-hidden className="size-4 shrink-0 text-success" />
+            ) : (
+              <Circle aria-hidden className="size-4 shrink-0 text-warning" />
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{item.label}</span>
+              {item.state === "to_finish" ? (
+                <span className="type-caption block text-warning-text">
+                  {t("console.onb.stepToFinish")}
+                </span>
+              ) : (
+                <span className="sr-only"> — {t("console.onb.stepDone")}</span>
+              )}
+            </span>
+            {item.state === "to_finish" ? (
+              <Button
+                aria-label={t("console.onb.finish.finishNowLabel", { step: item.label })}
+                size="sm"
+                variant="ghost"
+                onPress={() => onFinish(item.id)}
+              >
+                {t("console.onb.finish.finishNow")}
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The academy's logo and name leading a finish page, with the small "by Academorix" lockup (as the
  * logo handover, ui.md 5b / 5c). The accent bar wears the academy's colour once its branding is
@@ -237,17 +300,20 @@ export function AcademyLead(): ReactNode {
 }
 
 /**
- * "Get the app" on both finish pages: the store buttons with their QR codes and the desktop
- * download (`AppLinks`, the same block the help panel and the dashboard card show).
+ * "Get the apps" on both finish pages (ACA-2627): one QR code to the phone app link, the two stores
+ * as plain text buttons, and the desktop row only once an installer is published (`FinishApps`).
  */
 export function FinishAppsSlot(): ReactNode {
   const { t } = useI18n();
   return (
-    <section aria-labelledby="onb-apps" className="space-y-3 border-t border-separator pt-4">
+    <section
+      aria-labelledby="onb-apps"
+      className="space-y-3 border-t border-separator pt-4 text-center"
+    >
       <h2 className="type-small font-semibold" id="onb-apps">
         {t("console.apps.title")}
       </h2>
-      <AppLinks area="onboarding" />
+      <FinishApps area="onboarding" />
     </section>
   );
 }
@@ -314,35 +380,6 @@ export function WebsiteHandover(): ReactNode {
         {t("console.onb.website.open")}
         <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
       </Button>
-    </section>
-  );
-}
-
-/** A staff member's first day: where to start, from the personal journey's finish page. */
-export function StaffFirstDay(): ReactNode {
-  const { t } = useI18n();
-  const links = [
-    { id: "today", to: "/", label: t("console.onb.firstDay.today") },
-    { id: "notifications", to: "/settings", label: t("console.onb.firstDay.settings") },
-  ] as const;
-  return (
-    <section aria-labelledby="onb-firstday" className="space-y-2" data-testid="onboarding-firstday">
-      <h2 className="type-small font-semibold" id="onb-firstday">
-        {t("console.onb.firstDay.title")}
-      </h2>
-      <ul className="flex flex-wrap gap-2">
-        {links.map((l) => (
-          <li key={l.id}>
-            <Button
-              size="sm"
-              variant="secondary"
-              onPress={() => void window.open(l.to, "_blank", "noopener")}
-            >
-              {l.label}
-            </Button>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

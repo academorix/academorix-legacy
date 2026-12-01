@@ -1,6 +1,7 @@
 import {
   addDays,
   localDateOf,
+  parseIsoDateTime,
   planSubdivision,
   toFreeBusy,
   validateRatioRules,
@@ -573,13 +574,19 @@ async function sessionInfos(
 
 /**
  * Who hears about a team's fixture (notifications): users linked to an athlete on the roster
- * (guardian / self) and users linked to one of the team's coaches. notFound across tenants.
+ * (guardian / self) and users linked to one of the team's coaches. `selves` pairs each rostered
+ * athlete's own login with the athlete (the own-child goal alert names the scorer to them).
+ * notFound across tenants.
  */
 export const teamAudience = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/team-audience" },
   async (req: {
     teamId: string;
-  }): Promise<{ teamName: string; users: { userId: string; relation: string }[] }> =>
+  }): Promise<{
+    teamName: string;
+    users: { userId: string; relation: string }[];
+    selves: { userId: string; athleteId: string }[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("team", req.teamId);
@@ -609,6 +616,9 @@ export const teamAudience = api(
         return {
           teamName: t.name,
           users: [...users].map(([userId, relation]) => ({ userId, relation })),
+          selves: links
+            .filter((l) => l.relation === "self")
+            .map((l) => ({ userId: l.userId, athleteId: l.targetId })),
         };
       });
     }),
@@ -1132,6 +1142,153 @@ export const sessionLabelsInternal = api(
             ...[...staff].map(([id, name]) => ({ id, name })),
           ],
         };
+      });
+    }),
+);
+
+// --- staff status reads (workforce, ACA-1837) ------------------------------------------------------
+
+/** One running or coming session a staff member coaches: its times and kind, nothing else. */
+export interface StaffSessionWindowWire {
+  /** The coach's login (usr_…). */
+  userId: string;
+  /** The session (evt_…). */
+  sessionId: string;
+  /** training | match | trial | private_session. */
+  kind: string;
+  startsAt: string;
+  endsAt: string;
+}
+
+/** The widest window `staffSessionWindows` reads, and the most people it answers for. */
+const STAFF_WINDOW_MAX_MS = 48 * 3_600_000;
+const STAFF_WINDOW_MAX_USERS = 200;
+const STAFF_WINDOW_CEILING = 5_000;
+
+/**
+ * Internal (workforce's staff status, ACA-1837): the scheduled sessions overlapping [from, to) that
+ * each of `userIds` coaches, by their staff person links. Answers only the person, the session id, its
+ * kind and its times: never a team, a venue, a resource, a roster or a title, so a status can never
+ * show a place. A cancelled or completed session is left out. At most 200 people and a 48 hour
+ * window. The academy's time zone comes along so the caller can work out the local day. Tenant from
+ * AuthData; the scope filter is off on purpose (the caller may be a family member reading a
+ * coach's word) and RLS still keeps every row inside the caller's academy.
+ */
+export const staffSessionWindows = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/staff-session-windows" },
+  async (req: {
+    userIds: string[];
+    from: string;
+    to: string;
+  }): Promise<{ windows: StaffSessionWindowWire[]; timeZone: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const userIds = [...new Set(req.userIds)];
+      if (userIds.length > STAFF_WINDOW_MAX_USERS)
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_200_people",
+          "Ask for at most 200 people at a time",
+        );
+      for (const id of userIds) fromPublicId("user", id);
+      const from = new Date(parseIsoDateTime(req.from, "from"));
+      const to = new Date(parseIsoDateTime(req.to, "to"));
+      if (to <= from || to.getTime() - from.getTime() > STAFF_WINDOW_MAX_MS)
+        throw coded.invalidArgument(
+          "scheduling_staff_window_invalid",
+          "to must be after from, at most 48 hours",
+        );
+      const { timeZone } = await loadCalendar(a.tenantID);
+      if (!userIds.length) return { windows: [], timeZone };
+      return withTenant(await getOrm(), a, async (em) => {
+        const links = await em.find(PersonLinkRow, { relation: "staff", userId: { $in: userIds } });
+        const usersOfStaff = new Map<string, string[]>();
+        for (const l of links) {
+          const list = usersOfStaff.get(l.targetId);
+          if (list) list.push(l.userId);
+          else usersOfStaff.set(l.targetId, [l.userId]);
+        }
+        if (!usersOfStaff.size) return { windows: [], timeZone };
+        const events = await em.find(
+          EventRow,
+          { status: "scheduled", startsAt: { $lt: to }, endsAt: { $gt: from } },
+          {
+            filters: { scope: false },
+            orderBy: { startsAt: "asc" },
+            limit: STAFF_WINDOW_CEILING + 1,
+          },
+        );
+        if (events.length > STAFF_WINDOW_CEILING)
+          throw coded.resourceExhausted(
+            "scheduling_too_many_sessions",
+            "Too many sessions in that window; ask for a shorter one",
+          );
+        const windows: StaffSessionWindowWire[] = [];
+        for (const e of events) {
+          const users = new Set<string>();
+          for (const staffId of e.coachStaffIds)
+            for (const u of usersOfStaff.get(staffId) ?? []) users.add(u);
+          for (const userId of users)
+            windows.push({
+              userId,
+              sessionId: e.id,
+              kind: e.kind,
+              startsAt: e.startsAt.toISOString(),
+              endsAt: e.endsAt.toISOString(),
+            });
+        }
+        return { windows, timeZone };
+      });
+    }),
+);
+
+/** The most coaches `familyCoaches` answers with. */
+const FAMILY_COACHES_MAX = 500;
+
+/**
+ * Internal (workforce's staff status, ACA-1837): the logins of the coaches of the teams the CALLER's
+ * family is on: the athletes the caller is linked to as guardian or as themselves (person links),
+ * their active roster places, those teams' coaches. Ids only. The caller is the signed-in person,
+ * never a request field; another academy's rows are invisible (RLS), and an athlete the caller is not
+ * linked to adds nothing. A team that is archived adds nobody.
+ */
+export const familyCoaches = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/family-coaches" },
+  async (): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const mine = await em.find(PersonLinkRow, {
+          userId: a.userID,
+          relation: { $in: ["guardian", "self"] },
+        });
+        const athleteIds = [...new Set(mine.map((l) => l.targetId))];
+        if (!athleteIds.length) return { userIds: [] };
+        const rosters = await em.find(RosterRow, { athleteId: { $in: athleteIds } });
+        const teamIds = [...new Set(rosters.map((r) => r.teamId))];
+        if (!teamIds.length) return { userIds: [] };
+        const teams = await em.find(
+          TeamRow,
+          { id: { $in: teamIds }, status: "active" },
+          { filters: { scope: false } },
+        );
+        const users = new Set<string>();
+        const unresolved = new Set<string>();
+        for (const t of teams) {
+          const known = new Map<string, string>();
+          for (const c of t.coaches ?? []) if (c.userId) known.set(c.staffId, c.userId);
+          for (const staffId of t.coachStaffIds) {
+            const u = known.get(staffId);
+            if (u) users.add(u);
+            else unresolved.add(staffId);
+          }
+        }
+        if (unresolved.size)
+          for (const l of await em.find(PersonLinkRow, {
+            relation: "staff",
+            targetId: { $in: [...unresolved] },
+          }))
+            users.add(l.userId);
+        return { userIds: [...users].slice(0, FAMILY_COACHES_MAX) };
       });
     }),
 );

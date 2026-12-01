@@ -383,6 +383,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     },
   },
   beginStepUp: { input: () => ({ purpose: "approval" }) },
+  beginSsoStepUp: {
+    input: () => ({ returnHost: "oversight.nysa.example", returnPath: "/sso-confirmed" }),
+  },
   completeStepUp: {
     input: async (w) => {
       const begun = await w.api.beginStepUp({ purpose: "approval" });

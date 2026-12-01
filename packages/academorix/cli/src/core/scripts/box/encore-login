@@ -7,9 +7,11 @@
 #
 # 1. Reads the box deploy identity from $DEPLOY_IDENTITY (default /etc/academorix-deploy/infisical.env, 0400
 #    academorix-deploy): INFISICAL_UNIVERSAL_AUTH_CLIENT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET,
-#    INFISICAL_PROJECT_ID, optional INFISICAL_API_URL (default https://eu.infisical.com/api).
+#    INFISICAL_PROJECT_ID (the id of the Infisical project academorix-box-deploy, not academorix-legacy),
+#    optional INFISICAL_API_URL (default https://eu.infisical.com/api).
 # 2. Logs in (Universal Auth: a short-lived token) and reads ENCORE_CLIENT_ID and ENCORE_CLIENT_SECRET from
-#    Infisical <staging|prod>:/box/deploy (the identity may read that folder only).
+#    Infisical <staging|prod>:/box/deploy in the project academorix-box-deploy (the identity may read that
+#    folder only; the folder also holds DEPLOY_GUARD_TOKEN, which this script does not read).
 # 3. Runs the command with those two names added to its environment and nothing else of this script's:
 #    the identity's variables and the token are removed first.
 # No value is printed, logged, written to a file or put on a command line (the CLI takes the identity and the

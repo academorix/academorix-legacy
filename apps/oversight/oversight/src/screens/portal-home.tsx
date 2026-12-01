@@ -26,7 +26,7 @@ import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
 import { useNames } from "@/functions/names.function";
 import { usePublicContext, usePublicWords } from "@/functions/public.function";
 import { useTextRef } from "@/functions/text-ref.function";
-import { StatusChip as KitStatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip as KitStatusChip } from "@academorix/console-kit";
 
 /*
  * The free academy portal, home (design canvas, board PortalHome): what the authority asks of

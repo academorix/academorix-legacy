@@ -30,3 +30,7 @@ paddlepaddle==3.3.1
 # numpy: BSD-3-Clause (below 2.4: paddlex needs it); pydantic: MIT.
 numpy==2.3.5
 pydantic==2.14.3
+# The tracking store (ADR 0080): pyarrow (Apache-2.0) writes the Parquet tracking file; duckdb (MIT)
+# reads it for a recompute or a rewrite. No database server, no network: an in-process engine.
+pyarrow==22.0.0
+duckdb==1.4.2

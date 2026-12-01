@@ -698,7 +698,24 @@ jobs:
             echo "::notice::ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not set in this GitHub Environment — backend deploy skipped."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
+      # Migration-order guard (ACA-2851, CTO 29 Nov 2026): Encore runs only the migrations numbered above the version a
+      # database has recorded, so a release holding an unapplied migration at or below it would drift silently. Before the
+      # roll it reads the deployed revision (/health) and every database's applied versions with ONE GET of the
+      # environment's /internal/deploy/migrations, carrying DEPLOY_GUARD_TOKEN (this GitHub Environment's secret, the same
+      # value as the Encore secret DeployGuardToken of that environment; set by a human, name only here). No database
+      # credential and no Encore CLI. The release's packages/academorix/cli/src/config/ci/migration-guard.json decides: advisory (today) prints warnings as
+      # annotations and the roll goes on; blocking refuses the roll on any problem or anything it cannot read.
+      # DEPLOY_GUARD_BASE_URL (optional, a variable of this GitHub Environment, never repository-wide: each environment
+      # has its own host): an https origin replacing https://<env>-academorix-xt52.encr.app.
       - if: steps.guard.outputs.ok == 'true'
+        name: Migration-order guard (read-only; advisory warns, blocking refuses the roll)
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+          DEPLOY_GUARD_TOKEN: ${{ secrets.DEPLOY_GUARD_TOKEN }}
+          DEPLOY_GUARD_BASE_URL: ${{ vars.DEPLOY_GUARD_BASE_URL }}
+        run: node packages/academorix/cli/src/core/scripts/check/migration-deploy-guard.mjs --env "$ENCORE_ENV" --release "$SHA" --app "$ENCORE_APP"
+      - if: steps.guard.outputs.ok == 'true'
+        id: rollout
         name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:
           SHA: ${{ inputs.sha || github.sha }}
@@ -757,6 +774,20 @@ jobs:
             sleep 10
           done
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
+      # Roll ledger (ACA-2851 r3, CTO 29 Nov 2026, FIG-88): only after the roll-out step SUCCEEDED (Encore reported the
+      # roll done, or /health served the commit), append one record to this environment's ledger: the commit and, for
+      # every database, the migration files it carries (name + SHA-256). The server takes it only while it serves this
+      # commit and keeps one record per Encore deploy; the migration-order guard reads the ledger back as each database's
+      # applied set. A failed write leaves a gap the guard judges from git history: it is a warning, never a failed
+      # deploy (the roll stands). Same DEPLOY_GUARD_TOKEN as the guard, from this GitHub Environment.
+      - if: steps.guard.outputs.ok == 'true' && steps.rollout.outcome == 'success'
+        name: Record the roll in the migration ledger (warning only; the roll stands)
+        continue-on-error: true
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+          DEPLOY_GUARD_TOKEN: ${{ secrets.DEPLOY_GUARD_TOKEN }}
+          DEPLOY_GUARD_BASE_URL: ${{ vars.DEPLOY_GUARD_BASE_URL }}
+        run: node packages/academorix/cli/src/core/scripts/check/migration-roll-ledger.mjs --env "$ENCORE_ENV" --release "$SHA" --app "$ENCORE_APP" --writer ci
       # Post-deploy smoke (ACA-8, apps/academorix/docs/src/internal/runbooks/incident.md §1): probe the API's Better Stack checks
       # (infra/platform/config/betterstack.json: /health, /health/deep, sign-in) once, the way the
       # monitors do, so a rollout that would turn them red fails here before it pages the on-call.

@@ -6,6 +6,9 @@ import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 
 import { db } from "../../../infra/database";
+import { toPublicId } from "@academorix/db";
+
+import { revokeTokensBefore } from "../actions/token-revocation";
 
 /*
  * Unproven access (ACA-2430). Wherever sign-up is open (the sandboxes today), anyone can register an
@@ -31,6 +34,9 @@ import { db } from "../../../infra/database";
 
 /** Drop the password credential and every session of a user (their other links are not touched). */
 export async function purgeUnprovenAccess(userUuid: string): Promise<void> {
+  // ACA-2919: every token issued before the purge is refused within 5 s, a JWT included. (The
+  // database trigger's purge ends the rows; the JWTs minted from them die with their session.)
+  await revokeTokensBefore({ userId: toPublicId("user", userUuid), cause: "unproven_access" });
   await db.exec`DELETE FROM "account" WHERE "userId" = ${userUuid} AND "providerId" = 'credential'`;
   await db.exec`DELETE FROM "session" WHERE "userId" = ${userUuid}`;
 }

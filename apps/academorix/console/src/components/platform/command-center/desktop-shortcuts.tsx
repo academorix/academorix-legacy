@@ -1,5 +1,6 @@
 import { isMac } from "@react-aria/utils";
 
+import { isTauriShell } from "@/functions/desktop-env.function";
 import { useDesktopT, type DesktopKey } from "@/functions/desktop-i18n.function";
 
 import { ShortcutKbd } from "./shortcut-kbd";
@@ -26,7 +27,8 @@ export default function DesktopShortcuts() {
         {dt("console.shortcuts.desktopGroup")}
       </h3>
       <dl className="divide-y divide-separator">
-        {ROWS.map(([id, label]) => (
+        {/* The schedule's own window is the Tauri app's (the Electron app has no second window yet). */}
+        {ROWS.filter(([id]) => id !== "scheduleWindow" || isTauriShell()).map(([id, label]) => (
           <div key={id} className="flex items-start justify-between gap-4 py-2.5">
             <dt className="type-small">{dt(label)}</dt>
             <dd className="bidi-ltr shrink-0">

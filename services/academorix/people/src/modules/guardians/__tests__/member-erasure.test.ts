@@ -80,7 +80,7 @@ const guardianInput = (e: string, first: string, phone: string) => ({
   email: e,
   phone,
   relationship: "mother",
-  consents: { photo: true, medical: true },
+  // ACA-2584 (CTO ruling, FIG-88): staff never record a guardian's consent; none is sent.
   communication: { channels: ["whatsapp", "email"], language: "ar" },
 });
 

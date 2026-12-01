@@ -16,7 +16,7 @@ import { CodeField, type CodeState } from "@/components/code-field/code-field";
 import { ChoiceCards } from "@/components/fields/fields";
 import { RepresentativeFields } from "@/components/handshake/representative-fields";
 import { VisitorCard } from "@/components/handshake/visitor-card";
-import { PageHeader } from "@/components/kit-console/page-header";
+import { PageHeader } from "@academorix/console-kit";
 import { Panel } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";

@@ -5,6 +5,7 @@ import { scheduling } from "~encore/clients";
 import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
 import { authAs, grant, idem } from "#lib/testing";
 import { renderFeedIcs } from "../actions/feeds.action";
+import { gate } from "../functions/gate.function";
 import {
   at,
   dayFromNow,
@@ -514,6 +515,9 @@ describe("new session flow", () => {
   });
 });
 
+/** The public feed's gate: the feed's own academy answers for `schedule` (ACA-2630). */
+const scheduleGate = (tenantId: string) => gate.requireModuleForAcademy("schedule", tenantId);
+
 describe("ICS feeds", () => {
   let w: OpsWorld;
   const tokenOf = (url: string) => url.split("/").at(-1)!.replace(".ics", "");
@@ -540,15 +544,15 @@ describe("ICS feeds", () => {
     expect(created.feed.tokenHint).toBe(token.slice(-4));
     expect(JSON.stringify(await scheduling.calendarFeeds(as))).not.toContain(token);
 
-    const ics = await renderFeedIcs(created.feed.id, `${token}.ics`);
+    const ics = await renderFeedIcs(created.feed.id, `${token}.ics`, scheduleGate);
     expect(ics).toContain("BEGIN:VCALENDAR");
     expect(ics!.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(ics).toContain("Adam");
     expect(ics).not.toContain("Haddad");
-    expect(await renderFeedIcs(created.feed.id, "wrong.ics")).toBeNull();
+    expect(await renderFeedIcs(created.feed.id, "wrong.ics", scheduleGate)).toBeNull();
 
     await scheduling.revokeCalendarFeed({ id: created.feed.id }, as);
-    expect(await renderFeedIcs(created.feed.id, `${token}.ics`)).toBeNull();
+    expect(await renderFeedIcs(created.feed.id, `${token}.ics`, scheduleGate)).toBeNull();
   });
 
   it("a new link for the same owner replaces the old one", async () => {
@@ -559,7 +563,7 @@ describe("ICS feeds", () => {
     const feeds = (await scheduling.calendarFeeds(as)).feeds;
     expect(feeds.find((f) => f.id === a.feed.id)!.active).toBe(false);
     expect(feeds.find((f) => f.id === b.feed.id)!.active).toBe(true);
-    expect(await renderFeedIcs(a.feed.id, `${tokenOf(a.url)}.ics`)).toBeNull();
+    expect(await renderFeedIcs(a.feed.id, `${tokenOf(a.url)}.ics`, scheduleGate)).toBeNull();
   });
 
   it("a team feed needs teams.view on that team: a branch elsewhere or a coach of another team is refused (CTO 28 Nov)", async () => {
@@ -618,7 +622,7 @@ describe("ICS feeds", () => {
       { idempotencyKey: idem(), owner: coach.owner },
       as,
     );
-    const ics = await renderFeedIcs(f.feed.id, `${tokenOf(f.url)}.ics`);
+    const ics = await renderFeedIcs(f.feed.id, `${tokenOf(f.url)}.ics`, scheduleGate);
     expect(ics!.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(
       await failure(

@@ -1,5 +1,5 @@
 import type { AthleteDetail, ChildSummary } from "@academorix/api";
-import { useAthlete, useFamily } from "@academorix/api/react";
+import { useAthlete, useFamily, useFlag } from "@academorix/api/react";
 import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { View } from "react-native";
@@ -133,6 +133,11 @@ function ChildProgress({
           <View className="gap-4">
             <AthleteProgress detail={a} showRecent={single} firstIndex={single ? 1 : order + 1} />
             <ProfileLink detail={a} programme={sportKey} />
+            <SeasonReelLink
+              athleteId={a.athlete.id}
+              name={a.athlete.firstName}
+              programme={sportKey}
+            />
           </View>
         )}
       </QueryState>
@@ -169,6 +174,32 @@ function ProfileLink({ detail, programme }: { detail: AthleteDetail; programme: 
           <Icon as={ChevronRight} mirror size={18} color="muted" />
         </View>
       }
+    />
+  );
+}
+
+/** Into the child's season in review reel (L-C1; behind `video.seasonReel`, hidden while off). */
+function SeasonReelLink({
+  athleteId,
+  name,
+  programme,
+}: {
+  athleteId: AthleteDetail["athlete"]["id"];
+  name: string;
+  programme: string | null;
+}) {
+  const { t } = useI18n();
+  const on = useFlag("video.seasonReel") === true;
+  if (!on) return null;
+  return (
+    <StripeRow
+      testID={`family.progress.seasonReel.${athleteId}`}
+      programme={programme ? programmeOf(programme) : undefined}
+      title={t("mobile.seasonReel.linkTitle")}
+      subtitle={t("mobile.seasonReel.linkSub", { name })}
+      accessibilityLabel={t("mobile.seasonReel.linkA11y", { name })}
+      onPress={() => router.push({ pathname: "/season-reel/[athleteId]", params: { athleteId } })}
+      trailing={<Icon as={ChevronRight} mirror size={18} color="muted" />}
     />
   );
 }

@@ -53,7 +53,8 @@ test("the Ops stylesheet defines the brand's whole type-role set", () => {
 test("every type-* class an Ops page writes has an @utility in styles.css", () => {
   const used = new Set<string>();
   for (const file of sources(src).filter((f) => !f.endsWith(".test.ts")))
-    for (const m of readFileSync(file, "utf8").matchAll(/(?<![\w-])(type-[a-z][a-z0-9-]*)/g))
+    // Not after "/": a module path such as "@/lib/type-modules" is not a class (ACA-2630).
+    for (const m of readFileSync(file, "utf8").matchAll(/(?<![\w/-])(type-[a-z][a-z0-9-]*)/g))
       used.add(m[1] as string);
   assert.ok(used.size > 0, "the Ops pages write type-* roles");
   assert.deepEqual([...used].filter((u) => !utilities.has(u)).sort(), []);

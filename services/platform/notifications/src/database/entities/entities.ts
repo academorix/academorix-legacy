@@ -164,5 +164,6 @@ export const ENTITIES = [
 
 export type NotificationE = InferEntity<typeof NotificationRow>;
 export type DeliveryE = InferEntity<typeof DeliveryRow>;
+export type PushDeviceE = InferEntity<typeof PushDeviceRow>;
 export type AnnouncementE = InferEntity<typeof AnnouncementRow>;
 export type BackgroundJobE = InferEntity<typeof BackgroundJobRow>;

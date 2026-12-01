@@ -1,16 +1,30 @@
 import { useEntitySearch } from "@academorix/api/react";
-import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { useT } from "@/components/i18n/i18n";
 
 import { useDebounced } from "../filters";
-import { insertMention, mentionAt, mentionHits, type MentionQuery } from "./composer-model";
+import {
+  insertMention,
+  mentionAt,
+  mentionHits,
+  mentionInputAria,
+  mentionMenuShown,
+  mentionOptionId,
+  nextMentionIndex,
+  type MentionQuery,
+} from "./composer-model";
 
 /*
  * The composer's "@" menu: type "@" and a few letters, pick a team or session (never an athlete), and its
  * name is written into the question as plain text (the chat endpoint takes no mention field; the
  * model reads the words, the person's grants decide what it may then read). Hits come from the
  * command-centre entity search, so the server only answers what this person may already see.
+ *
+ * Keyboard and screen readers (ACA-906): the focus stays in the text; the arrow keys move the
+ * highlight, Enter or Tab picks it, Escape closes the menu. The textarea names the menu it
+ * controls and the highlighted hit (`inputAria`: `aria-controls`, `aria-activedescendant`), and the
+ * keys act only while the menu is on screen.
  */
 
 export function useMention({
@@ -24,22 +38,23 @@ export function useMention({
   box: RefObject<HTMLElement | null>;
   enabled: boolean;
 }) {
+  const menuId = useId();
   const [caret, setCaret] = useState(0);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [active, setActive] = useState(0);
 
   const area = () => box.current?.querySelector("textarea") ?? null;
 
+  // The caret moves with typing (a new draft) and with clicks or arrow keys (selectionchange).
   useEffect(() => {
     const read = () => {
-      const el = area();
-      if (el && document.activeElement === el) setCaret(el.selectionStart ?? el.value.length);
+      const el = box.current?.querySelector("textarea") ?? null;
+      if (el && document.activeElement === el) setCaret(el.selectionStart ?? draft.length);
     };
     read();
     document.addEventListener("selectionchange", read);
     return () => document.removeEventListener("selectionchange", read);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft]);
+  }, [box, draft]);
 
   const mention: MentionQuery | null = enabled ? mentionAt(draft, caret) : null;
   const open = mention !== null && dismissedAt !== mention.start;
@@ -49,7 +64,13 @@ export function useMention({
     () => (open && term === mention?.query ? mentionHits(search.data ?? []) : []),
     [open, term, mention?.query, search.data],
   );
-  useEffect(() => setActive(0), [term]);
+  // A new search term starts the highlight at the top (adjusted while rendering, not in an effect).
+  const [seenTerm, setSeenTerm] = useState(term);
+  if (seenTerm !== term) {
+    setSeenTerm(term);
+    setActive(0);
+  }
+  const shown = mentionMenuShown(open, term);
 
   const pick = (title: string) => {
     if (!mention) return;
@@ -65,44 +86,50 @@ export function useMention({
 
   /** Capture phase on the composer's wrapper: keys steer the menu before the input sees them. */
   const onKeyDownCapture = (e: KeyboardEvent) => {
-    if (!open) return;
+    if (!mention || !shown) return;
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      setDismissedAt(mention!.start);
+      setDismissedAt(mention.start);
       return;
     }
-    if (!hits.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!hits.length) return;
       e.preventDefault();
-      setActive((i) => (i + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length);
+      const key = e.key;
+      setActive((i) => nextMentionIndex(i, key, hits.length));
     } else if (e.key === "Enter" || e.key === "Tab") {
+      const hit = hits[active];
+      if (!hit) return;
       e.preventDefault();
       e.stopPropagation();
-      pick(hits[active]!.title);
+      pick(hit.title);
     }
   };
 
   return {
-    open,
-    term,
+    menuId,
+    shown,
     hits,
     active,
     setActive,
     pick,
     onKeyDownCapture,
     pending: search.isFetching,
+    /** Spread on the composer's textarea. */
+    inputAria: mentionInputAria(shown, menuId, active, hits.length),
   };
 }
 
 export function MentionMenu({ mention }: { mention: ReturnType<typeof useMention> }) {
   const t = useT();
-  if (!mention.open || mention.term.trim().length < 2) return null;
+  if (!mention.shown) return null;
   return (
     <div
       aria-label={t("console.assistant.mention.label")}
       className="mb-1 flex flex-col gap-0.5 rounded-surface border border-separator bg-surface p-1 shadow-overlay"
       data-testid="assistant-mention-menu"
+      id={mention.menuId}
       role="listbox"
     >
       {mention.hits.length === 0 ? (
@@ -119,9 +146,13 @@ export function MentionMenu({ mention }: { mention: ReturnType<typeof useMention
             className={`group flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-start sm:min-h-9 ${
               i === mention.active ? "bg-surface-selected" : ""
             }`}
+            id={mentionOptionId(mention.menuId, i)}
             role="option"
+            // The focus stays in the composer's text: a press picks without taking it.
+            tabIndex={-1}
             type="button"
             onClick={() => mention.pick(h.title)}
+            onMouseDown={(e) => e.preventDefault()}
             onMouseEnter={() => mention.setActive(i)}
           >
             <span className="type-small min-w-0 flex-1 truncate text-foreground group-aria-selected:font-semibold">

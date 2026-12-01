@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   demoAddressesSuppressed,
   isProduction,
+  OPEN_DEV_SEED_TYPES,
   PRODUCTION_ENVIRONMENTS,
   STAGING_SEED_ENVIRONMENTS,
   openDevSeedAllowed,
@@ -189,6 +190,54 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
     const prod = env("production", "production", "aws");
     expect(seedAllowed(prod, "demo")).toBe(false);
     expect(resetAllowed(prod)).toBe(false);
+  });
+});
+
+describe("the one local-dev guard of the four open tenancy seeds (CTO 28 Nov, ACA-2654)", () => {
+  // openDevSeedHere (lib/seed/open-dev-seed.ts) answers openDevSeedAllowed(appMeta().environment):
+  // these are the metas tenancy/dev-seed-guard.test.ts runs seed, seedWorld, startSeedWorld and
+  // devFoundingChoice under, so the policy and the endpoint test agree case for case.
+  it("admits only Encore's local cloud running encore run or encore test", () => {
+    const local = [env("local", "development", "local"), env("local", "test", "local")];
+    expect(open(local)).toEqual(all(local, true));
+  });
+
+  it("refuses every staging-like and production meta, whatever type or name it declares", () => {
+    const deployed = [
+      env("staging-gcp", "production", "gcp"),
+      env("staging-gcp", "development", "gcp"),
+      env("staging-aws", "production", "aws"),
+      env("dev", "development", "encore"),
+      env("pr-7", "ephemeral", "aws"),
+      env("local", "development", "gcp"),
+      env("production", "production", "aws"),
+      env("prod-aws", "production", "aws"),
+      env("production-gcp", "production", "gcp"),
+    ];
+    expect(open(deployed)).toEqual(all(deployed, false));
+  });
+
+  it("a local cloud with a production or staging name, or a production / preview type, is refused", () => {
+    const odd = [
+      env("production", "development", "local"),
+      env("staging-gcp", "test", "local"),
+      env("local", "production", "local"),
+      env("local", "ephemeral", "local"),
+    ];
+    expect(open(odd)).toEqual(all(odd, false));
+  });
+
+  it("type test opens nothing outside the local cloud: both checks are required (CTO 28 Nov)", () => {
+    expect(OPEN_DEV_SEED_TYPES).toEqual(["development", "test"]);
+    const testInACloud = [
+      env("local", "test", "gcp"),
+      env("local", "test", "aws"),
+      env("local", "test", "encore"),
+      env("ci", "test", "gcp"),
+      env("ci", "test", "aws"),
+      env("ci", "test", "encore"),
+    ];
+    expect(open(testInACloud)).toEqual(all(testInACloud, false));
   });
 });
 

@@ -7,7 +7,12 @@ import { marketing, notifications, people, settings } from "~encore/clients";
 import { authAs, grant, idem } from "#lib/testing";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { buildTestWorld, draft, type TestWorld } from "../../../people/src/__tests__/testing";
+import {
+  buildTestWorld,
+  draft,
+  recipientMarketingConsent,
+  type TestWorld,
+} from "../../../people/src/__tests__/testing";
 import { unsubscribe, unsubscribeByToken } from "../modules/consent/actions/api-consent.action";
 import { dispatchTenant } from "../modules/campaigns/services/campaigns.service";
 import { getOrm } from "../database/orm";
@@ -66,7 +71,15 @@ const audience = (over: Partial<AudienceFilters> = {}): AudienceFilters => ({
   ...over,
 });
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): an opt-in is the person's own (staff can't record one any more);
+ * staff still record an opt-out the person asked for. Answers the staff view of the person.
+ */
 async function consent(userId: string, channels: string[], value: "opt_in" | "opt_out" = "opt_in") {
+  if (value === "opt_in") {
+    await recipientMarketingConsent(W, userId, channels);
+    return marketing.personMarketingConsent({ userId }, { authData: W.owner });
+  }
   const s = await marketing.marketingSettings({ authData: W.owner });
   return marketing.recordMarketingConsent(
     {
@@ -76,7 +89,7 @@ async function consent(userId: string, channels: string[], value: "opt_in" | "op
       value,
       source: "console_staff",
       textVersion: s.consentTextVersion,
-      evidence: "Paper form",
+      evidence: "Asked by phone",
     },
     { authData: W.owner },
   );
@@ -175,13 +188,36 @@ describe("audiences (Property 2, 2.2)", () => {
 });
 
 describe("consent ledger (Property 1, 3; 6.6, 6.7)", () => {
-  it("records staff capture with source, text version and actor; refuses minors", async () => {
+  it("records the person's own opt-in with source, text version and actor; refuses minors", async () => {
+    // ACA-2584 (CTO ruling, FIG-88): this test used to record the opt-in as staff capture
+    // (`console_staff`); staff can't give marketing consent any more, so the person opts in.
     const v = await consent(guardian, ["in_app", "email", "sms"]);
     expect(v.channels.find((c) => c.channel === "in_app")?.value).toBe("opt_in");
-    expect(v.history[0]).toMatchObject({ source: "console_staff", value: "opt_in" });
+    expect(v.history[0]).toMatchObject({ source: "mobile_self", value: "opt_in" });
     expect(v.history[0]!.actorName).toBeTruthy();
     expect(v.history[0]!.textVersion).toBeTruthy();
-    expect(await code(consent(minorLogin, ["email"]))).toBe("not_found");
+    expect(await code(consent(minorLogin, ["email"]))).toBe("failed_precondition");
+  });
+
+  it("staff can't record an opt-in for anyone; a stop request they record is kept (ACA-2584)", async () => {
+    const s = await marketing.marketingSettings({ authData: W.owner });
+    expect(
+      await code(
+        marketing.recordMarketingConsent(
+          {
+            idempotencyKey: idem(),
+            userId: guardian2,
+            channels: ["email"],
+            value: "opt_in",
+            source: "console_staff",
+            textVersion: s.consentTextVersion,
+          },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const out = await consent(guardian2, ["email"], "opt_out");
+    expect(out.history[0]).toMatchObject({ source: "console_staff", value: "opt_out" });
   });
 
   it("is append-only (the database refuses UPDATE and DELETE)", async () => {
@@ -203,18 +239,12 @@ describe("consent ledger (Property 1, 3; 6.6, 6.7)", () => {
   });
 
   it("refuses an opt-in against an outdated consent text", async () => {
+    // ACA-2584: the opt-in is the person's own now (staff capture was this test's path before).
     expect(
       await code(
-        marketing.recordMarketingConsent(
-          {
-            idempotencyKey: idem(),
-            userId: guardian2,
-            channels: ["email"],
-            value: "opt_in",
-            source: "registration",
-            textVersion: "1999-01-v0",
-          },
-          { authData: W.owner },
+        marketing.setMyMarketingConsent(
+          { idempotencyKey: idem(), channel: "email", value: "opt_in", textVersion: "1999-01-v0" },
+          { authData: W.guardianAuth(guardian2) },
         ),
       ),
     ).toBe("failed_precondition");
@@ -823,10 +853,13 @@ describe("permissions (1.4)", () => {
   });
 
   it("reports aggregate by month and channel and export CSV without personal data", async () => {
-    const r = await marketing.marketingReport({}, { authData: W.owner });
+    // The campaigns above were scheduled at DAYTIME(): tomorrow 08:00 UTC once that hour has passed,
+    // which on a month's last day is next month. The range runs to that month so it holds them.
+    const period = { to: DAYTIME().toISOString().slice(0, 7) };
+    const r = await marketing.marketingReport(period, { authData: W.owner });
     expect(r.rows.some((x) => x.channel === "in_app" && x.delivered >= 2)).toBe(true);
     // Row 20.14: the request answers a job; its worker builds the file for the starter.
-    const queued = await marketing.marketingReportCsv({}, { authData: W.owner });
+    const queued = await marketing.marketingReportCsv(period, { authData: W.owner });
     const csv = await runExportJob(W.owner, queued.jobId, () =>
       marketing.runMarketingJob({ jobId: queued.jobId }, { authData: W.owner }),
     );

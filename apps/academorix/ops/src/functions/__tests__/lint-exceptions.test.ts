@@ -30,20 +30,38 @@ test("the sign-in link still redeems its one-time token once per opened link", (
 /*
  * The step-up passkey prompt used to open by itself once per mount. The lock-screen rule (CTO
  * 27 Nov 2026, ui.md "Lock screen": press to start) replaced that, so this pin now holds the
- * opposite: no auto-start and no lint exception left in the file, and the passkey unlock runs only
- * from the passkey tile's press.
+ * opposite: no auto-start and no lint exception left in the file. Since ACA-2707 the second step
+ * is the shared `SecondFactorPanel` (`@academorix/web-ui/lock`, with "Use another way"), so the
+ * pin follows it there: the passkey unlock runs only from the form's own submit (the primary
+ * button's press) in passkey mode, and nothing else in the panel calls it. Since ACA-2901 the
+ * choice's "Passkey" button is the other press that starts one (`pick`, from its onPress only);
+ * no effect in the panel calls the flow.
  */
-test("the step-up passkey prompt opens only from a press on its tile", () => {
+test("the step-up passkey prompt opens only from a press", () => {
   const src = read("components/confirm-factor/confirm-factor.tsx");
   assert.doesNotMatch(src, /autoStarted/);
   assert.doesNotMatch(src, /confirmWithPasskey\(true\)/);
   assert.doesNotMatch(src, /oxlint-disable/);
-  assert.equal(src.match(/flow\.usePasskey\(\)/g)?.length, 1);
-  assert.equal(src.match(/flow\.unlock\(\)/g)?.length, 1);
-  assert.match(
-    src,
-    /<FactorTile\n(?:[^\n]*\n)*?\s+title=\{t\("ops\.confirm\.passkey"\)\}\n\s+onPress=\{\(\) => \{\n\s+flow\.usePasskey\(\);\n\s+flow\.unlock\(\);\n\s+\}\}\n\s+\/>/,
+  assert.doesNotMatch(src, /\.unlock\(/);
+  assert.match(src, /<SecondFactorPanel\b/);
+  const panel = readFileSync(
+    new URL(
+      "../../../../../../packages/platform/web-ui/src/core/lock/second-factor-panel.tsx",
+      import.meta.url,
+    ),
+    "utf8",
   );
+  assert.equal(panel.match(/\.unlock\(\)/g)?.length, 1);
+  assert.match(
+    panel,
+    /onSubmit=\{\(e\) => \{\n\s+e\.preventDefault\(\);\n\s+if \(codePath\) flow\.submitCode\(code\);\n\s+else flow\.unlock\(\);/,
+  );
+  // The choice's ways start only from a press (ACA-2901): pick() is called from onPress alone.
+  assert.equal(panel.match(/(?<!\.)\bpick\(way\)/g)?.length, 1);
+  assert.equal(panel.match(/flow\.pick\(/g)?.length, 1);
+  assert.match(panel, /onPress=\{\(\) => pick\(way\)\}/);
+  assert.doesNotMatch(panel, /useEffect\(\(\) => \{[^}]*\b(unlock|pick)\(/);
+  assert.doesNotMatch(panel, /oxlint-disable/);
 });
 
 test("sign-in still hands passkey autofill the newest handler, and the shell clears an ended session", () => {

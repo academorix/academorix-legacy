@@ -10,7 +10,7 @@ import { Plus, Xmark } from "@gravity-ui/icons";
 import { Button, FieldError, Input, Label, Description, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";

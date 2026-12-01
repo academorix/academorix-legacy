@@ -1,0 +1,24 @@
+// Academorix file contract:
+// Purpose: Turborepo package configuration of apps/desktop (the Electron shell): extends the root turbo.jsonc and declares the unit's tags.
+// Boundary: task overrides for this unit only. `build` compiles main and preload; the console's Electron build and packaging
+//           run in the desktop release workflow (plan R3), never in a plain `turbo run build`.
+// Runtime: node
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4), apps/desktop/README.md ("Building")
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tags": ["app", "tier:app"],
+  "tasks": {
+    "build": {
+      "env": [
+        "VITE_APP_ENV",
+        "VITE_API_URL",
+        "VITE_CONSOLE_APEX",
+        "DESKTOP_IMG_HOSTS",
+        "ACADEMORIX_DESKTOP_CUTOVER",
+        "ACADEMORIX_DESKTOP_VERSION",
+      ],
+      "outputs": ["dist/**"],
+    },
+  },
+}

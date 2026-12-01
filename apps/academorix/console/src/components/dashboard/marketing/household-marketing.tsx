@@ -1,28 +1,14 @@
 import { PageState } from "@/components/platform/page-states";
 import type { PersonConsentView } from "@academorix/api";
 import { usePersonMarketingConsent, useRecordMarketingConsent } from "@academorix/api/react";
-import {
-  MARKETING_CHANNELS,
-  MAX_SINGLE_SEND_RECIPIENTS,
-  type Id,
-  type MarketingChannel,
-} from "@academorix/domain";
+import { MAX_SINGLE_SEND_RECIPIENTS, type Id, type MarketingChannel } from "@academorix/domain";
 import { CircleCheck, CircleMinus, CircleXmark, Ban } from "@gravity-ui/icons";
-import {
-  Button,
-  Checkbox,
-  Description,
-  Input,
-  Label,
-  Radio,
-  RadioGroup,
-  TextField,
-} from "@heroui/react";
+import { Button, Checkbox, Description, Input, Label, TextField } from "@heroui/react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useCanOpen } from "@/functions/access.function";
-import { useI18n, useT } from "@/components/i18n/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { notify } from "@/components/platform/notify";
 
@@ -33,9 +19,11 @@ import { Notice } from "@/components/platform";
 /*
  * Marketing on the household drawer: the "Send marketing message" single send (2.9 — the same
  * wizard without the audience step, to the household's guardians only, consent still checked
- * by the server) and per-guardian consent capture (6.6 — checkbox against the shown text
- * version, channels, source, optional evidence; history below). Hidden unless the role can
- * open /marketing.
+ * by the server) and per-guardian marketing consent (6.6): what each guardian answered, with the
+ * history. ACA-2584 (CTO ruling, FIG-88): marketing consent is never on paper and never given by
+ * staff, so staff can only record a STOP request the person made (in person or by phone): channels,
+ * optional evidence, a tick that the person asked. The person opts in themselves. Hidden unless the
+ * role can open /marketing.
  */
 
 /** Opens the single-send wizard for these guardians, or null when marketing is not open. */
@@ -87,25 +75,22 @@ export function MarketingConsentCard({ userId, name }: { userId: Id<"user">; nam
 
 function ConsentBody({ view }: { view: PersonConsentView }) {
   const t = useT();
-  const { locale } = useI18n();
   const channel = useChannelLabel();
   const when = useFormatDateTime();
   const errorText = useErrorText();
   const record = useRecordMarketingConsent();
   const [capturing, setCapturing] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const [value, setValue] = useState<"opt_in" | "opt_out">("opt_in");
+  const [asked, setAsked] = useState(false);
+  // Only the channels the person is opted in on can be stopped.
+  const stoppable = view.channels.filter((c) => c.value === "opt_in").map((c) => c.channel);
   const [channels, setChannels] = useState<MarketingChannel[]>([]);
-  const [source, setSource] = useState<"registration" | "console_staff">("console_staff");
   const [evidence, setEvidence] = useState("");
-  const text = locale === "ar" ? view.consentText.ar : view.consentText.en;
 
   const reset = () => {
     setCapturing(false);
-    setAgreed(false);
+    setAsked(false);
     setChannels([]);
     setEvidence("");
-    setValue("opt_in");
   };
 
   const submit = async () => {
@@ -113,12 +98,12 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       await record.mutateAsync({
         userId: view.userId,
         channels,
-        value,
-        source,
+        value: "opt_out",
+        source: "console_staff",
         textVersion: view.consentText.version,
         evidence: evidence.trim() || null,
       });
-      notify.success(t("marketing.consent.recorded"));
+      notify.success(t("marketing.consent.stopRecorded"));
       reset();
     } catch (e) {
       notify.danger(t("marketing.consent.recordFailed"), { description: errorText(e) });
@@ -157,72 +142,26 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
         })}
       </ul>
 
+      <p className="type-small text-muted">{t("marketing.consent.staffStopOnly")}</p>
       {capturing ? (
         <div className="space-y-3 rounded-surface border border-separator bg-surface p-3">
-          <blockquote
-            className="type-small whitespace-pre-line"
-            lang={locale === "ar" ? "ar" : "en"}
-          >
-            {text}
-          </blockquote>
-          <p className="type-small text-muted">
-            {t("marketing.consent.version", { version: view.consentText.version })}
-          </p>
-          <RadioGroup
-            orientation="horizontal"
-            value={value}
-            onChange={(v) => setValue(v as "opt_in" | "opt_out")}
-          >
-            <Label>{t("marketing.consent.choice")}</Label>
-            {(["opt_in", "opt_out"] as const).map((v) => (
-              <Radio key={v} value={v}>
-                <Radio.Content>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>{t(`marketing.consent.choice.${v}`)}</Label>
-                </Radio.Content>
-              </Radio>
-            ))}
-          </RadioGroup>
           <CheckList<MarketingChannel>
             label={t("marketing.consent.channels")}
-            options={MARKETING_CHANNELS.map((c) => ({ id: c, label: channel(c) }))}
+            options={stoppable.map((c) => ({ id: c, label: channel(c) }))}
             value={channels}
             onChange={setChannels}
           />
-          <RadioGroup
-            orientation="horizontal"
-            value={source}
-            onChange={(v) => setSource(v as "registration" | "console_staff")}
-          >
-            <Label>{t("marketing.consent.source")}</Label>
-            {(["registration", "console_staff"] as const).map((s) => (
-              <Radio key={s} value={s}>
-                <Radio.Content>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>{t(`marketing.consent.source.${s}`)}</Label>
-                </Radio.Content>
-              </Radio>
-            ))}
-          </RadioGroup>
           <TextField value={evidence} onChange={setEvidence}>
             <Label>{t("marketing.consent.evidence")}</Label>
             <Input maxLength={120} />
             <Description>{t("marketing.consent.evidenceHint")}</Description>
           </TextField>
-          <Checkbox isSelected={agreed} onChange={setAgreed}>
+          <Checkbox isSelected={asked} onChange={setAsked}>
             <Checkbox.Content>
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>
-                {value === "opt_in"
-                  ? t("marketing.consent.agreed")
-                  : t("marketing.consent.declined")}
-              </Label>
+              <Label>{t("marketing.consent.declined")}</Label>
             </Checkbox.Content>
           </Checkbox>
           <div className="flex flex-wrap justify-end gap-2">
@@ -230,20 +169,20 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
               {t("marketing.common.cancel")}
             </Button>
             <Button
-              isDisabled={!agreed || channels.length === 0}
+              isDisabled={!asked || channels.length === 0}
               isPending={record.isPending}
               size="sm"
               onPress={() => void submit()}
             >
-              {t("marketing.consent.record")}
+              {t("marketing.consent.recordStop")}
             </Button>
           </div>
         </div>
-      ) : (
+      ) : stoppable.length ? (
         <Button size="sm" variant="secondary" onPress={() => setCapturing(true)}>
-          {t("marketing.consent.capture")}
+          {t("marketing.consent.captureStop")}
         </Button>
-      )}
+      ) : null}
 
       {view.history.length ? (
         <InlineDisclosure

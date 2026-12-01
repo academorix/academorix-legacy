@@ -55,20 +55,32 @@ test.describe("landing navigation", () => {
     await openLanding(page, "/");
     // Answer the consent card first (it sits bottom-start, clear of the footer pickers).
     await declineConsent(page);
+    // The footer's language control is the official LanguageSwitcher (ACA-2285): its trigger is a
+    // group named "Language: <current language>" that opens a searchable list named "Language"; each
+    // row reads its native name first ("العربية, Arabic").
+    await page.locator("footer").getByRole("group", { name: "Language: English" }).click();
     await page
-      .locator("footer")
-      .getByRole("button", { name: /Language/ })
+      .getByRole("listbox", { name: "Language" })
+      .getByRole("option", { name: /^العربية/ })
+      .first()
       .click();
-    await page.getByRole("option", { name: "العربية" }).click();
     await expect(page).toHaveURL(/\/ar$/);
     const html = page.locator("html");
     await expect(html).toHaveAttribute("lang", /^ar/);
     await expect(html).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/[؀-ۿ]/);
-    // The footer language picker offers English again.
+    // The footer language control, now named in Arabic, offers English again.
     await declineConsent(page);
-    await page.locator("footer").getByRole("button", { name: /اللغة/ }).click();
-    await expect(page.getByRole("option", { name: "English" })).toBeVisible();
+    await page
+      .locator("footer")
+      .getByRole("group", { name: /^اللغة/ })
+      .click();
+    await expect(
+      page
+        .getByRole("listbox", { name: "اللغة" })
+        .getByRole("option", { name: /^English/ })
+        .first(),
+    ).toBeVisible();
   });
 
   test("/ar/pricing keeps the section in Arabic", async ({ page }) => {
@@ -107,8 +119,10 @@ const START_TRIAL = /(\/sign-up|\/demo)$/;
 const BOOK_DEMO = /\/demo$/;
 
 test.describe("header actions", () => {
-  // PAGE-TYPES 10 and 11: the header carries the one lime action (Book a demo) with Sign in beside
-  // it; "Start free trial" is never lime, it is the hero's outline button.
+  // PAGE-TYPES 10 and 11: the header carries Book a demo with Sign in beside it; "Start free trial"
+  // is never lime, it is the hero's outline button. The header's Book a demo is the brand's primary
+  // (lime) button always, also while the hero's own lime action is in view (owner, 25 Nov,
+  // ACA-2380: the older one-lime-action step-down to the secondary button is retired).
   test("Sign in and Book a demo in the header; the free trial is the hero's outline button", async ({
     page,
   }) => {
@@ -120,14 +134,15 @@ test.describe("header actions", () => {
     await expect(demo).toHaveAttribute("href", BOOK_DEMO);
     await expect(header.getByRole("link", { name: /free trial/i })).toHaveCount(0);
 
-    // One lime action in view: the hero's Book a demo is lime, so the header's steps down to the
-    // flat secondary button (same size, only the colour changes; the library's own secondary
-    // variant: the outline button is gone from the design).
+    // The hero's Book a demo is lime, and the header's is the primary button beside it (same as
+    // sticky-bars.spec), never the secondary or the outline.
     const main = page.locator("main");
     const heroDemo = main.getByRole("link", { name: "Book a demo" }).first();
     await expect(heroDemo).toHaveClass(/button--primary/);
     await expect(heroDemo).toHaveAttribute("data-volt", "");
-    await expect(demo).toHaveClass(/button--secondary/);
+    await expect(demo).toHaveClass(/button--primary/);
+    await expect(demo).toHaveClass(/lk-head-cta/);
+    await expect(demo).not.toHaveClass(/button--secondary/);
 
     // The trial is the hero's secondary action: the console sign-up, never lime.
     const trial = main.getByRole("link", { name: /^Start (15-day )?free trial/ }).first();
@@ -138,16 +153,20 @@ test.describe("header actions", () => {
     await expect(page.locator("a[href*='plan=free']")).toHaveCount(0);
   });
 
-  test("the header's action turns lime when the page's own lime action has scrolled away", async ({
-    page,
-  }) => {
+  test("the header's action stays primary at the top and after scrolling", async ({ page }) => {
+    // ACA-2380 retired the step-down: the header's Book a demo is the lime primary button at the
+    // top (beside the hero's lime action) and in the long middle of the page alike.
     await openLanding(page, "/");
     const demo = page.locator("header").first().getByRole("link", { name: "Book a demo" });
-    await expect(demo).toHaveClass(/button--secondary/);
-    // The closing band's lime slab is the next lime on this page; stop short of both: the long
-    // middle of the home page carries none, so the header's action is the lime one there.
-    await page.locator("#every-sport").scrollIntoViewIfNeeded();
     await expect(demo).toHaveClass(/button--primary/);
+    await expect(demo).not.toHaveClass(/button--secondary/);
+    // The long middle of the home page; the header shows again on a scroll up (ACA-2449), with the
+    // same primary action.
+    await page.locator("#every-sport").scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, -120);
+    await expect(demo).toBeVisible();
+    await expect(demo).toHaveClass(/button--primary/);
+    await expect(demo).not.toHaveClass(/button--secondary/);
   });
 
   test("the Arabic header and hero carry the demo and trial actions", async ({ page }) => {
@@ -176,23 +195,44 @@ test.describe("header actions", () => {
     await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
   });
 
-  test("the mobile menu leads with Book a demo, then the free trial and Sign in", async ({
+  test("the mobile menu pins Start free trial, then Sign in, with Oversight inside Product", async ({
     page,
   }) => {
+    // ACA-2359 (CTO decision, 26 Nov; scripts/mobile-menu-structure.test.mjs): signed out, the phone
+    // menu pins "Start free trial" (primary) then "Sign in" (secondary) at its bottom, under the
+    // menu rows; it carries no Book a demo row, and the Oversight card sits inside Product.
     await page.setViewportSize({ width: 375, height: 812 });
     await openLanding(page, "/");
     await page.getByRole("button", { name: "Open menu" }).click();
     const dialog = page.getByRole("dialog");
-    const demo = dialog.getByRole("link", { name: "Book a demo" });
-    await expect(demo).toHaveAttribute("href", BOOK_DEMO);
-    await expect(demo).toHaveClass(/button--primary/);
     const trial = dialog.getByRole("link", { name: "Start 15-day free trial" });
+    await expect(trial).toBeVisible();
     await expect(trial).toHaveAttribute("href", START_TRIAL);
-    await expect(trial).not.toHaveClass(/button--primary/);
-    await expect(dialog.getByRole("link", { name: "Sign in" })).toBeVisible();
-    // The demo action comes before the trial in reading order.
-    const [d, t] = await Promise.all([demo.boundingBox(), trial.boundingBox()]);
-    expect(d!.y).toBeLessThan(t!.y);
+    await expect(trial).toHaveClass(/button--primary/);
+    const signIn = dialog.getByRole("link", { name: "Sign in" });
+    await expect(signIn).toBeVisible();
+    await expect(signIn).toHaveClass(/button--secondary/);
+    await expect(signIn).not.toHaveClass(/button--primary/);
+    await expect(dialog.getByRole("link", { name: "Book a demo" })).toHaveCount(0);
+    // The trial comes before Sign in in reading order, and both sit under the menu's rows.
+    const resources = dialog.getByRole("button", { name: "Resources", exact: true });
+    const [r, t, s] = await Promise.all([
+      resources.boundingBox(),
+      trial.boundingBox(),
+      signIn.boundingBox(),
+    ]);
+    if (!r || !t || !s) throw new Error("the phone menu is not drawn");
+    expect(t.y).toBeLessThan(s.y);
+    expect(t.y).toBeGreaterThanOrEqual(r.y + r.height - 1);
+    // Oversight is part of the Product row's list, not a row of its own.
+    await expect(dialog.getByRole("button", { name: "Oversight" })).toHaveCount(0);
+    const product = dialog.getByRole("button", { name: "Product", exact: true });
+    await expect(product).toHaveAttribute("aria-expanded", "false");
+    await product.click();
+    await expect(product).toHaveAttribute("aria-expanded", "true");
+    const panel = dialog.locator(`[id="${await product.getAttribute("aria-controls")}"]`);
+    await expect(panel).toContainText("Academorix Oversight");
+    await expect(panel.locator('a[href^="/oversight"]').first()).toBeVisible();
   });
 
   test("the signed-in hint turns the phone menu's actions into Open dashboard", async ({

@@ -45,6 +45,7 @@ import type {
   FamilyConsentReportWire,
   FamilyConsentStatusWire,
 } from "../../safety/functions/wire.function";
+import { gate } from "../../../../gate";
 
 /*
  * First-use family consent (owner decision of 27 Nov 2026, FIG-88; domain safety/family-consent.ts).
@@ -328,6 +329,7 @@ export const familyConsentReport = api(
   async (): Promise<FamilyConsentReportWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("consents", a.tenantID);
       requirePermission(a, "console.access", null);
       return read(a, async (em) => {
         const kids = (await em.find(AthleteRow, { status: { $ne: "archived" } })).filter(

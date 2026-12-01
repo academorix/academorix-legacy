@@ -2,6 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { coded, guard } from "#lib/errors";
+import { USER_DIRECTORY_MAX } from "../../../../../../platform/service-kit/id-batches";
 import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
 import { consolePage } from "../services/mailer.service";
@@ -11,7 +12,8 @@ import { consolePage } from "../services/mailer.service";
  * (tenancy `account_members`), which span academies, so `contacts` (bound to one academy's
  * memberships) can't answer. tenancy calls it only with the user ids of an organization the
  * caller belongs to and shows them on the organization's member list (owners / admins).
- * Unknown ids are simply absent. Never stored by the caller.
+ * Unknown ids are simply absent. Never stored by the caller. At most `USER_DIRECTORY_MAX` (500) ids
+ * are answered per call: a caller with more reads them in chunks (lib/id-batches.ts `inChunks`).
  */
 
 export interface DirectoryUserWire {
@@ -25,7 +27,9 @@ export const userDirectory = api(
   { expose: false, method: "POST", path: "/internal/identity/user-directory" },
   async (req: { userIds: string[] }): Promise<{ users: DirectoryUserWire[] }> =>
     guard(async () => {
-      const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
+      const ids = [...new Set(req.userIds)]
+        .slice(0, USER_DIRECTORY_MAX)
+        .map((id) => fromPublicId("user", id));
       if (ids.length === 0) return { users: [] };
       const out: DirectoryUserWire[] = [];
       for await (const r of db.query<{

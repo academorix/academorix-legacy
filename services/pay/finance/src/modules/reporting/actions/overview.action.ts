@@ -16,6 +16,7 @@ import { guard, coded } from "#lib/errors";
 import { BudgetRow, ExpenseRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import type { PnlFiguresWire } from "../../finance/actions/api.action";
+import { gate } from "../../finance/functions/gate.function";
 
 /*
  * `GET /finance/overview` — Finance › Overview (`financeOverview`): the P&L for a period from the
@@ -72,6 +73,7 @@ export const financeOverview = api(
   }): Promise<FinanceOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       requirePermission(a, "finance.manage", null);
       if (!DAY.test(req.from) || !DAY.test(req.to) || req.from > req.to)
         throw coded.invalidArgument("finance_pick_valid_period", "Pick a valid period");

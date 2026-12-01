@@ -88,6 +88,35 @@ describe("the build's configuration", () => {
     }
   });
 
+  it("takes a public DSN only: https, a public key, a numeric project, never a secret key", () => {
+    for (const good of [
+      "https://abc123@o42.ingest.de.sentry.io/4508",
+      "https://k@errors.example.test/api/3",
+    ])
+      assert.deepEqual(parseConfig({ VITE_OVERSIGHT_SENTRY_DSN: good }).problems, [], good);
+    for (const [bad, reason] of [
+      ["not a dsn", "not_a_url"],
+      ["http://k@errors.example.test/3", "not_https"],
+      ["https://k:topsecret@errors.example.test/3", "carries_a_key"],
+      ["https://errors.example.test/3", "not_a_dsn"],
+      ["https://k@errors.example.test/project", "not_a_dsn"],
+      ["https://k@errors.example.test/3?x=1", "not_a_dsn"],
+    ] as const) {
+      const { config, problems } = parseConfig({
+        VITE_OVERSIGHT_MODE: "production",
+        VITE_OVERSIGHT_SENTRY_DSN: bad,
+      });
+      assert.deepEqual(problems, [{ variable: "VITE_OVERSIGHT_SENTRY_DSN", reason }], bad);
+      assert.equal(config.reporterDsn, null, "a wrong DSN reports nothing");
+      assert.ok(!JSON.stringify(problems).includes("topsecret"));
+    }
+    assert.deepEqual(
+      parseConfig({ VITE_OVERSIGHT_SENTRY_DSN: "http://k@localhost:8000/1" }).problems,
+      [],
+      "a local reporter in the demo",
+    );
+  });
+
   it("names the host the map's style comes from, for the rules page", () => {
     assert.equal(hostOf(DEFAULT_MAP_STYLES.light), "basemaps.cartocdn.com");
     assert.equal(hostOf("nonsense"), "");

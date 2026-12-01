@@ -8,6 +8,7 @@ import { idem } from "#lib/testing";
 import {
   buildTestWorld,
   draft,
+  recipientMarketingConsent,
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
 import { dispatchDue, sendDigests } from "../modules/notifications/services/core.service";
@@ -667,18 +668,8 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
   });
 
   it("an inbound Arabic STOP opts the guardian out and is confirmed once (TwiML)", async () => {
-    const s = await marketing.marketingSettings({ authData: W.owner });
-    await marketing.recordMarketingConsent(
-      {
-        idempotencyKey: idem(),
-        userId: guardian,
-        channels: ["sms"],
-        value: "opt_in",
-        source: "console_staff",
-        textVersion: s.consentTextVersion,
-      },
-      { authData: W.owner },
-    );
+    // ACA-2584 (CTO ruling, FIG-88): staff can't record an opt-in; the guardian opts in.
+    await recipientMarketingConsent(W, guardian, ["sms"]);
     const body = new URLSearchParams({
       MessageSid: "SMin1",
       SmsStatus: "received",

@@ -400,6 +400,20 @@ const STEP_UP_PURPOSES: readonly StepUpPurpose[] = [
   "security_setting",
 ];
 
+/**
+ * A record that names a person needs a fresh confirmation through the authority's single sign-on
+ * (`beginSsoStepUp`), then the same call again (board AuthRealmStates F).
+ */
+export const isSsoReauthRequired = (e: unknown): e is ApiError =>
+  isApiError(e, "permission_denied") && e.reason === "sso_reauth_required";
+
+/** The provider's label an `sso_reauth_required` answer names (its `provider` detail), if any. */
+export function ssoReauthProvider(e: unknown): string | undefined {
+  if (!isSsoReauthRequired(e)) return undefined;
+  const found = e.details.find((d) => d.field === "provider")?.message;
+  return found?.trim() ? found : undefined;
+}
+
 /** What the step-up is for, from a `reauth_required` answer (its `purpose` detail). */
 export function reauthPurpose(e: unknown): StepUpPurpose | undefined {
   if (!isReauthRequired(e)) return undefined;

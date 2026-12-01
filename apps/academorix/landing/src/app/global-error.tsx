@@ -1,5 +1,6 @@
 "use client";
 
+import { useChunkReloadOnError } from "@academorix/chunk-reload/react";
 import { useEffect } from "react";
 
 import "@/src/styles/globals.css";
@@ -19,6 +20,8 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // A chunk the new deploy removed: one guarded reload; any other fault shows the last-resort page.
+  useChunkReloadOnError(error);
   useEffect(() => {
     reportError(
       error,

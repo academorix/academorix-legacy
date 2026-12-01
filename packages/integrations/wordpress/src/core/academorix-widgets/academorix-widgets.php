@@ -3,7 +3,7 @@
  * Plugin Name:       Academorix widgets
  * Plugin URI:        https://academorix.com/
  * Description:       Put your academy's booking form, timetable and other Academorix widgets on any page as blocks. Each widget runs in its own sealed frame. Beta.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Academorix
@@ -18,16 +18,17 @@
 
 /*
  * A thin wrapper round the same script tag the Academorix widget set-up screen hands out.
- * The plugin makes no remote call from PHP. It holds the academy's site address and its
- * publishable key (public by design) and nothing secret. On a page with a widget it adds the
- * academy's own loader script, once, with the key.
+ * The plugin makes no remote call from PHP. It holds the academy's site address, its
+ * publishable key (public by design) and the connection's left proof (which only lets this site
+ * tell Academorix it left), never a secret key, session or token. On a page with a widget it adds
+ * the academy's own loader script, once, with the key.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ACADEMORIX_WIDGETS_VERSION', '1.0.0' );
+define( 'ACADEMORIX_WIDGETS_VERSION', '1.1.0' );
 define( 'ACADEMORIX_WIDGETS_FILE', __FILE__ );
 define( 'ACADEMORIX_WIDGETS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACADEMORIX_WIDGETS_URL', plugin_dir_url( __FILE__ ) );

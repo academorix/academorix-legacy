@@ -1,5 +1,4 @@
 import { workspaceSlugProblem } from "@academorix/domain";
-import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 
 import { envConfig } from "#lib/env-config";
 import { REDIRECT_FIELDS } from "#lib/site-hosts";
@@ -44,18 +43,19 @@ export function authTrustedOrigins(): string[] {
 }
 
 /**
- * The trusted origins of an environment (pure): the static list, that environment's own hosts
- * (env-config `trustedOrigins`: `*.academorix.online` on staging-aws, the exact workers.dev
- * consoles on dev and in a preview; never another environment's), its product hosts named exactly
- * (`app.`, `auth.`, `ops.`: their labels are reserved slugs, so the academy rule below refuses
- * them), the app scheme, and the local dev servers on a local run only.
+ * The trusted origins of an environment (pure): that environment's own hosts and nothing of
+ * another one (env-config `trustedOrigins`, ACA-2766: production's academorix.com hosts, staging's
+ * staging.console. and staging.ops., `*.academorix.online` on staging-aws, the exact workers.dev
+ * consoles on dev and in a preview; there is no shared static list), its product hosts named
+ * exactly (`app.`, `auth.`, `ops.`: their labels are reserved slugs, so the academy rule below
+ * refuses them), the app scheme, and the local dev servers on a local run only.
  */
 export function trustedOriginsFor(
   own: readonly string[],
   local: boolean,
   product: readonly string[] = [],
 ): string[] {
-  const listed = [...ACADEMORIX_AUTH_SERVER.trustedOrigins, ...own];
+  const listed = [...own];
   const out = [
     ...listed,
     // A product host is named only where a trusted wildcard covers it (its label is reserved, so the

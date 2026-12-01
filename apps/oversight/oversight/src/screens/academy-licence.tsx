@@ -22,7 +22,7 @@ import { PremisesChip } from "@/components/academy-kit/academy-kit";
 import { Ltr, useCaseWords } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, StatusChip } from "@academorix/console-kit";
 import {
   CountValue,
   Fact,
@@ -32,7 +32,6 @@ import {
   Panel,
   QueryState,
 } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Picker } from "@/components/picker/picker";
 import { useLinkWords, useSignedLink } from "@/components/signed-link/signed-link";

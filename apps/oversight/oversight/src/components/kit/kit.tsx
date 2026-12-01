@@ -37,7 +37,7 @@ import { skeletonRows } from "@/functions/cursor-list.function";
 import { useDensity } from "@/functions/density.function";
 import { useFmt } from "@/functions/format.function";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { AttentionChip, StatusChip } from "@/components/kit-console/status-chip";
+import { AttentionChip, StatusChip } from "@academorix/console-kit";
 import { OfflineState, QueryStale } from "@/components/stale-line/stale-line";
 import { useI18n, useT } from "@/components/i18n/i18n";
 import { queryPhaseOf } from "@/functions/network.function";

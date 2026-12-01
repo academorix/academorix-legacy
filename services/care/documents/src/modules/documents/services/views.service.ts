@@ -280,8 +280,13 @@ export async function requestWire(
 export async function requestOr404(em: Em, a: Caller, id: string): Promise<Request_> {
   fromPublicId("signatureRequest", id);
   const r = await em.findOne(RequestRow, { id: id as never });
-  if (!r || !(r.signerUserIds.includes(a.userID) || can(a, "documents.signatures.send", null)))
-    throw coded.notFound("documents_form_not_found", "form not found");
+  const notFound = () => coded.notFound("documents_form_not_found", "form not found");
+  if (!r) throw notFound();
+  if (r.signerUserIds.includes(a.userID)) return r;
+  // Staff: `documents.signatures.send` on the athlete's own node (ACA-2649), so a grant on one
+  // branch neither reads nor changes another branch's requests; outside it, not found.
+  if (!can(a, "documents.signatures.send", await requestScope(a, String(r.athleteId))))
+    throw notFound();
   return r;
 }
 

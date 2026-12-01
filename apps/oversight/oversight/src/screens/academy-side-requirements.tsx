@@ -28,7 +28,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { ChoiceCards } from "@/components/fields/fields";
 import { FileUpload } from "@/components/file-upload/file-upload";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
-import { PageHeader } from "@/components/kit-console/page-header";
+import { PageHeader } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";

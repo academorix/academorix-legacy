@@ -3,8 +3,10 @@ import { Subscription } from "encore.dev/pubsub";
 
 import {
   attendanceHistoryImported,
+  attendanceHistoryUndone,
   attendanceSubmitted,
   type AttendanceHistoryImportedV1,
+  type AttendanceHistoryUndoneV1,
 } from "../../../../../attendance/src/infra/topics";
 import {
   invoiceChanged,
@@ -22,7 +24,9 @@ import {
 import {
   sessionChanged,
   sessionHistoryImported,
+  sessionHistoryUndone,
   type SessionHistoryImportedV1,
+  type SessionHistoryUndoneV1,
 } from "../../../../../scheduling/src/infra/topics";
 import {
   scopeChanged,
@@ -34,6 +38,7 @@ import {
 import {
   applyAthleteRegistered,
   applyAttendanceHistoryImported,
+  applyAttendanceHistoryUndone,
   applyAttendanceSubmitted,
   applyEnrollmentChanged,
   applyInvoiceChanged,
@@ -43,6 +48,7 @@ import {
   applyRefundChanged,
   applySessionChanged,
   applySessionHistoryImported,
+  applySessionHistoryUndone,
   applyTeam,
 } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
@@ -68,12 +74,29 @@ export const _sessions = new Subscription(sessionChanged, "reports-sessions", {
 /** Handlers of the history-import feeds (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export const onSessionHistoryImported = async (m: SessionHistoryImportedV1) =>
   m.version === 1 ? inTenant(m.tenantId, (em) => applySessionHistoryImported(em, m)) : undefined;
+export const onSessionHistoryUndone = async (m: SessionHistoryUndoneV1) =>
+  m.version === 1 ? inTenant(m.tenantId, (em) => applySessionHistoryUndone(em, m)) : undefined;
 export const onAttendanceHistoryImported = async (m: AttendanceHistoryImportedV1) =>
   m.version === 1 ? inTenant(m.tenantId, (em) => applyAttendanceHistoryImported(em, m)) : undefined;
 
 export const _sessionHistory = new Subscription(sessionHistoryImported, "reports-session-history", {
   handler: onSessionHistoryImported,
 });
+
+export const _sessionHistoryUndone = new Subscription(
+  sessionHistoryUndone,
+  "reports-session-history-undone",
+  { handler: onSessionHistoryUndone },
+);
+
+export const onAttendanceHistoryUndone = async (m: AttendanceHistoryUndoneV1) =>
+  m.version === 1 ? inTenant(m.tenantId, (em) => applyAttendanceHistoryUndone(em, m)) : undefined;
+
+export const _attendanceHistoryUndone = new Subscription(
+  attendanceHistoryUndone,
+  "reports-attendance-history-undone",
+  { handler: onAttendanceHistoryUndone },
+);
 
 export const _attendanceHistory = new Subscription(
   attendanceHistoryImported,

@@ -26,6 +26,7 @@ import {
 import { getOrm } from "../../../database/orm";
 import { applySuspensionRelease, lockAthleteUnits } from "../listeners/consumption.listener";
 import { bookingSetKey } from "../services/suspension.service";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.37 — a freeze or injury pause on a membership, applied to the athlete's units:
@@ -237,6 +238,7 @@ export const adminPauseMembership = api(
   async (req: AdminPauseRequest): Promise<AdminPauseResult> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       parseIsoDate(req.from, "from");
@@ -366,6 +368,7 @@ export const membershipPauseSuggestion = api(
   async (req: { id: string }): Promise<PauseSuggestion> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       const m = await readScoped(a, (em) => em.findOne(MembershipRow, { id: req.id as never }));

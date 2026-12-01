@@ -503,6 +503,35 @@ export const MONEY_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  terminalStatus: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/terminal",
+    impl: (c) => () => wire(c.enc.commerce.terminalStatus()),
+  },
+  setTerminalLocation: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/terminal/location",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.setTerminalLocation({
+          idempotencyKey: i.idempotencyKey,
+          displayName: i.displayName,
+          address: i.address,
+        }),
+      ),
+  },
+  terminalConnectionToken: {
+    service: "commerce",
+    endpoint: "POST /commerce/terminal/connection-token",
+    impl: (c) => (i) =>
+      c.enc.commerce.terminalConnectionToken({ idempotencyKey: i.idempotencyKey }),
+  },
+  startTerminalPayment: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/:id/terminal-payment",
+    impl: (c) => (i) =>
+      c.enc.commerce.startTerminalPayment(i.orderId, { idempotencyKey: i.idempotencyKey }),
+  },
   createInvoicePaymentLink: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices/:id/payment-link",
@@ -782,6 +811,145 @@ export const MONEY_ROUTES: HttpRoutes = {
         c.enc.commerce.reverseInvoicePayment(i.invoiceId, i.paymentId, {
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
+        }),
+      ),
+  },
+  // --- schools that pay (ACA-783) ---------------------------------------------------------------
+  adminBillingAccounts: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/billing-accounts",
+    impl: (c) => async () => wire((await c.enc.commerce.adminBillingAccounts()).accounts),
+  },
+  saveBillingAccount: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/billing-accounts",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.saveBillingAccount({
+          idempotencyKey: i.idempotencyKey,
+          id: i.id,
+          legalName: i.legalName,
+          taxNumber: i.taxNumber,
+          contactName: i.contactName,
+          contactEmail: i.contactEmail,
+          termsDays: i.termsDays,
+          currency: i.currency,
+          status: i.status,
+          address: i.address,
+          version: i.version,
+        }),
+      ),
+  },
+  billingAccountAthletes: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/billing-accounts/:id/athletes",
+    impl: (c) => async (accountId) =>
+      wire((await c.enc.commerce.billingAccountAthletes(accountId)).athletes),
+  },
+  attachBillingAccountAthlete: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/billing-accounts/:id/athletes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.attachBillingAccountAthlete(i.accountId, {
+          idempotencyKey: i.idempotencyKey,
+          athleteId: i.athleteId,
+          splitKind: i.splitKind,
+          splitValue: i.splitValue,
+          validFrom: i.validFrom,
+          validTo: i.validTo,
+        }),
+      ),
+  },
+  detachBillingAccountAthlete: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/billing-accounts/:id/athletes/:athleteId/detach",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.detachBillingAccountAthlete(i.accountId, i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          validFrom: i.validFrom,
+        }),
+      ),
+  },
+  adminPurchaseOrders: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/billing-accounts/:id/purchase-orders",
+    impl: (c) => async (accountId) =>
+      wire((await c.enc.commerce.adminPurchaseOrders(accountId)).purchaseOrders),
+  },
+  savePurchaseOrder: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/billing-accounts/:id/purchase-orders",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.savePurchaseOrder(i.accountId, {
+          idempotencyKey: i.idempotencyKey,
+          purchaseOrderId: i.purchaseOrderId,
+          number: i.number,
+          capMinor: i.capMinor,
+          validFrom: i.validFrom,
+          validTo: i.validTo,
+          status: i.status,
+          version: i.version,
+        }),
+      ),
+  },
+  schoolInvoices: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/billing-accounts/:id/invoices",
+    impl: (c) => async (accountId) => wire(await c.enc.commerce.schoolInvoices(accountId)),
+  },
+  issueSchoolInvoice: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/billing-accounts/:id/invoices",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.issueSchoolInvoice(i.accountId, {
+          idempotencyKey: i.idempotencyKey,
+          scopeId: i.scopeId,
+          lines: i.lines.map((l) => ({
+            description: l.description,
+            quantity: l.quantity,
+            unitMinor: l.unitMinor,
+          })),
+          purchaseOrderId: i.purchaseOrderId,
+          notes: i.notes,
+        }),
+      ),
+  },
+  quoteSchoolSplit: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/school-split/quote",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.quoteSchoolSplit({
+          description: i.description,
+          amountMinor: i.amountMinor,
+          currency: i.currency,
+          athletes: i.athletes.map((x) => ({ athleteId: x.athleteId, payerUserId: x.payerUserId })),
+          onDay: i.onDay,
+        }),
+      ),
+  },
+  issueSchoolSplitCharge: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/school-split",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.issueSchoolSplitCharge({
+          idempotencyKey: i.idempotencyKey,
+          description: i.description,
+          amountMinor: i.amountMinor,
+          currency: i.currency,
+          athletes: i.athletes.map((x) => ({ athleteId: x.athleteId, payerUserId: x.payerUserId })),
+          onDay: i.onDay,
+          scopeId: i.scopeId,
+          familyDueOn: i.familyDueOn,
+          purchaseOrders: i.purchaseOrders?.map((p) => ({
+            accountId: p.accountId,
+            purchaseOrderId: p.purchaseOrderId,
+          })),
         }),
       ),
   },

@@ -7,10 +7,12 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 
 import { handle } from "../src/index.ts";
+import { sealLeftProof } from "../src/core/seal.ts";
 import { verifyWebhook } from "../src/core/webhooks.ts";
 import {
   API,
   PK,
+  PROOF,
   SECRET,
   SHOP,
   STOREFRONT,
@@ -109,6 +111,46 @@ test("app/uninstalled: a signed body naming the right shop calls the left endpoi
   ]);
   assert.equal(net.calls.length, 1);
   assert.equal(net.calls[0].url, `${API}/sites/connect/left`);
+});
+
+test("app/uninstalled: the address's seal opens to the left proof, which goes with left (ACA-2625)", async () => {
+  const b = shopBody();
+  const net = network();
+  const p = await sealLeftProof(PROOF, SECRET, { key: PK, shop: STOREFRONT });
+  const res = await call(handle, callback({ p }), {
+    method: "POST",
+    body: b,
+    headers: signedFor(b),
+    deps: { fetch: net.fetch },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(net.state.left, [
+    { host: "elite.sites.academorix.test", key: PK, shop: STOREFRONT, leftProof: PROOF },
+  ]);
+});
+
+test("app/uninstalled: a seal for another key or shop, a changed one or junk sends no proof", async () => {
+  const good = await sealLeftProof(PROOF, SECRET, { key: PK, shop: STOREFRONT });
+  for (const p of [
+    await sealLeftProof(PROOF, SECRET, { key: `pk_live_ae1_${"R".repeat(32)}`, shop: STOREFRONT }),
+    await sealLeftProof(PROOF, SECRET, { key: PK, shop: "https://other.one.example" }),
+    `${good.slice(0, 40)}${good[40] === "A" ? "B" : "A"}${good.slice(41)}`,
+    PROOF,
+    "junk",
+  ]) {
+    const b = shopBody();
+    const net = network();
+    const res = await call(handle, callback({ p }), {
+      method: "POST",
+      body: b,
+      headers: signedFor(b),
+      deps: { fetch: net.fetch },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(net.state.left, [
+      { host: "elite.sites.academorix.test", key: PK, shop: STOREFRONT },
+    ]);
+  }
 });
 
 test("app/uninstalled: unsigned is 401 and calls nothing", async () => {

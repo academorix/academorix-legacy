@@ -15,9 +15,14 @@ Product capabilities live in `services/academorix/assistant`, which calls this s
 | `GET /ai/credits/me`  | any member                                              | this month: used, remaining, cap, allowance, `nearCap`, reset date |
 | `GET /ai/credits/academy` | `settings.tenant.edit` or `settings.billing.manage` | by capability, by member (names from identity per request), allowance, top-ups left, limits |
 | `PUT /ai/credits/member-caps/:userId` | `settings.tenant.edit`; token pricing on | one member's cap (0 = none, null = the academy's); Idempotency-Key; audited ids + numbers |
+| `GET /ai/usage/channels/me` | any member                                     | this month by channel (in_app, whatsapp, telegram, email, apple, brief: questions + credits) and their outside-assistant calls per app (ACA-2751) |
+| `GET /ai/usage/channels/academy` | `settings.tenant.edit` or `settings.billing.manage` | the same for the academy with member counts, and what sending on chat apps and email cost (US cents) |
+| `ai.countOutsideCall` | internal, as the member whose grant called              | one outside-assistant MCP call counted (ran / refused), never charged |
+| `ai.recordChannelCost` | internal, as the member or the academy's system caller | one send's cost, priced from `CHANNEL_PRICES`, once per provider message id or run id |
 | `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
 | `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
-| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant) |
+| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant); the platform block (ACA-1400): the monthly ceiling read now against this month's spend, the 80% / 100% alerts sent, the public help chat's daily cap and today's spend |
+| `ai.aiVideoFootageOperator` | internal; platform operators (second factor; never in a session), read by video-analysis into `GET /support/operator/video/runs` | footage hours per academy this month in videos (V21): used, held, plan videos after any contract figure, pack videos left, close from 80% / used up; academies that used none are left out |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
 per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,
@@ -35,7 +40,8 @@ tokens). Closing the stream early (Stop) meters the step `aborted`, never a cred
 Provider fallback (AI-D9, `fallback.ts`, apps/academorix/docs/src/internal/standards/ai.md §11.1a): `ai.generate`, and `ai.stream` before
 its first delta, run once more on the other provider when the first fails with a timeout, an
 overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
-academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
+academy turned down (nor onto the Claude API for a call with athlete data, ACA-2892), through the
+same checks as the first pick (`pickFor`). The failed attempt is
 metered `error` (its hold kept), the fallback metered and audited on its own provider with
 `fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` falls back the
 same way while no part of the step's answer has reached the product (its opening parts are held
@@ -63,6 +69,46 @@ search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, 
 question only; with Bedrock in effect it answers "Web search is not available with this AI provider"
 before the credit. `source` parts come back
 (http(s) only); provider-run tool calls are counted into `server_tool_uses`, never forwarded.
+
+## Channels and outside assistants (ACA-2751)
+
+`channel-metering-rule.ts` (pure) and `channel-metering.ts`; migration 14.
+
+- **Our model on a channel is metered as in the app.** `ai.generate` and `ai.step` take `channel`
+  (`in_app` default, `whatsapp`, `telegram`, `email`, `apple`, `brief`), named by the calling
+  service (these endpoints are internal; never a client field). It is stored on the `ai_usage` row
+  (and audited on `ai.generated`); everything else is the in-app call's: the academy switch, the
+  credit gate (member cap → academy cap → plan allowance → top-ups), the rate limits and the
+  platform monthly budget check (`assertMonthlyBudget`). Any other word is refused
+  (`ai_channel_invalid`) before anything is spent. The retention fold keeps the channel
+  (`ai_usage_monthly.channel`, part of its key). `remoteModel({ channel })` sends it with every
+  step; the assistant's wiring test (`insights/assistant/channels/metering-wiring.test.ts`) fails on
+  any model call under `brief/` or `channels/` that names none.
+- **Outside assistants are counted, never charged.** Each MCP `tools/call` that reaches a tool
+  (the OAuth server and the billing endpoint) calls `ai.countOutsideCall` as the member: one atomic
+  upsert of `ai_outside_calls` per (member, app, month), `calls` or `refused`. No usage row, no
+  credit, hold, cap or platform spend: the model runs on the person's own plan with that app.
+  Best effort: a failure is logged and never stops the call.
+- **What sending costs the platform, per academy.** After a send on a chat app or email the
+  assistant calls `ai.recordChannelCost` (`channels/metering.ts` `recordChannelSend`): channel,
+  kind (`session` | `utility_template` for WhatsApp, `message` for the rest), the provider's
+  message id or our run id (unique per academy and channel: a redelivery adds nothing) and the
+  message count, priced from `CHANNEL_PRICES` (version `CHANNEL_PRICE_VERSION`) in integer
+  micro-US$, shown as integer US cents (`microsToMinor`, half up). WhatsApp session messages are
+  free and a UTILITY template outside the 24-hour window is Meta's per-message price; email is
+  the SES price; Telegram and Apple are 0. A new price is a new version; old rows never change.
+  The morning brief records its email once per run (`brief:<runId>`). A chat-channel reply is
+  recorded through the send port (`insights/assistant/channels/send-rule.ts`): the brain's reply
+  carries the linked person's recorder, bound to the AuthData the server-side link record gave
+  (never to anything in the inbound message), and the Telegram (`tg:<update_id>`), Apple
+  (`apple:<message id>`) and email (`assistant-email:<SES message id>`, the reply's own
+  idempotency key) webhooks call it after their send with the messages that went out. A reply to
+  a sender with no live link (the linking reply, STOP) has no academy and records nothing.
+- **Views.** The person: their channels and outside apps (no money). Owners / admins (the same
+  check as `GET /ai/credits/academy`): the academy's channels with member counts, the outside apps
+  with member counts and the sending costs. Ids, channel words, app names and counts only.
+- **Erasure.** An erased member's counters move to `ERASED_USER` (outside the table's unique key);
+  academy erasure deletes both tables with every other tenant table.
 
 ## Credits ledger (ADR 0038)
 
@@ -126,7 +172,30 @@ message, `unavailable` when the provider fails.
   means that provider is off (`apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`).
 - Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
   `AI_NOTICE_VERSION` older than `BEDROCK_NOTICE_FROM` — the first notice that names Bedrock in the
-  EU — → the Claude API, and saving "bedrock" is refused; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
+  EU — → the Claude API for a call without athlete data, and saving "bedrock" is refused; else
+  `ai.provider.byCapability`, the academy's choice, `ai.provider.default`, which defaults to Bedrock
+  in every environment). Athlete data (ACA-2892, CTO 30 Nov 2026: Anthropic declined zero data
+  retention): a call's class comes from `dataClassOf` (every capability not on
+  `NO_ATHLETE_DATA_CAPABILITIES`, an unknown one, and any call with an image or a file is
+  "athlete"); with Bedrock off such a call is refused with `ai_athlete_data_needs_bedrock` before
+  anything is spent or sent, unless the academy chose the Claude API itself, and the provider
+  fallback never moves it to the Claude API. With Bedrock allowed (fix round, CTO 30 Nov), an
+  operator's route to the Claude API (`ai.provider.default` = `anthropic`, or an
+  `ai.provider.byCapability` override to `anthropic`) never takes athlete data either: the call runs
+  on Bedrock (`athlete_data_bedrock`), and one that Bedrock can't serve (web search) is refused
+  with `ai_athlete_data_needs_bedrock`; only the academy's own Settings → AI choice of the Claude
+  API sends athlete data there. Settings → AI, `providerFeatures` and the provider check show
+  `providerShown` (where a call of that capability runs, as its data class reads; the decision for
+  a call without athlete data while Bedrock is off), and `capabilityExceptions` lists the
+  capabilities without athlete data that follow an operator's Claude API route. Platform calls
+  (`platform-generate.ts`: operator assist, the public help chat) run on the Claude API outside
+  this decision, so they never carry athlete data: a capability not declared in
+  `platform-rule.ts` `PLATFORM_NO_ATHLETE_DATA`, or a text holding an athlete or person record id,
+  is refused with `ai_platform_athlete_data`. Support text (ACA-2896, `PLATFORM_PEOPLE_TEXT`: ticket
+  triage and the Ops assistant) runs on Bedrock while Bedrock is allowed; with Bedrock off it runs on
+  the Claude API only when support removed people's details first (`redacted`, flag
+  `support.ai.redaction`, checked by `platformRedacted`), else it is refused with
+  `ai_platform_people_text_needs_bedrock`. Bedrock's
   models and Region are locked to allow-lists (`bedrock-policy.ts`, data in
   `@academorix/api` `bedrock-offers.ts`; anything else is refused before any call). What each
   provider can do: `provider-features.ts` (web search and prompt caching are the Claude API's;
@@ -196,9 +265,9 @@ message, `unavailable` when the provider fails.
   skipped per model. How to run it: `apps/academorix/docs/src/internal/runbooks/ai-incidents.md` §2.
 - AI route gate (ACA-2523, reshaped by ACA-2616 r3; `bedrock-route-gate.ts`): where each provider
   may process follows the legal version in force (`LEGAL_VERSION`), as data (`LEGAL_AI_ROUTES`:
-  legal version → approved provider and place). Legal v1.0 and v1.0.1: Amazon Bedrock in
+  legal version → approved provider and place). Legal v1.0, v1.0.1 and v1.0.2: Amazon Bedrock in
   eu-north-1 only, the Claude API in the United States (`inference_geo` "us") only. Versions are
-  compared in full (1.0.1 ≠ 1.0.2); a version with no entry runs nothing (every call answers
+  compared in full (1.0.2 ≠ 1.0.3); a version with no entry runs nothing (every call answers
   `ai_route_legal_version_unknown`), so a new legal version needs its approved list added here when
   it takes effect. Every engine is built through the gate (`engine.ts` `engineFor`) and every pick
   and provider fallback checks it; the Ops switch refuses to turn Bedrock on in a Region the text

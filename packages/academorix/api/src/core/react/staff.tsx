@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
+import { endpointKeys } from "../generated/query-keys";
+import { useBranchStaffFor } from "../generated/hooks/staff-admin";
 import { newIdempotencyKey } from "../idempotency";
 import type {
   StaffApi,
@@ -8,46 +10,95 @@ import type {
   StaffPhotoLink,
   StaffPhotoQueueFilter,
   StaffPhotoSize,
-  TeamDraft,
 } from "../academy/staff";
 import type { Id } from "@academorix/domain";
 import { useApi } from "./api-context";
 import { createKeyedBatcher, type KeyedBatcher } from "./keyed-batch";
 import { notificationKeys } from "./notifications";
-import { usePageWrite } from "./page-write";
 import { useTenancy } from "./tenancy";
 
 /*
  * Team setup and staff invites (console): `saveTeam` creates or edits a team, staff invites
  * add coaches / front desk by email. Writes add an idempotency key (reuse it when retrying) and
  * refresh the admin reads (teams, staff, structure) and the invite list.
+ *
+ * Generated (ACA-183): the invite list, a branch's staff, the pending invite and ten writes (save a
+ * team, branch notes, the three staff photo writes, update a staff member, revoke or import
+ * invites, accept an invite) come from `generated/hooks/staff-admin.ts` (`pnpm gen:hooks`; resource
+ * "staffAdmin" in services/endpoints.json, the "staff-admin" domain of hooks.config.json). The
+ * reads keep the "admin" and "invite" key roots; a write refreshes "staffAdmin" (so those) and the
+ * roots it refreshed before; accepting an invite refreshes every read, as before.
+ *
+ * Stays here, with its reason:
+ *   - `useImportTeams`: a dry run refreshes nothing, a commit does (the answer decides).
+ *   - `useCreateStaffInvite`: the invite names the node it applies to (`scopeId`), which the
+ *     tenant-and-scope rule refuses as a hook parameter until the owner says how a target scope
+ *     may be sent.
+ *   - `useExchangeStaffInvite`: single-use by design, with no idempotency key and no retry.
+ *   - the staff photo reads and `useStaffPhoto`: keyed by the active academy from the tenancy
+ *     snapshot, kept 4 minutes, one batched request per screen.
  */
 
+export {
+  useAcceptStaffInviteMutation as useAcceptStaffInvite,
+  useImportStaffInvitesMutation as useImportStaffInvites,
+  usePendingStaffInvite,
+  useReviewStaffPhotoMutation as useReviewStaffPhoto,
+  useRevokeStaffInviteMutation as useRevokeStaffInvite,
+  useSaveBranchNotesMutation as useSaveBranchNotes,
+  useSaveTeamMutation as useSaveTeam,
+  useSetStaffPhotoMutation as useSetStaffPhoto,
+  useStaffInvites,
+  useSubmitMyStaffPhotoMutation as useSubmitMyStaffPhoto,
+  useUpdateStaffMutation as useUpdateStaff,
+} from "../generated/hooks/staff-admin";
+
+export const useBranchStaff = (branchScopeId: Id<"scope">) => useBranchStaffFor({ branchScopeId });
+
 export const staffKeys = {
-  invites: ["admin", "staff-invites"] as const,
+  invites: endpointKeys.staffAdmin.staffInvites(),
+  /** The academy's naming rules for teams, chat groups and channels (ACA-1841). */
+  namingRules: ["admin", "naming-rules"] as const,
   /** ACA-2144: the invite this browser opened (its httpOnly cookie). */
-  pendingInvite: ["invite", "pending"] as const,
+  pendingInvite: endpointKeys.staffAdmin.pendingStaffInvite(),
 };
 
 type WithKey<T> = T & { idempotencyKey?: string };
 
-export const useStaffInvites = () => {
+/**
+ * The academy's naming rules (ACA-1841): prefixes per kind, the limits and `canManage`. Pass
+ * `enabled = false` unless the `tenancy.namingRules` flag is on: the server refuses while it is
+ * off, and the create forms show no hint then.
+ */
+export const useNamingRules = (enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: staffKeys.invites, queryFn: () => api.staffInvites() });
+  return useQuery({
+    queryKey: staffKeys.namingRules,
+    queryFn: () => api.namingRules(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 60_000,
+    enabled,
+  });
 };
 
-export const useSaveTeam = () => {
+/** Staff with `settings.tenant.edit` set every kind's prefixes (ACA-1841); idempotent. */
+export const useUpdateNamingRules = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: WithKey<TeamDraft>): ReturnType<StaffApi["saveTeam"]> =>
-      api.saveTeam({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: ["admin"] }),
-        qc.invalidateQueries({ queryKey: ["myTeams"] }),
-        qc.invalidateQueries({ queryKey: ["team"] }),
-      ]),
+    mutationFn: (
+      input: WithKey<{
+        team: readonly string[];
+        group: readonly string[];
+        channel: readonly string[];
+      }>,
+    ): ReturnType<StaffApi["updateNamingRules"]> =>
+      api.updateNamingRules({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: staffKeys.namingRules }),
   });
 };
 
@@ -71,50 +122,6 @@ export const useImportTeams = () => {
             qc.invalidateQueries({ queryKey: ["myTeams"] }),
             qc.invalidateQueries({ queryKey: notificationKeys.all }),
           ]),
-  });
-};
-
-export const useBranchStaff = (branchScopeId: Id<"scope">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["admin", "branch-staff", branchScopeId],
-    queryFn: () => api.branchStaff({ branchScopeId }),
-  });
-};
-
-export const useSaveBranchNotes = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<{ branchScopeId: Id<"scope">; notes: string }>,
-    ): ReturnType<StaffApi["saveBranchNotes"]> =>
-      api.saveBranchNotes({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "branch-staff"] }),
-  });
-};
-
-/**
- * Reviewers (`staff.photos.review`): `fileId: null` removes a staff member's official photo; a
- * `fileId` (the reviewer's own `staff_official_photo` upload, once checked) adds one on their
- * behalf, approved at once. Refreshes the admin reads and every staff photo link.
- */
-export const useSetStaffPhoto = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<{ staffId: Id<"staff">; fileId: Id<"file"> | null }>,
-    ): ReturnType<StaffApi["setStaffPhoto"]> =>
-      api.setStaffPhoto({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: ["admin"] }),
-        qc.invalidateQueries({ queryKey: staffPhotoKeys.all }),
-      ]),
   });
 };
 
@@ -201,29 +208,6 @@ export const useMyStaffPhoto = (enabled = true) => {
 };
 
 /**
- * Send one's own photo for approval (`fileId`: a `staff_official_photo` upload by the caller) or
- * withdraw the waiting one (`null`). Refreshes the photo reads and the admin reads.
- */
-export const useSubmitMyStaffPhoto = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<{ fileId: Id<"file"> | null }>,
-    ): ReturnType<StaffApi["submitMyStaffPhoto"]> =>
-      api.submitMyStaffPhoto({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: staffPhotoKeys.all }),
-        qc.invalidateQueries({ queryKey: ["admin"] }),
-      ]),
-  });
-};
-
-/**
  * Remove one's own approved official photo (SP-8: any time, no reviewer step; the file is deleted
  * at once). A waiting photo stays waiting. Generated (`generated/hooks/tenancy.ts`): refreshes the
  * photo reads (`staffPhoto`, links included, so every avatar falls back to the character) and the
@@ -253,45 +237,6 @@ export const useStaffPhotoQueue = (status: StaffPhotoQueueFilter = "needed", ena
   });
 };
 
-/**
- * Approve or reject (with a reason) a waiting photo; send the `pendingFileId` the reviewer saw.
- * `failed_precondition` codes: `tenancy_staff_photo_changed` (reload), `tenancy_staff_photo_still_checking`.
- */
-export const useReviewStaffPhoto = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<Omit<Parameters<StaffApi["reviewStaffPhoto"]>[0], "idempotencyKey">>,
-    ): ReturnType<StaffApi["reviewStaffPhoto"]> =>
-      api.reviewStaffPhoto({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: staffPhotoKeys.all }),
-        qc.invalidateQueries({ queryKey: ["admin"] }),
-      ]),
-  });
-};
-
-export const useUpdateStaff = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<Omit<Parameters<StaffApi["updateStaff"]>[0], "idempotencyKey">>,
-    ): ReturnType<StaffApi["updateStaff"]> =>
-      api.updateStaff({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: ["admin"] }),
-        qc.invalidateQueries({ queryKey: ["team"] }),
-      ]),
-  });
-};
-
 export const useCreateStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();
@@ -313,41 +258,6 @@ export const useCreateStaffInvite = () => {
 };
 
 /**
- * Staff CSV import (row 12.28): dry run + commit; refreshes the admin reads (invite list) and
- * the notification centre (row 20.14: the commit is a background job, shown under "Running").
- */
-export const useImportStaffInvites = () => usePageWrite("importStaffInvites", ["notifications"]);
-
-export const useRevokeStaffInvite = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<{ inviteId: Id<"staffInvite"> }>,
-    ): ReturnType<StaffApi["revokeStaffInvite"]> =>
-      api.revokeStaffInvite({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
-  });
-};
-
-/**
- * The signed-in invitee accepts the invite this browser opened (ACA-2144: the httpOnly cookie,
- * no token); `me` is refreshed so the academy shows.
- */
-export const useAcceptStaffInvite = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithKey<object> = {}): ReturnType<StaffApi["acceptStaffInvite"]> =>
-      api.acceptStaffInvite({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
-    onSuccess: () => qc.invalidateQueries(),
-  });
-};
-
-/**
  * Opens the invite link once (ACA-2144): the emailed code (or an older email's token) is spent
  * for the httpOnly pending-invite cookie. Single-use by design, so there is no idempotency key
  * and no retry: a second exchange of the same code answers `not_found`.
@@ -361,17 +271,5 @@ export const useExchangeStaffInvite = () => {
     ): ReturnType<StaffApi["exchangeStaffInvite"]> => api.exchangeStaffInvite(input),
     retry: false,
     onSettled: () => qc.invalidateQueries({ queryKey: staffKeys.pendingInvite }),
-  });
-};
-
-/** Whether this browser holds an opened invite, and its academy (no sign-in needed). */
-export const usePendingStaffInvite = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: staffKeys.pendingInvite,
-    queryFn: () => api.pendingStaffInvite(),
-    enabled,
-    staleTime: 0,
-    retry: false,
   });
 };

@@ -97,29 +97,68 @@ describe("protective safety actions are never refused on an offline guess", () =
   });
 });
 
+/*
+ * ACA-183 moved the safety writes to generated hooks: `useSafetyWrite` is gone, and each write in
+ * packages/academorix/api/src/core/react/safety.tsx now hands the generated write one shared option,
+ * `always` ({ networkMode: "always" }), which `useEndpointMutation` applies with the library retry
+ * off. The family consent writes stay hand-written on `useIdempotentWrite`, with the same mode.
+ */
+const apiReact = (file: string) =>
+  readFileSync(
+    resolve(__dirname, "../../../../../../../packages/academorix/api/src/core/react", file),
+    "utf8",
+  );
+
+/** The writes `useSafetyWrite` wrapped before ACA-183: every one still always tried. */
+const SAFETY_WRITES = [
+  "SavePickupPerson",
+  "RevokePickupPerson",
+  "IssuePickupCode",
+  "CancelPickupCode",
+  "SetConsent",
+  "UpdateMedicalCard",
+  "PostponeMedicalCardPrompt",
+  "SignOffIncident",
+  "AcknowledgeEmergency",
+  "AdvanceSession",
+  "VerifyPickup",
+  "ReportIncident",
+  "AdvanceRtp",
+  "RaiseConcern",
+  "UpdateSafeguardingCase",
+  "SaveCredential",
+  "SaveRatioRules",
+  "SavePickupPolicy",
+  "SaveAutonomyPolicy",
+  "RecordRtpClearance",
+  "SendEmergencyBroadcast",
+  "CloseEmergencyBroadcast",
+  "ConfirmEmergencyReached",
+  "ResendEmergencyBroadcast",
+  "DiscardEmergencyBroadcast",
+];
+
 describe("safety writes are always tried (F40 check condition)", () => {
   it("useSafetyWrite uses networkMode always, so a wired connection state never pauses a protective write", () => {
-    const src = readFileSync(
-      resolve(
-        __dirname,
-        "..",
-        "..",
-        "..",
-        "..",
-        "..",
-        "..",
-        "..",
-        "packages",
-        "academorix",
-        "api",
-        "src",
-        "core",
-        "react",
-        "safety.tsx",
-      ),
-      "utf8",
+    const src = apiReact("safety.tsx");
+    // The one option every generated safety write takes.
+    expect(src).toContain('const always: EndpointMutationOptions = { networkMode: "always" };');
+    for (const name of SAFETY_WRITES)
+      expect(src).toContain(`export const use${name} = () => use${name}Mutation(always);`);
+    // No safety write is generated without it.
+    const generatedWrites = [...src.matchAll(/=>\s*use\w+Mutation\(([^)]*)\)/g)];
+    expect(generatedWrites.length).toBeGreaterThanOrEqual(SAFETY_WRITES.length);
+    for (const m of generatedWrites) expect(m[1]).toBe("always");
+    // The family consent writes, still hand-written, keep the same mode.
+    const consent = src.slice(src.indexOf("function useFamilyConsentWrite"));
+    expect(consent.slice(0, consent.indexOf("onSettled"))).toContain('networkMode: "always"');
+  });
+
+  it("a generated write given networkMode applies it with the library retry off", () => {
+    const src = apiReact("endpoint-hooks.ts");
+    const body = src.slice(src.indexOf("export function useEndpointMutation"));
+    expect(body.slice(0, body.indexOf("onSettled"))).toContain(
+      "...(networkMode ? { networkMode, retry: false } : {}),",
     );
-    const body = src.slice(src.indexOf("function useSafetyWrite"));
-    expect(body.slice(0, body.indexOf("onSettled"))).toContain('networkMode: "always"');
   });
 });

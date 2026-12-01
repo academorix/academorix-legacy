@@ -77,6 +77,8 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
   const verify = useVerifySmsProvider();
   const fe = useFieldErrors(["provider", "accountModel", "sender", "testNumber"]);
   const readOnly = !view.canEdit;
+  // The credentials have their own permission (ACA-2676): shown, never offered, without it.
+  const credsReadOnly = !view.canEditCredentials;
 
   const [provider, setProvider] = useState<SmsProviderId>(view.provider ?? "unifonic");
   const [model, setModel] = useState<AccountModel>(view.accountModel);
@@ -257,13 +259,13 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
                     name: view.credentials.setByName ?? "—",
                   })}
                 </p>
-                {readOnly ? null : (
+                {credsReadOnly ? null : (
                   <Button size="sm" variant="secondary" onPress={() => setReplacing(true)}>
                     {t("marketing.sms.replace")}
                   </Button>
                 )}
               </div>
-            ) : readOnly ? (
+            ) : credsReadOnly ? (
               <p className="type-small text-muted">{t("marketing.sms.credentialsNotSet")}</p>
             ) : (
               <form

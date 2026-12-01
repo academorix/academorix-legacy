@@ -7,13 +7,19 @@ import { describe, expect, it } from "vitest";
 import defs from "../functions/settings-definitions.function";
 import {
   branchManagersSeeAllOf,
+  credentialRuleOf,
   DEFAULT_SETTINGS,
   earlyMinutesOf,
+  firstAiderRuleOf,
   graceMinutesOf,
+  maxWeeklyHoursOf,
+  minRestHoursOf,
   missingLocationOf,
   needApprovalOf,
   noticeDaysOf,
   placeRadiusOf,
+  restRuleOf,
+  safeguardingLeadRuleOf,
   SETTING_KEYS,
 } from "../listeners/settings-read.listener";
 
@@ -74,6 +80,26 @@ describe("workforce settings registry", () => {
     expect(d.ui?.options?.[0]?.id).toBe("refuse");
   });
 
+  it("the publish rules follow the CTO ruling: credential and safeguarding lead block, first aider and rest (10 h) warn", () => {
+    const rules = [
+      [SETTING_KEYS.credentialRule, "block"],
+      [SETTING_KEYS.safeguardingLeadRule, "block"],
+      [SETTING_KEYS.firstAiderRule, "warn"],
+      [SETTING_KEYS.restRule, "warn"],
+    ] as const;
+    for (const [key, def] of rules) {
+      const d = defs[key];
+      expect(d.default, key).toBe(def);
+      expect(checkValue(d, "block"), key).toBeNull();
+      expect(checkValue(d, "warn"), key).toBeNull();
+      expect(checkValue(d, "off"), key).not.toBeNull();
+      // An academy may only pick the stricter "block".
+      expect(d.stricterOnly, key).toEqual({ kind: "rank" });
+      expect(d.ui?.options?.[0]?.id, key).toBe("block");
+    }
+    expect(defs[SETTING_KEYS.minRestHours].default).toBe(10);
+  });
+
   it("the branch managers' reach can be locked by Ops", () => {
     expect(defs[SETTING_KEYS.branchManagersSeeAll].lockable).toBe(true);
     expect(checkValue(defs[SETTING_KEYS.needApproval], "yes")).not.toBeNull();
@@ -108,6 +134,10 @@ describe("workforce settings reader", () => {
     expect(noticeDaysOf(60)).toBe(60);
     expect(missingLocationOf("refuse")).toBe("refuse");
     expect(branchManagersSeeAllOf(false)).toBe(false);
+    expect(minRestHoursOf(24)).toBe(24);
+    expect(maxWeeklyHoursOf(1)).toBe(1);
+    expect(credentialRuleOf("warn")).toBe("warn");
+    expect(firstAiderRuleOf("block")).toBe("block");
   });
 
   it("a stored value outside the bounds falls back to the default, never to a weaker check", () => {
@@ -121,5 +151,14 @@ describe("workforce settings reader", () => {
     for (const v of [null, -1, 61, 0.5]) expect(noticeDaysOf(v)).toBe(0);
     for (const v of [null, undefined, "REFUSE", "ignore", 1])
       expect(missingLocationOf(v)).toBe("flag");
+    for (const v of [null, -1, 25, 9.5]) expect(minRestHoursOf(v)).toBe(10);
+    for (const v of [null, 0, 85]) expect(maxWeeklyHoursOf(v)).toBe(48);
+    // An unknown stored rule is the ruling's own choice, never a weaker one.
+    for (const v of [null, undefined, "off", "BLOCK", 1]) {
+      expect(credentialRuleOf(v)).toBe("block");
+      expect(safeguardingLeadRuleOf(v)).toBe("block");
+      expect(firstAiderRuleOf(v)).toBe("warn");
+      expect(restRuleOf(v)).toBe("warn");
+    }
   });
 });

@@ -11,6 +11,7 @@ counts only: a person is never drawn or named. Screens read through the API hook
 | `/venue` | `live/venue-live-view.tsx` | the live page: Plan or 3D, the hour slider and Live, the floor rail, the list of spaces, the aside (Now · Details) |
 | `/venue/wall` | `wall/venue-wall-view.tsx` | the reception screen: no shell, 3D in wall mode (slow orbit), large labels with counts, a stale stamp, Plan when 3D is not possible |
 | `/academy/facilities/venues/:venueId/edit` | `editor/venue-editor-view.tsx` | the editor: pick and place, snapping, levels, tracing over a picture, describe it, undo, autosave, publish |
+| `/venue/cameras` | `cameras/venue-cameras-view.tsx` | the venue's cameras (ACA-2832, board VenueCameras): state icon + word, the session recorded now or next, the recorder, the last recording; "Pair a recorder" (`cameras/pair-recorder.tsx`, board VenueCameraAdd) for owners and admins. Behind `venue.cameras.available` + `venue.cameras`; the live page's Cameras button shows only while they are on |
 | `/academy/facilities/venue-bench` | `venue-bench-view.tsx` | the Venue bench: any venue or a sample, Plan and 3D side by side with the venue's checks, click test and frame rate |
 
 All four follow the work-surface layout (`UI-STANDARD-NOTICE.md` W1 to W12): the rail folds, no page header, one 48 px toolbar,

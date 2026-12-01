@@ -27,10 +27,13 @@ import { competition } from "./competition";
 import { frontdesk } from "./frontdesk";
 import { identity } from "./identity";
 import { person_registry } from "./person_registry";
+import { showcase } from "./showcase";
 import { commerce } from "./commerce";
 import { finance } from "./finance";
 import { wallet } from "./wallet";
 import { planner } from "./planner";
+import { handshake } from "./handshake";
+import { oversight } from "./oversight";
 import { activity } from "./activity";
 import { ai } from "./ai";
 import { audit } from "./audit";
@@ -80,10 +83,13 @@ export default class Client {
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly identity: identity.ServiceClient
     public readonly person_registry: person_registry.ServiceClient
+    public readonly showcase: showcase.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly finance: finance.ServiceClient
     public readonly wallet: wallet.ServiceClient
     public readonly planner: planner.ServiceClient
+    public readonly handshake: handshake.ServiceClient
+    public readonly oversight: oversight.ServiceClient
     public readonly activity: activity.ServiceClient
     public readonly ai: ai.ServiceClient
     public readonly audit: audit.ServiceClient
@@ -142,10 +148,13 @@ export default class Client {
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.identity = new identity.ServiceClient(base)
         this.person_registry = new person_registry.ServiceClient(base)
+        this.showcase = new showcase.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.finance = new finance.ServiceClient(base)
         this.wallet = new wallet.ServiceClient(base)
         this.planner = new planner.ServiceClient(base)
+        this.handshake = new handshake.ServiceClient(base)
+        this.oversight = new oversight.ServiceClient(base)
         this.activity = new activity.ServiceClient(base)
         this.ai = new ai.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)

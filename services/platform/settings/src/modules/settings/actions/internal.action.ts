@@ -14,7 +14,7 @@ import { caller, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
 import { publishChanged } from "../functions/audit-publish.function";
-import { buildChain, parseSelector } from "../services/chain.service";
+import { buildChain, buildMemberChains, parseSelector } from "../services/chain.service";
 import { platformHistory } from "../services/history.service";
 import { isOperator } from "../functions/operator.function";
 import { isModulePrefix } from "../functions/module-prefix.function";
@@ -175,6 +175,10 @@ const MEMBER_DIGITS_PER_CALL = 500;
  * own value, else the academy's (an academy lock wins), else the default. One public key only,
  * never another academy; at most 500 members (the rest are ignored); an unreadable member answers
  * Latin, like the single read.
+ *
+ * The members' chains come from one read of the academy's side and one of every member's own
+ * values (`buildMemberChains`, ACA-2630 r8), not a whole chain per member. Should that read fail,
+ * each member is read on their own as before, ten at a time.
  */
 export const memberDigitsInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/member-digits" },
@@ -193,8 +197,30 @@ export const memberDigitsInternal = api(
           return false;
         }
       });
+      // A member whose value can't be resolved answers Latin, like the single read.
+      const digitsOf = (
+        layers: Parameters<typeof resolveKey>[1],
+        planHas: (gate: string) => boolean,
+      ): "latn" | "arab" => {
+        try {
+          return resolveKey(def, layers, { planHas }).value === "arab" ? "arab" : "latn";
+        } catch {
+          return "latn";
+        }
+      };
+      const chains = await buildMemberChains(a.tenantID, users).catch(() => null);
+      if (chains)
+        return {
+          members: users.map((userId) => {
+            const chain = chains.get(userId);
+            return {
+              userId,
+              digits: chain ? digitsOf(chain.layers, chain.planHas) : ("latn" as const),
+            };
+          }),
+        };
       const members: { userId: string; digits: "latn" | "arab" }[] = [];
-      // Ten members at a time: each member's chain is a few reads of this service's own tables.
+      // The batch read failed: ten members at a time, each member's own chain, as before.
       for (let i = 0; i < users.length; i += 10)
         members.push(
           ...(await Promise.all(
@@ -204,8 +230,7 @@ export const memberDigitsInternal = api(
                   authAs({ tenantID: a.tenantID, userID: userId, name: "Notifications" }),
                   sel,
                 );
-                const v = resolveKey(def, chain.layers, { planHas: chain.planHas }).value;
-                return { userId, digits: v === "arab" ? ("arab" as const) : ("latn" as const) };
+                return { userId, digits: digitsOf(chain.layers, chain.planHas) };
               } catch {
                 return { userId, digits: "latn" as const };
               }
@@ -236,10 +261,14 @@ export interface MemberAnswerWire {
 /**
  * The only keys `memberAnswers` reads. It answers as the system for any member of an academy, so
  * the list is closed: a key joins it only when a service has to read other members' own answers
- * to it (the website reads each coach's "Show me on the academy website"). Never a consent,
- * privacy, medical or AI key.
+ * to it (the website reads each coach's "Show me on the academy website"; tenancy reads which
+ * staff members acknowledged the staff photo notice line, ACA-683, before a family sees their
+ * photo). Never a consent, privacy, medical or AI key.
  */
-export const MEMBER_ANSWER_KEYS = ["marketing.website.showMe"] as const;
+export const MEMBER_ANSWER_KEYS = [
+  "marketing.website.showMe",
+  "staff.photo.noticeAcknowledged",
+] as const;
 
 /** True when `memberAnswers` may read `key` (an exact match: no prefix, no case folding). */
 export const memberAnswerKeyAllowed = (key: unknown): boolean =>

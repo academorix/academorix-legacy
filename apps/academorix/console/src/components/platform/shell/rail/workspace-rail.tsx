@@ -285,7 +285,7 @@ function PinRow({
       </button>
       <Link
         aria-current={current ? "page" : undefined}
-        className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-control border-s-2 border-transparent px-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:border-s-keyline aria-[current=page]:bg-default"
+        className="group flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-foreground aria-[current=page]:inset-ring aria-[current=page]:inset-ring-(--lit-edge)"
         to={href}
         onClick={() => track("click", { target: `nav.${id}`, area: "rail", href })}
       >
@@ -293,7 +293,7 @@ function PinRow({
           <Pictogram name={item.pictogram} size={ICON} />
         </span>
         <span
-          className={clsx("min-w-0 flex-1 truncate type-small", current && "font-semibold")}
+          className="min-w-0 flex-1 truncate type-small group-aria-[current=page]:font-semibold!"
           title={name}
         >
           {name}

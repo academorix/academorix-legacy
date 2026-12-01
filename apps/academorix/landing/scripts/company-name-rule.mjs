@@ -24,8 +24,8 @@
  * else. Every other file, living docs and the legal texts we serve included, is held to the rule in
  * full. A name split over two lines is read as one (`violations` joins each line to the next).
  *
- * The legal text we serve is v1.0.1 (`apps/academorix/docs/src/internal/policies/legal/v1.0.1`, ACA-2547): it names the company by its
- * registered name and no licence detail. The frozen v1.0 (`apps/academorix/docs/src/internal/policies/legal/v1.0`, as production published
+ * The legal text we serve is v1.0.2 (`apps/academorix/docs/src/internal/policies/legal/v1.0.2`, ACA-2753; v1.0.1, ACA-2547, is the archive
+ * that corrected the name): it names the company by its registered name and no licence detail. The frozen v1.0 (`apps/academorix/docs/src/internal/policies/legal/v1.0`, as production published
  * it) still names the unregistered company: it is in `EXEMPT`, never edited. The one thing in either
  * that still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah
  * (Terms clause 20 and its short version): a legal choice for counsel (a later legal version,
@@ -232,13 +232,15 @@ export const EMIRATE_ONLY = {
   "apps/academorix/docs/src/internal/policies/legal/v1.0/":
     "the frozen legal text v1.0 (SHA256SUMS-pinned, as production published it): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (ACA-2138)",
   "apps/academorix/docs/src/internal/policies/legal/v1.0.1/":
-    "the legal text v1.0.1 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
+    "the legal text v1.0.1, archived (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
+  "apps/academorix/docs/src/internal/policies/legal/v1.0.2/":
+    "the legal text v1.0.2 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
   "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":
-    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
+    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.2 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts":
-    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
+    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.2 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "apps/academorix/docs/src/internal/policies/legal/v2.2/terms.en.md":
     "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts":
@@ -335,12 +337,12 @@ export const CODE_ONLY_FIELDS = {
 
 /**
  * The English content sources that may type the company's name: the module generated from the
- * versioned legal text we serve (`apps/academorix/docs/src/internal/policies/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
+ * versioned legal text we serve (`apps/academorix/docs/src/internal/policies/legal/v1.0.2`, its own source of truth, SHA256SUMS-pinned).
  * Every other English content source reads it from `LEGAL_ENTITY` (`src/functions/marketing/site.function.ts`).
  */
 export const TYPED_NAME_SOURCES = {
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":
-    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
+    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.2 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
 };
 
 const under = (paths, path) =>
@@ -379,7 +381,7 @@ export function isLegalTranslation(key, value, legal) {
 }
 
 /**
- * Every string of the legal text we serve (v1.0.1) as the generated modules hold it (English and
+ * Every string of the legal text we serve (v1.0.2) as the generated modules hold it (English and
  * Arabic), plus the translation of each such string in the language dictionaries
  * (`public/i18n/*.json`; Arabic and Russian are generated from their TypeScript sources), e.g. a
  * document's summary in its hero, when it passes `isLegalTranslation`.

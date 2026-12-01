@@ -36,10 +36,14 @@ export async function onCoachStaffChanged(m: StaffChangedV1): Promise<boolean> {
   return true;
 }
 
-/** A role was revoked (perhaps the last staff role): drop the cache (exported for tests). */
+/**
+ * A role was revoked (perhaps the last staff role): drop the cache (exported for tests).
+ * Idempotent (a second drop of a dropped entry changes nothing) and strict: a failed drop throws so
+ * Pub/Sub retries, never swallowed (ACA-2929).
+ */
 export async function onCoachGrantChanged(m: GrantChangedV1): Promise<boolean> {
-  if (m.kind !== "revoked") return false;
-  await dropSiteData(m.tenantId);
+  if (m.version !== 1 || m.kind !== "revoked") return false;
+  await dropSiteData(m.tenantId, { strict: true });
   return true;
 }
 

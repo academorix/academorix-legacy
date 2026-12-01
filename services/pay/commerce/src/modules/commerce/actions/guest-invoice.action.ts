@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
@@ -6,6 +6,7 @@ import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { InvoiceRow, OrderRow } from "../../../database/entities/entities";
 import { voidExternalOrder } from "./external-orders.action";
+import { moneyGate } from "../functions/gate.function";
 import { resolveIssuer } from "../services/issuer.service";
 import { DERIVED, systemActor, userActor, writeOp, type Actor } from "../services/op.service";
 import { createOrder } from "../functions/orders.function";
@@ -13,7 +14,6 @@ import { insertPayLink } from "./pay-links.action";
 import { loadSettings } from "../../settings/functions/settings.function";
 import { withoutDemoTenants } from "#lib/demo-tenants";
 import { tenancy } from "~encore/clients";
-import { withTenant } from "@academorix/db";
 import { getOrm } from "../../../database/orm";
 import { knownTenants } from "./outbox.action";
 import {
@@ -31,14 +31,22 @@ import { ensureWalkInPayer } from "./walk-in.action";
  *   createGuestInvoice  idempotent by `externalRef` ("hire-quote:<quoteId>"): the same ref returns the same invoice and
  *                       mints a fresh link (the token is the credential: only its hash is stored, so a replay cannot
  *                       return the first one). Lines are VAT-INCLUDED when `entry` is "gross"; the invoice total must
- *                       equal `expectedTotalMinor` (what the hirer accepted) or NOTHING is created.
+ *                       equal `expectedTotalMinor` (what the hirer accepted) or NOTHING is created. The link lives
+ *                       `commerce.guestPayLinkDays`, never past `linkExpiresBy` (the end of the quote's validity).
  *   voidGuestInvoice    voids an UNPAID guest invoice (a replaced or declined quote); a paid one is refused.
  *
  * The paid status comes only from the signed provider path (pay-links.ts, `payment_intent.succeeded`): there is no
  * endpoint here that marks anything paid. Amounts are integer minor units. No deposit: the hire is the invoice.
+ *
+ * Money module gate (owner decision D2, ACA-1712): a guest invoice is an order and an online card payment, so both
+ * creates refuse with `money_module_off` while the academy's `payments` module is off, before any other work. The
+ * signed-in create asks with the caller's AuthData; the public hire page (no session) asks for the academy's own
+ * answer. The void stays open: an unpaid invoice made while the module was on can still be withdrawn after it is
+ * switched off. The retention sweep is a job and is never gated.
  */
 
 const REF = /^hire-quote:[A-Za-z0-9_.-]{4,140}$/;
+const DAY_MS = 86_400_000;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 export interface GuestInvoiceLine {
@@ -75,7 +83,19 @@ export type GuestInvoiceRequest = {
   /** The VAT-included hire total the hirer accepted; a different computed total refuses, creating nothing. */
   expectedTotalMinor: number;
   lines: GuestInvoiceLine[];
+  /**
+   * The latest the link may work (ISO time), such as the end of the quote's validity: the link lives the shorter of
+   * this and `commerce.guestPayLinkDays`. Already passed: refused (`commerce_guest_invoice_link_window_passed`) before
+   * anything is created. Absent: the setting alone.
+   */
+  linkExpiresBy?: string;
 };
+
+const linkWindowPassed = () =>
+  coded.failedPrecondition(
+    "commerce_guest_invoice_link_window_passed",
+    "the offer this link pays for has already closed",
+  );
 
 /** The whole create, for whoever acts: a signed-in manager (`userActor`) or the public hire page (`systemActor`). */
 async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<GuestInvoiceWire> {
@@ -98,6 +118,12 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
       throw invalid("a quantity is a whole number from 1 to 1000");
     if (!l.description.trim() || l.description.length > 200)
       throw invalid("a line needs a short description");
+  }
+  let capMs: number | null = null;
+  if (req.linkExpiresBy !== undefined) {
+    capMs = Date.parse(req.linkExpiresBy);
+    if (!Number.isFinite(capMs)) throw invalid("linkExpiresBy is an ISO date-time");
+    if (capMs <= Date.now()) throw linkWindowPassed();
   }
   const issuer = await resolveIssuer(actor, req.scopeId, req.currency);
   const days = await guestPayLinkDays(actor.tenantID);
@@ -160,13 +186,15 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
   );
   // 2. A fresh pay link. The token is the credential: it leaves through a closure, never through the stored result
   //    of the write (the idempotency store keeps responses), and every call has its own key.
-  let minted: {
-    token: string;
-    expiresAt: string;
-    totalMinor: number;
-    currency: string;
-    number: string;
-  } | null = null;
+  const minted: {
+    link?: {
+      token: string;
+      expiresAt: string;
+      totalMinor: number;
+      currency: string;
+      number: string;
+    };
+  } = {};
   await writeOp(
     actor,
     {
@@ -181,6 +209,9 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
         { id: invoiceId as never },
         { filters: { scope: false } },
       );
+      // The link never outlives what it pays for: the shorter of the setting and `linkExpiresBy` (a part of a day).
+      const ttlDays = capMs === null ? days : Math.min(days, (capMs - tx.now.getTime()) / DAY_MS);
+      if (ttlDays <= 0) throw linkWindowPassed();
       const { token, expiresAt } = await insertPayLink(
         tx.em,
         tx.tenantID,
@@ -188,9 +219,9 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
         null,
         tx.now,
         "system",
-        days,
+        ttlDays,
       );
-      minted = {
+      minted.link = {
         token,
         expiresAt: expiresAt.toISOString(),
         totalMinor: inv.totalMinor,
@@ -199,7 +230,14 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
       };
     },
   );
-  const link = minted!;
+  const link = minted.link;
+  // Two calls for the same ref in the same millisecond share a link key: the second replays the first's stored
+  // answer, its closure never runs and no token reaches it. It asks again; nothing is lost (the invoice is there).
+  if (!link)
+    throw coded.aborted(
+      "commerce_guest_invoice_link_try_again",
+      "the pay link could not be made; try again",
+    );
   return {
     invoiceId,
     invoiceNumber: link.number,
@@ -219,14 +257,19 @@ export const createGuestInvoice = api(
     tags: ["writes-as-caller"],
   },
   async (req: GuestInvoiceRequest): Promise<GuestInvoiceWire> =>
-    guard(async () => createGuest(userActor(tenantCaller()), req)),
+    guard(async () => {
+      const a = tenantCaller();
+      await moneyGate.requireModule("payments", a.tenantID);
+      return createGuest(userActor(a), req);
+    }),
 );
 
 /**
  * The same create for the PUBLIC hire page: the hirer who accepts a quote has no session, so facilities calls this
  * with the tenant it resolved from the host (never from client input). Internal only (`expose: false`, no public
  * route); the scope must belong to that tenant or the invoicing entity read refuses it. Acts as the system actor
- * "Hire page"; idempotent by externalRef exactly like `createGuestInvoice`.
+ * "Hire page"; idempotent by externalRef exactly like `createGuestInvoice`. Refuses with `money_module_off` while
+ * the academy's own `payments` module is off (no member's override: there is no member).
  */
 export const createGuestInvoiceForTenant = api(
   {
@@ -239,11 +282,15 @@ export const createGuestInvoiceForTenant = api(
     guard(async () => {
       const { tenantId, ...rest } = req;
       fromPublicId("tenant", tenantId);
+      await moneyGate.requireModuleForAcademy("payments", tenantId);
       return createGuest(systemActor(tenantId, "Hire page"), rest);
     }),
 );
 
-/** Void the UNPAID guest invoice behind `externalRef` (a replaced or declined quote). A paid one is refused. */
+/**
+ * Void the UNPAID guest invoice behind `externalRef` (a replaced or declined quote). A paid one is refused. Not gated:
+ * withdrawing an invoice made while `payments` was on must still work once it is switched off.
+ */
 export const voidGuestInvoice = api(
   {
     expose: false,

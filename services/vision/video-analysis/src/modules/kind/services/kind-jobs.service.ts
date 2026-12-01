@@ -28,6 +28,7 @@ import {
   footageMinutesFor,
   footageSecondsOf,
   MATCH_KINDS,
+  TRACKING_KIND,
   type VideoJobKind,
 } from "../functions/kind-jobs-rules.function";
 import {
@@ -89,9 +90,11 @@ export async function submitCloudRunKindJob(
   // A blur may keep its match (a match's video) or not; a highlight cut keeps its match; the rest none.
   if (input.kind !== BLUR_KIND && (input.matchId !== null) !== MATCH_KINDS.includes(input.kind))
     throw APIError.internal("a highlight cut keeps its match; other kinds have none");
-  // The blur pass never leaves Doha: only the CPU job runs it.
+  // The blur pass never leaves Doha: only the CPU job runs it. Nor does tracking work (ADR 0080).
   if (input.kind === BLUR_KIND && runner.name !== CLOUDRUN)
     throw APIError.internal("the blur pass runs on the Doha CPU job only");
+  if (input.kind === TRACKING_KIND && runner.name !== CLOUDRUN)
+    throw APIError.internal("tracking work runs on the Doha CPU job only");
   if ((await inTenant(a.tenantID, openRemoteJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
   // GPU work reads only a face-blurred copy made in Doha first (blur.ts, ADR 0073 phase B): find or
   // start the blur of the very file this job reads before anything is reserved.

@@ -36,14 +36,25 @@ test("the approval page shows the region and sends the name only when it is tick
     s,
     /connect\.ask\.asked", \{\s*shop: host,\s*date: formatDateTime\(preview\.requestedAt\)/,
   );
-  const hooks = readFileSync(
-    new URL(
-      "../../../../../packages/academorix/api/src/core/react/website-revamp.tsx",
-      import.meta.url,
-    ),
-    "utf8",
+  // ACA-183: Allow is the generated write, re-exported under the name the page imports; what it
+  // takes is the client contract's input, where the name opt-in is optional (off unless ticked).
+  const api = (p) =>
+    readFileSync(
+      new URL(`../../../../../packages/academorix/api/src/${p}`, import.meta.url),
+      "utf8",
+    );
+  assert.match(
+    api("core/react/website-revamp.tsx"),
+    /export \{[^}]*\buseApproveWidgetConnectMutation as useApproveWidgetConnect\b[^}]*\} from "\.\.\/generated\/hooks\/website-revamp";/,
   );
-  assert.match(hooks, /showApproverName\?: boolean/);
+  assert.match(
+    api("core/generated/hooks/website-revamp.ts"),
+    /export const useApproveWidgetConnectMutation = \(options\?: EndpointMutationOptions\) =>\s*useEndpointMutation\(E\.approveWidgetConnect, \(api, input: In<"approveWidgetConnect">\) => api\.approveWidgetConnect\(input\), options\);/,
+  );
+  assert.match(
+    api("site-revamp.ts"),
+    /approveWidgetConnect\(\s*input: Idempotent & \{ code: string; showApproverName\?: boolean \},/,
+  );
 });
 
 test("a domain added by an erased member says 'a former member' in both lists", () => {

@@ -8,6 +8,7 @@ import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
+import { MyAiChannelUsage } from "./ai-channel-usage";
 
 /*
  * Settings → AI, credits (ADR 0038, plan ai-full-scope §8): "My usage" for everyone and, for
@@ -23,6 +24,7 @@ export function AiCreditsCards({ canManage }: { canManage: boolean }) {
   return (
     <>
       <MyCredits />
+      <MyAiChannelUsage />
       {canManage ? <AcademyCredits /> : null}
     </>
   );

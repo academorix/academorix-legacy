@@ -1,6 +1,6 @@
 # Oversight error codes: the platform catalogue
 
-Status: REGISTERED (ACA-842, 26 Nov 2026). The 216 codes below (213 from reasons and the three family defaults) are
+Status: REGISTERED (ACA-842, 26 Nov 2026). The 217 codes below (214 from reasons and the three family defaults) are
 `OVERSIGHT_ERROR_CODES` in `packages/academorix/domain/src/core/errors/error-codes-oversight.error.ts`, spread into `ERROR_CODES`. The
 source is `packages/oversight/api/src/core/reason-codes.ts` (`OVERSIGHT_REASON_CODES`);
 `core.reason-codes.test.ts` fails when this file, that table and the catalogue disagree.
@@ -41,6 +41,7 @@ other service's codes do.
 | Reason | Platform code |
 | --- | --- |
 | `reauth_required` | `step_up_required` |
+| `sso_reauth_required` | `sso_reauth_required` |
 | `second_factor_required` | `realm_second_factor_required` |
 | `principal_not_allowed` | `principal_not_allowed` |
 | `authority_principal_required` | `authority_principal_required` |
@@ -53,6 +54,13 @@ a non-official on an Oversight endpoint). They are in the catalogue (`error-code
 
 `reauth_required` moves from `failed_precondition` to the platform's `permission_denied` (`services/platform/service-kit/step-up.ts`
 `requireFreshSecondFactor`, the same ten-minute window as spec 7.8.5).
+
+`sso_reauth_required` (`permission_denied`, details `purpose` and `provider`) is a record that names a person while the
+authority connected its single sign-on and the session has not confirmed through it in the last ten minutes
+(`services/platform/service-kit/step-up.ts` `requireFreshSsoStepUp`; board AuthRealmStates F). `beginSsoStepUp` starts the confirmation.
+The server throws the reason word itself as the code (ACA-2630, 30 Nov 2026): one word from the server to the screen.
+The platform's earlier, second name for it is retired; no endpoint threw it (`services/oversight` has no named-record
+route yet, ACA-2880).
 
 ## A code for a refusal with no reason
 
@@ -67,7 +75,7 @@ a non-official on an Oversight endpoint). They are in the catalogue (`error-code
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Oversight codes (213 from reasons)
+## Oversight codes (214 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 
@@ -227,6 +235,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_person_in_text` | `invalid_argument` | 400 |
 | `oversight_photo_refused` | `failed_precondition`, `invalid_argument` | 400 |
 | `oversight_place_not_confirmed` | `failed_precondition` | 400 |
+| `oversight_presence_refused` | `failed_precondition` | 400 |
 | `oversight_proof_picture_used` | `failed_precondition` | 400 |
 | `oversight_projection_needed` | `failed_precondition` | 400 |
 | `oversight_provider_down` | `failed_precondition` | 400 |

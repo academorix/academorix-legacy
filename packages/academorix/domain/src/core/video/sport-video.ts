@@ -6,6 +6,7 @@
  * name: ask the registry.
  */
 import { sport } from "../sports/sports";
+import type { VideoSetPieceType } from "./result-schema";
 
 export interface VideoLandmarkDef {
   /** A stable key (`corner_far_left` …); the apps' catalogs carry the words. */
@@ -37,6 +38,40 @@ export interface SportVideoConfig {
   landmarks?: readonly VideoLandmarkDef[];
 }
 
+/**
+ * What the pipeline can add for a sport beyond the numbers every field sport gets (ACA-2829),
+ * read through `sportMatchData(key)`. A sport that leaves a part out gets none of that data: the
+ * analytics boards show "needs the pipeline" for it instead of an empty chart.
+ */
+export interface SportVideoMatchData {
+  /**
+   * The periods the sport plays: how many (halves 2, quarters 4) and the usual length in minutes.
+   * A hint for the worker's break finding and for a coach marking them, never forced.
+   */
+  periods: { count: number; minutes: number | null };
+  /** The set pieces the pipeline looks for; empty: the sport has no set-piece rule. */
+  setPieces: readonly VideoSetPieceType[];
+  /** Set-piece geometry in metres, from the sport's rules (scaled down by the worker on a small pitch). */
+  setPieceGeometry?: {
+    /** The penalty mark's distance from the goal line. */
+    penaltyMarkM: number;
+    /** The goal area's depth from the goal line and half its width. */
+    goalAreaDepthM: number;
+    goalAreaHalfWidthM: number;
+  };
+  /**
+   * Pressing: a defender within `radiusM` of the ball carrier counts as closing down; at least
+   * `minPressers` of them for `minS` seconds is a press. Absent: the sport has no pressing rule.
+   */
+  press?: { radiusM: number; minS: number; minPressers: number };
+  /** Tag suggestions for a coach (stable keys; the words come from the apps' catalogs). */
+  tagPresets: readonly { key: string; colour: VideoTagColour }[];
+}
+
+/** The HeroUI colour a tag is drawn in (never a hex value: the theme decides). */
+export const VIDEO_TAG_COLOURS = ["default", "accent", "success", "warning", "danger"] as const;
+export type VideoTagColour = (typeof VIDEO_TAG_COLOURS)[number];
+
 /** Every rectangular field has these (corners, the halfway line's ends, the centre). */
 export const VIDEO_BASE_LANDMARKS: readonly VideoLandmarkDef[] = [
   { key: "corner_far_left", fx: 0, fy: 0 },
@@ -61,6 +96,22 @@ export const VIDEO_DEFAULT_CONFIG: SportVideoConfig = {
 /** The sport's video settings (its own block, or the generic defaults). */
 export function sportVideo(key: string | null | undefined): SportVideoConfig {
   return sport(key).video ?? VIDEO_DEFAULT_CONFIG;
+}
+
+/** What a sport with no match-data rules of its own gets: two periods as a hint, nothing else. */
+export const VIDEO_DEFAULT_MATCH_DATA: SportVideoMatchData = {
+  periods: { count: 2, minutes: null },
+  setPieces: [],
+  tagPresets: [
+    { key: "good_play", colour: "success" },
+    { key: "to_work_on", colour: "warning" },
+    { key: "key_moment", colour: "accent" },
+  ],
+};
+
+/** The sport's match-data rules (its own, or the generic ones). */
+export function sportMatchData(key: string | null | undefined): SportVideoMatchData {
+  return sport(key).videoMatchData ?? VIDEO_DEFAULT_MATCH_DATA;
 }
 
 export interface VideoLandmark {

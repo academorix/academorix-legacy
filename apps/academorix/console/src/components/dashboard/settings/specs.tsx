@@ -8,6 +8,8 @@ import { moduleOn } from "@/functions/config.function";
 import type { useT } from "@/components/i18n/i18n";
 
 import type { SettingsScope } from "./scope";
+import { AddOnRows } from "../plan/add-on-rows";
+import { AiChannelRows } from "./ai-channel-usage";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { BalanceAndPayoutsEntry, StripeConnectRows } from "./connect-card";
 import { PayEntryRows } from "./pay-parts";
@@ -208,11 +210,25 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           render: () => <UsageRows />,
         },
         {
+          id: "add-ons",
+          title: t("console.billing.addOns.title"),
+          helper: t("console.billing.addOns.helper"),
+          flush: true,
+          render: () => <AddOnRows />,
+        },
+        {
           id: "ai-credits",
           title: t("console.settings.billing.ai.title"),
           helper: t("console.settings.billing.ai.helper"),
           flush: true,
           render: () => <AiCreditRows />,
+        },
+        {
+          id: "ai-channels",
+          title: t("console.ai.channels.title"),
+          helper: t("console.ai.channels.helper"),
+          flush: true,
+          render: () => <AiChannelRows />,
         },
         {
           id: "invoices",

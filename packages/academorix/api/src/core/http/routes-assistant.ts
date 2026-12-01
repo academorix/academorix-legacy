@@ -41,6 +41,16 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "PUT /ai/settings",
     impl: (c) => (i) => wire(c.enc.ai.updateAiSettings(i)),
   },
+  aiQualityModes: {
+    service: "ai",
+    endpoint: "GET /ai/quality-modes",
+    impl: (c) => () => wire(c.enc.ai.aiQualityModes()),
+  },
+  updateAiQualityModes: {
+    service: "ai",
+    endpoint: "PUT /ai/quality-modes",
+    impl: (c) => (i) => wire(c.enc.ai.updateAiQualityModes(i)),
+  },
   myAssistantJobs: {
     service: "assistant",
     endpoint: "GET /assistant/jobs",
@@ -66,6 +76,17 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     service: "ai",
     endpoint: "GET /ai/credits/academy",
     impl: (c) => () => wire(c.enc.ai.academyAiCredits()),
+  },
+  // ACA-2751: usage by channel and outside assistants; the server checks who may see the academy.
+  myAiChannelUsage: {
+    service: "ai",
+    endpoint: "GET /ai/usage/channels/me",
+    impl: (c) => () => wire(c.enc.ai.myAiChannelUsage()),
+  },
+  academyAiChannelUsage: {
+    service: "ai",
+    endpoint: "GET /ai/usage/channels/academy",
+    impl: (c) => () => wire(c.enc.ai.academyAiChannelUsage()),
   },
   aiAllowances: {
     service: "ai",
@@ -110,6 +131,9 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         c.enc.support.operatorAssistant({
           question: i.question,
           ...(i.academyId !== undefined ? { academyId: i.academyId } : {}),
+          ...(i.previous !== undefined
+            ? { previous: { question: i.previous.question, reply: i.previous.reply } }
+            : {}),
         }),
       ),
   },
@@ -323,6 +347,7 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         c.enc.assistant.connectorConsent({
           client: i.client,
           ...(i.name !== undefined ? { name: i.name } : {}),
+          ...(i.catalogue !== undefined ? { catalogue: i.catalogue } : {}),
         }),
       ),
   },
@@ -336,6 +361,7 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
           clientId: i.clientId,
           ...(i.clientName !== undefined ? { clientName: i.clientName } : {}),
           scopes: [...i.scopes],
+          ...(i.catalogue !== undefined ? { catalogue: i.catalogue } : {}),
         }),
       ),
   },
@@ -348,6 +374,182 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     service: "assistant",
     endpoint: "DELETE /assistant/connectors/grants/:id",
     impl: (c) => (i) => wire(c.enc.assistant.revokeConnectorGrant(i.id)),
+  },
+  aiDataFlow: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/data-flow",
+    impl: (c) => () => wire(c.enc.assistant.aiDataFlowView()),
+  },
+  recordAiChannelProvider: {
+    service: "assistant",
+    endpoint: "POST /assistant/ai/channel-providers",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.recordAiChannelProvider({
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+        }),
+      ),
+  },
+  removeAiChannelProvider: {
+    service: "assistant",
+    endpoint: "DELETE /assistant/ai/channel-providers/:channel",
+    impl: (c) => (i) => wire(c.enc.assistant.removeAiChannelProvider(i.channel)),
+  },
+  aiPolicy: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/policy",
+    impl: (c) => () => wire(c.enc.assistant.aiPolicy()),
+  },
+  setAiPolicy: {
+    service: "assistant",
+    endpoint: "PUT /assistant/ai/policy",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAiPolicy({
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          policy: i.policy,
+        }),
+      ),
+  },
+  aiConnectOptions: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/connect-options",
+    impl: (c) => () => wire(c.enc.assistant.aiConnectOptions()),
+  },
+  aiPolicyCeiling: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/organizations/:accountId/ceiling",
+    impl: (c) => (i) => wire(c.enc.assistant.aiPolicyCeiling(i.accountId)),
+  },
+  setAiPolicyCeiling: {
+    service: "assistant",
+    endpoint: "PUT /assistant/ai/organizations/:accountId/ceiling",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAiPolicyCeiling(i.accountId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          ceiling: i.ceiling,
+        }),
+      ),
+  },
+  aiChannelConsents: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/channel-consents",
+    impl: (c) => () => wire(c.enc.assistant.aiChannelConsents()),
+  },
+  setAiChannelConsent: {
+    service: "assistant",
+    endpoint: "PUT /assistant/ai/channel-consents/:channel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAiChannelConsent(i.channel, {
+          idempotencyKey: i.idempotencyKey,
+          on: i.on,
+        }),
+      ),
+  },
+  unlinkAiChannel: {
+    service: "assistant",
+    endpoint: "DELETE /assistant/ai/channel-consents/:channel/link",
+    impl: (c) => (i) => wire(c.enc.assistant.unlinkAiChannel(i.channel)),
+  },
+  connectorStaffSwitch: {
+    service: "assistant",
+    endpoint: "GET /assistant/connectors/staff-switch",
+    impl: (c) => () => wire(c.enc.assistant.connectorStaffSwitch()),
+  },
+  setConnectorStaffSwitch: {
+    service: "assistant",
+    endpoint: "PUT /assistant/connectors/staff-switch",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.setConnectorStaffSwitch({ idempotencyKey: i.idempotencyKey, on: i.on })),
+  },
+  outsideApprovals: {
+    service: "assistant",
+    endpoint: "GET /assistant/approvals/requests",
+    impl: (c) => () => wire(c.enc.assistant.outsideApprovals()),
+  },
+  outsideApproval: {
+    service: "assistant",
+    endpoint: "GET /assistant/approvals/requests/:id",
+    impl: (c) => (i) => wire(c.enc.assistant.outsideApproval(i.id)),
+  },
+  approveOutsideApproval: {
+    service: "assistant",
+    endpoint: "POST /assistant/approvals/requests/:id/approve",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.approveOutsideApproval(i.id, {
+          previewHash: i.previewHash,
+          ...(i.via !== undefined ? { via: i.via } : {}),
+        }),
+      ),
+  },
+  declineOutsideApproval: {
+    service: "assistant",
+    endpoint: "POST /assistant/approvals/requests/:id/decline",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.declineOutsideApproval(i.id, i.via !== undefined ? { via: i.via } : {})),
+  },
+  // Linking a chat and Connected apps (ACA-2718): the token travels in the body, never a path.
+  channelLinkRequest: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/requests/view",
+    impl: (c) => (i) => wire(c.enc.assistant.viewChannelLinkRequest({ token: i.token })),
+  },
+  confirmChannelLinkRequest: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/requests/confirm",
+    impl: (c) => (i) => wire(c.enc.assistant.confirmChannelLinkRequest({ token: i.token })),
+  },
+  channelLinks: {
+    service: "assistant",
+    endpoint: "GET /assistant/channel-links",
+    impl: (c) => () => wire(c.enc.assistant.channelLinks()),
+  },
+  revokeChannelLink: {
+    service: "assistant",
+    endpoint: "DELETE /assistant/channel-links/:id",
+    impl: (c) => (i) => wire(c.enc.assistant.revokeChannelLink(i.id)),
+  },
+  moveChannelLink: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/move-here/:channel",
+    impl: (c) => (i) => wire(c.enc.assistant.moveChannelLink(i.channel)),
+  },
+  startChannelLink: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/starts",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.startChannelLink({
+          channel: i.channel,
+          ...(i.locale === undefined ? {} : { locale: i.locale }),
+        }),
+      ),
+  },
+  channelLinkStart: {
+    service: "assistant",
+    endpoint: "GET /assistant/channel-links/starts/:channel",
+    impl: (c) => (i) => wire(c.enc.assistant.channelLinkStart(i.channel)),
+  },
+  confirmChannelLinkStart: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/starts/:channel/confirm",
+    impl: (c) => (i) => wire(c.enc.assistant.confirmChannelLinkStart(i.channel)),
+  },
+  channelStepUp: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/step-up/view",
+    impl: (c) => (i) => wire(c.enc.assistant.viewChannelStepUp({ token: i.token })),
+  },
+  confirmChannelStepUp: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/step-up/confirm",
+    impl: (c) => (i) => wire(c.enc.assistant.confirmChannelStepUp({ token: i.token })),
   },
   savedGuides: {
     service: "assistant",
@@ -409,6 +611,35 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
       wire(
         c.enc.assistant.seedPlatformGuides({
           idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorAiClientBlocks: {
+    service: "assistant",
+    endpoint: "GET /assistant/operator/ai-clients/blocks",
+    impl: (c) => () => wire(c.enc.assistant.operatorAiClientBlocks()),
+  },
+  blockAiClient: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/ai-clients/block",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.blockAiClient({
+          idempotencyKey: i.idempotencyKey,
+          clientId: i.clientId,
+          reason: i.reason,
+        }),
+      ),
+  },
+  unblockAiClient: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/ai-clients/unblock",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.unblockAiClient({
+          idempotencyKey: i.idempotencyKey,
+          clientId: i.clientId,
           reason: i.reason,
         }),
       ),

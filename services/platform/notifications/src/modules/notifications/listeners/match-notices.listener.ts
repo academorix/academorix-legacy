@@ -15,8 +15,11 @@ import { guardiansOf } from "./subscriptions.listener";
  * Match Day alerts (plan ai-full-scope §16) from `competition.match-events` (ids + kind only).
  * Who gets what is the pure `matchIntents` (domain match/notices.ts); this file gathers the
  * audience: the team's families from scheduling, their "Live match alerts" choice from settings,
- * the scorer's / injured child's guardians from our guardian links, and medical staff covering
- * the team from iam. Goal and full-time alerts need `match.goalPush`; injury notices `match.live`.
+ * the scorer's / injured child's guardians from our guardian links, the scorer's own login from
+ * scheduling's self links, and medical staff covering the team from iam. Only the scorer's
+ * guardians and the scorer themself get the named goal alert (owner decision, 28 Nov); everyone
+ * else gets the kind-only one. Goal and full-time alerts need `match.goalPush`; injury notices
+ * `match.live`.
  * Everything goes through `deliverIntent`, so quiet hours, digests and the matrix apply.
  */
 
@@ -60,11 +63,17 @@ export async function onMatchEvents(m: MatchEventsV1): Promise<number> {
   if (!ev || ev.voidedAt) return 0;
   const sys = { authData: authAs({ tenantID: m.tenantId, name: "Notifications" }) };
   let optedIn: string[] = [];
+  let scorerSelf: string[] = [];
   if (goalPushOn) {
-    const { users } = await scheduling.teamAudience({ teamId: facts.teamId }, sys);
+    const { users, selves } = await scheduling.teamAudience({ teamId: facts.teamId }, sys);
     const families = users.filter((u) => u.relation === "guardian" || u.relation === "self");
     for (const u of families) if (await liveAlertsOn(m.tenantId, u.userId)) optedIn.push(u.userId);
     optedIn = [...new Set(optedIn)];
+    // The scorer's own login (an athlete with an account): named like the scorer's guardians.
+    if (m.kind === "goal" && m.side === "ours" && m.athleteId)
+      scorerSelf = [
+        ...new Set(selves.filter((s) => s.athleteId === m.athleteId).map((s) => s.userId)),
+      ];
   }
   const kids = m.athleteId
     ? await guardiansOf(m.tenantId, [m.athleteId])
@@ -91,6 +100,7 @@ export async function onMatchEvents(m: MatchEventsV1): Promise<number> {
     at: m.occurredAt,
     optedIn,
     scorerGuardians: m.kind === "goal" ? guardians : [],
+    scorerSelf,
     scorerFirstName: facts.firstName,
     medicalStaff,
     childGuardians: m.kind === "injury_flag" ? guardians : [],

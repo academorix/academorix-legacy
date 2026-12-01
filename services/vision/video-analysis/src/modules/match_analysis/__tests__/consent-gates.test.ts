@@ -5,10 +5,14 @@
 // Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { withTenant } from "@academorix/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
+import {
+  consentChanged,
+  type ConsentChangedV1,
+} from "../../../../../../care/safety/src/infra/topics";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
@@ -73,6 +77,25 @@ const withdraw = (athleteId: string, kind: "video" | "video_analysis") =>
     granted: false,
     occurredAt: new Date().toISOString(),
   });
+
+/**
+ * Run `act` with safety's `consent-changed` held back (published to no subscriber) and return the
+ * last answer it announced. The live `video-analysis-consent` subscription otherwise races the
+ * test's own hand-over of the same withdrawal for the same rows, and whichever runs second
+ * unlinks nothing (it won on the 22d stack, ACA-2630). Holding it, the test hands the very
+ * message safety published to the handler, so the count is exactly the unlink it caused.
+ */
+async function heldAnnouncement(act: () => Promise<unknown>): Promise<ConsentChangedV1> {
+  const spy = vi.spyOn(consentChanged, "publish").mockResolvedValue("held");
+  try {
+    await act();
+    const last = spy.mock.calls.at(-1)?.[0];
+    if (!last) throw new Error("safety announced no consent change");
+    return last;
+  } finally {
+    spy.mockRestore();
+  }
+}
 
 beforeAll(async () => {
   w = await videoWorld("vcg");
@@ -147,12 +170,24 @@ describe("a child needs both consents", () => {
       guardian,
     );
     expect((await link("t1", w.p[0]!)).athleteId).toBe(w.p[0]);
-    // Taking one back is enough to unlink again.
-    await safety.setConsent(
-      { idempotencyKey: idem(), athleteId: w.p[0]!, kind: "video", granted: false },
-      guardian,
+    // Taking one back is enough to unlink again: safety announces the withdrawal, and that very
+    // message unlinks the track.
+    const announced = await heldAnnouncement(() =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: w.p[0]!, kind: "video", granted: false },
+        guardian,
+      ),
     );
-    expect((await withdraw(w.p[0]!, "video")).unlinked).toBe(1);
+    expect(announced).toMatchObject({
+      version: 1,
+      tenantId: w.tenantId,
+      athleteId: w.p[0],
+      kind: "video",
+      granted: false,
+    });
+    expect((await onConsentChanged(announced)).unlinked).toBe(1);
+    // A redelivery of it finds nothing more.
+    expect((await onConsentChanged(announced)).unlinked).toBe(0);
     expect((await rows()).identities.find((x) => x.trackId === "t1")!.athleteId).toBeNull();
   });
 });

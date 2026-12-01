@@ -35,7 +35,7 @@ import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { FileUpload } from "@/components/file-upload/file-upload";
 import { useProofStep } from "@/components/presence/use-presence";
 import { PersonAvatar } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";

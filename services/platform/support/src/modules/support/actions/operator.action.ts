@@ -1,4 +1,4 @@
-import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import { ACADEMY_PLAN_CURRENCY, ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
@@ -8,6 +8,7 @@ import type { AuthData } from "#lib/auth-data";
 import { caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { originChanges, originOf } from "./action-origin";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -31,9 +32,17 @@ import {
 import { logOperatorAction } from "../../operator_roster/services/trail.service";
 import {
   growthSeries,
+  monthlyRevenueMinor,
   paymentsSummary,
   revenueSummary,
 } from "../../operator_console/functions/ops-metrics.function";
+import {
+  NO_EXTRAS,
+  ownerIds,
+  tenantExtras,
+  type ExtrasSources,
+  type TenantExtras,
+} from "./operator-tenant-extras";
 import type {
   EnteredSessionWire,
   OperatorGrantWire,
@@ -49,7 +58,8 @@ import type {
  * The Operator Console's API (spec 046, Requirements 3 and 5). Every route requires the Operator
  * Flag outside an Impersonation Session; anyone else gets `not_found`, as if the routes did not
  * exist. These are the platform's explicitly privileged cross-tenant reads: they return academy
- * names, plans, usage COUNTS and open grants — never an athlete, guardian or staff name — and
+ * names, plans, usage COUNTS and open grants — never an athlete, guardian or staff name; the
+ * academies list names each organization's owner (ACA-2633), as the academy page does — and
  * entering a session is audited in the academy and notified to the grantor.
  */
 
@@ -72,16 +82,65 @@ export const operatorTenants = api(
         count: tenants.filter((t) => !t.isDemo).length,
       });
       const ids = tenants.map((t) => t.id);
-      const [live, leadless] = await Promise.all([liveStates(ids), leadlessAcademies(ids)]);
+      const [live, leadless, extras] = await Promise.all([
+        liveStates(ids),
+        leadlessAcademies(ids),
+        extrasSources(tenants),
+      ]);
       return {
         tenants: tenants.map((t) =>
-          tenantWire(t, live.get(t.id) ?? null, leadless ? leadless.has(t.id) : null),
+          tenantWire(
+            t,
+            live.get(t.id) ?? null,
+            leadless ? leadless.has(t.id) : null,
+            tenantExtras(t, extras),
+          ),
         ),
       };
     }),
 );
 
 type DirectoryEntry = Awaited<ReturnType<typeof tenancy.operatorDirectory>>["tenants"][number];
+
+/** A source that could not be read answers null (its column shows "—"), logged, never thrown. */
+async function orNull<T>(what: string, read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read();
+  } catch (e) {
+    info(`support: academies ${what} unavailable`, {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return null;
+  }
+}
+
+/**
+ * The Academies list's extra columns (ACA-2633, board OpsAcademies): each academy's monthly
+ * plan revenue (tenancy's subscriptions, counted as the MRR tile counts it), when anyone in it was
+ * last active (identity, a time only) and its organization owner's name (identity). Each read on
+ * its own: one that fails empties its column, never the list.
+ */
+export async function extrasSources(tenants: readonly DirectoryEntry[]): Promise<ExtrasSources> {
+  const ids = tenants.map((t) => t.id);
+  const owners = ownerIds(tenants);
+  const [monthlyMinor, activity, names] = await Promise.all([
+    orNull("billing", async () => {
+      const { subscriptions } = await tenancy.opsSubscriptions({ limit: 500 });
+      return new Map(subscriptions.map((sub) => [sub.tenantId, monthlyRevenueMinor(sub)]));
+    }),
+    orNull("activity", async () => {
+      if (ids.length === 0) return new Map<string, string | null>();
+      const { tenants: rows } = await identity.tenantActivity({ tenantIds: ids });
+      return new Map(rows.map((r) => [r.tenantId, r.lastActiveAt]));
+    }),
+    orNull("owners", async () => {
+      if (owners.length === 0) return new Map<string, string>();
+      const { users } = await identity.userDirectory({ userIds: owners });
+      return new Map(users.map((u) => [u.userId, u.name]));
+    }),
+  ]);
+  return { monthlyMinor, currency: ACADEMY_PLAN_CURRENCY, activity, names };
+}
 
 /** An academy's lifecycle as tenancy reports it: live (out of setup mode) and since when. */
 export interface LiveState {
@@ -134,6 +193,7 @@ export function tenantWire(
   t: DirectoryEntry,
   state: LiveState | null = null,
   noSafeguardingLead: boolean | null = null,
+  extras: TenantExtras = { ...NO_EXTRAS, foundingOffer: t.foundingOffer ?? null },
 ): OperatorTenantWire {
   const limits = isAcademyPlanId(t.plan) ? ACADEMY_PLANS[t.plan].limits : null;
   return {
@@ -157,6 +217,10 @@ export function tenantWire(
       staffLogins: limits?.staffLogins ?? null,
     },
     noSafeguardingLead,
+    monthly: extras.monthly,
+    lastActiveAt: extras.lastActiveAt,
+    owner: extras.owner,
+    foundingOffer: extras.foundingOffer,
   };
 }
 
@@ -314,12 +378,18 @@ interface TenantStatusRequest {
   reason: string;
 }
 
+/** Suspend / reinstate (ACA-2446): `origin: "assistant"` marks one confirmed on an Ops assistant card. */
+interface TenantStatusChange extends TenantStatusRequest {
+  origin?: "assistant";
+}
+
 async function changeTenantStatus(
-  req: TenantStatusRequest,
+  req: TenantStatusChange,
   suspend: boolean,
 ): Promise<{ status: string }> {
   const a = await operatorWith("support", { stepUp: true });
   const reason = await operatorReason(req.reason);
+  const origin = originOf(req.origin);
   return idempotent(
     idempotencyStore,
     {
@@ -344,6 +414,7 @@ async function changeTenantStatus(
               after: suspend ? "suspended" : "active",
               class: "public",
             },
+            ...originChanges(origin),
           ],
           reason,
           idempotencyKey: req.idempotencyKey,
@@ -360,6 +431,7 @@ async function changeTenantStatus(
             before: suspend ? "active" : "suspended",
             after: suspend ? "suspended" : "active",
           },
+          origin,
         );
         info("support: operator changed academy status", {
           operator: a.userID,
@@ -374,13 +446,13 @@ async function changeTenantStatus(
 
 export const suspendTenant = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/suspend" },
-  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+  async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, true)),
 );
 
 export const reinstateTenant = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/reinstate" },
-  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+  async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, false)),
 );
 

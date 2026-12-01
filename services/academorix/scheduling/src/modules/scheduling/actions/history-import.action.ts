@@ -15,11 +15,12 @@ import { isOwnerOrAdmin, isOwnerOrAdminOn } from "#lib/relations";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
-import { EventRow, TeamRow, type Team } from "../../../database/entities/entities";
+import { EventRow, ImportBatchRow, TeamRow, type Team } from "../../../database/entities/entities";
 import { sessionHistoryImported } from "../../../infra/topics";
 import { loadCalendar } from "../services/model.service";
 import { getOrm } from "../../../database/orm";
 import { lockCalendar } from "../functions/sessions.function";
+import { gate } from "../functions/gate.function";
 
 /*
  * `POST /schedule/sessions/history` (backlog J2) — load a migrating academy's past sessions.
@@ -77,6 +78,8 @@ export interface SessionHistoryResultWire {
   rows: SessionHistoryRowWire[];
   /** Public session ids a commit created (empty on a dry run). */
   created: string[];
+  /** The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was created. */
+  batchId: string | null;
 }
 
 function wireOf(report: SessionHistoryReport) {
@@ -101,6 +104,7 @@ export const importSessionHistory = api(
   async (req: ImportSessionHistoryRequest): Promise<SessionHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       if (!isOwnerOrAdmin(a))
         throw coded.permissionDenied(
           "scheduling_history_owner_or_admin_only",
@@ -140,7 +144,7 @@ export const importSessionHistory = api(
           },
         );
         const wire = wireOf(report);
-        if (req.dryRun) return { ...wire, dryRun: true, created: [] };
+        if (req.dryRun) return { ...wire, dryRun: true, created: [], batchId: null };
         if (report.fileErrors.length)
           throw coded.failedPrecondition("scheduling_history_file_invalid", report.fileErrors[0]!);
         if (report.invalid)
@@ -149,9 +153,9 @@ export const importSessionHistory = api(
             `${report.invalid} row${report.invalid > 1 ? "s have" : " has"} errors — fix them (a dry run lists them) and send the file again`,
           );
         const todo = report.rows.flatMap((r) => (r.row && !r.exists ? [r.row] : []));
-        if (!todo.length) return { ...wire, dryRun: false, created: [] };
+        if (!todo.length) return { ...wire, dryRun: false, created: [], batchId: null };
         const teamById = new Map(prepared.teams.map((t) => [t.id as string, t]));
-        const created = await withTenant(orm, a, async (em) => {
+        const made = await withTenant(orm, a, async (em) => {
           await lockCalendar(em, a.tenantID);
           // Re-read under the lock: a concurrent run may have loaded some of these.
           const taken = new Set(
@@ -170,8 +174,27 @@ export const importSessionHistory = api(
             out.push({ id: e.id as string, scopePath: e.scopePath, row: r });
           }
           await em.flush();
-          return out;
+          // The run is recorded in the same transaction as the rows it made: the ids only, so it can be undone (history-undo.ts).
+          let batch: string | null = null;
+          if (out.length) {
+            batch = newPublicId("importBatch");
+            em.create(ImportBatchRow, {
+              id: batch,
+              tenantId: a.tenantID,
+              kind: "session_history",
+              createdBy: a.userID,
+              createdAt: now,
+              status: "done",
+              createdIds: out.map((o) => o.id),
+              undoneAt: null,
+              undoneBy: null,
+            });
+            await em.flush();
+          }
+          return { out, batch };
         });
+        const created = made.out;
+        const batchId = made.batch;
         for (const c of created.slice(0, LIVE_PUBLISH_CAP))
           await announce(
             recordChanged.publish(recordChange(a.tenantID, c.scopePath, "event", c.id, "create")),
@@ -214,7 +237,7 @@ export const importSessionHistory = api(
             reason: "History import",
             idempotencyKey: req.idempotencyKey,
           });
-        return { ...wire, dryRun: false, created: created.map((c) => c.id) };
+        return { ...wire, dryRun: false, created: created.map((c) => c.id), batchId };
       };
       return req.dryRun
         ? run()

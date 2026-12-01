@@ -8,7 +8,7 @@ import { Text, View } from "react-native";
 import { Callout } from "@/src/components/safety/callout";
 import { splitName } from "@/src/components/safety/labels";
 import { MedicalCardView } from "@/src/components/safety/medical-card-view";
-import { hasMedicalCard } from "@/src/components/safety/medical-profile-model";
+import { isMedicalCardMissing } from "@/src/components/safety/medical-profile-model";
 import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Icon } from "@/src/components/ui/icon";
@@ -39,9 +39,10 @@ export default function MedicalScreen() {
       <QueryState query={q} title={t("mobile.queryState.title.medical")}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
-          const card = hasMedicalCard(d.card) ? d.card : null;
-          if (d.access.allowed && !card) {
-            // Allowed but nothing recorded yet: a first-run panel, not "Locked".
+          const missing = isMedicalCardMissing(d);
+          const card = missing ? null : d.card;
+          if (missing) {
+            // Readable, never saved (the server says `empty`): a first-run panel, not "Locked".
             return (
               <Empty
                 calm

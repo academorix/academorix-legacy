@@ -20,7 +20,9 @@ On the Free plan the script writes the custom rule and the one rate-limit rule o
 Managed Ruleset is already on for every zone. Re-run with `--plan pro` after upgrading the zone.
 
 Only rules whose `ref` starts with `academorix-api-waf-<env>-` are touched; every other rule in the zone
-(landing, other hosts) is kept in place.
+(landing, other hosts) is kept in place. The auth and public AI rate limits and bot rules (ACA-2952 f2)
+live beside them in `infra/cloudflare/edge-guard/` with refs `academorix-edge-guard--<env>--`; each
+script keeps the other's rules.
 
 ## Apply (owner)
 

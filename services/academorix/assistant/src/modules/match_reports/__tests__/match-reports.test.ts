@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, recordRetainUntil } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, competition, config, safety } from "~encore/clients";
 
 import {
@@ -14,6 +14,11 @@ import { authAs, grant, idem } from "#lib/testing";
 import { MatchReportRow } from "../../../database/entities/entities";
 import { reportRetainUntil } from "../../data_lifecycle/actions/match-report-retention.action";
 import { getOrm } from "../../../database/orm";
+import {
+  residencyReads,
+  resetResidencyCache,
+} from "../../ai_consent/functions/policy/residency-api";
+import { RESIDENCY_MESSAGE } from "../../ai_consent/functions/residency";
 
 /*
  * Match Day M2 (plan ai-full-scope §16): half-time talk points and per-role match reports. The test
@@ -66,6 +71,17 @@ const halftime = (who: AuthData) =>
     },
     { authData: who },
   );
+/** ACA-2747: the academy's data region reads as unknown (unreadable) for the length of `run`. */
+async function withUnknownRegion<T>(run: () => Promise<T>): Promise<T> {
+  resetResidencyCache();
+  const spy = vi.spyOn(residencyReads, "region").mockResolvedValue("unknown");
+  try {
+    return await run();
+  } finally {
+    spy.mockRestore();
+    resetResidencyCache();
+  }
+}
 const medic = () =>
   authAs({ tenantID: w.tenantId, grants: [grant("medical", w.owner.grants[0]!.scopePath)] });
 
@@ -183,6 +199,17 @@ describe("match reports", () => {
     // No existence leak: a guardian of a child in the squad gets not_found, like another coach.
     expect(await code(generate(w.guardian))).toBe("not_found");
     expect(await code(generate(w.otherCoach))).toBe("not_found");
+  });
+
+  it("an academy whose data region can't be read gets no draft and no model call (ACA-2747)", async () => {
+    await withUnknownRegion(() =>
+      expect(generate(w.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: RESIDENCY_MESSAGE.region_unknown,
+      }),
+    );
+    const staff = await assistant.matchReports({ fixtureId }, { authData: w.coach });
+    expect(staff.reports).toHaveLength(0);
   });
 
   it("drafts per role: the guardian report is the own consented child only", async () => {

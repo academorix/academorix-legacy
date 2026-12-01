@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /* ACA-2088: the edge's route takeover / hand-back plan and the post-move host check's verdict. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { after, test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "yaml";
 
 import {
   planRoutes,
+  productionScope,
+  refuseProductionTouch,
   zoneLookupPath,
 } from "../../src/core/scripts/deploy/cf-edge-routes.script.mjs";
 import {
@@ -190,4 +194,241 @@ test("cf-edge-routes: the zone is looked up by name and account id; the edge job
   assert.throws(() => zoneLookupPath("academorix.com", undefined), /account id is required/);
   const wf = parse(readFileSync(join(repo, ".github", "workflows", "frontends.yml"), "utf8"));
   assert.match(wf.jobs.edge.env.CLOUDFLARE_ACCOUNT_ID, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
+});
+
+// --- ACA-2088: the staging route step refuses any production pattern ------------------------------------
+
+const prodScope = productionScope(
+  [
+    { pattern: "help.academorix.com/*", fallback: null },
+    { pattern: "*.academorix.com/*", fallback: "academorix-console" },
+  ],
+  "academorix-edge",
+);
+
+test("staging guard: a clean staging plan is accepted", () => {
+  const changes = [
+    { op: "create", pattern: "staging.help.academorix.com/*", script: "academorix-edge-staging" },
+    { op: "update", id: "r1", pattern: "apps-staging.academorix.com/*", script: null },
+  ];
+  assert.deepEqual(
+    refuseProductionTouch({ changes, owned: ["staging.help.academorix.com/*"], ...prodScope }),
+    [],
+  );
+});
+
+test("staging guard: an owned production pattern is refused, even with no change planned", () => {
+  const errors = refuseProductionTouch({
+    changes: [],
+    owned: ["staging.help.academorix.com/*", "*.academorix.com/*"],
+    ...prodScope,
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /\*\.academorix\.com\/\* is a production pattern/);
+});
+
+test("staging guard: a change to a production pattern, or one aimed at a production Worker, is refused", () => {
+  const touch = refuseProductionTouch({
+    changes: [{ op: "update", id: "r1", pattern: "help.academorix.com/*", script: null }],
+    owned: [],
+    ...prodScope,
+  });
+  assert.equal(touch.length, 1);
+  assert.match(touch[0], /would touch a production pattern/);
+  const aimed = refuseProductionTouch({
+    changes: [
+      { op: "update", id: "r2", pattern: "staging.academorix.com/*", script: "academorix-edge" },
+      {
+        op: "update",
+        id: "r3",
+        pattern: "staging.ops.academorix.com/*",
+        script: "academorix-console",
+      },
+    ],
+    owned: [],
+    ...prodScope,
+  });
+  assert.equal(aimed.length, 2);
+  assert.match(aimed[0], /production Worker academorix-edge/);
+  assert.match(aimed[1], /production Worker academorix-console/);
+});
+
+test("staging guard: the real tables keep staging inside staging", async () => {
+  const { ROUTES, EDGE_WORKER } =
+    await import("../../../../../workers/platform/edge/src/functions/table.function.ts");
+  const { OWNED } =
+    await import("../../../../../workers/platform/edge/src/functions/owned.function.ts");
+  const scope = productionScope(ROUTES.production, EDGE_WORKER.production);
+  // The real plan against an empty zone: every owned pattern is staging's own.
+  const { changes } = planRoutes({
+    zoneRoutes: [],
+    catalogue: ROUTES.staging,
+    owned: OWNED.staging,
+    edge: EDGE_WORKER.staging,
+  });
+  assert.equal(changes.length, OWNED.staging.length);
+  assert.deepEqual(refuseProductionTouch({ changes, owned: OWNED.staging, ...scope }), []);
+  // No staging fallback is a production Worker.
+  for (const r of ROUTES.staging)
+    assert.ok(!r.fallback || !scope.productionWorkers.has(r.fallback));
+  // If the zone held a staging-edge route on a shared host (api.*, downloads.* ...), the hand-back
+  // is a change to a production pattern: refused, not applied.
+  const shared = ROUTES.staging.filter((r) => scope.productionPatterns.has(r.pattern));
+  assert.ok(shared.length > 0);
+  const handBack = planRoutes({
+    zoneRoutes: shared.map((r, i) => ({
+      id: `r${i}`,
+      pattern: r.pattern,
+      script: EDGE_WORKER.staging,
+    })),
+    catalogue: ROUTES.staging,
+    owned: [],
+    edge: EDGE_WORKER.staging,
+  });
+  const errors = refuseProductionTouch({ changes: handBack.changes, owned: [], ...scope });
+  assert.equal(errors.length, shared.length);
+});
+
+// The script end to end, with the Cloudflare API replaced by a stub fetch (a preloaded module):
+// no network, nothing written to a zone. Every call it would make is recorded.
+const stubDir = mkdtempSync(join(tmpdir(), "cf-edge-routes-"));
+after(() => rmSync(stubDir, { recursive: true, force: true }));
+const PRELOAD = `
+import { appendFileSync } from "node:fs";
+const routes = JSON.parse(process.env.STUB_CF_ROUTES ?? "[]");
+globalThis.fetch = async (url, init = {}) => {
+  const u = new URL(url);
+  const method = init.method ?? "GET";
+  appendFileSync(process.env.STUB_CF_CALLS, method + " " + u.pathname + "\\n");
+  const reply = (result, more = {}) =>
+    new Response(JSON.stringify({ success: true, result, ...more }), { status: 200 });
+  if (method === "GET" && u.pathname === "/client/v4/zones")
+    return reply([{ id: "z1", account: { id: process.env.CLOUDFLARE_ACCOUNT_ID } }]);
+  if (method === "GET" && u.pathname === "/client/v4/zones/z1/workers/routes")
+    return reply(routes, { result_info: { total_pages: 1 } });
+  if (method === "POST" || method === "PUT") return reply({});
+  return new Response("{}", { status: 404 });
+};
+`;
+writeFileSync(join(stubDir, "stub-fetch.mjs"), PRELOAD);
+let cliRuns = 0;
+function routesCli(args, zoneRoutes) {
+  const calls = join(stubDir, `calls-${++cliRuns}.log`);
+  writeFileSync(calls, "");
+  const r = spawnSync(
+    process.execPath,
+    [
+      "--no-warnings",
+      "--import",
+      pathToFileURL(join(stubDir, "stub-fetch.mjs")).href,
+      join(
+        repo,
+        "packages",
+        "academorix",
+        "cli",
+        "src",
+        "core",
+        "scripts",
+        "deploy",
+        "cf-edge-routes.script.mjs",
+      ),
+      ...args,
+    ],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        CLOUDFLARE_API_TOKEN: "stub-not-a-token",
+        CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+        STUB_CF_CALLS: calls,
+        STUB_CF_ROUTES: JSON.stringify(zoneRoutes),
+      },
+    },
+  );
+  const made = readFileSync(calls, "utf8").split("\n").filter(Boolean);
+  return {
+    rc: r.status,
+    out: r.stdout + r.stderr,
+    writes: made.filter((c) => c.startsWith("POST ") || c.startsWith("PUT ")),
+  };
+}
+
+test("cf-edge-routes staging --check-only: prints the plan and writes nothing", async () => {
+  const { OWNED } =
+    await import("../../../../../workers/platform/edge/src/functions/owned.function.ts");
+  const { rc, out, writes } = routesCli(["staging", "--check-only"], []);
+  assert.equal(rc, 0, out);
+  assert.equal(out.match(/^would create /gm).length, OWNED.staging.length);
+  assert.deepEqual(writes, []);
+  assert.doesNotMatch(out, /stub-not-a-token|0123456789abcdef0123456789abcdef/);
+});
+
+test("cf-edge-routes staging: the real run writes one route per owned pattern", async () => {
+  const { OWNED } =
+    await import("../../../../../workers/platform/edge/src/functions/owned.function.ts");
+  const { rc, out, writes } = routesCli(["staging"], []);
+  assert.equal(rc, 0, out);
+  assert.equal(writes.length, OWNED.staging.length);
+  assert.ok(writes.every((w) => w.startsWith("POST ")));
+});
+
+test("cf-edge-routes staging: a plan that touches a production pattern is refused, with and without --check-only", () => {
+  // A production host's route still pointed at the staging edge: handing it back would be a write to a
+  // production pattern, so the whole run is refused before anything is written.
+  const zone = [{ id: "r9", pattern: "api.academorix.com/*", script: "academorix-edge-staging" }];
+  for (const args of [["staging", "--check-only"], ["staging"]]) {
+    const { rc, out, writes } = routesCli(args, zone);
+    assert.equal(rc, 1, out);
+    assert.match(out, /cf-edge-routes: refused:/);
+    assert.match(out, /api\.academorix\.com\/\* would touch a production pattern/);
+    assert.deepEqual(writes, []);
+  }
+});
+
+test("cf-edge-routes staging: a second run changes nothing", async () => {
+  const { OWNED } =
+    await import("../../../../../workers/platform/edge/src/functions/owned.function.ts");
+  const zone = OWNED.staging.map((pattern, i) => ({
+    id: `r${i}`,
+    pattern,
+    script: "academorix-edge-staging",
+  }));
+  const { rc, out, writes } = routesCli(["staging"], zone);
+  assert.equal(rc, 0, out);
+  assert.deepEqual(writes, []);
+  assert.match(out, /0 change\(s\) made/);
+});
+
+test("the box edge target and the CI edge job run the same route script", () => {
+  const wf = parse(readFileSync(join(repo, ".github", "workflows", "frontends.yml"), "utf8"));
+  const ci = wf.jobs.edge.steps.map((s) => s.run ?? "").join("\n");
+  const box = readFileSync(
+    join(
+      repo,
+      "packages",
+      "academorix",
+      "cli",
+      "src",
+      "core",
+      "scripts",
+      "deploy",
+      "deploy-frontends.sh",
+    ),
+    "utf8",
+  );
+  assert.match(
+    ci,
+    /node packages\/academorix\/cli\/src\/core\/scripts\/deploy\/cf-edge-routes\.script\.mjs "\$EDGE_ENV"/,
+  );
+  assert.match(
+    box,
+    /node packages\/academorix\/cli\/src\/core\/scripts\/deploy\/cf-edge-routes\.script\.mjs staging --check-only/,
+  );
+  assert.match(
+    box,
+    /node packages\/academorix\/cli\/src\/core\/scripts\/deploy\/cf-edge-routes\.script\.mjs staging \|\| return 1/,
+  );
+  // The bindings check is the same script on both sides too.
+  assert.match(ci, /cf-edge-bindings\.mjs "\$EDGE_ENV"/);
+  assert.match(box, /cf-edge-bindings\.mjs "\$edge_env"/);
 });

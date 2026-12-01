@@ -249,7 +249,6 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="fees"
       subtitle={t("console.onb.fees.subtitle")}
       title={t("console.onb.fees.title")}
       onContinue={async () => {

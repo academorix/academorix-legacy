@@ -1,10 +1,8 @@
 import { APIError } from "encore.dev/api";
-import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "#lib/auth-data";
 import { tenantCaller } from "#lib/authz";
-import { authAs } from "#lib/synthetic-auth";
+import { gateKey as moduleGateKey, makeModuleGate } from "#lib/module-gate";
 
 /*
  * The release gate (spec 055 CD-9): every exposed endpoint refuses while the `community` module
@@ -12,40 +10,32 @@ import { authAs } from "#lib/synthetic-auth";
  * AuthData (catalogue default for the environment, then the operator's global, tenant and user
  * overrides) and kept for 30 seconds per tenant AND user: the answer is per user, so one
  * member's answer never opens the API to the rest of the academy (PR 874 review, finding 9).
- * When config can't be reached the module is treated as off.
+ *
+ * The answer comes from the shared gate (makeModuleGate, ../../lib/module-gate.ts, CTO ruling
+ * 30 Nov, 22d round 4), never a copy of it: `community` is an optional module, so a stored OFF
+ * refuses, and so does a global kill switch stored OFF. While config can't answer from its store
+ * (it served the catalogue only, or the call threw) the gate refuses while the kill switch is last
+ * known engaged or not known on this instance, else answers the last value the store gave for the
+ * academy; with nothing known for the academy it refuses (`whenUnknown: "closed"`, a child-contact
+ * surface: CTO ruling 30 Nov, 22d round 4 fix), never the catalogue default. Each such decision
+ * logs one `module_flag_unreadable` line.
  *
  * Work nobody asked for (subscriptions) uses `communityOnForAcademy`: the academy's own answer,
- * with no member's override.
+ * with no member's override. Before deleting something (the switch-off purge, a new facts copy)
+ * it is asked `fresh`: config's store itself, which throws while the store can't answer, so a
+ * fallback answer never purges or copies anything.
  */
 
-const TTL_MS = 30_000;
-const cache = new Map<string, { on: boolean; at: number }>();
+/** This gate answers `community` only, so the read names the key (packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs). */
+const gate = makeModuleGate((_kind, _key, authData) =>
+  config.moduleFlag({ key: "community" }, authData ? { authData } : undefined),
+);
 
 export const MODULE_OFF = "The community isn't switched on for this academy";
 
 /** The cache key: one answer per tenant and user. Exported for the gate test. */
-export const gateKey = (tenantId: string, userId: string) => `${tenantId}\u0000${userId}`;
-
-async function ask(key: string, authData?: AuthData, fresh = false): Promise<boolean> {
-  const hit = fresh ? undefined : cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
-  let on = false;
-  try {
-    const r = await config.moduleFlag({ key: "community" }, authData ? { authData } : undefined);
-    // A fresh read is asked before deleting something: the catalogue default served while the
-    // store was unreadable (`source: "defaults"`) is not an answer, so it throws like a failed read.
-    if (fresh && r.source !== "store")
-      throw new Error("the community flag could not be read from the store");
-    on = r.on;
-  } catch (e) {
-    // A fresh read is asked before deleting something: a failed read must not look like "off".
-    if (fresh) throw e;
-    on = false;
-  }
-  cache.set(key, { on, at: Date.now() });
-  if (cache.size > 5000) cache.delete(cache.keys().next().value!);
-  return on;
-}
+export const gateKey = (tenantId: string, userId: string) =>
+  moduleGateKey(tenantId, userId, "community");
 
 export const EXTERNAL_UNAVAILABLE =
   "Sharing to outside social channels isn't available yet. It opens once the consent wording has been reviewed.";
@@ -66,9 +56,7 @@ export async function externalPublishingAvailable(): Promise<boolean> {
 
 /** Is the community on for the signed-in caller in `tenantId`? */
 export async function communityOn(tenantId: string): Promise<boolean> {
-  const a = getAuthData() as AuthData | null;
-  if (!a || a.tenantID !== tenantId) return false;
-  return ask(gateKey(tenantId, a.userID));
+  return gate.moduleOn("community", tenantId);
 }
 
 export async function requireCommunity(tenantId: string): Promise<void> {
@@ -89,26 +77,20 @@ export async function gatedCaller(): Promise<ReturnType<typeof tenantCaller>> {
 /**
  * The academy's own answer (no member's override), for subscriptions and jobs. Keyed apart
  * from every member's answer. `fresh` skips the cached answer (right after the operator changed
- * the flag, when a 30-second-old "on" would be wrong) and throws when config can't be reached
- * instead of answering "off".
+ * the flag, when a 30-second-old "on" would be wrong) and reads config's store itself: it throws
+ * when the store can't answer instead of answering a last-known or default value.
  */
 export async function communityOnForAcademy(
   tenantId: string,
   opts: { fresh?: boolean } = {},
 ): Promise<boolean> {
-  return ask(
-    gateKey(tenantId, "academy"),
-    // A fresh synthetic user: it holds no override, so the answer is the academy's own.
-    authAs({ tenantID: tenantId, name: "Community" }),
-    opts.fresh === true,
-  );
+  return gate.moduleOnForAcademy("community", tenantId, { fresh: opts.fresh === true });
 }
 
 /** Drop one academy's cached answers (it was just switched off): members see it at once. */
 export function forgetTenant(tenantId: string): void {
-  const prefix = gateKey(tenantId, "");
-  for (const k of cache.keys()) if (k.startsWith(prefix)) cache.delete(k);
+  gate.forgetTenant(tenantId);
 }
 
-/** Tests: drop the cached answers (an operator override changes them). */
-export const resetGateCache = () => cache.clear();
+/** Tests: drop the cached and the last-known answers (an operator override changes them). */
+export const resetGateCache = () => gate.reset();

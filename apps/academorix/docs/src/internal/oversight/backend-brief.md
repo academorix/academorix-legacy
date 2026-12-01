@@ -329,7 +329,10 @@ the fixture already does it. No authority uses Oversight with real data until th
 - **Encryption of the inspector's offline queue.** Built on the app side (27 Nov, one outbox): the phone keeps the unsent
   items, notes, photos, visit packs and the day only in the encrypted device vault (`apps/oversight/oversight/src/functions/outbox-vault.function.ts`
   over `@academorix/oversight-api/device-vault`, AES-256-GCM per entry under `getInspectorDeviceKey`); the IndexedDB queue
-  is gone. Another official's sealed items stay at most 14 days (`FOREIGN_UNSENT_MAX_DAYS`, assumed). The design: The server gives each signed-in official a data key for the
+  is gone. Another official's sealed items stay at most 14 days (`FOREIGN_UNSENT_MAX_DAYS`, assumed). Server side built
+  (ACA-860): `services/oversight` draws each inspector's key at random, keeps it sealed under
+  `OversightDeviceKeyEncryptionKey`, rotates it every 30 days and hands the retired key as `previous` for 14 days so the
+  device re-seals (`rekeyDeviceOutbox`); a daily job deletes spent keys. The design: The server gives each signed-in official a data key for the
   session (wrapped with the passkey's PRF output or held by the server and sent on sign-in), the app seals each row and
   photo with AES-GCM under it and keeps no key in storage after sign-out; a different official on the same phone then
   cannot read the first one's rows at all. This is the requirement of the real-use gate (lead's verdict W10).

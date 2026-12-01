@@ -64,6 +64,10 @@ secrets.json
 !apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts
 !apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts
 # …and the legal v2.2 text, built but not served until the owner flips legal.version (`node packages/academorix/cli/bin/academorix.mjs gen legal-v22`)
+# …and the Electron shell's command names the console reads (ACA-1201; `pnpm --filter @academorix/desktop bridge:gen`, checked by its --check)
+!apps/academorix/console/src/functions/desktop-bridge.generated.ts
+# …and the DevTools console notice the web apps print (ACA-2865; `pnpm --filter @academorix/console-notice gen`, checked by its tests)
+!packages/academorix/console-notice/src/core/notice.generated.ts
 !apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts
 
 # Local config (may contain secrets)
@@ -84,6 +88,8 @@ secrets.json
 
 # figentra collect output (derived, platform-owned)
 infrastructure/.generated/
+# Native review packs: written by pnpm --filter @academorix/i18n review-pack (ACA-2753), never committed
+/.generated/
 
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json
@@ -97,3 +103,6 @@ sbom.cdx.json
 infra/gcp-*/**/.terraform/
 infra/figentra-ops/**/.terraform/
 *.tfplan
+
+# Browser Run output (infra/cloudflare/browser-run, ACA-2952 f3)
+browser-run-out/

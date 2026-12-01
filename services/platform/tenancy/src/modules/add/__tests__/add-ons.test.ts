@@ -1,4 +1,5 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { ERROR_CODE_FIELD } from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -223,5 +224,152 @@ describe("a scheduled end and a start (Y12)", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+/** What a refused call answered: the status code and the stable code, read without a cast. */
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+async function refusalOf(p: Promise<unknown>): Promise<{ code: string; stable: unknown } | null> {
+  try {
+    await p;
+    return null;
+  } catch (e: unknown) {
+    if (!isObj(e)) return { code: String(e), stable: undefined };
+    const details = isObj(e.details) ? e.details : {};
+    const fields: unknown[] = Array.isArray(details.fields) ? details.fields : [];
+    const field = fields.find((f) => isObj(f) && f.field === ERROR_CODE_FIELD);
+    return {
+      code: typeof e.code === "string" ? e.code : String(e),
+      stable: isObj(field) ? field.message : undefined,
+    };
+  }
+}
+
+describe("an add-on that is off sale (Coming: the Ads connector, CTO 28 Nov)", () => {
+  const REFUSED = { code: "failed_precondition", stable: "tenancy_add_on_not_launched" };
+
+  it("is never started for an academy that does not hold it, whatever the source", async () => {
+    const A = await addOnAcademy("aocoming");
+    const by = newPublicId("user");
+    for (const req of [
+      { tenantId: A.tenantId, addOn: "ads_connector" },
+      { tenantId: A.tenantId, addOn: "ads_connector", source: "purchase" },
+      { tenantId: A.tenantId, addOn: "ads_connector", source: "trial" },
+      { tenantId: A.tenantId, addOn: "ads_connector", source: "operator", by },
+      { tenantId: A.tenantId, addOn: "ads_connector", source: "contract", by },
+      { tenantId: A.tenantId, addOn: "ads_connector", source: "purchase", at: iso(-DAY) },
+    ])
+      expect(await refusalOf(tenancy.startAddOn(req))).toEqual(REFUSED);
+    // Nothing was stored and nothing runs.
+    expect(await A.rows("ads_connector")).toEqual([]);
+    const { addOns } = await tenancy.academyAddOnsInternal({ tenantId: A.tenantId });
+    expect(addOns.find((a) => a.id === "ads_connector")).toMatchObject({
+      active: false,
+      since: null,
+    });
+  });
+
+  it("an add-on on sale still starts as before", async () => {
+    const A = await addOnAcademy("aoonsale");
+    const { addOn } = await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain" });
+    expect(addOn.active).toBe(true);
+  });
+
+  it("an academy that already holds it keeps it: listed active, a replay answers, it can still end", async () => {
+    const A = await addOnAcademy("aoheld");
+    const since = new Date(Date.now() - 30 * DAY);
+    // The stretch an academy had before the add-on went off sale (written as the table holds it).
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since)
+         VALUES (?::uuid, 'ads_connector', 'purchase', ?)`,
+        [fromPublicId("tenant", A.tenantId), since],
+      ),
+    );
+    const listed = await tenancy.academyAddOnsInternal({ tenantId: A.tenantId });
+    expect(listed.addOns.find((a) => a.id === "ads_connector")).toMatchObject({
+      active: true,
+      source: "purchase",
+      since: since.toISOString(),
+    });
+    // A replay of the purchase that began it is not refused and keeps the stretch's date.
+    const again = await tenancy.startAddOn({
+      tenantId: A.tenantId,
+      addOn: "ads_connector",
+      at: since.toISOString(),
+    });
+    expect(again.addOn).toMatchObject({ active: true, since: since.toISOString() });
+    expect(await A.rows("ads_connector")).toHaveLength(1);
+    // Scheduling its end and renewing before then still work for the holder (it was paid for).
+    await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "ads_connector", at: iso(10 * DAY) });
+    const renewed = await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "ads_connector" });
+    expect(renewed.addOn).toMatchObject({ active: true, endsAt: null });
+    // Once it has ended, it is not started again while it is off sale.
+    await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "ads_connector" });
+    expect(
+      await refusalOf(tenancy.startAddOn({ tenantId: A.tenantId, addOn: "ads_connector" })),
+    ).toEqual(REFUSED);
+  });
+});
+
+describe("an end limited to some sources (ACA-2501: Ops ends only its own grants)", () => {
+  const OPERATOR = newPublicId("user");
+
+  it("a purchase is refused when the end is limited to Ops grants, and nothing is written", async () => {
+    const A = await addOnAcademy("aosrcbuy");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", source: "purchase" });
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await expect(
+        tenancy.endAddOn({
+          tenantId: A.tenantId,
+          addOn: "own_domain",
+          sources: ["operator", "contract"],
+        }),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+      const rows = await A.rows("own_domain");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.ended_at).toBeNull();
+      expect(auditOf(spy, A.tenantId, "add_on.ended")).toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("an Ops grant ends when its source is one of them, now or on a date", async () => {
+    const A = await addOnAcademy("aosrcops");
+    await tenancy.startAddOn({
+      tenantId: A.tenantId,
+      addOn: "own_domain",
+      source: "operator",
+      by: OPERATOR,
+    });
+    const scheduled = iso(30 * DAY);
+    const r = await tenancy.endAddOn({
+      tenantId: A.tenantId,
+      addOn: "own_domain",
+      at: scheduled,
+      sources: ["operator", "contract"],
+    });
+    expect(r).toEqual({ ended: true });
+    expect((await A.rows("own_domain"))[0]?.ended_at?.toISOString()).toBe(scheduled);
+    await tenancy.endAddOn({
+      tenantId: A.tenantId,
+      addOn: "own_domain",
+      sources: ["operator"],
+    });
+    const { addOns } = await tenancy.academyAddOnsInternal({ tenantId: A.tenantId });
+    expect(addOns.find((x) => x.id === "own_domain")).toMatchObject({ active: false });
+  });
+
+  it("nothing running is still a no-op, and an unknown or empty source list is refused", async () => {
+    const A = await addOnAcademy("aosrcnone");
+    expect(
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", sources: ["operator"] }),
+    ).toEqual({ ended: false });
+    for (const sources of [[], ["someone"]])
+      await expect(
+        tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", sources }),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });

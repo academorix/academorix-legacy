@@ -24,8 +24,7 @@ import {
   useGuardedSignOut,
 } from "@/components/inspector-status/inspector-status";
 import { Loading, PersonAvatar, QueryState, VisitChip } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { StatusChip, EmptyState } from "@academorix/console-kit";
 import { PhoneFrame } from "@/components/phone-frame/phone-frame";
 import { Pressable } from "@/components/pressable/pressable";
 import { dataMode } from "@/functions/backend.function";

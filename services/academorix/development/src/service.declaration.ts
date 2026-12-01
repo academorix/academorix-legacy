@@ -109,6 +109,8 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
   ],
   handWritten: {
     endpoints: [
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "athleteSeasonRecords", file: "./modules/development/actions/season-records" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 3 transactions
       { export: "createCardAvatar", file: "./modules/development/actions/api-avatars.action" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared
@@ -254,6 +256,8 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
       { export: "termReviewInternal", file: "./modules/development/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "goalPhotosShown", file: "./modules/development/actions/media-library.action" },
+      // internal (expose: false), called by Showcase (spec 059): the athlete of a goal photo
+      { export: "goalPhotoAthletes", file: "./modules/development/actions/media-library.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       {
         export: "moveDevelopmentToRegistry",

@@ -6,7 +6,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { SEAL_PATTERN } from "../src/core/connect.ts";
 import { handle, uninstalledCallback } from "../src/index.ts";
+import { sealLeftProof } from "../src/core/seal.ts";
 import {
   API,
   API_KEY,
@@ -14,6 +16,7 @@ import {
   NOW,
   PK,
   POLL,
+  PROOF,
   SECRET,
   SHOP,
   STOREFRONT,
@@ -471,4 +474,81 @@ test("uninstalledCallback carries only public values, on this Worker's own addre
   const url = uninstalledCallback("https://app.academorix.test", SHOP, JSON.parse(stored()));
   assert.ok(url.startsWith("https://app.academorix.test/webhooks/uninstalled?"));
   assert.ok(!url.includes(SECRET));
+  assert.equal(new URL(url).searchParams.get("p"), null, "no seal, no p");
+});
+
+// --- the left proof (ACA-2625) -------------------------------------------------------------
+
+test("connect: the left proof is kept only sealed, in the metafield and the uninstall address", async () => {
+  const net = network({ poll: approvedAnswer({ leftProof: PROOF }) });
+  const res = await call(handle, "/api/connection", {
+    method: "POST",
+    token: token(),
+    body: { code: CODE, poll: POLL },
+    deps: deps(net),
+  });
+  assert.equal(res.status, 200);
+  const value = JSON.parse(net.state.saved.value);
+  assert.match(value.leftSeal, SEAL_PATTERN);
+  assert.ok(!net.state.saved.value.includes(PROOF), "the metafield never holds the proof");
+  assert.equal(value.leftProof, undefined);
+  const hook = new URL(net.state.subscriptions[0]);
+  assert.equal(hook.searchParams.get("p"), value.leftSeal);
+  assert.ok(!hook.toString().includes(PROOF), "the address never holds the proof");
+  // The page sees neither.
+  const page = JSON.stringify(await res.json());
+  assert.ok(!page.includes(PROOF) && !page.includes(value.leftSeal));
+});
+
+test("connect: a malformed proof from the API is not kept", async () => {
+  const net = network({ poll: approvedAnswer({ leftProof: "short" }) });
+  await call(handle, "/api/connection", {
+    method: "POST",
+    token: token(),
+    body: { code: CODE, poll: POLL },
+    deps: deps(net),
+  });
+  assert.equal(JSON.parse(net.state.saved.value).leftSeal, undefined);
+  assert.equal(new URL(net.state.subscriptions[0]).searchParams.get("p"), null);
+});
+
+test("leave: opens the seal and sends the proof with left", async () => {
+  const net = network({ poll: approvedAnswer({ leftProof: PROOF }) });
+  await call(handle, "/api/connection", {
+    method: "POST",
+    token: token(),
+    body: { code: CODE, poll: POLL },
+    deps: deps(net),
+  });
+  const res = await call(handle, "/api/disconnect", {
+    method: "POST",
+    token: token(),
+    deps: deps(net),
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(net.state.left, [
+    { host: "elite.sites.academorix.test", key: PK, shop: STOREFRONT, leftProof: PROOF },
+  ]);
+});
+
+test("leave: a seal made for another connection or under another secret sends no proof", async () => {
+  for (const leftSeal of [
+    await sealLeftProof(PROOF, SECRET, { key: `pk_live_ae1_${"R".repeat(32)}`, shop: STOREFRONT }),
+    await sealLeftProof(PROOF, `${SECRET}x`, { key: PK, shop: STOREFRONT }),
+  ]) {
+    const net = network({ metafield: stored({ leftSeal }) });
+    await call(handle, "/api/disconnect", { method: "POST", token: token(), deps: deps(net) });
+    assert.deepEqual(net.state.left, [
+      { host: "elite.sites.academorix.test", key: PK, shop: STOREFRONT },
+    ]);
+  }
+});
+
+test("status: the page never sees the seal", async () => {
+  const leftSeal = await sealLeftProof(PROOF, SECRET, { key: PK, shop: STOREFRONT });
+  const net = network({ metafield: stored({ leftSeal }) });
+  const res = await call(handle, "/api/status", { token: token(), deps: deps(net) });
+  assert.equal(res.status, 200);
+  const text = JSON.stringify(await res.json());
+  assert.ok(!text.includes(leftSeal) && !text.includes(PROOF));
 });

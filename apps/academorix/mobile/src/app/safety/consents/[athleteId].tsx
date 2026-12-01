@@ -1,17 +1,18 @@
 import { useRef } from "react";
 import { useConsentCenter, useSetConsent } from "@academorix/api/react";
 import { stableErrorCode } from "@academorix/api";
-import { consentTextVersion, type Id } from "@academorix/domain";
+import { consentInForce, consentTextVersion, type Id } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup } from "heroui-native";
-import { EyeOff, RefreshCw } from "lucide-react-native";
+import { EyeOff, RefreshCw, UserCheck } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
 import { Callout } from "@/src/components/safety/callout";
 import { FamilyConsentChildNotice } from "@/src/components/family-consent/child-consent-notice";
 import { CardPhotoConsent } from "@/src/components/safety/card-photo-consent";
+import { PaperFormCard } from "@/src/components/safety/paper-form-card";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { splitName } from "@/src/components/safety/labels";
 import { Pill } from "@/src/components/ui/pill";
@@ -29,24 +30,46 @@ import {
 } from "@/src/components/safety/domain-labels";
 import { useI18n } from "@/src/components/i18n/i18n";
 
+/** The words for a record made after 18 that does not count: a guardian's own, or staff's. */
+function afterAdultKey(basis: string | undefined) {
+  return basis === undefined || basis === "person"
+    ? "mobile.safety.consents.afterAdultGuardian"
+    : "mobile.safety.consents.afterAdultStaff";
+}
+
 /**
  * One toggle per consent kind (confirm + haptic on change) and the full decision history, each
- * entry with the wording version it was given against when one was recorded (AI, A9). With
- * `self=1` an adult athlete (18+) decides their own Academorix AI consent: only that row, in the
- * first person (the server allows an adult athlete the "ai" kind only, C9). Only the kinds the
- * server lists in `visibleKinds` are shown (D3: the academy's features that are on); a hidden
- * kind keeps its stored answer.
+ * entry with the wording version it was given against when one was recorded (AI, A9). An adult
+ * athlete (18+) reading their own (`self=1`, or the server's `viewer: "self"`) decides every kind
+ * for themself, in the first person (R6, CTO ruling 28 Nov). Only the kinds the server lists in
+ * `visibleKinds` are shown (D3: the academy's features that are on); a hidden kind keeps its
+ * stored answer.
+ *
+ * R6: from 18 a guardian decides nothing new for the athlete (the server's `canDecide` is false):
+ * the guardian still sees every answer, read-only, and a callout says the athlete decides now. The
+ * athlete's own view asks them to answer every kind they have not answered themself yet
+ * (`adultToAnswer`); until they do, the guardian's answer from their childhood stands.
  *
  * ACA-2125: a yes given to an older wording (ai, video_analysis, skills_challenges) comes back as
  * `askAgain` from the server. That row shows off with "answer again", and a callout asks for it:
  * the feature is paused until the person answers again. Nothing was deleted; the old decision
  * stays in the history.
+ *
+ * ACA-2584 (CTO ruling, FIG-88): a signed paper form staff put on file (photo, medical sharing,
+ * emergency treatment, transport) shows as "Paper form on file", never as the guardian's own
+ * answer. The guardian confirms it (it becomes their own decision, against this build's wording)
+ * or withdraws it, effective at once.
+ *
+ * CTO ruling (1) (ACA-2584 r8): a legacy record made on or after the athlete's 18th birthday by a
+ * guardian or staff stays in the history, labelled in words as not counted (`recordedAfterAdult`,
+ * the server's answer).
  */
 export default function ConsentCenter() {
   const { t } = useI18n();
   const { athleteId, self } = useLocalSearchParams<{ athleteId: Id<"athlete">; self?: string }>();
-  const asSelf = self === "1";
   const q = useConsentCenter(athleteId);
+  // The adult athlete's own Consent Centre: the link says so, or the server does (R6).
+  const asSelf = self === "1" || q.data?.viewer === "self";
   const set = useSetConsent();
   const { toast } = useToast();
 
@@ -133,6 +156,55 @@ export default function ConsentCenter() {
     );
   };
 
+  // Confirming a paper form makes it the guardian's own decision, against the words this build
+  // shows (the server records who, when and the wording version).
+  const confirmPaper = (kind: PhoneConsentKind, first: string) => {
+    if (asking.current) return;
+    asking.current = true;
+    const label = t(CONSENT_KIND_KEYS[kind].labelKey);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      t("mobile.safety.consents.paper.confirmTitle", { label: label.toLowerCase() }),
+      `${t(CONSENT_KIND_KEYS[kind].descriptionKey)} ${t("mobile.safety.consents.paper.confirmBody")} ${t("mobile.safety.consents.followBody", { first })}`,
+      [
+        {
+          text: t("mobile.safety.common.cancel"),
+          style: "cancel",
+          onPress: () => {
+            asking.current = false;
+          },
+        },
+        {
+          text: t("mobile.safety.consents.paper.confirm"),
+          onPress: () => {
+            asking.current = false;
+            set.mutate(
+              { athleteId, kind, granted: true, shownTextVersion: consentTextVersion(kind) },
+              {
+                onSuccess: () => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  toast.show({
+                    variant: "success",
+                    label: t("mobile.safety.consents.paper.confirmed"),
+                  });
+                },
+                onError: (e) => {
+                  if (stableErrorCode(e) === "safety_consent_wording_changed") void q.refetch();
+                  toastFailure(toast, t("mobile.safety.common.couldntSave"), e);
+                },
+              },
+            );
+          },
+        },
+      ],
+      {
+        onDismiss: () => {
+          asking.current = false;
+        },
+      },
+    );
+  };
+
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.consents.title") }} />
@@ -140,18 +212,33 @@ export default function ConsentCenter() {
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           // D3: only the kinds the server lists as asked by this academy, narrowed to those the
-          // phone has words for; an adult athlete sees the "ai" row only (C9).
-          const shown = phoneConsentKinds(d.visibleKinds);
-          const kinds: readonly PhoneConsentKind[] = asSelf
-            ? shown.filter((k) => k === "ai")
-            : shown;
+          // phone has words for; an adult athlete decides every one of them (R6).
+          const kinds: readonly PhoneConsentKind[] = phoneConsentKinds(d.visibleKinds);
+          // R6: the server says whether the caller may decide (a guardian of an adult may not).
+          const canDecide = d.canDecide !== false;
+          const toAnswer = asSelf ? kinds.filter((k) => d.current[k].adultToAnswer === true) : [];
+          // A paper form on file, waiting for the guardian (ACA-2584): shown apart, to confirm. R2:
+          // also one received after the guardian's own no, which stays off until they confirm it.
+          const onPaper =
+            asSelf || !canDecide
+              ? []
+              : kinds.filter((k) => {
+                  const v = d.current[k];
+                  return (
+                    (v.granted &&
+                      v.basis !== undefined &&
+                      v.basis !== "person" &&
+                      Boolean(v.paperForm)) ||
+                    (!v.granted && Boolean(v.pendingPaper))
+                  );
+                });
           return (
             <Screen onRefresh={() => q.refetch()}>
               <View className="flex-row items-center gap-3">
                 <Face kind="athlete" size="lg" {...splitName(d.athleteName)} seed={athleteId} />
                 <Text className="min-w-0 flex-1 font-body text-sm text-muted">
                   {asSelf
-                    ? t("mobile.safety.consents.introSelf")
+                    ? t("mobile.safety.consents.introSelfAll")
                     : t("mobile.safety.consents.intro", { first })}
                 </Text>
               </View>
@@ -160,18 +247,62 @@ export default function ConsentCenter() {
                   also wait for it; the server says whether it stands for this child. */}
               {!asSelf ? <FamilyConsentChildNotice athleteId={athleteId} /> : null}
 
-              {!asSelf ? (
+              {toAnswer.length ? (
+                <Callout
+                  tone="warning"
+                  icon={UserCheck}
+                  title={t("mobile.safety.consents.adultTitle")}
+                  testID="consents.adultToAnswer"
+                >
+                  {t("mobile.safety.consents.adultBody")}
+                </Callout>
+              ) : null}
+
+              {!canDecide ? (
+                <Callout
+                  tone="info"
+                  icon={UserCheck}
+                  title={t("mobile.safety.consents.adultGuardianTitle", { first })}
+                  testID="consents.adultDecides"
+                >
+                  {t("mobile.safety.consents.adultGuardianBody", { first })}
+                </Callout>
+              ) : null}
+
+              {!asSelf && canDecide ? (
                 <CardPhotoConsent
                   first={first}
                   // A yes to older words counts as no until answered again (ACA-2125), as in the rows.
                   granted={d.current.photo.granted && !d.current.photo.askAgain}
-                  byName={d.current.photo.byName}
+                  // A paper form names the staff member who put it on file, never as the decider.
+                  byName={
+                    (d.current.photo.basis ?? "person") === "person" ? d.current.photo.byName : null
+                  }
                   at={d.current.photo.at}
                   pending={set.isPending}
                   onAgree={() => change("photo", true, first)}
                   onWithdraw={() => change("photo", false, first)}
                 />
               ) : null}
+
+              {onPaper.map((k) => {
+                const v = d.current[k];
+                const waiting = !v.granted ? (v.pendingPaper ?? null) : null;
+                const paperForm = waiting ?? v.paperForm;
+                return paperForm ? (
+                  <PaperFormCard
+                    key={k}
+                    athleteId={athleteId}
+                    first={first}
+                    label={t(CONSENT_KIND_KEYS[k].labelKey)}
+                    paperForm={paperForm}
+                    waiting={waiting !== null}
+                    pending={set.isPending}
+                    onConfirm={() => confirmPaper(k, first)}
+                    onWithdraw={() => change(k, false, first)}
+                  />
+                ) : null;
+              })}
 
               {kinds.some((k) => d.current[k].askAgain) ? (
                 <Callout
@@ -202,10 +333,11 @@ export default function ConsentCenter() {
                     const meta = CONSENT_KIND_KEYS[k];
                     const metaLabel = t(meta.labelKey);
                     const metaDescription = t(
-                      asSelf ? "mobile.safety.consentKind.ai.descriptionSelf" : meta.descriptionKey,
+                      asSelf ? meta.descriptionSelfKey : meta.descriptionKey,
                     );
-                    // A yes to older words counts as off until answered again (the server's answer).
-                    const on = v.granted && !v.askAgain;
+                    // A yes to older words counts as off until answered again (the server's answer);
+                    // so does an unconfirmed legacy tick past the grace the server set (R4).
+                    const on = !v.askAgain && consentInForce(k, v);
                     const state = on ? t("mobile.safety.common.on") : t("mobile.safety.common.off");
                     return (
                       <SwitchRow
@@ -215,13 +347,20 @@ export default function ConsentCenter() {
                         title={metaLabel}
                         description={metaDescription}
                         selected={on}
-                        disabled={set.isPending}
-                        blockRow={set.isPending}
-                        onRowPress={() => change(k, !on, first)}
-                        onSelectedChange={(next) => change(k, next, first)}
+                        disabled={set.isPending || !canDecide}
+                        blockRow={set.isPending || !canDecide}
+                        onRowPress={() => {
+                          if (canDecide) change(k, !on, first);
+                        }}
+                        onSelectedChange={(next) => {
+                          if (canDecide) change(k, next, first);
+                        }}
                         rowAccessibilityLabel={
                           t("mobile.safety.consents.rowLabel", { label: metaLabel, state }) +
-                          (v.askAgain ? `. ${t("mobile.safety.consents.askAgainRow")}` : "")
+                          (v.askAgain ? `. ${t("mobile.safety.consents.askAgainRow")}` : "") +
+                          (asSelf && v.adultToAnswer
+                            ? `. ${t("mobile.safety.consents.adultRow")}`
+                            : "")
                         }
                         rowAccessibilityHint={t("mobile.safety.consents.rowHint", {
                           description: metaDescription,
@@ -229,17 +368,24 @@ export default function ConsentCenter() {
                         accessibilityLabel={metaLabel}
                       >
                         <Text className="pt-1 font-body text-xs text-muted">
-                          {v.byName && v.at
-                            ? t("mobile.safety.consents.stateBy", {
-                                state,
-                                name: v.byName,
-                                date: shortDate(v.at),
-                              })
-                            : t("mobile.safety.consents.stateNotRecorded", { state })}
+                          {on && v.basis !== undefined && v.basis !== "person"
+                            ? t("mobile.safety.consents.paper.row")
+                            : v.byName && v.at
+                              ? t("mobile.safety.consents.stateBy", {
+                                  state,
+                                  name: v.byName,
+                                  date: shortDate(v.at),
+                                })
+                              : t("mobile.safety.consents.stateNotRecorded", { state })}
                         </Text>
                         {v.askAgain ? (
                           <Text className="pt-1 font-body-semibold text-xs text-warning">
                             {t("mobile.safety.consents.askAgainRow")}
+                          </Text>
+                        ) : null}
+                        {asSelf && v.adultToAnswer ? (
+                          <Text className="pt-1 font-body-semibold text-xs text-warning">
+                            {t("mobile.safety.consents.adultRow")}
                           </Text>
                         ) : null}
                       </SwitchRow>
@@ -268,6 +414,13 @@ export default function ConsentCenter() {
                             hasVersion: h.textVersion ? "yes" : "no",
                             version: h.textVersion ?? "",
                           })}
+                          accessibilityHint={
+                            h.recordedAfterAdult
+                              ? t(afterAdultKey(h.basis))
+                              : h.supersedes
+                                ? t("mobile.safety.consents.supersededGuardian")
+                                : undefined
+                          }
                           className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
                         >
                           <View className="flex-row items-center justify-between gap-2">
@@ -298,6 +451,16 @@ export default function ConsentCenter() {
                           ) : null}
                           {h.note ? (
                             <Text className="font-body text-sm text-foreground">“{h.note}”</Text>
+                          ) : null}
+                          {h.supersedes ? (
+                            <Text className="font-body text-xs text-muted">
+                              {t("mobile.safety.consents.supersededGuardian")}
+                            </Text>
+                          ) : null}
+                          {h.recordedAfterAdult ? (
+                            <Text className="font-body-semibold text-xs text-warning">
+                              {t(afterAdultKey(h.basis))}
+                            </Text>
                           ) : null}
                         </View>
                       ))}

@@ -37,8 +37,6 @@ export interface SocialProviderSketch {
 export interface AuthServerConfigSketch {
   /** Where Better Auth is mounted, e.g. `/auth`. */
   basePath: string;
-  /** Web origins allowed to use the cookie session (console, landing). */
-  trustedOrigins: readonly string[];
   /** Secret NAME used to sign cookies / tokens. */
   secret: "BetterAuthSecret";
   emailAndPassword: {
@@ -75,28 +73,9 @@ export function defineAuthServerConfig(config: AuthServerConfigSketch): AuthServ
 /** The plan today. The backend identity service translates this into `betterAuth({ … })`. */
 export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   basePath: "/auth",
-  // The console (console.academorix.com, staging.console.academorix.com) uses the cookie
-  // session; the landing (academorix.com) only reads the console's non-secret `amx_signed_in`
-  // hint cookie and never holds a session.
-  // Workspace console hosts (TASKLIST 3.6, recommended option): `<slug>.console.academorix.com`
-  // and `<slug>.staging.console.academorix.com`; `*.academorix.app` stays trusted while old links
-  // still point there. The host is only ever a hint.
-  // ADR 0014: workspaces move to one label under the apex, `<slug>.academorix.com`.
-  // A wildcard names the academy hosts only (one workspace-slug label, lead F45 18 Nov:
-  // services/id/identity/src/modules/sign_in/functions/sign-in-hosts.function.ts); every product host is listed exactly.
-  trustedOrigins: [
-    "https://*.academorix.com",
-    "https://app.academorix.com",
-    "https://auth.academorix.com",
-    "https://console.academorix.com",
-    "https://staging.console.academorix.com",
-    "https://*.console.academorix.com",
-    "https://*.staging.console.academorix.com",
-    "https://*.academorix.app",
-    // The ops console (ADR-0015): its Worker forwards the browser's Origin on sign-in.
-    "https://ops.academorix.com",
-    "https://staging.ops.academorix.com",
-  ],
+  // No trusted origins here (ACA-2766): a static list trusted production's and staging's hosts in
+  // every environment. Each environment names its own in services/platform/service-kit/env-config.ts
+  // (`trustedOrigins`), and identity adds the app scheme and, on a local run, the dev servers.
   secret: "BetterAuthSecret",
   // Platform Minimum (spec 044, owner decision 2026-10-04): 8–128 + common list + breach check.
   emailAndPassword: {

@@ -27,6 +27,7 @@ import { loadSettings } from "../../settings/functions/settings.function";
 import { holds, me, read, staff, today } from "../services/shared.service";
 import { grantCredit } from "../functions/wallet.function";
 import type { Money } from "../functions/wire.function";
+import { gate } from "../functions/gate.function";
 
 /*
  * Opening balances (row 2.29): Finance › Invoices › Import balances. An academy moving from
@@ -283,6 +284,7 @@ export const importOpeningBalances = api(
   async (req: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const csv = req.csv ?? "";
       if (csv.length > MAX_CSV_BYTES)

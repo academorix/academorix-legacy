@@ -19,10 +19,16 @@ import type { VideoRunnerKind } from "../../match_analysis/functions/runner-choi
  * | `trial_analysis` | `video.trialDay.runner`   | the trial video  | result.json                     |
  * | `trial_clips`    | `video.trialDay.runner`   | the trial video  | result.json, <clip/reel id>.mp4 |
  * | `blur`           | none: always "cloudrun"   | the original     | result.json, blurred.mp4        |
+ * | `tracking`       | none: always "cloudrun"   | the tracking file| result.json (+ tracking.parquet)|
  *
  * A `blur` job is the Doha face-blur pass (ADR 0073 phase B, owner ruling 28 Nov 2026): it has no
  * flag of its own; blur.ts submits one on the Doha CPU job whenever a GPU job ("cloudrun-gpu") needs
  * a blurred copy, and the GPU job waits for it (blur-rules.ts).
+ *
+ * A `tracking` job (ADR 0080) recomputes a match's numbers from its tracking file, or rewrites the
+ * file without the tracks no one may keep; it reads no video, has no flag of its own (the academy's
+ * `video.analysis.dataPlatform` decides whether one is asked for) and runs on the Doha CPU job only.
+ * A match whose stored spec says `trackingStore` may also write `tracking.parquet` beside its result.
  *
  * A clip job may write a file only for a clip or a reel its own stored spec names (decided here,
  * from our row, never from the worker), in the job's prefix of the Doha bucket; the service copies
@@ -37,13 +43,16 @@ export const VIDEO_JOB_KINDS = [
   "trial_analysis",
   "trial_clips",
   "blur",
+  "tracking",
 ] as const;
 export type VideoJobKind = (typeof VIDEO_JOB_KINDS)[number];
 
 /** The Doha face-blur pass: no flag, always the Doha CPU job, never metered in footage minutes. */
 export const BLUR_KIND = "blur";
-/** The kinds a runner flag picks the runner of (every kind but the blur pass). */
-export type FlaggedVideoJobKind = Exclude<VideoJobKind, typeof BLUR_KIND>;
+/** A tracking recompute or rewrite (ADR 0080): no flag, always the Doha CPU job, never metered. */
+export const TRACKING_KIND = "tracking";
+/** The kinds a runner flag picks the runner of (every kind but the blur pass and tracking work). */
+export type FlaggedVideoJobKind = Exclude<VideoJobKind, typeof BLUR_KIND | typeof TRACKING_KIND>;
 
 export const isVideoJobKind = (v: unknown): v is VideoJobKind =>
   typeof v === "string" && (VIDEO_JOB_KINDS as readonly string[]).includes(v);
@@ -62,11 +71,21 @@ export const CLIP_KINDS: readonly VideoJobKind[] = ["highlights", "trial_clips"]
 export const isClipKind = (k: VideoJobKind) => CLIP_KINDS.includes(k);
 
 /** The kinds that work on one match (the row keeps its match id; the rest keep none). */
-export const MATCH_KINDS: readonly VideoJobKind[] = ["match", "highlights"];
+export const MATCH_KINDS: readonly VideoJobKind[] = ["match", "highlights", "tracking"];
 
 export const RESULT_NAME = "result.json";
 /** The blur pass's face-blurred copy of the video, beside its result. */
 export const BLURRED_NAME = "blurred.mp4";
+/** A match's tracking file (with `trackingStore` in its spec), or a rewrite's new one (ADR 0080). */
+export const TRACKING_NAME = "tracking.parquet";
+
+/** A stored spec that asks for the tracking file (a match) or a rewrite (a tracking job). */
+function writesTrackingFile(kind: VideoJobKind, workerSpec: unknown): boolean {
+  if (typeof workerSpec !== "object" || workerSpec === null) return false;
+  if (kind === "match") return "trackingStore" in workerSpec && workerSpec.trackingStore === true;
+  if (kind === TRACKING_KIND) return "op" in workerSpec && workerSpec.op === "rewrite";
+  return false;
+}
 
 /** A clip or reel id as the clip step names its file (`<id>.mp4`): a public id, nothing else. */
 const CLIP_FILE_ID = /^[a-z]{2,5}_[0-9A-Za-z]{8,40}$/;
@@ -91,6 +110,7 @@ export function clipFileIds(kind: VideoJobKind, workerSpec: unknown): string[] {
 /** The output names a job may write: the result, a clip job's own clips and reels, a blur's copy. */
 export function allowedOutputNames(kind: VideoJobKind, workerSpec: unknown): Set<string> {
   if (kind === BLUR_KIND) return new Set([RESULT_NAME, BLURRED_NAME]);
+  if (writesTrackingFile(kind, workerSpec)) return new Set([RESULT_NAME, TRACKING_NAME]);
   return new Set([RESULT_NAME, ...clipFileIds(kind, workerSpec).map((id) => `${id}.mp4`)]);
 }
 

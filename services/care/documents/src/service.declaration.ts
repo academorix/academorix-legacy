@@ -86,6 +86,7 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
         file: "./modules/documents/actions/queue.action",
         export: "documentQueueHandler",
       },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -106,6 +107,7 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
         file: "./modules/documents/actions/templates.action",
         export: "documentTemplatesHandler",
       },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -126,6 +128,7 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
         file: "./modules/documents/actions/templates.action",
         export: "templateVersionsHandler",
       },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -149,6 +152,8 @@ who is not staff still reads only the requests addressed to themselves.`,
         file: "./modules/documents/actions/signatures.action",
         export: "signatureRequestsHandler",
       },
+      // staff see every request, a guardian the ones addressed to them: other people's records
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -165,6 +170,7 @@ who is not staff still reads only the requests addressed to themselves.`,
         file: "./modules/documents/actions/signatures.action",
         export: "signatureRequestHandler",
       },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -196,11 +202,14 @@ who is not staff still reads only the requests addressed to themselves.`,
         file: "./modules/documents/actions/family.action",
         export: "myDocumentsHandler",
       },
+      // the family's own children's documents and signature requests
+      meta: { risk: "L1", module: "documents" },
     },
   ],
   handWritten: {
     endpoints: [
       { export: "saveDocumentTemplate", file: "./modules/documents/actions/templates.action" },
+      { export: "consentFormVersion", file: "./modules/documents/actions/templates.action" },
       { export: "sendForSignature", file: "./modules/documents/actions/signatures.action" },
       { export: "signDocument", file: "./modules/documents/actions/signatures.action" },
       { export: "declineSignature", file: "./modules/documents/actions/signatures.action" },

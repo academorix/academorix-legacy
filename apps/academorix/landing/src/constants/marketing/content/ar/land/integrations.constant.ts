@@ -5,14 +5,14 @@ const DL_EN = DATA_LOCATION.en;
 const DL_AR = DATA_LOCATION.ar;
 
 export const STRINGS: Record<string, string> = {
-  "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
-    "ربط حسابك في Stripe أو Unifonic أو Twilio أو Footbar لا يكلف شيئاً، وكذلك سيكون WhatsApp عند توفره.",
+  "Each connection's page says what it costs. Your provider bills you for its own service.":
+    "صفحة كل ربط توضح كم يكلف. وتحاسبك الجهة المزودة على خدمتها.",
   "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
     "WhatsApp وQuickBooks وXero وOdoo وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
     "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية، وأضف الباقي عند توفره.",
-  "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
-    "راسل العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
+  "Coming: families will get messages on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
+    "قريباً: ستصل الرسائل إلى العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.":
     "ستصل التذكيرات والإعلانات إلى العائلات على WhatsApp من حسابك، وتحاسبك Meta عليها.",
   "Invoices, reminders and messages by email": "الفواتير والتذكيرات والرسائل بالبريد الإلكتروني",
@@ -21,21 +21,22 @@ export const STRINGS: Record<string, string> = {
     "ليس بعد. Resend هو مزوّد البريد الإلكتروني لدينا ويرسل بريدك على كل الباقات. وربط حسابك الخاص في Resend قادم.",
   "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, how to connect it, and the questions academies ask.":
     "الحصص في التقويم الذي يفتحه الموظفون والعائلات أصلاً. وسيتبعه Outlook. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
-  "Integrations: Stripe, WhatsApp, accounting and more":
-    "التكاملات: Stripe وWhatsApp والمحاسبة وغيرها",
-  "Every connection Academorix offers, what it does with your data, and what is live today and what is coming. Free to connect on every plan.":
-    "كل ربط تقدمه Academorix، وماذا يفعل ببياناتك، وما هو متاح اليوم وما هو قادم. الربط مجاني في كل الباقات.",
+  "Integrations: Stripe, texts, email, calendars and more":
+    "التكاملات: Stripe والرسائل النصية والبريد الإلكتروني والتقويمات وغيرها",
+  "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.":
+    "كل ربط تقدمه Academorix، وماذا يفعل ببياناتك، وما هو متاح اليوم وما هو قادم.",
   "Get paid by card, with the money going straight to your academy.":
     "استلم المدفوعات بالبطاقة، والمبلغ يصل مباشرة إلى أكاديميتك.",
-  "Reach families where they read: texts, WhatsApp and email.":
-    "تواصل مع العائلات حيث تقرأ: رسائل نصية وWhatsApp وبريد إلكتروني.",
+  "Reach families where they read: texts and email. WhatsApp is coming.":
+    "تواصل مع العائلات حيث تقرأ: رسائل نصية وبريد إلكتروني. وWhatsApp قادم قريباً.",
   "Keep your books in step with every invoice and payment.": "اجعل دفاترك مطابقة لكل فاتورة ودفعة.",
   Calendar: "التقويم",
   "Sessions in the calendars people already open.": "الحصص في التقويمات التي يفتحها الناس أصلاً.",
   Wearables: "الأجهزة القابلة للارتداء",
   "Measured data, with a guardian's yes first.": "بيانات مقيسة، بعد موافقة ولي الأمر أولاً.",
   "Ads and social": "الإعلانات والتواصل الاجتماعي",
-  "Find new families, and see which ad worked.": "اعثر على عائلات جديدة، واعرف أي إعلان نجح.",
+  "Coming with the Ads connector: ads that find new families and show which ad worked.":
+    "قريباً مع موصّل الإعلانات: إعلانات تجد عائلات جديدة وتوضح أي إعلان نجح.",
   "Sign-in": "تسجيل الدخول",
   "Adults sign in with the identity they already have.": "يسجل البالغون الدخول بهويتهم الحالية.",
   "Support desks": "مكاتب الدعم",
@@ -51,8 +52,8 @@ export const STRINGS: Record<string, string> = {
     "أرسل رسائل نصية باسم المرسل الخاص بك عبر حسابك في Unifonic.",
   "Send texts through your own Twilio account, billed by Twilio.":
     "أرسل رسائل نصية عبر حسابك في Twilio، وتحاسبك Twilio عليها.",
-  "Message families on your own WhatsApp account, billed by Meta.":
-    "راسل العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه.",
+  "Coming: families will get messages on your own WhatsApp account, billed by Meta.":
+    "قريباً: ستصل الرسائل إلى العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه.",
   "Email delivery for invoices, reminders and messages from your address.":
     "إرسال الفواتير والتذكيرات والرسائل بالبريد من عنوانك.",
   "Post invoices and payments to your QuickBooks books as they happen.":
@@ -84,9 +85,10 @@ export const STRINGS: Record<string, string> = {
   "By Academorix": "من Academorix",
   "{name}, {status}": "{name}، {status}",
   "{count} connections, one directory": "دليل واحد يضم {count} تكاملاً",
-  "Does it work with Stripe, WhatsApp, our calendar?": "هل يعمل مع Stripe وWhatsApp وتقويمنا؟",
-  "Yes, and each connection says what it does with your data. Connect your own accounts from the console, free on every plan, and see what is live today and what is coming next.":
-    "نعم، وكل ربط يوضح ماذا يفعل ببياناتك. اربط حساباتك من لوحة التحكم مجاناً في كل الباقات، وتعرف على ما هو متاح اليوم وما هو قادم.",
+  "Does it work with Stripe, our texts, our calendar?":
+    "هل يعمل مع Stripe ورسائلنا النصية وتقويمنا؟",
+  "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.":
+    "نعم، وكل ربط يوضح ماذا يفعل ببياناتك وكم يكلف. اربط حساباتك من لوحة التحكم، وتعرف على ما هو متاح اليوم وما هو قادم.",
   "How Apps works": "كيف يعمل Apps",
   "Providers an academy can connect, by what they do":
     "الجهات التي يمكن للأكاديمية ربطها، مرتبة حسب وظيفتها",
@@ -95,7 +97,7 @@ export const STRINGS: Record<string, string> = {
   "Coming: {count}": "قريباً: {count}",
   "Works with, not endorsed by": "يعمل مع هذه الجهات دون أن تزكيه",
   "How connections work": "كيف تعمل عمليات الربط",
-  "Free and never metered": "مجاني وبلا عداد",
+  "What it costs, said first": "التكلفة واضحة من البداية",
   "Connecting your own Stripe, Unifonic, Twilio, WhatsApp or Footbar account costs nothing.":
     "ربط حسابك في Stripe أو Unifonic أو Twilio أو WhatsApp أو Footbar لا يكلف شيئاً.",
   "Told before, logged after": "نخبرك قبل الربط ونسجل بعده",
@@ -109,6 +111,7 @@ export const STRINGS: Record<string, string> = {
   "Search integrations": "ابحث في التكاملات",
   "All categories": "كل الفئات",
   Category: "الفئة",
+  "Show categories": "اعرض الفئات",
   Status: "الحالة",
   "All {count}": "الكل {count}",
   "Live {count}": "متاح {count}",
@@ -126,8 +129,8 @@ export const STRINGS: Record<string, string> = {
   "{count} integrations shown": "عدد التكاملات المعروضة: {count}",
   "The same controls everywhere": "الضوابط نفسها في كل مكان",
   "Every connection is yours to read and switch off": "كل ربط يمكنك الاطلاع عليه وإيقافه",
-  "Connecting is free on every plan and never metered. Your provider bills you for its own service.":
-    "الربط مجاني في كل الباقات وبلا عداد. وتحاسبك الجهة المزودة على خدمتها.",
+  "Each connection's page says what it costs, and your provider bills you for its own service.":
+    "صفحة كل ربط توضح كم يكلف، وتحاسبك الجهة المزودة على خدمتها.",
   "Each connection lists what it can read, what it can change, and where it is processed.":
     "يوضح كل ربط ما يمكنه قراءته وما يمكنه تغييره وأين تعالج البيانات.",
   "The audit log records who connected it and when.": "يسجل سجل التدقيق من أجرى الربط ومتى.",
@@ -637,10 +640,59 @@ export const STRINGS: Record<string, string> = {
     "عند إطلاق Freshdesk يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
   "When Tawk.to ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
     "عند إطلاق Tawk.to يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  // Meta and TikTok of the Ads connector while it is off sale (CTO 28 Nov): Coming, future tense.
+  "Coming: Facebook and Instagram audiences, lead forms and results will reach your console.":
+    "قريباً: ستصل جماهير Facebook وInstagram ونماذج العملاء المحتملين والنتائج إلى لوحة التحكم.",
+  "Coming: TikTok will join Facebook and Instagram in the same Ads connector.":
+    "قريباً: سينضم TikTok إلى Facebook وInstagram في موصّل الإعلانات نفسه.",
+  "Coming: Facebook and Instagram audiences, lead forms and results will reach your console. What it does with your data, what is coming, and the questions academies ask.":
+    "قريباً: ستصل جماهير Facebook وInstagram ونماذج العملاء المحتملين والنتائج إلى لوحة التحكم. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
+  "Coming: TikTok will join Facebook and Instagram in the same Ads connector. What it does with your data, what is coming, and the questions academies ask.":
+    "قريباً: سينضم TikTok إلى Facebook وInstagram في موصّل الإعلانات نفسه. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
+  "Facebook and Instagram ads, coming to your console":
+    "إعلانات Facebook وInstagram، قريباً في لوحة التحكم",
+  "TikTok ads, coming to the same console": "إعلانات TikTok، قريباً في لوحة التحكم نفسها",
+  "Meta integration: Facebook and Instagram ads, coming to your console":
+    "تكامل Meta: إعلانات Facebook وInstagram، قريباً في لوحة التحكم",
+  "TikTok integration: TikTok ads, coming to the same console":
+    "تكامل TikTok: إعلانات TikTok، قريباً في لوحة التحكم نفسها",
+  "The Ads connector will bring Facebook and Instagram audiences, lead forms and results into your console. It is not on sale yet, and nothing is charged before it opens.":
+    "سيجلب موصّل الإعلانات جماهير Facebook وInstagram ونماذج العملاء المحتملين والنتائج إلى لوحة التحكم. وهو غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه.",
+  "The Ads connector will reach families on TikTok from the same place as Facebook and Instagram. It is not on sale yet, and nothing is charged before it opens.":
+    "سيصل موصّل الإعلانات إلى العائلات على TikTok من المكان نفسه الذي تستخدمه لـ Facebook وInstagram. وهو غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه.",
+  "Children's details, medical notes, safeguarding cases and messages will never be sent to an advertising connection":
+    "لن ترسل بيانات الأطفال والملاحظات الطبية وحالات الحماية والرسائل أبداً إلى ربط إعلاني",
+  "When the Ads connector opens, it appears in Apps in your console and you connect your Meta account there. There is nothing to set up before then.":
+    "عند إطلاق موصّل الإعلانات يظهر في التطبيقات في لوحة التحكم، وتربط حسابك في Meta من هناك. لا يوجد ما تعده قبل ذلك.",
+  "When the Ads connector opens, it appears in Apps in your console and you connect your TikTok account there. There is nothing to set up before then.":
+    "عند إطلاق موصّل الإعلانات يظهر في التطبيقات في لوحة التحكم، وتربط حسابك في TikTok من هناك. لا يوجد ما تعده قبل ذلك.",
+  "Not today. The Ads connector is not on sale yet, and nothing is charged before it opens.":
+    "ليس اليوم. موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه.",
+  "About the Ads connector": "عن موصّل الإعلانات",
+  "Pro or higher, when it opens": "الاحترافية أو أعلى، عند إطلاقه",
+  "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
+    "موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه. والروابط المتاحة اليوم موجودة في الدليل.",
+  "No VAT is charged on Academorix prices.": "لا تفرض ضريبة قيمة مضافة على أسعار Academorix.",
+  // The integrations hub (ACA-2609, boards AppsStoreHub v94). Drafted MSA, in the native-review queue.
+  "{count} connections": "الروابط: {count}",
+  "Yes, and each connection says what it does with your data. Connect your own accounts inside the apps, free on every plan, and see what is live today and what is coming.":
+    "نعم، وكل ربط يوضح ماذا يفعل ببياناتك. اربط حساباتك الخاصة داخل التطبيقات، مجاناً في كل الباقات، واعرف ما هو متاح اليوم وما هو قادم.",
+  "Every connection, by what it does": "كل ربط، بحسب ما يفعله",
+  "Each one lives inside an app of the store, with its price and what it reads.":
+    "كل ربط موجود داخل تطبيق من المتجر، مع سعره وما يقرؤه من بيانات.",
+  "In the app: {app}.": "في تطبيق: {app}.",
+  "Email delivery": "إرسال البريد الإلكتروني",
+  "Sign-in, every plan": "تسجيل الدخول، في كل الباقات",
+  "Support desk": "مكتب الدعم",
+  // The hub's "not in the list" boxes, each drawn only where true (ACA-2609 r3). Drafted MSA.
+  "Keys and a requests meter, to read your own data from your own tools. Included from Business, with 100,000 requests a month.":
+    "مفاتيح وعداد للطلبات، لقراءة بياناتك من أدواتك الخاصة. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
+  "Write to hello@academorix.com with the tool you need.":
+    "اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
 };
 
 export const MARKS: Record<string, string> = {
-  "Does it work with Stripe, WhatsApp, our calendar?": "تقويمنا؟",
+  "Does it work with Stripe, our texts, our calendar?": "تقويمنا؟",
   "Every connection is yours to read and switch off": "الاطلاع عليه وإيقافه",
   "A tool we do not list? You can still reach it": "يمكنك الوصول إليها أيضاً",
   "Your tools, connected.": "مترابطة.",
@@ -662,4 +714,6 @@ export const MARKS: Record<string, string> = {
   "Answer families from your own Tawk.to": "Tawk.to الخاص بك",
   "Connect Academorix to the apps you use": "بالتطبيقات التي تستخدمها",
   "Your events, your tools": "وأدواتك",
+  "Facebook and Instagram ads, coming to your console": "قريباً في لوحة التحكم",
+  "TikTok ads, coming to the same console": "قريباً في لوحة التحكم نفسها",
 };

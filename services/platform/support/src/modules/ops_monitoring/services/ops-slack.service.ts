@@ -25,10 +25,25 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   "tenant.suspended": "#acx-alerts-prod",
   "dispute.opened": "#acx-alerts-prod",
   "connect.payout_failed": "#acx-alerts-prod",
+  // ACA-2929: a consistency check repaired drift a lost or late event left (counts only).
+  "consistency.dsl_rota_repaired": "#acx-alerts-prod",
+  "consistency.staff_photo_leavers_repaired": "#acx-alerts-prod",
 };
 
-/** Change fields safe to show: plan / status words, country code, money. Nothing personal. */
-const SAFE_FIELDS = new Set(["plan", "status", "country", "amountMinor", "currency"]);
+/**
+ * Change fields safe to show: plan / status words, country code, money, and the consistency
+ * checks' counts (ACA-2929: how many were added / removed / taken down). Nothing personal.
+ */
+const SAFE_FIELDS = new Set([
+  "plan",
+  "status",
+  "country",
+  "amountMinor",
+  "currency",
+  "added",
+  "removed",
+  "left",
+]);
 
 const scalar = (v: unknown): string | null =>
   typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : null;
@@ -66,6 +81,17 @@ export function opsSlackMessage(
 export async function postOpsEvent(m: AuditRecordedV1): Promise<void> {
   const msg = opsSlackMessage(m, appMeta().environment.name);
   if (!msg) return;
+  await postOpsSlack(msg, m.action);
+}
+
+/**
+ * Posts one line to an Ops channel when the webhook is set (also the revoked-before check's pause,
+ * ACA-2919: ops-revocation-check.ts). `what` names it in the log only. Never throws.
+ */
+export async function postOpsSlack(
+  msg: { channel: OpsChannel; text: string },
+  what: string,
+): Promise<void> {
   const url = slackOpsWebhook();
   if (!url) return;
   // shortcut: a failed post is logged, not retried (redelivery could double-post an alert);
@@ -77,8 +103,8 @@ export async function postOpsEvent(m: AuditRecordedV1): Promise<void> {
       signal: AbortSignal.timeout(5000),
       body: JSON.stringify(msg),
     });
-    if (!r.ok) warn("ops slack post failed", { action: m.action, status: r.status });
+    if (!r.ok) warn("ops slack post failed", { action: what, status: r.status });
   } catch (e) {
-    warn("ops slack post failed", { action: m.action, error: String(e) });
+    warn("ops slack post failed", { action: what, error: String(e) });
   }
 }

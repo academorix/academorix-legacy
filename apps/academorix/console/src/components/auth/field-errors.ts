@@ -110,6 +110,9 @@ export function authErrors(e: unknown, form: AuthForm): AuthErrors {
   const message = messageOf(e);
   const lower = message.toLowerCase();
   if (code === "resource_exhausted") return formLevel("auth.field.rateLimited");
+  // A member of an organization that requires single sign-on can't set a password at all.
+  if (code === "failed_precondition" && lower.includes("signs you in with sso"))
+    return formLevel("auth.password.orgSso");
   if (form === "invite") {
     if (code === "not_found") return only("invite", "auth.field.invite.invalid");
     if (code === "failed_precondition") return only("invite", "auth.field.invite.verifyFirst");

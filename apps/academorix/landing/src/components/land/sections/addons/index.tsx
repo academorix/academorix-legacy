@@ -10,7 +10,7 @@ import type { AddOnHeroSection } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";
 import { PayrollHero, PayrollLedger, PayrollRun } from "./payroll-wps";
-import { AdsConsent, AdsHero, AdsLeaves } from "./ads-connector";
+import { AdsChannels, AdsConsent, AdsHero, AdsLeaves, AdsMoney, AdsSteps } from "./ads-connector";
 import { BgCredentials, BgHero, BgPrivacy } from "./background-check";
 import { DevApiHero, DevApiKeys, DevApiRequests, DevApiWebhooks } from "./developer-api";
 import { LiveHero, LiveReplays, LiveWatch } from "./live-streaming";
@@ -49,6 +49,9 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   aoLiveWatch: LiveWatch,
   aoLiveReplays: LiveReplays,
   aoAdsHero: AdsHero,
+  aoAdsSteps: AdsSteps,
+  aoAdsChannels: AdsChannels,
+  aoAdsMoney: AdsMoney,
   aoAdsLeaves: AdsLeaves,
   aoAdsConsent: AdsConsent,
   aoBgHero: BgHero,

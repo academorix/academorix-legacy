@@ -222,8 +222,11 @@ function IssueForm({
   );
 }
 
-/** The one time the code is on screen. Nothing here writes it anywhere but the clipboard. */
-function Issued({
+/**
+ * The one time the code is on screen. Nothing here writes it anywhere but the clipboard. Also shown
+ * by a sales lead's Send invitation (`leads.tsx`, ACA-2636).
+ */
+export function Issued({
   invite,
   code,
   emailSent,

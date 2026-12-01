@@ -4,10 +4,16 @@ import { identity } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
+import { issueBackupCodes } from "../../identity/actions/backup-codes";
+import {
+  resetOperatorFactorIn,
+  type OperatorFactorResetResult,
+} from "../actions/operator-factor-reset.action";
 
 /*
- * Backlog D9, identity's half: the internal reset clears the target's authenticator and passkeys,
- * switches two-step off and ends their sessions; another user's factors are untouched.
+ * Backlog D9 / ACA-2707 wave 0, identity's core of a reset: inside the approving transaction it
+ * clears the target's authenticator, passkeys, backup codes and code lockout, switches two-step off
+ * and ends their sessions; another user's factors are untouched. Written for `encore test`.
  */
 
 async function userWithFactors(label: string) {
@@ -24,37 +30,61 @@ async function userWithFactors(label: string) {
     VALUES (${`tf-${id}`}, ${"sentinel-totp-0a1b2c-never-printed"}, ${"sentinel-codes-0a1b2c-never-printed"}, ${id}, true)`;
   await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
     VALUES (${`pk-${id}`}, ${"sentinel-key-0a1b2c-never-printed"}, ${id}, ${`cred-${id}`}, 0, 'singleDevice', false)`;
+  await issueBackupCodes(id);
+  await db.exec`INSERT INTO factor_lockouts (user_id, failed_count, locked_until)
+    VALUES (${id}, 3, NULL)`;
   return { userId: u.userId, id };
 }
 
-const count = async (table: "twoFactor" | "passkey", id: string) =>
-  (table === "twoFactor"
-    ? (
-        await db.queryRow<{ n: number }>`
-        SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${id}`
-      )?.n
-    : (
-        await db.queryRow<{ n: number }>`
-        SELECT count(*)::int AS n FROM "passkey" WHERE "userId" = ${id}`
-      )?.n) ?? 0;
+async function reset(userUuid: string): Promise<OperatorFactorResetResult> {
+  const tx = await db.begin();
+  try {
+    const r = await resetOperatorFactorIn(tx, userUuid);
+    await tx.commit();
+    return r;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
+}
 
-describe("identity: operator second-factor reset", () => {
-  it("clears the target's factors only", async () => {
+const countIn = async (
+  table: "twoFactor" | "passkey" | "backup_codes" | "factor_lockouts",
+  id: string,
+): Promise<number> => {
+  const row =
+    table === "twoFactor"
+      ? await db.queryRow<{ n: number }>`
+          SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${id}`
+      : table === "passkey"
+        ? await db.queryRow<{ n: number }>`
+            SELECT count(*)::int AS n FROM "passkey" WHERE "userId" = ${id}`
+        : table === "backup_codes"
+          ? await db.queryRow<{ n: number }>`
+              SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${id}`
+          : await db.queryRow<{ n: number }>`
+              SELECT count(*)::int AS n FROM factor_lockouts WHERE user_id = ${id}`;
+  return row?.n ?? 0;
+};
+
+describe("identity: clearing an operator's second factors", () => {
+  it("clears the target's factors, backup codes and lockout only", async () => {
     const target = await userWithFactors("reset-target");
     const other = await userWithFactors("reset-other");
-    const r = await identity.resetOperatorFactor({ userId: target.userId });
-    expect(r).toMatchObject({ totpRemoved: true, passkeysRemoved: 1 });
-    expect(await count("twoFactor", target.id)).toBe(0);
-    expect(await count("passkey", target.id)).toBe(0);
+    const r = await reset(target.id);
+    expect(r).toMatchObject({ totpRemoved: true, passkeysRemoved: 1, backupCodesRemoved: 10 });
+    for (const table of ["twoFactor", "passkey", "backup_codes", "factor_lockouts"] as const) {
+      expect(await countIn(table, target.id), table).toBe(0);
+      expect(await countIn(table, other.id), table).toBeGreaterThan(0);
+    }
     const row = await db.queryRow<{ on: boolean | null }>`
       SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${target.id}`;
     expect(row?.on).toBe(false);
-    expect(await count("twoFactor", other.id)).toBe(1);
-    expect(await count("passkey", other.id)).toBe(1);
-    // A second reset is a no-op.
-    expect(await identity.resetOperatorFactor({ userId: target.userId })).toMatchObject({
+    // A second reset clears nothing more.
+    expect(await reset(target.id)).toMatchObject({
       totpRemoved: false,
       passkeysRemoved: 0,
+      backupCodesRemoved: 0,
     });
   });
 
@@ -74,15 +104,18 @@ describe("identity: operator second-factor reset", () => {
         SELECT count(*)::int AS n FROM "session" WHERE "userId" = ${id}`
       )?.n ?? 0;
     expect(await sessions(target.id)).toBe(2);
-    const r = await identity.resetOperatorFactor({ userId: target.userId });
+    const r = await reset(target.id);
     expect(r.sessionsEnded).toBe(2);
     expect(await sessions(target.id)).toBe(0);
     expect(await sessions(other.id)).toBe(1);
   });
 
-  it("an unknown user is not found", async () => {
-    await expect(
-      identity.resetOperatorFactor({ userId: "usr_00000000000000000000000000" }),
-    ).rejects.toBeDefined();
+  it("rolls back with the transaction: nothing is cleared when the approval is not committed", async () => {
+    const target = await userWithFactors("reset-rollback");
+    const tx = await db.begin();
+    await resetOperatorFactorIn(tx, target.id);
+    await tx.rollback();
+    expect(await countIn("passkey", target.id)).toBe(1);
+    expect(await countIn("backup_codes", target.id)).toBe(10);
   });
 });

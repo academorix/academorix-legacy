@@ -59,5 +59,16 @@ export const AI_NOTICE_VERSION = "2026-11-30.1"; // processors and places as bef
 // Bedrock (GLM-5) in the EU (Sweden) if Academorix switches to it. An academy that accepted
 // 2026-11-11.3 reads as off until an owner or admin accepts this one (addendum decision D3).
 
+/**
+ * The version of the words an owner or admin reads before turning on match video AI outside the US
+ * (CTO decision 26 Nov 2026 on ACA-1422): the message `setting.ai.video.ask.outsideUs.description`
+ * in every full catalogue (en, ar, ru, fr, es, pt-BR). Change it in the same commit as those words:
+ * the switch then reads as off until an admin accepts the new words. One constant for both sides
+ * (ACA-2499): the server checks an acceptance against it, and the console sends the one its own
+ * build shows, so a console still showing older words is refused (`ai_video_wording_required`)
+ * instead of recording an acceptance of words nobody saw.
+ */
+export const VIDEO_OUTSIDE_US_WORDING_VERSION = "2026-11-27.1";
+
 /** The assistants the console offers. */
 export const ASSISTANT_KINDS = ["coach", "academy", "athlete", "parent"] as const;

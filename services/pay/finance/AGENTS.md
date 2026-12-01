@@ -21,6 +21,7 @@
 | Staff display name, pay rates, payslips                         | `pay_profiles`, `pay_runs`               | internal | payroll.view only                                     |
 | Receipts (file refs), vendor tax numbers                        | `expenses.receipt`, `vendors.tax_number` | internal | files via platform files later                        |
 | Reimbursed staff user id                                        | `expenses.payee_user_id`                 | internal | four-eyes check                                       |
+| Mileage journey (ACA-1507, flag `finance.mileageClaims`): two place names, venue ids, one-way metres, return or not, the rate a km | `expense_mileage` (migration 9, RLS ENABLE + FORCE) | internal | the claimant (own claims only) and `expenses.view` in the branch; never a coordinate or route; the amount is the server's (integer minor units, half up); a claim is always the caller's own staff record; deleted with its expense |
 | Recurring payee (vendor / staff id + reimbursed user id)        | `recurring_expenses.payee_*`             | internal | expenses.view to read, expenses.manage to edit        |
 | Staff HR documents: kind, title, last 4 of the number, issue / expiry dates, scan file id | `staff_documents` | pii | payroll.view to read, payroll.manage to write; never the full number; scan readable with payroll.view |
 | Staff benefits (insurer / provider, yearly value, leave days, renewal) | `staff_benefits` | internal | payroll.view / payroll.manage |

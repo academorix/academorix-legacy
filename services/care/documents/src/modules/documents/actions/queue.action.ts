@@ -28,6 +28,7 @@ import { getOrm } from "../../../database/orm";
 import { uploadedNotices } from "../functions/update-notices.function";
 import { careAthletes, notify, queueRows, today } from "../services/views.service";
 import type { DocumentQueueWire, QueueDocumentWire } from "../functions/wire.function";
+import { gate } from "../functions/gate.function";
 
 /*
  * The review queue. `documentQueue` is generated (prepareQueue, documentQueueHandler and finishQueue
@@ -106,6 +107,7 @@ export const rejectDocument = api(
   }): Promise<QueueDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       fromPublicId("document", req.documentId);
       const why = validateRejectionReason(req.reason);
       if (why) throw coded.invalidArgument("documents_invalid_argument", why);
@@ -182,6 +184,7 @@ export const attachDocumentFile = api(
   }): Promise<QueueDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       fromPublicId("document", req.documentId);
       fromPublicId("file", req.fileId);
       // NL9: who hears about the new file (update-notices.ts); set only when the write ran.

@@ -2,13 +2,15 @@
 // infra/platform/config/betterstack.json, turn a monitor into Better Stack Uptime API attributes,
 // plan a sync against what the account holds, and judge one probe the way the monitor would.
 // No network, no token: betterstack-sync.mjs and post-deploy-smoke.mjs do the I/O.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 export const CONFIG_PATH = new URL("../config/betterstack.json", import.meta.url);
+const REPO_ROOT = new URL("../../../", import.meta.url);
 
 export const ENVS = ["prod", "staging"];
 export const SURFACES = ["web", "console", "api", "ops", "help", "sites"];
 export const TYPES = ["status", "keyword", "expected_status_code"];
+export const LOG_LEVELS = ["error", "warn"];
 
 /** The config file, parsed. */
 export function loadMonitoring(path = CONFIG_PATH) {
@@ -36,6 +38,8 @@ export function validateMonitoring(cfg) {
     staging.push !== true
   )
     errors.push("alertPolicy.notify.staging: staging alerts by email and push only");
+  if (typeof p.onCall !== "string" || p.onCall.trim() === "")
+    errors.push("alertPolicy.onCall: name the on-call person every alert pages");
 
   const seen = new Set();
   const urls = new Set();
@@ -78,7 +82,58 @@ export function validateMonitoring(cfg) {
     if (!/^BetterStackHeartbeat[A-Z][A-Za-z]+$/.test(h.secret ?? ""))
       errors.push(`heartbeat ${h.name}: secret must name the Encore secret BetterStackHeartbeat…`);
   }
+  const logSeen = new Set();
+  for (const a of cfg.logAlerts ?? []) {
+    const id = `log ${a.env}/${a.key}`;
+    if (logSeen.has(id)) errors.push(`${id}: duplicate key`);
+    logSeen.add(id);
+    if (!ENVS.includes(a.env)) errors.push(`${id}: env must be one of ${ENVS.join(", ")}`);
+    if (!a.name) errors.push(`${id}: name is required`);
+    if (typeof a.message !== "string" || a.message.trim() === "")
+      errors.push(`${id}: message must be the exact log message the alert matches`);
+    if (!LOG_LEVELS.includes(a.level))
+      errors.push(`${id}: level must be one of ${LOG_LEVELS.join(", ")}`);
+    if (!(Number.isInteger(a.threshold) && a.threshold >= 1))
+      errors.push(`${id}: threshold must be a whole number of lines, at least 1`);
+    if (!(a.window > 0)) errors.push(`${id}: window must be above 0 seconds`);
+    if (a.onCall !== p.onCall)
+      errors.push(`${id}: onCall must name the on-call person alertPolicy.onCall names`);
+    if (!/^apps\/academorix\/docs\/src\/internal\/runbooks\/[a-z0-9-]+\.md$/.test(a.runbook ?? ""))
+      errors.push(`${id}: runbook must be a apps/academorix/docs/src/internal/runbooks/*.md file`);
+    else if (!existsSync(new URL(a.runbook, REPO_ROOT)))
+      errors.push(`${id}: runbook ${a.runbook} does not exist`);
+  }
+  // Every production log alert has a staging twin matching the same line.
+  for (const a of (cfg.logAlerts ?? []).filter((x) => x.env === "prod")) {
+    const twin = cfg.logAlerts.find((x) => x.env === "staging" && x.key === a.key);
+    if (!twin) errors.push(`log prod/${a.key}: no staging twin`);
+    else if (twin.message !== a.message || twin.level !== a.level || twin.onCall !== a.onCall)
+      errors.push(
+        `log staging/${a.key}: the twin must match the same message and level and page the same on-call`,
+      );
+  }
   return errors;
+}
+
+/**
+ * The log alerts a person sets in Better Stack Telemetry, one environment or both, each with the
+ * on-call it pages and the notification channels of its environment (alertPolicy.notify). Never
+ * created by the sync.
+ */
+export function logAlertPlan(cfg, { env } = {}) {
+  return (cfg.logAlerts ?? [])
+    .filter((a) => !env || a.env === env)
+    .map((a) => ({
+      name: a.name,
+      env: a.env,
+      message: a.message,
+      level: a.level,
+      threshold: a.threshold,
+      window: a.window,
+      runbook: a.runbook,
+      onCall: a.onCall,
+      notify: cfg.alertPolicy.notify[a.env],
+    }));
 }
 
 /** The Better Stack Uptime API attributes a monitor should have. */

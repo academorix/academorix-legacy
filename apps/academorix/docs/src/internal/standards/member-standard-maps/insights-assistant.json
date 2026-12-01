@@ -60,7 +60,7 @@
     {
       "name": "connectors",
       "summary": "Outside assistants: the consent screen, the grants with hashed tokens, and the MCP endpoint whose billing and booking tools need a scope, the child's AI consent and a confirmed write.",
-      "pii": ["Outside assistant consents", "Pending write confirmations"]
+      "pii": ["Outside assistant consents", "Staff connector switch", "Pending write confirmations"]
     },
     {
       "name": "guides",
@@ -484,6 +484,26 @@
       "purpose": "Tests the MCP tools, scopes, consent and confirmed writes."
     },
     {
+      "from": "connectors/layers.ts",
+      "to": "src/modules/connectors/services/layers.service.ts",
+      "purpose": "Reads the four layers of an outside assistant's access (the academy's ceiling, the role and grants, the AI permissions) for one person in one academy on every use."
+    },
+    {
+      "from": "connectors/switch-store.ts",
+      "to": "src/modules/connectors/services/switch-store.service.ts",
+      "purpose": "Stores the academy's own switch for staff connector grants (no row = off)."
+    },
+    {
+      "from": "connectors/staff-switch.ts",
+      "to": "src/modules/connectors/actions/staff-switch.action.ts",
+      "purpose": "Declares the staff connector switch endpoints: owners and admins read it, the academy's owner alone changes it (audited)."
+    },
+    {
+      "from": "connectors/connectors-v2.test.ts",
+      "to": "src/modules/connectors/actions/__tests__/connectors-v2.action.test.ts",
+      "purpose": "Tests connector grants v2: tenant isolation, the refusal paths, replay, the safety-line denylist, the owner-only switch and v1 grants unchanged."
+    },
+    {
       "from": "guides.ts",
       "to": "src/modules/guides/actions/guides.action.ts",
       "purpose": "Declares the saved AI guide endpoints: members read guides narrowed to steps they may follow, owners and admins save after the manifest and wording checks."
@@ -748,6 +768,7 @@
     "migrations/7_connector_grants.up.sql",
     "migrations/8_term_reports.up.sql",
     "migrations/9_saved_guides.up.sql",
+    "migrations/21_connector_grants_v2.up.sql",
     "billing.test.ts",
     "builders-consent.test.ts",
     "migrations.test.ts",

@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 
 import { guard } from "#lib/errors";
 import { me, read, staff } from "../../commerce/services/shared.service";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * Spec 058 E.43 — credit burn forecast for finance (row 15.54). Tenant-wide counts from the unit
@@ -47,6 +48,7 @@ export const creditForecast = api(
   async (): Promise<CreditForecastWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "entitlements.view");
       return read(a, async (em) => {
         const consumed = await em.execute<{ ago: number; units: number }[]>(

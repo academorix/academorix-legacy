@@ -26,6 +26,7 @@ import type {
   TenancySnapshotWire,
   TenantScopeConfigWire,
 } from "#lib/contracts/tenancy";
+import { gate } from "./gate";
 
 async function snapshotForCaller(): Promise<TenancySnapshotWire> {
   const a = tenantCaller();
@@ -58,6 +59,7 @@ export const saveScopeNode = api(
   async (req: SaveScopeNodeRequest): Promise<ScopeNodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       const orm = await getOrm();
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const pathOf = async (em: EntityManager, id: string | null | undefined) =>
@@ -161,6 +163,7 @@ export const setScopeLevels = api(
   async (req: SetScopeLevelsRequest): Promise<ScopeLevelsResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       requirePermission(a, "structure.edit", rootOf(a.grantedPaths));
       const run = async (): Promise<ScopeLevelsResultWire> => {
         const orm = await getOrm();

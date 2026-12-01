@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
   ERROR_CODE_FIELD,
   hireQuoteLines,
@@ -20,6 +20,7 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { HireQuoteRow } from "../../../database/entities/entities";
+import { CLEARED_EMAIL, CLEARED_NAME } from "../../venues/functions/hire-contact-retention-rule";
 import { getOrm } from "../../../database/orm";
 import { giveEntity } from "../../../__tests__/testing";
 
@@ -1032,6 +1033,34 @@ describe("hire income: quotes", () => {
     expect(listed).not.toContain(sponsorship.id);
     // and the owner, who manages everything, still gets the page limit
     expect((await facilities.hireQuotes({}, owner())).quotes).toHaveLength(100);
+  });
+
+  it("a stored quote puts the academy on the hirer-contact retention list once, by id only (ACA-749)", async () => {
+    await make();
+    const n = await withGlobal(await getOrm(), async (em) => {
+      const [r] = await em.execute<{ n: number }[]>(
+        "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
+        [fromPublicId("tenant", w.tenantId)],
+      );
+      return r?.n;
+    });
+    expect(n).toBe(1);
+  });
+
+  it("a quote whose hirer the retention job cleared reads back as hirer removed (ACA-749)", async () => {
+    const q = await make();
+    expect(q.hirerRemoved).toBe(false);
+    // what the daily job writes, 24 months after the hire
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.execute(
+        `UPDATE hire_quotes SET hirer_name = ?, hirer_email = ?, hirer_organisation = NULL, hirer_phone = NULL
+          WHERE id = ?::uuid`,
+        [CLEARED_NAME, CLEARED_EMAIL, fromPublicId("hireQuote", q.id)],
+      ),
+    );
+    const read = await facilities.hireQuote({ quoteId: q.id }, owner());
+    expect(read.hirerRemoved).toBe(true);
+    expect(read.totals).toEqual(q.totals);
   });
 
   it("flag off again: the same academy is not_found once more, and what was stored stays untouched", async () => {

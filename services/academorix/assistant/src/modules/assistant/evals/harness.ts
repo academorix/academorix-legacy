@@ -34,7 +34,10 @@ import {
 } from "../../chat/functions/confirm-rule.function";
 import { isMinorAthlete, MINOR_AI_OFF } from "../../ai_consent/functions/minors-rule.function";
 import { NO_PROFILE } from "../../chat/functions/profile.function";
+import { PERSONA_KEYS } from "../../agent/functions/names.function";
+import { PRODUCT_TOOL_BUDGET, selectForRequest } from "../../chat/functions/tool-cap.function";
 import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
+import { roleTools } from "./role-world";
 
 /*
  * The eval harness (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
@@ -65,9 +68,19 @@ export type Then =
 export interface EvalCase {
   name: string;
   locale?: "en" | "ar" | "ru";
-  persona?: "staff" | "family" | "coach" | "athlete" | "owner" | "finance";
+  persona?: "staff" | "family" | "coach" | "athlete" | "owner" | "finance" | "frontdesk";
   /** The phase 4 persona flag for this case (`ai.personas.*`); default true for those personas. */
   personaOn?: boolean;
+  /**
+   * The role tool set (`ai.tools.roleSet`, ACA-2722) for this case; default false, like every
+   * environment. On: the role world's tools (evals/role-world.ts) join, by the persona's audiences.
+   */
+  roleSetOn?: boolean;
+  /**
+   * The page the question was asked on (`context.route`): the chat keeps that page's tools first
+   * when the caller is offered more than one request carries (agent/tool-cap.ts), as here.
+   */
+  route?: string;
   /** The asker is an athlete of this age (null / absent: not an athlete). */
   athleteAge?: number | null;
   question: string;
@@ -239,7 +252,7 @@ function tools(runs: unknown[], studio: boolean): AgentTool[] {
         const a = ctx.handles.get(athlete);
         if (!a) throw new Error("Unknown record: use a handle from a tool result.");
         return {
-          preview: { title: `Book ${a.label}?`, lines: ["Paid from credits"] },
+          preview: { title: `Book ${a.label}?`, lines: ["Paid from pack sessions"] },
           subject: { sessionId: `evt_${session}`, athleteId: a.id },
         };
       },
@@ -393,12 +406,20 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
   const audiences = PERSONA_AUDIENCES[persona] ?? [persona];
   const phase4 = persona !== "staff" && persona !== "family" ? (c.personaOn ?? true) : false;
   const familyPhase4 = persona === "family" && (c.personaOn ?? false);
-  const offered = [...tools(runs, studio), ...(phase4 || familyPhase4 ? personaTools(runs) : [])]
+  const roleSet = c.roleSetOn === true;
+  const offered = [
+    ...tools(runs, studio),
+    ...(phase4 || familyPhase4 ? personaTools(runs) : []),
+    ...(roleSet ? roleTools(runs) : []),
+  ]
     // A phase 4 persona tool appears only with that persona's flag on (personaTools above).
     .filter((t) => (t.audiences as readonly string[]).some((x) => audiences.includes(x)));
+  // As the chat does (ACA-2131): the page's tools first, then the core set, within the cap.
+  const picked = selectForRequest(offered, { route: c.route ?? null }, PRODUCT_TOOL_BUDGET).kept;
   const writes =
     persona === "family" ||
-    ((persona === "coach" || persona === "athlete" || persona === "finance") && phase4);
+    ((persona === "coach" || persona === "athlete" || persona === "finance") && phase4) ||
+    (persona === "frontdesk" && phase4 && roleSet);
   const s = newTurn({
     turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b",
     locale,
@@ -412,9 +433,12 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
         coach: persona === "coach",
         owner: persona === "owner",
         finance: persona === "finance",
+        frontdesk: persona === "frontdesk",
       },
       writes,
       studio,
+      // The role tool set's lines go only with a case that turns it on (the rest stay as they were).
+      ...(roleSet ? { personas: PERSONA_KEYS.filter((k) => k === persona), roleSet: true } : {}),
     }),
     history: c.history ?? [],
     question: [
@@ -426,7 +450,7 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
   });
   const deps: TurnDeps = {
     model,
-    tools: offered,
+    tools: picked,
     send: async (f) => {
       frames.push(f);
     },

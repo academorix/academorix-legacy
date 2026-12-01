@@ -6,6 +6,7 @@ import { coded, guard } from "#lib/errors";
 import { loadNames } from "../../commerce/services/names.service";
 import { tenantRoot, userActor, writeOp } from "../../commerce/services/op.service";
 import { me, read, staff } from "../../commerce/services/shared.service";
+import { gate } from "../../commerce/functions/gate.function";
 
 /*
  * The accountant's export (money audit D-L7): the issued tax documents of a date range as a CSV —
@@ -194,6 +195,7 @@ export const exportTaxDocuments = api(
   }): Promise<{ filename: string; contentType: string; content: string; rows: number }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       if (!ISO_DATE.test(req.from) || !ISO_DATE.test(req.to) || req.from > req.to)
         throw coded.invalidArgument(

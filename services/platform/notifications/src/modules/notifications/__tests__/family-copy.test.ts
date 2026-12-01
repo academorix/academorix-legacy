@@ -166,19 +166,19 @@ describe("family copy: built-in wording", () => {
       expiresOn: "2026-12-01",
     });
     expect(familyCopy("payments", "session_units_expiring", d(1, 1), ctx("en"))!.title).toBe(
-      "1 unused session credit expires tomorrow",
+      "1 unused session expires tomorrow",
     );
     expect(familyCopy("payments", "session_units_expiring", d(3, 5), ctx("en"))!.title).toBe(
-      "3 unused session credits expire in 5 days",
+      "3 unused sessions expire in 5 days",
     );
     expect(familyCopy("payments", "session_units_expiring", d(2, 3), ctx("ar"))!.title).toBe(
-      "ينتهي رصيد حصتين غير مستخدمتين بعد 3 أيام",
+      "تنتهي صلاحية حصتين غير مستخدمتين بعد 3 أيام",
     );
     expect(familyCopy("payments", "session_units_expiring", d(4, 5), ctx("ru"))!.title).toBe(
-      "Истекают 4 неиспользованных кредита на занятия через 5 дн.",
+      "Истекают 4 неиспользованных занятия через 5 дн.",
     );
     expect(familyCopy("payments", "session_units_expiring", d(5, 2), ctx("ru"))!.title).toContain(
-      "5 неиспользованных кредитов",
+      "5 неиспользованных занятий",
     );
   });
 
@@ -202,5 +202,25 @@ describe("family copy: built-in wording", () => {
     )!;
     expect(r.title).toMatch(/^Fixture moved to .*17:00$/);
     expect(r.body).toBe("U12 vs Lions · Pitch 2");
+  });
+});
+
+describe("family copy: an outside assistant waiting for approval (ACA-2723)", () => {
+  const d = { approvalId: "aap_00000000000000000000000000", expiresAt: AT };
+
+  it("says only that something waits, in the recipient's language", () => {
+    const en = familyCopy("account", "ai_approval_waiting", d, ctx("en"));
+    expect(en?.title).toBe("An assistant is waiting for your approval");
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("ar"))?.title).toBe(
+      "مساعد ينتظر موافقتك",
+    );
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("ru"))?.title).toBe(
+      "Ассистент ждёт вашего одобрения",
+    );
+    // Every entry is written in all fifteen (ACA-1353): French reads French, not English.
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("fr"))?.title).toBe(
+      "Un assistant attend votre approbation",
+    );
+    expect(`${en?.title} ${en?.body}`).not.toMatch(/aap_|Adam|AED|Book/);
   });
 });

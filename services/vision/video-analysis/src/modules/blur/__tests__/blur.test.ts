@@ -46,7 +46,12 @@ import { VideoJobRow, VideoMatchRow } from "../../../database/entities/entities"
 import "../../kind/functions/kind-loaders.function";
 import { SWITCHED_OFF } from "../../video_analysis/functions/kill-switch-rules.function";
 import { getOrm } from "../../../database/orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
+import {
+  attestedFor,
+  setTenantFlag,
+  videoWorld,
+  type VideoWorld,
+} from "../../../__tests__/test-world";
 import {
   deriveEnrolKey,
   signWorkerCall,
@@ -85,7 +90,14 @@ const recording: VideoAllowanceHook = {
 const as = () => ({ authData: w.coach });
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: w.operator },
   );
 const inW = async <T>(fn: Parameters<typeof withTenant<T>>[2]) =>

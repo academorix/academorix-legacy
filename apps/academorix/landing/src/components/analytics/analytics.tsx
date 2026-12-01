@@ -16,6 +16,7 @@ import {
   gclidFromSearch,
   googleAdsAdapter,
   linkedInInsightAdapter,
+  loadPostHogModule,
   localStorageConsent,
   metaPixelAdapter,
   posthogWebAdapter,
@@ -142,7 +143,7 @@ function buildAnalytics() {
     adapters.push(guarded);
   };
   if (gaId) destination(ga4Adapter({ measurementId: gaId }), gtagOptOut([gaId]));
-  if (posthogKey) destination(posthogWebAdapter({ apiKey: posthogKey }));
+  if (posthogKey) destination(posthogWebAdapter({ apiKey: posthogKey, load: loadPostHogModule }));
   if (metaPixelId)
     destination(
       metaPixelAdapter({

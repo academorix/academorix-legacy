@@ -1,51 +1,57 @@
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
+import {
+  DEFAULT_STEP_UP_MINUTES,
+  SSO_STEP_UP_REFUSAL_CODE,
+  stillConfirmed,
+} from "./step-up-window";
+import { emailedCodeCounts, hasFresh, type FreshCaller, type FreshKind } from "./step-up-rule";
+
+export {
+  emailedCodeCounts,
+  freshWindowMs,
+  hasFresh,
+  STEP_UP_MAX_AGE_MS,
+  STEP_UP_MAX_WINDOW_MINUTES,
+  STRONG_SECOND_FACTORS,
+  type FreshCaller,
+  type FreshKind,
+} from "./step-up-rule";
 
 /*
- * Fresh second factor (apps/academorix/docs/src/internal/policies/tenant-erasure.md): a destructive owner action needs a
- * factor proved in the last few minutes, at sign-in or with POST /identity/me/step-up.
- * `AuthData.secondFactorAt` is set only by identity's authHandler from the session row.
+ * Fresh second factor: ONE contract for every act that needs "confirm it's you" (ACA-2769).
+ *
+ *   await requireFresh(a, "standard" | "strong", { windowMinutes, enrolled })
+ *
+ * A factor proved in the last few minutes, at sign-in or with POST /identity/me/step-up (a code,
+ * a backup code, the emailed code) or POST /identity/me/step-up/passkey/verify. The proof lives on
+ * the session row (`secondFactorAt` and which factor, `secondFactor`), and reaches AuthData only
+ * through identity's authHandler: from the session row for a cookie or bearer session, from the
+ * access JWT's claims for the phone app (the JWT is minted from the session row, so the app mints
+ * a new one after a step-up).
+ *
+ *   - `strong`: an authenticator code, a backup code or a passkey. Never the code emailed to the
+ *     member's own address (a stolen session plus the mailbox would be enough). For acts that make
+ *     a credential or change how the account is proved: API keys, factors, closing the academy.
+ *   - `standard`: any of those, or the emailed code, but the emailed code only for a member: never
+ *     for an operator, an Oversight official (authority principal), or while a realm's second
+ *     factor is due (`realmFactorDue`). For them `standard` means `strong`.
+ *   - the window: 10 minutes by default; a realm's own `stepUpMinutes` (sign-in by realm, step e)
+ *     and the act's own `windowMinutes` may shorten it (the shorter one wins), never past an hour.
+ *   - never inside an Impersonation Session (an operator never proves the member's factor).
+ *   - a proof dated more than a minute in the future is not trusted (clock skew).
+ *
+ * The refusal is `permission_denied` with a stable code the apps key on: `step_up_required` (open
+ * "Confirm it's you" and retry) or `step_up_authenticator_required` (the member has nothing but the
+ * mailbox and the act needs more: turn on an authenticator or a passkey first). The latter is said
+ * only when the caller passes `enrolled` (`identity.secondFactorEnrolled`): a shared lib file can't
+ * make the call (Encore attributes a `~encore/clients` call to the service whose file makes it). If
+ * identity cannot answer, the refusal is the plain `step_up_required`, never a pass.
  */
-
-export const STEP_UP_MAX_AGE_MS = 10 * 60_000;
 
 /** The refusal apps show when a fresh factor is missing (the console asks for a code). */
 export const STEP_UP_REQUIRED =
   "confirm with a code from your authenticator app or by email, or sign in again with your passkey";
-
-export function hasFreshSecondFactor(
-  a: Pick<AuthData, "secondFactorAt" | "actingFor"> & Pick<Partial<AuthData>, "stepUpMinutes">,
-  now = Date.now(),
-): boolean {
-  if (a.actingFor || !a.secondFactorAt) return false;
-  const at = Date.parse(a.secondFactorAt);
-  // A realm's own window (sign-in by realm, step e), never longer than an hour.
-  const window =
-    typeof a.stepUpMinutes === "number" && a.stepUpMinutes > 0
-      ? Math.min(a.stepUpMinutes, 60) * 60_000
-      : STEP_UP_MAX_AGE_MS;
-  // A minute of clock skew either way; anything further in the future is not trusted.
-  return Number.isFinite(at) && at <= now + 60_000 && now - at <= window;
-}
-
-/** `permission_denied` unless the caller proved a second factor in the last few minutes. */
-export function requireFreshSecondFactor(a: Pick<AuthData, "secondFactorAt" | "actingFor">) {
-  if (!hasFreshSecondFactor(a)) throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
-}
-
-/*
- * Closing the academy (tenancy/erasure.ts) is not confirmed with a code mailed to the member's own
- * address (the emailed step-up, identity/step-up.ts: a stolen session plus the mailbox would be
- * enough). It needs a factor proved by an authenticator app, a backup code or a passkey: the
- * session's `secondFactor` records which one confirmed the step-up (the emailed code always
- * records `email_code`, never an older label). No ownership-transfer endpoint exists yet: when one
- * is built it must call `requireFreshStrongSecondFactor` too. The site editor's step-up actions
- * (take the site offline, back to the classic site, revoke a widget key) keep accepting the
- * emailed code through `requireFreshSecondFactor`, unchanged.
- */
-
-/** The factors that are not the mailbox: what `requireFreshStrongSecondFactor` accepts. */
-export const STRONG_SECOND_FACTORS = ["totp", "backup_code", "passkey"] as const;
 
 /** The refusal for a member with nothing but the mailbox: the console shows `error.code.<code>`. */
 export const STEP_UP_AUTHENTICATOR_REQUIRED =
@@ -55,44 +61,73 @@ export const STEP_UP_AUTHENTICATOR_REQUIRED =
 export const STEP_UP_STRONG_REQUIRED =
   "confirm with a code from your authenticator app, a backup code, or sign in again with your passkey";
 
-/** A fresh step-up (as `hasFreshSecondFactor`) that an authenticator app, a backup code or a passkey proved. */
-export function hasFreshStrongSecondFactor(
-  a: Pick<AuthData, "secondFactorAt" | "actingFor" | "secondFactor"> &
-    Pick<Partial<AuthData>, "stepUpMinutes">,
-  now = Date.now(),
-): boolean {
-  return (
-    hasFreshSecondFactor(a, now) &&
-    !!a.secondFactor &&
-    (STRONG_SECOND_FACTORS as readonly string[]).includes(a.secondFactor)
-  );
+export type SecondFactorEnrolledCall = () => Promise<{ enrolled: boolean }>;
+
+export interface FreshOptions {
+  /** The act's own window in minutes (shorter than the default or the realm's wins). */
+  windowMinutes?: number;
+  /** `identity.secondFactorEnrolled`, so a member with nothing to prove is told to turn one on. */
+  enrolled?: SecondFactorEnrolledCall;
+  /** For tests. */
+  now?: number;
 }
 
 /**
- * `permission_denied` unless the caller proved an authenticator code, a backup code or a passkey
- * in the last few minutes; a code emailed to their own address does not count. A member with no
- * enrolled factor at all is told to turn one on (`step_up_authenticator_required`); one who has
- * a factor but no fresh proof gets `step_up_required`, so the console asks for it. The caller
- * passes `identity.secondFactorEnrolled` itself (see below: a shared lib file can't make the
- * call). If identity cannot answer the refusal is still a refusal, never a pass.
+ * `permission_denied` unless the caller proved a factor that counts for `kind` in the window.
+ * See the header for the refusal codes.
  */
-export async function requireFreshStrongSecondFactor(
-  a: Pick<AuthData, "secondFactorAt" | "actingFor" | "secondFactor"> &
-    Pick<Partial<AuthData>, "stepUpMinutes">,
-  ask: SecondFactorEnrolledCall,
+export async function requireFresh(
+  a: FreshCaller,
+  kind: FreshKind,
+  opts: FreshOptions = {},
 ): Promise<void> {
-  if (hasFreshStrongSecondFactor(a)) return;
+  if (hasFresh(a, kind, opts)) return;
+  const message = kind === "strong" ? STEP_UP_STRONG_REQUIRED : STEP_UP_REQUIRED;
   // An operator never proves the member's factor, so there is nothing to turn on.
-  if (a.actingFor) throw coded.permissionDenied("step_up_required", STEP_UP_STRONG_REQUIRED);
+  if (a.actingFor || !opts.enrolled) throw coded.permissionDenied("step_up_required", message);
+  // Only an act the mailbox can't confirm can leave a member with nothing to offer.
+  if (emailedCodeCounts(a, kind)) throw coded.permissionDenied("step_up_required", message);
   let enrolled = true;
   try {
-    enrolled = (await ask()).enrolled;
+    enrolled = (await opts.enrolled()).enrolled;
   } catch {
-    // Unknown: fall through to the plain "confirm again" refusal.
+    // Unknown: the plain "confirm again" refusal.
   }
   if (!enrolled)
     throw coded.permissionDenied("step_up_authenticator_required", STEP_UP_AUTHENTICATOR_REQUIRED);
-  throw coded.permissionDenied("step_up_required", STEP_UP_STRONG_REQUIRED);
+  throw coded.permissionDenied("step_up_required", message);
+}
+
+/** `hasFresh(a, "standard")`, kept for the callers that ask it by this name. */
+export function hasFreshSecondFactor(a: FreshCaller, now = Date.now()): boolean {
+  return hasFresh(a, "standard", { now });
+}
+
+/**
+ * `permission_denied` unless the caller proved a second factor in the last few minutes (a
+ * `standard` act; synchronous, for the callers that need no enrolment answer). The site editor's
+ * step-up actions (take the site offline, back to the classic site, revoke a widget key) keep
+ * accepting a member's emailed code through it, unchanged.
+ */
+export function requireFreshSecondFactor(a: FreshCaller): void {
+  if (!hasFresh(a, "standard")) throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
+}
+
+/** `hasFresh(a, "strong")`, kept for the callers that ask it by this name. */
+export function hasFreshStrongSecondFactor(a: FreshCaller, now = Date.now()): boolean {
+  return hasFresh(a, "strong", { now });
+}
+
+/**
+ * `requireFresh(a, "strong", { enrolled: ask })`: closing the academy (tenancy/erasure.ts),
+ * resetting someone else's second step, and an ownership transfer's offer and accept (ACA-2774:
+ * iam ownership-transfer.ts, tenancy org-ownership-transfer.ts).
+ */
+export async function requireFreshStrongSecondFactor(
+  a: FreshCaller,
+  ask: SecondFactorEnrolledCall,
+): Promise<void> {
+  await requireFresh(a, "strong", { enrolled: ask });
 }
 
 /*
@@ -116,8 +151,6 @@ export async function requireFreshStrongSecondFactor(
 /** Stable refusal: apps match the `second factor required` prefix and open their enrolment prompt. */
 export const SECOND_FACTOR_ENROLMENT_REQUIRED =
   "second factor required: add a passkey or turn on two-step verification in Security first";
-
-export type SecondFactorEnrolledCall = () => Promise<{ enrolled: boolean }>;
 
 type FactorCaller = Pick<
   AuthData,
@@ -147,4 +180,47 @@ export async function requireEnrolledSecondFactor(
     "second_factor_enrolment_required",
     SECOND_FACTOR_ENROLMENT_REQUIRED,
   );
+}
+
+/*
+ * Single sign-on step-up (AuthRealmStates F, CTO 28 Nov 2026): in an authority's realm a record that
+ * names a person opens only after the person confirmed again through the authority's own identity
+ * provider ("Confirm with your <provider> account"), not on a recent sign-in or an authenticator
+ * code. Identity stamps the session row (`ssoStepUpAt`) only when the provider's verified answer
+ * names the person who asked, for the session that asked (identity sso-step-up.ts); the authHandler
+ * reads it into AuthData. Board F: "and again after 10 minutes" is the default; the window is the
+ * realm's own `stepUp.minutes` (AuthData.stepUpMinutes: 5, 10 or 30), the same number the apps
+ * show (step-up-window.ts), never a hard-coded ten that disagrees with them.
+ */
+
+/** How long a single sign-on confirmation opens named records when the realm sets no window. */
+export const SSO_STEP_UP_MAX_AGE_MS = DEFAULT_STEP_UP_MINUTES * 60_000;
+
+/** The refusal apps show (Oversight opens "Confirm it's you to open this record"). */
+export const SSO_STEP_UP_REQUIRED =
+  "confirm with your organization's single sign-on before a record that names a person opens";
+
+/**
+ * Whether this session confirmed through its realm's single sign-on within the realm's window
+ * (`stepUpMinutes`, ten minutes when unset). Never for an Impersonation Session (an operator never
+ * proves the member's identity), never for a stamp from the future beyond a minute of clock skew.
+ */
+export function hasFreshSsoStepUp(
+  a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt" | "stepUpMinutes">,
+  now = Date.now(),
+): boolean {
+  if (a.actingFor) return false;
+  return stillConfirmed(a.ssoStepUpAt, a.stepUpMinutes, now);
+}
+
+/**
+ * `permission_denied` (`sso_reauth_required`, `SSO_STEP_UP_REFUSAL_CODE`: the Oversight contract's
+ * reason word) unless the session confirmed through single sign-on just now.
+ */
+export function requireFreshSsoStepUp(
+  a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt" | "stepUpMinutes">,
+  now = Date.now(),
+): void {
+  if (!hasFreshSsoStepUp(a, now))
+    throw coded.permissionDenied(SSO_STEP_UP_REFUSAL_CODE, SSO_STEP_UP_REQUIRED);
 }

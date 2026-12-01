@@ -4,7 +4,11 @@
 // staging on push to main (`--env staging`), production by workflow_dispatch behind the
 // `production` GitHub environment (a human approves).
 // NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.
-// The help centre holds no secret and no binding besides its own assets.
+// The help centre holds no secret and no binding besides its own assets. ACADEMORIX_API_URL (a
+// public var, read per request) is the backend the Help Centre Assistant's route asks
+// (app/api/assistant/route.ts, ACA-2732); dev names none, so the Assistant stays hidden there. The
+// route passes the visitor's address only with the optional Worker secret EDGE_WORKER_SHARED_SECRET
+// (the API's EdgeWorkerSharedSecret; a human sets it, never this file).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-docs",
@@ -28,7 +32,10 @@
       "service": "academorix-docs",
     },
   ],
-  "vars": { "ACADEMORIX_APP_ENV": "production" },
+  "vars": {
+    "ACADEMORIX_APP_ENV": "production",
+    "ACADEMORIX_API_URL": "https://api.academorix.com",
+  },
   "observability": { "enabled": true },
   // help.academorix.com is the Help Centre; docs.academorix.com answers a 301 to it (custom-worker.mjs)
   // until a public API reference exists (ADR 0014 gives `docs.` to that reference). Both are custom
@@ -53,7 +60,10 @@
           "service": "academorix-docs-staging",
         },
       ],
-      "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "vars": {
+        "ACADEMORIX_APP_ENV": "staging",
+        "ACADEMORIX_API_URL": "https://staging.api.academorix.com",
+      },
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
     // 2026-11-13; apps/academorix/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
@@ -72,7 +82,10 @@
           "service": "academorix-docs-staging-aws",
         },
       ],
-      "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "vars": {
+        "ACADEMORIX_APP_ENV": "staging",
+        "ACADEMORIX_API_URL": "https://api.academorix.online",
+      },
     },
     // Dev (tracks integrate/launch): https://academorix-docs-dev.academorix.workers.dev only.
     "dev": {

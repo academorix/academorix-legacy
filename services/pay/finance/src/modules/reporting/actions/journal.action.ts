@@ -18,6 +18,7 @@ import { recordAudit } from "../../finance/functions/audit-publish.function";
 import { jobInputs } from "./job-inputs.action";
 import { financeJobRequested } from "../../../infra/topics";
 import type { Caller } from "../../finance/actions/op.action";
+import { gate } from "../../finance/functions/gate.function";
 
 /*
  * `GET /finance/ledger/export?from&to&format=csv` (row 2.60) — the ledger journal for a period:
@@ -57,6 +58,7 @@ export const exportLedgerJournal = api(
   }): Promise<QueuedJob> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       if ((req.format ?? "csv") !== "csv")
         throw coded.invalidArgument("finance_format_is_csv", "format is csv");
       checkLedgerExport(a, req.from, req.to);

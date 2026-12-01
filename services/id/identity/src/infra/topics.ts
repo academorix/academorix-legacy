@@ -3,7 +3,8 @@ import { Topic } from "encore.dev/pubsub";
 /*
  * Account deletion topics. App Store guideline 5.1.1(v): users can delete their own account.
  * The endpoint sets deletion_requested_at, revokes sessions, and publishes account-deletion-requested.
- * A daily cron erases the account data 30 days later.
+ * The hourly erase-deleted-accounts cron erases the account 28 days after the request, so every
+ * copy is gone within the 30 days promised (account-erase-job.ts).
  */
 
 /**
@@ -34,6 +35,31 @@ export interface AccountErasedV1 {
 }
 
 export const accountErased = new Topic<AccountErasedV1>("account-erased", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `identity.account-merged` v1 (ACA-2777) — account B (`mergedUserId`) was merged into account A
+ * (`keptUserId`) and closed: it can't sign in, its address is renamed, and A holds its memberships,
+ * guardian links, passkeys and linked identities. The same fan-out as `account-erased`: every
+ * service that keys rows on a user id moves B's to A (services/platform/service-kit/account-merge.ts), academy by
+ * academy. `tenantIds`: every academy B was a member of (any state), so a service with no read of
+ * its own across academies knows where to look. Ids only; published inside the merge's transaction.
+ */
+export interface AccountMergedV1 {
+  version: 1;
+  /** The merge's id (identity `account_merges.id`): a subscriber's audit dedupe key. */
+  mergeId: string;
+  /** A, kept (`usr_…`). */
+  keptUserId: string;
+  /** B, merged and closed (`usr_…`). */
+  mergedUserId: string;
+  /** The academies B was a member of (`tnt_…`), in any state. */
+  tenantIds: string[];
+  mergedAt: string;
+}
+
+export const accountMerged = new Topic<AccountMergedV1>("account-merged", {
   deliveryGuarantee: "at-least-once",
 });
 

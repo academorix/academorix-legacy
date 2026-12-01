@@ -20,8 +20,7 @@ import {
 import { useFieldWords } from "@/components/field-kit/field-kit";
 import { ChoiceCards } from "@/components/fields/fields";
 import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
-import { PageHeader } from "@/components/kit-console/page-header";
+import { EmptyState, PageHeader } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";

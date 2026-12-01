@@ -31,6 +31,14 @@ describe("support migrations (criterion 8.1)", () => {
         "operator_roster",
         "operator_roster_changes",
         "operator_tenant_log",
+        // ACA-1054: platform incidents and their updates, operators only (no academy in a row).
+        "platform_incident_updates",
+        "platform_incidents",
+        // ACA-1015: Ops proposals to lead academies and their history, operators only.
+        "ops_proposal_events",
+        "ops_proposals",
+        // ACA-2636: Ops sales leads, operators with `support` only (a prospect, not an academy's row).
+        "sales_leads",
       ].sort(),
     );
   });

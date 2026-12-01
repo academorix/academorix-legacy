@@ -41,6 +41,8 @@ const FEATURES = [
   "video",
   // "Ask about this match": its flag and the US-region rule (video-ask.test.ts).
   "videoAsk",
+  // Images and PDFs on a question (ACA-1513): its flag and the provider's vision (attachments.test.ts).
+  "attachments",
 ] as const;
 
 let A: TestWorld;

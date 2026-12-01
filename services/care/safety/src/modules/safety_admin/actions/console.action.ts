@@ -1,5 +1,6 @@
 import {
   CONSENT_CENTER_KINDS,
+  consentStanding,
   CREDENTIAL_LABELS,
   checkSafeguardingTransition,
   dslQueue,
@@ -12,6 +13,7 @@ import {
   type CredentialKind,
   type NotificationIntent,
   type RatioRule,
+  type TriageHours,
 } from "@academorix/domain";
 import {
   assertLtreePath,
@@ -30,6 +32,7 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, withCode } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
+import { triageHoursOf } from "../../../../triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   athletesById,
@@ -123,6 +126,7 @@ import type {
   PickupPolicyWire,
   AutonomyPolicyWire,
 } from "../../safety/functions/wire.function";
+import { gate } from "../../../../gate";
 
 /*
  * Console endpoints. Safety settings, credentials and broadcasts need `safety.manage`; the
@@ -181,6 +185,8 @@ export const safeguardingCases = api(
   async (): Promise<SafeguardingQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
+      const hours = await triageHoursOf(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const mine = await withCases(em, () => readableCases(em, a));
@@ -207,16 +213,24 @@ export const safeguardingCases = api(
               severity: c.severity as never,
               raisedAt: c.raisedAt.toISOString(),
             })),
-          ).map((x) => caseRow(x.c, name(x.c.athleteId))),
+          ).map((x) => caseRow(x.c, name(x.c.athleteId), hours)),
           closed: mine
             .filter((c) => c.status === "closed")
             .sort((x, y) => y.raisedAt.getTime() - x.raisedAt.getTime())
-            .map((c) => caseRow(c, name(c.athleteId))),
+            .map((c) => caseRow(c, name(c.athleteId), hours)),
           dslNames: (await dslRota(em)).map((r) => r.name),
+          triageHours: { ...hours },
         };
       });
     }),
 );
+
+/** A case's node (ACA-2649): its athlete's, or the academy root for a concern with no athlete. */
+async function caseNode(em: Em, a: Caller, c: Pick<Case, "athleteId">): Promise<string> {
+  const id = c.athleteId ? String(c.athleteId) : null;
+  const x = id ? (await athletesById(em, [id])).get(id) : undefined;
+  return x?.scopePath ?? academyRootOf(a) ?? "";
+}
 
 async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   fromPublicId("safeguardingCase", id);
@@ -225,9 +239,14 @@ async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   return c;
 }
 
-async function detail(em: Em, c: Case): Promise<SafeguardingCaseDetailWire> {
+async function detail(em: Em, c: Case, hours: TriageHours): Promise<SafeguardingCaseDetailWire> {
   const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
-  return caseDetail(c, x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE, await dslRota(em));
+  return caseDetail(
+    c,
+    x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE,
+    await dslRota(em),
+    hours,
+  );
 }
 
 export const safeguardingCase = api(
@@ -241,6 +260,8 @@ export const safeguardingCase = api(
   async ({ id }: { id: string }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
+      const hours = await triageHoursOf(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const c = await caseOr404(em, a, id);
@@ -257,7 +278,7 @@ export const safeguardingCase = api(
             a,
             { id: c.id as string, reference: c.reference },
           );
-        return caseReporter(em, a, c, await detail(em, c));
+        return caseReporter(em, a, c, await detail(em, c, hours));
       });
     }),
 );
@@ -305,6 +326,7 @@ export const caseEvidenceUrl = api(
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
       fromPublicId("file", fileId);
       await withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
@@ -349,16 +371,20 @@ export const updateSafeguardingCase = api(
   }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
+      const hours = await triageHoursOf(a.tenantID);
       const evidence = await ownUploads(a, req.addEvidence, "safeguarding_evidence");
       // NL7: the case's readers hear "a case was updated", nothing else (case-notices.ts).
       let notices: NotificationIntent[] = [];
       const out = await write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
         const c = await caseOr404(em, a, req.caseId);
-        if (!can(a, "safeguarding.cases.manage", null) && !canRead(a, c))
-          throw coded.permissionDenied(
-            "safety_missing_permission_safeguarding_cases_manage",
-            "missing permission safeguarding.cases.manage",
-          );
+        // On the case's own node (ACA-2649): the rota's permissions decide there, never from a
+        // grant on another branch; the people the case names (assigned, added) keep their access.
+        const node = await caseNode(em, a, c);
+        const named = c.assignedTo === a.userID || c.restrictedTo.includes(a.userID);
+        const rota = can(a, "safeguarding.cases.read", node);
+        if (!can(a, "safeguarding.cases.manage", node) && !named && !rota)
+          throw coded.notFound("safety_case_not_found", "case not found");
         const before = {
           status: c.status,
           assignedTo: c.assignedTo ?? null,
@@ -372,7 +398,7 @@ export const updateSafeguardingCase = api(
         } else if (!note && req.assignTo === undefined && !req.addReader && !evidence.length)
           throw coded.invalidArgument("safety_add_note", "Add a note");
         // Assigning / adding readers widens the case: DSL rota only.
-        if ((req.assignTo !== undefined || req.addReader) && !holdsDsl(a))
+        if ((req.assignTo !== undefined || req.addReader) && !rota)
           throw coded.permissionDenied(
             "safety_only_dsl_rota_can_share",
             "Only the DSL rota can share a case",
@@ -454,7 +480,7 @@ export const updateSafeguardingCase = api(
           a.userID,
           new Date().toISOString(),
         );
-        return detail(em, c);
+        return detail(em, c, hours);
       });
       // After the commit, so a rollback never leaves a phantom notice; best effort.
       await notify(notices);
@@ -469,6 +495,7 @@ export const credentialBoard = api(
   async (): Promise<CredentialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("credentials", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
@@ -504,6 +531,7 @@ export const saveCredential = api(
   }): Promise<CredentialRowWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("credentials", a.tenantID);
       requirePermission(a, "safety.manage", null);
       return write(a, "saveCredential", req.idempotencyKey, async (em) => {
         fromPublicId("staff", req.staffId);
@@ -591,6 +619,7 @@ export const safetySettings = api(
   async (): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, (em) => settingsView(em, a));
     }),
@@ -604,6 +633,7 @@ export const saveRatioRules = api(
   }): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requirePermission(a, "safety.manage", null);
       const rules: RatioRule[] = req.rules.map((r, i) => ({
         ...r,
@@ -639,6 +669,7 @@ export const savePickupPolicy = api(
   }): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requirePermission(a, "safety.manage", null);
       const p = req.policy;
       if (
@@ -681,6 +712,7 @@ export const saveAutonomyPolicy = api(
   }): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requirePermission(a, "safety.manage", null);
       const policy = req.policy as AutonomyPolicy;
       const why = validateAutonomyPolicy(policy);
@@ -723,6 +755,7 @@ export const adminPickupEvents = api(
   }): Promise<{ events: AdminPickupEventWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requireConsole(a);
       const limit = pageLimit(req.limit);
       let cursor: ReturnType<typeof decodeCursor>;
@@ -857,6 +890,7 @@ export const consentReport = api(
   async (): Promise<ConsentReportWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("consents", a.tenantID);
       requireConsole(a);
       const visibleKinds = await visibleKindsFor(a);
       return withTenant(await getOrm(), a, async (em) => {
@@ -878,12 +912,22 @@ export const consentReport = api(
           }))
           .sort((p, q) => p.athleteName.localeCompare(q.athleteName));
         const totals = {} as ConsentReportWire["totals"];
-        for (const k of CONSENT_CENTER_KINDS)
+        const now = new Date();
+        for (const k of CONSENT_CENTER_KINDS) {
+          const standing = rows.map((r) => ({
+            s: consentStanding(k, r.current[k], now),
+            askAgain: !!r.current[k].askAgain,
+          }));
           totals[k] = {
             // In force only: a yes to an older wording is "ask again", not granted (ACA-2158).
-            granted: rows.filter((r) => r.current[k].granted && !r.current[k].askAgain).length,
+            // ACA-2584: only the person's own yes is "granted"; a paper form on file and a migrated
+            // staff-recorded yes are counted apart, never added to it.
+            granted: standing.filter((x) => x.s === "given" && !x.askAgain).length,
+            paper: standing.filter((x) => x.s === "paper").length,
+            paperLegacy: standing.filter((x) => x.s === "paper_legacy").length,
             total: rows.length,
           };
+        }
         return { visibleKinds, rows, totals };
       });
     }),
@@ -904,6 +948,7 @@ export const adminAccessLog = api(
   }): Promise<{ rows: AdminAccessLogRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("accessLog", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const where: Record<string, unknown> = {};
@@ -948,6 +993,7 @@ export const adminIncidentReporting = api(
   async (): Promise<{ canReport: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const teams = await em.find(AthleteTeamRow, {});
@@ -967,6 +1013,7 @@ export const adminIncidents = api(
   async (): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(
@@ -1005,6 +1052,7 @@ export const recordRtpClearance = api(
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       requirePermission(a, "safety.manage", null);
       let cleared: { recordId: string; athleteId: string } | null = null;
       const out = await write(a, "recordRtpClearance", req.idempotencyKey, async (em) => {
@@ -1127,6 +1175,7 @@ export const emergencyCandidates = api(
   async (): Promise<{ candidates: EmergencyCandidateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requireConsole(a);
       // Keep the two-day emergency window, narrowed to the sender's own grants.
       const sessions = (
@@ -1208,6 +1257,7 @@ export const emergencyBroadcasts = api(
   async (): Promise<{ broadcasts: EmergencyBroadcastWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requireConsole(a);
       const shown = await visibleBroadcasts(a);
       return withTenant(await getOrm(), a, async (em) => {
@@ -1283,6 +1333,7 @@ export const sendEmergencyBroadcast = api(
   }): Promise<SentEmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       if (!["weather", "lightning", "facility", "security", "other"].includes(req.kind))
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
@@ -1400,6 +1451,7 @@ export const resendEmergencyBroadcast = api(
   }): Promise<SentEmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const b = await withTenant(await getOrm(), a, (em) =>
@@ -1432,6 +1484,7 @@ export const discardEmergencyBroadcast = api(
   }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const marker = async () =>
@@ -1546,6 +1599,7 @@ export const confirmEmergencyReached = api(
   }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const wanted = [...new Set(Array.isArray(req.userIds) ? req.userIds : [])];
@@ -1625,6 +1679,7 @@ export const closeEmergencyBroadcast = api(
   }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const target = await withTenant(await getOrm(), a, (em) =>

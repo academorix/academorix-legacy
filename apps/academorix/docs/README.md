@@ -69,8 +69,10 @@ pnpm --filter @academorix/backend help-corpus:gen   # rewrite the corpus, then c
 ```
 
 `pnpm --filter @academorix/docs test` and the backend's `help-corpus.test.ts` fail when it is stale.
-The engine reads at most 120 000 characters per language; the backend test fails if an article
-would be cut off.
+Every article goes into the corpus whole, with no size cut. The assistant never sends the whole
+corpus: for each how-to question it sends only the sections relevant to it, best first, within a
+token budget (`services/academorix/assistant/src/modules/ai_consent/functions/help-retrieval.ts`, ACA-2879), so a growing Help Centre
+pushes no article out.
 
 ## Look and feel
 

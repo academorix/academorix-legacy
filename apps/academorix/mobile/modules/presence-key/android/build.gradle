@@ -1,0 +1,21 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'app.academorix.presencekey'
+version = '1.0.0'
+
+android {
+  namespace "app.academorix.presencekey"
+  // expo-module-gradle-plugin reads these; without them Gradle fails configuring the project.
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // BiometricPrompt with a CryptoObject (the Keystore key signs inside the prompt).
+  // expo-local-authentication already brings a newer one; Gradle keeps the higher version.
+  implementation "androidx.biometric:biometric:1.1.0"
+}

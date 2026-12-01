@@ -6374,9 +6374,9 @@
   },
   {
     "key": "live.vatNone",
-    "en": "No VAT is charged.",
-    "ar": "لا تُحتسب ضريبة قيمة مضافة.",
-    "ru": "НДС не взимается.",
+    "en": "This academy does not charge VAT.",
+    "ar": "هذه الأكاديمية لا تتقاضى ضريبة القيمة المضافة.",
+    "ru": "Эта академия не взимает НДС.",
     "where": ["sections/fees"],
     "limit": 50
   },
@@ -8511,6 +8511,142 @@
     "ru": "Уточните у нас расписание тренировок на этот сезон.",
     "where": ["components/v2/site", "sections/schedule", "widgets/bodies"],
     "limit": 90
+  },
+  {
+    "key": "v2.search.count.few",
+    "en": "{count} pages match “{query}”",
+    "ar": "{count} صفحات تطابق «{query}»",
+    "ru": "{count} страницы по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.count.many",
+    "en": "{count} pages match “{query}”",
+    "ar": "{count} صفحة تطابق «{query}»",
+    "ru": "{count} страниц по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.count.one",
+    "en": "{count} page matches “{query}”",
+    "ar": "صفحة واحدة تطابق «{query}»",
+    "ru": "{count} страница по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.count.other",
+    "en": "{count} pages match “{query}”",
+    "ar": "{count} صفحة تطابق «{query}»",
+    "ru": "{count} страницы по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.count.two",
+    "en": "{count} pages match “{query}”",
+    "ar": "صفحتان تطابقان «{query}»",
+    "ru": "{count} страницы по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.count.zero",
+    "en": "{count} pages match “{query}”",
+    "ar": "لا توجد صفحات تطابق «{query}»",
+    "ru": "{count} страниц по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.failed",
+    "en": "Search isn't available right now. Please try again later.",
+    "ar": "البحث غير متاح الآن. يُرجى المحاولة لاحقًا.",
+    "ru": "Поиск сейчас недоступен. Попробуйте позже.",
+    "where": ["generated/search"],
+    "limit": 100
+  },
+  {
+    "key": "v2.search.home",
+    "en": "Go to the home page",
+    "ar": "الانتقال إلى الصفحة الرئيسية",
+    "ru": "На главную страницу",
+    "where": ["generated/search"],
+    "limit": 40
+  },
+  {
+    "key": "v2.search.label",
+    "en": "Search this website",
+    "ar": "ابحثوا في هذا الموقع",
+    "ru": "Поиск по сайту",
+    "where": ["generated/search"],
+    "limit": 40
+  },
+  {
+    "key": "v2.search.lead",
+    "en": "Find a page on the {academy} website.",
+    "ar": "ابحثوا عن صفحة في موقع {academy}.",
+    "ru": "Найдите страницу на сайте {academy}.",
+    "where": ["generated/search"],
+    "limit": 100
+  },
+  {
+    "key": "v2.search.none",
+    "en": "No pages match “{query}”",
+    "ar": "لا توجد صفحات تطابق «{query}»",
+    "ru": "Нет страниц по запросу «{query}»",
+    "where": ["generated/search"],
+    "limit": 120
+  },
+  {
+    "key": "v2.search.noneBody",
+    "en": "Check the spelling or try another word.",
+    "ar": "تحققوا من الإملاء أو جرّبوا كلمة أخرى.",
+    "ru": "Проверьте написание или попробуйте другое слово.",
+    "where": ["generated/search"],
+    "limit": 100
+  },
+  {
+    "key": "v2.search.placeholder",
+    "en": "What are you looking for?",
+    "ar": "عمّ تبحثون؟",
+    "ru": "Что вы ищете?",
+    "where": ["generated/search"],
+    "limit": 50
+  },
+  {
+    "key": "v2.search.results",
+    "en": "Search results",
+    "ar": "نتائج البحث",
+    "ru": "Результаты поиска",
+    "where": ["generated/search"],
+    "limit": 40
+  },
+  {
+    "key": "v2.search.short",
+    "en": "Type at least two letters to search.",
+    "ar": "اكتبوا حرفين على الأقل للبحث.",
+    "ru": "Введите хотя бы две буквы для поиска.",
+    "where": ["generated/search"],
+    "limit": 80
+  },
+  {
+    "key": "v2.search.submit",
+    "en": "Search",
+    "ar": "ابحثوا",
+    "ru": "Найти",
+    "where": ["generated/search"],
+    "limit": 20
+  },
+  {
+    "key": "v2.search.title",
+    "en": "Search",
+    "ar": "البحث",
+    "ru": "Поиск",
+    "where": ["generated/search"],
+    "limit": 30
   },
   {
     "key": "v2.sports",

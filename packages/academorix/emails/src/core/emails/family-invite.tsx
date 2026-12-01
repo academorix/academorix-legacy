@@ -14,6 +14,20 @@ export interface FamilyInviteEmailProps {
   joinUrl: string;
   expiresInDays: number;
   locale?: EmailLocale;
+  /**
+   * ACA-2775: an invitation to the athlete's OWN login (`athlete_self`), not a guardian's: the
+   * words speak to the athlete. Still names no child and no other person.
+   */
+  forAthlete?: boolean;
+}
+
+/** The athlete's own invitation: what differs from a guardian's. */
+interface SelfCopy {
+  eyebrow: string;
+  preview: (p: FamilyInviteEmailProps) => string;
+  body: (p: FamilyInviteEmailProps) => string;
+  seeLine: string;
+  reason: (p: FamilyInviteEmailProps) => string;
 }
 
 const copy = bilingual({
@@ -284,24 +298,166 @@ const copy = bilingual({
   },
 });
 
+const selfCopy = bilingual<SelfCopy>({
+  en: {
+    eyebrow: "Your own login",
+    preview: (p) =>
+      `Your own login at ${p.academy.name}. The link works for ${p.expiresInDays} days.`,
+    body: (p) =>
+      `${p.academy.name} invited you to a login of your own. We'll ask your date of birth to confirm it's you.`,
+    seeLine: "See your schedule and progress in your own account.",
+    reason: (p) => `You're getting this because ${p.academy.name} entered this address for you.`,
+  },
+  ar: {
+    eyebrow: "حسابك الخاص",
+    preview: (p) => `حسابك الخاص في ${p.academy.name}. يعمل الرابط لمدة ${p.expiresInDays} أيام.`,
+    body: (p) => `دعتك ${p.academy.name} إلى حساب خاص بك. سنسألك عن تاريخ ميلادك للتأكد من أنه أنت.`,
+    seeLine: "شاهد مواعيدك وتقدّمك في حسابك الخاص.",
+    reason: (p) => `تصلك هذه الرسالة لأن ${p.academy.name} أدخلت هذا العنوان لك.`,
+  },
+  ru: {
+    eyebrow: "Ваш личный вход",
+    preview: (p) =>
+      `Ваш личный вход в ${p.academy.name}. Ссылка действует ${p.expiresInDays} дней.`,
+    body: (p) =>
+      `${p.academy.name} приглашает вас создать собственный вход. Мы спросим дату рождения, чтобы убедиться, что это вы.`,
+    seeLine: "Смотрите своё расписание и успехи в собственной учётной записи.",
+    reason: (p) =>
+      `Вы получили это письмо, потому что ${p.academy.name} указала этот адрес для вас.`,
+  },
+  hi: {
+    eyebrow: "आपका अपना लॉगिन",
+    preview: (p) =>
+      `${p.academy.name} में आपका अपना लॉगिन। लिंक ${p.expiresInDays} दिन तक काम करता है।`,
+    body: (p) =>
+      `${p.academy.name} ने आपको आपके अपने लॉगिन के लिए आमंत्रित किया है। यह आप ही हैं, यह पक्का करने के लिए हम आपकी जन्मतिथि पूछेंगे।`,
+    seeLine: "अपने खाते में अपना शेड्यूल और प्रगति देखें।",
+    reason: (p) => `आपको यह इसलिए मिला क्योंकि ${p.academy.name} ने यह पता आपके लिए दर्ज किया।`,
+  },
+  ur: {
+    eyebrow: "آپ کا اپنا لاگ اِن",
+    preview: (p) =>
+      `${p.academy.name} میں آپ کا اپنا لاگ اِن۔ لنک ${p.expiresInDays} دن تک کام کرتا ہے۔`,
+    body: (p) =>
+      `${p.academy.name} نے آپ کو آپ کے اپنے لاگ اِن کی دعوت دی ہے۔ یہ آپ ہی ہیں، یہ تصدیق کرنے کے لیے ہم آپ کی تاریخِ پیدائش پوچھیں گے۔`,
+    seeLine: "اپنے اکاؤنٹ میں اپنا شیڈول اور پیش رفت دیکھیں۔",
+    reason: (p) => `آپ کو یہ اس لیے ملا کیونکہ ${p.academy.name} نے یہ پتہ آپ کے لیے درج کیا۔`,
+  },
+  bn: {
+    eyebrow: "আপনার নিজের লগইন",
+    preview: (p) => `${p.academy.name}-এ আপনার নিজের লগইন। লিংকটি ${p.expiresInDays} দিন কাজ করবে।`,
+    body: (p) =>
+      `${p.academy.name} আপনাকে আপনার নিজের লগইনের জন্য আমন্ত্রণ জানিয়েছে। এটি আপনিই কিনা নিশ্চিত করতে আমরা আপনার জন্মতারিখ জিজ্ঞেস করব।`,
+    seeLine: "নিজের অ্যাকাউন্টে আপনার সময়সূচি ও অগ্রগতি দেখুন।",
+    reason: (p) => `আপনি এটি পাচ্ছেন কারণ ${p.academy.name} এই ঠিকানাটি আপনার জন্য দিয়েছে।`,
+  },
+  ml: {
+    eyebrow: "നിങ്ങളുടെ സ്വന്തം ലോഗിൻ",
+    preview: (p) =>
+      `${p.academy.name}-ൽ നിങ്ങളുടെ സ്വന്തം ലോഗിൻ. ലിങ്ക് ${p.expiresInDays} ദിവസം പ്രവർത്തിക്കും.`,
+    body: (p) =>
+      `${p.academy.name} നിങ്ങളെ സ്വന്തം ലോഗിനിലേക്ക് ക്ഷണിച്ചു. ഇത് നിങ്ങളാണെന്ന് ഉറപ്പാക്കാൻ ഞങ്ങൾ ജനനത്തീയതി ചോദിക്കും.`,
+    seeLine: "നിങ്ങളുടെ അക്കൗണ്ടിൽ ഷെഡ്യൂളും പുരോഗതിയും കാണുക.",
+    reason: (p) => `${p.academy.name} ഈ വിലാസം നിങ്ങൾക്കായി നൽകിയതിനാലാണ് ഇത് ലഭിച്ചത്.`,
+  },
+  fil: {
+    eyebrow: "Sarili mong login",
+    preview: (p) =>
+      `Sarili mong login sa ${p.academy.name}. Gumagana ang link nang ${p.expiresInDays} araw.`,
+    body: (p) =>
+      `Inimbitahan ka ng ${p.academy.name} sa sarili mong login. Itatanong namin ang petsa ng kapanganakan mo para matiyak na ikaw ito.`,
+    seeLine: "Tingnan ang iskedyul at progreso mo sa sarili mong account.",
+    reason: (p) =>
+      `Natanggap mo ito dahil inilagay ng ${p.academy.name} ang address na ito para sa iyo.`,
+  },
+  fa: {
+    eyebrow: "ورود شخصی شما",
+    preview: (p) => `ورود شخصی شما در ${p.academy.name}. پیوند ${p.expiresInDays} روز معتبر است.`,
+    body: (p) =>
+      `${p.academy.name} شما را به ورود شخصی خودتان دعوت کرده است. برای اطمینان از اینکه خودتان هستید، تاریخ تولدتان را می‌پرسیم.`,
+    seeLine: "برنامه و پیشرفت خود را در حساب شخصی‌تان ببینید.",
+    reason: (p) =>
+      `این پیام را دریافت کرده‌اید چون ${p.academy.name} این نشانی را برای شما وارد کرده است.`,
+  },
+  "zh-Hans": {
+    eyebrow: "你自己的登录",
+    preview: (p) => `你在 ${p.academy.name} 的专属登录。链接 ${p.expiresInDays} 天内有效。`,
+    body: (p) => `${p.academy.name} 邀请你使用自己的登录。我们会询问你的出生日期以确认是你本人。`,
+    seeLine: "在你自己的账户中查看日程和进步。",
+    reason: (p) => `你收到这封邮件，是因为 ${p.academy.name} 为你填写了这个地址。`,
+  },
+  fr: {
+    eyebrow: "Votre propre accès",
+    preview: (p) =>
+      `Votre propre accès chez ${p.academy.name}. Le lien est valable ${p.expiresInDays} jours.`,
+    body: (p) =>
+      `${p.academy.name} vous invite à créer votre propre accès. Nous vous demanderons votre date de naissance pour confirmer que c'est bien vous.`,
+    seeLine: "Consultez votre planning et vos progrès dans votre propre compte.",
+    reason: (p) =>
+      `Vous recevez ce message parce que ${p.academy.name} a saisi cette adresse pour vous.`,
+  },
+  es: {
+    eyebrow: "Tu propio acceso",
+    preview: (p) =>
+      `Tu propio acceso en ${p.academy.name}. El enlace funciona durante ${p.expiresInDays} días.`,
+    body: (p) =>
+      `${p.academy.name} te invitó a tener tu propio acceso. Te pediremos tu fecha de nacimiento para confirmar que eres tú.`,
+    seeLine: "Consulta tu horario y tu progreso en tu propia cuenta.",
+    reason: (p) =>
+      `Recibes este mensaje porque ${p.academy.name} introdujo esta dirección para ti.`,
+  },
+  "pt-BR": {
+    eyebrow: "Seu próprio acesso",
+    preview: (p) =>
+      `Seu próprio acesso na ${p.academy.name}. O link funciona por ${p.expiresInDays} dias.`,
+    body: (p) =>
+      `A ${p.academy.name} convidou você para ter seu próprio acesso. Vamos pedir sua data de nascimento para confirmar que é você.`,
+    seeLine: "Veja sua agenda e sua evolução na sua própria conta.",
+    reason: (p) =>
+      `Você está recebendo isto porque a ${p.academy.name} informou este endereço para você.`,
+  },
+  de: {
+    eyebrow: "Dein eigener Zugang",
+    preview: (p) =>
+      `Dein eigener Zugang bei ${p.academy.name}. Der Link gilt ${p.expiresInDays} Tage.`,
+    body: (p) =>
+      `${p.academy.name} hat dich zu einem eigenen Zugang eingeladen. Wir fragen nach deinem Geburtsdatum, um sicherzugehen, dass du es bist.`,
+    seeLine: "Sieh deinen Trainingsplan und deine Fortschritte im eigenen Konto.",
+    reason: (p) =>
+      `Du erhältst diese E-Mail, weil ${p.academy.name} diese Adresse für dich eingetragen hat.`,
+  },
+  tr: {
+    eyebrow: "Kendi girişiniz",
+    preview: (p) =>
+      `${p.academy.name} içindeki kendi girişiniz. Bağlantı ${p.expiresInDays} gün geçerlidir.`,
+    body: (p) =>
+      `${p.academy.name} sizi kendi girişinizi kullanmaya davet etti. Siz olduğunuzu doğrulamak için doğum tarihinizi soracağız.`,
+    seeLine: "Programınızı ve gelişiminizi kendi hesabınızda görün.",
+    reason: (p) => `Bu e-postayı, ${p.academy.name} bu adresi sizin için girdiği için alıyorsunuz.`,
+  },
+});
+
 export const subject = (p: FamilyInviteEmailProps) => copy(p.locale).subject(p);
 
 export default function FamilyInviteEmail(p: FamilyInviteEmailProps) {
   const t = copy(p.locale);
+  const own = p.forAthlete === true ? selfCopy(p.locale) : null;
+  const preview = own ? own.preview(p) : t.preview(p);
+  const steps = t.steps(p.expiresInDays);
   return (
     <Layout
       academy={p.academy}
-      preview={t.preview(p)}
+      preview={preview}
       locale={p.locale}
-      mandatoryReason={t.reason(p)}
-      eyebrow={{ label: t.eyebrow, tone: "neutral" }}
-      markup={emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta, url: p.joinUrl })}
+      mandatoryReason={own ? own.reason(p) : t.reason(p)}
+      eyebrow={{ label: own ? own.eyebrow : t.eyebrow, tone: "neutral" }}
+      markup={emailMarkup(preview, { type: "ViewAction", name: t.cta, url: p.joinUrl })}
     >
       <Title>{t.title(p.academy.name)}</Title>
-      <Paragraph>{t.body(p)}</Paragraph>
+      <Paragraph>{own ? own.body(p) : t.body(p)}</Paragraph>
       <Cta href={p.joinUrl}>{t.cta}</Cta>
       <LinkFallback locale={p.locale} href={p.joinUrl} />
-      <Steps items={t.steps(p.expiresInDays)} />
+      <Steps items={own ? [...steps.slice(0, 2), own.seeLine] : steps} />
       <Note>{t.note}</Note>
     </Layout>
   );

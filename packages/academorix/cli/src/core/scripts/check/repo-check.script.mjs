@@ -44,6 +44,11 @@ export const CHECKS = [
   { id: "field-classes", module: "../../check/functions/field-classes.function.mjs" },
   { id: "flag-expiry", module: "../../check/functions/flag-expiry.function.mjs" },
   { id: "id-types", module: "../../check/functions/id-types.function.mjs" },
+  // The i18n check against .generated/locale-coverage-baseline.json: a new error fails (train 22d).
+  {
+    id: "locale-coverage",
+    command: ["node", "packages/figentra/i18n/scripts/check.mjs", "--ratchet"],
+  },
   { id: "measures", module: "../../check/functions/measures.function.mjs" },
   { id: "module-gates", module: "../../check/functions/module-gates.function.mjs" },
   { id: "product-boundaries", module: "../../check/functions/product-boundaries.function.mjs" },

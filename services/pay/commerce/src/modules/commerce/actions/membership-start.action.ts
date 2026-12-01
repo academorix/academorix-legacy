@@ -11,6 +11,7 @@ import { regionalPlanPrice } from "../functions/region-price.function";
 import { loadSettings } from "../../settings/functions/settings.function";
 import { me, read, staff } from "../services/shared.service";
 import type { MembershipContractWire } from "../functions/wire.function";
+import { gate } from "../functions/gate.function";
 
 /*
  * `POST /commerce/admin/memberships` (backlog J4) — the desk starts a membership on a plan for an
@@ -48,6 +49,7 @@ export const startAthleteMembership = api(
   async (req: StartAthleteMembershipRequest): Promise<MembershipContractWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       fromPublicId("athlete", req.athleteId);
       fromPublicId("plan", req.planId);

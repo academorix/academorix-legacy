@@ -25,6 +25,7 @@ export {
   ACADEMORIX_EVENTS,
   AI_HINT_EVENT_KINDS,
   MARKETING_CHANNEL_SETS,
+  MEDIA_DAY_PORTRAIT_STEPS,
   marketingChannelSet,
   type AcademorixEvents,
   type MarketingChannelSet,

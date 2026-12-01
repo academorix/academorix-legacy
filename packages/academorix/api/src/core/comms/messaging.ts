@@ -24,6 +24,8 @@ import type {
   LinkPreview,
   MuteChoice,
   ParticipantKind,
+  QuickReactionsView,
+  CrestReactionView,
   ReactionSummary,
   Receipt,
   ReplyQuote,
@@ -162,6 +164,21 @@ export interface MessageSearchResponse {
   nextCursor: string | null;
 }
 
+/**
+ * The console notice "N replies arrived while messaging was off" (ACA-2889 follow-up): replies a
+ * family sent while the academy had messaging off were held and, once it was on again, replayed
+ * into their conversations. Staff only; counted over the caller's own conversations, replayed in
+ * the last 7 days. Ids, counts and times only.
+ */
+export interface HeldRepliesNotice {
+  /** How many replies arrived while messaging was off (0: no notice). */
+  count: number;
+  /** The conversations they were replayed into, newest first (at most 20). */
+  threads: readonly { threadId: Id<"thread">; subject: string; count: number; replayedAt: Iso }[];
+  /** The newest replay: the notice's identity, so a dismissal lasts until the next reopening. */
+  replayedAt: Iso | null;
+}
+
 export interface MessagingApi {
   messageInbox(query?: {
     folder?: "all" | "unread" | "pinned" | "archived";
@@ -196,6 +213,11 @@ export interface MessagingApi {
       teamId: string;
       body: string;
       attachments?: readonly FileDraft[];
+      /**
+       * The academy's channel naming-rule prefix staff kept (ACA-1841), in front of the subject,
+       * never twice. Omit to keep the subject exactly as typed.
+       */
+      namePrefix?: string | null;
     },
   ): Promise<ThreadDetail>;
   /**
@@ -211,6 +233,11 @@ export interface MessagingApi {
       body: string;
       attachments?: readonly FileDraft[];
       mentions?: readonly Id<"user">[];
+      /**
+       * The naming-rule prefix staff kept (ACA-1841): a channel prefix with `teamId`, a chat-group
+       * prefix with `userIds`. In front of the subject, never twice; omit to keep it as typed.
+       */
+      namePrefix?: string | null;
     },
   ): Promise<ThreadDetail>;
   sendMessage(
@@ -228,6 +255,28 @@ export interface MessagingApi {
   reactToMessage(
     input: Idempotent & { messageId: Id<"message">; emoji: string; on: boolean },
   ): Promise<{ reactions: readonly ReactionSummary[] }>;
+  /**
+   * `GET /messages/quick-reactions` (ACA-1839): the academy's three quick reactions under a
+   * message, the list to pick from and whether the caller may change them (`canManage`, the
+   * server's answer). `failed_precondition` (`comms_quick_reactions_off`) while
+   * `comms.quickReactions` is off: show the standard set then.
+   */
+  messagingQuickReactions(): Promise<QuickReactionsView>;
+  /**
+   * `PUT /messages/quick-reactions` (ACA-1839): staff with `settings.tenant.edit` at the academy
+   * set exactly three different reactions from `choices` (`comms_quick_reactions_invalid`
+   * otherwise). Audited with the emoji only; refused while the flag is off.
+   */
+  updateMessagingQuickReactions(
+    input: Idempotent & { reactions: readonly string[] },
+  ): Promise<QuickReactionsView>;
+  /**
+   * `GET /messages/crest-reaction` (ACA-1840): the academy's crest as a reaction under a message —
+   * the token to send as `reactToMessage`'s emoji (`:crest:`), whether the academy has a crest and
+   * its image (a signed 5-minute address; read again after `expiresAt`). `failed_precondition`
+   * (`comms_crest_reaction_off`) while `comms.crestReaction` is off.
+   */
+  messagingCrestReaction(): Promise<CrestReactionView>;
   /** The sender rewrites their message inside the edit window; the original is kept. */
   editMessage(input: Idempotent & { messageId: Id<"message">; body: string }): Promise<MessageView>;
   /** Pin / unpin a thread in the caller's own list. */
@@ -269,4 +318,9 @@ export interface MessagingApi {
     /** Opaque cursor from a previous page. */
     cursor?: string;
   }): Promise<MessageSearchResponse>;
+  /**
+   * Staff: the replies that arrived while messaging was off and were replayed since it is on
+   * again (ACA-2889 follow-up). A family member is refused.
+   */
+  heldRepliesNotice(): Promise<HeldRepliesNotice>;
 }

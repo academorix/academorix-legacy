@@ -15,6 +15,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { EventRow, type Event } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import type { EventPictureWire } from "../functions/wire.function";
+import { gate } from "../functions/gate.function";
 
 /*
  * A session's picture (ACA-706, FA-12e): the poster the family app shows on an event (an open
@@ -91,6 +92,7 @@ export const setEventPicture = api(
   async (req: SetEventPictureRequest): Promise<EventPictureResult> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       const fileId = pictureId(req.fileId);
       return idempotent(

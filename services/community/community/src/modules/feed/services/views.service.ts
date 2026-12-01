@@ -20,7 +20,7 @@ import {
   type Em,
   consentFor,
 } from "../../access/services/context.service";
-import { holdForConsent } from "../../data_lifecycle/functions/holds.function";
+import { holdForConsent, imageScanPending } from "../../data_lifecycle/functions/holds.function";
 import {
   CommentRow,
   PostRow,
@@ -205,7 +205,9 @@ async function signMedia(
   posts: readonly Post[],
 ): Promise<Map<string, { url: string; expiresAt: string }>> {
   const items = posts.flatMap((p) =>
-    p.mediaPurgedAt || consentHeld(p)
+    // ACA-987: an unchecked photo of a published post is "not ready" for everyone until the
+    // image check passes (a held post is seen by its author and the moderators only).
+    p.mediaPurgedAt || consentHeld(p) || imageScanPending(p)
       ? []
       : p.media
           .filter((m) => m.kind === "image" && m.fileId)

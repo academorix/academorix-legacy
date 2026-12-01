@@ -15,7 +15,10 @@ import { specialTerms } from "#lib/special-terms";
  * ticket's academy has Academorix AI off (its switch, or the current notice not accepted).
  *
  * Academy health: a short summary from the academy's roll-up COUNTS only (athletes, overdue
- * invoices, money in integer minor units) — no person, no record, no safeguarding count.
+ * invoices, money in integer minor units) — no person, no record, no safeguarding count. Refused
+ * locally, with no model call and before the counts are read (healthRefusal), when the academy has
+ * Academorix AI off: no AI runs for an academy that switched it off, not even on its aggregates
+ * (ACA-2617).
  */
 
 export const TRIAGE_CATEGORIES: readonly TriageCategory[] = [
@@ -138,6 +141,22 @@ export const HEALTH_SYSTEM = [
   "You help a support operator of Academorix understand one academy's health at a glance.",
   "Write three short plain sentences from the counts given: size, money owed versus collected, and anything worth a closer look. Use only these figures; say when the figures are old or missing. No advice about any person.",
 ].join("\n");
+
+export const HEALTH_ACADEMY_AI_OFF =
+  "This academy has Academorix AI switched off, so the AI health summary is off for it. Read its figures yourself.";
+
+/**
+ * Why the health summary must not call the model for this academy (checked before its counts are
+ * read), or null: the academy's Academorix AI is off (its switch, or the current notice not
+ * accepted). The caller treats an unreadable switch as off.
+ */
+export function healthRefusal(
+  academyAiOn: boolean,
+): { code: "support_ai_health_academy_ai_off"; message: string } | null {
+  if (!academyAiOn)
+    return { code: "support_ai_health_academy_ai_off", message: HEALTH_ACADEMY_AI_OFF };
+  return null;
+}
 
 /** The counts as the model reads them (money pre-formatted from minor units). */
 export function healthFacts(

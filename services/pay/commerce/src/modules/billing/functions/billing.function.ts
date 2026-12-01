@@ -41,6 +41,7 @@ import { actorUserId, type Tx } from "../../commerce/services/op.service";
 import { numberingAt, takeNumber } from "../../commerce/services/numbering.service";
 import { salesPolicyAt, withEntry } from "../../tax/services/tax-policy.service";
 import { loadSettings, type Settings } from "../../settings/functions/settings.function";
+import { isZatcaB2b } from "../../commerce/actions/school-split";
 import { stamp } from "../../zatca/services/einvoice.service";
 import { confirmPaidPaygBooking } from "../../entitlements/functions/payg-confirm.function";
 import { invoiceCountry, VAT_INCLUDED_KEY } from "../../commerce/functions/family-price.function";
@@ -79,6 +80,11 @@ export interface IssueInput {
   /** The payer's display name for the snapshot when the payer id is the walk-in payer (a guest). */
   payerName?: string | null;
   /**
+   * A business buyer (a school billed through the walk-in payer, ACA-783): its address line and
+   * tax number go in the snapshot, and its ZATCA party on a KSA document (`zatcaBuyerKind`).
+   */
+  buyer?: { address: string | null; taxNumber: string | null; zatca: ZatcaParty | null } | null;
+  /**
    * A balance migrated from another system (2.29): no VAT (it was taxed there), no e-invoice,
    * and the other side of the posting is `opening_balances`, not revenue.
    */
@@ -94,6 +100,7 @@ async function snapshotAtIssue(input: IssueInput) {
     input.issuer,
     input.payerName ?? names?.payer(input.payerUserId).name ?? "",
     branches?.get(input.scopeId) ?? null,
+    input.buyer ? { address: input.buyer.address, taxNumber: input.buyer.taxNumber } : null,
   );
 }
 
@@ -159,6 +166,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
       { ...row, kind: "invoice" },
       388,
       null,
+      input.buyer?.zatca ?? null,
     )) as never;
   await em.flush();
   if (tax.total > 0)
@@ -723,6 +731,53 @@ export function zatcaSeller(issuer: Issuer, profile: ZatcaProfileJson | null): Z
   };
 }
 
+/**
+ * A buyer with a Saudi VAT number and a full address makes a STANDARD (B2B, cleared) tax invoice
+ * (ACA-783: a school); any other document keeps the entity's default kind.
+ */
+export function zatcaKindFor(
+  buyer: ZatcaParty | null,
+  fallback: "simplified" | "standard",
+): "simplified" | "standard" {
+  return buyer && isZatcaB2b(buyer.vatNumber, buyer.address) ? "standard" : fallback;
+}
+
+/** A string field of a stored JSON object, or null. */
+const jsonText = (o: object, k: string): string | null => {
+  const v: unknown = Reflect.get(o, k);
+  return typeof v === "string" && v ? v : null;
+};
+
+/** The buyer party stored on an issued document's ZATCA data, or null (a B2C document has none). */
+export function zatcaBuyerOf(zatca: Record<string, unknown> | null | undefined): ZatcaParty | null {
+  const b = zatca?.buyer;
+  if (!b || typeof b !== "object" || Array.isArray(b)) return null;
+  const name = jsonText(b, "name");
+  if (!name) return null;
+  const a: unknown = Reflect.get(b, "address");
+  let address: ZatcaAddress | null = null;
+  if (a && typeof a === "object" && !Array.isArray(a)) {
+    const street = jsonText(a, "street");
+    const buildingNumber = jsonText(a, "buildingNumber");
+    const district = jsonText(a, "district");
+    const city = jsonText(a, "city");
+    const postalCode = jsonText(a, "postalCode");
+    const country = jsonText(a, "country");
+    const additionalNumber = jsonText(a, "additionalNumber");
+    if (street && buildingNumber && district && city && postalCode && country)
+      address = {
+        street,
+        buildingNumber,
+        district,
+        city,
+        postalCode,
+        country,
+        ...(additionalNumber ? { additionalNumber } : {}),
+      };
+  }
+  return { name, vatNumber: jsonText(b, "vatNumber"), crNumber: jsonText(b, "crNumber"), address };
+}
+
 /** The document a ZATCA record is built for: an invoice, or a credit note against one. */
 export interface ZatcaDoc {
   kind: "invoice" | "credit_note";
@@ -755,6 +810,8 @@ async function zatcaFor(
   doc: ZatcaDoc,
   typeCode: 388 | 381,
   billingReference: { invoiceNumber: string; reason: string } | null,
+  /** A business buyer (a school, ACA-783; a credit note repeats its invoice's buyer). */
+  buyer: ZatcaParty | null = null,
 ) {
   const entityId = issuer.entity!.id;
   const found = await zatcaProfile(em, tenantUuid, entityId);
@@ -762,14 +819,14 @@ async function zatcaFor(
   const data = buildZatcaInvoice({
     uuid: fromPublicId(doc.kind === "invoice" ? "invoice" : "creditNote", doc.id),
     number: doc.number,
-    kind: found?.profile.defaultKind ?? "simplified",
+    kind: zatcaKindFor(buyer, found?.profile.defaultKind ?? "simplified"),
     typeCode,
     issuedAt: doc.createdAt.toISOString(),
     icv,
     previousInvoiceHash: found?.lastHash ?? ZATCA_FIRST_PIH,
     currency: doc.currency,
     seller: zatcaSeller(issuer, found?.profile ?? null),
-    buyer: null,
+    buyer,
     billingReference,
     rateBps: doc.rateBps,
     lines: doc.lines.map((l) => ({

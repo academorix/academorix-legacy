@@ -15,8 +15,14 @@ import {
 import { z } from "zod";
 
 import { blockWords } from "./blocks.function";
-import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "./confirm-rule.function";
+import {
+  canonicalArgs,
+  type ConfirmBinding,
+  type ConfirmChannel,
+  type ConfirmedWrite,
+} from "./confirm-rule.function";
 import { cleanDraftBlocks } from "../../assistant/functions/draft-placeholders.function";
+import { guardModelFacts } from "../../ai_consent/functions/security/tool-output";
 import { approvalEditRoute } from "./approval-edit.function";
 import {
   type Disclosure,
@@ -56,7 +62,9 @@ import type {
  * One question ("turn") runs model steps (at most 6; the engine enforces the same budget) until
  * the model answers without calling a tool, or calls `show_blocks`. Between steps:
  * - read tools run as the caller (their own allow-lists) and their `model` facts go back to the
- *   model as tool results; their `raw` facts stay here for answer blocks;
+ *   model as tool results, through `guardModelFacts` (threats PI / EX: no free text written by
+ *   others, no hidden characters, pages of at most 50 rows); their `raw` facts stay here for
+ *   answer blocks;
  * - `ask_user` (no execute) pauses the turn on a server-built question; the answer is validated
  *   against the options the server sent (records re-listed as the caller) and passes the
  *   free-text guard. An answer is never an approval;
@@ -136,6 +144,11 @@ interface PendingApproval {
   token: string;
   toolCallId: string;
   tool: string;
+  /**
+   * Where the confirmation was issued (`TurnDeps.confirmChannel`); absent in questions saved
+   * before ACA-2724, which were all `chat`.
+   */
+  channel?: ConfirmChannel;
   /** canonicalArgs(model input) and the resolved write (record ids), as bound to the token. */
   args: string;
   subject: Record<string, unknown>;
@@ -216,6 +229,13 @@ export interface TurnDeps {
   tools: readonly AgentTool[];
   send(f: AgentOutFrame): Promise<void>;
   signal?: AbortSignal;
+  /**
+   * The channel this question runs in, for its confirmations (ACA-2717, channels/adapter.ts
+   * `confirmChannelFor`): `chat` (the in-app card, default) or the chat app a channel adapter
+   * answers in (ACA-2724), whose confirmation needs a press recorded from that app's approval
+   * controls (approvals/redeem.ts) before the write runs.
+   */
+  confirmChannel?: ConfirmChannel;
   issueConfirmation(b: ConfirmBinding): Promise<{ token: string; expiresAt: number }>;
   consumeConfirmation(token: string, b: ConfirmBinding): Promise<ConfirmedWrite | null>;
   dropConfirmation(token: string): Promise<void>;
@@ -227,6 +247,11 @@ export interface TurnDeps {
   check(output: string, sent: string, attempt: number): boolean;
   /** Whether the caller holds an IAM permission (guide anchors, spotlight); default: no. */
   can?(permission: string): boolean;
+  /**
+   * AI data residency (ACA-2747, policy/residency-api.ts `residencyRefusal`): asked before every
+   * read, write preview and approved write; a sentence refuses that tool call. Absent = no check.
+   */
+  residency?(): Promise<string | null>;
   now?(): number;
 }
 
@@ -372,6 +397,8 @@ const json = (value: unknown): ToolResultOutput => ({
   value: JSON.parse(JSON.stringify(value ?? null)) as never,
 });
 const errorText = (value: string): ToolResultOutput => ({ type: "error-text", value });
+/** A tool's `model` facts as the model may read them (security/tool-output.ts). */
+const factsResult = (value: unknown): ToolResultOutput => json(guardModelFacts(value).value);
 
 const result = (
   c: { toolCallId: string; toolName: string },
@@ -591,11 +618,13 @@ async function callTool(
   }
 
   if (tool.kind === "read") {
+    const away = deps.residency ? await deps.residency() : null;
+    if (away) return done(errorText(away));
     try {
       const out = await tool.run(parsed.data, ctx);
       keepResult(s, tool.name, out);
       s.records += Math.max(0, Math.trunc(out.records ?? 0));
-      return done(json(out.model));
+      return done(factsResult(out.model));
     } catch (e) {
       return done(errorText(messageOf(e)));
     }
@@ -603,6 +632,8 @@ async function callTool(
 
   // A write: preview as the caller, then wait for the person's press on the approval card.
   if (pausing) return done(errorText(ONE_AT_A_TIME));
+  const away = deps.residency ? await deps.residency() : null;
+  if (away) return done(errorText(away));
   let preview: Awaited<ReturnType<WriteTool["preview"]>>;
   try {
     preview = await tool.preview(parsed.data, ctx);
@@ -610,8 +641,9 @@ async function callTool(
     return done(errorText(messageOf(e)));
   }
   const args = canonicalArgs(parsed.data as Record<string, unknown>);
+  const channel: ConfirmChannel = deps.confirmChannel ?? "chat";
   const { token, expiresAt } = await deps.issueConfirmation({
-    channel: "chat",
+    channel,
     tool: tool.name,
     args,
     subject: canonicalArgs(preview.subject),
@@ -625,6 +657,7 @@ async function callTool(
       token,
       toolCallId: c.toolCallId,
       tool: tool.name,
+      channel,
       args,
       subject: preview.subject,
       expiresAt,
@@ -818,17 +851,20 @@ export async function approve(
   if (!p || p.kind !== "approval" || typeof token !== "string" || token !== p.token)
     throw new TurnInputError(NOT_OPEN);
   const binding: ConfirmBinding = {
-    channel: "chat",
+    channel: p.channel ?? "chat",
     tool: p.tool,
     args: p.args,
     subject: canonicalArgs(p.subject),
     turnId: s.turnId,
     toolCallId: p.toolCallId,
   };
+  // ACA-2747: residency is asked again before an approved write runs (the region can change while
+  // the card waits); a refusal drops the confirmation like a decline.
+  const away = approved && deps.residency ? await deps.residency() : null;
   let output: ToolResultOutput;
-  if (!approved) {
+  if (!approved || away) {
     await deps.dropConfirmation(token);
-    output = { type: "execution-denied", reason: DECLINED };
+    output = away ? errorText(away) : { type: "execution-denied", reason: DECLINED };
   } else {
     const yes = await deps.consumeConfirmation(token, binding);
     const tool = deps.tools.find((t): t is WriteTool => t.kind === "write" && t.name === p.tool);
@@ -838,7 +874,7 @@ export async function approve(
       try {
         const out = await tool.run(yes, p.subject, { handles, locale: s.locale });
         keepResult(s, tool.name, out);
-        output = json(out.model);
+        output = factsResult(out.model);
       } catch (e) {
         output = errorText(messageOf(e));
       }

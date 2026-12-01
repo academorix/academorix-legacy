@@ -8,6 +8,8 @@ import { support } from "~encore/clients";
 import type { ActingFor } from "#lib/auth-data";
 import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
+import { envConfig } from "../../../../../../platform/service-kit/env-config";
+import { isSessionTokenPair } from "./auth-cookies";
 import { membershipOf } from "../services/membership-store.service";
 
 /*
@@ -230,12 +232,15 @@ export async function isImpersonatedRequest(headers: {
     ?.match(/^Bearer\s+(.+)$/i)?.[1]
     ?.trim();
   const cookie = one(headers.cookie);
+  // This environment's session cookie only (ACA-2766: staging's names have their own prefix, and
+  // the browser also sends staging production's domain-wide cookie, which is never its session).
+  const prefix = envConfig().cookiePrefix;
   const token =
     bearer ??
     cookie
       ?.split(";")
       .map((c) => c.trim())
-      .find((c) => /^(__Secure-)?better-auth\.session_token=/.test(c))
+      .find((c) => isSessionTokenPair(c, prefix))
       ?.split("=")[1];
   if (!token) return false;
   // Signed cookie values are "<token>.<signature>": the token is the part before the dot.

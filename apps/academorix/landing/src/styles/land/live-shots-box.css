@@ -2028,7 +2028,7 @@
 .axl.axb .fr-canvas {
   position: absolute;
   top: 0;
-  left: 0;
+  left: 0; /* rtl-physical: scaled from transform-origin 0 0 (no logical form) */
   transform-origin: 0 0;
   transform: scale(var(--fr-k, 0.5));
   background: var(--background);
@@ -2072,9 +2072,10 @@
 }
 .axl.axb .fr-url {
   position: absolute;
-  left: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
   top: 7px;
-  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2153,7 +2154,7 @@
 .axl.axb .fr-screen {
   position: absolute;
   top: var(--fr-bz);
-  left: var(--fr-bz);
+  left: var(--fr-bz); /* rtl-physical: scaled from transform-origin 0 0 (no logical form) */
   width: var(--fr-sw);
   height: var(--fr-sh);
   transform: scale(var(--fr-k));
@@ -2179,7 +2180,7 @@
   background: linear-gradient(90deg, var(--fr-ti-2), var(--fr-ti) 60%, var(--fr-ti-2));
 }
 .axl.axb .fr-iphone .fr-btns i {
-  left: -4.5px;
+  left: -4.5px; /* rtl-physical: the phone's hardware buttons sit on fixed physical sides of the device */
 }
 .axl.axb .fr-iphone .fr-btns i:nth-child(1) {
   top: calc(var(--fr-k) * 116px + var(--fr-bz));
@@ -2194,8 +2195,8 @@
   height: calc(var(--fr-k) * 62px);
 }
 .axl.axb .fr-iphone .fr-btns i:nth-child(4) {
-  left: auto;
-  right: -4.5px;
+  left: auto; /* rtl-physical: the phone's hardware buttons sit on fixed physical sides of the device */
+  right: -4.5px; /* rtl-physical: the phone's hardware buttons sit on fixed physical sides of the device */
   top: calc(var(--fr-k) * 214px + var(--fr-bz));
   height: calc(var(--fr-k) * 100px);
 }
@@ -2203,10 +2204,10 @@
   position: absolute;
   z-index: 30;
   top: 11px;
-  left: 50%;
+  inset-inline: 0;
   width: 126px;
   height: 37px;
-  margin-left: -63px;
+  margin-inline: auto;
   border-radius: var(--radius-full);
   background: oklch(0.08 0.003 90);
 }
@@ -2214,10 +2215,10 @@
   position: absolute;
   z-index: 30;
   bottom: 8px;
-  left: 50%;
+  inset-inline: 0;
   width: 134px;
   height: 5px;
-  margin-left: -67px;
+  margin-inline: auto;
   border-radius: var(--radius-full);
   background: var(--foreground);
   pointer-events: none;
@@ -2226,8 +2227,7 @@
   position: absolute;
   z-index: 20;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   height: var(--fr-safe-top);
   display: grid;
   grid-template-columns: 1fr 126px 1fr;
@@ -3813,8 +3813,7 @@
   content: "";
   position: absolute;
   top: 0;
-  left: 25%;
-  right: 25%;
+  inset-inline: 25%;
   height: 12px;
   border: 1px solid var(--border);
   border-bottom: 0;
@@ -4469,7 +4468,7 @@
 .axl.axb:where(.lvb12, .lvb15, .lvb16, .lvb17, .lvb18) .fr-screen {
   position: absolute;
   top: var(--fr-bz);
-  left: var(--fr-bz);
+  left: var(--fr-bz); /* rtl-physical: scaled from transform-origin 0 0 (no logical form) */
   width: var(--fr-sw);
   height: var(--fr-sh);
   transform: scale(var(--fr-k));
@@ -4797,7 +4796,7 @@
 }
 .axl.axb .ms-cv {
   position: absolute;
-  left: 0;
+  left: 0; /* rtl-physical: scaled from transform-origin 0 0 (no logical form) */
   top: 0;
   transform-origin: 0 0;
   background: var(--background);
@@ -5263,7 +5262,7 @@
 .axl.axb .pay-card {
   position: absolute;
   z-index: 0;
-  left: 36px;
+  left: 36px; /* rtl-physical: the generated markup places this card with an inline physical left */
   top: -6px;
   width: 660px;
   height: 584px;
@@ -5330,7 +5329,7 @@
   height: 100%;
 }
 .axl.axb.ld-phone .pay-card {
-  left: 24px;
+  left: 24px; /* rtl-physical: the generated markup places this card with an inline physical left */
   top: 60px;
   width: 400px;
   height: 510px;
@@ -5616,7 +5615,7 @@
 }
 .axl.axb .mp-case-pic .sx-win {
   position: relative;
-  left: auto !important;
+  left: auto !important; /* rtl-physical: resets the physical position the generated markup sets inline */
   top: auto !important;
   width: auto !important;
   margin: 0;

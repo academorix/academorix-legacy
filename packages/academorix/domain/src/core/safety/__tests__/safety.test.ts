@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { parseId } from "../../ids";
+
 import {
   acknowledge,
   advanceRtp,
@@ -301,7 +303,7 @@ describe("consent center", () => {
     athleteId = "ath_adam",
   ): ConsentEntry => ({
     id: `cns_${kind}_${at}`,
-    athleteId: athleteId as ConsentEntry["athleteId"],
+    athleteId: parseId("athlete", athleteId),
     kind,
     granted,
     by: "usr_sara",
@@ -328,6 +330,12 @@ describe("consent center", () => {
       byName: null,
       textVersion: null,
       askAgain: false,
+      // ACA-2584: every state says who stands behind it; nobody decided yet reads as a person's.
+      basis: "person",
+      paperForm: null,
+      // ACA-2584 r3: nothing waiting for the guardian, and no decision on record to order by.
+      pendingPaper: null,
+      decisionsThrough: null,
     });
     expect(consentHistory(log, "ath_adam", "photo").map((x) => x.granted)).toEqual([false, true]);
   });

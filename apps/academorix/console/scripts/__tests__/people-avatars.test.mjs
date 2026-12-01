@@ -162,6 +162,10 @@ function personLetters(s, { helperAllowed = false } = {}) {
  */
 const NON_PERSON_MARKS = {
   "components/auth/auth-frame.tsx": "the academy on the sign-in frame, before its logo loads",
+  "components/auth/realm-academies.tsx":
+    "an academy of the organization on the sign-in frame, before its logo loads",
+  "routes/choose-realm.tsx":
+    "a place (an academy or an organization) to sign in to, before its logo loads",
   "components/onboarding/academy-chip.tsx": "the academy being set up",
   "components/dashboard/map/venue-map.tsx": "a venue or branch pin on the map",
   "components/dashboard/community/stories.tsx":

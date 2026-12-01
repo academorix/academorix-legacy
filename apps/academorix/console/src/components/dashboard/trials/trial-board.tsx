@@ -12,20 +12,30 @@ import {
   useRecordTrialAttendance,
 } from "@academorix/api/react";
 import { ageGroupFor } from "@academorix/domain";
-import { Calendar, Lock, Person } from "@gravity-ui/icons";
+import { ArrowRight, Ellipsis, Lock } from "@gravity-ui/icons";
 import { Kanban, useKanbanCardPlaceholder } from "@heroui-pro/react/kanban";
-import { AlertDialog, Button, Label, TextArea, TextField } from "@heroui/react";
+import { AlertDialog, Button, Dropdown, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
 import { useOptimisticCachePatch } from "@/components/platform/optimistic";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { errorMessage } from "../crud";
+import {
+  STAGE_BOARD,
+  STAGE_BODY,
+  STAGE_CARD,
+  STAGE_COLUMN,
+  STAGE_COUNT,
+  STAGE_HEADER,
+} from "../crud/stage-columns";
 import { formatShortDate, formatTimeRange } from "../format";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { useTrialLabels } from "./labels";
 import { applyTrialMove, planTrialMove, TRIAL_BOARD_CARDS, type TrialMove } from "./move-rules";
+import { nextStepFor, type NextStep } from "./trials-model";
 
 /*
  * The Trials board on HeroUI Pro Kanban. Cards drag between Invited → Attended → Offer /
@@ -48,13 +58,6 @@ export const TRIAL_STAGES: readonly TrialStage[] = [
   "waitlist",
   "decline",
 ];
-const STAGE_TONE: Record<TrialStage, string> = {
-  invited: "bg-default-500",
-  attended: "bg-warning",
-  offer: "bg-success",
-  waitlist: "bg-accent",
-  decline: "bg-danger",
-};
 const DRAG_TYPE = "application/x-academorix-trialist";
 
 const when = (s: { startsAt: string; endsAt?: string }) =>
@@ -153,26 +156,30 @@ export function TrialStageBoard({
     }
   };
 
+  /** One move, from a drop or the card's menu: refused with the reason, or written. */
+  const moveTo = (c: TrialCandidateView, to: TrialStage) => {
+    const move = plan(c, to);
+    if (move.kind === "none") return;
+    if (move.kind === "blocked") {
+      notify.warning(
+        t("console.enrollment.trials.cantMove", {
+          name: c.child.firstName,
+          stage: labels.stage(to),
+        }),
+        { description: labels.why(move) },
+      );
+      return;
+    }
+    const rollback = optimistic(c.id, (x) => applyTrialMove(x, move));
+    if (move.kind === "decide" && move.decision === "decline") setDeclining({ c, rollback });
+    else void commit(c, move, rollback);
+  };
+
   const drop = async (items: readonly DropItem[], to: TrialStage) => {
     const ids = await Promise.all(items.filter(isTextDropItem).map((i) => i.getText(DRAG_TYPE)));
     for (const id of ids) {
       const c = candidates.find((x) => x.id === id);
-      if (!c) continue;
-      const move = plan(c, to);
-      if (move.kind === "none") continue;
-      if (move.kind === "blocked") {
-        notify.warning(
-          t("console.enrollment.trials.cantMove", {
-            name: c.child.firstName,
-            stage: labels.stage(to),
-          }),
-          { description: labels.why(move) },
-        );
-        continue;
-      }
-      const rollback = optimistic(c.id, (x) => applyTrialMove(x, move));
-      if (move.kind === "decide" && move.decision === "decline") setDeclining({ c, rollback });
-      else void commit(c, move, rollback);
+      if (c) moveTo(c, to);
     }
   };
 
@@ -196,7 +203,7 @@ export function TrialStageBoard({
     <>
       <Kanban
         aria-label={t("console.enrollment.trials.board")}
-        className="h-full min-h-0 items-stretch pb-2 max-sm:[--kanban-column-min-width:min(85%,300px)]"
+        className={`min-h-0 items-start pb-2 ${STAGE_BOARD} max-sm:[--kanban-column-min-width:min(85%,300px)]`}
         size="sm"
       >
         {TRIAL_STAGES.map((stage) => (
@@ -218,7 +225,9 @@ export function TrialStageBoard({
             onDragEnd={() => setDragging(null)}
             onDragStart={(id) => setDragging(candidates.find((c) => c.id === id) ?? null)}
             onDrop={(items) => void drop(items, stage)}
+            onMove={moveTo}
             onOpen={onOpen}
+            planOf={plan}
           />
         ))}
       </Kanban>
@@ -250,6 +259,8 @@ function StageColumn({
   onDrop,
   onOpen,
   onConvert,
+  onMove,
+  planOf,
 }: {
   stage: TrialStage;
   items: readonly TrialCandidateView[];
@@ -261,6 +272,8 @@ function StageColumn({
   onDrop: (items: readonly DropItem[]) => void;
   onOpen: (c: TrialCandidateView) => void;
   onConvert: (c: TrialCandidateView) => void;
+  onMove: (c: TrialCandidateView, to: TrialStage) => void;
+  planOf: (c: TrialCandidateView, to: TrialStage) => TrialMove;
 }) {
   const { t } = useI18n();
   const label = useTrialLabels().stage(stage);
@@ -287,44 +300,59 @@ function StageColumn({
 
   return (
     <Kanban.Column
-      className="min-h-0 transition-opacity data-[blocked=true]:opacity-50"
+      className={`${STAGE_COLUMN} transition-opacity`}
       data-blocked={blockedWhy ? "true" : undefined}
-      title={blockedWhy ?? undefined}
     >
-      <Kanban.ColumnHeader>
-        <Kanban.ColumnIndicator className={STAGE_TONE[stage]} />
+      <Kanban.ColumnHeader className={STAGE_HEADER}>
         <Kanban.ColumnTitle>{label}</Kanban.ColumnTitle>
         <Kanban.ColumnCount
           aria-label={t("console.enrollment.trials.trialistCount", { count: items.length })}
+          className={STAGE_COUNT}
         >
           {items.length}
         </Kanban.ColumnCount>
       </Kanban.ColumnHeader>
-      <Kanban.ColumnBody className="min-h-0">
+      {/* While a card is dragged, a column it can't go to says why (TrialsBoard's lock note). */}
+      {blockedWhy ? (
+        <p className="type-small flex items-start gap-2 px-1 text-muted" role="note">
+          <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <span>{t("console.enrollment.trials.cantDropHere", { why: blockedWhy })}</span>
+        </p>
+      ) : null}
+      <Kanban.ColumnBody className={STAGE_BODY}>
         <Kanban.ScrollShadow className="min-h-0">
           <Kanban.CardList
             aria-label={t("console.enrollment.trials.columnLabel", { stage: label })}
             dragAndDropHooks={dragAndDropHooks}
             items={items}
-            renderEmptyState={() => (
-              <span className="type-small px-3 text-muted">
-                {dragging && !blockedWhy
-                  ? t("console.enrollment.trials.dropHere", { stage: label })
-                  : t("console.enrollment.trials.nobodyHere")}
-              </span>
-            )}
+            renderEmptyState={() =>
+              dragging && !blockedWhy ? (
+                <span className="type-small px-3 text-muted">
+                  {t("console.enrollment.trials.dropHere", { stage: label })}
+                </span>
+              ) : (
+                <span className="sr-only">{t("console.enrollment.trials.nobodyHere")}</span>
+              )
+            }
             onAction={(key) => {
               const c = items.find((x) => x.id === key);
               if (c) onOpen(c);
             }}
           >
             {(c) => (
-              <Kanban.Card id={c.id} textValue={`${c.child.firstName} ${c.child.lastName}`}>
+              <Kanban.Card
+                className={STAGE_CARD}
+                id={c.id}
+                textValue={`${c.child.firstName} ${c.child.lastName}`}
+              >
                 <CandidateCard
                   c={c}
                   converting={converting === c.id}
+                  planOf={planOf}
                   stage={stage}
                   onConvert={() => onConvert(c)}
+                  onMove={(to) => onMove(c, to)}
+                  onOpen={() => onOpen(c)}
                 />
               </Kanban.Card>
             )}
@@ -340,13 +368,21 @@ function CandidateCard({
   stage,
   converting,
   onConvert,
+  onMove,
+  onOpen,
+  planOf,
 }: {
   c: TrialCandidateView;
   stage: TrialStage;
   converting: boolean;
   onConvert: () => void;
+  onMove: (to: TrialStage) => void;
+  onOpen: () => void;
+  planOf: (c: TrialCandidateView, to: TrialStage) => TrialMove;
 }) {
   const { t } = useI18n();
+  const labels = useTrialLabels();
+  const navigate = useNavigate();
   const name = `${c.child.firstName} ${c.child.lastName}`;
   const badge = outcome(c);
   const outcomeLabel: Record<Outcome, string> = {
@@ -358,31 +394,84 @@ function CandidateCard({
     awaiting: t("console.enrollment.trials.outcome.awaiting"),
     invited: t("console.enrollment.trials.outcome.invited"),
   };
+  const next = nextStepFor(c, stage);
+  const nextWords: Record<NextStep, string> = {
+    markAttendance: t("console.enrollment.trials.next.markAttendance"),
+    coachDecides: t("console.enrollment.trials.next.coachDecides"),
+    convert: t("console.enrollment.trials.next.convert"),
+    openRequest: t("console.enrollment.trials.next.openRequest"),
+    awaitPlace: t("console.enrollment.trials.next.awaitPlace"),
+    rebook: t("console.enrollment.trials.next.rebook"),
+    none: t("console.enrollment.trials.next.none"),
+  };
+  const moves = TRIAL_STAGES.filter((s) => s !== stage);
+  const requestId = c.registrationId;
+  const menuLabel = t("console.enrollment.trials.cardMenu", { name });
   return (
     <div className="flex min-h-11 flex-col gap-1.5">
-      <div className="flex items-start gap-2">
-        <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
-          {name}
-          <span className="text-muted">
-            {" "}
-            · {ageGroupFor(c.child.dateOfBirth, c.startsAt.slice(0, 10))}
-          </span>
-        </span>
+      <div className="flex items-start gap-1">
         <Kanban.DragHandle
           aria-label={t("console.enrollment.trials.moveCard", { name })}
           className="shrink-0"
         />
+        <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{name}</span>
+        <Dropdown>
+          <Button
+            isIconOnly
+            aria-label={menuLabel}
+            className="-me-1 -mt-1 size-6 min-w-6"
+            size="sm"
+            variant="ghost"
+          >
+            <Ellipsis aria-hidden className="size-4" />
+          </Button>
+          <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
+            <Dropdown.Menu
+              aria-label={menuLabel}
+              disabledKeys={moves.filter((s) => {
+                const kind = planOf(c, s).kind;
+                return kind === "blocked" || kind === "none";
+              })}
+              onAction={(key) => {
+                const k = String(key);
+                const to = moves.find((s) => s === k);
+                if (k === "open") onOpen();
+                else if (to) onMove(to);
+              }}
+            >
+              <Dropdown.Item id="open" textValue={t("console.enrollment.trials.openTrialist")}>
+                <Label>{t("console.enrollment.trials.openTrialist")}</Label>
+              </Dropdown.Item>
+              {moves.map((s) => (
+                <Dropdown.Item
+                  key={s}
+                  id={s}
+                  textValue={t("console.enrollment.trials.moveTo", { stage: labels.stage(s) })}
+                  variant={s === "decline" ? "danger" : undefined}
+                >
+                  <Label>{t("console.enrollment.trials.moveTo", { stage: labels.stage(s) })}</Label>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
       </div>
-      <span className="type-small text-muted">
-        <Calendar aria-hidden className="me-1 inline size-3" />
-        {t("console.enrollment.trials.teamTrial", { team: c.teamName })} · {when(c)}
+      <span className="type-small text-muted tabular-nums">
+        {t("console.enrollment.trials.cardLine", { age: c.child.age, when: when(c) })}
+        <span className="block">
+          {t("console.enrollment.trials.teamTrial", { team: c.teamName })} ·{" "}
+          {ageGroupFor(c.child.dateOfBirth, c.startsAt.slice(0, 10))}
+        </span>
+      </span>
+      <span className="flex flex-wrap items-center gap-1">
+        <ToneChip label={outcomeLabel[badge.id]} tone={badge.tone} />
+        {c.source ? <ToneChip label={c.source} tone="default" /> : null}
       </span>
       <span className="type-small flex min-w-0 items-center gap-1 text-muted">
         {c.guardian ? (
-          <>
-            <Person aria-hidden className="size-3 shrink-0" />
-            <span className="truncate">{c.guardian.name}</span>
-          </>
+          <span className="truncate">
+            {t("console.enrollment.trials.guardianLine", { name: c.guardian.name })}
+          </span>
         ) : (
           <>
             <Lock aria-hidden className="size-3 shrink-0" />
@@ -390,11 +479,11 @@ function CandidateCard({
           </>
         )}
       </span>
-      <span className="flex flex-wrap items-center gap-1">
-        <ToneChip label={outcomeLabel[badge.id]} tone={badge.tone} />
-        {c.source ? <ToneChip label={c.source} tone="default" /> : null}
+      <span className="type-small text-muted">
+        {t("console.enrollment.trials.nextLabel")}{" "}
+        <span className="text-foreground">{nextWords[next]}</span>
       </span>
-      {stage === "offer" && c.can.convert ? (
+      {stage === "offer" && c.can.convert && !requestId ? (
         <Button
           className="mt-1 min-h-11 sm:min-h-8"
           isPending={converting}
@@ -403,6 +492,19 @@ function CandidateCard({
           onPress={onConvert}
         >
           {t("console.enrollment.trials.convert")}
+        </Button>
+      ) : null}
+      {requestId ? (
+        <Button
+          className="mt-1 self-start px-0"
+          size="sm"
+          variant="ghost"
+          onPress={() =>
+            void navigate(`/enrollment/registrations/${encodeURIComponent(requestId)}`)
+          }
+        >
+          {t("console.enrollment.trials.openRequest")}
+          <ArrowRight aria-hidden className="size-3.5 rtl:rotate-180" />
         </Button>
       ) : null}
     </div>

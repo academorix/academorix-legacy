@@ -1,7 +1,6 @@
 import type { Id, SportKey } from "@academorix/domain";
 import {
   useMutation,
-  useQuery,
   useQueryClient,
   type QueryClient,
   type UseMutationOptions,
@@ -9,194 +8,104 @@ import {
 
 import type { AcademorixClient } from "../client";
 import { withIdempotencyKey } from "../endpoint-registry";
+import {
+  useMyRoleFor,
+  useStudioBoardsFor,
+  useStudioFormationsFor,
+  useStudioLineupsFor,
+  useStudioPlansFor,
+  useStudioSquadFor,
+  useTeamEventMapFor,
+} from "../generated/hooks/studio";
+import { endpointKeys } from "../generated/query-keys";
 import { newIdempotencyKey } from "../idempotency";
-import type { StudioDrillQuery } from "../coaching/studio";
 import { useApi } from "./api-context";
 
 /*
  * Coach Studio hooks. Every key sits under "studio", so any Studio write refreshes the
  * Studio screens; attaching to a session also refreshes the Agenda reads ("event",
  * "events", "admin") that show the attachment.
+ *
+ * Generated (ACA-183): the reads and every write but two come from `generated/hooks/studio.ts`
+ * (`pnpm gen:hooks`; resources "studio" and "studioAi" in services/endpoints.json, the "studio" domain
+ * of hooks.config.json). A write adds its idempotency key and refreshes the "studio" root; the AI
+ * proposal and the session draft save nothing, so their resource has no read and refreshes none. The
+ * hooks that took positional arguments (a team, a sport, a session) are one-line wrappers over the
+ * generated read of the same name with `For`.
+ *
+ * Stays here, with its reason:
+ *   - `useSaveStudioBoard` (`saveStudioBoardOptions`): saving one board refreshes the lists and that
+ *     board, never another board's document (a predicate over the cached keys), and puts the saved
+ *     board into the cache first; a declared refresh covers a root, not a predicate.
+ *   - `useRecordStudioBoardBatches`: reports Live Boards batches for the audit trail, retried twice
+ *     with the same key per call (a WeakMap over the variables), and refreshes nothing.
  */
+
+/** The board a cached `["studio", "board", { id }]` key names (the generated read's params). */
+const boardIdOf = (params: unknown): unknown =>
+  typeof params === "object" && params !== null && "id" in params ? params.id : params;
 
 export const studioKeys = {
   all: ["studio"] as const,
-  teams: ["studio", "teams"] as const,
-  squad: (teamId: string, eventId?: string | null) =>
-    ["studio", "squad", teamId, eventId ?? null] as const,
-  boards: (teamId?: string) => ["studio", "boards", teamId ?? "all"] as const,
-  board: (id: string) => ["studio", "board", id] as const,
-  drills: (q?: StudioDrillQuery) => ["studio", "drills", q ?? {}] as const,
-  plans: (teamId?: string) => ["studio", "plans", teamId ?? "all"] as const,
-  plan: (id: string) => ["studio", "plan", id] as const,
-  lineups: (teamId?: string) => ["studio", "lineups", teamId ?? "all"] as const,
-  lineup: (id: string) => ["studio", "lineup", id] as const,
-  formations: (sportKey?: string) => ["studio", "formations", sportKey ?? "all"] as const,
-  props: ["studio", "props"] as const,
-  curricula: (q?: object) => ["studio", "curricula", q ?? {}] as const,
-  curriculum: (id: string) => ["studio", "curriculum", id] as const,
-  session: (eventId: string) => ["studio", "session", eventId] as const,
-  myRoles: ["studio", "myRoles"] as const,
-  myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
-  teamEventMap: (teamId: string, sessionId?: string) =>
-    ["studio", "eventMap", "team", teamId, sessionId ?? null] as const,
-  athleteEventMap: (athleteId: string) => ["studio", "eventMap", "athlete", athleteId] as const,
+  boards: (teamId?: string) => endpointKeys.studio.studioBoardsFor(teamId ? { teamId } : {}),
+  board: (id: string) => endpointKeys.studio.studioBoard(id),
 };
 
-export const useStudioTeams = (enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: studioKeys.teams, queryFn: () => api.studioTeams(), enabled });
-};
+export {
+  useArchiveStudioCurriculumMutation as useArchiveStudioCurriculum,
+  useArchiveStudioItemMutation as useArchiveStudioItem,
+  useArchiveStudioPropMutation as useArchiveStudioProp,
+  useAthleteEventMap,
+  useAttachToSessionMutation as useAttachToSession,
+  useCreateStudioPropMutation as useCreateStudioProp,
+  useDraftStudioSessionMutation as useDraftStudioSession,
+  useForkStudioDrillMutation as useForkStudioDrill,
+  useMyRoles,
+  usePlanFromCurriculumUnitMutation as usePlanFromCurriculumUnit,
+  useProposeStudioBoardChangesMutation as useProposeStudioBoardChanges,
+  useSaveStudioCurriculumMutation as useSaveStudioCurriculum,
+  useSaveStudioDrillMutation as useSaveStudioDrill,
+  useSaveStudioFormationMutation as useSaveStudioFormation,
+  useSaveStudioLineupMutation as useSaveStudioLineup,
+  useSaveStudioPlanMutation as useSaveStudioPlan,
+  useSessionStudio,
+  useStudioBoard,
+  useStudioCurricula,
+  useStudioCurriculum,
+  useStudioDrills,
+  useStudioLineup,
+  useStudioPlan,
+  useStudioProps,
+  useStudioTeams,
+  useTagMapEventMutation as useTagMapEvent,
+  useVoidMapEventMutation as useVoidMapEvent,
+} from "../generated/hooks/studio";
 
 export const useStudioSquad = (
   teamId: Id<"team"> | null | undefined,
   eventId?: Id<"event"> | null,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.squad(teamId ?? "", eventId),
-    queryFn: () => api.studioSquad({ teamId: teamId!, eventId: eventId ?? null }),
-    enabled: !!teamId,
-  });
-};
+) => useStudioSquadFor(teamId ? { teamId, eventId: eventId ?? null } : null);
 
-export const useStudioBoards = (teamId?: Id<"team">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.boards(teamId),
-    queryFn: () => api.studioBoards({ teamId }),
-  });
-};
+export const useStudioBoards = (teamId?: Id<"team">) => useStudioBoardsFor({ teamId });
 
-export const useStudioBoard = (id: Id<"board"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.board(id ?? ""),
-    queryFn: () => api.studioBoard(id!),
-    enabled: !!id,
-  });
-};
+export const useStudioPlans = (teamId?: Id<"team">) => useStudioPlansFor({ teamId });
 
-export const useStudioDrills = (q?: StudioDrillQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: studioKeys.drills(q), queryFn: () => api.studioDrills(q) });
-};
-
-export const useStudioCurricula = (q?: { sportKey?: SportKey; teamId?: Id<"team"> }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.curricula(q),
-    queryFn: () => api.studioCurricula(q),
-  });
-};
-
-export const useStudioCurriculum = (id: Id<"curriculum"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.curriculum(id ?? ""),
-    queryFn: () => api.studioCurriculum(id!),
-    enabled: !!id,
-  });
-};
-
-export const useStudioPlans = (teamId?: Id<"team">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.plans(teamId),
-    queryFn: () => api.studioPlans({ teamId }),
-  });
-};
-
-export const useStudioPlan = (id: Id<"sessionPlan"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.plan(id ?? ""),
-    queryFn: () => api.studioPlan(id!),
-    enabled: !!id,
-  });
-};
-
-export const useStudioLineups = (teamId?: Id<"team">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.lineups(teamId),
-    queryFn: () => api.studioLineups({ teamId }),
-  });
-};
-
-export const useStudioLineup = (id: Id<"lineup"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.lineup(id ?? ""),
-    queryFn: () => api.studioLineup(id!),
-    enabled: !!id,
-  });
-};
+export const useStudioLineups = (teamId?: Id<"team">) => useStudioLineupsFor({ teamId });
 
 /** The academy's own formations for a sport (staff only — pass `enabled` false otherwise). */
-export const useStudioFormations = (sportKey?: SportKey, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.formations(sportKey),
-    queryFn: () => api.studioFormations({ sportKey }),
-    enabled,
-  });
-};
-
-/** The academy's Studio props (row 12.25) — staff only, pass `enabled` false otherwise. */
-export const useStudioProps = (enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: studioKeys.props, queryFn: () => api.studioProps(), enabled });
-};
-
-export const useSessionStudio = (eventId: Id<"event"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.session(eventId ?? ""),
-    queryFn: () => api.sessionStudio(eventId!),
-    enabled: !!eventId,
-  });
-};
-
-export const useMyRoles = (enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: studioKeys.myRoles, queryFn: () => api.myRoles(), enabled });
-};
+export const useStudioFormations = (sportKey?: SportKey, enabled = true) =>
+  useStudioFormationsFor({ sportKey }, enabled);
 
 export const useMyRole = (
   id: Id<"board"> | Id<"lineup"> | null | undefined,
   athleteId?: Id<"athlete">,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.myRole(id ?? "", athleteId),
-    queryFn: () => api.myRole({ id: id!, athleteId }),
-    enabled: !!id,
-  });
-};
+) => useMyRoleFor(id ? { id, athleteId } : null);
 
 /** Shot & event map of a team (optionally one session) — coaches and console staff. */
 export const useTeamEventMap = (
   teamId: Id<"team"> | null | undefined,
   sessionId?: Id<"event"> | Id<"fixture">,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.teamEventMap(teamId ?? "", sessionId),
-    queryFn: () => api.teamEventMap({ teamId: teamId!, sessionId }),
-    enabled: !!teamId,
-  });
-};
-
-/** One athlete's maps — their coaches, console staff, the athlete and their guardians. */
-export const useAthleteEventMap = (athleteId: Id<"athlete"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: studioKeys.athleteEventMap(athleteId ?? ""),
-    queryFn: () => api.athleteEventMap(athleteId!),
-    enabled: !!athleteId,
-  });
-};
+) => useTeamEventMapFor(teamId ? { teamId, sessionId } : null);
 
 // --- writes: one idempotency key per call (a retry of the same intent reuses the mutation) ---
 
@@ -245,16 +154,6 @@ export function studioWriteOptions<M extends keyof AcademorixClient, R>(
   };
 }
 
-function useStudioWrite<M extends keyof AcademorixClient, R>(
-  method: M,
-  call: (api: AcademorixClient, input: Input<M> & { idempotencyKey: string }) => Promise<R>,
-  alsoInvalidate: readonly (readonly unknown[])[] = [],
-) {
-  return useMutation(
-    studioWriteOptions(useApi(), useQueryClient(), { method, call, alsoInvalidate }),
-  );
-}
-
 /**
  * Saving one board changes that board and the lists, never another board's document: the
  * Studio home holds one preview query per board, and refetching them all held the caller's
@@ -264,44 +163,13 @@ export const saveStudioBoardOptions = (api: AcademorixClient, qc: QueryClient) =
   studioWriteOptions(api, qc, {
     method: "saveStudioBoard",
     call: (a, i) => a.saveStudioBoard(i),
-    unaffected: (key, board) => key[1] === "board" && key[2] !== board.id,
+    unaffected: (key, board) => key[1] === "board" && boardIdOf(key[2]) !== board.id,
     seed: (c, board) => c.setQueryData(studioKeys.board(board.id), board),
   });
 
 export const useSaveStudioBoard = () =>
   useMutation(saveStudioBoardOptions(useApi(), useQueryClient()));
-/** Studio AI: a proposal + preview for the board on screen. Saves nothing, so no invalidation. */
-export function useProposeStudioBoardChanges() {
-  const api = useApi();
-  return useMutation({
-    mutationKey: ["studio", "proposeStudioBoardChanges"],
-    mutationFn: (input: Input<"proposeStudioBoardChanges">) =>
-      api.proposeStudioBoardChanges({ ...input, idempotencyKey: newIdempotencyKey() }),
-  });
-}
-/** Studio session draft (`ai.studio.sessionDraft`): blocks + a proposal per drill. Saves nothing. */
-export function useDraftStudioSession() {
-  const api = useApi();
-  return useMutation({
-    mutationKey: ["studio", "draftStudioSession"],
-    mutationFn: (input: Input<"draftStudioSession">) =>
-      api.draftStudioSession(withIdempotencyKey(input)),
-  });
-}
-export const useSaveStudioDrill = () =>
-  useStudioWrite("saveStudioDrill", (api, i) => api.saveStudioDrill(i));
-export const useForkStudioDrill = () =>
-  useStudioWrite("forkStudioDrill", (api, i) => api.forkStudioDrill(i));
-export const useSaveStudioPlan = () =>
-  useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
-export const useSaveStudioCurriculum = () =>
-  useStudioWrite("saveStudioCurriculum", (api, i) => api.saveStudioCurriculum(i));
-export const useArchiveStudioCurriculum = () =>
-  useStudioWrite("archiveStudioCurriculum", (api, i) => api.archiveStudioCurriculum(i));
-export const usePlanFromCurriculumUnit = () =>
-  useStudioWrite("planFromCurriculumUnit", (api, i) => api.planFromCurriculumUnit(i));
-export const useSaveStudioLineup = () =>
-  useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
+
 /**
  * Live Boards: report committed operation batches for the audit trail. Changes no data, so it
  * invalidates nothing (a refetch would fight the live document). Retries reuse the key.
@@ -320,24 +188,3 @@ export const useRecordStudioBoardBatches = () => {
     retry: 2,
   });
 };
-
-export const useSaveStudioFormation = () =>
-  useStudioWrite("saveStudioFormation", (api, i) => api.saveStudioFormation(i));
-/** Makes a prop from a clean `studio_prop_image` upload (the provider runs server-side). */
-export const useCreateStudioProp = () =>
-  useStudioWrite("createStudioProp", (api, i) => api.createStudioProp(i));
-export const useArchiveStudioProp = () =>
-  useStudioWrite("archiveStudioProp", (api, i) => api.archiveStudioProp(i));
-export const useArchiveStudioItem = () =>
-  useStudioWrite("archiveStudioItem", (api, i) => api.archiveStudioItem(i));
-export const useAttachToSession = () =>
-  useStudioWrite("attachToSession", (api, i) => api.attachToSession(i), [
-    ["event"],
-    ["events"],
-    ["admin"],
-  ]);
-/** Two-tap tagging: records one event on the map. */
-export const useTagMapEvent = () => useStudioWrite("tagMapEvent", (api, i) => api.tagMapEvent(i));
-/** Undo (`voided: true`) / redo (`voided: false`) of a tag — the Studio operation layer's server side. */
-export const useVoidMapEvent = () =>
-  useStudioWrite("voidMapEvent", (api, i) => api.voidMapEvent(i));

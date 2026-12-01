@@ -11,7 +11,7 @@ import {
 } from "@gravity-ui/icons";
 import type { ComponentType, SVGProps } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

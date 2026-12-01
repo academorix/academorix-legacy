@@ -18,9 +18,17 @@ export interface SupportSessionLike {
  * `not_operator`: not on the roster (or inside a support session); `factor_required`: on it, but
  * this sign-in did not use a passkey or two-step verification; `locked`: the operator session
  * sat idle past its timeout (or was locked) and wants the second factor again; `expired`: it
- * passed the operator maximum age, so the only way on is a new sign-in.
+ * passed the operator maximum age, so the only way on is a new sign-in; `enrol_more` (ACA-2764):
+ * the factor was proved, but the account has only one second factor or no unused backup codes,
+ * and Ops opens only with two factors plus codes, so the gate asks for what is missing.
  */
-export type Access = "ready" | "not_operator" | "factor_required" | "locked" | "expired";
+export type Access =
+  | "ready"
+  | "not_operator"
+  | "factor_required"
+  | "enrol_more"
+  | "locked"
+  | "expired";
 
 export function accessOf(session: SupportSessionLike | null | undefined): Access {
   const operator = session?.operator === true && !session.actingFor;
@@ -28,6 +36,7 @@ export function accessOf(session: SupportSessionLike | null | undefined): Access
   if (session?.operatorFactor !== true) return "factor_required";
   const state = session.operatorSession?.state ?? "active";
   if (state === "active") return "ready";
+  if (state === "enrol") return "enrol_more";
   // A state this build doesn't know is treated like the stricter one the server would refuse.
   return state === "idle" ? "locked" : "expired";
 }

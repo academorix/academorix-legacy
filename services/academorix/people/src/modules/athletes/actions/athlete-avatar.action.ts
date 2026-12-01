@@ -12,6 +12,7 @@ import { recordAudit } from "../../people/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 import type { AvatarWire } from "../../people/functions/wire.function";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * An athlete's character avatar (apps/academorix/docs/src/internal/standards/ui.md, "Avatars").
@@ -58,6 +59,7 @@ export const saveAthleteAvatar = api(
   async (req: SaveAthleteAvatarRequest): Promise<AthleteAvatarResponse> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       // Checked before anything is read or written, so a refusal changes nothing.
       // The API keeps only the parts it knows, so a request made only of unknown fields (a
       // `photo`, a `name`) arrives as {}. That is refused, never read as a reset (null resets).

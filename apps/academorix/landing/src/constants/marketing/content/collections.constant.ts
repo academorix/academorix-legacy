@@ -22,6 +22,18 @@ import type { LibraryCollection, LibraryDoc, LibraryType, LibraryTypeMap, PostDo
 /** The public Help Centre (apps/academorix/docs; `SITE_URL` in apps/academorix/docs/src/functions/site.function.ts). */
 export const HELP_CENTRE_URL = "https://help.academorix.com";
 
+/**
+ * The languages the Help Centre serves (`i18n.languages` in apps/academorix/docs/src/functions/i18n.function.ts). It has no
+ * other language prefix: `help.academorix.com/hi/...` is read as an English path and answers 404
+ * (Search Console coverage, ACA-2874).
+ */
+export const HELP_CENTRE_LANGUAGES = ["en", "ar", "ru"] as const;
+
+/** The Help Centre language for a site language: its own when the Help Centre has it, else English. */
+export function helpCentreLanguage(locale: string): (typeof HELP_CENTRE_LANGUAGES)[number] {
+  return HELP_CENTRE_LANGUAGES.find((l) => l === locale) ?? "en";
+}
+
 /** A type of the library gets its own index page from this many published items. */
 export const OWN_INDEX_MIN_ITEMS = 6;
 

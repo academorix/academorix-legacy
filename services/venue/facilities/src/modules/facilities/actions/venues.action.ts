@@ -22,6 +22,7 @@ import {
   type VenueModelRecord,
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import { gate } from "../functions/gate.function";
 
 /*
  * Venue in 3D, step 1 (ADR 0058; VENUE-3D-REQUIREMENTS D1 to D8): the shape of a venue as one
@@ -158,6 +159,7 @@ export const venues = api(
   async (): Promise<{ venues: VenueSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const all = await resourcesOf();
       const visible = all.filter(
         (r) => r.kind === "venue" && can(a, "facilities.view", r.scopePath),
@@ -208,6 +210,7 @@ export const venueModel = api(
   async (req: { venueId: string; draft?: Query<boolean> }): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const all = await resourcesOf();
       const v = venueOr404(all, a, req.venueId);
       const canManage = can(a, "facilities.manage", v.scopePath);
@@ -334,6 +337,7 @@ export const venueVersions = api(
   async (req: { venueId: string }): Promise<{ items: VenueVersionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const all = await resourcesOf();
       const v = venueOr404(all, a, req.venueId);
       requirePermission(a, "facilities.manage", v.scopePath);
@@ -388,6 +392,7 @@ export const saveVenueDraft = api(
   async (req: SaveVenueDraftRequest): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -496,6 +501,7 @@ export const publishVenue = api(
   async (req: PublishVenueRequest): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -596,6 +602,7 @@ export const restoreVenueVersion = api(
   async (req: RestoreVenueVersionRequest): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

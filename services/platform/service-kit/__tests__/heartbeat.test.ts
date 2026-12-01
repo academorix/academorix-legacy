@@ -9,6 +9,7 @@ import {
   emergencyPathReady,
   pendingTooLong,
   pingHeartbeat,
+  runThenBeat,
   type HeartbeatFailure,
   type HeartbeatLog,
 } from "../heartbeat";
@@ -159,5 +160,73 @@ describe("health predicates", () => {
     expect(EMERGENCY_STUCK_MS).toBe(2 * 60_000);
     expect(EMERGENCY_LOOKBACK_MS).toBeGreaterThan(EMERGENCY_STUCK_MS);
     expect(HEARTBEAT_TIMEOUT_MS).toBe(5_000);
+  });
+});
+
+describe("runThenBeat (ACA-2933: critical cron heartbeats)", () => {
+  it("runs the work, then pings once, and returns the work's answer unchanged", async () => {
+    const order: string[] = [];
+    const f = vi.fn(async () => {
+      order.push("ping");
+      return new Response(null, { status: 200 });
+    });
+    const { calls, log } = logs();
+    const out = await runThenBeat(
+      "late-pickups",
+      URL_SENTINEL,
+      log,
+      async () => {
+        order.push("work");
+        return { sessions: 3 };
+      },
+      f as never,
+    );
+    expect(out).toEqual({ sessions: 3 });
+    expect(order).toEqual(["work", "ping"]);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual([]);
+  });
+
+  it("never pings when the work throws, and passes the error on untouched", async () => {
+    const f = vi.fn(async () => new Response(null, { status: 200 }));
+    const { calls, log } = logs();
+    const boom = new Error("database unavailable");
+    await expect(
+      runThenBeat(
+        "commerce-relay",
+        URL_SENTINEL,
+        log,
+        async () => {
+          throw boom;
+        },
+        f as never,
+      ),
+    ).rejects.toBe(boom);
+    expect(f).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  it("runs the work and pings nothing when the URL is unset (local, test, staging)", async () => {
+    const f = vi.fn();
+    const { calls, log } = logs();
+    const work = vi.fn(async () => 7);
+    expect(await runThenBeat("reconcile", undefined, log, work, f as never)).toBe(7);
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(f).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  it("a failed ping is logged value-free and does not fail the cron", async () => {
+    const f = vi.fn(async () => {
+      throw new TypeError(`fetch failed for ${URL_SENTINEL}`);
+    });
+    const { calls, log } = logs();
+    expect(
+      await runThenBeat("account-erase", URL_SENTINEL, log, async () => "done", f as never),
+    ).toBe("done");
+    expect(calls).toEqual([
+      { code: "heartbeat_ping_failed", fields: { beat: "account-erase", status: "network" } },
+    ]);
+    expect(JSON.stringify(calls)).not.toContain("sentinel-heartbeat");
   });
 });

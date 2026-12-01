@@ -18,7 +18,7 @@ import { AnswerChip, SeverityChip } from "@/components/checklist/chips";
 import { EvidenceRule } from "@/components/checklist/evidence-rule";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { CountedText } from "@/components/fields/fields";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import {
   alwaysOpen,
   checkDraft,

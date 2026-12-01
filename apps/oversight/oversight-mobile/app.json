@@ -25,6 +25,12 @@
       "expo-font",
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Oversight asks for Face ID to unlock the app after a short time away. Nothing is shown while it is locked."
+        }
+      ],
+      [
         "expo-sqlite",
         {
           "useSQLCipher": true
@@ -45,11 +51,11 @@
       [
         "expo-splash-screen",
         {
-          "image": "./src/assets/icon.png",
+          "image": "./assets/icon.png",
           "imageWidth": 96,
           "backgroundColor": "#f8faf3",
           "dark": {
-            "image": "./src/assets/icon.png",
+            "image": "./assets/icon.png",
             "backgroundColor": "#0b0d08"
           }
         }

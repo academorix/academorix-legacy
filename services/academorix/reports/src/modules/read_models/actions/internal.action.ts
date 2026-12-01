@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 
 import type {
   AttendanceHistoryImportedV1,
+  AttendanceHistoryUndoneV1,
   AttendanceSubmittedV1,
 } from "../../../../../attendance/src/infra/topics";
 import type {
@@ -17,6 +18,7 @@ import type {
 import type {
   SessionChangedV1,
   SessionHistoryImportedV1,
+  SessionHistoryUndoneV1,
 } from "../../../../../scheduling/src/infra/topics";
 import { guard } from "#lib/errors";
 import {
@@ -187,6 +189,18 @@ export async function applySessionHistoryImported(em: Em, m: SessionHistoryImpor
       },
     );
   await em.flush();
+}
+
+/** Undo of a history import (MS-1e): the removed sessions stop counting. Idempotent: a redelivery deletes nothing more. */
+export async function applySessionHistoryUndone(em: Em, m: SessionHistoryUndoneV1) {
+  if (!m.eventIds.length) return;
+  await em.nativeDelete(RptSessionRow, { eventId: { $in: [...m.eventIds] } });
+}
+
+/** Undo of an attendance history import (MS-1e): the removed marks stop counting. Idempotent. */
+export async function applyAttendanceHistoryUndone(em: Em, m: AttendanceHistoryUndoneV1) {
+  for (const x of m.marks)
+    await em.nativeDelete(RptMarkRow, { eventId: x.eventId, athleteId: x.athleteId });
 }
 
 /** History import (J2): the imported marks, on confirmed registers. */

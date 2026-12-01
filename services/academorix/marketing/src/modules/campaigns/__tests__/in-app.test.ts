@@ -4,7 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../../../people/src/__tests__/testing";
+import {
+  buildTestWorld,
+  draft,
+  recipientMarketingConsent,
+  type TestWorld,
+} from "../../../../../people/src/__tests__/testing";
 import { dispatchTenant } from "../services/campaigns.service";
 import { getOrm } from "../../../database/orm";
 
@@ -88,7 +93,9 @@ let minorLogin: string;
 let academyName: string;
 let host: string;
 
+/** ACA-2584 (CTO ruling, FIG-88): an opt-in is the person's own; staff record only an opt-out. */
 async function consent(userId: string, value: "opt_in" | "opt_out" = "opt_in") {
+  if (value === "opt_in") return recipientMarketingConsent(W, userId, ["in_app"]);
   const s = await marketing.marketingSettings({ authData: W.owner });
   return marketing.recordMarketingConsent(
     {
@@ -98,7 +105,7 @@ async function consent(userId: string, value: "opt_in" | "opt_out" = "opt_in") {
       value,
       source: "console_staff",
       textVersion: s.consentTextVersion,
-      evidence: "Paper form",
+      evidence: "Asked by phone",
     },
     { authData: W.owner },
   );

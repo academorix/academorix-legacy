@@ -6,7 +6,10 @@
  */
 export {
   defineLocales,
+  legalTextWords,
+  machineTranslatedLocales,
   type LocaleDefinition,
+  type LocaleReview,
   type LocaleSet,
   type ResolvedLocale,
 } from "./core/define-locales";
@@ -46,12 +49,14 @@ export {
   flipX,
   forwardSide,
   isolate,
+  isolateAs,
   isRtlLocale,
   languageOf,
   logicalSide,
   mirrorKeys,
   physicalSide,
   stripBidiControls,
+  unwrapIsolate,
   type Direction,
   type LogicalSide,
   type PhysicalSide,

@@ -67,7 +67,8 @@ The order (each step a tfvars pull request applied by CI; no hand applies):
 1. Idris creates `Figentra CRM` (the whole host; policy **Allow**, *Emails ending in*
    `@figentra.com` and `@academorix.com`, the same identity provider as the Ops hosts,
    `apps/academorix/docs/src/internal/runbooks/ops-access.md`; there is no staging host), `Figentra CRM (setup)` and the DNS records, including the certificate CNAME, through the
-   Cloudflare API (the repository does not manage Access in code; the bodies and records are in
+   Cloudflare API (declared as code in `infra/cloudflare/access`, scope `figentra`, `crm` and `crm-setup`, both `off`
+until the CTO adopts them there, ACA-2952 f5; the bodies and records are in
    `figentra-ops-cloudflare-access.md` sections 2, 3 and 5). Before the setup application, he confirms its
    route list against Twenty v2.57.1 (that section says how: the routes are named there, not read from the
    pinned source). Check: an anonymous request to `https://crm.figentra.com/` and to

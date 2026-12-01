@@ -17,8 +17,10 @@ import { radiusStep } from "./v2-view.function";
  *
  *   mode "system" → `st-auto` (dark follows the visitor's setting, through a media query)
  *   mode "dark"   → `dark`;   the Night preset is always dark (`dark st-night`)
- *   preset Clean  → `st-clean` (upright titles, softer corners); Bold is the default face
- *   theme radius  → `st-r-<step>` on <body>
+ *   preset Clean  → `st-clean` (upright titles, softer picture corners); Bold is the default face
+ *   theme radius  → `st-r-<step>` on <body>; shapes picture areas only (`--st-radius-media`).
+ *                   Controls 4 px, surfaces 6 px and chips as pills keep their role on every
+ *                   academy (lead ruling SITE-T17: an academy never chooses those corners)
  *   type pairing  → `st-t-<pairing>` (sport, clean, plain, modern; canvas EditorTypeInvoice): the
  *                   heading face, the preset's own when none is chosen; Arabic and Russian keep
  *                   their faces whatever is chosen (their `[lang]` rules sit on <body>)

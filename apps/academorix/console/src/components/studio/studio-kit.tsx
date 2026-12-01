@@ -7,6 +7,7 @@ import {
   CircleCheckFill,
   CircleExclamationFill,
   Clock,
+  CloudSlash,
   HeartCrack,
   Lock,
   Pencil,
@@ -396,12 +397,13 @@ export function SessionAttach({
   );
 }
 
-export type SaveState = "readOnly" | "saving" | "reconnecting" | "unsaved" | "saved";
+export type SaveState = "readOnly" | "saving" | "reconnecting" | "notSynced" | "unsaved" | "saved";
 
 const SAVE_STYLE: Record<SaveState, { tone: ChipTone; icon: typeof CircleCheckFill }> = {
   readOnly: { tone: "default", icon: Lock },
   saving: { tone: "default", icon: ArrowsRotateRight },
   reconnecting: { tone: "warning", icon: ArrowsRotateRight },
+  notSynced: { tone: "warning", icon: CloudSlash },
   unsaved: { tone: "warning", icon: Pencil },
   saved: { tone: "success", icon: CircleCheck },
 };

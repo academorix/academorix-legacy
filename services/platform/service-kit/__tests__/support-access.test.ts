@@ -9,6 +9,7 @@ import {
   isStrippedPermission,
   OPERATOR_SYSTEM_TAG,
   operatorFactorSatisfied,
+  operatorSessionBlock,
   stripSpecialGrants,
 } from "../support-access";
 
@@ -164,5 +165,31 @@ describe("Operator second factor (criterion 5.3, every operator surface)", () =>
     expect(
       operatorFactorSatisfied({ operator: true, secondFactor: "totp", actingFor: acting(true) }),
     ).toBe(false);
+  });
+});
+
+describe("Operator enrolment floor (ACA-2764)", () => {
+  const session = (state: string): Parameters<typeof operatorFactorSatisfied>[0] => ({
+    operator: true,
+    secondFactor: "passkey",
+    operatorSession: {
+      state,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      idleMinutes: 30,
+    },
+  });
+
+  it("an unfinished enrolment withholds operator authority even with a proved factor", () => {
+    expect(operatorSessionBlock(session("enrol"))).toBe("enrol");
+    expect(operatorFactorSatisfied(session("enrol"))).toBe(false);
+  });
+
+  it("only an active session is open; idle, expired and unknown states stay closed", () => {
+    expect(operatorSessionBlock(session("active"))).toBeNull();
+    expect(operatorFactorSatisfied(session("active"))).toBe(true);
+    expect(operatorSessionBlock(session("idle"))).toBe("idle");
+    expect(operatorSessionBlock(session("expired"))).toBe("expired");
+    expect(operatorSessionBlock(session("enrolled-ish"))).toBe("expired");
+    expect(operatorFactorSatisfied(session("enrolled-ish"))).toBe(false);
   });
 });

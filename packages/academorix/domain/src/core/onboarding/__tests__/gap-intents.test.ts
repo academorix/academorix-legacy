@@ -1,3 +1,10 @@
+/**
+ * @file gap-intents.test.ts
+ * @description Purpose: Tests of the gap intent builders and the per-kind channel caps: copy, recipients, dedupe and privacy rules.
+ * Boundary: pure; no service or database.
+ * Runtime: vitest (node).
+ * Governing contract: notification gaps audit 2026-11-11; ACA-2881; ACA-2885.
+ */
 import { describe, expect, it } from "vitest";
 
 import { NO_LEAD_BODY, NO_LEAD_TITLE, noSafeguardingLeadIntents } from "../../safety/intents";
@@ -20,17 +27,24 @@ import {
   invoiceVoidedIntent,
   membershipPausedIntent,
   operatorActionIntent,
+  organizationBreakGlassIntent,
+  organizationDomainLapsedIntent,
   organizationMemberIntent,
   planCancelledIntent,
   privateSessionIntents,
   requirementRequestedIntents,
   returnToPlayIntents,
   roleChangedIntent,
+  safeguardingLeadConfirmIntents,
+  safeguardingLeadExpiredIntents,
+  safeguardingLeadNominationIntents,
+  safeguardingLeadReplacedIntents,
   subscriptionPaymentFailedIntent,
   transferIntents,
   trialEndedIntent,
 } from "../gap-intents";
 import {
+  deepLinkFor,
   defaultPreference,
   isMandatory,
   NOTIFICATION_CHANNELS,
@@ -198,6 +212,19 @@ const all = (): NotificationIntent[] => [
     at: AT,
   }),
   organizationMemberIntent({ recipientUserId: U1, memberId: "acm_1", change: "removed", at: AT }),
+  organizationBreakGlassIntent({
+    recipientUserId: U1,
+    accountId: "acc_1",
+    actorUserId: "usr_owner",
+    at: AT,
+  }),
+  organizationDomainLapsedIntent({
+    recipientUserId: U1,
+    accountId: "acc_1",
+    domain: "elitegroup.ae",
+    people: 2,
+    at: AT,
+  }),
   ...(["requested", "approved", "declined"] as const).flatMap((change) =>
     transferIntents({
       transferId: "trf_1",
@@ -378,6 +405,186 @@ describe("requirement requested (ACA-2444)", () => {
   });
 });
 
+describe("naming the safeguarding lead (ACA-2881)", () => {
+  const base = {
+    nominationId: "dsn_1",
+    nomineeUserId: "usr_n",
+    nomineeName: "Reem Haddad",
+    adminUserIds: ["usr_o", "usr_a", "usr_o", "usr_n"],
+    at: AT,
+  };
+
+  it("an offer tells every owner and admin once, and the person asked on their own page", () => {
+    const list = safeguardingLeadNominationIntents({ ...base, change: "offered" });
+    expect(list.map((i) => i.recipientUserId)).toEqual(["usr_o", "usr_a", "usr_n"]);
+    const nominee = list.at(-1);
+    expect(nominee).toMatchObject({
+      category: "account",
+      kind: "safeguarding_lead_nomination",
+      dedupeKey: "dsl-nomination:offered:dsn_1:usr_n",
+      data: { change: "offered", nominationId: "dsn_1", position: "lead", forNominee: true },
+    });
+    expect(list[0]?.data).toEqual({
+      change: "offered",
+      nominationId: "dsn_1",
+      position: "lead",
+      forNominee: false,
+    });
+    expect(list[0]?.body).toContain("Reem Haddad");
+  });
+
+  it("acceptance and decline go to owners and admins only; a cancel also tells the person asked", () => {
+    for (const change of ["accepted", "declined"] as const)
+      expect(
+        safeguardingLeadNominationIntents({ ...base, change }).map((i) => i.recipientUserId),
+      ).toEqual(["usr_o", "usr_a"]);
+    expect(
+      safeguardingLeadNominationIntents({ ...base, change: "cancelled" }).map(
+        (i) => i.recipientUserId,
+      ),
+    ).toEqual(["usr_o", "usr_a", "usr_n"]);
+  });
+
+  it("carries ids and a status word only, never case data, and fits a locked screen", () => {
+    for (const change of ["offered", "accepted", "declined", "cancelled"] as const)
+      for (const i of safeguardingLeadNominationIntents({ ...base, change })) {
+        expect(Object.keys(i.data).sort()).toEqual([
+          "change",
+          "forNominee",
+          "nominationId",
+          "position",
+        ]);
+        expect(i.body.length).toBeLessThanOrEqual(90);
+        expect(`${i.title} ${i.body}`).not.toMatch(/case|concern|child|athlete/i);
+        expect(i.athleteId ?? null).toBeNull();
+      }
+  });
+});
+
+describe("the deputy and Change (ACA-2886)", () => {
+  const base = {
+    nominationId: "dsn_2",
+    nomineeUserId: "usr_d",
+    nomineeName: "Omar Saleh",
+    adminUserIds: ["usr_o"],
+    at: AT,
+  };
+
+  it("a deputy request says deputy to the owners and to the person asked", () => {
+    const list = safeguardingLeadNominationIntents({
+      ...base,
+      change: "offered",
+      position: "deputy",
+    });
+    expect(list.map((i) => i.title)).toEqual([
+      "Deputy safeguarding lead asked",
+      "You were asked to be the deputy safeguarding lead",
+    ]);
+    for (const i of list) expect(i.data).toMatchObject({ position: "deputy" });
+    const accepted = safeguardingLeadNominationIntents({
+      ...base,
+      change: "accepted",
+      position: "deputy",
+    });
+    expect(accepted[0]?.body).toBe("Omar Saleh accepted and is now the deputy safeguarding lead.");
+  });
+
+  it("without a position it reads as the lead, exactly as before", () => {
+    const list = safeguardingLeadNominationIntents({ ...base, change: "accepted" });
+    expect(list[0]?.title).toBe("Safeguarding lead named");
+    expect(list[0]?.body).toBe("Omar Saleh accepted and is now a safeguarding lead.");
+  });
+
+  it("the person replaced is told once, with the new holder's name and no case data", () => {
+    const list = safeguardingLeadReplacedIntents({
+      nominationId: "dsn_3",
+      position: "lead",
+      replacedUserId: "usr_old",
+      newHolderName: "Mona Saeed",
+      at: AT,
+    });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      recipientUserId: "usr_old",
+      category: "account",
+      kind: "safeguarding_lead_nomination",
+      dedupeKey: "dsl-nomination:replaced:dsn_3:usr_old",
+      title: "You are no longer the safeguarding lead",
+      data: { change: "replaced", nominationId: "dsn_3", position: "lead", forNominee: false },
+    });
+    expect(list[0]?.body).toContain("Mona Saeed");
+    expect(list[0]?.body.length).toBeLessThanOrEqual(90);
+    expect(`${list[0]?.title} ${list[0]?.body}`).not.toMatch(/case|concern|child|athlete/i);
+    expect(
+      safeguardingLeadReplacedIntents({
+        nominationId: "dsn_4",
+        position: "deputy",
+        replacedUserId: "usr_dep",
+        newHolderName: " ",
+        at: AT,
+      })[0]?.title,
+    ).toBe("You are no longer the deputy safeguarding lead");
+  });
+});
+
+describe("safeguarding lead hardening (ACA-2885)", () => {
+  it("a request that ran out tells the person who asked, once, with no case data", () => {
+    const list = safeguardingLeadExpiredIntents({
+      nominationId: "dsn_1",
+      nominatorUserId: "usr_o",
+      nomineeName: "Reem Haddad",
+      at: AT,
+    });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      recipientUserId: "usr_o",
+      category: "account",
+      kind: "safeguarding_lead_nomination",
+      dedupeKey: "dsl-nomination:expired:dsn_1:usr_o",
+      data: { change: "expired", nominationId: "dsn_1", forNominee: false },
+    });
+    expect(list[0]?.body).toContain("Reem Haddad");
+    expect(list[0]?.body.length).toBeLessThanOrEqual(90);
+    expect(`${list[0]?.title} ${list[0]?.body}`).not.toMatch(/case|concern|child|athlete/i);
+  });
+
+  it("a confirmation wanted goes to each owner once; confirmed goes to the person refused", () => {
+    const need = safeguardingLeadConfirmIntents({
+      confirmationId: "dgc_1",
+      change: "confirm_needed",
+      subjectName: "Reem Haddad",
+      recipientUserIds: ["usr_o1", "usr_o2", "usr_o1"],
+      forNominee: false,
+      at: AT,
+    });
+    expect(need.map((i) => i.recipientUserId)).toEqual(["usr_o1", "usr_o2"]);
+    expect(need[0]).toMatchObject({
+      dedupeKey: "dsl-confirmation:confirm_needed:dgc_1:usr_o1",
+      data: { change: "confirm_needed", confirmationId: "dgc_1", forNominee: false },
+    });
+    const done = safeguardingLeadConfirmIntents({
+      confirmationId: "dgc_1",
+      change: "confirmed",
+      subjectName: "Reem Haddad",
+      recipientUserIds: ["usr_n"],
+      forNominee: true,
+      at: AT,
+    });
+    expect(done).toHaveLength(1);
+    expect(done[0]?.data).toEqual({
+      change: "confirmed",
+      confirmationId: "dgc_1",
+      forNominee: true,
+    });
+    for (const i of [...need, ...done]) {
+      expect(Object.keys(i.data).sort()).toEqual(["change", "confirmationId", "forNominee"]);
+      expect(i.body.length).toBeLessThanOrEqual(90);
+      expect(`${i.title} ${i.body}`).not.toMatch(/case|concern|child|athlete/i);
+      expect(i.athleteId ?? null).toBeNull();
+    }
+  });
+});
+
 /** The kinds the gaps audit added: the only ones the cap may list. */
 const ADDED_KINDS = [
   "account.no_safeguarding_lead",
@@ -395,6 +602,9 @@ const ADDED_KINDS = [
   "staff.expense_decided",
   "staff.expense_paid",
   "staff.card_suggestion_proposed",
+  "staff.showcase_render_ready",
+  "staff.showcase_render_failed",
+  "staff.showcase_taken_down",
   "staff.message_reported",
   "staff.website_profile_asked",
   "staff.website_quote_answered",
@@ -404,6 +614,10 @@ const ADDED_KINDS = [
   "staff.staff_photo_waiting",
   "staff.staff_photo_approved",
   "staff.staff_photo_rejected",
+  "staff.member_recovery_requested",
+  // ACA-2768 fix round 1: a member's own recovery notices (in-app, push and their number).
+  "account.member_recovery_requested",
+  "account.member_recovery_completed",
   "account.trial_ended",
   "account.subscription_payment_failed",
   "account.operator_action",
@@ -412,7 +626,13 @@ const ADDED_KINDS = [
   "account.invite_accepted",
   "account.invite_expiring",
   "account.organization_member_changed",
+  "account.ownership_transfer",
+  "account.organization_break_glass",
+  "account.organization_domain_lapsed",
   "account.requirement_requested",
+  // ACA-2901 f4: the email-unlock notice, in-app here (identity mails it with its link).
+  "account.email_unlock",
+  "account.safeguarding_lead_nomination",
 ];
 
 /** Every safeguarding kind: all were mandatory on in-app + push + email before the audit. */
@@ -742,5 +962,30 @@ describe("the no-safeguarding-lead notice (owner review 2026-11-15, B1)", () => 
     expect(sent(i, allMuted())).toEqual(["email", "in_app"]);
     expect(textRule(i, "sms")).toBe("never");
     expect(textRule(i, "whatsapp")).toBe("never");
+  });
+});
+
+describe("account.email_unlock (ACA-2901 f4)", () => {
+  const TOKEN = `wm1.${"a".repeat(96)}.${"b".repeat(43)}`;
+  const notice = (link: string) => ({
+    category: "account" as const,
+    kind: "email_unlock",
+    data: { at: AT, surface: "idle_lock", link },
+  });
+
+  it("reaches the inbox only (identity mails it), whatever the member muted, never by text", () => {
+    const i = bare("account.email_unlock");
+    expect(isMandatory(i)).toBe(true);
+    expect(sent(i)).toEqual(["in_app"]);
+    expect(sent(i, allMuted())).toEqual(["in_app"]);
+    expect(textRule(i, "sms")).toBe("never");
+    expect(textRule(i, "whatsapp")).toBe("never");
+  });
+
+  it("opens its own This wasn't me page, and nothing else", () => {
+    const link = `/security/wasnt-me?token=${TOKEN}`;
+    expect(deepLinkFor(notice(link))?.console).toBe(link);
+    for (const other of ["https://evil.example/x", "//evil.example", "/settings?token=x", ""])
+      expect(deepLinkFor(notice(other))?.console, other).toBe("/me/security");
   });
 });

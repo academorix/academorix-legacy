@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+
+import { signInMethodFor } from "../../sign_in/functions/sign-in-method.function";
 import {
+  UAE_PASS_PROVIDER_ID,
   gateUaePassProfile,
   isVerifiedLevel,
   mapUaePassProfile,
@@ -142,5 +145,14 @@ describe("uae pass SOP1 gate (16.4)", () => {
     const u = await gateUaePassProfile({ uuid: "u3", userType: "SOP1" }, async () => null, record);
     expect(u.id).toBe("u3");
     expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe("a UAE PASS session's sign-in method", () => {
+  it("is uae_pass for the callback template under this plugin's provider id", () => {
+    // sign-in-method.ts keeps the id as a literal (no plugin runtime there): held equal here.
+    expect(signInMethodFor({ path: "/callback/:id", params: { id: UAE_PASS_PROVIDER_ID } })).toBe(
+      "uae_pass",
+    );
   });
 });

@@ -12,9 +12,9 @@ import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { competition, config, settings, tenancy } from "~encore/clients";
 
-import { can } from "#lib/authz";
+import { academyRootOf, can } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
-import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
 import { hit } from "#lib/rate-limit";
 import { recordAudit } from "../../marketing/functions/audit-publish.function";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
@@ -58,9 +58,10 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 const WRITE = { bucket: "site-teams-write", max: 120, windowMs: 600_000 };
 
+/** `site.content.edit` on the academy root: the website is the academy's, never a branch's (ACA-2649). */
 function editor(): Caller {
   const a = me();
-  if (!can(a, "site.content.edit", null))
+  if (!can(a, "site.content.edit", academyRootOf(a)))
     throw coded.permissionDenied("missing_permission", "missing permission site.content.edit");
   return a;
 }

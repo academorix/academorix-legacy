@@ -41,6 +41,12 @@ const MODEL_CLAUSE: Record<Lang, readonly [string, string]> = {
 const LANGS: readonly Lang[] = ["en", "ar", "ru"];
 const CATALOGUES: Record<Lang, Record<string, unknown>> = { en, ar, ru };
 const text = (lang: Lang): string => String(CATALOGUES[lang][KEY]);
+/**
+ * The catalogues that carry the notice. Russian has no native review recorded, so it carries no
+ * legal or hosting text and its readers get the approved English (CTO ruling 29 Nov, i18n
+ * `legalTexts`, ACA-2630): the r6 Russian words stay below as the record.
+ */
+const CARRYING: readonly Lang[] = ["en", "ar"];
 
 /**
  * The statements the owner and the guardians were told, per language. Each one is asserted in the
@@ -121,7 +127,7 @@ describe("the AI notice version is bumped once (ACA-2872 r6)", () => {
 });
 
 describe("the notice names no model (ACA-2872 r6)", () => {
-  for (const lang of LANGS)
+  for (const lang of CARRYING)
     it(`${lang}: no model name, no 'running the ... model', no 'switches to it' clause`, () => {
       for (const re of NAMES_A_MODEL[lang]) expect(text(lang), String(re)).not.toMatch(re);
     });
@@ -136,21 +142,21 @@ describe("the notice names no model (ACA-2872 r6)", () => {
 
   it("Claude appears only as the processor's API, never as a model", () => {
     expect(text("en").replace("Anthropic (the Claude API)", "")).not.toMatch(/Claude/);
-    expect(text("ru").replace("Anthropic (Claude API)", "")).not.toMatch(/Claude/);
+    expect(OLD.ru).toContain("Anthropic (Claude API)");
+    expect(CATALOGUES.ru[KEY]).toBeUndefined();
     expect(text("ar").replace("Anthropic (واجهة Claude البرمجية)", "")).not.toMatch(/Claude/);
   });
 });
 
 describe("every processor, place, hosting and no-training statement is word for word (ACA-2872 r6)", () => {
   for (const lang of LANGS)
-    it(`${lang}: each protected statement is in the old text and in the new one`, () => {
-      for (const part of PROTECTED[lang]) {
-        expect(OLD[lang], `old ${lang}: ${part}`).toContain(part);
+    it(`${lang}: each protected statement is in the old text, and in the new one where carried`, () => {
+      for (const part of PROTECTED[lang]) expect(OLD[lang], `old ${lang}: ${part}`).toContain(part);
+      for (const part of CARRYING.includes(lang) ? PROTECTED[lang] : [])
         expect(text(lang), `new ${lang}: ${part}`).toContain(part);
-      }
     });
 
-  for (const lang of LANGS)
+  for (const lang of CARRYING)
     it(`${lang}: the new text is the old text with the two model clauses removed, nothing else`, () => {
       const [model, switches] = MODEL_CLAUSE[lang];
       const old = OLD[lang];
@@ -171,14 +177,15 @@ describe("every locale that must carry the key has it (ACA-2872 r6)", () => {
     .map((f) => f.replace(/\.json$/, ""))
     .sort();
 
-  it("en, ar and ru carry the new text as a non-empty string", () => {
-    for (const lang of LANGS) expect(text(lang).length, lang).toBeGreaterThan(100);
+  it("en and ar carry the new text as a non-empty string", () => {
+    for (const lang of CARRYING) expect(text(lang).length, lang).toBeGreaterThan(100);
   });
 
-  it("only en, ar and ru carry it: the newer languages fall back to English for a hosting text", () => {
+  it("only en and ar carry it: ru and the newer languages fall back to English for a hosting text", () => {
     // ACA-2125 (data-hosting-claims.test.ts): a translation of a text that says where data is hosted
-    // waits for a native reader, so a newer catalogue must not hold the old words (or new ones).
-    expect(carrying).toEqual(["ar", "en", "ru"]);
+    // waits for a native reader, so a newer catalogue must not hold the old words (or new ones). ru
+    // has no native review recorded (CTO ruling 29 Nov), so it falls back as well (ACA-2630).
+    expect(carrying).toEqual(["ar", "en"]);
   });
 
   it("the fallback list still names the key, so the coverage check expects it to be absent", () => {

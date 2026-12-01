@@ -1,6 +1,7 @@
 import type { LeadView } from "@academorix/api";
 import {
   useAdminLeads,
+  useAdminSeasons,
   useEnrollmentStats,
   useMessageLeads,
   useMoveLead,
@@ -13,14 +14,22 @@ import {
   marketingAudience,
   sport,
   type ContactPurpose,
-  type LeadId,
   type LeadStage,
   type LostReason,
 } from "@academorix/domain";
-import { CircleCheck, Envelope, Persons, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  ArrowRight,
+  ArrowUpArrowDown,
+  Calendar,
+  CircleCheck,
+  CircleXmark,
+  Ellipsis,
+  Envelope,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Kanban, useKanban, useKanbanColumn } from "@heroui-pro/react/kanban";
-import { Button, Chip } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { Button, Chip, Dropdown, Label, SearchField } from "@heroui/react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
@@ -28,39 +37,58 @@ import { notify } from "@/components/platform/notify";
 
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
-import { errorMessage, runWithToast } from "../crud";
+import { errorMessage, ResourcePageHeader, runWithToast, ViewTabs } from "../crud";
+import {
+  STAGE_BOARD,
+  STAGE_BODY,
+  STAGE_CARD,
+  STAGE_COLUMN,
+  STAGE_COUNT,
+  STAGE_HEADER,
+} from "../crud/stage-columns";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ALL, FilterSelect } from "../filters";
 import { formatShortDate } from "../format";
-import { PageShell, useUrlView, ViewSegment } from "../layout";
+import { FiltersPopover, useUrlView, ViewSegment } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { FollowUpChip, useEnrollmentLabels } from "./kit";
+import { nextStepFor } from "./lead-record-model";
+import {
+  activeTerm,
+  followUpTag,
+  inView,
+  isOpenLead,
+  LEAD_SORTS,
+  LEAD_VIEWS,
+  OPEN_STAGES,
+  offersWaiting,
+  overdueCount,
+  sortLeads,
+  viewCounts,
+  toLeadView,
+  viewIsList,
+  type LeadSort,
+  type LeadViewId,
+} from "./leads-model";
+import { StatusChip, useEnrollmentLabels } from "./kit";
 import { LeadsList } from "./leads-list";
 import { Notice } from "@/components/platform";
 
 /*
- * /enrollment/leads — the CRM pipeline as a HeroUI Pro kanban (canvas layout):
- * new → contacted → trial booked → trial done → offer → won / lost. Drag a card to move it;
- * the server's rules decide (a trial stage needs a booked / attended trial; lost asks why;
- * won is final). Every move is also in the lead drawer's "Move to" menu for keyboard users.
- * "Message" is consent-aware: marketing only reaches leads who said yes; the rest are
- * listed as skipped. Source attribution (conversion per source) sits above the board.
- * Board | List (`?view=list`): the list is the same leads — same search and filters — as a
- * sortable DataGrid with selection, bulk actions and CSV (./leads-list).
+ * /enrollment/leads — the CRM pipeline (LeadsBoardP1): the head (title, the line under it,
+ * Message and Add lead), the four tiles, the views strip (Open leads, Unassigned, Won this term,
+ * Lost this term) and one toolbar line (search, Filter, Board or List, sort), then the stage
+ * board: New → Contacted → Trial booked → Trial done → Offer, and a Closed column whose Won and
+ * Lost boxes take a dropped card and link to their lists. The server's rules decide every move
+ * (a trial stage needs a booked / attended trial; lost asks why; won is final); each card's •••
+ * menu offers the same moves for keyboard users. "Message" is consent-aware: marketing only
+ * reaches leads who said yes. Won and lost leads read as a list (`?show=won|lost`); the list
+ * layout (`?view=list`) is the same leads, search and filters as a sortable DataGrid.
  */
 
 type LeadsLayout = "board" | "list";
 const LAYOUTS: readonly LeadsLayout[] = ["board", "list"];
 
-const STAGE_TONE: Record<LeadStage, string> = {
-  new: "bg-accent",
-  contacted: "bg-default-500",
-  trial_booked: "bg-warning",
-  trial_done: "bg-warning",
-  offer: "bg-accent",
-  won: "bg-success",
-  lost: "bg-danger",
-};
+const toStage = (v: string): LeadStage | undefined => LEAD_STAGES.find((s) => s === v);
 
 const age = (dob: string | null) => {
   if (!dob) return null;
@@ -99,12 +127,18 @@ export function LeadsView() {
     );
   }, [params, navigate, onBoard]);
   const move = useMoveLead();
-  const [view, setView] = useUrlView<LeadsLayout>("view", LAYOUTS, "board");
+  const [layout, setLayout] = useUrlView<LeadsLayout>("view", LAYOUTS, "board");
+  const [show, setShow] = useUrlView<LeadViewId>("show", LEAD_VIEWS, "open");
+  const [sort, setSort] = useState<LeadSort>("activity");
   const [text, setText] = useState("");
   const [source, setSource] = useState(ALL);
   const [due, setDue] = useState(ALL);
   const [losing, setLosing] = useState<LeadView | null>(null);
   const [messaging, setMessaging] = useState(false);
+  // "This term" is the active season; without one (or without the right to read seasons) the
+  // closed views count every won or lost lead.
+  const seasons = useAdminSeasons();
+  const term = activeTerm(seasons.data?.seasons.map((r) => r.season));
 
   const board = q.data;
   const leads = useMemo(() => {
@@ -118,6 +152,10 @@ export function LeadsView() {
         .includes(needle);
     });
   }, [board, text, source, due]);
+  const counts = viewCounts(board?.leads ?? [], term);
+  const shown = leads.filter((l) => inView(l, show, term));
+  // Won and lost read as a list; the board holds the open leads and counts the closed ones.
+  const asList = layout === "list" || viewIsList(show);
 
   const requestMove = (lead: LeadView, to: LeadStage) => {
     if (lead.stage === to) return false;
@@ -138,7 +176,7 @@ export function LeadsView() {
       return false;
     }
     void runWithToast(
-      () => move.mutateAsync({ leadId: lead.id as LeadId, to }),
+      () => move.mutateAsync({ leadId: lead.id, to }),
       t("console.enrollment.board.moved", {
         name: lead.contact.firstName,
         stage: labels.leadStage(to),
@@ -149,73 +187,117 @@ export function LeadsView() {
 
   const filterCount = Number(source !== ALL) + Number(due !== ALL);
 
-  // 4 figures above the board / list: the first two filter it, the CRM trend ones open the funnel.
+  // The four tiles (LeadsBoardP1): follow-ups due (it filters the board), new leads and
+  // conversion against the period before (they open the funnel), and offers waiting.
   const stats = useEnrollmentStats(undefined, !!board);
-  const open = (board?.leads ?? []).filter((l) => l.stage !== "won" && l.stage !== "lost").length;
+  const overdue = overdueCount(board?.leads ?? []);
   const strip = board ? (
     <KpiStrip label={t("console.analytics.list.leads")}>
       <MetricKpi
-        label={t("console.analytics.list.openLeads")}
-        value={open}
-        onPress={() => {
-          setSource(ALL);
-          setDue(ALL);
-        }}
-        isActive={filterCount === 0}
-      />
-      <MetricKpi
+        detail={
+          overdue ? (
+            <span className="inline-flex items-center gap-1">
+              <TriangleExclamation aria-hidden className="size-3.5" />
+              {t("console.enrollment.board.overdueN", { count: overdue })}
+            </span>
+          ) : undefined
+        }
         label={t("console.analytics.list.followUpsDue")}
-        tone={board.followUpsDue ? "warning" : undefined}
+        tone={overdue ? "warning" : undefined}
         value={board.followUpsDue}
         {...filterToggle(due, setDue)("due")}
       />
-      {stats.data ? (
-        <MetricKpi
-          comparison={t("console.analytics.vsPrev30d")}
-          href="/reports/enrollment_funnel"
-          label={t("console.analytics.list.newLeads")}
-          previous={stats.data.newLeads.previous}
-          value={stats.data.newLeads.value}
-        />
-      ) : null}
-      {stats.data ? (
-        <MetricKpi
-          comparison={t("console.analytics.list.vsPrev90d")}
-          href="/reports/enrollment_funnel"
-          kind="percent"
-          label={t("console.analytics.list.conversion")}
-          previous={stats.data.conversion.previous}
-          value={stats.data.conversion.value}
-        />
-      ) : null}
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        href="/reports/enrollment_funnel"
+        label={t("console.analytics.list.newLeads")}
+        previous={stats.data?.newLeads.previous}
+        value={stats.data?.newLeads.value}
+      />
+      <MetricKpi
+        label={t("console.enrollment.board.offersWaiting")}
+        value={offersWaiting(board.leads)}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.list.vsPrev90d")}
+        href="/reports/enrollment_funnel"
+        kind="percent"
+        label={t("console.analytics.list.conversion")}
+        previous={stats.data?.conversion.previous}
+        value={stats.data?.conversion.value}
+      />
     </KpiStrip>
   ) : null;
 
+  const viewLabel: Record<LeadViewId, string> = {
+    open: t("console.enrollment.board.view.open"),
+    unassigned: t("console.enrollment.board.view.unassigned"),
+    won: term ? t("console.enrollment.board.view.wonTerm") : t("console.enrollment.board.view.won"),
+    lost: term
+      ? t("console.enrollment.board.view.lostTerm")
+      : t("console.enrollment.board.view.lost"),
+  };
+  const sortLabel: Record<LeadSort, string> = {
+    activity: t("console.enrollment.board.sort.activity"),
+    followUp: t("console.enrollment.board.sort.followUp"),
+    newest: t("console.enrollment.board.sort.newest"),
+  };
+
   return (
-    <PageShell
-      actions={
-        <>
-          {board?.can.message ? (
-            <Button size="sm" variant="secondary" onPress={() => setMessaging(true)}>
+    <div className="space-y-4">
+      <ResourcePageHeader
+        description={
+          board
+            ? `${t("console.enrollment.board.subLine")} ${t("console.enrollment.board.openLeads", { count: counts.open })}${board.followUpsDue ? ` · ${t("console.enrollment.board.followUpsDue", { count: board.followUpsDue })}` : ""}.`
+            : t("console.enrollment.board.subLine")
+        }
+        primary={
+          board?.can.create
+            ? { label: t("console.enrollment.board.addLead"), onPress: () => void navigate("new") }
+            : undefined
+        }
+        secondary={
+          board?.can.message ? (
+            <Button variant="secondary" onPress={() => setMessaging(true)}>
               <Envelope aria-hidden className="size-4" />
               {t("console.enrollment.board.message")}
             </Button>
-          ) : null}
-          {board?.can.create ? (
-            <Button size="sm" onPress={() => void navigate("new")}>
-              {t("console.enrollment.board.addLead")}
-            </Button>
-          ) : null}
-        </>
-      }
-      description={
-        board
-          ? `${t("console.enrollment.board.openLeads", { count: open })}${board.followUpsDue ? ` · ${t("console.enrollment.board.followUpsDue", { count: board.followUpsDue })}` : ""}`
-          : undefined
-      }
-      filterCount={filterCount}
-      filters={
-        <>
+          ) : undefined
+        }
+        title={t("console.enrollment.board.title")}
+      />
+      {strip}
+      {/* The views strip: built-in views with their live counts (none are saved per person). */}
+      {board ? (
+        <ViewTabs
+          activeId={show}
+          canSave={false}
+          changed={false}
+          tabs={LEAD_VIEWS.map((v) => ({ id: v, label: viewLabel[v], count: counts[v] }))}
+          onApply={(id) => {
+            const next = toLeadView(id);
+            if (next) setShow(next);
+          }}
+          onReset={() => setShow("open")}
+          onSave={() => undefined}
+          onUpdate={() => undefined}
+        />
+      ) : null}
+      {/* One toolbar line: search, Filter, the layout and the sort. */}
+      <div className="flex flex-wrap items-center gap-2" role="search">
+        <SearchField
+          aria-label={t("console.enrollment.board.search")}
+          className="w-full sm:w-80"
+          value={text}
+          onChange={setText}
+        >
+          <SearchField.Group className="md:h-8">
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={t("console.enrollment.board.searchPlaceholder")} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+        <FiltersPopover count={filterCount}>
           <FilterSelect
             allLabel={t("console.enrollment.board.everySource")}
             label={t("console.enrollment.board.source")}
@@ -230,140 +312,134 @@ export function LeadsView() {
             value={due}
             onChange={setDue}
           />
-        </>
-      }
-      search={{
-        value: text,
-        onChange: setText,
-        label: t("console.enrollment.board.search"),
-        placeholder: t("console.enrollment.board.searchPlaceholder"),
-      }}
-      title={t("console.enrollment.board.title")}
-      variant={view === "list" ? "list" : "canvas"}
-      views={
-        <ViewSegment<LeadsLayout>
-          ariaLabel={t("console.enrollment.board.viewLabel")}
-          options={[
-            { id: "board", label: t("console.enrollment.board.viewBoard") },
-            { id: "list", label: t("console.enrollment.board.viewList") },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-      }
-    >
-      {view === "list" ? (
-        <div className="flex flex-col gap-3">
-          {strip}
-          {board ? <Attribution sources={board.sources} /> : null}
-          <LeadsList
-            filtered={filterCount > 0 || text.trim() !== ""}
-            allLeads={board?.leads ?? []}
-            leads={leads}
-            query={q}
-            onLose={setLosing}
-            onOpen={(l) => void navigate(l.id)}
+        </FiltersPopover>
+        <div className="ms-auto flex items-center gap-2">
+          <ViewSegment<LeadsLayout>
+            ariaLabel={t("console.enrollment.board.viewLabel")}
+            options={[
+              { id: "board", label: t("console.enrollment.board.viewBoard") },
+              { id: "list", label: t("console.enrollment.board.viewList") },
+            ]}
+            value={asList ? "list" : "board"}
+            onChange={(v) => {
+              // The board holds the open leads: leaving a closed list for it shows them.
+              if (v === "board" && viewIsList(show)) setShow("open");
+              setLayout(v);
+            }}
           />
+          {asList ? null : (
+            <Dropdown>
+              <Button
+                isIconOnly
+                aria-label={t("console.enrollment.board.sort.label", { order: sortLabel[sort] })}
+                size="sm"
+                variant="ghost"
+              >
+                <ArrowUpArrowDown aria-hidden className="size-4" />
+              </Button>
+              <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
+                <Dropdown.Menu
+                  aria-label={t("console.enrollment.board.sort.menu")}
+                  selectedKeys={[sort]}
+                  selectionMode="single"
+                  onAction={(key) => {
+                    const next = LEAD_SORTS.find((s) => s === String(key));
+                    if (next) setSort(next);
+                  }}
+                >
+                  {LEAD_SORTS.map((s) => (
+                    <Dropdown.Item key={s} id={s} textValue={sortLabel[s]}>
+                      <Label>{sortLabel[s]}</Label>
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          )}
         </div>
+      </div>
+      {asList ? (
+        <LeadsList
+          filtered={filterCount > 0 || text.trim() !== "" || show !== "open"}
+          allLeads={board?.leads ?? []}
+          leads={shown}
+          query={q}
+          onLose={setLosing}
+          onOpen={(l) => void navigate(l.id)}
+        />
       ) : q.isPending ? (
         <RowsSkeleton label={t("console.enrollment.board.loading")} />
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <div className="flex h-full min-h-0 flex-col gap-3">
-          {strip}
-          <Attribution sources={board!.sources} />
-          {/* Server data is the truth: remount the board on every refetch. */}
-          <LeadBoard
-            key={`${q.dataUpdatedAt}:${source}:${due}:${text}`}
-            leads={leads}
-            onMove={requestMove}
-            onOpen={(l) => void navigate(l.id)}
-          />
-        </div>
+        // Server data is the truth: remount the board on every refetch.
+        <LeadBoard
+          key={`${q.dataUpdatedAt}:${source}:${due}:${text}:${show}:${sort}`}
+          closed={{
+            won: leads.filter((l) => inView(l, "won", term)).length,
+            lost: leads.filter((l) => inView(l, "lost", term)).length,
+          }}
+          leads={sortLeads(
+            leads.filter((l) => !isOpenLead(l) || inView(l, show, term)),
+            sort,
+          )}
+          onMove={requestMove}
+          onOpen={(l) => void navigate(l.id)}
+          onShowClosed={setShow}
+        />
       )}
       <LostPrompt
         lead={losing}
         onClose={() => setLosing(null)}
-        onConfirm={(reason, note) =>
-          runWithToast(
+        onConfirm={(reason, note) => {
+          const lead = losing;
+          if (!lead) return Promise.resolve(false);
+          return runWithToast(
             () =>
               move.mutateAsync({
-                leadId: losing!.id as LeadId,
+                leadId: lead.id,
                 to: "lost",
                 lostReason: reason,
                 note,
               }),
-            t("console.enrollment.board.markedLost", { name: losing!.contact.firstName }),
-          )
-        }
+            t("console.enrollment.board.markedLost", { name: lead.contact.firstName }),
+          );
+        }}
       />
       <MessageLeads isOpen={messaging} leads={leads} onOpenChange={setMessaging} />
-    </PageShell>
-  );
-}
-
-function Attribution({
-  sources,
-}: {
-  sources: NonNullable<ReturnType<typeof useAdminLeads>["data"]>["sources"];
-}) {
-  const t = useT();
-  const labels = useEnrollmentLabels();
-  const shown = sources.filter((s) => s.total > 0);
-  return (
-    <section
-      aria-label={t("console.enrollment.board.attribution")}
-      className="flex shrink-0 gap-2 overflow-x-auto pb-1"
-    >
-      {shown.map((s) => (
-        <div key={s.source} className="min-w-36 rounded-surface border border-separator px-3 py-2">
-          <p className="type-label text-muted">{labels.leadSource(s.source)}</p>
-          <p className="mt-0.5 type-small">
-            <span className="type-data font-semibold">{s.total}</span>{" "}
-            {t("console.enrollment.board.leadsWord", { count: s.total })} ·{" "}
-            <span className="type-data font-semibold">{s.won}</span>{" "}
-            {t("console.enrollment.board.wonWord", { count: s.won })}
-          </p>
-          <p className="type-small text-muted">
-            {s.conversion === null
-              ? t("console.enrollment.board.noClosed")
-              : t("console.enrollment.board.conversion", {
-                  rate: Math.round(s.conversion * 100),
-                })}
-          </p>
-        </div>
-      ))}
-    </section>
+    </div>
   );
 }
 
 function LeadBoard({
   leads,
+  closed,
   onMove,
   onOpen,
+  onShowClosed,
 }: {
   leads: readonly LeadView[];
+  closed: { won: number; lost: number };
   onMove: (lead: LeadView, to: LeadStage) => boolean;
   onOpen: (lead: LeadView) => void;
+  onShowClosed: (view: LeadViewId) => void;
 }) {
   const t = useT();
   const kanban = useKanban<LeadView>({
     initialItems: [...leads],
     getColumn: (l) => l.stage,
     // Called on drop: ask the server; only move the card when the rules allow it.
-    setColumn: (l, column) =>
-      onMove(l, column as LeadStage) ? { ...l, stage: column as LeadStage } : l,
+    setColumn: (l, column) => {
+      const stage = toStage(column);
+      return stage && onMove(l, stage) ? { ...l, stage } : l;
+    },
   });
   return (
-    <Kanban
-      aria-label={t("console.enrollment.board.pipeline")}
-      className="min-h-0 flex-1"
-      size="sm"
-    >
-      {LEAD_STAGES.map((stage) => (
-        <StageColumn key={stage} kanban={kanban} stage={stage} onOpen={onOpen} />
+    <Kanban aria-label={t("console.enrollment.board.pipeline")} className={STAGE_BOARD} size="sm">
+      {OPEN_STAGES.map((stage) => (
+        <StageColumn key={stage} kanban={kanban} stage={stage} onMove={onMove} onOpen={onOpen} />
       ))}
+      <ClosedColumn closed={closed} kanban={kanban} onShow={onShowClosed} />
     </Kanban>
   );
 }
@@ -371,29 +447,31 @@ function LeadBoard({
 function StageColumn({
   kanban,
   stage,
+  onMove,
   onOpen,
 }: {
   kanban: ReturnType<typeof useKanban<LeadView>>;
   stage: LeadStage;
+  onMove: (lead: LeadView, to: LeadStage) => boolean;
   onOpen: (lead: LeadView) => void;
 }) {
   const t = useT();
   const labels = useEnrollmentLabels();
   const { items, dragAndDropHooks } = useKanbanColumn(kanban, stage);
   return (
-    <Kanban.Column>
-      <Kanban.ColumnHeader>
-        <Kanban.ColumnIndicator className={STAGE_TONE[stage]} />
+    <Kanban.Column className={STAGE_COLUMN}>
+      <Kanban.ColumnHeader className={STAGE_HEADER}>
         <Kanban.ColumnTitle>{labels.leadStage(stage)}</Kanban.ColumnTitle>
-        <Kanban.ColumnCount>{items.length}</Kanban.ColumnCount>
+        <Kanban.ColumnCount className={STAGE_COUNT}>{items.length}</Kanban.ColumnCount>
       </Kanban.ColumnHeader>
-      <Kanban.ColumnBody>
+      <Kanban.ColumnBody className={STAGE_BODY}>
         <Kanban.CardList
           aria-label={t("console.enrollment.board.columnLabel", { stage: labels.leadStage(stage) })}
           dragAndDropHooks={dragAndDropHooks}
           items={items}
+          // An empty column draws nothing (the count says 0); the words stay for screen readers.
           renderEmptyState={() => (
-            <span className="type-small text-muted">{t("console.enrollment.board.noLeads")}</span>
+            <span className="sr-only">{t("console.enrollment.board.noLeads")}</span>
           )}
           onAction={(key) => {
             const l = items.find((x) => x.id === key);
@@ -401,8 +479,12 @@ function StageColumn({
           }}
         >
           {(l) => (
-            <Kanban.Card id={l.id} textValue={`${l.contact.firstName} ${l.contact.lastName}`}>
-              <LeadCard lead={l} />
+            <Kanban.Card
+              className={STAGE_CARD}
+              id={l.id}
+              textValue={`${l.contact.firstName} ${l.contact.lastName}`}
+            >
+              <LeadCard lead={l} onMove={onMove} onOpen={onOpen} />
             </Kanban.Card>
           )}
         </Kanban.CardList>
@@ -411,57 +493,268 @@ function StageColumn({
   );
 }
 
-function LeadCard({ lead: l }: { lead: LeadView }) {
+/**
+ * The sixth column: Won and Lost as two drop boxes, each with what dropping there means and a
+ * link to its list. Closed cards are not drawn here; the views strip and the links list them.
+ */
+function ClosedColumn({
+  kanban,
+  closed,
+  onShow,
+}: {
+  kanban: ReturnType<typeof useKanban<LeadView>>;
+  closed: { won: number; lost: number };
+  onShow: (view: LeadViewId) => void;
+}) {
+  const t = useT();
+  const won = useKanbanColumn(kanban, "won");
+  const lost = useKanbanColumn(kanban, "lost");
+  const boxes: {
+    id: LeadViewId;
+    hooks: typeof won.dragAndDropHooks;
+    icon: ReactNode;
+    title: string;
+    hint: string;
+    link: string;
+    count: number;
+  }[] = [
+    {
+      id: "won",
+      hooks: won.dragAndDropHooks,
+      icon: <CircleCheck aria-hidden className="size-4 text-success" />,
+      title: t("console.enrollment.board.closed.won"),
+      hint: t("console.enrollment.board.closed.wonHint"),
+      link: t("console.enrollment.board.closed.seeWon", { count: closed.won }),
+      count: closed.won,
+    },
+    {
+      id: "lost",
+      hooks: lost.dragAndDropHooks,
+      icon: <CircleXmark aria-hidden className="size-4 text-danger" />,
+      title: t("console.enrollment.board.closed.lost"),
+      hint: t("console.enrollment.board.closed.lostHint"),
+      link: t("console.enrollment.board.closed.seeLost", { count: closed.lost }),
+      count: closed.lost,
+    },
+  ];
+  return (
+    <Kanban.Column className={STAGE_COLUMN}>
+      <Kanban.ColumnHeader className={STAGE_HEADER}>
+        <Kanban.ColumnTitle>{t("console.enrollment.board.closed.title")}</Kanban.ColumnTitle>
+        <Kanban.ColumnCount className={STAGE_COUNT}>{closed.won + closed.lost}</Kanban.ColumnCount>
+      </Kanban.ColumnHeader>
+      <Kanban.ColumnBody className={`${STAGE_BODY} gap-2`}>
+        {boxes.map((b) => (
+          <div
+            key={b.id}
+            className="flex flex-col gap-1.5 rounded-surface border border-dashed border-border p-2.5"
+          >
+            <div className="flex items-center gap-1.5">
+              {b.icon}
+              <span className="type-small flex-1 font-semibold">{b.title}</span>
+              <span className={STAGE_COUNT}>{b.count}</span>
+            </div>
+            <Kanban.CardList
+              aria-label={t("console.enrollment.board.closed.drop", { stage: b.title })}
+              dragAndDropHooks={b.hooks}
+              items={[]}
+              renderEmptyState={() => <span className="type-small text-muted">{b.hint}</span>}
+            >
+              {(l: LeadView) => (
+                <Kanban.Card id={l.id} textValue={l.contact.firstName}>
+                  {l.contact.firstName}
+                </Kanban.Card>
+              )}
+            </Kanban.CardList>
+            {b.count ? (
+              <Button
+                className="self-start px-0"
+                size="sm"
+                variant="ghost"
+                onPress={() => onShow(b.id)}
+              >
+                {b.link}
+                <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+              </Button>
+            ) : null}
+          </div>
+        ))}
+      </Kanban.ColumnBody>
+    </Kanban.Column>
+  );
+}
+
+/** The card's follow-up tag: Overdue, Today, the day, or "No follow-up". */
+function FollowUpTag({ lead }: { lead: LeadView }) {
+  const t = useT();
+  const tag = followUpTag(lead);
+  const prefix = <span className="sr-only">{t("console.enrollment.board.followUp")}: </span>;
+  if (tag.kind === "overdue")
+    return (
+      <span className="inline-flex">
+        {prefix}
+        <StatusChip
+          icon={TriangleExclamation}
+          label={t("console.enrollment.board.followOverdue")}
+          tone="danger"
+        />
+      </span>
+    );
+  if (tag.kind === "today")
+    return (
+      <span className="inline-flex">
+        {prefix}
+        <StatusChip
+          icon={Calendar}
+          label={t("console.enrollment.board.followToday")}
+          tone="warning"
+        />
+      </span>
+    );
+  if (tag.kind === "on")
+    return (
+      <span className="inline-flex">
+        {prefix}
+        <StatusChip icon={Calendar} label={formatShortDate(tag.day)} tone="default" />
+      </span>
+    );
+  return (
+    <span className="type-small whitespace-nowrap text-muted">
+      {t("console.enrollment.board.noFollowUp")}
+    </span>
+  );
+}
+
+function LeadCard({
+  lead: l,
+  onMove,
+  onOpen,
+}: {
+  lead: LeadView;
+  onMove: (lead: LeadView, to: LeadStage) => boolean;
+  onOpen: (lead: LeadView) => void;
+}) {
   const t = useT();
   const labels = useEnrollmentLabels();
   const childAge = age(l.child?.dateOfBirth ?? null);
+  const name = `${l.contact.firstName} ${l.contact.lastName}`;
+  const step = nextStepFor(l.stage);
+  const stepWords = {
+    firstContact: t("console.enrollment.board.next.firstContact"),
+    bookTrial: t("console.enrollment.board.next.bookTrial"),
+    recordTrial: t("console.enrollment.board.next.recordTrial"),
+    makeOffer: t("console.enrollment.board.next.makeOffer"),
+    chaseOffer: t("console.enrollment.board.next.chaseOffer"),
+  };
+  const moves = l.moves.filter((s) => s !== l.stage);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-start justify-between gap-2">
-        <span className="font-medium">
-          {l.contact.firstName} {l.contact.lastName}
+        <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{name}</span>
+        <span className="flex shrink-0 items-center">
+          <Kanban.DragHandle
+            aria-label={t("console.enrollment.board.moveCard", { name: l.contact.firstName })}
+          />
+          <Dropdown>
+            <Button
+              isIconOnly
+              aria-label={t("console.enrollment.board.cardMenu", { name })}
+              className="-me-1 -mt-1 size-6 min-w-6"
+              size="sm"
+              variant="ghost"
+            >
+              <Ellipsis aria-hidden className="size-4" />
+            </Button>
+            <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+              <Dropdown.Menu
+                aria-label={t("console.enrollment.board.cardMenu", { name })}
+                onAction={(key) => {
+                  const k = String(key);
+                  const stage = toStage(k);
+                  if (k === "open") onOpen(l);
+                  else if (stage) onMove(l, stage);
+                }}
+              >
+                <Dropdown.Item id="open" textValue={t("console.enrollment.board.openLead")}>
+                  <Label>{t("console.enrollment.board.openLead")}</Label>
+                </Dropdown.Item>
+                {l.can.edit
+                  ? moves.map((s) => (
+                      <Dropdown.Item
+                        key={s}
+                        id={s}
+                        textValue={t("console.enrollment.board.moveTo", {
+                          stage: labels.leadStage(s),
+                        })}
+                        variant={s === "lost" ? "danger" : undefined}
+                      >
+                        <Label>
+                          {t("console.enrollment.board.moveTo", { stage: labels.leadStage(s) })}
+                        </Label>
+                      </Dropdown.Item>
+                    ))
+                  : null}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
         </span>
-        <Kanban.DragHandle
-          aria-label={t("console.enrollment.board.moveCard", { name: l.contact.firstName })}
-        />
       </div>
-      {l.child ? (
+      {l.child || l.sportKey ? (
         <span className="type-small text-muted">
-          <Persons aria-hidden className="me-1 inline size-3" />
-          {l.child.firstName}
-          {childAge !== null ? `, ${childAge}` : ""}
-          {l.sportKey ? ` · ${sport(l.sportKey).name}` : ""}
+          {l.child
+            ? `${l.child.firstName}${childAge !== null ? `, ${childAge}` : ""}${l.sportKey ? ` · ${sport(l.sportKey).name}` : ""}`
+            : l.sportKey
+              ? sport(l.sportKey).name
+              : null}
         </span>
-      ) : l.sportKey ? (
-        <span className="type-small text-muted">{sport(l.sportKey).name}</span>
       ) : null}
       <div className="flex flex-wrap items-center gap-1">
-        <Chip size="sm" variant="soft">
-          <Chip.Label>{labels.leadSource(l.source)}</Chip.Label>
-        </Chip>
+        {/* The source is a kind (a 4 px tag); consent and the trial's outcome are states (pills). */}
+        <span className="type-small rounded-control bg-surface-secondary px-1.5 py-0.5">
+          {labels.leadSource(l.source)}
+        </span>
         {l.consent.marketing ? (
           <Chip color="success" size="sm" variant="soft">
             <CircleCheck aria-hidden className="size-3" />
             <Chip.Label>{t("console.enrollment.board.marketingOk")}</Chip.Label>
           </Chip>
         ) : null}
-        <FollowUpChip state={l.followUp} />
+        {l.trial?.status === "attended" ? (
+          <StatusChip
+            icon={CircleCheck}
+            label={t("console.enrollment.board.attendedChip")}
+            tone="success"
+          />
+        ) : l.trial?.status === "no_show" ? (
+          <StatusChip
+            icon={CircleXmark}
+            label={t("console.enrollment.board.didntAttendChip")}
+            tone="danger"
+          />
+        ) : null}
       </div>
       {l.trial && l.trial.status !== "cancelled" ? (
-        <span className="type-small text-muted">
+        <span className="type-small">
           {t("console.enrollment.board.trialOn", {
             date: formatShortDate(l.trial.session.startsAt.slice(0, 10)),
           })}
-          {l.trial.status === "no_show"
-            ? ` · ${t("console.enrollment.board.didntAttend")}`
-            : l.trial.status === "attended"
-              ? ` · ${t("console.enrollment.board.attended")}`
-              : ""}
         </span>
       ) : null}
-      {l.stage === "lost" && l.lostReason ? (
-        <span className="type-small text-muted">{labels.lostReason(l.lostReason)}</span>
+      {step ? (
+        <span className="type-small">
+          <span className="text-muted">{t("console.enrollment.board.nextLabel")}</span>{" "}
+          {stepWords[step]}
+        </span>
       ) : null}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span
+          className={`type-small min-w-0 truncate ${l.ownerName ? "" : "text-muted"}`}
+          title={l.ownerName ?? undefined}
+        >
+          {l.ownerName ?? t("console.enrollment.board.unassigned")}
+        </span>
+        <FollowUpTag lead={l} />
+      </div>
     </div>
   );
 }
@@ -509,10 +802,11 @@ function LostPrompt({
             onSubmit={async (e) => {
               e.preventDefault();
               setShown(true);
-              if (!reason) return;
+              const why = LOST_REASONS.find((r) => r === reason);
+              if (!why) return;
               setBusy(true);
               try {
-                if (await onConfirm(reason as LostReason, note.trim() || undefined)) {
+                if (await onConfirm(why, note.trim() || undefined)) {
                   setReason("");
                   setNote("");
                   onClose();
@@ -598,7 +892,7 @@ function MessageLeads({
               if (!body.trim()) return;
               try {
                 const r = await send.mutateAsync({
-                  leadIds: audience.eligible.map((l) => l.id as LeadId),
+                  leadIds: audience.eligible.map((l) => l.id),
                   purpose,
                   channel,
                   body: body.trim(),

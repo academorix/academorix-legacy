@@ -19,9 +19,8 @@ import { AppealFileSheet } from "@/components/appeal-file-sheet/appeal-file-shee
 import { IssueStepSheet } from "@/components/issue-step-sheet/issue-step-sheet";
 import { BandChip, Fact, Facts, LicenceChip, Loading, OrgTile, Panel } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { LockedReason } from "@/components/kit-console/inline-help";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { LockedReason, PageShell } from "@academorix/console-kit";
+import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useRouteSheet } from "@/functions/drawer.function";
 import { useFmt } from "@/functions/format.function";

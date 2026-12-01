@@ -1,4 +1,8 @@
-import { isApiError, type OperatorAssistSuggestion } from "@academorix/api";
+import {
+  isApiError,
+  type OperatorAssistantAnswer,
+  type OperatorAssistSuggestion,
+} from "@academorix/api";
 import {
   useMarkAcademyLive,
   useOperatorAssistant,
@@ -33,8 +37,10 @@ import {
   DAYS_MIN,
   initialEdits,
   isDanger,
+  lastTurn,
   needsReason,
   NOTE_MAX,
+  QUESTION_MAX,
   REASON_MAX,
   visibleCards,
   type CardEdits,
@@ -52,9 +58,11 @@ import { ActionError, PageHeader, Section, StatusNote } from "@/components/ui";
  * dialog opens when it asks) and audits it. The assistant has no authority of its own: it is only
  * offered what the operator's roster allows, and every suggestion targets the chosen academy.
  * Nothing here is kept: the question, the answer and the cards live in this page's state only.
+ *
+ * ACA-2446: a short conversation. After an answer the next question is a follow-up that sends the
+ * last question and reply back as context (Start over, or another academy, ends it). A confirmed
+ * card goes with `origin: "assistant"`, so the trail and the audit log mark it "AI suggested".
  */
-
-const QUESTION_MAX = 2_000;
 
 type CardState = { status: "open" } | { status: "dismissed" } | { status: "done" };
 
@@ -67,6 +75,8 @@ export function AssistantScreen() {
   const tenants = useOperatorTenants();
   const caps = useSupportSession().data?.capabilities ?? [];
   const [cards, setCards] = useState<Record<string, CardState>>({});
+  // The last answer and the question it answered: shown, and kept for a follow-up (ACA-2446).
+  const [last, setLast] = useState<{ asked: string; answer: OperatorAssistantAnswer } | null>(null);
 
   const options = useMemo(
     () =>
@@ -78,13 +88,27 @@ export function AssistantScreen() {
     [tenants.data],
   );
   const q = question.trim();
+  const answer = last?.answer ?? null;
+  const turn = last ? lastTurn(last.asked, last.answer.reply) : null;
   const send = () => {
     if (!q || q.length > QUESTION_MAX) return;
-    setCards({});
-    ask.mutate({ question: q, ...(academyId ? { academyId } : {}) });
+    ask.mutate(
+      { question: q, ...(academyId ? { academyId } : {}), ...(turn ? { previous: turn } : {}) },
+      {
+        onSuccess: (data) => {
+          setCards({});
+          setLast({ asked: q, answer: data });
+          setQuestion("");
+        },
+      },
+    );
   };
-
-  const answer = ask.data;
+  // A new conversation: the last answer, its cards and the kept turn go.
+  const startOver = () => {
+    ask.reset();
+    setLast(null);
+    setCards({});
+  };
   // Hide a card the operator may no longer use (the server filtered already; this is presentation).
   const suggestions = answer ? visibleCards(answer.suggestions, caps) : [];
   const off = ask.isError && isApiError(ask.error, "not_found");
@@ -105,8 +129,31 @@ export function AssistantScreen() {
             label={t("ops.ai.assistant.academy")}
             options={options}
             value={academyId}
-            onChange={(id) => setAcademyId(id)}
+            onChange={(id) => {
+              setAcademyId(id);
+              // The cards and the kept turn were about the other academy.
+              if (id !== academyId) startOver();
+            }}
           />
+          {turn ? (
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="line-clamp-2 text-sm" dir="auto">
+                  {t("ops.ai.assistant.followUpTo", { question: turn.question })}
+                </p>
+                <p className="text-xs text-muted">{t("ops.ai.assistant.followUpHint")}</p>
+              </div>
+              <Button
+                aria-label={t("ops.ai.assistant.startOverLabel")}
+                isDisabled={ask.isPending}
+                size="sm"
+                variant="tertiary"
+                onPress={startOver}
+              >
+                {t("ops.ai.assistant.startOver")}
+              </Button>
+            </div>
+          ) : null}
           <TextField
             className="w-full"
             isInvalid={q.length > QUESTION_MAX}
@@ -115,7 +162,7 @@ export function AssistantScreen() {
             value={question}
             onChange={setQuestion}
           >
-            <Label>{t("ops.ai.assistant.question")}</Label>
+            <Label>{turn ? t("ops.ai.assistant.followUp") : t("ops.ai.assistant.question")}</Label>
             <TextArea
               className="w-full"
               dir="auto"
@@ -128,7 +175,7 @@ export function AssistantScreen() {
           </TextField>
           <div className="flex flex-wrap items-center gap-3">
             <AiAction
-              action={t("ops.ai.assistant.ask")}
+              action={turn ? t("ops.ai.assistant.askFollowUp") : t("ops.ai.assistant.ask")}
               isDisabled={!q}
               isPending={ask.isPending}
               onPress={send}
@@ -154,6 +201,11 @@ export function AssistantScreen() {
       {answer ? (
         <Section title={t("ops.ai.assistant.answerTitle")}>
           <div aria-live="polite" className="space-y-4" data-testid="ops-assistant-answer">
+            {last ? (
+              <p className="line-clamp-3 text-sm text-muted" dir="auto">
+                {t("ops.ai.assistant.youAsked", { question: last.asked })}
+              </p>
+            ) : null}
             {answer.reply ? (
               <p className="whitespace-pre-wrap text-sm" dir="auto">
                 {answer.reply}
@@ -275,6 +327,12 @@ function ConfirmCard({
       </Card.Header>
       <Card.Content className="space-y-3">
         <p className="text-sm text-muted">{t(`ops.ai.assistant.effect.${s.kind}`)}</p>
+        {done ? null : (
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <AiMark height={12} width={12} />
+            {t("ops.ai.assistant.trailMark")}
+          </p>
+        )}
         {done ? null : (
           <>
             {s.kind === "trial" ? (

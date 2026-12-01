@@ -6,6 +6,7 @@ import { config, identity, settings, tenancy } from "~encore/clients";
 
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { originOf } from "../../support/actions/action-origin";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   OperatorRosterChangeRow,
@@ -15,12 +16,15 @@ import {
 import { capabilitiesOf, operatorWith } from "../../operator_roster/services/authority.service";
 import {
   operatorSignInOn,
-  reopenEnrolment,
   rosterAdd,
   rosterRemove,
 } from "../../support_access/actions/internal.action";
 import { rosterOf } from "../../support/actions/operator.action";
 import { logOperatorAction, operatorFor } from "../../support/actions/operator-console.action";
+import {
+  askFactorReset,
+  type OperatorFactorResetView,
+} from "../../support/actions/operator-factor-reset";
 import { getOrm } from "../../../database/orm";
 import { validReason } from "../../support/functions/policy.function";
 import {
@@ -288,12 +292,15 @@ export const removeOperatorRoster = api(
 );
 
 /**
- * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
- * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
- * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
- * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
- * Identity deletes the factors and ends the target's sessions and tells them by email; the
- * action is written to the operator trail (target name + reason, never an address or a factor).
+ * "Reset second step" for an operator who lost their second factor (backlog D9; ACA-2707 wave 0):
+ * an operator holding `roster` ASKS, with a reason (`ops.reason.*` length) and a fresh factor of
+ * their own. Nothing is cleared yet: ANOTHER operator holding `roster` or `platform_config` approves
+ * it (operator-factor-reset.ts, `decideOperatorFactorReset`), and only that approval clears the
+ * target's passkeys, authenticator and backup codes, ends their sessions and reopens their
+ * enrolment window. Never for someone off the roster (`not_found`, so a non-operator's account cannot
+ * be probed), never for oneself (`failed_precondition`: ask a colleague). Asking again while one is
+ * pending for that operator returns it. The ask is written to the operator trail (target name +
+ * reason, never an address or a factor) and the possible second operators are emailed.
  */
 export const resetOperatorFactor = api(
   {
@@ -302,9 +309,7 @@ export const resetOperatorFactor = api(
     method: "PUT",
     path: "/support/operator/roster/:userId/reset-factor",
   },
-  async (
-    req: Idem & { userId: string; reason: string },
-  ): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }> =>
+  async (req: Idem & { userId: string; reason: string }): Promise<OperatorFactorResetView> =>
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
       const reason = await operatorReason(req.reason);
@@ -323,26 +328,7 @@ export const resetOperatorFactor = api(
           op: `resetOperatorFactor:${a.userID}:${req.userId}`,
           key: req.idempotencyKey,
         },
-        async () => {
-          const r = await identity.resetOperatorFactor({ userId: req.userId });
-          // Back to "invited, not yet enrolled": they sign in with an email link and may set up
-          // a new factor for 7 days. Without this an account with no factor is refused.
-          await reopenEnrolment(req.userId);
-          const [name] = (await namesOf([req.userId])).values();
-          await logOperatorAction(
-            a,
-            null,
-            "operator.factor_reset",
-            `${name || target.name || req.userId}: two-step and passkeys cleared — ${reason}`,
-          );
-          info("support: operator reset another operator's second factor", {
-            operator: a.userID,
-            target: req.userId,
-            totpRemoved: r.totpRemoved,
-            passkeysRemoved: r.passkeysRemoved,
-          });
-          return r;
-        },
+        () => askFactorReset(a, req.userId, reason),
       );
     }),
 );
@@ -385,6 +371,7 @@ export const operatorTrail = api(
           operatorName: r.operatorName,
           body: r.body,
           at: r.createdAt.toISOString(),
+          origin: originOf(r.origin),
         })),
         ...changes.map((c) => ({
           id: c.id as string,
@@ -395,6 +382,7 @@ export const operatorTrail = api(
           operatorName: c.changedBy ? names.get(c.changedBy as string) || "" : "",
           body: `${names.get(c.userId as string) || (c.userId as string)}: ${c.capabilities.join(", ")} — ${c.reason}`,
           at: c.changedAt.toISOString(),
+          origin: null,
         })),
       ]
         .sort((x, y) => y.at.localeCompare(x.at))

@@ -45,6 +45,7 @@ export const budgets = api(
   async (req: { period?: Query<"period"> }): Promise<{ items: BudgetWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       requirePermission(a, "expenses.manage", null);
       if (req.period && !BUDGET_PERIOD.test(req.period))
         throw coded.invalidArgument(

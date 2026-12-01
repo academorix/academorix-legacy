@@ -215,7 +215,9 @@ describe.each(AUTHORITIES)("proposing and pinning a pack (%s)", (authorityId) =>
     const pack = await t.api.getVisitPack({ inspectionId: planned.inspection.id });
     expect(pack.packRef).toEqual(planned.pack);
     expect(pack.items).toHaveLength(39);
-    expect(pack.challenges).toHaveLength(6);
+    expect(pack.challenges).toHaveLength(12);
+    const byPurpose = (p: string) => pack.challenges.filter((c) => c.purpose === p).length;
+    expect([byPurpose("start"), byPurpose("evidence"), byPurpose("close")]).toEqual([5, 5, 2]);
     expect(pack.place.outline).toHaveLength(4);
     expect(pack.place.marginM).toBe(150);
     expect(pack.place.kind).toBe("fixed");

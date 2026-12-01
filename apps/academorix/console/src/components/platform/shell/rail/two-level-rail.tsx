@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useTrack } from "@academorix/analytics/react";
 import { navItemById } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useCanOpen } from "@/functions/access.function";
 import { useLabel, useT } from "@/components/i18n/i18n";
 
@@ -45,8 +46,10 @@ import {
  * tooltip with its name, a count) and a 208 px panel with the head, the current section's pages and the
  * foot. Folding hides the panel and leaves the strip, with the head and foot as icons; a section then
  * opens the same flyout the Grouped rail uses. It draws the same model as Grouped, so the same sections
- * and pages show; only the layout differs. The current section carries a start bar and `aria-current`,
- * never colour alone; counts are numbers, filled for what waits for you and outlined for overdue.
+ * and pages show; only the layout differs. The current section takes the selected look (the accent
+ * tint, its `--lit-edge` ring and the corner dot of `SelectedMark`; CN-1a, never a bar on one side) and
+ * `aria-current`, never colour alone; counts are numbers, filled for what waits for you and outlined
+ * for overdue.
  */
 
 const STRIP = 56;
@@ -176,18 +179,15 @@ export function TwoLevelRail({ folded, inSettings }: RailBodyProps): JSX.Element
                   aria-pressed={folded ? undefined : picked}
                   className={clsx(
                     "relative size-10 text-muted",
-                    (picked || (folded && holds)) && "bg-default text-foreground",
+                    holds
+                      ? "bg-accent-soft text-accent-soft-foreground inset-ring inset-ring-(--lit-edge)"
+                      : picked && "bg-default text-foreground",
                   )}
                   data-testid={`rail-section-${s.id}`}
                   variant="ghost"
                   onPress={(e) => press(s, e.target as HTMLElement)}
                 >
-                  {holds ? (
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-2 start-0 w-0.5 rounded-control bg-keyline"
-                    />
-                  ) : null}
+                  <SelectedMark placement="corner" shown={holds} />
                   <Pictogram name={s.pictogram} size={ICON} />
                 </Button>
               </RailTip>

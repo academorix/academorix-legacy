@@ -7,11 +7,18 @@ import {
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
 import { authAs, idem } from "#lib/testing";
+import { gate } from "../modules/notifications/actions/gate";
 
 /*
  * Review 2026-11-12, F5 (server side): a category whose module is off for the caller's academy
  * (the community) is not listed by the preference views or the academy's defaults. Back on, it
  * is listed again.
+ *
+ * The answer is the shared module gate's (ACA-2890), which keeps each member's answer for 30
+ * seconds (services/platform/service-kit/module-gate.ts). An operator's switch reaches it once that answer is
+ * dropped: each switch here drops the academy's cached answers (`forgetTenant`, the gate's own
+ * hook for "just switched off"), never the store's last-known answers, so the next listing reads
+ * config again. Without it, the second case would read the first case's ON (22d r5b).
  */
 
 const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
@@ -30,6 +37,7 @@ async function setCommunity(value: false | null) {
     },
     { authData: operator },
   );
+  gate.forgetTenant(W.tenantId);
 }
 
 const listed = async () => {

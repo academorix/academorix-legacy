@@ -12,6 +12,7 @@ import { recordAudit } from "../../tenancy/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { loadAcademy, type Academy, type Idem } from "../../tenancy/actions/console.action";
 import { getOrm } from "../../../database/orm";
+import { gate } from "../../tenancy/actions/gate";
 
 /*
  * `PUT /tenancy/teams/bulk-edit` (backlog T19) — change ONE field on many teams from the Teams
@@ -139,6 +140,7 @@ export const bulkEditTeams = api(
   async (req: BulkEditTeamsRequest): Promise<BulkEditTeamsResponse> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("teams", a.tenantID);
       if (!req.teamIds.length)
         throw coded.invalidArgument("tenancy_choose_at_least_one_team", "choose at least one team");
       if (req.teamIds.length > MAX_TEAMS)

@@ -1,7 +1,14 @@
 import { PageState } from "@/components/platform/page-states";
-import { AttentionChip, EligibilityChip, Notice, ResourceKpis } from "@/components/platform";
+import { AttentionChip, EligibilityChip, Notice } from "@/components/platform";
+import { EmptyState } from "@/components/platform/empty-state";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
-import type { PlacementOption, QueueDocument, RegistrationView } from "@academorix/api";
+import type {
+  PlacementOption,
+  QueueDocument,
+  RegistrationDetail,
+  RegistrationView,
+} from "@academorix/api";
 import {
   useAdminRegistration,
   useAdminRegistrations,
@@ -9,63 +16,56 @@ import {
   useDocumentQueue,
   usePublishedForm,
 } from "@academorix/api/react";
-import {
-  formatMoney,
-  REGISTRATION_CHANNEL_LABELS,
-  type RegistrationChannel,
-  type RegistrationDecision,
-  type RegistrationId,
-  type RegistrationStatus,
-} from "@academorix/domain";
+import { formatMoney, type RegistrationDecision, type RegistrationId } from "@academorix/domain";
 import { describeSubmission, localize, type StoredForm } from "@academorix/forms/stored";
-import { CircleCheck, Eye, TriangleExclamation } from "@gravity-ui/icons";
 import {
+  CircleCheck,
+  CircleXmark,
+  Ellipsis,
+  FileText,
+  Lock,
+  Plus,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
+import {
+  Button,
+  Card,
   Checkbox,
   Chip,
   Description,
+  Dropdown,
   Input,
   Label,
   Radio,
   RadioGroup,
+  SearchField,
   TextField,
 } from "@heroui/react";
-import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { clsx } from "clsx";
+import { useMemo, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 
-import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { useI18n } from "@/components/i18n/i18n";
+import { useNow } from "@/hooks/use-now";
 
+import { useAllowed } from "../athletes/use-allowed";
 import { ReviewPill, useCareCan } from "../care/kit";
-import {
-  reviewChecks,
-  reviewSummary,
-  type ReviewCheck,
-  type ReviewCheckId,
-} from "./registration-review-model";
-
 import { NotePrompt } from "../commerce/kit";
-import { notify } from "@/components/platform/notify";
-
+import { errorMessage, ResourcePageHeader, runWithToast, ShortcutButton } from "../crud";
+import { useMediaQuery } from "../crud/use-media-query";
 import {
-  bulkConfirm,
-  errorMessage,
-  ResourcePageHeader,
-  ResourceTable,
-  runBulk,
-  runWithToast,
-  useResource,
-  type ResourceColumn,
-} from "../crud";
-import {
-  DrawerFacts,
   DrawerSection,
+  RecordPagerControl,
   ResourceDrawer,
   RouteDrawer,
-  useRouteOverlay,
+  useOptionalRouteOverlay,
+  usePublishListOrder,
 } from "../drawer";
-import { ALL } from "../filters";
 import { formatDate } from "../format";
+import { PageTabs, useUrlView } from "../layout";
+import { SportTag } from "../programme";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { TrialistVideoSection } from "../trials/trial-video";
 import {
   formatDateTime,
   programmeName,
@@ -73,328 +73,807 @@ import {
   StatusChip,
   useEnrollmentLabels,
 } from "./kit";
-import { TrialistVideoSection } from "../trials/trial-video";
+import {
+  reviewChecks,
+  reviewSummary,
+  type ReviewCheck,
+  type ReviewCheckId,
+} from "./registration-review-model";
+import {
+  afterDecision,
+  oldestToReview,
+  openRequestId,
+  QUEUE_TABS,
+  queueRows,
+  requestAge,
+  shownRequestId,
+  tabCounts,
+  type QueueTab,
+  type RequestAge,
+} from "./registrations-model";
 
 /*
- * /enrollment/registrations — requests for a place from the family app, the academy's
- * public link and the front desk. Open requests first. A row opens the review drawer:
- * the teams of the requested programme with their places, age fit and plan; accept into a
- * team with a free place (creates the athlete, first membership and first invoice — the
- * same write as Register athlete), put the child on a full team's waitlist, or decline.
+ * /enrollment/registrations — the review queue (RegistrationReview board): requests for a place
+ * from the family app, the academy's public link and the front desk. On a wide window the queue
+ * (search, To review / Waitlisted / Decided with counts, newest first) sits beside the open
+ * request: its answers, the checks before deciding, the consents, the place on a team and a
+ * sticky foot with what accepting does, Decline and Accept. Below the wide layout a request
+ * opens the review drawer. Accept creates the athlete, the first membership and the first
+ * invoice (the same write as Register athlete); a full team's choice turns Accept into Add to
+ * waitlist; Decline asks for the reason the family reads.
  */
 
-const STATUSES: readonly RegistrationStatus[] = [
-  "submitted",
-  "in_review",
-  "waitlisted",
-  "accepted",
-  "declined",
-  "withdrawn",
-];
+/** The list key the queue publishes its order under, for the open request's pager. */
+const QUEUE_LIST = "registrations-queue";
 
-function useColumns(): readonly ResourceColumn<RegistrationView>[] {
-  const { t } = useI18n();
-  const labels = useEnrollmentLabels();
-  return useMemo(
-    () => [
-      {
-        id: "child",
-        header: t("console.enrollment.registrations.child"),
-        isPrimary: true,
-        sortable: true,
-        value: (r) => `${r.child.firstName} ${r.child.lastName}`,
-        cell: (r) => (
-          <span>
-            <span className="font-medium">
-              {r.child.firstName} {r.child.lastName}
-            </span>
-            <span className="type-small block text-muted">
-              {t("console.enrollment.registrations.ageBorn", {
-                age: r.age,
-                year: r.child.dateOfBirth.slice(0, 4),
-              })}
-            </span>
-          </span>
-        ),
-      },
-      {
-        id: "programme",
-        header: t("console.enrollment.registrations.programme"),
-        sortable: true,
-        group: (r) => programmeName(r.sportKey),
-        card: "subtitle",
-        value: (r) => `${programmeName(r.sportKey)} ${r.preferredTeamName ?? ""}`,
-        cell: (r) => (
-          <span>
-            {programmeName(r.sportKey)}
-            <span className="type-small block text-muted">
-              {r.resultTeamName ??
-                r.preferredTeamName ??
-                t("console.enrollment.registrations.anyTeam")}
-            </span>
-          </span>
-        ),
-      },
-      {
-        id: "guardian",
-        header: t("console.enrollment.registrations.guardian"),
-        sortable: true,
-        value: (r) => `${r.guardian.firstName} ${r.guardian.lastName}`,
-        cell: (r) => (
-          <span>
-            {r.guardian.firstName} {r.guardian.lastName}
-            <span className="type-small block text-muted">
-              {r.guardian.userId
-                ? t("console.enrollment.registrations.familyAccount")
-                : t("console.enrollment.registrations.noAccount")}
-            </span>
-          </span>
-        ),
-      },
-      {
-        id: "channel",
-        header: t("console.enrollment.registrations.from"),
-        sortable: true,
-        group: (r) => labels.registrationChannel(r.channel),
-        value: (r) => labels.registrationChannel(r.channel),
-      },
-      {
-        id: "submitted",
-        header: t("console.enrollment.registrations.received"),
-        sortable: true,
-        card: "field",
-        value: (r) => r.submittedAt,
-        cell: (r) => (
-          <span className="type-data whitespace-nowrap">{formatDateTime(r.submittedAt)}</span>
-        ),
-      },
-      {
-        id: "status",
-        header: t("console.enrollment.registrations.status"),
-        sortable: true,
-        card: "status",
-        group: (r) => labels.registrationStatus(r.status),
-        value: (r) => labels.registrationStatus(r.status),
-        cell: (r) => (
-          <span className="inline-flex items-center gap-1.5">
-            <RegistrationChip status={r.status} />
-            {r.waitlistPosition ? (
-              <span className="type-small text-muted">#{r.waitlistPosition}</span>
-            ) : null}
-          </span>
-        ),
-      },
-    ],
-    [t, labels],
-  );
+/**
+ * "3 days", "1 hour" in the person's language, through the shared formatter
+ * (`useI18n().format`, @academorix/i18n): the UI language with the academy's region and digits.
+ */
+function useAgeWords(): (age: RequestAge) => string {
+  const { format } = useI18n();
+  return (age) => format.number(age.value, { style: "unit", unit: age.unit, unitDisplay: "long" });
 }
 
 export function RegistrationsView() {
   const { t } = useI18n();
-  const labels = useEnrollmentLabels();
-  const columns = useColumns();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const now = useNow();
+  const ageWords = useAgeWords();
   const list = useAdminRegistrations();
-  const rows = useResource<RegistrationView>({
-    noun: "registration",
-    plural: "registrations",
-    module: "M4",
-    list,
-  });
-  const [status, setStatus] = useState<string>("open");
-  // Bulk: start review on new requests, or decline with one reason the families see. Accepting
-  // stays in the review drawer (it needs a placement per child). `can.review` decides per row.
-  const decide = useDecideRegistration();
-  const [declining, setDeclining] = useState<readonly RegistrationView[] | null>(null);
-  const decidable = (r: RegistrationView) =>
-    r.can.review && ["submitted", "in_review", "waitlisted"].includes(r.status);
-  // The action system (R1-11): declared once, placed in the row menu and the bulk bar. Accepting
-  // stays in the review drawer (it needs a placement per child), which the first action opens.
-  const runner = useActionRunner();
-  const actionDefs: ActionDef<RegistrationView>[] = [
-    {
-      id: "open",
-      label: t("console.enrollment.registrations.openReview"),
-      icon: <Eye aria-hidden className="size-4" />,
-      needs: "one",
-      cost: "free",
-      spots: ["row"],
-      run: ([r]) => void navigate(r!.id),
-    },
-    {
-      id: "review",
-      label: t("console.enrollment.registrations.markInReview"),
-      needs: "many",
-      cost: "reversible",
-      appliesTo: (r) => r.can.review && r.status === "submitted",
-      confirm: (picked) =>
-        bulkConfirm(
-          t,
-          t("console.enrollment.registrations.markInReview"),
-          picked.filter((r) => r.can.review && r.status === "submitted").length,
-        ),
-      run: (picked) =>
-        runBulk(
-          t,
-          picked,
-          (r) => decide.mutateAsync({ registrationId: r.id, decision: "start_review" }),
-          { applies: (r) => r.can.review && r.status === "submitted" },
-        ),
-    },
-    {
-      id: "decline",
-      label: t("console.enrollment.registrations.decline"),
-      needs: "many",
-      // The families see the reason: asked in place, and the reason dialog collects it.
-      cost: "people",
-      tone: "danger",
-      collects: true,
-      appliesTo: decidable,
-      audience: (picked) => picked.filter(decidable).length,
-      run: (picked) => {
-        const eligible = picked.filter(decidable);
-        if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
-        else setDeclining(eligible);
-      },
-    },
-  ];
-  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
-  const open = (rows.rows ?? []).filter(
-    (r) => r.status === "submitted" || r.status === "in_review",
-  ).length;
+  const canRegister = useAllowed("athletes", "create");
+  const canEditForms = useCareCan("settings.tenant.edit");
+  const [tab, setTab] = useUrlView<QueueTab>("tab", QUEUE_TABS, "review");
+  const [text, setText] = useState("");
+
+  const rows = list.data ?? [];
+  const counts = tabCounts(rows);
+  const visible = queueRows(rows, tab, text);
+  const visibleIds = useMemo(() => visible.map((r) => r.id), [visible]);
+  usePublishListOrder(QUEUE_LIST, visibleIds);
+  const addressId = openRequestId(pathname);
+  const listPath = addressId
+    ? pathname.slice(0, pathname.lastIndexOf("/"))
+    : pathname.replace(/\/$/, "");
+  const shownId = shownRequestId(visible, rows, addressId);
+  const shown = rows.find((r) => r.id === shownId) ?? null;
+  const open = (id: string | null, replace = false) =>
+    void navigate(
+      { pathname: id ? `${listPath}/${encodeURIComponent(id)}` : listPath, search },
+      { replace },
+    );
+  const oldest = oldestToReview(rows, now);
+
+  const tabLabel: Record<QueueTab, string> = {
+    review: t("console.enrollment.registrations.tab.review"),
+    waitlisted: t("console.enrollment.registrations.tab.waitlisted"),
+    decided: t("console.enrollment.registrations.tab.decided"),
+  };
+  const emptyTab: Record<QueueTab, string> = {
+    review: t("console.enrollment.registrations.queue.emptyReview"),
+    waitlisted: t("console.enrollment.registrations.queue.emptyWaitlisted"),
+    decided: t("console.enrollment.registrations.queue.emptyDecided"),
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ResourcePageHeader
-        count={rows.rows?.length}
         description={
           <>
             {t("console.enrollment.registrations.description")}{" "}
-            {open
-              ? t("console.enrollment.registrations.waitingReview", { count: open })
+            {oldest
+              ? t("console.enrollment.registrations.waitingReviewOldest", {
+                  count: counts.review,
+                  age: ageWords(oldest),
+                })
               : t("console.enrollment.registrations.nothingWaiting")}
           </>
         }
-        module="M4"
-        status="live"
+        secondary={
+          canEditForms || canRegister ? (
+            <>
+              {canEditForms ? (
+                <Button variant="secondary" onPress={() => void navigate("/settings/forms")}>
+                  <FileText aria-hidden className="size-4" />
+                  {t("console.enrollment.registrations.registrationForm")}
+                </Button>
+              ) : null}
+              {canRegister ? (
+                <Button variant="secondary" onPress={() => void navigate("/people/athletes/new")}>
+                  <Plus aria-hidden className="size-4" />
+                  {t("console.athletes.register.title")}
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
         title={t("console.enrollment.registrations.title")}
       />
-      <ResourceKpis
-        items={[
-          {
-            id: "total",
-            label: t("console.enrollment.registrations.kpi.total"),
-            value: (r) => r.length,
-          },
-          {
-            id: "toReview",
-            label: t("console.enrollment.registrations.kpi.toReview"),
-            warn: "warning",
-            value: (r) =>
-              r.filter((x) => x.status === "submitted" || x.status === "in_review").length,
-          },
-          {
-            id: "accepted",
-            label: t("console.enrollment.registrations.kpi.accepted"),
-            value: (r) => r.filter((x) => x.status === "accepted").length,
-          },
-          {
-            id: "waitlisted",
-            label: t("console.enrollment.registrations.kpi.waitlisted"),
-            value: (r) => r.filter((x) => x.status === "waitlisted").length,
-          },
-        ]}
-        label={t("console.enrollment.registrations.kpi.label")}
-        rows={rows.rows}
-      />
-      <ResourceTable
-        actions={{ defs: actionDefs, runner }}
-        ariaLabel={t("console.enrollment.registrations.title")}
-        columns={columns}
-        csvFilename="registrations"
-        empty={{
-          title: t("console.enrollment.registrations.empty"),
-          description: t("console.enrollment.registrations.emptyHint"),
-          pictogram: "exam",
-        }}
-        filters={[
-          {
-            id: "status",
-            label: t("console.enrollment.registrations.status"),
-            allLabel: t("console.enrollment.registrations.allRequests"),
-            options: [
-              { id: "open", label: t("console.enrollment.registrations.openFilter") },
-              ...STATUSES.map((s) => ({ id: s, label: labels.registrationStatus(s) })),
-            ],
-            value: status,
-            onChange: setStatus,
-            match: (r, v) =>
-              v === ALL ||
-              (v === "open"
-                ? ["submitted", "in_review", "waitlisted"].includes(r.status)
-                : r.status === v),
-          },
-          {
-            id: "channel",
-            label: t("console.enrollment.registrations.from"),
-            allLabel: t("console.enrollment.registrations.everyChannel"),
-            options: (Object.keys(REGISTRATION_CHANNEL_LABELS) as RegistrationChannel[]).map(
-              (c) => ({ id: c, label: labels.registrationChannel(c) }),
-            ),
-            match: (r, v) => v === ALL || r.channel === v,
-          },
-        ]}
-        getRowId={(r) => r.id}
-        initialSort={{ column: "submitted", direction: "descending" }}
-        resource={rows}
-        searchPlaceholder={t("console.enrollment.registrations.searchPlaceholder")}
-        totals={(picked) => [
-          {
-            id: "toReview",
-            label: t("console.enrollment.registrations.kpi.toReview"),
-            value: picked.filter((x) => x.status === "submitted" || x.status === "in_review")
-              .length,
-          },
-        ]}
-        onView={(r) => void navigate(r.id)}
-      />
-      {runner.host}
-      <NotePrompt
-        required
-        confirmLabel={t("console.enrollment.registrations.declineRegistration")}
-        description={t("console.enrollment.registrations.declineHint")}
-        isOpen={declining !== null}
-        label={t("console.enrollment.registrations.reason")}
-        title={t("console.enrollment.registrations.declineBulkTitle", {
-          count: declining?.length ?? 0,
-        })}
-        tone="danger"
-        onOpenChange={(v) => !v && setDeclining(null)}
-        onSubmit={(reason) =>
-          runBulk(
-            t,
-            declining ?? [],
-            (r) => decide.mutateAsync({ registrationId: r.id, decision: "decline", reason }),
-            { done: (count) => t("console.enrollment.registrations.declinedBulk", { count }) },
-          )
-        }
-      />
+      {list.isPending ? (
+        <RowsSkeleton label={t("console.enrollment.registrations.loading")} />
+      ) : list.isError ? (
+        <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          pictogram="exam"
+          title={t("console.enrollment.registrations.empty")}
+          why={t("console.enrollment.registrations.emptyHint")}
+        />
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
+          <Card
+            aria-label={t("console.enrollment.registrations.queue.label")}
+            className="min-w-0 gap-0 p-0"
+            data-testid="registration-queue"
+            role="region"
+          >
+            <div className="space-y-3 p-3">
+              <SearchField
+                aria-label={t("console.enrollment.registrations.queue.search")}
+                value={text}
+                onChange={setText}
+              >
+                <SearchField.Group>
+                  <SearchField.SearchIcon />
+                  <SearchField.Input
+                    placeholder={t("console.enrollment.registrations.searchPlaceholder")}
+                  />
+                  <SearchField.ClearButton />
+                </SearchField.Group>
+              </SearchField>
+              <PageTabs<QueueTab>
+                ariaLabel={t("console.enrollment.registrations.queue.tabs")}
+                panelClassName="hidden"
+                param={false}
+                tabs={QUEUE_TABS.map((id) => ({ id, label: tabLabel[id], count: counts[id] }))}
+                value={tab}
+                onChange={setTab}
+              />
+            </div>
+            {visible.length === 0 ? (
+              <p className="type-small border-t border-separator px-3 py-6 text-center text-muted">
+                {text.trim() ? t("console.enrollment.registrations.queue.noMatch") : emptyTab[tab]}
+              </p>
+            ) : (
+              <ul className="m-0 list-none divide-y divide-separator border-t border-separator p-0">
+                {visible.map((r) => (
+                  <li key={r.id}>
+                    <QueueItem
+                      age={ageWords(requestAge(r.submittedAt, now))}
+                      chosen={wide && r.id === shownId}
+                      r={r}
+                      onPress={() => open(r.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <footer className="type-small flex items-center justify-between gap-2 border-t border-separator px-3 py-2 text-muted">
+              <span>{t("console.enrollment.registrations.queue.newestFirst")}</span>
+              <span className="tabular-nums">
+                {t("console.enrollment.registrations.queue.shownOf", {
+                  shown: visible.length,
+                  total: counts[tab],
+                })}
+              </span>
+            </footer>
+          </Card>
+          {wide && shown ? (
+            <RegistrationReview
+              key={shown.id}
+              id={shown.id}
+              mode="pane"
+              onDecided={() => open(afterDecision(visible, shown.id), true)}
+              onMove={(id) => open(id, true)}
+            />
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
 
-// --- the review drawer ----------------------------------------------------------------------------
+/** One request in the queue: the child, age · programme · team, where it came from, and its age. */
+function QueueItem({
+  r,
+  age,
+  chosen,
+  onPress,
+}: {
+  r: RegistrationView;
+  age: string;
+  chosen: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
+  return (
+    <button
+      aria-current={chosen ? "true" : undefined}
+      className={clsx(
+        "flex min-h-11 w-full flex-col gap-1 px-3 py-2.5 text-start transition-colors hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
+        chosen && "bg-accent-soft",
+      )}
+      type="button"
+      onClick={onPress}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+          {r.child.firstName} {r.child.lastName}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <RegistrationChip status={r.status} />
+          <SelectedMark shown={chosen} />
+        </span>
+      </span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="type-small min-w-0 text-muted">
+          {t("console.enrollment.registrations.queue.line", {
+            age: r.age,
+            programme: programmeName(r.sportKey),
+            team:
+              r.resultTeamName ??
+              r.preferredTeamName ??
+              t("console.enrollment.registrations.anyTeam"),
+          })}
+          <span className="block">{labels.registrationChannel(r.channel)}</span>
+        </span>
+        <span className="type-small shrink-0 text-muted tabular-nums">{age}</span>
+      </span>
+    </button>
+  );
+}
+
+// --- the review: a drawer below the wide layout, the pane beside the queue on it ---------------
 
 export function RegistrationDetailRoute() {
   const { id } = useParams();
   const { t } = useI18n();
+  // On a wide window the page shows the request beside the queue; the drawer is for narrow ones.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  if (wide) return null;
   return (
     <RouteDrawer
       kind="registration"
       ariaLabel={t("console.enrollment.registrations.registration")}
       size="lg"
     >
-      <RegistrationReview id={id as RegistrationId} />
+      <RegistrationReview id={id as RegistrationId} mode="drawer" />
     </RouteDrawer>
+  );
+}
+
+type ReviewMode = "drawer" | "pane";
+
+function RegistrationReview({
+  id,
+  mode,
+  onDecided,
+  onMove,
+}: {
+  id: RegistrationId;
+  mode: ReviewMode;
+  onDecided?: () => void;
+  onMove?: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const q = useAdminRegistration(id);
+  if (q.isPending || q.isError) {
+    const body = q.isPending ? (
+      <RowsSkeleton label={t("console.enrollment.registrations.loading")} />
+    ) : (
+      <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+    );
+    return mode === "drawer" ? (
+      <ResourceDrawer title={t("console.enrollment.registrations.registration")}>
+        {body}
+      </ResourceDrawer>
+    ) : (
+      <Card className="min-w-0 p-4">{body}</Card>
+    );
+  }
+  return <LoadedReview detail={q.data} mode={mode} onDecided={onDecided} onMove={onMove} />;
+}
+
+function LoadedReview({
+  detail,
+  mode,
+  onDecided,
+  onMove,
+}: {
+  detail: RegistrationDetail;
+  mode: ReviewMode;
+  onDecided?: () => void;
+  onMove?: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const labels = useEnrollmentLabels();
+  const navigate = useNavigate();
+  const decide = useDecideRegistration();
+  const overlay = useOptionalRouteOverlay();
+  const [teamId, setTeamId] = useState<string | null>(null);
+  const [override, setOverride] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
+  const [declining, setDeclining] = useState(false);
+
+  const { registration: r, placements, lead, duplicateOf } = detail;
+  const chosen =
+    placements.find((p) => p.teamId === (teamId ?? r.preferredTeamId ?? placements[0]?.teamId)) ??
+    null;
+  const reviewable = r.can.review;
+  const checks = reviewChecks(
+    { registration: r, placements, duplicateOf },
+    chosen?.teamId ?? null,
+    override,
+  );
+  const child = r.child.firstName;
+  const guardian = `${r.guardian.firstName} ${r.guardian.lastName}`;
+
+  const act = (decision: RegistrationDecision, reason?: string) =>
+    runWithToast(
+      () =>
+        decide.mutateAsync({
+          registrationId: r.id,
+          decision,
+          teamId: chosen?.teamId,
+          planId: chosen?.plan?.id,
+          promoCode: decision === "accept" ? promoCode.trim() || undefined : undefined,
+          reason,
+          ageOverride: override || undefined,
+        }),
+      decision === "accept"
+        ? t("console.enrollment.registrations.accepted", {
+            child,
+            team: chosen?.teamName ?? "",
+            guardian: r.guardian.firstName,
+          })
+        : decision === "waitlist"
+          ? t("console.enrollment.registrations.waitlisted", {
+              child,
+              team: chosen?.teamName ?? "",
+            })
+          : decision === "decline"
+            ? t("console.enrollment.registrations.declined")
+            : t("console.enrollment.registrations.markedInReview"),
+    ).then((ok) => {
+      if (ok && decision !== "start_review") {
+        if (overlay) overlay.handleSuccess();
+        else onDecided?.();
+      }
+      return ok;
+    });
+
+  const accepting = chosen ? chosen.free > 0 : false;
+  const primaryLabel = chosen
+    ? accepting
+      ? t("console.enrollment.registrations.acceptInto", { team: chosen.teamName })
+      : t("console.enrollment.registrations.addToWaitlist")
+    : null;
+  const primaryDisabled = accepting && chosen !== null && !chosen.eligible && !override;
+  const primaryPress = () => void act(accepting ? "accept" : "waitlist");
+
+  // What accepting (or waitlisting) does, said before the press (the board's sticky foot).
+  const consequence = !chosen
+    ? null
+    : !accepting
+      ? t("console.enrollment.registrations.consequence.waitlist", { child, team: chosen.teamName })
+      : chosen.plan
+        ? t("console.enrollment.registrations.consequence.accept", {
+            child,
+            plan: chosen.plan.name,
+            price: formatMoney(chosen.plan.price),
+            guardian,
+          })
+        : t("console.enrollment.registrations.consequence.acceptNoPlan", {
+            child,
+            team: chosen.teamName,
+          });
+
+  const received = `${labels.registrationChannel(r.channel)} · ${t("console.enrollment.registrations.receivedOn", { date: formatDateTime(r.submittedAt) })}`;
+
+  const duplicate = duplicateOf ? (
+    <Notice
+      actions={
+        <Button
+          size="sm"
+          variant="secondary"
+          onPress={() => void navigate(`/people/athletes/${encodeURIComponent(duplicateOf.id)}`)}
+        >
+          {t("console.enrollment.registrations.compare")}
+        </Button>
+      }
+      kind="warning"
+    >
+      <span>
+        <strong>{t("console.enrollment.registrations.duplicateTitle")}</strong>{" "}
+        {t("console.enrollment.registrations.duplicateBody", { name: duplicateOf.name })}
+      </span>
+    </Notice>
+  ) : null;
+
+  const answers = (
+    <DrawerSection title={t("console.enrollment.registrations.answersTitle")}>
+      <AnswerList
+        items={[
+          {
+            label: t("console.enrollment.registrations.child"),
+            value: `${r.child.firstName} ${r.child.lastName} · ${
+              r.child.gender === "female"
+                ? t("console.enrollment.registrations.girl")
+                : t("console.enrollment.registrations.boy")
+            }`,
+          },
+          {
+            label: t("console.enrollment.registrations.dob"),
+            value: t("console.enrollment.registrations.dobValue", {
+              date: formatDate(r.child.dateOfBirth),
+              age: r.age,
+            }),
+          },
+          {
+            label: t("console.enrollment.registrations.programme"),
+            value: r.preferredTeamName
+              ? t("console.enrollment.registrations.askedForTeam", {
+                  programme: programmeName(r.sportKey),
+                  team: r.preferredTeamName,
+                })
+              : `${programmeName(r.sportKey)} · ${t("console.enrollment.registrations.anyTeam")}`,
+          },
+          {
+            label: t("console.enrollment.registrations.guardian"),
+            value: `${guardian} · ${
+              r.guardian.userId
+                ? t("console.enrollment.registrations.familyAccount")
+                : t("console.enrollment.registrations.noAccount")
+            }`,
+          },
+          { label: t("console.enrollment.registrations.email"), value: r.guardian.email },
+          {
+            label: t("console.enrollment.registrations.phone"),
+            value: r.guardian.phone ?? "—",
+          },
+          {
+            // Health answers are special category: they move to the medical card on accept and
+            // are never shown in the review (the board's "Answered. Not shown here").
+            label: t("console.enrollment.registrations.health"),
+            value: r.child.medicalNotes ? (
+              <span className="space-y-1">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Lock aria-hidden className="size-3.5 shrink-0" />
+                  {t("console.enrollment.registrations.healthHidden")}
+                </span>
+                <span className="block text-muted">
+                  {t("console.enrollment.registrations.healthWhere")}
+                </span>
+              </span>
+            ) : (
+              t("console.enrollment.registrations.healthNone")
+            ),
+          },
+          {
+            label: t("console.enrollment.registrations.marketing"),
+            value: r.marketingConsent
+              ? t("console.enrollment.registrations.consented")
+              : t("console.enrollment.registrations.noConsent"),
+          },
+          ...(lead
+            ? [
+                {
+                  label: t("console.enrollment.registrations.lead"),
+                  value: t("console.enrollment.registrations.fromCrm", {
+                    stage: labels.leadStage(lead.stage),
+                  }),
+                },
+              ]
+            : []),
+          ...(r.message
+            ? [
+                {
+                  label: t("console.enrollment.registrations.familyMessage"),
+                  value: `“${r.message}”`,
+                },
+              ]
+            : []),
+        ]}
+      />
+    </DrawerSection>
+  );
+
+  const consents = (
+    <DrawerSection title={t("console.enrollment.registrations.consents")}>
+      <div className="flex flex-wrap gap-1.5">
+        <StatusChip
+          icon={r.marketingConsent ? CircleCheck : CircleXmark}
+          label={
+            r.marketingConsent
+              ? t("console.enrollment.registrations.consentNewsYes")
+              : t("console.enrollment.registrations.consentNewsNo")
+          }
+          tone={r.marketingConsent ? "success" : "default"}
+        />
+      </div>
+    </DrawerSection>
+  );
+
+  const evidence = (
+    <>
+      {reviewable ? <ReviewChecks checks={checks} /> : null}
+      {consents}
+      {r.form ? <RegistrationAnswers form={r.form} /> : null}
+      {/* Trial-day video (video.trialDay): the trialist's clips and stats when this request
+          came from a trial; hidden for anyone the server doesn't answer. */}
+      <TrialistVideoSection registrationId={r.id} />
+      {r.result?.athleteId ? <RegistrationDocuments athleteId={r.result.athleteId} /> : null}
+      {r.status === "declined" && r.declineReason ? (
+        <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
+          <p className="type-small">{r.declineReason}</p>
+        </DrawerSection>
+      ) : null}
+      {!reviewable && r.result?.teamId ? (
+        <DrawerSection title={t("console.enrollment.registrations.outcome")}>
+          <AnswerList
+            items={[
+              {
+                label: t("console.enrollment.registrations.team"),
+                value: r.resultTeamName ?? "—",
+              },
+              {
+                label: t("console.enrollment.registrations.athlete"),
+                value: r.result.athleteId
+                  ? t("console.enrollment.registrations.created")
+                  : t("console.enrollment.registrations.notYet"),
+              },
+              {
+                label: t("console.enrollment.registrations.firstInvoice"),
+                value: r.result.invoiceId ?? "—",
+              },
+            ]}
+          />
+        </DrawerSection>
+      ) : null}
+    </>
+  );
+
+  const placement = reviewable ? (
+    <DrawerSection title={t("console.enrollment.registrations.placeOnTeam")}>
+      {placements.length === 0 ? (
+        <p className="type-small text-muted">
+          {t("console.enrollment.registrations.noTeams", { programme: programmeName(r.sportKey) })}
+        </p>
+      ) : (
+        <RadioGroup
+          aria-label={t("console.enrollment.registrations.team")}
+          className={clsx("gap-2", mode === "pane" && "grid sm:grid-cols-2")}
+          value={chosen?.teamId ?? null}
+          onChange={(v) => {
+            setTeamId(v);
+            setOverride(false);
+          }}
+        >
+          {placements.map((p) => (
+            <PlacementRow key={p.teamId} p={p} preferred={p.teamId === r.preferredTeamId} />
+          ))}
+        </RadioGroup>
+      )}
+      {chosen && !chosen.eligible && chosen.free > 0 ? (
+        <Checkbox isSelected={override} onChange={setOverride}>
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Label>{t("console.enrollment.registrations.ageOverride")}</Label>
+          </Checkbox.Content>
+        </Checkbox>
+      ) : null}
+      {chosen?.plan && chosen.free > 0 ? (
+        <TextField
+          fullWidth
+          maxLength={40}
+          name="promoCode"
+          value={promoCode}
+          onChange={setPromoCode}
+        >
+          <Label>{t("console.enrollment.registrations.promoCode")}</Label>
+          <Input autoCapitalize="characters" autoComplete="off" />
+          <Description>{t("console.enrollment.registrations.promoCodeHint")}</Description>
+        </TextField>
+      ) : null}
+      {decide.isError ? (
+        <p className="type-small text-danger" role="alert">
+          {errorMessage(decide.error)}
+        </p>
+      ) : null}
+    </DrawerSection>
+  ) : null;
+
+  const declinePrompt = (
+    <NotePrompt
+      required
+      confirmLabel={t("console.enrollment.registrations.declineRegistration")}
+      description={t("console.enrollment.registrations.declineHint")}
+      isOpen={declining}
+      label={t("console.enrollment.registrations.reason")}
+      title={t("console.enrollment.registrations.declineTitle", { child })}
+      tone="danger"
+      onOpenChange={setDeclining}
+      onSubmit={(reason) => act("decline", reason)}
+    />
+  );
+
+  if (mode === "drawer")
+    return (
+      <ResourceDrawer
+        footerStart={
+          reviewable && consequence ? (
+            <p className="type-small max-w-md text-muted">{consequence}</p>
+          ) : undefined
+        }
+        meta={
+          <>
+            <RegistrationChip status={r.status} />
+            <SportTag sportKey={r.sportKey} />
+            {r.waitlistPosition ? (
+              <Chip size="sm" variant="soft">
+                <Chip.Label>
+                  {t("console.enrollment.registrations.waitlistPosition", {
+                    position: r.waitlistPosition,
+                  })}
+                </Chip.Label>
+              </Chip>
+            ) : null}
+          </>
+        }
+        primary={
+          reviewable && primaryLabel
+            ? {
+                label: primaryLabel,
+                onPress: primaryPress,
+                isPending: decide.isPending,
+                isDisabled: primaryDisabled,
+                access: accepting
+                  ? { resource: "registrations", action: "approve" }
+                  : { resource: "registrations", action: "edit" },
+              }
+            : undefined
+        }
+        secondary={
+          reviewable
+            ? [
+                ...(r.status === "submitted"
+                  ? [
+                      {
+                        label: t("console.enrollment.registrations.markInReview"),
+                        onPress: () => void act("start_review"),
+                        variant: "secondary" as const,
+                      },
+                    ]
+                  : []),
+                {
+                  label: t("console.enrollment.registrations.decline"),
+                  onPress: () => setDeclining(true),
+                  variant: "danger-soft" as const,
+                },
+              ]
+            : []
+        }
+        subtitle={received}
+        title={`${r.child.firstName} ${r.child.lastName}`}
+      >
+        <div className="space-y-6">
+          {duplicate}
+          {answers}
+          {evidence}
+          {placement}
+        </div>
+        {declinePrompt}
+      </ResourceDrawer>
+    );
+
+  const title = `${r.child.firstName} ${r.child.lastName}`;
+  return (
+    <Card
+      aria-label={title}
+      className="min-w-0 gap-0 p-0"
+      data-testid="registration-pane"
+      role="region"
+    >
+      <header className="space-y-3 border-b border-separator p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <h2 className="type-h3 [overflow-wrap:anywhere]">{title}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <RegistrationChip status={r.status} />
+              <SportTag sportKey={r.sportKey} />
+              {r.waitlistPosition ? (
+                <Chip size="sm" variant="soft">
+                  <Chip.Label>
+                    {t("console.enrollment.registrations.waitlistPosition", {
+                      position: r.waitlistPosition,
+                    })}
+                  </Chip.Label>
+                </Chip>
+              ) : null}
+              <span className="type-small text-muted">{received}</span>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {onMove ? <RecordPagerControl spec={{ list: QUEUE_LIST, id: r.id, onMove }} /> : null}
+            {reviewable && r.status === "submitted" ? (
+              <Dropdown>
+                <Button
+                  isIconOnly
+                  aria-label={t("console.enrollment.registrations.moreActions", { child })}
+                  size="sm"
+                  variant="ghost"
+                >
+                  <Ellipsis aria-hidden className="size-4" />
+                </Button>
+                <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+                  <Dropdown.Menu
+                    aria-label={t("console.enrollment.registrations.moreActions", { child })}
+                    onAction={(key) => {
+                      if (String(key) === "review") void act("start_review");
+                    }}
+                  >
+                    <Dropdown.Item
+                      id="review"
+                      textValue={t("console.enrollment.registrations.markInReview")}
+                    >
+                      <Label>{t("console.enrollment.registrations.markInReview")}</Label>
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            ) : null}
+          </div>
+        </div>
+        {duplicate}
+      </header>
+      <div className="grid lg:grid-cols-2">
+        <div className="min-w-0 space-y-6 p-4">{answers}</div>
+        <div className="min-w-0 space-y-6 border-t border-separator p-4 lg:border-s lg:border-t-0">
+          {evidence}
+        </div>
+      </div>
+      {placement ? <div className="border-t border-separator p-4">{placement}</div> : null}
+      {reviewable && primaryLabel ? (
+        <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-surface border-t border-separator bg-surface p-4">
+          <p className="type-small me-auto min-w-0 max-w-xl grow basis-64 text-muted">
+            {consequence}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="danger-soft" onPress={() => setDeclining(true)}>
+              {t("console.enrollment.registrations.decline")}
+            </Button>
+            <ShortcutButton
+              isDisabled={primaryDisabled}
+              isPending={decide.isPending}
+              label={primaryLabel}
+              shortcut="primary"
+              variant="primary"
+              onPress={primaryPress}
+            />
+          </div>
+        </footer>
+      ) : null}
+      {declinePrompt}
+    </Card>
+  );
+}
+
+/** The request's answers as label and value rows (the board's ANSWERS list). */
+function AnswerList({ items }: { items: readonly { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="type-small grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-2.5">
+      {items.map((f) => (
+        <div key={f.label} className="contents">
+          <dt className="text-muted">{f.label}</dt>
+          <dd className="m-0 [overflow-wrap:anywhere]">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -454,7 +933,11 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
               : ""}
           </p>
           {p.ageNote ? <p className="type-small text-danger">{p.ageNote}</p> : null}
-          {p.plan ? (
+          {p.free === 0 ? (
+            <p className="type-small text-muted">
+              {t("console.enrollment.registrations.fullTurnsWaitlist")}
+            </p>
+          ) : p.plan ? (
             <p className="type-small text-muted">
               {t("console.enrollment.registrations.firstInvoicePlan", {
                 plan: p.plan.name,
@@ -502,11 +985,10 @@ function RegistrationAnswers({ form }: { form: NonNullable<RegistrationView["for
         rows={2}
       >
         {doc ? (
-          <DrawerFacts
+          <AnswerList
             items={describeSubmission(doc, form.answers, { locales }).map((a) => ({
               label: a.label,
               value: show(a.value),
-              wide: true,
             }))}
           />
         ) : null}
@@ -570,9 +1052,9 @@ function ReviewChecks({ checks }: { checks: readonly ReviewCheck[] }) {
             ? t("console.enrollment.registrations.checksReview", { count: sum.review })
             : t("console.enrollment.registrations.checksClear")}
       </p>
-      <ul className="divide-y divide-separator rounded-surface border border-separator">
+      <ul className="m-0 list-none divide-y divide-separator p-0">
         {checks.map((c) => (
-          <li key={c.id} className="flex items-start justify-between gap-3 px-3 py-2">
+          <li key={c.id} className="flex items-start justify-between gap-3 py-2">
             <span className="min-w-0">
               <span className="type-small block font-medium">{t(CHECK_LABEL[c.id])}</span>
               <span className="type-small block text-muted">{t(CHECK_NOTE[c.id][c.status])}</span>
@@ -594,7 +1076,7 @@ function DocumentRow({ d }: { d: QueueDocument }) {
   const scan = useFileScan(d.file?.id);
   const help = d.file ? fileScanHelpKey(scan.state) : null;
   return (
-    <li className="space-y-1 px-3 py-2">
+    <li className="space-y-1 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="type-small font-medium">{d.label ?? d.typeLabel}</span>
         <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -618,10 +1100,14 @@ function DocumentRow({ d }: { d: QueueDocument }) {
  * who reads them; a person without the right sees nothing here. A request that is not yet an
  * athlete has no documents to show (the server holds none for it).
  */
-function RegistrationDocuments({ athleteId }: { athleteId: string }) {
+function RegistrationDocuments({
+  athleteId,
+}: {
+  athleteId: NonNullable<NonNullable<RegistrationView["result"]>["athleteId"]>;
+}) {
   const { t } = useI18n();
   const can = useCareCan("documents.manage");
-  const queue = useDocumentQueue({ athleteId: athleteId as never }, can);
+  const queue = useDocumentQueue({ athleteId }, can);
   if (!can) return null;
   return (
     <DrawerSection title={t("console.enrollment.registrations.documents")}>
@@ -637,7 +1123,7 @@ function RegistrationDocuments({ athleteId }: { athleteId: string }) {
               {t("console.enrollment.registrations.docsNone")}
             </p>
           ) : (
-            <ul className="divide-y divide-separator rounded-surface border border-separator">
+            <ul className="m-0 list-none divide-y divide-separator p-0">
               {queue.data.rows.map((d) => (
                 <DocumentRow key={d.id} d={d} />
               ))}
@@ -646,317 +1132,5 @@ function RegistrationDocuments({ athleteId }: { athleteId: string }) {
         ) : null}
       </PageState>
     </DrawerSection>
-  );
-}
-
-function RegistrationReview({ id }: { id: RegistrationId }) {
-  const { t } = useI18n();
-  const labels = useEnrollmentLabels();
-  const q = useAdminRegistration(id);
-  const decide = useDecideRegistration();
-  const overlay = useRouteOverlay();
-  const [teamId, setTeamId] = useState<string | null>(null);
-  const [override, setOverride] = useState(false);
-  const [promoCode, setPromoCode] = useState("");
-  const [declining, setDeclining] = useState(false);
-
-  if (q.isPending)
-    return (
-      <ResourceDrawer title={t("console.enrollment.registrations.registration")}>
-        <RowsSkeleton label={t("console.enrollment.registrations.loading")} />
-      </ResourceDrawer>
-    );
-  if (q.isError)
-    return (
-      <ResourceDrawer title={t("console.enrollment.registrations.registration")}>
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      </ResourceDrawer>
-    );
-
-  const { registration: r, placements, lead, duplicateOf } = q.data;
-  const chosen =
-    placements.find((p) => p.teamId === (teamId ?? r.preferredTeamId ?? placements[0]?.teamId)) ??
-    null;
-  const reviewable = r.can.review;
-  const checks = reviewChecks(
-    { registration: r, placements, duplicateOf },
-    chosen?.teamId ?? null,
-    override,
-  );
-
-  const act = (decision: RegistrationDecision, reason?: string) =>
-    runWithToast(
-      () =>
-        decide.mutateAsync({
-          registrationId: r.id,
-          decision,
-          teamId: chosen?.teamId as never,
-          planId: chosen?.plan?.id,
-          promoCode: decision === "accept" ? promoCode.trim() || undefined : undefined,
-          reason,
-          ageOverride: override || undefined,
-        }),
-      decision === "accept"
-        ? t("console.enrollment.registrations.accepted", {
-            child: r.child.firstName,
-            team: chosen?.teamName ?? "",
-            guardian: r.guardian.firstName,
-          })
-        : decision === "waitlist"
-          ? t("console.enrollment.registrations.waitlisted", {
-              child: r.child.firstName,
-              team: chosen?.teamName ?? "",
-            })
-          : decision === "decline"
-            ? t("console.enrollment.registrations.declined")
-            : t("console.enrollment.registrations.markedInReview"),
-    ).then((ok) => {
-      if (ok && decision !== "start_review") overlay.handleSuccess();
-      return ok;
-    });
-
-  const primary =
-    !reviewable || !chosen
-      ? undefined
-      : chosen.free > 0
-        ? {
-            label: t("console.enrollment.registrations.acceptInto", { team: chosen.teamName }),
-            onPress: () => void act("accept"),
-            isPending: decide.isPending,
-            isDisabled: !chosen.eligible && !override,
-            access: { resource: "registrations", action: "approve" },
-          }
-        : {
-            label: t("console.enrollment.registrations.addToWaitlist"),
-            onPress: () => void act("waitlist"),
-            isPending: decide.isPending,
-            access: { resource: "registrations", action: "edit" },
-          };
-
-  return (
-    <ResourceDrawer
-      meta={
-        <>
-          <RegistrationChip status={r.status} />
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{labels.registrationChannel(r.channel)}</Chip.Label>
-          </Chip>
-          {r.waitlistPosition ? (
-            <Chip size="sm" variant="soft">
-              <Chip.Label>
-                {t("console.enrollment.registrations.waitlistPosition", {
-                  position: r.waitlistPosition,
-                })}
-              </Chip.Label>
-            </Chip>
-          ) : null}
-        </>
-      }
-      primary={primary}
-      secondary={
-        reviewable
-          ? [
-              ...(r.status === "submitted"
-                ? [
-                    {
-                      label: t("console.enrollment.registrations.markInReview"),
-                      onPress: () => void act("start_review"),
-                      variant: "secondary" as const,
-                    },
-                  ]
-                : []),
-              {
-                label: t("console.enrollment.registrations.decline"),
-                onPress: () => setDeclining(true),
-                variant: "danger-soft" as const,
-              },
-            ]
-          : []
-      }
-      subtitle={`${programmeName(r.sportKey)} · ${t("console.enrollment.registrations.receivedOn", { date: formatDateTime(r.submittedAt) })}`}
-      title={`${r.child.firstName} ${r.child.lastName}`}
-    >
-      <div className="space-y-6">
-        {duplicateOf ? (
-          <Notice kind="warning">
-            <span>
-              <strong>{t("console.enrollment.registrations.duplicateTitle")}</strong>{" "}
-              {t("console.enrollment.registrations.duplicateBody", { name: duplicateOf.name })}
-            </span>
-          </Notice>
-        ) : null}
-        <DrawerSection title={t("console.enrollment.registrations.child")}>
-          <DrawerFacts
-            items={[
-              {
-                label: t("console.enrollment.registrations.dob"),
-                value: t("console.enrollment.registrations.dobValue", {
-                  date: formatDate(r.child.dateOfBirth),
-                  age: r.age,
-                }),
-              },
-              {
-                label: t("console.enrollment.registrations.gender"),
-                value:
-                  r.child.gender === "female"
-                    ? t("console.enrollment.registrations.girl")
-                    : t("console.enrollment.registrations.boy"),
-              },
-              ...(r.child.medicalNotes
-                ? [
-                    {
-                      label: t("console.enrollment.registrations.medicalNotes"),
-                      value: r.child.medicalNotes,
-                      wide: true,
-                    },
-                  ]
-                : []),
-              ...(r.message
-                ? [
-                    {
-                      label: t("console.enrollment.registrations.familyMessage"),
-                      value: r.message,
-                      wide: true,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </DrawerSection>
-        <DrawerSection title={t("console.enrollment.registrations.guardian")}>
-          <DrawerFacts
-            items={[
-              {
-                label: t("console.enrollment.registrations.name"),
-                value: `${r.guardian.firstName} ${r.guardian.lastName}`,
-              },
-              {
-                label: t("console.enrollment.registrations.account"),
-                value: r.guardian.userId
-                  ? t("console.enrollment.registrations.familyAccount")
-                  : t("console.enrollment.registrations.accountLater"),
-              },
-              { label: t("console.enrollment.registrations.email"), value: r.guardian.email },
-              {
-                label: t("console.enrollment.registrations.phone"),
-                value: r.guardian.phone ?? "—",
-              },
-              {
-                label: t("console.enrollment.registrations.marketing"),
-                value: r.marketingConsent
-                  ? t("console.enrollment.registrations.consented")
-                  : t("console.enrollment.registrations.noConsent"),
-              },
-              ...(lead
-                ? [
-                    {
-                      label: t("console.enrollment.registrations.lead"),
-                      value: t("console.enrollment.registrations.fromCrm", {
-                        stage: labels.leadStage(lead.stage),
-                      }),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </DrawerSection>
-        {reviewable ? <ReviewChecks checks={checks} /> : null}
-        {r.form ? <RegistrationAnswers form={r.form} /> : null}
-        {/* Trial-day video (video.trialDay): the trialist's clips and stats when this request
-            came from a trial; hidden for anyone the server doesn't answer. */}
-        <TrialistVideoSection registrationId={r.id} />
-        {r.result?.athleteId ? <RegistrationDocuments athleteId={r.result.athleteId} /> : null}
-        {r.status === "declined" && r.declineReason ? (
-          <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
-            <p className="type-small">{r.declineReason}</p>
-          </DrawerSection>
-        ) : null}
-        {reviewable ? (
-          <DrawerSection title={t("console.enrollment.registrations.placeOnTeam")}>
-            {placements.length === 0 ? (
-              <p className="type-small text-muted">
-                {t("console.enrollment.registrations.noTeams", {
-                  programme: programmeName(r.sportKey),
-                })}
-              </p>
-            ) : (
-              <RadioGroup
-                aria-label={t("console.enrollment.registrations.team")}
-                className="gap-2"
-                value={chosen?.teamId ?? null}
-                onChange={(v) => {
-                  setTeamId(v);
-                  setOverride(false);
-                }}
-              >
-                {placements.map((p) => (
-                  <PlacementRow key={p.teamId} p={p} preferred={p.teamId === r.preferredTeamId} />
-                ))}
-              </RadioGroup>
-            )}
-            {chosen && !chosen.eligible && chosen.free > 0 ? (
-              <Checkbox isSelected={override} onChange={setOverride}>
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Label>{t("console.enrollment.registrations.ageOverride")}</Label>
-                </Checkbox.Content>
-              </Checkbox>
-            ) : null}
-            {chosen?.plan && chosen.free > 0 ? (
-              <TextField
-                fullWidth
-                maxLength={40}
-                name="promoCode"
-                value={promoCode}
-                onChange={setPromoCode}
-              >
-                <Label>{t("console.enrollment.registrations.promoCode")}</Label>
-                <Input autoCapitalize="characters" autoComplete="off" />
-                <Description>{t("console.enrollment.registrations.promoCodeHint")}</Description>
-              </TextField>
-            ) : null}
-            {decide.isError ? (
-              <p className="type-small text-danger" role="alert">
-                {errorMessage(decide.error)}
-              </p>
-            ) : null}
-          </DrawerSection>
-        ) : r.result?.teamId ? (
-          <DrawerSection title={t("console.enrollment.registrations.outcome")}>
-            <DrawerFacts
-              items={[
-                {
-                  label: t("console.enrollment.registrations.team"),
-                  value: r.resultTeamName ?? "—",
-                },
-                {
-                  label: t("console.enrollment.registrations.athlete"),
-                  value: r.result.athleteId
-                    ? t("console.enrollment.registrations.created")
-                    : t("console.enrollment.registrations.notYet"),
-                },
-                {
-                  label: t("console.enrollment.registrations.firstInvoice"),
-                  value: r.result.invoiceId ?? "—",
-                },
-              ]}
-            />
-          </DrawerSection>
-        ) : null}
-      </div>
-      <NotePrompt
-        required
-        confirmLabel={t("console.enrollment.registrations.declineRegistration")}
-        description={t("console.enrollment.registrations.declineHint")}
-        isOpen={declining}
-        label={t("console.enrollment.registrations.reason")}
-        title={t("console.enrollment.registrations.declineTitle", { child: r.child.firstName })}
-        tone="danger"
-        onOpenChange={setDeclining}
-        onSubmit={(reason) => act("decline", reason)}
-      />
-    </ResourceDrawer>
   );
 }

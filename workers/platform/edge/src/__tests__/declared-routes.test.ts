@@ -109,7 +109,7 @@ test("a host whose Worker is missing stays declared and catalogued, and is not a
   }
 });
 
-test("production declares the whole host set but attaches none of it yet (steps 3 and 4)", () => {
+test("production declares the whole host set but attaches only part of it (steps 3 and 4; ACA-2928 console + ops)", () => {
   const decl = new Set(declared("production").map((r) => r.pattern));
   for (const p of [
     "academorix.com/*",

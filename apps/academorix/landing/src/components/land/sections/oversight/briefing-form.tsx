@@ -37,6 +37,7 @@ import type {
 
 import { fromSubmit, useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
+import { LegalText } from "../../util/legal-lang";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -272,10 +273,14 @@ export function BriefingForm({
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {copy.consent}
+            <LegalText>{copy.consent}</LegalText>
           </Checkbox.Content>
         </Checkbox>
-        {errors.consent ? <p className="text-sm text-danger">{errors.consent}</p> : null}
+        {errors.consent ? (
+          <p className="text-sm text-danger">
+            <LegalText>{errors.consent}</LegalText>
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">

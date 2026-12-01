@@ -60,7 +60,8 @@ export function setRelationsForTests(f: ((a: AuthData) => Relations) | null) {
   relationsOverride = f;
 }
 
-async function relationsOf(a: AuthData): Promise<Relations> {
+/** The caller's relationships (children, own athlete record) from people; {} when unreadable. */
+export async function relationsOf(a: AuthData): Promise<Relations> {
   if (relationsOverride) return relationsOverride(a);
   try {
     const r = await people.relationships();

@@ -1,4 +1,4 @@
-import { defaultSignInPolicy, type SignInMethod, type SignInPolicy } from "@academorix/domain";
+import { defaultSignInPolicy, type SignInPolicy } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
@@ -8,6 +8,15 @@ import {
   academyHostPolicy,
   tightenToFloor,
 } from "../../sign_in/functions/sign-in-policy-rules.function";
+
+// The pure verdict lives in realm-session-rule.ts: the OAuth consent (ACA-2715) and the realm entry
+// rule on every host (ACA-2778) judge a session with it too.
+export {
+  judgeRealmSession,
+  realmFactorProved,
+  type RealmSessionFacts,
+  type RealmVerdict,
+} from "../actions/realm-session-rule";
 
 /*
  * A realm's sign-in policy on its own hosts (sign-in by realm, step e). The authHandler applies it
@@ -60,63 +69,30 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
 }
 
 /**
- * The policy a session on an academy's own host is judged by, or null while the academy keeps its
- * older settings (not opted in): nothing more is checked there than before.
+ * The realm's policy read now from tenancy, never from the cache (and the cache refreshed with it),
+ * held to the platform floor for an organization. Throws when tenancy can't answer: the owner
+ * lockout checks (org-sso-lockout.ts, auth realm r3) refuse the change rather than act on a stale
+ * or default policy.
  */
-export async function academyRealmPolicy(tenantId: string): Promise<SignInPolicy | null> {
-  const { optedIn, policy } = await academySignInPolicy(tenantId);
-  return optedIn ? academyHostPolicy(policy) : null;
+export async function realmPolicyFresh(kind: string, id: string): Promise<SignInPolicy> {
+  const { policy: saved } = await tenancy.realmPolicy({ kind, id });
+  const policy = kind === "organization" ? tightenToFloor(saved, await signInFloor()) : saved;
+  if (cache.size > 5000) cache.clear();
+  cache.set(`${kind}:${id}`, { at: Date.now(), policy });
+  return policy;
 }
-
-export interface RealmSessionFacts {
-  createdAt: string | null;
-  lastActiveAt: string | null;
-  signInMethod: string | null;
-  secondFactor: string | null;
-  /** A step-up (POST /identity/me/step-up) on this session proves a factor too. */
-  secondFactorAt: string | null;
-  providerMfa: boolean;
-}
-
-export type RealmVerdict =
-  | { ok: false; reason: "absolute" | "idle" | "method" }
-  | { ok: true; factorDue: boolean; stepUpMinutes: number };
 
 /**
- * Pure: whether the session carries a second factor a realm accepts: a sign-in or step-up with an
- * authenticator app, a backup code or a passkey, or the provider's own MFA. A code emailed for a
- * step-up (`secondFactor = email_code`, step-up.ts) is a mailbox-only proof and is NOT a second
- * factor here (as `requireEnrolledSecondFactor`, platform/service-kit/step-up.ts, already says). A stamp with no
- * label (`secondFactorAt` alone, an older session) still counts.
+ * The policy a session on an academy's own host is judged by, or null while the academy keeps its
+ * older settings (not opted in): nothing more is checked there than before. `failClosed` throws
+ * when the policy can't be read at all (outside assistants' connections, ACA-2715).
  */
-export function realmFactorProved(
-  s: Pick<RealmSessionFacts, "secondFactor" | "secondFactorAt" | "providerMfa">,
-): boolean {
-  if (s.providerMfa) return true;
-  if (s.secondFactor) return s.secondFactor !== "email_code";
-  return !!s.secondFactorAt;
-}
-
-/** Pure: the realm policy's verdict on a session at `now`. */
-export function judgeRealmSession(
-  policy: SignInPolicy,
-  s: RealmSessionFacts,
-  now = Date.now(),
-): RealmVerdict {
-  const created = s.createdAt ? Date.parse(s.createdAt) : NaN;
-  if (Number.isFinite(created) && now - created > policy.session.absoluteHours * 3_600_000)
-    return { ok: false, reason: "absolute" };
-  const last = s.lastActiveAt ? Date.parse(s.lastActiveAt) : NaN;
-  if (Number.isFinite(last) && now - last > policy.session.idleMinutes * 60_000)
-    return { ok: false, reason: "idle" };
-  // A realm's hosts accept only sessions made with one of its methods; an unrecorded method
-  // (a session from before migration 31, a dev sign-in) signs in again.
-  const method = s.signInMethod as SignInMethod | null;
-  if (!method || !policy.methods.allowed.includes(method)) return { ok: false, reason: "method" };
-  if (policy.methods.required && !policy.methods.required.includes(method))
-    return { ok: false, reason: "method" };
-  const factorDue = policy.secondFactor !== "off" && !realmFactorProved(s);
-  return { ok: true, factorDue, stepUpMinutes: policy.stepUp.minutes };
+export async function academyRealmPolicy(
+  tenantId: string,
+  failClosed = false,
+): Promise<SignInPolicy | null> {
+  const { optedIn, policy } = await academySignInPolicy(tenantId, failClosed);
+  return optedIn ? academyHostPolicy(policy) : null;
 }
 
 /** Note activity on a realm session, at most once a minute (best effort). */

@@ -1,64 +1,42 @@
+/*
+ * Why a passkey ceremony failed: the one shared map (ACA-2765) lives in `@academorix/domain`
+ * (packages/academorix/domain/src/core/site/passkey-failure.ts) so the shared web parts, every app and the
+ * server read the same lists. Re-exported here, where the apps have always read it.
+ */
+import { passkeyErrorName } from "@academorix/domain";
+
 import { isIdentityError } from "./errors";
 
-/*
- * Why a passkey ceremony failed, as the WebAuthn DOMException name the browser raised — so the
- * apps can say something more useful than "it didn't work" (spec 044, 4.3 / 6.1).
- *
- * Better Auth's passkey client wraps the browser error in SimpleWebAuthn's `WebAuthnError` and
- * keeps only its `code`; this maps the code (or a raw DOMException name in the message) back:
- *
- *   NotAllowedError     the prompt was dismissed, timed out, or no passkey matched
- *   AbortError          the ceremony was cancelled by the page
- *   SecurityError       the page's domain doesn't match the relying party id (a setup problem)
- *   InvalidStateError   this device already holds a passkey for the account
- *   NotSupportedError   no authenticator / algorithm the browser can use
- */
-
-export type PasskeyErrorName =
-  | "NotAllowedError"
-  | "AbortError"
-  | "SecurityError"
-  | "InvalidStateError"
-  | "NotSupportedError"
-  | "UnknownError";
-
-const BY_CODE: Record<string, PasskeyErrorName> = {
-  AUTH_CANCELLED: "NotAllowedError",
-  ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY: "NotAllowedError",
-  ERROR_CEREMONY_ABORTED: "AbortError",
-  ERROR_INVALID_DOMAIN: "SecurityError",
-  ERROR_INVALID_RP_ID: "SecurityError",
-  ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: "InvalidStateError",
-  ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT: "NotSupportedError",
-  ERROR_AUTHENTICATOR_MISSING_USER_VERIFICATION_SUPPORT: "NotSupportedError",
-  ERROR_AUTHENTICATOR_NO_SUPPORTED_PUBKEYCREDPARAMS_ALG: "NotSupportedError",
-};
-
-const NAMES: readonly PasskeyErrorName[] = [
-  "NotAllowedError",
-  "AbortError",
-  "SecurityError",
-  "InvalidStateError",
-  "NotSupportedError",
-];
+export {
+  isPasskeyCancel,
+  nativePasskeyErrorName,
+  PASSKEY_APPS,
+  PASSKEY_CEREMONIES,
+  PASSKEY_ERROR_NAMES,
+  PASSKEY_FAILURE_COPY_KEYS,
+  passkeyBreadcrumb,
+  passkeyErrorName,
+  passkeyFailure,
+  passkeyFailureCopyKey,
+  passkeyFailureLine,
+  passkeyFailureReport,
+  passkeyFailureRole,
+  type PasskeyApp,
+  type PasskeyBreadcrumb,
+  type PasskeyCeremony,
+  type PasskeyErrorName,
+  type PasskeyFailure,
+  type PasskeyFailureCopyKey,
+  type PasskeyFailureLine,
+  type PasskeyFailureReport,
+  type PasskeySurface,
+} from "@academorix/domain";
 
 /**
- * The person closed the prompt, cancelled it or let it time out (`NotAllowedError`, `AbortError`):
- * not an error to show (ui.md 5g.8, "A closed system prompt is not an error"). Every other name is a
- * real failure, said in plain words with no error name.
+ * Whether a failed passkey call failed in the ceremony itself (the browser's or the platform's
+ * sheet), not on the server or the network (ACA-2765): only these are explained by the shared map
+ * and reported. A server or network answer arrives as an `IdentityError` with no WebAuthn name.
  */
-export function isPasskeyCancel(name: PasskeyErrorName): boolean {
-  return name === "NotAllowedError" || name === "AbortError";
-}
-
-/** The WebAuthn error name behind a failed passkey call (`UnknownError` when it can't tell). */
-export function passkeyErrorName(e: unknown): PasskeyErrorName {
-  const detail = isIdentityError(e) ? (e.detail ?? "") : "";
-  const raw = e as { name?: unknown; message?: unknown } | null;
-  const name = typeof raw?.name === "string" ? raw.name : "";
-  const message = typeof raw?.message === "string" ? raw.message : "";
-  if (BY_CODE[detail.toUpperCase()]) return BY_CODE[detail.toUpperCase()]!;
-  return (
-    NAMES.find((n) => name === n || message.includes(n) || detail.includes(n)) ?? "UnknownError"
-  );
+export function isPasskeyCeremonyFailure(e: unknown): boolean {
+  return !isIdentityError(e) || passkeyErrorName(e) !== "UnknownError";
 }

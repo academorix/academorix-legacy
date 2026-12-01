@@ -92,6 +92,29 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
   principal, the sessions, the 401s. Assertions are labelled LIVE. Neither mode runs `services/oversight`.
   The live run signs the inspector out of every other device: use it on a local database only.
 
+### Journeys on the mock server
+
+`apps/e2e/oversight` (the `@academorix/e2e` package, ACA-819) drives the app on its HTTP adapter with the page
+answering its own calls from the package's mock server: a `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1` build
+served by `vite preview` on :4400, no backend, no Worker. Three Playwright projects, only with `E2E_ONLY=oversight`:
+
+- `oversight`: the screens of the last waves load through the adapter (approvals, applications, sent reports, the
+  exceptions count, the visit inboxes and routes, pilot set-up, compare, national; the settings sections for
+  approvals, visit rules and devices), and journeys through them: the approvals scopes, an application opened
+  from its row, the call desk for the call-centre official and "Not available" for one without the section, a
+  session that ends while a screen is open (the sign-in in place, same address), and Arabic right to left.
+- `oversight-a11y` and `oversight-a11y-rtl`: axe (blocking) over `/` signed in, the sign-in and `/register`, in
+  English and in Arabic.
+
+```bash
+pnpm --filter @academorix/e2e e2e:oversight          # builds into apps/e2e/.cache/oversight-mock, serves :4400
+```
+
+A journey signs in as the hybrid build does (`src/lib/backend.ts`): it catches `window.__oversightMock` as the app
+sets it, opens an official's session on the mock and picks the official on the mock's fixture
+(`apps/e2e/oversight/support/mock.ts`). Every word it looks for is read from the catalogue. The build is a mock
+build: it holds the fixture and is never deployed.
+
 ## Production mode
 
 One build flag decides what the app is: `VITE_OVERSIGHT_MODE=demo|production` (`src/functions/mode.function.ts`; unset is `demo`
@@ -144,13 +167,14 @@ a wrong one stops the app before the first render and the page names the variabl
 | `VITE_OVERSIGHT_MAP_STYLE_LIGHT` | build | no | CARTO Positron | the light map style document: `https`, no key in the address (`src/functions/map-config.function.ts` is the only reader) |
 | `VITE_OVERSIGHT_MAP_STYLE_DARK` | build | no | CARTO Dark Matter | the dark map style document, same rules |
 | `VITE_OVERSIGHT_BUILD_ID` | build | no | the commit's short id, else `dev` | the build id support asks for; `vite.config.ts` fills it from `OVERSIGHT_BUILD_ID` or `GITHUB_SHA` |
-| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter, once one is wired (`src/functions/error-reporting.function.ts`); unset reports nothing |
+| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter (`src/lib/sentry.ts`): `https://<public key>@<host>/<project>`, never a secret key; unset reports nothing |
 | `API_ORIGIN` | Worker | yes | none | the Encore API the proxy forwards to |
 | `AUTH_ORIGIN` | Worker | yes | none | the Academorix sign-in host the browser is sent to |
 | `ENVIRONMENT` | Worker | yes | `local` | `local`, `demo`, `staging` or `production`; `demo` is never indexed and never asks the API about a host |
 | `BUILD_ID` | Worker | no | unset | sent as `X-Oversight-Build` on every response |
 | `MAP_TILE_ORIGINS` | Worker | no | CARTO's two origins | the origins of the map's style, tiles, glyphs and sprite (Content-Security-Policy `connect-src` and `img-src`); change it with the two style variables |
 | `OBJECT_STORE_ORIGIN` | Worker | no | unset | the object store that signed file links and published crests point to (`connect-src`, `img-src`); unset names none |
+| `ERROR_REPORTER_ORIGIN` | Worker | no | unset | the origin of the DSN's host (`connect-src`); set it with `VITE_OVERSIGHT_SENTRY_DSN`, or the browser refuses the reports |
 | `EDGE_WORKER_SHARED_SECRET` | Worker | no | unset | the name of the optional secret binding the owner sets through Infisical; never a value in a file |
 
 Development and QA flags that a deployment never sets: `VITE_OVERSIGHT_DATA` and `VITE_OVERSIGHT_DATA_<DOMAIN>` (the
@@ -181,12 +205,17 @@ until it does every host is `noindex`.
 
 **The build id** is the commit's short id: in the page (`<meta name="oversight-build">`), in `dist/build.json`
 (`{ id, mode }`), on every response (`X-Oversight-Build`), on every error page beside the request id, and the release
-tag of a future error reporter.
+tag of the error reporter.
 
 **Errors.** `reportError` (`src/functions/error-reporting.function.ts`) is called by every error boundary, and `main.tsx` sends it
-the faults nobody caught (an uncaught script error, an unhandled rejection); it does nothing until a reporter is set.
-Wiring Sentry later is one change in that file, with `VITE_OVERSIGHT_SENTRY_DSN`, the DSN host in `connect-src`, and
-ADR 0008's rules (no user, no address, no record's content).
+the faults nobody caught (an uncaught script error, an unhandled rejection). A build with `VITE_OVERSIGHT_SENTRY_DSN`
+starts Sentry after the first paint (`src/lib/sentry.ts`; the SDK is its own chunk, never in the first load), and the
+Worker allows the DSN's host with `ERROR_REPORTER_ORIGIN`; without a DSN nothing is reported. ADR 0008's rules are
+code (`src/lib/error-scrub.ts`, tested): no user, IP, cookies, headers, bodies, query strings or fragments; an address
+keeps its route words only (every other segment is `:id`); navigation is the only breadcrumb; messages lose emails,
+ids, dates, numbers and tokens, and an `ApiError`'s message is withheld; tags are the boundary's area, a stale chunk,
+the error's stable code and the server's request id. An answer the official can act on (refused, not found, a field
+to fix) is not reported. The SDK's own global handlers, console capture, sessions, tracing and replay are off.
 
 **Bundle.** The first load is measured by `packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs` after each build (it prints which
 mode it measured). One budget serves both modes: the production build is the smaller one, because the demo's screens,
@@ -291,9 +320,12 @@ authority, switches on the states of the product (first run and the others) and 
 
 ## What the build lane needs
 
-The app is **not in any workflow yet**. Nothing here deploys it; the build lane adds it to
-`.github/workflows/frontends.yml` and `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` (a target beside
-`operator`) and makes the first deploy.
+**Staging** deploys through `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` (ACA-2864): `bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh staging oversight`,
+and `staging all` includes it. The script runs a production-mode build (`VITE_OVERSIGHT_MODE=production`,
+`OVERSIGHT_BUILD_ID=<commit short id>`), then `wrangler deploy --env staging` with `BUILD_ID`, `API_ORIGIN`
+(`https://staging.api.academorix.com`) and `AUTH_ORIGIN` (`https://staging.console.academorix.com`) as `--var`s.
+**Production is off:** the script refuses `prod oversight` and leaves it out of `prod all`; dev, staging-aws and
+preview refuse it too. `.github/workflows/frontends.yml` does not list `apps/oversight` in its push paths yet.
 
 | What | Value |
 | --- | --- |

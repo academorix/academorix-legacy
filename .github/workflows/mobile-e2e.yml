@@ -8,7 +8,7 @@
 #   Infisical vault `/ci`, env `staging`, via GitHub OIDC (.github/actions/vault-secrets, needs the
 #   repository variables INFISICAL_IDENTITY_ID + INFISICAL_PROJECT_SLUG): HEROUI_AUTH_TOKEN,
 #   UNIWIND_AUTH_TOKEN (licensed installs), DEMO_PASSWORD, EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN,
-#   EMAIL_HESSA (staging persona sign-in); E2E_INBOX_DOMAIN, E2E_INBOX_API_KEY (the e2e inbox the
+#   EMAIL_HESSA, EMAIL_REEM (staging persona sign-in); E2E_INBOX_DOMAIN, E2E_INBOX_API_KEY (the e2e inbox the
 #   `account-deletion` suite reads its emailed links from). Masked in every log line, never echoed.
 #   Fallback while the vault is not wired: repository / environment secrets of the same names. A
 #   vault value always wins; the fallback only fills a name the vault left empty.
@@ -89,10 +89,11 @@ jobs:
           FALLBACK_EMAIL_LINA: ${{ secrets.EMAIL_LINA }}
           FALLBACK_EMAIL_ZAIN: ${{ secrets.EMAIL_ZAIN }}
           FALLBACK_EMAIL_HESSA: ${{ secrets.EMAIL_HESSA }}
+          FALLBACK_EMAIL_REEM: ${{ secrets.EMAIL_REEM }}
           FALLBACK_E2E_INBOX_DOMAIN: ${{ secrets.E2E_INBOX_DOMAIN }}
           FALLBACK_E2E_INBOX_API_KEY: ${{ secrets.E2E_INBOX_API_KEY }}
         run: |
-          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY; do
+          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA EMAIL_REEM E2E_INBOX_DOMAIN E2E_INBOX_API_KEY; do
             fallback="FALLBACK_$name"
             if [ -z "${!name:-}" ] && [ -n "${!fallback:-}" ]; then
               echo "::add-mask::${!fallback}"
@@ -105,11 +106,13 @@ jobs:
           if [ "$SUITE" = "account-deletion" ]; then
             # The front desk (Hessa) adds the throwaway guardian; the inbox delivers its links.
             names="DEMO_PASSWORD EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY"
-          elif [ "$SUITE" = "device-qa" ]; then
-            # Every persona, the front desk included.
-            names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA"
-          else
+          elif [ "$SUITE" = "smoke" ]; then
+            # The personas of the `smoke` journeys.
             names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN"
+          else
+            # full and device-qa run every journey without the android / dev-only tags: every persona
+            # they sign in as (ACA-74; scripts/lib/maestro-staging.test.ts keeps this list complete).
+            names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA EMAIL_REEM"
           fi
           for name in $names; do
             test -n "${!name:-}" || { echo "::error::$name is in neither the Infisical vault /ci (staging) nor the repository secrets"; exit 1; }
@@ -160,7 +163,7 @@ jobs:
       - name: Run journeys
         if: env.SUITE == 'smoke' || env.SUITE == 'full' || env.SUITE == 'device-qa'
         run: |
-          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android,dev-only")
+          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android,dev-only,push")
           locales=$([ "$SUITE" = "full" ] && echo "en ar" || echo "en")
           # device-qa: the persona journeys on the iPhone, English (Arabic is its own check below).
           udids=$([ "$SUITE" = "device-qa" ] && echo "$IPHONE_UDID" || echo "$IPHONE_UDID $IPAD_UDID")
@@ -176,6 +179,7 @@ jobs:
               maestro --device "$udid" test $tags \
                 -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
                 -e EMAIL_LINA="$EMAIL_LINA" -e EMAIL_ZAIN="$EMAIL_ZAIN" -e EMAIL_HESSA="${EMAIL_HESSA:-}" \
+                -e EMAIL_REEM="${EMAIL_REEM:-}" \
                 --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
                 apps/academorix/mobile/__tests__/maestro/journeys || status=1
             done
@@ -184,7 +188,7 @@ jobs:
 
       # ACA-278: delete a throwaway account on staging and check sign-in is refused. English, iPhone
       # only. The values go to Maestro with -e (masked in the log); the flow's onFlowComplete removes
-      # the front desk's guardian link again, the account is erased after 30 days.
+      # the front desk's guardian link again, the account is erased within 30 days.
       - name: Account deletion (throwaway account on staging)
         if: env.SUITE == 'account-deletion'
         run: |
@@ -216,6 +220,32 @@ jobs:
           bash apps/academorix/mobile/scripts/device-qa-ios.sh --device "$IPHONE_UDID" \
             --out "$OUT/device-qa-ios" --derived-data "$RUNNER_TEMP/device-qa-dd"
 
+      # Spec 050 Requirement 15.3 (row 4.33): push routing with simulated pushes. Sara signs in once
+      # (notifications allowed), then for each payload the app is closed, `xcrun simctl push` sends
+      # it and the flow taps the banner: the in-app deepLink opens its screen, an off-site one the
+      # inbox. The payloads carry ids and a path only, never a child's name (lib/push-payloads.test.ts).
+      - name: Push taps
+        if: ${{ !cancelled() && env.SUITE == 'full' }}
+        run: |
+          xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLanguages -array en
+          xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLocale -string en_US
+          dir="$OUT/push"
+          mkdir -p "$dir"
+          status=0
+          push_flow() {
+            maestro --device "$IPHONE_UDID" test \
+              -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
+              --format junit --output "$dir/$1.xml" --test-output-dir "$dir/$1" \
+              "apps/academorix/mobile/__tests__/maestro/journeys/$1.yaml" || status=1
+          }
+          push_flow push-sign-in
+          for pair in push-tap:schedule-changed push-tap-offsite:offsite-link; do
+            xcrun simctl terminate "$IPHONE_UDID" app.academorix.mobile || true
+            xcrun simctl push "$IPHONE_UDID" app.academorix.mobile "apps/academorix/mobile/__tests__/maestro/push/${pair#*:}.apns"
+            push_flow "${pair%%:*}"
+          done
+          exit $status
+
       # Spec 050 task 16.14: launch → first content of Today, Roster and Home on the iPhone,
       # reported in the run summary with a warning above 1.5 s (an alert, never a failure).
       - name: First-content timing
@@ -231,15 +261,16 @@ jobs:
             apps/academorix/mobile/__tests__/maestro/timing || true
           node apps/academorix/mobile/scripts/first-content-timing.mjs "$OUT/timing"
 
-      # Spec 050 task 9.1 adds the comparer and the reviewed baselines; until then this only notes it.
+      # Spec 050 task 9.1 (ACA-364): each journeys run ($OUT/<locale>/<udid>) is compared with the
+      # reviewed baselines of its device class (iPhone = phone-s, iPad = tablet-l), locale and the
+      # light theme. A device × locale with no baselines yet is noted and skipped; a person records
+      # them on a Mac (apps/academorix/mobile/__tests__/maestro/journeys/README.md § CI). Diffs land in $OUT/diffs.
       - name: Compare screenshots
         if: always() && (env.SUITE == 'smoke' || env.SUITE == 'full')
         run: |
-          if [ -f apps/academorix/mobile/scripts/compare-screenshots.mjs ] && [ -d apps/academorix/mobile/__tests__/maestro/baselines ]; then
-            node apps/academorix/mobile/scripts/compare-screenshots.mjs --screenshots "$OUT" --diffs "$OUT/diffs"
-          else
-            echo "::notice::No screenshot comparer or baselines yet (spec 050 task 9.1); skipped."
-          fi
+          locales=$([ "$SUITE" = "full" ] && echo "en ar" || echo "en")
+          node apps/academorix/mobile/scripts/compare-screenshot-runs.mjs --out "$OUT" --locales "$locales" \
+            --phone "$IPHONE_UDID" --tablet "$IPAD_UDID"
 
       - name: Upload reports, screenshots and diffs
         if: always()

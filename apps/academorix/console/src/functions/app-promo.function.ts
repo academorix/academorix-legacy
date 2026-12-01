@@ -153,3 +153,15 @@ export function handoffDue(o: {
 }): boolean {
   return o.always && o.usesApp && o.os !== null && o.arrived && !o.shownThisTab && !o.fromDesktop;
 }
+
+/**
+ * The "On your computer" row (ACA-2627): only where a production installer is public and the
+ * person is not already in the desktop app. Before the first release it would only lead to a page
+ * that says "Coming soon".
+ */
+export function desktopRowShown(o: {
+  inDesktopApp: boolean;
+  installerPublished: boolean;
+}): boolean {
+  return o.installerPublished && !o.inDesktopApp;
+}

@@ -67,7 +67,7 @@ The same file quotes Encore's platform objectives (RTO 8 h, RPO 24 h). Those are
 ## 4. Who can restore and who decides
 
 - The owner decides to restore, and the owner runs every production command.
-- Qossai is a second decider only when the breach procedure applies (DPA section 10: notice to the Academy within 48 hours; `apps/academorix/docs/src/internal/runbooks/incident.md` step 4).
+- Qossai is a second decider only when the breach procedure applies (DPA v2.2 section 7: notice to the Academy within 24 hours, update within 48 hours; `apps/academorix/docs/src/internal/runbooks/incident.md` step 4).
 - Write the restore time, the reason and the decision in the incident issue.
 
 ## 5. Restore procedures

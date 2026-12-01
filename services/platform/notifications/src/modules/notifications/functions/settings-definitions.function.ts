@@ -70,8 +70,13 @@ const UI = { customPage: "notifications" } as const;
  * sealed under the academy's data key by settings, written by the SMS provider page (`sms-api.ts`,
  * its custom page), and readable in plaintext by this module only (`sms-config.ts`). One key per
  * provider; the value is the provider's credential fields as a JSON object string.
+ *
+ * Written, replaced and cleared only with `notifications.providers.manage` (ACA-2676), on every
+ * path: the SMS provider page and the generic `PUT /settings/values` / reset both check this
+ * definition. Not `notifications.settings.edit` (a branch manager's notification defaults) and not
+ * `settings.tenant.edit`; guests of an organization that requires single sign-on never hold it.
  */
-const SECRET_EDIT = { tenant: "settings.tenant.edit" } as const;
+const SECRET_EDIT = { tenant: "notifications.providers.manage" } as const;
 
 /** The Setting Key holding an academy's credentials for `provider`. */
 export const smsCredentialsKey = (provider: SmsProviderId) =>

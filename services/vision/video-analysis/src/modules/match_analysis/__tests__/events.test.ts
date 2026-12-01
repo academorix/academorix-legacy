@@ -359,7 +359,8 @@ describe("the 30-day window of a removed event", () => {
     await ageTo(gone!.id, 31);
     await ageTo(young!.id, 5);
     expect(await rows()).toHaveLength(2);
-    await runRetention();
+    // The run reports how many removed events it deleted (a count, never which ones).
+    expect((await runRetention()).eventsPurged).toBeGreaterThanOrEqual(1);
     // The old removal is gone for good; the young one can still be brought back; live events stay.
     expect((await rows()).map((r) => r.id)).toEqual([young!.id]);
     expect(

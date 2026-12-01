@@ -163,6 +163,9 @@ export const OPS_ROUTE_SERVES = {
   adminPickupEvents:
     fits<Serves<Wire<"safety", "adminPickupEvents">, Out<"adminPickupEvents">>>(true),
   consentReport: fits<Serves<Wire<"safety", "consentReport">, Out<"consentReport">>>(true),
+  recordPaperConsentForm:
+    fits<Serves<Wire<"safety", "recordPaperConsentForm">, Out<"recordPaperConsentForm">>>(true),
+  paperFormFileUrl: fits<Serves<Wire<"safety", "paperFormFileUrl">, Out<"paperFormFileUrl">>>(true),
   adminAccessLog:
     fits<Serves<Wire<"safety", "adminAccessLog">["rows"], Out<"adminAccessLog">>>(true),
   adminIncidentReporting:

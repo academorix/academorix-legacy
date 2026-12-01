@@ -1,0 +1,39 @@
+{
+  "name": "@academorix/chunk-reload",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One guarded reload when a tab opened before a deploy asks for chunk files the new build no longer has (ACA-2866): the once-per-session flag, the failure classifier, and the listeners for Vite (vite:preloadError) and Next (chunk load errors). No product words, no UI.",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./react": {
+      "academorix-source": "./src/react.tsx",
+      "types": "./dist/react.d.mts",
+      "default": "./dist/react.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc .",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

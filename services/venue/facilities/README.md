@@ -106,6 +106,79 @@ is then deleted (the table is dropped once every academy has moved).
 Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
 `venues.test.ts` (the venue shape), `hire-income.test.ts` (terms and extras, flag on and off), `hire-quotes.test.ts` (quotes), `isolation.test.ts`, `migrations.test.ts`.
 
+## Use and money by space, off-peak price suggestions (ACA-1495, LV8; flag `facilities.spaceMoney`)
+
+Threat model: `apps/academorix/docs/src/internal/security/threat-model-space-money-aca-1495.md`. Every endpoint checks, in this order and before any
+read, write or replay: the session's academy, the flag `facilities.spaceMoney` (off everywhere: `not_found`,
+`facilities_space_money_not_available`), the money gate (`payments`, ACA-2235: `money_module_off`, `gate.ts`
+`moneyGate`), then `facilities.manage` somewhere and at each space's own scope (anything else is `not_found`). Pure rules
+in `space-money-core.ts` (integer minor units and basis points only, `floorDiv` / `ceilDiv`, never a float); endpoints in
+`space-money.ts`; table `space_price_suggestions` (migration 15, RLS ENABLE + FORCE, number above every facilities
+migration in flight, ACA-2851).
+
+| Endpoint                 | Method | Path                                                       | Permission                                 | Notes |
+| ------------------------ | ------ | ---------------------------------------------------------- | ------------------------------------------ | ----- |
+| `spaceUse`               | GET    | `/facilities/space-money/use`                              | `facilities.manage` at each space          | `from`, `to` (≤ 366 days), `bucket` day (≤ 62 days) / week / month; open, used, peak / off-peak minutes, utilisation bps, confirmed hire income (frozen price before tax), awaiting-payment apart, other currencies counted only |
+| `priceSuggestions`       | GET    | `/facilities/space-money/suggestions`                      | `facilities.manage` at each space          | `show` live (default) / all; `canPropose` / `canDecide` / `canWithdraw` / `canDismiss` are the server's answers |
+| `runPriceSuggestions`    | POST   | `/facilities/space-money/suggestions/run`                  | `facilities.manage` at each space          | the last 56 days (ending yesterday); a space with its OWN price, ≥ 20 h open off-peak time; off-peak use < 20% → −20%, < 40% → −10%, > 85% → +10% (never above peak), rounded to a price step; supersedes open ones; skips a space with a proposal waiting; one AI call for the sentences |
+| `proposePriceChange`     | PUT    | `/facilities/space-money/suggestions/:suggestionId/propose`  | `facilities.manage` at the space           | open only; whole minor units, ≠ today, ½–1½ × today, ≤ peak; a person only (no API key, no system job), not in a support session |
+| `approvePriceChange`     | PUT    | `/facilities/space-money/suggestions/:suggestionId/approve`  | `facilities.manage` at the space           | a SECOND manager (never the proposer, never in a support session), exactly the proposed price, on the profile version it was made on; the space's off-peak price changes in the same transaction under the facilities lock |
+| `rejectPriceChange`      | PUT    | `/facilities/space-money/suggestions/:suggestionId/reject`   | `facilities.manage` at the space           | a second manager; nothing changes |
+| `withdrawPriceChange`    | PUT    | `/facilities/space-money/suggestions/:suggestionId/withdraw` | the proposer (with `facilities.manage`)    | nothing changes |
+| `dismissPriceSuggestion` | PUT    | `/facilities/space-money/suggestions/:suggestionId/dismiss`  | `facilities.manage` at the space           | open only; nothing changes |
+
+Statuses: `open` → `proposed` → `applied` | `rejected` | `withdrawn`; `open` → `dismissed` | `superseded`; a live one
+past `expires_at` (14 days) reads and becomes `expired`. The database holds the second-person rule too (CHECK). The
+Assistant (`ai.generate`, capability `facilities.price-suggestion`, operator switch `ai.capabilities.off`) sees words
+only and writes one sentence per suggestion through a tool; a sentence with a digit, a currency, a percentage, a link or
+markup is replaced by the fixed one, as is every sentence while the academy's AI is off or refuses. Audit:
+`price_suggestion.made`, `price_suggestion.dismissed`, `price_change.proposed`, `price_change.applied`,
+`price_change.rejected`, `price_change.withdrawn` (ids, prices and counts only). The client contract and hooks and the
+screens (`apps/venue` VenueUse, HirePricesSheet) wait for ACA-2653. Tests: `space-money-core.test.ts` and
+`space-money-gates.test.ts` (pure), `space-money.test.ts` (Encore).
+
+## Events and parties packages (ACA-1498, LV12; flag `facilities.eventPackages`)
+
+Threat model: `apps/academorix/docs/src/internal/security/threat-model-event-packages-aca-1498.md`. A package is a packaged event or party: spaces of
+one branch, a set length (quarter hours, up to a day), a VAT-included price in integer minor units, the extras included,
+the most guests and an optional own deposit (null = the space's). It is sold through the one quote flow: a hire quote
+made from it (`createHireQuote` / `replaceHireQuote` with `packageId` and `guests`; the end follows from the length; the
+lines are the package at its price, its included extras at 0 and `extras` as add-ons at the catalogue's price; the
+deposit follows the hire's rule), a second manager's approval when anyone under 18 takes part, and a guest pay link.
+Every endpoint checks, in this order and before any read, write or replay: the session's academy, `facilities.hireIncome`
+and `facilities.eventPackages` (both off everywhere: `not_found`), the money gate (`payments`, ACA-2235:
+`money_module_off`), then `facilities.view` / `facilities.manage` and the exact check at the package's or quote's scope
+(anything else is `not_found`). Pure rules in the domain package (`facilities/hire-packages.ts`); endpoints in
+`hire-packages.ts`; tables `hire_packages` and `hire_package_sales` (migration 16, RLS ENABLE + FORCE, numbered above
+every facilities migration in flight, ACA-2851).
+
+| Endpoint                 | Method | Path                                                  | Permission                         | Notes |
+| ------------------------ | ------ | ----------------------------------------------------- | ---------------------------------- | ----- |
+| `hirePackages`           | GET    | `/facilities/hire/packages`                           | `facilities.view` at each package  | managers also see switched-off ones; `canManage` is the server's answer |
+| `createHirePackage`      | POST   | `/facilities/hire/packages`                           | `facilities.manage` at every space | the academy's currency; included extras switched on and offered on every space of the package |
+| `updateHirePackage`      | PUT    | `/facilities/hire/packages/:packageId`                | `facilities.manage`                | optimistic version; quotes already made keep their price (they record the version) |
+| `setHirePackageActive`   | PUT    | `/facilities/hire/packages/:packageId/active`         | `facilities.manage`                | off: no new quote from it |
+| `approvePackageQuote`    | POST   | `/facilities/hire/quotes/:quoteId/approve`            | `facilities.manage` at the quote   | anyone under 18 takes part: a SECOND manager, never the maker, never in a support session (DB CHECK too), once, before a pay link |
+| `sendPackagePayLink`     | POST   | `/facilities/hire/quotes/:quoteId/pay-link`           | `facilities.manage` at the quote   | a sent, open, unpaid quote: holds the space once (a pending booking, the booking clash check), commerce issues the quote's one guest invoice (`hire-quote:<quoteId>`, total = `dueNowMinor` or nothing is created) and mints a fresh link each call that stops at the quote's `validUntil`; the token is answered once, never stored; a quote closed or lapsed meanwhile gets no link |
+| `withdrawPackagePayLink` | POST   | `/facilities/hire/quotes/:quoteId/pay-link/withdraw`  | `facilities.manage` at the quote   | commerce voids the unpaid invoice (a paid one is refused), the held space is let go, the sale is `withdrawn` for good (replace the quote to sell again) |
+| `siteHirePackages`       | POST   | `/internal/facilities/hire/site-packages` (internal)  | none (tenant from the website host) | the public offer for apps/sites: switched-on packages, names, prices, space and extra names only; `not_found` while hire, packages or payments are off |
+
+Sale states: `quoted` → `awaiting_payment` → `paid`; `quoted` / `awaiting_payment` → `withdrawn`. Commerce's
+`guest-invoice-paid` (the signed provider path) reaches the subscription `facilities-package-paid` (`onPackagePaid`):
+only an exact match of amount, currency, invoice and state confirms the held booking (deposit `held`), accepts the
+quote and marks the sale paid, once; anything else changes nothing and is logged with ids only. A matching payment that
+settles after the quote's validity (the provider's `paidAt`) or for a quote no longer sent or viewed is recorded on the
+sale but accepts nothing: the quote settles expired, the held space is let go and the refund goes through Payments. A
+quote with a link out can't be declined or replaced (both take the facilities lock the hold takes) and is never expired
+by a read; its held booking can't be cancelled by hand. After the
+event `settleFacilityDeposit` releases the deposit from the quote's guest invoice, the way it was paid (commerce
+`releaseBookingDeposit` with the invoice's `externalRef`; never a wallet), keyed per booking. Audit:
+`hire.package_created`, `hire.package_updated`, `hire.package_switched`, `hire.package_quote_approved`,
+`hire.package_pay_link_sent`, `hire.package_pay_link_withdrawn`, `hire.package_paid` (ids, words and minor units only,
+never a hirer's detail, a package's name or a token). The contract and generated hooks are in `@academorix/api`
+(`hire.ts`, `useHirePackages` …); the screens (apps/venue, apps/sites public offer) wait for their board and ACA-2653.
+Tests: the domain's `facilities/hire-packages.test.ts` (pure), `hire-packages.test.ts` (Encore).
+
 ## Recurring hires and deposits (row 2.34)
 
 `series.ts`: a hire series is a weekly rule (weekdays × a local time window, every N weeks, up to

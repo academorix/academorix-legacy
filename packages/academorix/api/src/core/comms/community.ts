@@ -35,6 +35,8 @@ import type {
   FileDraft,
   Id,
   Iso,
+  QuickReactionsView,
+  CrestReactionView,
 } from "@academorix/domain";
 
 import type { Idempotent } from "../idempotency";
@@ -487,6 +489,29 @@ export interface CommunityApi {
   setReaction(
     input: Idempotent & { targetType: CommunityTarget; targetId: string; emoji: string | null },
   ): Promise<{ reactions: readonly CommunityReactionSummary[] }>;
+  /**
+   * `GET /community/quick-reactions` (ACA-1839): the academy's three quick reactions, the list to
+   * pick from and whether the caller may change them (`canManage`, the server's answer).
+   * `failed_precondition` (`comms_quick_reactions_off`) while `comms.quickReactions` is off.
+   * `communityHome.quickReactions` carries the same three while it is on.
+   */
+  communityQuickReactions(): Promise<QuickReactionsView>;
+  /**
+   * `PUT /community/quick-reactions` (ACA-1839): staff with `settings.tenant.edit` at the academy
+   * set exactly three different reactions from `choices` (`comms_quick_reactions_invalid`
+   * otherwise). Audited with the emoji only; refused while the flag is off.
+   */
+  updateCommunityQuickReactions(
+    input: Idempotent & { reactions: readonly string[] },
+  ): Promise<QuickReactionsView>;
+  /**
+   * `GET /community/crest-reaction` (ACA-1840): the academy's crest as a reaction — the token to
+   * send as `setReaction`'s emoji (`:crest:`), whether the academy has a crest and its image (a
+   * signed 5-minute address to the brand logo's 256 px copy; read again after `expiresAt`).
+   * `failed_precondition` (`comms_crest_reaction_off`) while `comms.crestReaction` is off. Reaction
+   * summaries carry the token; `crestShownReactions` hides it while the crest can't be drawn.
+   */
+  communityCrestReaction(): Promise<CrestReactionView>;
 
   communityFollows(): Promise<readonly string[]>;
   setFollow(input: Idempotent & { scopePath: string; on: boolean }): Promise<readonly string[]>;

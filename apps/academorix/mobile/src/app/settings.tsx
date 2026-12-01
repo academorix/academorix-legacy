@@ -109,6 +109,12 @@ export default function Settings() {
     availability: aiAvailability,
     visibleKinds: ownConsents?.visibleKinds,
   });
+  // R6 (CTO ruling, 28 Nov): from 18 the athlete decides every consent; the row says when the
+  // server marks one they have not answered themself yet (their guardian's answer stands until
+  // then).
+  const consentsToAnswer =
+    ownConsents?.viewer === "self" &&
+    ownConsents.visibleKinds.some((k) => ownConsents.current[k].adultToAnswer === true);
   const personaGroups = groups("persona");
   // Board QuotePermission: a guardian the academy asked to quote sees their answers here.
   const quoteAsks = useMyQuoteAsks(persona === "family").data?.asks.length ?? 0;
@@ -350,9 +356,13 @@ export default function Settings() {
           ) : null}
           {aiConsentRow && selfAthleteId ? (
             <NavRow
-              testID="settings.aiConsent"
-              label={t("mobile.settings.aiConsent")}
-              description={t("mobile.settings.aiConsentDescription")}
+              testID="settings.ownConsents"
+              label={t("mobile.settings.ownConsents")}
+              description={
+                consentsToAnswer
+                  ? t("mobile.settings.ownConsentsToAnswer")
+                  : t("mobile.settings.ownConsentsDescription")
+              }
               href={{
                 pathname: "/safety/consents/[athleteId]",
                 params: { athleteId: selfAthleteId, self: "1" },

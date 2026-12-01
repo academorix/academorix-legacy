@@ -6,6 +6,7 @@ import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { getAuth } from "../services/better-auth.service";
 import { signupAttempts } from "../../../infra/cache";
 import { CHALLENGE, challengeCookie, nativeOriginOf } from "../../security/actions/security.action";
+import { rememberReportChallenge } from "./passkey-report-challenges";
 import { markAppSession } from "../../sign_in/services/sign-in-alert.service";
 
 /*
@@ -107,6 +108,10 @@ export const nativePasskeySignInOptions = api(
         .catch(refused);
       const challenge = challengeCookie(r.headers.getSetCookie());
       if (!challenge) throw APIError.internal("passkey challenge missing");
+      // ACA-2765: the app may report this ceremony's failure once, before it has a session.
+      const issued: unknown = r.response;
+      if (issued !== null && typeof issued === "object")
+        await rememberReportChallenge(Reflect.get(issued, "challenge"));
       return { options: r.response as unknown as PasskeyRequestOptionsWire, challenge };
     }),
 );

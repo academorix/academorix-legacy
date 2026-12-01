@@ -6,7 +6,7 @@ import { defineService } from "../../../platform/service-kit/kit/declaration";
  * support-recorder.ts and erasure.ts. Literals only. Texts (summary) are copied character for
  * character from the source they replace.
  *
- * No endpoint is generated. Every one of the 24 `api(` exports stays hand-written, in the file it
+ * No endpoint is generated. Every one of the 29 `api(` exports stays hand-written, in the file it
  * is in today, and is listed under handWritten so a new undeclared endpoint fails `--check`. Why:
  * the register and credential writes use `durable()` (a row of the service's own database, taken
  * under an advisory lock and committed with the write; replays work for days), not the cache
@@ -42,6 +42,7 @@ offline queue can replay writes safely.`,
       "AccessCredentialRow",
       "GateRow",
       "CheckinLogRow",
+      "ImportBatchRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -91,6 +92,11 @@ redelivery deletes zero rows.`,
         file: "./infra/topics",
       },
       {
+        name: "attendance-history-undone",
+        export: "attendanceHistoryUndone",
+        file: "./infra/topics",
+      },
+      {
         name: "attendance-conflict-detected",
         export: "attendanceConflictDetected",
         file: "./infra/topics",
@@ -111,6 +117,9 @@ redelivery deletes zero rows.`,
       { export: "myTrainingStreak", file: "./modules/attendance/actions/api.action" },
       { export: "registerSummaries", file: "./modules/attendance/actions/api.action" },
       { export: "checkedInCountsFor", file: "./modules/attendance/actions/checked-in.action" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "checkedInAthletesFor", file: "./modules/attendance/actions/checked-in.action" },
+      { export: "athleteSeasonAttendance", file: "./modules/attendance/actions/season-attendance" },
       { export: "listCredentials", file: "./modules/attendance/actions/credentials.action" },
       { export: "issueCredential", file: "./modules/attendance/actions/credentials.action" },
       { export: "activateCredential", file: "./modules/attendance/actions/credentials.action" },
@@ -124,6 +133,11 @@ redelivery deletes zero rows.`,
         export: "importAttendanceHistory",
         file: "./modules/attendance/actions/history-import.action",
       },
+      { export: "undoImportPreview", file: "./modules/attendance/actions/history-undo" },
+      { export: "undoImport", file: "./modules/attendance/actions/history-undo" },
+      { export: "undoMarksPreview", file: "./modules/attendance/actions/history-undo" },
+      { export: "undoMarks", file: "./modules/attendance/actions/history-undo" },
+      { export: "athletesMarkedSince", file: "./modules/attendance/actions/marked-since" },
       { export: "relayAttendanceOutbox", file: "./modules/attendance/actions/outbox.action" },
       { export: "missedSessions", file: "./modules/attendance/actions/missed.action" },
       { export: "demoCoverage", file: "./database/seeders/demo-data.seeder" },

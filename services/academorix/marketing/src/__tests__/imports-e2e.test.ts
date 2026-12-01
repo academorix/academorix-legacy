@@ -10,6 +10,7 @@ import {
   buildTestWorld,
   draft,
   letters,
+  recipientMarketingConsent,
   type TestWorld,
 } from "../../../people/src/__tests__/testing";
 import { dispatchTenant } from "../modules/campaigns/services/campaigns.service";
@@ -140,24 +141,11 @@ describe("ACA-2248: an unconfirmed import is never sent to", () => {
   /** Imported from the CSV, never confirmed (until the test confirms). */
   let guardian: string;
   let guardianEmail: string;
-  /** A control: opted in by staff on every channel, so a campaign has someone to send to. */
+  /** A control: opted in on every channel by the person, so a campaign has someone to send to. */
   let control: string;
 
-  const consentAll = async (userId: string) => {
-    const s = await marketing.marketingSettings({ authData: W.owner });
-    await marketing.recordMarketingConsent(
-      {
-        idempotencyKey: idem(),
-        userId,
-        channels: [...CHANNELS],
-        value: "opt_in",
-        source: "console_staff",
-        textVersion: s.consentTextVersion,
-        evidence: "Paper form",
-      },
-      { authData: W.owner },
-    );
-  };
+  // ACA-2584 (CTO ruling, FIG-88): staff can't record an opt-in; the control opts in themselves.
+  const consentAll = (userId: string) => recipientMarketingConsent(W, userId, [...CHANNELS]);
 
   beforeAll(async () => {
     W = await buildTestWorld("mkimpa");

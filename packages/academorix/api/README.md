@@ -49,9 +49,23 @@ cache (`useSwitchTenant`), one that composes another hook or client state (`useE
 `why`. `services/endpoints.json` holds the moved domains' entries until encore-compose emits the whole
 registry (row 14.22).
 
-To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm academorix gen hooks`,
+To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline
 (`pnpm academorix check query-keys packages/academorix/api/src --write`).
+
+What stays hand-written is listed in `src/react/hand-written-hooks.registry.ts` (ACA-183): one entry
+per site, with its file, hook, group and a one-line reason. G1 (target-scope parameters for a staff
+screen), G3 (writes the server takes no idempotency key for), G5 (composite client methods) and the
+runtime helpers are permanent exceptions. G2 (POST reads, STA-2942), G4 (reads of two client
+arguments, STA-2943) and G6 (runtime options a generated hook lacks, STA-2944) stay hand-written until
+their generator option lands in Window C. `hand-written-hooks.registry.test.ts` fails when a
+`src/react` declaration calls `useQuery` / `useMutation` itself without an entry, and when an entry
+names no such site: a hook that moves to the generator leaves the list in the same commit.
+
+The same stage writes the console's Refine map (`refine` in `hooks.config.json` →
+`apps/academorix/console/src/components/dashboard/refine/generated/data-map.ts`): per data resource, the registry
+endpoint and client method behind getList, getOne, create, update and deleteOne. The console's data
+provider dispatches over it; what one endpoint call cannot serve stays in `refine/resource-handlers.ts`.
 
 ## The contract is generated
 
@@ -64,18 +78,18 @@ generated client functions behind it and whether it is an idempotent write. The 
 
 The parts keep the signatures because they narrow the wire types (branded ids, closed unions, read
 models shaped for a screen); the generated Encore client only has the widened ones. To add a method:
-declare it in its domain's `*Api` interface, add its route, then run `gen:contract`. A new domain
+declare it in its domain's `*Api` interface, add its route, then run `pnpm gen`. A new domain
 file needs nothing else: an exported interface whose name ends in `Api` is picked up.
 
-`gen:contract:check` fails when a committed file is stale; it runs as part of `lint`. The generator
+`pnpm gen:check` fails when a committed file is stale and names the stage. The generator
 also refuses a routed method that no part declares, a method declared by two parts, an optional or
 generic member, and a route table that is not spread into `HTTP_ROUTES`.
 
 ## Scripts
 
 ```bash
-pnpm --filter @academorix/api gen:contract        # write the generated contract and fixture skeleton
-pnpm --filter @academorix/api gen:contract:check  # fail if they are stale (no Encore CLI needed)
+pnpm gen                                    # from the repo root: Encore client, contract, hooks + Refine map (commit them)
+pnpm gen:check                              # names each stage whose committed output is stale (CI: full-checks)
 pnpm --filter @academorix/api test          # unit tests (vitest)
 pnpm --filter @academorix/api coverage      # API coverage report (scripts/api-coverage.ts)
 pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http.ts)

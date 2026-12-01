@@ -9,6 +9,7 @@ import { error as logError } from "encore.dev/log";
 
 import type { AuthData } from "#lib/auth-data";
 import { OperatorTenantLogRow } from "../../../database/entities/entities";
+import type { ActionOrigin } from "../../support/actions/action-origin";
 import { getOrm } from "../../../database/orm";
 
 /** What an action changed, for the "Change history" view (key filter, before / after). */
@@ -31,6 +32,8 @@ export async function logOperatorAction(
   action: string,
   body: string,
   change?: TrailChange,
+  /** ACA-2446: "assistant" when the operator confirmed an Ops assistant card (a mark only). */
+  origin: ActionOrigin | null = null,
 ): Promise<void> {
   await withGlobal(await getOrm(), async (em) => {
     em.create(OperatorTenantLogRow, {
@@ -44,6 +47,7 @@ export async function logOperatorAction(
       subjectKey: change?.key ?? null,
       before: change && change.before !== undefined ? (change.before as never) : null,
       after: change && change.after !== undefined ? (change.after as never) : null,
+      origin,
       createdAt: new Date(),
     });
     await em.flush();

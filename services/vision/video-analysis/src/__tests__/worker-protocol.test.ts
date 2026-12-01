@@ -34,7 +34,7 @@ import {
 import { pollCloudRunTenant } from "../modules/cloudrun/services/cloudrun-runner.service";
 import { VideoJobRow, VideoTrackIdentityRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 const SECRET = "test-video-callback-secret-protocol";
@@ -79,6 +79,7 @@ const override = (layer: "global" | "tenant", key: string, value: string | boole
       key,
       value,
       reason: "test",
+      ...attestedFor(key, value),
     },
     { authData: w.operator },
   );

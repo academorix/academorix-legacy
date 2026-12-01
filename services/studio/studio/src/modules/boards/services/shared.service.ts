@@ -14,7 +14,7 @@ import { warn } from "encore.dev/log";
 import { development, scheduling } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { can } from "#lib/authz";
+import { academyRootOf, can, ownNodeOf } from "#lib/authz";
 import { allowedOn } from "#lib/relations";
 import {
   MedicalRow,
@@ -53,8 +53,13 @@ export type TeamInfo = Awaited<ReturnType<typeof scheduling.teamsInfo>>["teams"]
 
 export const isStaff = (a: AuthData) => can(a, "studio.use", null);
 
+/**
+ * The door to Studio and its personal items (a formation, a prop, a drill of the caller's own, an
+ * AI proposal): such an item sits on its owner's own node, where `studio.use` must hold
+ * (ACA-2649); team items check the team's node and academy items the academy root on top.
+ */
 export function requireStaff(a: AuthData): void {
-  if (!isStaff(a))
+  if (!can(a, "studio.use", ownNodeOf(a, "studio.use")))
     throw coded.permissionDenied(
       "studio_coach_studio_is_for_coaches_and_academy",
       "Coach Studio is for coaches and academy staff",
@@ -72,7 +77,8 @@ export const canEditTeam = (a: AuthData, t: Pick<TeamInfo, "id" | "scopePath">) 
     ownerIds: [t.id],
   });
 
-export const isAcademyEditor = (a: AuthData) => can(a, "studio.academy.edit", null);
+/** The academy's library (drills, curricula, edits to anyone's item): on the academy root (ACA-2649). */
+export const isAcademyEditor = (a: AuthData) => can(a, "studio.academy.edit", academyRootOf(a));
 
 /** Every active team, keyed by id (scheduling's read model: name, sport, path, roster). */
 export async function teams(): Promise<Map<string, TeamInfo>> {

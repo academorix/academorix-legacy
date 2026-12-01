@@ -1,5 +1,11 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
+import { sweepApprovalSetsHourly } from "../modules/ai_consent/functions/approvals/api";
+import {
+  purgeOldBriefRunsDaily,
+  runMorningBriefsQuarterly,
+} from "../modules/ai_consent/functions/brief/runner";
+import { purgeChannelLinksDaily } from "../modules/ai_consent/functions/consent-channels";
 import { purgeConnectorGrantsDaily } from "../modules/connectors/actions/connectors.action";
 import { purgeOldMatchReportsDaily } from "../modules/data_lifecycle/actions/match-report-retention.action";
 import { purgeOldPromptsDaily } from "../modules/data_lifecycle/actions/retention.action";
@@ -46,6 +52,24 @@ export const _familyWeekly = new CronJob("assistant-family-weekly", {
   endpoint: runFamilyWeekly,
 });
 
+/**
+ * The morning brief (brief/runner.ts, ACA-2736): every 15 minutes, the members whose chosen time
+ * has come in their own time zone. Does nothing in an academy whose `ai.morningBrief` is off (the
+ * default everywhere) or for a member who has not switched it on.
+ */
+export const _morningBrief = new CronJob("assistant-morning-brief", {
+  title: "Academorix AI: morning brief at each member's chosen time (opt-in, flag off by default)",
+  every: "15m",
+  endpoint: runMorningBriefsQuarterly,
+});
+
+/** Morning brief run rows (ids, a date, a reason word, the opt-out hash) are kept 90 days. */
+export const _briefRunRetention = new CronJob("assistant-brief-run-retention", {
+  title: "Purge morning brief run records older than 90 days",
+  schedule: "56 3 * * *",
+  endpoint: purgeOldBriefRunsDaily,
+});
+
 /** Workflow run rows (ids, a period and a reason word) are kept 90 days. */
 export const _workflowRunRetention = new CronJob("assistant-workflow-run-retention", {
   title: "Purge AI workflow run records older than 90 days",
@@ -61,6 +85,26 @@ export const _connectorGrantExpiry = new CronJob("assistant-connector-expiry", {
   title: "Purge outside assistant consents 30 days after they expired or were revoked",
   schedule: "40 3 * * *",
   endpoint: purgeConnectorGrantsDaily,
+});
+
+/**
+ * Approval controls in chat apps (approvals/api.ts, ACA-2724): a set's preview is kept only while
+ * the set is open (15 minutes at most); the row is deleted 30 days after it expired.
+ */
+export const _approvalSetSweep = new CronJob("assistant-approval-set-sweep", {
+  title: "Clear expired AI approval previews and purge approval sets 30 days after expiry",
+  every: "1h",
+  endpoint: sweepApprovalSetsHourly,
+});
+
+/**
+ * Chat channel links (consent-channels.ts, ACA-2755): a link stops carrying messages at its expiry
+ * (90 days) or when it is revoked; the row is deleted 30 days later.
+ */
+export const _channelLinkExpiry = new CronJob("assistant-channel-link-expiry", {
+  title: "Purge chat channel links 30 days after they expired or were revoked",
+  schedule: "44 3 * * *",
+  endpoint: purgeChannelLinksDaily,
 });
 
 /** Auto story drafts are kept 90 days after they were made (stories/retention.ts). */

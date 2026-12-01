@@ -9,15 +9,28 @@ import { caller, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { getAuth } from "../../identity/services/better-auth.service";
+import { unusedBackupCodes } from "../../identity/actions/backup-codes";
 import { idempotencyStore } from "../../../infra/cache";
 import { db } from "../../../infra/database";
+import { laterOf, recoveryEnrolUntilOf } from "../../identity/actions/member-recovery-store";
+import { SECOND_FACTOR_REQUIRED } from "../../identity/actions/member-factor-rule";
 import { getOrm } from "../../../database/orm";
 import {
+  historyCountryOf,
+  historyMethodOf,
+  historyOutcomeOf,
+  historySince,
+  type SignInOutcome,
+} from "../../identity/actions/sign-in-history-rule";
+import {
   graceStart,
+  resetEnrolUntilOf,
   securityStatusFrom,
   type MySecurityWire,
   type PolicyValues,
 } from "../functions/security-status.function";
+import { emailCodeBarred, emailStepUpGate } from "../../step_up/actions/step-up.action";
+import { emailCodeOffered, type EmailStepUpFacts } from "../../identity/actions/step-up-email-rule";
 
 /*
  * The member's own sign-in factors (spec 044 Requirements 6 + 7; L.37).
@@ -56,10 +69,10 @@ async function academyPolicy(): Promise<PolicyValues | null> {
   }
 }
 
+/** Unused backup codes (identity's own table, backup-codes.ts); null when they can't be counted. */
 async function backupCodesLeft(userUuid: string): Promise<number | null> {
   try {
-    const r = await getAuth().api.viewBackupCodes({ body: { userId: userUuid } });
-    return r.backupCodes.length;
+    return await unusedBackupCodes(userUuid);
   } catch {
     return null;
   }
@@ -101,19 +114,52 @@ export const mySecurity = api(
       const applies = !!policy && roles.some((r) => policy.requireFor.includes(r));
       const graceStartedAt =
         a.tenantID && policy ? await graceStart(a.userID, a.tenantID, applies) : null;
+      // An academy's reset of this member (ACA-2767): its set-up window, read only while they have
+      // no factor (an enrolled member has nothing to set up).
+      // A completed self-serve recovery (ACA-2768) opens the same kind of window, account-wide.
+      const resetEnrolUntil =
+        a.tenantID && factors.passkeys === 0 && !factors.totp
+          ? laterOf(await resetEnrolUntilOf(a.userID, a.tenantID), await recoveryEnrolUntilOf(uid))
+          : null;
       return {
         ...securityStatusFrom({
           roles,
           policy,
           graceStartedAt,
           factors,
-          backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
+          backupCodesRemaining:
+            factors.totp || factors.passkeys > 0 ? await backupCodesLeft(uid) : null,
           now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
+          resetEnrolUntil,
         }),
         hasPassword: row?.password === true,
+        // The same rule as the step-up endpoints, per action (CTO ruling 30 Nov); never for an
+        // operator (ACA-2901 f3). A "Confirm it's you" reads `emailCode`, the lock screen
+        // `emailCodeUnlock` (a passkey-only member's escape, whatever the flag).
+        ...(await emailCodeAnswers({
+          operator: Boolean(a.operator),
+          barred: emailCodeBarred(a),
+          enrolled: factors.totp || factors.passkeys > 0,
+          passkeyOnly: factors.passkeys > 0 && !factors.totp,
+        })),
       };
     }),
 );
+
+/**
+ * The two emailed-code answers of `GET /identity/me/security` (CTO ruling 30 Nov): a step-up's and
+ * the lock screen's. The flag is read at most once.
+ */
+async function emailCodeAnswers(
+  f: Omit<EmailStepUpFacts, "forEnrolled" | "unlocking">,
+): Promise<{ emailCode: boolean; emailCodeUnlock: boolean }> {
+  let flag: Promise<boolean> | null = null;
+  const readFlag = () => (flag ??= emailStepUpGate.read());
+  return {
+    emailCode: await emailCodeOffered({ ...f, unlocking: false }, readFlag),
+    emailCodeUnlock: await emailCodeOffered({ ...f, unlocking: true }, readFlag),
+  };
+}
 
 /**
  * Internal: whether the caller's account has a second factor enrolled — a passkey or two-step
@@ -133,7 +179,7 @@ export const secondFactorEnrolled = api(
     }),
 );
 
-// --- sign-in history (BL 12.10) -------------------------------------------------------------
+// --- sign-in history (BL 12.10; ACA-2771) ----------------------------------------------------
 
 export interface SignInEventWire {
   /** ISO time of the sign-in. */
@@ -145,6 +191,16 @@ export interface SignInEventWire {
   newDevice: boolean;
 }
 
+/** One row of the person's own history: a sign-in, or a refused password try (ACA-2771). */
+export interface MySignInEventWire extends SignInEventWire {
+  /** How it was made (`password`, `passkey`, `email_link`, `email_code`, `google`, `apple`, `uae_pass`, `sso`); null when not recorded. */
+  method: string | null;
+  /** The edge's ISO 3166 country code (a country only: never a city or an IP); null when unknown. */
+  country: string | null;
+  /** `succeeded`; `password_failed` (a wrong password); `locked` (the try that paused password sign-in). */
+  outcome: SignInOutcome;
+}
+
 export interface SignInHistoryRequest {
   limit?: number;
   /** `nextCursor` of the previous page. */
@@ -152,11 +208,14 @@ export interface SignInHistoryRequest {
 }
 
 export interface SignInHistoryResponse {
-  items: SignInEventWire[];
+  items: MySignInEventWire[];
   nextCursor: string | null;
 }
 
-/** `GET /identity/me/security/history` — the caller's own recent sign-ins, newest first. */
+/**
+ * `GET /identity/me/security/history` — the caller's own sign-ins and refused password tries of the
+ * last 90 days, newest first (device label, method, country, outcome).
+ */
 export const mySignInHistory = api(
   { expose: true, auth: true, method: "GET", path: "/identity/me/security/history" },
   async (req: SignInHistoryRequest): Promise<SignInHistoryResponse> =>
@@ -166,19 +225,34 @@ export const mySignInHistory = api(
       const before = req.cursor ? new Date(req.cursor) : null;
       if (before && Number.isNaN(before.getTime()))
         throw coded.invalidArgument("identity_invalid_cursor", "invalid cursor");
-      const rows: { at: Date; browser: string | null; os: string | null; newDevice: boolean }[] =
-        [];
+      const since = historySince(Date.now());
+      const rows: {
+        at: Date;
+        browser: string | null;
+        os: string | null;
+        newDevice: boolean;
+        method: string | null;
+        country: string | null;
+        outcome: string;
+      }[] = [];
       for await (const r of db.query<(typeof rows)[number]>`
-        SELECT occurred_at AS "at", browser, os, new_device AS "newDevice"
+        SELECT occurred_at AS "at", browser, os, new_device AS "newDevice", method, country, outcome
         FROM sign_in_events
-        WHERE user_id = ${uid} AND (${before}::timestamptz IS NULL OR occurred_at < ${before})
+        WHERE user_id = ${uid} AND occurred_at >= ${since}
+          AND (${before}::timestamptz IS NULL OR occurred_at < ${before})
         ORDER BY occurred_at DESC LIMIT ${limit + 1}`)
         rows.push(r);
-      const page = rows.slice(0, limit);
-      return {
-        items: page.map((r) => ({ ...r, at: r.at.toISOString() })),
-        nextCursor: rows.length > limit ? page[limit - 1]!.at.toISOString() : null,
-      };
+      const page = rows.slice(0, limit).map((r) => ({
+        at: r.at.toISOString(),
+        browser: r.browser,
+        os: r.os,
+        newDevice: r.newDevice,
+        method: historyMethodOf(r.method),
+        country: historyCountryOf(r.country),
+        outcome: historyOutcomeOf(r.outcome),
+      }));
+      const last = page.at(-1);
+      return { items: page, nextCursor: rows.length > limit && last ? last.at : null };
     }),
 );
 
@@ -226,7 +300,7 @@ export const academySignIns = api(
              FROM sign_in_events e
              JOIN memberships m ON m.user_id::text = e.user_id
              JOIN "user" u ON u.id = e.user_id
-            WHERE m.tenant_id = ?::uuid AND m.status = 'active'
+            WHERE m.tenant_id = ?::uuid AND m.status = 'active' AND e.outcome = 'succeeded'
               AND (?::timestamptz IS NULL OR e.occurred_at < ?::timestamptz)
             ORDER BY e.occurred_at DESC LIMIT ?`,
           [fromPublicId("tenant", a.tenantID), before, before, limit + 1],
@@ -307,6 +381,15 @@ export interface PasskeySummaryWire {
   deviceType: string | null;
 }
 
+/**
+ * The passkey the platform created, plus (ACA-2764) the backup codes issued with it: ten new
+ * codes when the account had none left or enrolled through recovery, else none. Shown once by the
+ * app; a replayed request (same idempotency key) answers without them, so they are never kept.
+ */
+export interface NativePasskeyVerifyResponse extends PasskeySummaryWire {
+  backupCodes: string[];
+}
+
 const NOT_CONFIGURED = "passkeys aren't set up for this app on this platform yet";
 
 /** The origin the platform wrote into clientDataJSON, if it is one this app may report. */
@@ -341,6 +424,13 @@ export const CHALLENGE = /^[\w.-]*passkey[\w.-]*=[^;\s,]+$/;
 
 function failed(e: unknown): never {
   const status = (e as { statusCode?: number; status?: unknown }).statusCode;
+  // ACA-2437: the account already has a second factor and this session proved none. The app opens
+  // "Confirm it's you" (step-up, or a passkey sign-in) and tries again.
+  if (status === 403 && (e as { body?: { code?: unknown } }).body?.code === SECOND_FACTOR_REQUIRED)
+    throw coded.permissionDenied(
+      "identity_second_factor_required",
+      "confirm it's you first: use your authenticator, or sign in again with your passkey",
+    );
   if (status === 401)
     throw coded.unauthenticated(
       "identity_sign_in_again_to_add_passkey",
@@ -378,7 +468,7 @@ export const nativePasskeyOptions = api(
 /** `POST /identity/me/passkeys/native/verify` — store the passkey the platform created. */
 export const nativePasskeyVerify = api(
   { expose: true, auth: true, method: "POST", path: "/identity/me/passkeys/native/verify" },
-  async (req: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> =>
+  async (req: NativePasskeyVerifyRequest): Promise<NativePasskeyVerifyResponse> =>
     guard(async () => {
       const a = caller();
       if (!CHALLENGE.test(req.challenge))
@@ -389,7 +479,10 @@ export const nativePasskeyVerify = api(
         envConfig().passkeyNativeOrigins,
       );
       if (!origin) throw coded.failedPrecondition("identity_not_configured", NOT_CONFIGURED);
-      return idempotent(
+      // The codes leave only in this answer: they stay out of the idempotency record (a replay
+      // answers with the passkey and no codes; the person makes new ones if they lost them).
+      let backupCodes: string[] = [];
+      const passkey = await idempotent(
         idempotencyStore,
         {
           tenant: null,
@@ -413,6 +506,10 @@ export const nativePasskeyVerify = api(
             createdAt?: Date | string | null;
             deviceType?: string | null;
           };
+          const issued: unknown = Reflect.get(pk, "backupCodes");
+          backupCodes = Array.isArray(issued)
+            ? issued.filter((c): c is string => typeof c === "string")
+            : [];
           return {
             id: pk.id,
             name: pk.name ?? null,
@@ -421,5 +518,6 @@ export const nativePasskeyVerify = api(
           };
         },
       );
+      return { ...passkey, backupCodes };
     }),
 );

@@ -12,7 +12,7 @@ import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 import type { HomePricingSection, PricingTeaserSection } from "@/src/constants/marketing/content";
 
 import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
-import { getPlanSummaries } from "../../util/pricing-data";
+import { cardPriceTable, getPlanSummaries } from "../../util/pricing-data";
 import { formatPrice } from "../pricing/format";
 import { PriceLine } from "../pricing/price-line";
 import type { PlanSummary, SectionProps } from "../types";
@@ -50,10 +50,12 @@ function PlanCards({
       {ACADEMY_PLAN_IDS.map((id: AcademyPlanId) => {
         const plan = ACADEMY_PLANS[id];
         const summary = plans.named.find((p) => p.id === id);
-        const priced = plans.priced.find((p) => p.id === id);
-        const listed = priced?.monthly ?? priced?.fromPrice ?? null;
         // The AED amount is the price book's own; the other currencies are the pricing document's.
-        const table = listed ? { ...listed, AED: plan.monthlyPriceMinor } : null;
+        // The announcement bar prices the founding plan from the same table (ACA-2364).
+        const table = cardPriceTable(
+          plans.priced.find((p) => p.id === id),
+          id,
+        );
         const from = plan.priceFrom && labels.from ? labels.from : undefined;
         const featured = !compact && id === MOST_POPULAR_PLAN;
         const ai = AI_TOKEN_CREDITS_PER_MONTH[id];

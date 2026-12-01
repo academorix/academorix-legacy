@@ -11,8 +11,9 @@
  * marks, `present` and `late` are in; absent and excused are not (the same rule as `chargeable` in outcomes.ts).
  *
  * A session with no observed mark at all is left OUT of the answer: that is "unknown", never zero. A session with
- * observed marks is in the answer, and its number can be a true 0. Counts per session only: no athlete, name or id
- * leaves this file. No Encore.
+ * observed marks is in the answer, and its number can be a true 0. `checkedInCounts` gives counts per session only;
+ * `checkedInAthletes` gives the ids observed in at one session for the venue camera consent gate (ACA-2830), which
+ * needs to know WHO is in to check each one's filming consent (ids only, never a name). No Encore.
  */
 
 const IN = new Set(["present", "late"]);
@@ -40,4 +41,27 @@ export function checkedInCounts(
     if (IN.has(m.status)) out[m.eventId] = (out[m.eventId] ?? 0) + 1;
   }
   return out;
+}
+
+/**
+ * Pure (venue cameras, ACA-2830): the athlete ids observed in (`present` or `late`) at one session, sorted, or null
+ * when no mark of that session was observed yet (unknown, never "nobody"). The same counting rule as above.
+ */
+export function checkedInAthletes(
+  marks: readonly {
+    eventId: string;
+    athleteId: string;
+    status: string;
+    observedAt: Date | null;
+  }[],
+  eventId: string,
+): string[] | null {
+  let observed = false;
+  const inNow = new Set<string>();
+  for (const m of marks) {
+    if (m.eventId !== eventId || !m.observedAt) continue;
+    observed = true;
+    if (IN.has(m.status)) inNow.add(m.athleteId);
+  }
+  return observed ? [...inNow].sort() : null;
 }

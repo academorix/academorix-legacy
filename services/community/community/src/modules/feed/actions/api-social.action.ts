@@ -5,6 +5,7 @@ import {
   communityCanComment,
   communityCommentState,
   communityRetention,
+  isCrestReaction,
   isWithin,
   screenCommunityText,
   summarizeCommunityReactions,
@@ -19,7 +20,15 @@ import { guard } from "#lib/errors";
 import { idempotent } from "#lib/idempotency";
 import { recordAudit } from "../../community/functions/audit-publish.function";
 import { idemScope, idempotencyStore } from "../../community/services/cache.service";
-import { resolveAudience, run, type Ctx, type Em } from "../../access/services/context.service";
+import { requireCommunityCrestAdd } from "../services/crest-reaction";
+import {
+  inAudience,
+  requireMember,
+  resolveAudience,
+  run,
+  type Ctx,
+  type Em,
+} from "../../access/services/context.service";
 import {
   BlockRow,
   CommentRow,
@@ -279,7 +288,8 @@ export const deleteComment = api(
 
 /**
  * React to a post, a comment or a live session with one emoji; a second reaction replaces the
- * first; `emoji: null` removes it.
+ * first; `emoji: null` removes it. `emoji: ":crest:"` reacts with the academy's crest (ACA-1840):
+ * only while `comms.crestReaction` is on and the academy has a crest (`crest-reaction.ts`).
  */
 export const setReaction = api(
   { expose: true, auth: true, method: "PUT", path: "/community/reactions" },
@@ -292,8 +302,11 @@ export const setReaction = api(
     guard(async () => {
       const a = await gatedCaller();
       if (req.emoji !== null) {
-        const bad = validateCommunityReaction(req.emoji);
-        if (bad) throw APIError.invalidArgument(bad);
+        if (isCrestReaction(req.emoji)) await requireCommunityCrestAdd(a.tenantID);
+        else {
+          const bad = validateCommunityReaction(req.emoji);
+          if (bad) throw APIError.invalidArgument(bad);
+        }
       }
       const events: CommunityEvent[] = [];
       const out = await idempotent(
@@ -390,8 +403,10 @@ export const setFollow = api(
               c.viewer.staffPaths.some(
                 (g) => isWithin(audience.scopePath, g) || isWithin(g, audience.scopePath),
               ) || c.viewer.familyPaths.some((p) => isWithin(p, audience.scopePath));
-            // A node outside the caller's reach is indistinguishable from one that doesn't exist.
-            if (!reach) throw APIError.notFound("scope not found");
+            // A node outside the caller's reach is indistinguishable from one that doesn't exist;
+            // inside it, the caller must be in its audience (ACA-2649).
+            if (!reach || !inAudience(c, audience.scopePath))
+              throw APIError.notFound("scope not found");
             const cur = await em.findOne(FollowRow, {
               userId: a.userID as never,
               scopePath: audience.scopePath,
@@ -449,6 +464,8 @@ export const setBlock = api(
       if (req.userId === a.userID) throw APIError.invalidArgument("You can't block yourself");
       return idempotent(idempotencyStore, idemScope(a, "setBlock", req.idempotencyKey), async () =>
         run(a, async (em, c) => {
+          // A block is the caller's own record: it sits on their own node.
+          requireMember(c);
           const cur = await em.findOne(BlockRow, {
             userId: a.userID as never,
             blockedUserId: req.userId as never,
@@ -492,7 +509,9 @@ export const acceptRules = api(
         idempotencyStore,
         idemScope(a, "acceptRules", req.idempotencyKey),
         async () =>
-          run(a, async (em) => {
+          run(a, async (em, c) => {
+            // The acceptance is the caller's own record: it sits on their own node.
+            requireMember(c);
             const cur = await em.findOne(RulesRow, { userId: a.userID as never });
             if (cur) {
               cur.version = req.version;

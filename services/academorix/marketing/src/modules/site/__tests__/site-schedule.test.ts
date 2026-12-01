@@ -1,5 +1,10 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
-import type { PublicSiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academorix/domain";
+import type {
+  PublicSiteDocument,
+  SiteDocument,
+  SiteDocumentV2,
+  SiteSectionV2,
+} from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { config, iam, identity, marketing, tenancy } from "~encore/clients";
 
@@ -12,13 +17,14 @@ import {
   reconcileScheduleDue,
   runDueSchedule,
 } from "../actions/site-schedule.action";
-import { publishSiteV2 } from "../../../__tests__/test-fixtures";
+import { publishSiteV2, withPrivacyPolicy } from "../../../__tests__/test-fixtures";
 
 /*
  * Scheduled publishing (canvas EditorSchedule): a schedule publishes the draft as it was when set;
  * later changes show as drift until included; cancelling can be undone; the minute runner makes it
  * live like a publish (a version is kept) or marks it failed when the site was taken offline;
- * unapproved AI drafts are left out; another academy sees none of it (endpoints and RLS).
+ * unapproved AI drafts are left out; a publish by hand, a take-down or a revert cancels a waiting
+ * schedule; another academy sees none of it (endpoints and RLS).
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -42,6 +48,16 @@ async function world(tag: string): Promise<World> {
 
 const hero = (title: string): SiteSectionV2 => ({ id: "hero", kind: "hero", title: { en: title } });
 const text = (body: string): SiteSectionV2 => ({ id: "intro", kind: "text", body: { en: body } });
+
+/** A classic (v1) site, so a revert has somewhere to go back to. */
+const classic: SiteDocument = {
+  defaultLocale: "en",
+  menus: { header: [], footer: [] },
+  pages: [
+    { path: "/", title: { en: "Classic" }, sections: [{ kind: "hero", title: { en: "Classic" } }] },
+  ],
+  seo: {},
+};
 
 const doc = (sections: SiteSectionV2[]): SiteDocumentV2 => ({
   schema: 2,
@@ -325,6 +341,33 @@ describe("the runner", () => {
     });
     expect(await runDueSchedule(A.tenantId, new Date(Date.now() + 3_600_000))).toBeNull();
     expect(await titles(A)).toEqual(["Correction"]);
+  });
+
+  it("a revert to the classic site cancels a waiting schedule (it would put the newer page back)", async () => {
+    const C = await world("scr");
+    await withPrivacyPolicy(C.owner);
+    await marketing.saveSite(
+      { idempotencyKey: idem(), version: 0, draft: classic },
+      { authData: C.owner },
+    );
+    await marketing.publishSite({ idempotencyKey: idem(), version: 1 }, { authData: C.owner });
+    const v = await save(C, doc([hero("Redesign")]));
+    await publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: C.owner });
+    const v2 = await save(C, doc([hero("Waiting redesign")]));
+    await schedule(C, v2, inMinutes(5));
+    await marketing.revertSite(
+      { idempotencyKey: idem() },
+      { authData: { ...C.owner, secondFactorAt: new Date().toISOString() } },
+    );
+    expect((await marketing.siteSchedule({ authData: C.owner })).schedule).toMatchObject({
+      status: "cancelled",
+    });
+    // The minute runner finds nothing waiting: the classic site stays what visitors see.
+    expect(await runDueSchedule(C.tenantId, new Date(Date.now() + 3_600_000))).toBeNull();
+    const live = await marketing.resolveSite({ host: C.host, accept: "v2" });
+    expect(live.renderer).toBeUndefined();
+    expect(JSON.stringify(live.site)).not.toContain("Waiting redesign");
+    expect(JSON.stringify(live.site)).toContain("Classic");
   });
 
   it("fails when the person who set it no longer may publish, or the builder is off", async () => {

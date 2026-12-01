@@ -94,6 +94,54 @@ export function photoBlockedMessage(name: string): string {
   return `${name} can't be assigned: official photo not approved`;
 }
 
+/*
+ * The staff notice line (ACA-683, SP-4; CTO decision 2026-11-26). Before a staff member's
+ * official photo is shown to anyone else, they acknowledge one line: their photo is shown to
+ * families and children of the academy. The academy setting `staff.photo.requireAcknowledgement`
+ * (on by default) asks for it; the member's own per-academy setting `staff.photo.noticeAcknowledged`
+ * holds the notice version they acknowledged (its settings history is the record: who + when).
+ * Until then their initials / character stand in for the photo.
+ */
+
+/** The notice wording's version. A new wording gets a new version and asks everyone again. */
+export const STAFF_PHOTO_NOTICE_VERSION = "2026-11-26";
+
+/** Message key of the notice line (en / ar / ru). */
+export const STAFF_PHOTO_NOTICE_KEY = "console.staffPhoto.notice.line";
+
+/** `staff.photo.requireAcknowledgement` read leniently: only an explicit `false` turns it off. */
+export function staffPhotoRequiresAcknowledgement(v: unknown): boolean {
+  return v !== false;
+}
+
+/** Whether `staff.photo.noticeAcknowledged` holds the current notice version. */
+export function staffPhotoNoticeAcknowledged(v: unknown): boolean {
+  return v === STAFF_PHOTO_NOTICE_VERSION;
+}
+
+/** The validator of `staff.photo.noticeAcknowledged`: empty (not yet) or the current version. */
+export function staffPhotoNoticeValueError(v: unknown): string | null {
+  return v === "" || v === STAFF_PHOTO_NOTICE_VERSION
+    ? null
+    : "Acknowledge the current staff photo notice";
+}
+
+/**
+ * Whether an official photo may be shown to someone other than its person: it is approved and,
+ * while the academy asks for it, its person acknowledged the notice line. Their own photo is
+ * always shown to themselves (`self`), so they can see what is waiting on their acknowledgement.
+ */
+export function staffPhotoVisible(p: {
+  hasApproved: boolean;
+  requireAcknowledgement: boolean;
+  acknowledged: boolean;
+  self?: boolean;
+}): boolean {
+  if (!p.hasApproved) return false;
+  if (p.self) return true;
+  return !p.requireAcknowledgement || p.acknowledged;
+}
+
 /**
  * The version of the wording a staff member agrees to when they reuse their own approved photo
  * from another academy (ACA-1473): the server sentence (tenancy `reuseConsentText`) and the

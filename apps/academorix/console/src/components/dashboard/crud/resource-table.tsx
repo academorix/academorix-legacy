@@ -100,6 +100,7 @@ import {
   writeMemory,
   type PageSize,
   type TableMemory,
+  type TableView,
   type TableViewState,
 } from "./table-memory";
 import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
@@ -174,6 +175,20 @@ export interface ResourceTableProps<T extends object> {
    * Set false for a list where they would mislead.
    */
   autoLayouts?: boolean;
+  /**
+   * Built-in views after the first chip (FinanceInvoices: Open, Overdue, Drafts, Void). Each sets
+   * filters only, on top of no search and the first sort; it is never renamed or deleted, and its
+   * note carries one short warning ("AED 2,300.00 overdue"). New list anatomy and the views menu.
+   */
+  presetViews?: readonly PresetView[];
+}
+
+/** A built-in view of a list: filter id → option id; filters it leaves out stay at "all". */
+export interface PresetView {
+  id: string;
+  label: string;
+  filters: Readonly<Record<string, string>>;
+  note?: { text: string; tone: "warning" | "danger" };
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -225,6 +240,7 @@ export function ResourceTable<T extends object>({
   totals,
   layouts: declaredLayouts,
   autoLayouts = true,
+  presetViews,
 }: ResourceTableProps<T>) {
   const t = useT();
   // The new list anatomy (R1-12) rides with the new shell (`console.shell.v2`).
@@ -331,6 +347,23 @@ export function ResourceTable<T extends object>({
     [filters, initialSort, defaultHidden],
   );
 
+  // Built-in views, shaped as saved ones so the tabs, counts, "Changed" and the address treat them
+  // alike; their columns are the person's own, so column visibility never makes one "Changed".
+  const presets: TableView[] = useMemo(
+    () =>
+      (presetViews ?? []).map((p) => ({
+        id: p.id,
+        label: p.label,
+        filters: { ...Object.fromEntries(filters.map((f) => [f.id, ALL])), ...p.filters },
+        search: "",
+        sort: initialSort,
+        hidden: [...hidden],
+      })),
+    [presetViews, filters, initialSort, hidden],
+  );
+  const allViews = useMemo(() => [...presets, ...(mem.views ?? [])], [presets, mem.views]);
+  const isPreset = (id: string) => presets.some((p) => p.id === id);
+
   // Current state from filter values, text, sort, hidden
   const currentState = useCallback(
     (): TableViewState => ({
@@ -350,6 +383,7 @@ export function ResourceTable<T extends object>({
         label: t("console.table.viewsAll", { plural: resource.plural }),
         group: "builtIn",
       },
+      ...presets.map((v) => ({ id: v.id, label: v.label, group: "builtIn" as const })),
       ...(mem.views ?? []).map((v) => ({
         id: v.id,
         label: v.label,
@@ -357,16 +391,16 @@ export function ResourceTable<T extends object>({
         deletable: true,
       })),
     ],
-    [t, resource.plural, mem.views],
+    [t, resource.plural, presets, mem.views],
   );
 
   // Determine active view: "__all" if current state matches default, first personal view that matches, or null
   const activeViewId: string | null = useMemo(() => {
     const curr = currentState();
     if (sameState(curr, defaultState, ALL)) return "__all";
-    const personalMatch = (mem.views ?? []).find((v) => sameState(curr, v, ALL));
-    return personalMatch?.id ?? null;
-  }, [currentState, defaultState, mem.views]);
+    const viewMatch = allViews.find((v) => sameState(curr, v, ALL));
+    return viewMatch?.id ?? null;
+  }, [currentState, defaultState, allViews]);
 
   const canSaveView = activeViewId === null;
 
@@ -374,21 +408,14 @@ export function ResourceTable<T extends object>({
   // row with the person's own column choice, so column visibility never makes it "Changed".
   const currentNow = currentState();
   const tabChanged =
-    v2 &&
-    isChanged(
-      mem.views ?? [],
-      tab,
-      currentNow,
-      { ...defaultState, hidden: currentNow.hidden },
-      ALL,
-    );
+    v2 && isChanged(allViews, tab, currentNow, { ...defaultState, hidden: currentNow.hidden }, ALL);
   // Each chip's live count: the rows its saved filters and search hold. Only where this table can
   // tell (every filter the view sets has a `match`); a chip that cannot count shows no number.
   const tabCounts = useMemo(() => {
     const counts = new Map<string, number>();
     if (!v2 || !rows) return counts;
     counts.set("__all", rows.length);
-    for (const v of mem.views ?? []) {
+    for (const v of allViews) {
       const set = filters.filter((f) => (v.filters[f.id] ?? ALL) !== ALL);
       if (set.some((f) => !f.match)) continue;
       const needle = (v.search ?? "").trim().toLowerCase();
@@ -404,12 +431,13 @@ export function ResourceTable<T extends object>({
       );
     }
     return counts;
-  }, [v2, rows, mem.views, filters, search, columns]);
+  }, [v2, rows, allViews, filters, search, columns]);
   const tabViews = viewOptions.map((v) => ({
     id: v.id,
     label: v.label,
     personal: v.deletable,
     count: tabCounts.get(v.id) ?? null,
+    note: presetViews?.find((p) => p.id === v.id)?.note,
   }));
   const updateTabView = () => {
     const base = (mem.views ?? []).find((v) => v.id === tab);
@@ -433,7 +461,7 @@ export function ResourceTable<T extends object>({
       // Which columns show is the person's own layout, not part of the first tab.
       if (!v2) remember({ hidden: defaultHidden });
     } else {
-      const v = (mem.views ?? []).find((x) => x.id === viewId);
+      const v = allViews.find((x) => x.id === viewId);
       if (!v) return;
       for (const f of filters) {
         const val = v.filters[f.id] ?? ALL;
@@ -442,7 +470,8 @@ export function ResourceTable<T extends object>({
       }
       setText(v.search ?? "");
       setSort(v.sort);
-      remember({ hidden: v.hidden });
+      // A built-in view keeps the person's columns; a personal one brings its own.
+      if (!isPreset(v.id)) remember({ hidden: v.hidden });
     }
   };
 
@@ -538,7 +567,7 @@ export function ResourceTable<T extends object>({
     if (v2) {
       // `?view=` first, so the filters written beside it (what was changed on top) win.
       const x = readListUrl(params);
-      const wanted = resolveTab(mem.views ?? [], x.view);
+      const wanted = resolveTab(allViews, x.view);
       if (wanted !== tab || !first) applyView(wanted);
       setLayout(x.layout ?? savedLayout());
       setGroup(x.group && columns.some((c) => c.id === x.group && c.group) ? x.group : null);
@@ -1208,15 +1237,14 @@ export function ResourceTable<T extends object>({
   ) : null;
   const exportButton = (
     <ShortcutButton
+      icon={<ArrowDownToLine aria-hidden className="size-4" />}
       isDisabled={view.length === 0}
+      label={t("console.table.exportCsv")}
       shortcut="pageExport"
       size="sm"
       variant="secondary"
       onPress={() => void exportRows(view)}
-    >
-      <ArrowDownToLine aria-hidden className="size-4" />
-      {t("console.table.exportCsv")}
-    </ShortcutButton>
+    />
   );
   const filterControl =
     filters.length && phone ? (

@@ -27,11 +27,13 @@ import { guard, coded } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { gate } from "../functions/gate.function";
+import { athleteAccess, requireForAthlete } from "../access/athlete-access.policy";
 import {
-  allowedForAthlete,
-  athleteAccess,
-  requireForAthlete,
-} from "../access/athlete-access.policy";
+  connectBlockedReason,
+  consentGiverReads,
+  requireConsentGiver,
+  requireConsentWithdrawer,
+} from "../access/consent-giver.policy";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish.function";
 import { refusedRaw, type RateLimitRule } from "#lib/rate-limit";
 import { idempotencyStore } from "../../../infra/cache";
@@ -134,10 +136,9 @@ async function viewRead(a: AuthData, em: Em, athleteId: string): Promise<Connect
     { orderBy: { grantedAt: "desc" } },
   );
   const sessionCount = await em.count(SessionRow, { athleteId: athleteId as never });
-  const mayConnect = await allowedForAthlete(a, "wearables.connect", acc);
-  const blocked = mayConnect
-    ? checkCanConnect("footbar", acc.sports as SportKey[])
-    : "Ask a parent or guardian to connect Footbar";
+  // Who may record the consent (ACA-2674: from 18 the athlete, under 18 a guardian, flag on).
+  const giverBlocked = await connectBlockedReason(a, acc, await consentGiverReads.flag());
+  const blocked = giverBlocked ?? checkCanConnect("footbar", acc.sports as SportKey[]);
   return {
     tenantId: a.tenantID!,
     athleteId,
@@ -285,15 +286,19 @@ export const connectFootbar = api(
             );
           const orm = await getOrm();
           const now = new Date();
+          // The from-18 rule (ACA-2674, flag wearables.footbarConsentFromEighteen): on, only the
+          // athlete records it from 18 and only a guardian under 18; off, whoever holds
+          // wearables.connect (consent-giver.policy.ts). Read once per request.
+          const fromEighteen = await consentGiverReads.flag();
           // First-use family consent (owner decision of 27 Nov 2026): asked once the caller is
           // known to reach the athlete, so another family's child stays not_found.
           await withTenant(orm, a, async (em) =>
-            requireForAthlete(a, "wearables.connect", await athleteAccess(em, req.athleteId)),
+            requireConsentGiver(a, await athleteAccess(em, req.athleteId), fromEighteen),
           );
           await requireFamilyConsent(a, req.athleteId);
           const { connectionId, scopePath } = await withTenant(orm, a, async (em) => {
             const acc = await athleteAccess(em, req.athleteId);
-            await requireForAthlete(a, "wearables.connect", acc);
+            await requireConsentGiver(a, acc, fromEighteen);
             const why = checkCanConnect("footbar", acc.sports as SportKey[]);
             if (why) throw coded.failedPrecondition("wearables_connect_not_allowed_now", why);
             const consent = em.create(ConsentRow, {
@@ -654,7 +659,9 @@ export async function disconnectFootbarHandler(
 ): Promise<ActionResult<DisconnectDone>> {
   const now = new Date();
   const acc = await athleteAccess(em, req.athleteId);
-  await requireForAthlete(a, "wearables.connect", acc);
+  // Disconnecting withdraws the consent: flag on, the adult athlete may too, and a guardian of an
+  // adult athlete may not (ACA-2674, consent-giver.policy.ts).
+  await requireConsentWithdrawer(a, acc, await consentGiverReads.flag());
   const c = await em.findOne(ConnectionRow, {
     athleteId: req.athleteId as never,
     provider: "footbar",

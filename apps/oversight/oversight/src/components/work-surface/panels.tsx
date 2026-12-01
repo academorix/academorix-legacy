@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   PANELS,

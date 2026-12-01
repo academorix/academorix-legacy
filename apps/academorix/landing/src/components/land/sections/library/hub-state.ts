@@ -14,6 +14,7 @@ import {
 } from "@/src/functions/i18n/locale.function";
 import {
   collectionOfHub,
+  helpCentreLanguage,
   hubHref,
   hubMode,
   type HubMode,
@@ -21,9 +22,12 @@ import {
 
 import { loadCollection } from "./collection";
 
-/** The Help Centre in the visitor's language (it serves `/en`, `/ar` and `/ru`). */
+/**
+ * The Help Centre in the visitor's language (it serves `/en`, `/ar` and `/ru`); English for the
+ * other languages, as the `/resources/help` redirect in next.config.mjs does.
+ */
 export function helpCentreHref(locale: Locale): string {
-  return `${hubHref("help", 0)}/${locale}`;
+  return `${hubHref("help", 0)}/${helpCentreLanguage(locale)}`;
 }
 
 /** How the hub `slug` is served in `locale`, with its item count; `null` for a hub that is not a library type. */

@@ -60,7 +60,12 @@
     "./locales/en/oversight.json": "./assets/lang/en/oversight.json",
     "./locales/ar/oversight.json": "./assets/lang/ar/oversight.json",
     "./locales/oversight-coverage.json": "./assets/lang/oversight-coverage.json",
-    "./locales/*/oversight.json": "./assets/lang/*/oversight.json"
+    "./locales/*/oversight.json": "./assets/lang/*/oversight.json",
+    "./web/fallback": {
+      "academorix-source": "./src/web/fallback.tsx",
+      "types": "./dist/src/web/fallback.d.mts",
+      "default": "./dist/src/web/fallback.mjs"
+    }
   },
   "scripts": {
     "build": "tsdown",
@@ -71,7 +76,8 @@
     "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
-    "oversight:coverage": "node scripts/oversight-catalogs.mjs --write"
+    "oversight:coverage": "node scripts/oversight-catalogs.mjs --write",
+    "review-pack": "node scripts/review-pack.mjs"
   },
   "dependencies": {
     "@academorix/domain": "workspace:^",

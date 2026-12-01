@@ -12,7 +12,7 @@ import { ChoiceCards } from "@/components/fields/fields";
 import { useFieldWords } from "@/components/checklist/use-words";
 import { useInspectorHandshake } from "@/components/handshake/use-handshake";
 import { Loading, PersonAvatar } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlaySheet } from "@/components/overlay/overlay";
 import {

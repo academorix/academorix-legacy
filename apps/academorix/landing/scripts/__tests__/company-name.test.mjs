@@ -354,33 +354,36 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
   assert.equal(documentViolations(cookies, LEGAL).length, 1);
 });
 
-test("the legal text we serve (v1.0.1) holds no company form: only its governing-law emirate is left", () => {
+test("the legal text we serve (v1.0.2, and the archived v1.0.1) holds no company form: only its governing-law emirate is left", () => {
   assert.ok(LEGAL.size > 500, "the legal modules are read");
   const formed = [...LEGAL].filter((s) => COMPANY_FORMS.test(s));
   assert.deepEqual(formed, [], "a served legal string names a former company form");
   const mentionsCompany = [...LEGAL].filter((s) => s.includes(COMPANY_NAME));
   assert.ok(mentionsCompany.length >= 10, `the text names ${COMPANY_NAME}`);
   // Its sources, in both languages, hold no company form on any line (the emirate may stay).
-  const v101 = resolve(ROOT, "apps/academorix/docs/src/internal/policies/legal/v1.0.1");
-  for (const f of readdirSync(v101).filter((n) => n.endsWith(".md"))) {
-    const text = readFileSync(resolve(v101, f), "utf8");
-    assert.deepEqual(
-      violations(text, LEGAL, `apps/academorix/docs/src/internal/policies/legal/v1.0.1/${f}`),
-      [],
-      f,
-    );
-    assert.equal(text.includes(UNREGISTERED_NAME), false, f);
-    if (f !== "CHANGES.md") assert.ok(text.includes(COMPANY_NAME), f);
+  for (const version of ["v1.0.1", "v1.0.2"]) {
+    const dir = resolve(ROOT, `apps/academorix/docs/src/internal/policies/legal/${version}`);
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".md"))) {
+      const text = readFileSync(resolve(dir, f), "utf8");
+      assert.deepEqual(
+        violations(text, LEGAL, `apps/academorix/docs/src/internal/policies/legal/${version}/${f}`),
+        [],
+        `${version} ${f}`,
+      );
+      assert.equal(text.includes(UNREGISTERED_NAME), false, `${version} ${f}`);
+      if (f !== "CHANGES.md") assert.ok(text.includes(COMPANY_NAME), `${version} ${f}`);
+    }
   }
   // A planted company form in a legal source fails, where the emirate alone does not.
-  const terms = readFileSync(resolve(v101, "terms.en.md"), "utf8");
+  const v102 = resolve(ROOT, "apps/academorix/docs/src/internal/policies/legal/v1.0.2");
+  const terms = readFileSync(resolve(v102, "terms.en.md"), "utf8");
   const planted = terms.replace(COMPANY_NAME, UNREGISTERED_NAME);
   assert.notEqual(planted, terms);
   assert.equal(
     violations(
       planted,
       LEGAL,
-      "apps/academorix/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
+      "apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.en.md",
     ).length >= 1,
     true,
   );
@@ -388,7 +391,7 @@ test("the legal text we serve (v1.0.1) holds no company form: only its governing
     violations(
       "the courts of the Emirate of Ras Al Khaimah",
       LEGAL,
-      "apps/academorix/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
+      "apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.en.md",
     ),
     [],
   );
@@ -453,6 +456,18 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     true,
   );
   assert.equal(
+    isAllowlisted("apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md"),
+    false,
+  );
+  assert.equal(
+    isAllowlisted("apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.en.md"),
+    false,
+  );
+  assert.equal(
+    isEmirateOnly("apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.ar.md"),
+    true,
+  );
+  assert.equal(
     isAllowlisted("apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md"),
     false,
   );
@@ -501,6 +516,8 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
   ])
     assert.match(f, TEXT, f);
 });
+
+const { legalWordsOf } = await import("../../src/constants/marketing/content/legal-text.ts");
 
 test("the /legal hub's cards and llms.txt name no former form, in all 15 languages", () => {
   const pages = readFileSync(
@@ -576,12 +593,18 @@ test("the /legal hub's cards and llms.txt name no former form, in all 15 languag
     facts,
     /legal: legal\.filter\(visible\)\.map\(\(d\) => docLink\(d, legalCard\(d\)\)\)/,
   );
-  // Every language has the cards, and no translation names a former form.
+  // Every language with a native review recorded has the cards, and no translation names a former
+  // form; the others show the English cards, legal text of the /legal index (ACA-2837).
   const files = readdirSync(I18N).filter((f) => f.endsWith(".json"));
   assert.equal(files.length, 14, "14 dictionaries + English");
   for (const f of files) {
     const { strings } = JSON.parse(readFileSync(resolve(I18N, f), "utf8"));
+    const own = legalWordsOf(f.replace(/\.json$/, "")) === "own";
     for (const s of CARD_SUMMARIES) {
+      if (!own) {
+        assert.equal(strings[s], undefined, `${f}: ${s} (the English card)`);
+        continue;
+      }
       assert.equal(typeof strings[s], "string", `${f}: ${s}`);
       assert.doesNotMatch(strings[s], FORBIDDEN, `${f}: ${s}`);
     }
@@ -793,6 +816,8 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/academorix/docs/src/internal/policies/legal/company-facts.md",
     "apps/academorix/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
     "apps/academorix/docs/src/internal/policies/legal/v1.0.1/CHANGES.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.en.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md",
     "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md",
     // Living documents are not history (CTO ruling, option a: exact paths only).
     "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
@@ -1116,8 +1141,8 @@ test("r2a: a name split over two lines is read as one", () => {
  * b22's names or through `violations`. What a b22 ruling contradicts is left out, named in place.
  */
 const UNREGISTERED = UNREGISTERED_NAME;
-/** The served legal text (v1.0.1) and the frozen one production served (v1.0). */
-const SERVED = "apps/academorix/docs/src/internal/policies/legal/v1.0.1";
+/** The served legal text (v1.0.2) and the frozen one production served (v1.0). */
+const SERVED = "apps/academorix/docs/src/internal/policies/legal/v1.0.2";
 const FROZEN = "apps/academorix/docs/src/internal/policies/legal/v1.0";
 /** The rule's own two files: skipped whole because they hold the patterns. */
 const RULE_FILES = [

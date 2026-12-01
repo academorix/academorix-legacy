@@ -18,16 +18,23 @@ const CODE = { ...LTR_INPUT, fontVariant: ["tabular-nums" as const] };
 export function BackupCodes({
   codes,
   onSaved,
+  tickLabel,
 }: {
   codes: readonly string[];
   /** "I saved these codes": back to the screen's idle state. */
   onSaved: () => void;
+  /** What the success tick says (ACA-2764: codes come with a passkey or a new set too). */
+  tickLabel?: string;
 }) {
   const { t } = useI18n();
   return (
     <View className="gap-4" testID="twoFactor.codes">
       <View className="items-center gap-3 pt-2">
-        <SuccessTick size={48} label={t("auth.security.twoFactorOn")} testID="twoFactor.tick" />
+        <SuccessTick
+          size={48}
+          label={tickLabel ?? t("auth.security.twoFactorOn")}
+          testID="twoFactor.tick"
+        />
         <View accessible accessibilityRole="header">
           <Title className="text-center">{t("auth.security.backupTitle")}</Title>
         </View>

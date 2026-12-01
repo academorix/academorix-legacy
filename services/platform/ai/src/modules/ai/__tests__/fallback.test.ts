@@ -1,3 +1,8 @@
+/*
+ * The engine's provider fallback, the pure rules (fallback.ts): which failures move a call, which
+ * provider it may move to, and that a call with athlete data never moves to the Claude API the
+ * academy did not choose (ACA-2892). The real endpoint's flow is in fallback-flow.test.ts.
+ */
 import { describe, expect, it } from "vitest";
 
 import {
@@ -101,7 +106,8 @@ describe("fallbackTrigger: only a timeout, an overload or a server error moves a
 /**
  * Everything else a provider fallback needs, all open: the cross-provider switch on (its default),
  * the academy's AI consent, legal v1.0 with Bedrock in eu-north-1 (the default Region) and the
- * Claude API in the United States.
+ * Claude API in the United States, for a call without athlete data (the athlete-data rule,
+ * ACA-2892, has its own block below).
  */
 const OPEN = {
   crossProvider: true,
@@ -109,7 +115,67 @@ const OPEN = {
   legalVersion: "1.0",
   bedrockRegion: "",
   inferenceGeo: "us",
+  dataClass: "none",
 } as const;
+
+describe("a call with athlete data never falls back to the Claude API (ACA-2892)", () => {
+  it("Bedrock failed, athlete data, the academy on the platform default: no move", () => {
+    for (const stored of ["default", null, undefined, "garbled"])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          primary: "bedrock",
+          stored,
+          bedrockAllowed: true,
+          dataClass: "athlete",
+        }),
+        String(stored),
+      ).toBeNull();
+  });
+
+  it("an unknown data class is athlete data (fails closed)", () => {
+    for (const dataClass of [null, undefined])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          primary: "bedrock",
+          stored: "default",
+          bedrockAllowed: true,
+          dataClass,
+        }),
+      ).toBeNull();
+  });
+
+  it("a call without athlete data keeps its fallback to the Claude API", () => {
+    expect(
+      fallbackProvider({ ...OPEN, primary: "bedrock", stored: "default", bedrockAllowed: true }),
+    ).toBe("anthropic");
+  });
+
+  it("the academy's own Claude API choice lets athlete data move there", () => {
+    expect(
+      fallbackProvider({
+        ...OPEN,
+        primary: "bedrock",
+        stored: "anthropic",
+        bedrockAllowed: true,
+        dataClass: "athlete",
+      }),
+    ).toBe("anthropic");
+  });
+
+  it("athlete data still moves the other way, to Bedrock (the provider that keeps it from the model maker)", () => {
+    expect(
+      fallbackProvider({
+        ...OPEN,
+        primary: "anthropic",
+        stored: "default",
+        bedrockAllowed: true,
+        dataClass: "athlete",
+      }),
+    ).toBe("bedrock");
+  });
+});
 
 describe("fallbackProvider: the other provider, never one the academy turned down", () => {
   it("has nothing to fall back to while Bedrock is not allowed", () => {
@@ -221,7 +287,7 @@ describe("a provider fallback passes the route gate and the academy's consent li
   });
 
   it("is refused under a legal version with no approved list (unknown, future, malformed)", () => {
-    for (const legalVersion of ["1.0.2", "2.2", "9.0.0", "", null, "garbled"])
+    for (const legalVersion of ["1.0.3", "2.2", "9.0.0", "", null, "garbled"])
       for (const primary of ["anthropic", "bedrock"] as const)
         expect(
           fallbackProvider({
@@ -233,16 +299,18 @@ describe("a provider fallback passes the route gate and the academy's consent li
           }),
           `${String(legalVersion)} ${primary}`,
         ).toBeNull();
-    // v1.0.1 names the same as v1.0.
-    expect(
-      fallbackProvider({
-        ...OPEN,
-        legalVersion: "1.0.1",
-        primary: "anthropic",
-        stored: "default",
-        bedrockAllowed: true,
-      }),
-    ).toBe("bedrock");
+    // v1.0.1 and v1.0.2 name the same as v1.0.
+    for (const legalVersion of ["1.0.1", "1.0.2"])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          legalVersion,
+          primary: "anthropic",
+          stored: "default",
+          bedrockAllowed: true,
+        }),
+        legalVersion,
+      ).toBe("bedrock");
   });
 
   it("is refused without the academy's AI consent", () => {

@@ -16,9 +16,14 @@ import {
 } from "../../site_control/services/authority.service";
 import { idempotencyStore } from "../../../infra/cache";
 import { ChangeRow, PromotionRow, type PromotionEntity } from "../../../database/entities/entities";
+import { billingCatalogueAt } from "../../public_site/actions/billing-catalogue.action";
 import { catalogueInForce } from "../../catalogue/services/catalogue-resolver.service";
 import { getOrm } from "../../../database/orm";
-import { placeholderValues } from "../functions/placeholders.function";
+import {
+  placeholderValues,
+  promotionCurrencyOf,
+  valuesMap,
+} from "../functions/placeholders.function";
 import { placesLeftOf } from "../functions/public-values.function";
 import {
   asLocale,
@@ -738,11 +743,14 @@ export const websitePlaceholders = api(
     guard(async () => {
       await operatorToRead();
       const offerKey = req.offerKey ?? "founding_2026";
-      const currency =
-        (["AED", "SAR", "USD"] as const).find((c) => c === (req.currency ?? "AED").toUpperCase()) ??
-        "AED";
+      // ACA-2488: the Gulf currencies the site prices in too (QAR, KWD, BHD, OMR), from the price books.
+      const currency = promotionCurrencyOf(req.currency);
       const locale = asLocale(req.locale);
-      const { book, meta } = await catalogueInForce();
+      const now = new Date();
+      const [{ book, meta }, { versions }] = await Promise.all([
+        catalogueInForce(now),
+        billingCatalogueAt(now),
+      ]);
       if (!book.foundingOffers[offerKey])
         throw coded.invalidArgument(
           "website_promotion_invalid",
@@ -753,7 +761,9 @@ export const websitePlaceholders = api(
         offerKey,
         locale,
         currency,
-        values: placeholderValues(book, offerKey, locale, currency, left) as Record<string, string>,
+        values: valuesMap(
+          placeholderValues(book, offerKey, locale, currency, left, null, { versions, at: now }),
+        ),
         placesLeft: left,
         source: meta.source,
         version: meta.version,

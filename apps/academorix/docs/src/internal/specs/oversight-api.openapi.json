@@ -2422,6 +2422,98 @@
     }
    }
   },
+  "/identity/me/step-up/sso": {
+   "post": {
+    "operationId": "beginSsoStepUp",
+    "tags": [
+     "session",
+     "service:identity"
+    ],
+    "summary": "Starts a confirmation through the authority's single sign-on (identity `POST /identity/me/step-up/sso`; board AuthRealmStates F).",
+    "description": "**Write:** no (a new provider round trip each time). The single sign-on confirmation before a record that names a person (board AuthRealmStates F): `{ startUrl, provider }`, the authority's provider page and the connection's label. The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A named record answers `permission_denied`, reason `sso_reauth_required` (details `purpose`, `provider`), without a confirmation in the last ten minutes\n\nContract: Starts a confirmation through the authority's single sign-on (identity `POST /identity/me/step-up/sso`; board AuthRealmStates F). A record that names a person opens only within ten minutes of one where the authority connected its provider: a recent sign-in or an authenticator code is not enough (`permission_denied`, reason `sso_reauth_required`, details `purpose` and `provider`). The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A POST with no key; the answer is a single-use link (never cached).\n\nWho: signed-in official. Levels: -.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "returnHost": {
+          "type": "string"
+         },
+         "returnPath": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "returnHost",
+         "returnPath"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SsoStepUpStart"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "-",
+     "who": "signed-in official",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
   "/identity/me/step-up": {
    "post": {
     "operationId": "completeStepUp",
@@ -6143,7 +6235,7 @@
      "inspections"
     ],
     "summary": "The key the caller's device seals its outbox with.",
-    "description": "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out\n\nContract: The key the caller's device seals its outbox with. Needs `can.conductInspections`; the caller's own key only. Never cached on the client (`gcTime: 0`).\n\nWho: `can.conductInspections`. Levels: B.",
+    "description": "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it (every 30 days), `expiresAt` when the device asks again (12 hours at most), `previous` the key the last rotation retired for 14 days after it (the device re-seals what it holds under it, then drops it) or `null`. Drawn at random and kept sealed by services/oversight; `Cache-Control: no-store`; never logged, traced or audited by value; the device holds it in memory only and drops it at sign-out\n\nContract: The key the caller's device seals its outbox with. Needs `can.conductInspections`; the caller's own key only. Never cached on the client (`gcTime: 0`).\n\nWho: `can.conductInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -6202,7 +6294,7 @@
      "inspections"
     ],
     "summary": "Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items.",
-    "description": "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id)\n\nContract: Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items. Needs `can.conductInspections`. Idempotent on `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line. Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor other than the caller, or an official outside the caller's authority, is `not_found`.\n\nWho: `can.conductInspections`. Levels: B.",
+    "description": "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id, the other officials named on the line). The step-up id is checked against the caller's own step-up records (ACA-2620): one the server does not hold, or a deletion day outside that session, still records the line with the detail `step_up_unverified`\n\nContract: Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items. Needs `can.conductInspections`. Idempotent on `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line. Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor other than the caller, or an official outside the caller's authority, is `not_found`. The `stepUpId` is checked against the caller's own step-up records (ACA-2620): one the server does not hold is still recorded (the items are gone either way) with the detail `step_up_unverified`. The line names the other officials (`AuditEntry.officials`), never their ids in its words.\n\nWho: `can.conductInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -43540,6 +43632,13 @@
      "signedInWith": {
       "type": "string",
       "description": "The key of the sign-in method the actor used, when the line records it."
+     },
+     "officials": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OfficialRef"
+      },
+      "description": "The other officials the line is about, in its order (ACA-2620): the app writes their names,\nin the reader's language, into the sentence's `{officials}`. Never an id in the words."
      }
     },
     "required": [
@@ -58411,6 +58510,17 @@
      "expiresAt": {
       "type": "string",
       "description": "After it the device asks again; the same `keyId` is answered while the key is not rotated."
+     },
+     "previous": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InspectorDeviceKeyPrevious"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The key the server's last rotation retired (every 30 days), handed for 14 days after it so the\ndevice re-seals what it still holds under it (`device-vault` `rekeyDeviceOutbox`); then `null`.\nNever used to seal anything new."
      }
     },
     "required": [
@@ -58422,6 +58532,29 @@
     ],
     "additionalProperties": false,
     "description": "The key the signed-in inspector's device seals its outbox with (IN-7). The server keeps one key\nper official and gives it only to that official's own session; the device holds it in memory\nonly (never in storage, a cache, a log or the outbox itself) and asks again after a reload.\nEvery entry the device keeps is AES-256-GCM sealed under it and bound to the official, so an\noutbox read without the session is ciphertext (`@academorix/oversight-api/device-vault`)."
+   },
+   "InspectorDeviceKeyPrevious": {
+    "type": "object",
+    "properties": {
+     "keyId": {
+      "type": "string"
+     },
+     "key": {
+      "type": "string",
+      "description": "32 bytes as base64url, like `InspectorDeviceKey.key`. Never kept on the device."
+     },
+     "retiredAt": {
+      "type": "string",
+      "description": "When the rotation retired it."
+     }
+    },
+    "required": [
+     "keyId",
+     "key",
+     "retiredAt"
+    ],
+    "additionalProperties": false,
+    "description": "A retired device key, handed beside the current one for re-sealing only."
    },
    "InspectorHome": {
     "type": "object",
@@ -69746,6 +69879,9 @@
      "challenge": {
       "type": "string"
      },
+     "purpose": {
+      "$ref": "#/components/schemas/StampKind"
+     },
      "expiresAt": {
       "type": "string"
      }
@@ -69753,10 +69889,11 @@
     "required": [
      "challengeId",
      "challenge",
+     "purpose",
      "expiresAt"
     ],
     "additionalProperties": false,
-    "description": "A single-use challenge issued with the pack, for a start with no signal (owner question 2, assumed)."
+    "description": "A single-use challenge issued with the pack, for a stamp with no signal (owner question 2, assumed): one batch per\npurpose, so a start, a piece of evidence and the close can each be stamped offline (CTO 26 Nov: at most five per\npurpose). A challenge of one purpose never signs another purpose's stamp."
    },
    "PremisesStatus": {
     "type": "string",
@@ -79676,6 +79813,17 @@
       ],
       "description": "Until when the last step-up counts, or `null` when none counts."
      },
+     "ssoConfirmedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When this session last confirmed through the authority's single sign-on (a step-up before a\nrecord that names a person, board AuthRealmStates F), or `null` when it has not. Absent from\na server that does not say."
+     },
      "device": {
       "$ref": "#/components/schemas/SessionDevice"
      }
@@ -82319,6 +82467,23 @@
     ],
     "additionalProperties": false,
     "description": "One single sign-on button: its label and protocol, never an issuer, a client id or an address."
+   },
+   "SsoStepUpStart": {
+    "type": "object",
+    "properties": {
+     "startUrl": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "startUrl",
+     "provider"
+    ],
+    "additionalProperties": false,
+    "description": "Where a single sign-on step-up goes: the authority's provider page for this confirmation, and the\nconnection's label for the button (\"Confirm with your NYSA account\")."
    },
    "StaffRoleKey": {
     "type": "string",

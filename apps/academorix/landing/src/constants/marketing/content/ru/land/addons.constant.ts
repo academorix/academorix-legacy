@@ -145,6 +145,11 @@ export const STRINGS: Record<string, string> = {
   "{{price:addon.white_label.pro}} a month on Pro":
     "{{price:addon.white_label.pro}} в месяц на Pro",
   "Needs Pro or higher": "Нужен Pro или выше",
+  "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.":
+    "Пока не продаётся. Нужен Pro или выше. До запуска ничего не списывается.",
+  // A Coming add-on page (the Ads connector, CTO 28 Nov): what it will need, no step that buys it.
+  "What it will need": "Что понадобится",
+  "When it opens": "Когда запустится",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
     "Письма уходят с адреса на вашем домене, например hello@elitesports.ae, а не через Academorix.",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro":
@@ -278,6 +283,8 @@ export const STRINGS: Record<string, string> = {
   "When will it be ready?": "Когда оно будет готово?",
   "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.":
     "Мы его делаем и пока не можем назвать дату. Нажмите «Сообщите мне, когда будет готово», и мы напишем, когда оно запустится.",
+  "Not yet. Press Tell me when it is ready and we tell you when it opens.":
+    "Пока нет. Нажмите «Сообщите мне, когда будет готово», и мы напишем, когда оно запустится.",
   "Does everything lose the Academorix name?": "Пропадёт ли имя Academorix везде?",
   "No. Security emails, legal pages, the Assistant's mark and the app in the stores keep our name, because families must know who handles their data.":
     "Нет. Письма о безопасности, юридические страницы, знак Ассистента и приложение в магазинах сохраняют наше имя, потому что семьи должны знать, кто обрабатывает их данные.",
@@ -410,8 +417,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us you want it and we write to you when Own email sender opens. We have no date yet.":
     "Скажите, что оно вам нужно, и мы напишем, когда запустится собственный отправитель писем. Даты пока нет.",
   "Own WhatsApp number: Your number, your name": "Собственный номер WhatsApp: Ваш номер, ваше имя",
-  "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
-    "Сообщения семьям с номера вашей академии. Семьи видят название академии вверху чата.",
+  "Coming: messages to families will come from your academy's own number, with your academy's name at the top of the chat.":
+    "Скоро: сообщения семьям будут приходить с номера вашей академии, с её названием вверху чата.",
   "Your number, your name": "Ваш номер, ваше имя",
   "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
     "в месяц на Starter, {{price:addon.whatsapp_number.pro}} на Pro",
@@ -462,11 +469,8 @@ export const STRINGS: Record<string, string> = {
     "Маркетинговые сообщения получают только взрослые, давшие согласие, и никогда спортсмены младше 18 лет.",
   "Example message templates in three lanes: Draft, With WhatsApp for approval, and Approved. Session moved, Invoice reminder and Payment receipt are approved. Trial booked is with WhatsApp. Holiday camp offer is a draft.":
     "Примеры шаблонов сообщений в трёх колонках: «Черновик», «На одобрении в WhatsApp» и «Одобрен». «Занятие перенесено», «Напоминание о счёте» и «Квитанция об оплате» одобрены. «Пробное занятие записано» на одобрении в WhatsApp. «Предложение праздничного лагеря» — черновик.",
-  "Three things before you ask": "Три вещи перед заявкой",
-  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan.":
-    "{{price:addon.whatsapp_number.starter}} в месяц на Starter, {{price:addon.whatsapp_number.pro}} на Pro. Входит в Business и Enterprise. Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово. Подходит для любого тарифа.",
-  "The owner switches on Own WhatsApp number. Set-up {{price:addon.whatsapp_number.starter.setup}} once.":
-    "Владелец включает собственный номер WhatsApp. Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово.",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan. Nothing is charged before it opens.":
+    "{{price:addon.whatsapp_number.starter}} в месяц на Starter, {{price:addon.whatsapp_number.pro}} на Pro. Входит в Business и Enterprise. Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово. Подходит для любого тарифа. До запуска ничего не списывается.",
   "Send your business details": "Отправьте данные о вашем бизнесе",
   "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.":
     "Юридическое название, торговая лицензия, сайт и отображаемое имя, которое увидят семьи. Имя должно соответствовать вашему бизнесу.",
@@ -1440,7 +1444,7 @@ export const STRINGS: Record<string, string> = {
   "An address": "Адрес",
   "No home address, and no plain email or mobile number either.":
     "Ни домашнего адреса, ни открытой почты или номера.",
-  "Lead forms land in Leads": "Формы лидов попадают в «Лиды»",
+  "Lead forms will land in Leads": "Формы лидов будут попадать в «Лиды»",
   "A lead form you run in an ad platform becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken. Campaigns and budgets stay in each platform. Academorix is not an ads manager.":
     "Форма лида, которую вы запускаете на рекламной платформе, становится новым лидом в Academorix, а её вопросы сопоставляются с вашими полями лидов. Имя ребёнка в форме отбрасывается и никогда не берётся. Кампании и бюджеты остаются на каждой платформе. Academorix — не рекламный менеджер.",
   "What leaves: a hashed email, a hashed mobile number and a click id":
@@ -1961,6 +1965,126 @@ export const STRINGS: Record<string, string> = {
   "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Дополнение «Персонал» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   Records: "Записи",
+  "Ads connector: Your account, your spend": "Рекламный коннектор: ваш аккаунт, ваши расходы",
+  "Your account, your spend": "Ваш аккаунт, ваши расходы",
+  "Coming: boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account.":
+    "Скоро: продвигайте пробное занятие, событие, день открытых дверей или публикацию в Facebook и Instagram с собственного рекламного аккаунта Meta вашей академии.",
+  "New boost": "Новое продвижение",
+  "Marketing · Ads · Meta": "Маркетинг · Реклама · Meta",
+  "What to promote": "Что продвигать",
+  Picture: "Изображение",
+  "Budget and dates": "Бюджет и даты",
+  "Check and approve": "Проверка и одобрение",
+  "Who should see it?": "Кто должен это увидеть?",
+  "Near Marina, within 8 km": "Рядом с Мариной, в радиусе 8 км",
+  "From the venue's address. Never a family's home.":
+    "От адреса площадки. Никогда не от дома семьи.",
+  "Never people under 18": "Никогда людям младше 18 лет",
+  "Fixed for every boost. The audience starts at 18. It isn't an option.":
+    "Это правило для каждого продвижения. Аудитория начинается с 18 лет. Это не настройка.",
+  "Can't be changed": "Нельзя изменить",
+  Sponsored: "Реклама",
+  "Meet our coaches and try every programme. Free, 09:00 to 13:00.":
+    "Познакомьтесь с нашими тренерами и попробуйте все программы. Бесплатно, с 09:00 до 13:00.",
+  "elitesports.academorix.com": "elitesports.academorix.com",
+  "Open day at Marina, Sat 13 Dec": "День открытых дверей в Марине, сб, 13 декабря",
+  "Sign up": "Записаться",
+  "Boost an open day. Under 18 is never an option, and a second member approves the spend.":
+    "Продвигайте день открытых дверей. Показ людям младше 18 лет невозможен, а расход одобряет второй сотрудник.",
+  "The New boost drawer at its audience step: the advert is shown near the Marina venue, within 8 km, and a locked row says it is never shown to people under 18. Beside it, the advert's preview for Elite Sports Academy: an open day at Marina on Saturday 13 December, with a Sign up button.":
+    "Окно нового продвижения на шаге аудитории: объявление показывается рядом с площадкой «Марина», в радиусе 8 км, а заблокированная строка говорит, что его никогда не показывают людям младше 18 лет. Рядом предпросмотр объявления Elite Sports Academy: день открытых дверей в Марине в субботу, 13 декабря, с кнопкой записи.",
+  "How a boost will work": "Как будет работать продвижение",
+  "Four steps, then a second member approves": "Четыре шага, затем одобряет второй сотрудник",
+  "Connect your own ad account": "Подключите свой рекламный аккаунт",
+  "You will sign in on Meta's own page and choose your academy's Business ad account. Your academy will pay Meta directly.":
+    "Вы будете входить на странице самой Meta и выбирать рекламный аккаунт Business вашей академии. Академия будет платить Meta напрямую.",
+  "Choose what to promote": "Выберите, что продвигать",
+  "A trial offer, an event, an open day or a post from your feed, with your own words and picture.":
+    "Пробное занятие, событие, день открытых дверей или публикация из вашей ленты, с вашим текстом и изображением.",
+  "Pictures pass a consent check": "Изображения проходят проверку согласия",
+  "A child appears in an ad only if their photo consent covers advertising. An ad never carries a child's name.":
+    "Ребёнок появляется в рекламе, только если его согласие на фото охватывает рекламу. В рекламе никогда нет имени ребёнка.",
+  "Approve, then see results": "Одобрите и смотрите результаты",
+  "A member who did not make the boost will approve its spend. Reach, clicks and sign-ups will come back as totals.":
+    "Расход будет одобрять сотрудник, который не создавал продвижение. Охват, клики и записи будут возвращаться итогами.",
+  "Facebook and Instagram": "Facebook и Instagram",
+  "Ad account Elite Sports Academy · ending 4821":
+    "Рекламный аккаунт Elite Sports Academy · оканчивается на 4821",
+  "What do you want to promote?": "Что вы хотите продвигать?",
+  "Trial offer": "Пробное занятие",
+  "Open day": "День открытых дверей",
+  Post: "Публикация",
+  "Photo consent check": "Проверка согласия на фото",
+  "Covers ads": "Охватывает рекламу",
+  "Doesn't cover ads": "Не охватывает рекламу",
+  "Holiday camp trial week": "Пробная неделя каникулярного лагеря",
+  Running: "Показывается",
+  Reach: "Охват",
+  Clicks: "Клики",
+  "Sign-ups": "Записи",
+  "Coming: boosts on Facebook and Instagram, from your own ad account":
+    "Скоро: продвижения в Facebook и Instagram с вашего рекламного аккаунта",
+  "Will work with Meta. Not endorsed by Meta.": "Будет работать с Meta. Не одобрено Meta.",
+  "Your money": "Ваши деньги",
+  "Your ad account, your spend": "Ваш рекламный аккаунт, ваши расходы",
+  "Every boost will be paid to Meta by your academy, at the budget a second member approves.":
+    "Каждое продвижение академия будет оплачивать Meta в пределах бюджета, который одобряет второй сотрудник.",
+  "Ad spend": "Рекламные расходы",
+  "From your own Meta ad account, at the budget that is approved":
+    "С вашего рекламного аккаунта Meta, в пределах одобренного бюджета",
+  "The add-on": "Дополнение",
+  "On your Academorix billing, from the day it opens": "В счёте Academorix, со дня запуска",
+  "Charges your ad account": "Списывает с вашего рекламного аккаунта",
+  "Never holds ad money": "Никогда не хранит рекламные деньги",
+  "Your academy pays two things apart: ad spend goes from its own Meta ad account to Meta, and the add-on goes on its Academorix billing. Academorix never holds ad money.":
+    "Академия платит за две вещи отдельно: рекламные расходы идут с её рекламного аккаунта Meta в Meta, а дополнение идёт в счёт Academorix. Academorix никогда не хранит рекламные деньги.",
+  "When a family books a trial, the booking will be reported to your ad account only for an adult who said yes to ads. Results will come back as totals, never joined to a person.":
+    "Когда семья записывается на пробное занятие, о записи будет сообщаться вашему рекламному аккаунту только для взрослого, согласившегося на рекламу. Результаты будут возвращаться итогами и никогда не будут связываться с человеком.",
+  "Meta's own id for the ad click, so it can match the trial to its ad.":
+    "Собственный идентификатор клика Meta, чтобы сопоставить запись с объявлением.",
+  fbclid: "fbclid",
+  "Meta gets no name and no record from Academorix.":
+    "Meta не получает от Academorix ни имени, ни записи.",
+  "Nobody under 18 is ever targeted, matched, counted or sent.":
+    "Никто младше 18 лет никогда не становится целью, не сопоставляется, не учитывается и не отправляется.",
+  "A lead form you run on Meta will become a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.":
+    "Форма лидов, которую вы запускаете в Meta, будет становиться новым лидом в Academorix, а её вопросы будут сопоставляться с вашими полями. Имя ребёнка в форме отбрасывается и никогда не сохраняется.",
+  "What leaves: a hashed email, a hashed mobile number and Meta's click id":
+    "Что уходит: хеш электронной почты, хеш номера телефона и идентификатор клика Meta",
+  "I agree that Elite Sports Academy may share a one-way hash of my email and mobile number with Meta, so it can report my trial booking to its ads. This is separate from news and offers by email or SMS. I can take it back at any time.":
+    "Я согласен(на), что Elite Sports Academy может передавать Meta односторонний хеш моей электронной почты и номера телефона, чтобы сообщать её рекламе о моей записи на пробное занятие. Это отдельно от новостей и предложений по почте или SMS. Я могу отозвать согласие в любое время.",
+  "Connect your Meta ad account": "Подключите рекламный аккаунт Meta",
+  "On Meta's own page. You choose the academy's Business ad account.":
+    "На странице самой Meta. Вы выбираете рекламный аккаунт Business академии.",
+  "Boost and approve": "Продвигайте и одобряйте",
+  "A member who did not make a boost approves its spend. Meta reviews the ad before it runs.":
+    "Расход продвижения одобряет сотрудник, который его не создавал. Meta проверяет объявление перед показом.",
+  "Connect Meta and boost": "Подключать Meta и продвигать",
+  "Approve a boost's spend": "Одобрять расход продвижения",
+  "A second member, never the one who made or sent it":
+    "Второй сотрудник, никогда не тот, кто его создал или отправил",
+  "Pay for ads": "Платить за рекламу",
+  "Your academy, to Meta": "Ваша академия, Meta",
+  "People under 18": "Люди младше 18 лет",
+  "Never targeted, matched, counted or sent":
+    "Никогда не становятся целью, не сопоставляются, не учитываются и не отправляются",
+  "Who pays for the ads?": "Кто платит за рекламу?",
+  "Your academy will pay Meta directly, with the payment method on your own Meta ad account. Academorix will never hold ad money.":
+    "Ваша академия будет платить Meta напрямую способом оплаты вашего рекламного аккаунта Meta. Academorix никогда не будет хранить рекламные деньги.",
+  "Who can see a boost?": "Кто видит продвижение?",
+  "Adults near your venue. People under 18 are never targeted. It isn't an option.":
+    "Взрослые рядом с вашей площадкой. Люди младше 18 лет никогда не становятся целью. Это не настройка.",
+  "Can a boost show children?": "Может ли продвижение показывать детей?",
+  "Only in a picture where every child's photo consent covers advertising. An ad never carries a child's name.":
+    "Только на изображении, где согласие на фото каждого ребёнка охватывает рекламу. В рекламе никогда нет имени ребёнка.",
+  "Which channels does it use?": "Какие каналы используются?",
+  "What does Meta receive about families?": "Что Meta получает о семьях?",
+  "For a trial booking reported with an adult's yes: one-way hashes of an email and a mobile number. It gets no name, no child and no record.":
+    "Для записи на пробное занятие, о которой сообщается с согласия взрослого: односторонние хеши электронной почты и номера телефона. Ни имени, ни ребёнка, ни записи.",
+  "Promote your academy, on your own account.": "Продвигайте академию со своего аккаунта.",
+  "Meta, on Facebook and Instagram": "Meta, в Facebook и Instagram",
+  "Meta: Facebook and Instagram, from your academy's own ad account.":
+    "Meta: Facebook и Instagram, с собственного рекламного аккаунта вашей академии.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -1981,7 +2105,6 @@ export const MARKS: Record<string, string> = {
   "Your address, in every inbox.": "в каждом почтовом ящике",
   "Your number, your name": "ваше имя",
   "From draft to approved": "до одобрения",
-  "Three things before you ask": "перед заявкой",
   "Your name at the top.": "вверху чата",
   "A name, not a number": "а не номер",
   "Ask for the name. We track it to approved.": "до одобрения",
@@ -2030,4 +2153,9 @@ export const MARKS: Record<string, string> = {
   "Kit orders, sorted.": "без хлопот",
   "The week, staffed.": "смены закрыты",
   "Tick the list. Sign it off.": "Подтвердите",
+  "Your account, your spend": "ваши расходы",
+  "Four steps, then a second member approves": "затем одобряет второй сотрудник",
+  "Your ad account, your spend": "ваши расходы",
+  "Promote your academy, on your own account.": "со своего аккаунта.",
+  "Meta, on Facebook and Instagram": "в Facebook и Instagram",
 };

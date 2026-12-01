@@ -17,6 +17,7 @@ import {
 } from "../functions/hire-shared.function";
 import { getOrm } from "../../../database/orm";
 import { actorIdOf, resourcesOf, supportReason } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`, off everywhere): the terms of a space for hire. One row per
@@ -75,6 +76,7 @@ export const hireTerms = api(
   async (): Promise<{ terms: HireTermsWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       requirePermission(a, "facilities.view", null);
       const all = await resourcesOf();
@@ -111,6 +113,7 @@ export const setHireTerms = api(
   async (req: SetHireTermsRequest): Promise<HireTermsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       return idempotent(
         idempotencyStore,
@@ -230,6 +233,7 @@ export const setHireTermsOff = api(
   async (req: HireTermsOffRequest): Promise<{ spaceId: string; forHire: false }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       return idempotent(
         idempotencyStore,

@@ -34,6 +34,16 @@ paths:
     - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
     - packages/academorix/cli/src/core/scripts/deploy/oryx-import-rehearsal.script.mjs
     - packages/academorix/cli/src/core/scripts/deploy/oryx-prepare-athletes.script.mjs
+    - apps/academorix/ops/src/styles/styles.css
+    - packages/academorix/cli/src/core/scripts/check/console-hex-check.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-console-deep-imports.script.mjs
+    - apps/sites/sites/public/embed/versions.json
+    - packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs
+    - packages/academorix/cli/src/config/ci/console-deploy-env.json
+    - apps/academorix/docs/src/internal/standards/ui.md
+    - packages/integrations/wordpress/src/core/academorix-widgets/includes/widgets.php
+    - services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts
+    - apps/e2e/src/__tests__/support/sites-revamp/matrix.ts
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]
@@ -127,6 +137,7 @@ legacy:
     - packages/venue/venue/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/collaboration/**
     - packages/figentra/forms/**
     - packages/figentra/i18n/**

@@ -64,6 +64,11 @@
       "academorix-source": "./src/core/groups/insights.ts",
       "types": "./dist/core/groups/insights.d.mts",
       "default": "./dist/core/groups/insights.mjs"
+    },
+    "./ai-mcp-cards": {
+      "academorix-source": "./src/ai-mcp-cards.ts",
+      "types": "./dist/ai-mcp-cards.d.mts",
+      "default": "./dist/ai-mcp-cards.mjs"
     }
   },
   "scripts": {

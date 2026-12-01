@@ -1,42 +1,57 @@
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import type { Answers } from "@academorix/api";
 import {
   useMySecurity,
-  useNotificationPreferences,
-  useUpdateNotificationPreferences,
+  useSaveMyProfile,
+  useTenantContext,
   type UseJourney,
 } from "@academorix/api/react";
 import {
-  COLOUR_PRESETS,
-  CATEGORY_INFO,
+  avatarRoleFor,
+  CONSOLE_PERSONAL_SCREENS,
+  CONSOLE_UNASKED_PERSONAL_STEPS,
+  fullName,
   isColourPresetId,
-  isLockedCell,
-  ONBOARDING_NOTIFICATION_CATEGORIES,
-  ONBOARDING_NOTIFICATION_CHANNELS,
-  ONBOARDING_QUIET_HOURS,
-  onboardingNotificationDefaults,
-  type ColourPresetId,
-  type NotificationCategory,
-  type NotificationChannel,
+  NOT_ASKED_ON_CONSOLE,
+  screenState,
+  type ConsolePersonalScreenKey,
 } from "@academorix/domain";
-import { Bell, Lock, ShieldCheck } from "@gravity-ui/icons";
-import { Alert, Chip, Label, Radio, RadioGroup, Switch } from "@heroui/react";
-import { clsx } from "clsx";
-import { useEffect, useMemo, useState } from "react";
+import {
+  ChevronDown,
+  CircleQuestion,
+  Fingerprint,
+  Lock,
+  Magnifier,
+  Persons,
+} from "@gravity-ui/icons";
+import {
+  Button,
+  Chip,
+  Description,
+  FieldError,
+  Input,
+  InputGroup,
+  Label,
+  Modal,
+  TextField,
+} from "@heroui/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useOptionalActiveScope } from "@academorix/tenancy";
 
-import { Mark } from "@/components/platform/mark";
+import { AvatarPicker } from "@/components/dashboard/avatar-picker";
+import { StaffAvatar } from "@/components/dashboard/staff-avatar";
+import { OfficialPhotoPanel } from "@/components/dashboard/staff/official-photo-panel";
+import { SHORTCUTS, ShortcutKbd } from "@/components/platform";
+import { AiMark } from "@/components/platform/ai-mark";
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
-import { ClockField } from "@/components/platform/clock-field";
-import { LockedReason } from "@/components/platform/inline-help";
+import { LanguageMenu } from "@/components/platform/language-menu";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { useDigitsPreference, useI18n, useT } from "@/components/i18n/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { useTheme, type Theme } from "@/components/theme/theme";
-import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { Celebration } from "./celebration";
-import { AcademyLead, FinishAppsSlot, FinishReady, StaffFirstDay } from "./finish-extras";
+import { AcademyLead, FinishAppsSlot, ReadyList } from "./finish-extras";
 import { useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import {
   JourneyRunner,
@@ -44,597 +59,334 @@ import {
   type StepContext,
   type StepDefinition,
 } from "./journey-runner";
-import { SecurityCards } from "./security-cards";
-import { tourSteps } from "./welcome-tour-model";
+import { ProtectedMethods, SecurityCards } from "./security-cards";
+import { tourSteps, type TourStep as TourStop } from "./welcome-tour-model";
 import { StepShell } from "./wizard-frame";
 
 /*
- * /onboarding/personal — the Personal Journey on the console (spec 045 Req 1, 3, 8): language →
- * appearance → notifications → preferences → security → celebration. Every choice previews live
- * (language, mode, preset) and is written by its owner on Continue; Skip and Finish later are
- * always there. The console has no push primer: its notification step offers email digests and
- * desktop notifications instead (1.6).
+ * /onboarding/personal — the Personal Journey on the console (spec 045 Req 1, 3, 8), rebuilt to the
+ * approved board `OnbStaff` (ACA-2627, owner review 28 Nov 2026): three steps.
+ *
+ *   Your profile     picture, preferred name, language (the one language switcher) and theme
+ *                    (Match device, Light, Dark); the right pane says what comes next
+ *   Sign-in safety   enrol a passkey or two-step in place; once protected, one row per method
+ *   Your Home        the three top-bar controls, each with a real fragment of the control
+ *   All set          one centred column: the one primary, "What's ready", the apps
+ *
+ * The run keeps its six steps (`PERSONAL_STEPS`): the profile screen answers language and
+ * appearance, and notifications and preferences, which live in Account and Settings, are closed as
+ * not asked here (`NOT_ASKED_ON_CONSOLE`), so the app's journey and the server are unchanged.
+ * Every choice previews live and is written by its owner on "Save and continue"; Skip and Finish
+ * later are always there.
  */
+
+const SCREEN_NAME: Record<ConsolePersonalScreenKey, string> = {
+  profile: "console.onb.screen.profile",
+  security: "console.onb.screen.security",
+  tour: "console.onb.screen.tour",
+};
 
 export function PersonalJourneyPage() {
   const { t } = useI18n();
-  const steps: StepDefinition[] = [
-    {
-      id: "language",
-      name: t("console.onb.step.language"),
-      render: (c) => <LanguageStep ctx={c} />,
-    },
-    {
-      id: "appearance",
-      name: t("console.onb.step.appearance"),
-      render: (c) => <AppearanceStep ctx={c} />,
-    },
-    {
-      id: "notifications",
-      name: t("console.onb.step.notifications"),
-      render: (c) => <NotificationsStep ctx={c} />,
-    },
-    {
-      id: "preferences",
-      name: t("console.onb.step.preferences"),
-      render: (c) => <PreferencesStep ctx={c} />,
-    },
-    {
-      id: "security",
-      name: t("console.onb.step.security"),
-      render: (c) => <SecurityStep ctx={c} />,
-    },
-    {
-      id: "tour",
-      name: t("console.onb.step.tour"),
-      render: (c) => <TourStep ctx={c} />,
-    },
-  ];
+  const render: Record<ConsolePersonalScreenKey, StepDefinition["render"]> = {
+    profile: (c) => <ProfileStep ctx={c} />,
+    security: (c) => <SecurityStep ctx={c} />,
+    tour: (c) => <TourStep ctx={c} />,
+  };
+  const steps: StepDefinition[] = CONSOLE_PERSONAL_SCREENS.map((s) => ({
+    id: s.steps[0],
+    covers: s.steps,
+    name: t.dynamic(SCREEN_NAME[s.key], s.key),
+    render: render[s.key],
+  }));
   return (
     <JourneyRunner
       celebrate={(j, finish) => <PersonalCelebration finish={finish} j={j} />}
       docTitle={t("console.onb.personal.docTitle")}
       journey="personal"
       steps={steps}
+      unasked={{ steps: CONSOLE_UNASKED_PERSONAL_STEPS, answers: NOT_ASKED_ON_CONSOLE }}
     />
   );
 }
 
-const str = (a: Answers | null, k: string): string | null =>
-  a && typeof a[k] === "string" ? (a[k] as string) : null;
-const bool = (a: Answers | null, k: string): boolean | null =>
-  a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
+const str = (a: Answers | null, k: string): string | null => {
+  const v = a?.[k];
+  return typeof v === "string" ? v : null;
+};
+const isTheme = (v: unknown): v is Theme => v === "light" || v === "dark" || v === "system";
 
-// --- tour -------------------------------------------------------------------------------------
-
-/**
- * The welcome tour as the journey's last step: the three header controls, read here and pointed
- * at by the floating tour (`WelcomeTour`) for a member whose run has no finished tour step.
- * Continue records `shown: true`; Skip is the runner's own skip.
- *
- * ACA-2143: the journey runs under the onboarding gate, where a member invited a moment ago may
- * have no active academy yet. The scope switcher is counted only when the tenancy snapshot has
- * loaded (`useOptionalActiveScope`); with none, the tour leaves its scope stop out instead of
- * throwing "Tenancy hooks must be used inside <TenantProvider>".
- */
-export function TourStep({ ctx }: { ctx: StepContext }) {
-  const t = useT();
-  const { options } = useOptionalActiveScope();
-  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
+/** A numbered heading in the right pane ("2 Next: sign-in safety"). */
+function PaneHeading({ n, id, children }: { n: number; id: string; children: ReactNode }) {
   return (
-    <StepShell
-      illustration="onboarding"
-      subtitle={t("console.onb.tour.subtitle")}
-      title={t("console.onb.tour.title")}
-      onContinue={() => ctx.complete({ shown: true, steps: steps.length })}
-    >
-      <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
-        {steps.map((step) => (
-          <li key={step} className="rounded-surface bg-surface-secondary p-4">
-            <p className="type-title font-medium">
-              {t.dynamic(`console.welcome.${step}.title`, "")}
-            </p>
-            <p className="text-muted">{t.dynamic(`console.welcome.${step}.body`, "")}</p>
-          </li>
-        ))}
-      </ul>
-    </StepShell>
+    <div className="flex items-center gap-2">
+      <span
+        aria-hidden
+        className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-secondary type-caption font-semibold tabular-nums"
+      >
+        {n}
+      </span>
+      <h2 className="type-label text-muted" id={id}>
+        {children}
+      </h2>
+    </div>
   );
 }
 
-// --- language ---------------------------------------------------------------------------------
+/** "Then: your Home": what the member will find after set-up (true for every role). */
+function HomeNext({ n }: { n: number }) {
+  const t = useT();
+  return (
+    <section aria-labelledby="onb-next-home" className="space-y-3">
+      <PaneHeading id="onb-next-home" n={n}>
+        {t("console.onb.next.home")}
+      </PaneHeading>
+      <ul className="type-small list-disc space-y-1.5 ps-5 text-muted">
+        <li>{t("console.onb.next.homeToday")}</li>
+        <li>{t("console.onb.next.homeScope")}</li>
+        <li>{t("console.onb.next.homeTools")}</li>
+      </ul>
+    </section>
+  );
+}
 
-function LanguageStep({ ctx }: { ctx: StepContext }) {
+// --- profile ----------------------------------------------------------------------------------
+
+function ProfileStep({ ctx }: { ctx: StepContext }) {
   const { t, locale, setLocale } = useI18n();
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
-  const chosen = (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale;
+  const { me } = useConsoleSession();
+  const academy = useTenantContext().data?.tenant ?? null;
+  const { mode, setTheme, modeLocked, appearance } = useTheme();
   const saveSettings = useSaveUserSettings();
+  const saveAppearance = useSaveAppearanceChoice();
+  const saveProfile = useSaveMyProfile();
+  const savedName = me?.user.preferredName ?? "";
+  const [preferred, setPreferred] = useState(str(ctx.answers, "preferredName") ?? savedName);
+  const [picture, setPicture] = useState<"photo" | "avatar" | null>(null);
+  const nameLong = preferred.trim().length > 60;
 
-  // A resumed draft in another language applies at once (the page speaks it).
+  const answers = (over: Partial<Record<"locale" | "mode" | "preferredName", string>> = {}) => ({
+    locale,
+    mode,
+    preferredName: preferred,
+    ...over,
+  });
+
+  // A resumed draft applies at once (the page speaks its language and wears its theme), once.
+  const resumed = useRef(false);
+  const draftLocale = str(ctx.answers, "locale");
+  const draftMode = str(ctx.answers, "mode");
   useEffect(() => {
-    if (chosen !== locale) setLocale(chosen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
-  }, []);
+    if (resumed.current) return;
+    resumed.current = true;
+    if (draftLocale && ACADEMORIX_LOCALES.isLocale(draftLocale) && draftLocale !== locale)
+      setLocale(draftLocale);
+    if (isTheme(draftMode) && draftMode !== mode && !modeLocked) setTheme(draftMode);
+  }, [draftLocale, draftMode, locale, mode, modeLocked, setLocale, setTheme]);
 
-  function pick(code: AcademorixLocale) {
-    setLocale(code);
-    ctx.setAnswers({ locale: code });
-  }
+  // The language switcher changes the language at once; the draft follows it.
+  const seenLocale = useRef(locale);
+  useEffect(() => {
+    if (seenLocale.current === locale) return;
+    seenLocale.current = locale;
+    ctx.setAnswers({ locale, mode, preferredName: preferred });
+  }, [ctx, locale, mode, preferred]);
+
+  const firstName = me?.user.preferredName?.trim() || me?.user.firstName || "";
+  const role = avatarRoleFor(me?.consoleRole ?? "viewer");
 
   return (
     <StepShell
-      illustration="language"
-      subtitle={t("console.onb.language.subtitle")}
-      title={t("console.onb.language.title")}
+      canContinue={!nameLong}
+      context={<ProfileNext />}
+      contextLabel={t("console.onb.next.label")}
+      subtitle={
+        academy
+          ? t("console.onb.me.subtitle", { academy: academy.name })
+          : t("console.onb.me.subtitleNoAcademy")
+      }
+      title={
+        firstName
+          ? t("console.onb.me.welcome", { name: firstName })
+          : t("console.onb.me.welcomeNoName")
+      }
       onContinue={async () => {
+        const next = preferred.trim();
+        if (next !== savedName) await saveProfile.mutateAsync({ preferredName: next || null });
         // QA pseudo-locales (development only) stay on this browser.
         if (!ACADEMORIX_LOCALES.get(locale).qa)
           await saveSettings({ "appearance.locale": locale }, ctx.writeKey);
-        await ctx.complete({ locale });
+        const preset = isColourPresetId(appearance.preset) ? appearance.preset : "academy";
+        await saveAppearance({ mode, preset }, ctx.writeKey(`appearance:${mode}`));
+        await ctx.complete({ locale, mode, preferredName: next !== "" });
       }}
     >
-      <RadioGroup
-        aria-label={t("console.onb.language.title")}
-        className="grid gap-2 sm:grid-cols-3"
-        value={locale}
-        onChange={(v) => pick(v as AcademorixLocale)}
-      >
-        {languages.map((l) => (
-          <ChoiceCard
-            key={l.code}
-            description={l.beta ? t("common.languageBeta") : undefined}
-            lang={l.code}
-            title={l.nativeLabel}
-            value={l.code}
+      {me ? (
+        <section
+          aria-labelledby="onb-picture"
+          className="flex flex-wrap items-center gap-5 rounded-surface border border-separator bg-surface p-5"
+        >
+          <StaffAvatar
+            className="size-24"
+            avatar={me.user.avatar}
+            name={fullName(me.user)}
+            role={role}
+            seed={me.user.id}
+            userId={me.user.id}
           />
-        ))}
-      </RadioGroup>
-    </StepShell>
-  );
-}
-
-/** A radio drawn as a card (keyboard: arrows; the selected one carries the accent border + check). */
-function ChoiceCard({
-  value,
-  title,
-  description,
-  lang,
-  leading,
-  isDisabled,
-}: {
-  value: string;
-  title: string;
-  description?: string;
-  lang?: string;
-  leading?: React.ReactNode;
-  isDisabled?: boolean;
-}) {
-  return (
-    <Radio
-      className="group mt-0! w-full rounded-control border border-separator transition-colors data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft"
-      isDisabled={isDisabled}
-      value={value}
-    >
-      <Radio.Content className="w-full items-start p-3">
-        <Radio.Control>
-          <Radio.Indicator />
-        </Radio.Control>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Label className="flex items-center gap-2 font-semibold" lang={lang}>
-            {leading}
-            {title}
-          </Label>
-          {description ? <p className="type-small text-muted">{description}</p> : null}
-        </span>
-      </Radio.Content>
-    </Radio>
-  );
-}
-
-// --- appearance -------------------------------------------------------------------------------
-
-function AppearanceStep({ ctx }: { ctx: StepContext }) {
-  const { t } = useI18n();
-  const { theme, setTheme, appearance, setAppearance } = useTheme();
-  const saveAppearance = useSaveAppearanceChoice();
-  const [preset, setPreset] = useState<ColourPresetId>(() => {
-    const a = str(ctx.answers, "preset");
-    if (isColourPresetId(a)) return a;
-    return isColourPresetId(appearance.preset) ? appearance.preset : "academy";
-  });
-  const mode = (str(ctx.answers, "mode") as Theme | null) ?? theme;
-
-  useEffect(() => {
-    if (mode !== theme) setTheme(mode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply a resumed draft once
-  }, []);
-
-  const save = (next: { mode?: Theme; preset?: ColourPresetId }) =>
-    ctx.setAnswers({ mode: next.mode ?? theme, preset: next.preset ?? preset });
-
-  return (
-    <StepShell
-      illustration="appearance"
-      subtitle={t("console.onb.appearance.subtitle")}
-      title={t("console.onb.appearance.title")}
-      onContinue={async () => {
-        await saveAppearance({ mode: theme, preset }, ctx.writeKey("appearance"));
-        await ctx.complete({ mode: theme, preset });
-      }}
-    >
-      <fieldset className="space-y-2">
-        <legend className="type-small font-medium">{t("console.onb.appearance.mode")}</legend>
-        <ChoiceCards<"light" | "dark">
-          ariaLabel={t("console.onb.appearance.mode")}
-          className="grid-cols-2"
-          options={[
-            {
-              id: "light",
-              label: t("console.onb.appearance.light"),
-              description: t("console.onb.appearance.lightHint"),
-              preview: <ModePreview mode="light" />,
-            },
-            {
-              id: "dark",
-              label: t("console.onb.appearance.dark"),
-              description: t("console.onb.appearance.darkHint"),
-              preview: <ModePreview mode="dark" />,
-            },
-          ]}
-          value={theme}
-          onChange={(v) => {
-            setTheme(v);
-            save({ mode: v });
-          }}
-        />
-      </fieldset>
-
-      <fieldset className="space-y-2">
-        <legend className="type-small font-medium">{t("console.onb.appearance.preset")}</legend>
-        <p className="type-small text-muted">{t("console.onb.appearance.presetHint")}</p>
-        <RadioGroup
-          aria-label={t("console.onb.appearance.preset")}
-          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-          value={preset}
-          onChange={(v) => {
-            if (!isColourPresetId(v)) return;
-            setPreset(v);
-            // Live preview through the theme runtime; saved on Continue.
-            setAppearance({ preset: v });
-            save({ preset: v });
-          }}
-        >
-          {COLOUR_PRESETS.map((p) => (
-            <ChoiceCard
-              key={p.id}
-              leading={
-                <Mark
-                  className={clsx(
-                    "inline-block size-4 shrink-0 border border-separator",
-                    p.swatch === null && "bg-accent",
-                  )}
-                  style={p.swatch ? { backgroundColor: p.swatch } : undefined}
-                />
-              }
-              title={t.dynamic(`common.onb.preset.${p.id}`, p.id)}
-              value={p.id}
-            />
-          ))}
-        </RadioGroup>
-      </fieldset>
-    </StepShell>
-  );
-}
-
-// --- notifications ----------------------------------------------------------------------------
-
-type Matrix = Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>;
-
-function NotificationsStep({ ctx }: { ctx: StepContext }) {
-  const { t } = useI18n();
-  const prefs = useNotificationPreferences();
-  const update = useUpdateNotificationPreferences();
-  const defaults = useMemo(() => onboardingNotificationDefaults(), []);
-  const saved = ctx.answers;
-  const [matrix, setMatrix] = useState<Matrix>(() => {
-    const raw = str(saved, "matrix");
-    return raw ? (JSON.parse(raw) as Matrix) : defaults;
-  });
-  const [quiet, setQuiet] = useState({
-    enabled: bool(saved, "quietEnabled") ?? ONBOARDING_QUIET_HOURS.enabled,
-    start: str(saved, "quietStart") ?? ONBOARDING_QUIET_HOURS.start,
-    end: str(saved, "quietEnd") ?? ONBOARDING_QUIET_HOURS.end,
-  });
-  const [digest, setDigest] = useState(bool(saved, "digest") ?? false);
-  const [desktop, setDesktop] = useState(bool(saved, "desktop") ?? false);
-
-  const answers = (
-    over: Partial<{ matrix: Matrix; quiet: typeof quiet; digest: boolean; desktop: boolean }>,
-  ) => {
-    const m = over.matrix ?? matrix;
-    const q = over.quiet ?? quiet;
-    return {
-      matrix: JSON.stringify(m),
-      quietEnabled: q.enabled,
-      quietStart: q.start,
-      quietEnd: q.end,
-      digest: over.digest ?? digest,
-      desktop: over.desktop ?? desktop,
-    };
-  };
-
-  function toggle(c: NotificationCategory, ch: NotificationChannel, on: boolean) {
-    const m = { ...matrix, [c]: { ...matrix[c], [ch]: on } };
-    setMatrix(m);
-    ctx.setAnswers(answers({ matrix: m }));
-  }
-
-  async function requestDesktop(on: boolean) {
-    let granted = on;
-    if (on && typeof Notification !== "undefined" && Notification.permission !== "granted")
-      granted = (await Notification.requestPermission()) === "granted";
-    setDesktop(granted);
-    ctx.setAnswers(answers({ desktop: granted }));
-  }
-
-  const timeOk = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-  const quietOk = !quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end));
-
-  return (
-    <StepShell
-      illustration="notifications"
-      subtitle={t("console.onb.notifications.subtitle")}
-      title={t("console.onb.notifications.title")}
-      onContinue={async () => {
-        // Continue is never silently disabled: the fields show their own error, and so does the step.
-        if (!quietOk) throw new Error(t("console.onb.notifications.quiet.invalid"));
-        const patchMatrix: Matrix = {};
-        for (const c of ONBOARDING_NOTIFICATION_CATEGORIES)
-          for (const ch of ONBOARDING_NOTIFICATION_CHANNELS)
-            if (!isLockedCell(c, ch))
-              patchMatrix[c] = { ...patchMatrix[c], [ch]: Boolean(matrix[c]?.[ch]) };
-        const digestCats: NotificationCategory[] = ["announcements", "documents", "messages"];
-        await update.mutateAsync({
-          idempotencyKey: ctx.writeKey("preferences"),
-          patch: {
-            matrix: patchMatrix,
-            quietHours: quiet,
-            ...(digest
-              ? {
-                  mode: Object.fromEntries(digestCats.map((c) => [c, "digest"])),
-                  digestAt: "18:00",
-                }
-              : {}),
-          },
-        });
-        await ctx.complete(answers({}));
-      }}
-    >
-      <div className="overflow-x-auto rounded-surface border border-separator">
-        <table className="w-full min-w-[420px] type-small">
-          <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
-          <thead>
-            <tr className="border-b border-separator text-muted">
-              <th className="px-3 py-2 text-start font-medium" scope="col">
-                {t("console.onb.notifications.category")}
-              </th>
-              {ONBOARDING_NOTIFICATION_CHANNELS.map((ch) => (
-                <th key={ch} className="w-24 px-3 py-2 text-center font-medium" scope="col">
-                  {t(`console.onb.channel.${ch as "push" | "email"}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => (
-              <tr key={c} className="border-b border-separator last:border-0">
-                <th className="px-3 py-2 text-start font-normal" scope="row">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
-                    {/* Locked rows say why (S13, LockedReason); the cell lock stays a state mark. */}
-                    {ONBOARDING_NOTIFICATION_CHANNELS.some((ch) => isLockedCell(c, ch)) ? (
-                      <LockedReason
-                        label={t.dynamic(`common.onb.category.${c}`, c)}
-                        reason={t.dynamic(
-                          `console.onb.notifications.reason.${c}`,
-                          CATEGORY_INFO[c].mandatoryReason ?? "",
-                        )}
-                        testId={`locked-reason-${c}`}
-                        title={t("console.ops.notifications.settings.alwaysOn")}
-                      />
-                    ) : null}
-                  </span>
-                </th>
-                {ONBOARDING_NOTIFICATION_CHANNELS.map((ch) => {
-                  const locked = isLockedCell(c, ch);
-                  const label = `${t.dynamic(`common.onb.category.${c}`, c)} · ${t(`console.onb.channel.${ch as "push" | "email"}`)}`;
-                  return (
-                    <td key={ch} className="px-3 py-2 text-center">
-                      <span className="inline-flex items-center gap-1">
-                        <Switch
-                          aria-label={
-                            locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
-                          }
-                          isDisabled={locked}
-                          isSelected={locked || Boolean(matrix[c]?.[ch])}
-                          size="sm"
-                          onChange={(on) => toggle(c, ch, on)}
-                        >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                          </Switch.Content>
-                        </Switch>
-                        {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="type-caption flex items-center gap-1.5 text-muted">
-        <Lock aria-hidden className="size-3" />
-        {t("console.onb.notifications.lockedHint")}
-      </p>
-
-      <div className="space-y-3 rounded-surface border border-separator p-3">
-        <Switch
-          className="flex-row items-start gap-3"
-          isSelected={quiet.enabled}
-          onChange={(on) => {
-            const q = { ...quiet, enabled: on };
-            setQuiet(q);
-            ctx.setAnswers(answers({ quiet: q }));
-          }}
-        >
-          <Switch.Content className="items-start">
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <span className="flex flex-col gap-0.5">
-              <Label>{t("console.onb.notifications.quiet")}</Label>
-            </span>
-          </Switch.Content>
-        </Switch>
-        {quiet.enabled ? (
-          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-            {(["start", "end"] as const).map((k) => (
-              <ClockField
-                key={k}
-                isRequired
-                // The 12 or 24 hour cycle follows the language (the console's I18nProvider).
-                errorMessage={t("console.onb.notifications.quiet.invalid")}
-                isInvalid={!timeOk(quiet[k])}
-                label={t(`console.onb.notifications.quiet.${k}`)}
-                value={quiet[k]}
-                onChange={(v) => {
-                  const q = { ...quiet, [k]: v };
-                  setQuiet(q);
-                  ctx.setAnswers(answers({ quiet: q }));
-                }}
-              />
-            ))}
+          <div className="min-w-0 flex-1 space-y-2">
+            <h2 className="type-h3" id="onb-picture">
+              {t("console.onb.me.picture")}
+            </h2>
+            <p className="type-small text-muted">{t("console.onb.me.pictureHint")}</p>
+            <div className="flex flex-wrap gap-2">
+              {academy && role !== "athlete" ? (
+                <Button size="sm" variant="secondary" onPress={() => setPicture("photo")}>
+                  {t("console.onb.me.uploadPhoto")}
+                </Button>
+              ) : null}
+              {role !== "athlete" ? (
+                <Button size="sm" variant="secondary" onPress={() => setPicture("avatar")}>
+                  {t("console.onb.me.buildAvatar")}
+                </Button>
+              ) : null}
+            </div>
           </div>
-        ) : null}
-        <p className="type-caption text-muted">{t("console.onb.notifications.quietHint")}</p>
-      </div>
+          <Modal.Backdrop
+            isOpen={picture !== null}
+            onOpenChange={(open) => {
+              if (!open) setPicture(null);
+            }}
+          >
+            <Modal.Container size="lg">
+              <Modal.Dialog
+                aria-label={
+                  picture === "photo"
+                    ? t("console.onb.me.uploadPhoto")
+                    : t("console.onb.me.buildAvatar")
+                }
+              >
+                <Modal.CloseTrigger />
+                <Modal.Header>
+                  <Modal.Heading>
+                    {picture === "photo"
+                      ? t("console.onb.me.uploadPhoto")
+                      : t("console.onb.me.buildAvatar")}
+                  </Modal.Heading>
+                </Modal.Header>
+                <Modal.Body>
+                  {picture === "photo" ? (
+                    <OfficialPhotoPanel
+                      avatar={me.user.avatar}
+                      name={fullName(me.user)}
+                      role={role}
+                      seed={me.user.id}
+                    />
+                  ) : (
+                    <AvatarPicker />
+                  )}
+                </Modal.Body>
+                <Modal.Footer>
+                  <Button variant="secondary" onPress={() => setPicture(null)}>
+                    {t("auth.security.done")}
+                  </Button>
+                </Modal.Footer>
+              </Modal.Dialog>
+            </Modal.Container>
+          </Modal.Backdrop>
+        </section>
+      ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Switch
-          className="flex-row items-start gap-3"
-          isSelected={digest}
-          onChange={(on) => {
-            setDigest(on);
-            ctx.setAnswers(answers({ digest: on }));
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          fullWidth
+          isInvalid={nameLong}
+          value={preferred}
+          onChange={(v) => {
+            setPreferred(v);
+            ctx.setAnswers(answers({ preferredName: v }));
           }}
         >
-          <Switch.Content className="items-start">
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <span className="flex flex-col gap-0.5">
-              <Label>{t("console.onb.notifications.digest")}</Label>
-              <p className="type-caption text-muted">{t("console.onb.notifications.digestHint")}</p>
-            </span>
-          </Switch.Content>
-        </Switch>
-        <Switch
-          className="flex-row items-start gap-3"
-          isSelected={desktop}
-          onChange={(on) => void requestDesktop(on)}
-        >
-          <Switch.Content className="items-start">
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <span className="flex flex-col gap-0.5">
-              <Label className="flex items-center gap-1.5">
-                <Bell aria-hidden className="size-3.5" />
-                {t("console.onb.notifications.desktop")}
-              </Label>
-              <p className="type-caption text-muted">
-                {t("console.onb.notifications.desktopHint")}
-              </p>
-            </span>
-          </Switch.Content>
-        </Switch>
+          <Label>{t("console.onb.me.preferredName")}</Label>
+          <Input autoComplete="nickname" />
+          <Description>{t("console.onb.me.preferredNameHint")}</Description>
+          <FieldError>{t("console.onb.me.preferredNameLong")}</FieldError>
+        </TextField>
+        {me ? (
+          <TextField fullWidth isReadOnly value={fullName(me.user)}>
+            <Label>{t("console.onb.me.fullName")}</Label>
+            <InputGroup fullWidth>
+              <InputGroup.Input readOnly className="bidi-name" dir="auto" />
+              <InputGroup.Suffix>
+                <Lock aria-hidden className="size-3.5 text-muted" />
+              </InputGroup.Suffix>
+            </InputGroup>
+            <Description>{t("console.onb.me.fullNameHint")}</Description>
+          </TextField>
+        ) : null}
       </div>
-      {prefs.isError ? (
-        <p className="type-small text-warning" role="status">
-          {t("console.onb.notifications.loadError")}
-        </p>
-      ) : null}
+
+      <div className="grid items-start gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="space-y-1.5">
+          <p className="type-small font-medium">{t("setting.appearance.locale")}</p>
+          <LanguageMenu variant="secondary" />
+        </div>
+        <fieldset className="min-w-0 space-y-1.5">
+          <legend className="type-small font-medium">{t("console.onb.me.theme")}</legend>
+          <ChoiceCards<Theme>
+            ariaLabel={t("console.onb.me.theme")}
+            className="max-w-md"
+            isDisabled={modeLocked}
+            options={(["system", "light", "dark"] as const).map((id) => ({
+              id,
+              label: t(`theming.mode.${id}`),
+              preview: <ModePreview mode={id} />,
+            }))}
+            value={mode}
+            onChange={(v) => {
+              setTheme(v);
+              ctx.setAnswers(answers({ mode: v }));
+            }}
+          />
+          <p className="type-caption text-muted">
+            {modeLocked ? t("theming.mode.locked") : t("console.onb.me.themeHint")}
+          </p>
+        </fieldset>
+      </div>
     </StepShell>
   );
 }
 
-// --- preferences ------------------------------------------------------------------------------
-
-function PreferencesStep({ ctx }: { ctx: StepContext }) {
-  const { t } = useI18n();
-  const { digits, setDigits } = useDigitsPreference();
-  const update = useUpdateNotificationPreferences();
-  const academyZone = useAcademyDefaults().timezone;
-  const zone = useMemo(
-    () => new Intl.DateTimeFormat().resolvedOptions().timeZone || academyZone,
-    [academyZone],
-  );
-  const saveSettings = useSaveUserSettings();
-  const [useDeviceZone, setUseDeviceZone] = useState(bool(ctx.answers, "deviceZone") ?? true);
-
+/** The profile step's right pane: what the next two steps hold. */
+function ProfileNext() {
+  const t = useT();
+  const required = useMySecurity().data?.requirement === "required";
   return (
-    <StepShell
-      illustration="preferences"
-      subtitle={t("console.onb.preferences.subtitle")}
-      title={t("console.onb.preferences.title")}
-      onContinue={async () => {
-        await saveSettings({ "appearance.digits": digits }, ctx.writeKey);
-        if (useDeviceZone)
-          await update.mutateAsync({
-            idempotencyKey: ctx.writeKey("timezone"),
-            patch: { timezone: zone },
-          });
-        await ctx.complete({ digits, deviceZone: useDeviceZone, timezone: zone });
-      }}
-    >
-      <fieldset className="space-y-2">
-        <legend className="type-small font-medium">{t("console.onb.preferences.digits")}</legend>
-        <RadioGroup
-          aria-label={t("console.onb.preferences.digits")}
-          className="grid gap-2 sm:grid-cols-2"
-          value={digits}
-          onChange={(v) => {
-            setDigits(v === "arab" ? "arab" : "latn");
-            ctx.setAnswers({ digits: v, deviceZone: useDeviceZone });
-          }}
-        >
-          <ChoiceCard description="0 1 2 3 4" title={t("common.digits.latn")} value="latn" />
-          <ChoiceCard description="٠ ١ ٢ ٣ ٤" title={t("common.digits.arab")} value="arab" />
-        </RadioGroup>
-      </fieldset>
-      <Switch
-        className="flex-row items-start gap-3"
-        isSelected={useDeviceZone}
-        onChange={(on) => {
-          setUseDeviceZone(on);
-          ctx.setAnswers({ digits, deviceZone: on });
-        }}
-      >
-        <Switch.Content className="items-start">
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <span className="flex flex-col gap-0.5">
-            <Label>{t("console.onb.preferences.zone", { zone })}</Label>
-            <p className="type-caption text-muted">{t("console.onb.preferences.zoneHint")}</p>
-          </span>
-        </Switch.Content>
-      </Switch>
-    </StepShell>
+    <>
+      <section aria-labelledby="onb-next-security" className="space-y-3">
+        <PaneHeading id="onb-next-security" n={2}>
+          {t("console.onb.next.security")}
+        </PaneHeading>
+        <div className="flex items-start gap-3 rounded-surface border border-separator bg-background p-4">
+          <Fingerprint aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />
+          <div className="min-w-0 space-y-1">
+            <p className="flex flex-wrap items-center gap-2 font-semibold">
+              {t("auth.security.addPasskey")}
+              <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
+                {required
+                  ? t("console.onb.security.required")
+                  : t("console.onb.security.recommended")}
+              </Chip>
+            </p>
+            <p className="type-small text-muted">{t("console.onb.next.passkeyBody")}</p>
+          </div>
+        </div>
+        <p className="type-caption text-muted">
+          {required ? t("console.onb.next.required") : t("console.onb.next.optional")}
+        </p>
+      </section>
+      <HomeNext n={3} />
+    </>
   );
 }
 
@@ -655,14 +407,27 @@ export function SecurityStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       // Enrolment happens in place (the cards hold their own forms), so the step has none.
       formless
-      continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="security"
+      context={
+        <>
+          <section aria-labelledby="onb-why-security" className="space-y-1">
+            <h2 className="font-semibold" id="onb-why-security">
+              {t("console.onb.security.whyTitle")}
+            </h2>
+            <p className="type-small text-muted">{t("console.onb.security.why")}</p>
+          </section>
+          <HomeNext n={3} />
+        </>
+      }
+      contextLabel={t("console.onb.next.label")}
+      continueLabel={enrolled ? undefined : t("console.onb.security.later")}
       skippable={false}
       subtitle={
         enrolled
           ? t("console.onb.security.enrolledSubtitle")
           : required
-            ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
+            ? graceEnds
+              ? t("console.onb.security.requiredHint", { date: graceEnds })
+              : t("console.onb.security.requiredNoDate")
             : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
@@ -671,37 +436,125 @@ export function SecurityStep({ ctx }: { ctx: StepContext }) {
       onContinue={() => (enrolled ? ctx.complete({ later: false, required }) : ctx.skip())}
     >
       {enrolled ? (
-        <Alert status="success">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{t("console.onb.security.enrolled")}</Alert.Title>
-          </Alert.Content>
-        </Alert>
-      ) : status && status.requirement !== "none" ? (
-        <div className="flex">
-          <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
-            <ShieldCheck aria-hidden className="size-3.5" />
-            {required ? t("console.onb.security.required") : t("console.onb.security.recommended")}
-          </Chip>
-        </div>
-      ) : null}
-      <SecurityCards passkeys={passkeys} totp={totp} />
-      <p className="type-caption text-muted">
-        {enrolled ? t("console.onb.security.moreLater") : t("console.onb.security.reminder")}
-      </p>
+        <ProtectedMethods totp={totp} />
+      ) : (
+        <>
+          {status && status.requirement !== "none" ? (
+            <div className="flex">
+              <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
+                {required
+                  ? t("console.onb.security.required")
+                  : t("console.onb.security.recommended")}
+              </Chip>
+            </div>
+          ) : null}
+          <SecurityCards passkeys={passkeys} totp={totp} />
+          <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+        </>
+      )}
     </StepShell>
   );
 }
 
-// --- celebration ------------------------------------------------------------------------------
+// --- tour -------------------------------------------------------------------------------------
 
-const PERSONAL_READY = [
-  "language",
-  "appearance",
-  "notifications",
-  "preferences",
-  "security",
-] as const;
+/**
+ * The welcome tour as the journey's last step: the three top-bar controls, each shown with a real
+ * fragment of the control (the scope chip, search with its key caps, help with the Assistant mark),
+ * pointed at again by the floating tour (`WelcomeTour`) for a member whose run has no finished tour
+ * step. Continue records `shown: true`; Skip is the runner's own skip.
+ *
+ * ACA-2143: the journey runs under the onboarding gate, where a member invited a moment ago may
+ * have no active academy yet. The scope switcher is counted only when the tenancy snapshot has
+ * loaded (`useOptionalActiveScope`); with none, the tour leaves its scope stop out instead of
+ * throwing "Tenancy hooks must be used inside <TenantProvider>".
+ */
+export function TourStep({ ctx }: { ctx: StepContext }) {
+  const t = useT();
+  const { options, scope } = useOptionalActiveScope();
+  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
+  const scopeLabel = options.find((o) => o.id === (scope?.id ?? null))?.label ?? options[0]?.label;
+  return (
+    <StepShell
+      context={
+        <section aria-labelledby="onb-after" className="space-y-1">
+          <h2 className="font-semibold" id="onb-after">
+            {t("console.onb.next.after")}
+          </h2>
+          <p className="type-small text-muted">{t("console.onb.next.afterBody")}</p>
+        </section>
+      }
+      contextLabel={t("console.onb.next.label")}
+      subtitle={t("console.onb.tour.subtitle")}
+      title={t("console.onb.tour.title")}
+      onContinue={() => ctx.complete({ shown: true, steps: steps.length })}
+    >
+      <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
+        {steps.map((step) => (
+          <li
+            key={step}
+            className="flex flex-col gap-4 rounded-surface border border-separator bg-surface p-4 sm:flex-row sm:items-center"
+          >
+            <TourFragment scopeLabel={scopeLabel ?? ""} step={step} />
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className="font-semibold">{t.dynamic(`console.welcome.${step}.title`, "")}</h2>
+              <p className="type-small text-muted">
+                {t.dynamic(`console.welcome.${step}.body`, "")}
+                {step === "search" ? (
+                  <>
+                    {" "}
+                    <ShortcutKbd always decorative={false} shortcut={SHORTCUTS.palette} />
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </StepShell>
+  );
+}
+
+/** A still picture of the top-bar control a tour item points at (decorative: the words say it). */
+function TourFragment({ step, scopeLabel }: { step: TourStop; scopeLabel: string }) {
+  const t = useT();
+  const frame =
+    "flex h-12 w-full shrink-0 items-center gap-2 rounded-control bg-background px-3 shadow-[inset_0_0_0_1px_var(--separator)] sm:w-56";
+  if (step === "scope")
+    return (
+      <span aria-hidden className={frame}>
+        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 py-1 type-small font-medium">
+          <Persons className="size-3.5 shrink-0" />
+          <span className="truncate">{scopeLabel}</span>
+          <ChevronDown className="size-3.5 shrink-0 text-muted" />
+        </span>
+      </span>
+    );
+  if (step === "search")
+    return (
+      <span aria-hidden className={frame}>
+        <span className="flex min-w-0 flex-1 items-center gap-2 rounded-control bg-field-background px-2.5 py-1.5 shadow-[inset_0_0_0_1px_var(--field-border)]">
+          <Magnifier className="size-3.5 shrink-0 text-muted" />
+          <span className="type-small min-w-0 flex-1 truncate text-muted">
+            {t("console.onb.tour.searchHint")}
+          </span>
+          <ShortcutKbd always shortcut={SHORTCUTS.palette} />
+        </span>
+      </span>
+    );
+  return (
+    <span aria-hidden className={`${frame} justify-end`}>
+      <span className="grid size-8 place-items-center rounded-control bg-surface-secondary">
+        <AiMark size={16} />
+      </span>
+      <span className="grid size-8 place-items-center rounded-control bg-surface-secondary">
+        <CircleQuestion className="size-4" />
+      </span>
+    </span>
+  );
+}
+
+// --- all set ----------------------------------------------------------------------------------
 
 function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishContext }) {
   const { t } = useI18n();
@@ -709,8 +562,17 @@ function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishConte
   const navigate = useNavigate();
   const run = j.run;
   const security = useMySecurity().data;
+  const facts = { securityEnrolled: (security?.passkeys ?? 0) > 0 || security?.totp === true };
+  const items = run
+    ? CONSOLE_PERSONAL_SCREENS.map((s) => ({
+        id: s.steps[0],
+        label: t.dynamic(SCREEN_NAME[s.key], s.key),
+        state: screenState(run, s.steps, facts),
+      }))
+    : [];
   return (
     <Celebration
+      compact
       burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
       lead={<AcademyLead />}
       primary={{
@@ -721,15 +583,7 @@ function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishConte
       title={t("console.onb.personal.celebrateTitle", { name: me?.user.firstName ?? "" })}
     >
       <div className="space-y-6">
-        {run ? (
-          <FinishReady
-            facts={{ securityEnrolled: (security?.passkeys ?? 0) > 0 || security?.totp === true }}
-            run={run}
-            steps={PERSONAL_READY}
-            onFinish={finish.openStep}
-          />
-        ) : null}
-        <StaffFirstDay />
+        <ReadyList items={items} onFinish={finish.openStep} />
         <FinishAppsSlot />
       </div>
     </Celebration>

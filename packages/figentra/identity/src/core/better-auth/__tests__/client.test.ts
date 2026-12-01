@@ -16,12 +16,26 @@ function fake(over: Partial<{ [K in keyof BetterAuthClientLike]: unknown }>): Be
         id: "s1",
         activeTenantId: "ten_elite",
         expiresAt: new Date("2026-10-01T00:00:00Z"),
+        createdAt: new Date("2026-09-30T08:00:00Z"),
+        signInMethod: "password",
       },
       user: { id: "u1", personId: "per_1" },
     },
     error: null,
   };
   return { getSession: async () => session, ...over } as unknown as BetterAuthClientLike;
+}
+
+/** The address a fake `fetch` was asked for, whatever form it came in. */
+const urlOf = (input: Parameters<typeof fetch>[0]): string =>
+  typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+
+/** A typed fake `fetch`: answers from the address and init alone, so no cast at the call site. */
+function fakeFetch(
+  answer: (url: string, init?: RequestInit) => Response | Promise<Response> = () =>
+    new Response("{}"),
+) {
+  return vi.fn<typeof fetch>(async (input, init) => answer(urlOf(input), init));
 }
 
 describe("Better Auth adapter", () => {
@@ -43,8 +57,59 @@ describe("Better Auth adapter", () => {
         expiresAt: "2026-10-01T00:00:00.000Z",
         token: "tok",
         twoFactorEnabled: false,
+        // How and when the session was made, as the server recorded them (sign-in by realm).
+        signInMethod: "password",
+        signedInAt: "2026-09-30T08:00:00.000Z",
       },
     });
+  });
+
+  it("a refusal for an organization that signs in only through its single sign-on names it", async () => {
+    const refused = {
+      status: 403,
+      code: "ORGANIZATION_SSO_REQUIRED",
+      message: "Elite Sports Group signs in with Microsoft Entra ID only.",
+      organization: "Elite Sports Group",
+      sso: "Microsoft Entra ID",
+    };
+    const id = fromBetterAuthClient(
+      fake({
+        signIn: {
+          email: async () => ({ data: null, error: refused }),
+          passkey: async () => ({ data: null, error: { ...refused, sso: " " } }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.signInPassword({ email: "a@b.c", password: "pw" })).rejects.toSatisfy(
+      (e) =>
+        isIdentityError(e, "sso_required") &&
+        e.realm?.name === "Elite Sports Group" &&
+        e.realm.sso === "Microsoft Entra ID",
+    );
+    // No usable label: the organization is still named, the label is left out.
+    await expect(id.signInPasskey()).rejects.toSatisfy(
+      (e) => isIdentityError(e, "sso_required") && e.realm?.sso === null,
+    );
+  });
+
+  it("a guest holding an owner or admin role in such an organization is refused, naming it", async () => {
+    const refused = {
+      status: 403,
+      code: "ORGANIZATION_GUEST_ROLE_REFUSED",
+      message: "Elite Sports Group doesn't let a guest hold an owner or admin role.",
+      organization: "Elite Sports Group",
+    };
+    const id = fromBetterAuthClient(
+      fake({ signIn: { passkey: async () => ({ data: null, error: refused }) } }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.signInPasskey()).rejects.toSatisfy(
+      (e) =>
+        isIdentityError(e, "guest_role_refused") &&
+        e.realm?.name === "Elite Sports Group" &&
+        e.realm.sso === null,
+    );
   });
 
   it("social sign-in with disableRedirect becomes a redirect outcome", async () => {
@@ -87,6 +152,131 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  // ACA-2770: "Don't ask again on this device".
+  describe("trusted device", () => {
+    const challenged = {
+      signIn: { email: async () => ({ data: { twoFactorRedirect: true }, error: null }) },
+    };
+
+    it("a trusted device skips the second step; the app keeps its next token", async () => {
+      const bearer = memoryTokenStore();
+      const trustedDevice = memoryTokenStore("old-device-token");
+      const shown: unknown[] = [];
+      const id = fromBetterAuthClient(
+        fake({
+          ...challenged,
+          trustedDevice: {
+            signIn: async (input: unknown) => {
+              shown.push(input);
+              return {
+                data: { signedIn: true, token: "tok", deviceToken: "next-device-token" },
+                error: null,
+              };
+            },
+          },
+        }),
+        { apiBaseURL: "https://api.test", bearer, trustedDevice },
+      );
+      const o = await id.signInPassword({ email: "a@b.c", password: "pw" });
+      expect(o.status).toBe("signed_in");
+      expect(shown).toEqual([{ deviceToken: "old-device-token" }]);
+      expect(await bearer.get()).toBe("tok");
+      expect(await trustedDevice.get()).toBe("next-device-token");
+      expect(await id.trustedDeviceToken()).toBe("next-device-token");
+      await id.forgetTrustedDeviceToken();
+      expect(await id.trustedDeviceToken()).toBeNull();
+    });
+
+    it("a browser sends no token (its cookie travels by itself); a refusal offers the box's days", async () => {
+      const shown: unknown[] = [];
+      const id = fromBetterAuthClient(
+        fake({
+          ...challenged,
+          trustedDevice: {
+            signIn: async (input: unknown) => {
+              shown.push(input);
+              return { data: { signedIn: false, offerDays: 14 }, error: null };
+            },
+          },
+        }),
+        { apiBaseURL: "https://api.test" },
+      );
+      expect(await id.signInPassword({ email: "a@b.c", password: "pw" })).toEqual({
+        status: "two_factor_required",
+        factors: ["totp", "otp", "backup_code"],
+        rememberDays: 14,
+      });
+      expect(shown).toEqual([{}]);
+      expect(await id.trustedDeviceToken()).toBeNull();
+    });
+
+    it("any failure of the step is the challenge with no box, never a lost sign-in", async () => {
+      for (const signIn of [
+        async () => ({ data: null, error: { status: 404, code: "NOT_FOUND" } }),
+        async () => {
+          throw new Error("offline");
+        },
+        async () => ({ data: { signedIn: false, offerDays: -3 }, error: null }),
+        async () => ({ data: { signedIn: false, offerDays: "30" }, error: null }),
+      ]) {
+        const id = fromBetterAuthClient(fake({ ...challenged, trustedDevice: { signIn } }), {
+          apiBaseURL: "https://api.test",
+        });
+        expect(await id.signInPassword({ email: "a@b.c", password: "pw" })).toEqual({
+          status: "two_factor_required",
+          factors: ["totp", "otp", "backup_code"],
+          rememberDays: 0,
+        });
+      }
+    });
+
+    it("verify2FA never asks Better Auth to trust; identity trusts after an app code only", async () => {
+      const sent: unknown[] = [];
+      const trustedDevice = memoryTokenStore();
+      const fetchMock = fakeFetch(async (url, init) => {
+        expect(url).toBe("https://api.test/identity/me/trusted-devices");
+        expect(new Headers(init?.headers).get("idempotency-key")).toBeTruthy();
+        return new Response(
+          JSON.stringify({ expiresAt: "2026-12-30T00:00:00Z", days: 30, deviceToken: "dev-1" }),
+        );
+      });
+      const verify = async (input: unknown) => {
+        sent.push(input);
+        return { data: { token: "tok" }, error: null };
+      };
+      const id = fromBetterAuthClient(
+        fake({ twoFactor: { verifyTotp: verify, verifyBackupCode: verify } }),
+        {
+          apiBaseURL: "https://api.test",
+          bearer: memoryTokenStore(),
+          trustedDevice,
+          fetch: fetchMock,
+        },
+      );
+      await id.verify2FA({ factor: "totp", code: " 123456 ", trustDevice: true });
+      expect(sent).toEqual([{ code: "123456" }]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await trustedDevice.get()).toBe("dev-1");
+      // A backup code never trusts a device; nor does a code without the box ticked.
+      await id.verify2FA({ factor: "backup_code", code: "abcd-efgh", trustDevice: true });
+      await id.verify2FA({ factor: "totp", code: "123456" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("a refused trust never fails the sign-in", async () => {
+      const fetchMock = fakeFetch(
+        async () => new Response(JSON.stringify({ code: "failed_precondition" }), { status: 400 }),
+      );
+      const id = fromBetterAuthClient(
+        fake({ twoFactor: { verifyTotp: async () => ({ data: { token: "tok" }, error: null }) } }),
+        { apiBaseURL: "https://api.test", bearer: memoryTokenStore(), fetch: fetchMock },
+      );
+      expect(
+        (await id.verify2FA({ factor: "totp", code: "123456", trustDevice: true })).status,
+      ).toBe("signed_in");
+    });
+  });
+
   it("a factor change refused for want of a proved factor, or of a fresh sign-in, has its own code (ACA-2432)", async () => {
     const id = fromBetterAuthClient(
       fake({
@@ -112,7 +302,7 @@ describe("Better Auth adapter", () => {
   });
 
   it("lookup and switch-tenant go to our identity service", async () => {
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       if (url.endsWith("/identity/lookup"))
         return new Response(
           JSON.stringify({
@@ -130,7 +320,7 @@ describe("Better Auth adapter", () => {
     });
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test/",
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     expect((await id.lookup(" X@Y.Z ")).email).toBe("x@y.z");
     expect(fetchMock.mock.calls[0]![0]).toBe("https://api.test/identity/lookup");
@@ -142,7 +332,7 @@ describe("Better Auth adapter", () => {
 
   it("mints a console handoff with the bearer and redeems it on the auth mount", async () => {
     const calls: { url: string; body: unknown; auth: string | null }[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       calls.push({
         url,
         body: JSON.parse(String(init?.body)),
@@ -155,7 +345,7 @@ describe("Better Auth adapter", () => {
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer: memoryTokenStore("tok"),
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     expect((await id.consoleHandoff()).token).toBe("t1");
     expect(calls[0]).toEqual({
@@ -170,7 +360,7 @@ describe("Better Auth adapter", () => {
 
   it("asks identity for a custom-host code and rejects a host it won't open", async () => {
     const calls: { url: string; body: unknown }[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       const body = JSON.parse(String(init?.body)) as { host: string };
       calls.push({ url, body });
       return body.host === "portal.example.com"
@@ -182,7 +372,7 @@ describe("Better Auth adapter", () => {
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer: memoryTokenStore("tok"),
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     const challenge = "a".repeat(43);
     expect(
@@ -197,10 +387,53 @@ describe("Better Auth adapter", () => {
     ).rejects.toBeTruthy();
   });
 
+  it("builds the single sign-on start address without a request, host and connection encoded", () => {
+    const fetchMock = fakeFetch();
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test/",
+      fetch: fetchMock,
+    });
+    const url = new URL(id.ssoStartUrl({ connection: "sso_1&x=y", host: "elite.academorix.com" }));
+    expect(url.origin + url.pathname).toBe("https://api.test/public/sso/start");
+    expect(url.searchParams.get("connection")).toBe("sso_1&x=y");
+    expect(url.searchParams.get("return")).toBe("elite.academorix.com");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("redeems a single sign-on hand-off and says why a refused one failed", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fetchMock = fakeFetch(async (url, init) => {
+      const body = JSON.parse(String(init?.body)) as { code: string };
+      calls.push({ url, body });
+      if (body.code === "ok")
+        return new Response(JSON.stringify({ ok: true, returnHost: "elite.academorix.com" }));
+      if (body.code === "none") return new Response(JSON.stringify({ ok: true, returnHost: null }));
+      if (body.code === "other")
+        return new Response(
+          JSON.stringify({ code: "SIGNED_IN_AS_OTHER", message: "signed in as someone else" }),
+          { status: 409 },
+        );
+      return new Response(JSON.stringify({ code: "SSO_EXPIRED", message: "sign-in expired" }), {
+        status: 403,
+      });
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      fetch: fetchMock,
+    });
+    expect(await id.redeemSso("ok")).toEqual({ returnHost: "elite.academorix.com" });
+    expect(calls[0]).toEqual({ url: "https://api.test/auth/sso/redeem", body: { code: "ok" } });
+    expect(await id.redeemSso("none")).toEqual({ returnHost: null });
+    await expect(id.redeemSso("old")).rejects.toSatisfy((e) => isIdentityError(e, "link_expired"));
+    await expect(id.redeemSso("other")).rejects.toSatisfy(
+      (e) => isIdentityError(e) && e.detail === "SIGNED_IN_AS_OTHER",
+    );
+  });
+
   it("registers a passkey through identity's native endpoints when given the platform ceremony", async () => {
     const bearer = memoryTokenStore("tok");
     const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       calls.push({ url, body, headers: new Headers(init?.headers) });
       if (url.endsWith("/native/options"))
@@ -218,7 +451,7 @@ describe("Better Auth adapter", () => {
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer,
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       nativePasskey: ceremony,
     });
     const pk = await id.registerPasskey({ name: "iPhone" });
@@ -233,8 +466,8 @@ describe("Better Auth adapter", () => {
     expect(calls[1]!.headers.get("idempotency-key")).toBeTruthy();
 
     // Not configured for this platform on the server: a stable code the app can explain.
-    fetchMock.mockImplementation(async (url: string) =>
-      url.endsWith("/native/options")
+    fetchMock.mockImplementation(async (input) =>
+      urlOf(input).endsWith("/native/options")
         ? new Response(JSON.stringify({ options: {}, challenge: "pk=y" }))
         : new Response(JSON.stringify({ code: "failed_precondition" }), { status: 400 }),
     );
@@ -246,7 +479,7 @@ describe("Better Auth adapter", () => {
   it("signs in with a native passkey through identity's sign-in endpoints and keeps the token", async () => {
     const bearer = memoryTokenStore();
     const calls: { url: string; body: Record<string, unknown> }[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       calls.push({ url, body });
       if (url.endsWith("/sign-in/options"))
@@ -262,7 +495,7 @@ describe("Better Auth adapter", () => {
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer,
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       nativePasskeyGet: get,
     });
     const o = await id.signInPasskey();
@@ -272,8 +505,8 @@ describe("Better Auth adapter", () => {
     expect(calls[0]!.body).toEqual({}); // no email: nothing reveals whether an account exists
     expect(calls[1]!.body).toEqual({ challenge: "pk=z", response: { id: "cred1", seen: "c2" } });
 
-    fetchMock.mockImplementation(async (url: string) =>
-      url.endsWith("/sign-in/options")
+    fetchMock.mockImplementation(async (input) =>
+      urlOf(input).endsWith("/sign-in/options")
         ? new Response(JSON.stringify({ options: {}, challenge: "pk=q" }))
         : new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 }),
     );
@@ -377,13 +610,13 @@ describe("Better Auth adapter", () => {
       ),
     ];
     const calls: { url: string; body: unknown; credentials: unknown }[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       calls.push({ url, body: JSON.parse(String(init?.body)), credentials: init?.credentials });
       return answers.shift()!;
     });
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     const input = { state: "s".repeat(22), codeChallenge: "c".repeat(43) };
     expect((await id.authorizeDesktop(input)).code).toBe("c1");
@@ -400,9 +633,95 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  it("a desktop window's sign-in refusal reads as 'use the browser', never a wrong password (ACA-2854)", async () => {
+    // identity desktop-window-guard.ts: the app's own window posted the form.
+    const windowAnswer = {
+      status: 403,
+      code: "SIGN_IN_WITH_BROWSER",
+      message: "Sign in with your browser: the desktop app opens it for you.",
+    };
+    const answers: Record<string, { status: number; code: string; message: string }> = {
+      window: windowAnswer,
+      // Better Auth's own origin refusal (an origin it doesn't trust): not a password problem either.
+      origin: { status: 403, code: "INVALID_ORIGIN", message: "Invalid origin" },
+      missing: { status: 403, code: "MISSING_OR_NULL_ORIGIN", message: "Missing or null Origin" },
+    };
+    const id = fromBetterAuthClient(
+      fake({
+        signIn: {
+          email: async ({ password }: { password: string }) => ({
+            data: null,
+            error: answers[password] ?? windowAnswer,
+          }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.signInPassword({ email: "a@b.c", password: "window" })).rejects.toSatisfy((e) =>
+      isIdentityError(e, "use_browser"),
+    );
+    for (const password of ["window", "origin", "missing"])
+      await expect(id.signInPassword({ email: "a@b.c", password })).rejects.toSatisfy(
+        (e) => isIdentityError(e) && !isIdentityError(e, "invalid_credentials"),
+      );
+  });
+
+  it("the page binds the desktop code to its callback, and the app names it at the exchange (ACA-2854)", async () => {
+    const calls: { url: string; body: unknown; type: string | null }[] = [];
+    // The server takes a JSON body only on both routes (identity desktop-sign-in-rule.ts).
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      calls.push({
+        url,
+        body: JSON.parse(String(init?.body)),
+        type: new Headers(init?.headers).get("content-type"),
+      });
+      return url.endsWith("/exchange")
+        ? new Response(JSON.stringify({ token: "desk", expiresAt: "2026-12-11T00:00:00Z" }))
+        : new Response(
+            JSON.stringify({
+              code: "c".repeat(43),
+              expiresAt: "2026-11-11T00:01:00Z",
+              redirectUri: "academorix-staging://auth/callback",
+            }),
+          );
+    };
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer: memoryTokenStore(),
+      fetch: fetchMock,
+    });
+    const authorize: Parameters<typeof id.authorizeDesktop>[0] = {
+      state: "s".repeat(22),
+      codeChallenge: "c".repeat(43),
+      codeChallengeMethod: "S256",
+      redirectUri: "academorix-staging://auth/callback",
+    };
+    await id.authorizeDesktop(authorize);
+    const exchange = {
+      code: "k".repeat(43),
+      codeVerifier: "v".repeat(43),
+      state: "s".repeat(22),
+      redirectUri: "academorix-staging://auth/callback",
+    };
+    await id.exchangeDesktopCode(exchange);
+    expect(calls).toEqual([
+      {
+        url: "https://api.test/identity/desktop/authorize",
+        body: authorize,
+        type: "application/json",
+      },
+      {
+        url: "https://api.test/identity/desktop/exchange",
+        body: exchange,
+        type: "application/json",
+      },
+    ]);
+  });
+
   it("the desktop app exchanges its code for a token in its store, and ends it on sign-out", async () => {
     const calls: { url: string; body: unknown; auth: string | null; credentials: unknown }[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = fakeFetch(async (url, init) => {
       calls.push({
         url,
         body: JSON.parse(String(init?.body)),
@@ -417,7 +736,7 @@ describe("Better Auth adapter", () => {
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer,
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     const input = { code: "k".repeat(43), codeVerifier: "v".repeat(43), state: "s".repeat(22) };
     expect((await id.exchangeDesktopCode(input)).status).toBe("signed_in");
@@ -437,21 +756,21 @@ describe("Better Auth adapter", () => {
   });
 
   it("a refused exchange stores nothing, and a cookie client never exchanges", async () => {
-    const fetchMock = vi.fn(
+    const fetchMock = fakeFetch(
       async () => new Response(JSON.stringify({ code: "permission_denied" }), { status: 403 }),
     );
     const bearer = memoryTokenStore();
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer,
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     const input = { code: "k".repeat(43), codeVerifier: "v".repeat(43), state: "s".repeat(22) };
     await expect(id.exchangeDesktopCode(input)).rejects.toBeTruthy();
     expect(await bearer.get()).toBeNull();
     const web = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
     });
     await expect(web.exchangeDesktopCode(input)).rejects.toSatisfy((e) =>
       isIdentityError(e, "method_unavailable"),
@@ -467,7 +786,7 @@ describe("Better Auth adapter", () => {
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer,
-      fetch: (() => answer()) as unknown as typeof fetch,
+      fetch: fakeFetch(() => answer()),
     });
     await expect(id.signOutDesktop()).rejects.toSatisfy((e) => isIdentityError(e, "network"));
     expect(await bearer.get()).toBe("desk");
@@ -484,7 +803,7 @@ describe("Better Auth adapter", () => {
 describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => {
   it("verifyMagicLink posts the token to /links/confirm as JSON, keeps the bearer token, and sends no GET of the link", async () => {
     const seen: { url: string; method: string; body: string | null }[] = [];
-    const fetchMock = vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
       const req = input instanceof Request ? input : new Request(String(input), init);
       seen.push({
         url: req.url,
@@ -504,7 +823,7 @@ describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => 
     const bearer = memoryTokenStore();
     const id = createBetterAuthIdentityClient({
       baseURL: "https://api.test/auth",
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       bearer,
     });
     await id.verifyMagicLink({ token: "magic-123" });
@@ -526,7 +845,7 @@ describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => 
   /** A client whose confirm POST answers `status`; records every request. */
   function withConfirmStatus(status: number) {
     const seen: { url: string; method: string }[] = [];
-    const fetchMock = vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
       const req = input instanceof Request ? input : new Request(String(input), init);
       seen.push({ url: req.url, method: req.method });
       if (req.url.endsWith("/get-session"))
@@ -537,7 +856,7 @@ describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => 
     });
     const id = createBetterAuthIdentityClient({
       baseURL: "https://api.test/auth",
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       bearer: memoryTokenStore(),
     });
     return { id, seen };
@@ -557,14 +876,14 @@ describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => 
 
   it("a network error on the confirm never falls back to a GET", async () => {
     const seen: string[] = [];
-    const fetchMock = vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
       const req = input instanceof Request ? input : new Request(String(input), init);
       seen.push(`${req.method} ${req.url}`);
       throw new TypeError("network down");
     });
     const id = createBetterAuthIdentityClient({
       baseURL: "https://api.test/auth",
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       bearer: memoryTokenStore(),
     });
     await id.verifyMagicLink({ token: "magic-net" }).catch(() => undefined);

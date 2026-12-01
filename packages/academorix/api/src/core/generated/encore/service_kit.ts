@@ -39,6 +39,31 @@ export namespace service_kit {
         sports: string[] | null
     }
 
+    /**
+     * The wire shape (explicit unions: the Encore parser reads wire types).
+     */
+    export interface CrestReactionWire {
+        surface: "community" | "messaging"
+        /**
+         * The token to send as the reaction's emoji (`:crest:`), and to find in reaction summaries.
+         */
+        token: string
+
+        /**
+         * The academy has a crest to react with now.
+         */
+        available: boolean
+
+        /**
+         * The crest image while available: a signed 5-minute address, never a public one.
+         */
+        crest: {
+            fileId: string
+            url: string
+            expiresAt: string
+        } | null
+    }
+
     export interface MemberAvatar {
         style: string | null
         head: string | null
@@ -47,6 +72,72 @@ export namespace service_kit {
         expression: string | null
         background: string | null
         extras: string[]
+    }
+
+    /**
+     * The wire shape of both GET and PUT (plain arrays: the Encore parser reads wire types).
+     */
+    export interface NamingRulesWire {
+        rules: {
+            team: string[]
+            group: string[]
+            channel: string[]
+        }
+        /**
+         * How many prefixes one kind may hold.
+         */
+        maxPrefixes: number
+
+        /**
+         * The longest prefix, in characters (`{ageGroup}` not counted).
+         */
+        maxLength: number
+
+        /**
+         * The placeholder a team prefix may hold: the team's own age group.
+         */
+        ageGroupToken: string
+
+        /**
+         * No prefix is set for any kind (the default).
+         */
+        isDefault: boolean
+
+        /**
+         * The caller may change the rules (`settings.tenant.edit` at the academy).
+         */
+        canManage: boolean
+    }
+
+    /**
+     * The wire shape of both GET and PUT (explicit unions: the Encore parser reads wire types).
+     */
+    export interface QuickReactionsWire {
+        surface: "community" | "messaging"
+        /**
+         * The three in effect, in the order they show.
+         */
+        reactions: string[]
+
+        /**
+         * Every reaction the academy may pick, in picker order.
+         */
+        choices: string[]
+
+        /**
+         * How many to pick (3).
+         */
+        count: number
+
+        /**
+         * The academy shows the surface's default three.
+         */
+        isDefault: boolean
+
+        /**
+         * The caller may change the set (`settings.tenant.edit` at the academy).
+         */
+        canManage: boolean
     }
 
     export interface WorkflowRunDetailWire {

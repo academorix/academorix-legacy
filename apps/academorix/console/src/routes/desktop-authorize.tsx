@@ -11,6 +11,7 @@ import {
   authorizePath,
   authorizeRefusal,
   authorizeView,
+  callbackScheme,
   desktopCallbackUrl,
   parseAuthorizeRequest,
 } from "@/functions/desktop-browser-sign-in.function";
@@ -27,8 +28,9 @@ import { identity } from "@/functions/identity.function";
  *                must never sign an app in by itself.
  *   Continue     identity mints a one-time code bound to this session, the app's PKCE challenge
  *                and its state, and the page opens `academorix://auth/callback?code=…&state=…`
- *                (`academorix-staging://` from the staging console), the one fixed address a
- *                code is ever sent to, with a button as the fallback
+ *                (`academorix-staging://` on staging), the one fixed address a code is ever
+ *                sent to: the one the server bound the code to and named (ACA-2854), with a
+ *                button as the fallback
  *
  * The server asks for a recent sign-in, and for a second factor where the account has one: the
  * page then asks to sign in again, or for a code. The page never sees a session token.
@@ -62,8 +64,11 @@ export default function DesktopAuthorizePage() {
     setBusy(true);
     setError(null);
     try {
-      const { code: oneTime } = await identity.authorizeDesktop(request);
-      const url = desktopCallbackUrl({ code: oneTime, state: request.state }, appScheme());
+      // S256 is the only method (ACA-2854). The server binds the code to its environment's app
+      // callback and names it; an older server names none, and the build's own scheme is used.
+      const minted = await identity.authorizeDesktop({ ...request, codeChallengeMethod: "S256" });
+      const scheme = callbackScheme(minted.redirectUri) ?? appScheme();
+      const url = desktopCallbackUrl({ code: minted.code, state: request.state }, scheme);
       if (!url) throw new Error("unexpected code");
       setLink(url);
       setPhase("opened");

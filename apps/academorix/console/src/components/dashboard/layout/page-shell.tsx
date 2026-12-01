@@ -62,6 +62,8 @@ export interface PageShellProps {
   eyebrow?: ReactNode;
   /** An ⓘ beside the title that opens the page's help drawer (help/registry.ts). */
   help?: PageHelpId;
+  /** list — one status chip beside the title, outside the heading ("Ledger balanced"). */
+  titleMeta?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -271,6 +273,7 @@ function ListLayout({
   filters,
   filterCount,
   help,
+  titleMeta,
   className,
   children,
 }: PageShellProps) {
@@ -282,10 +285,13 @@ function ListLayout({
         data-slot="page-toolbar"
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="me-auto min-w-0">
+          <div
+            className={clsx("me-auto min-w-0", titleMeta && "flex flex-wrap items-center gap-2")}
+          >
             <TitleWithHelp help={help}>
               <h1 className="type-title truncate type-h2 leading-tight italic">{title}</h1>
             </TitleWithHelp>
+            {titleMeta}
           </div>
           {search ? <ToolbarSearch className="order-last sm:order-none" search={search} /> : null}
           {filters ? (

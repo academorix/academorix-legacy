@@ -18,7 +18,8 @@ import type { SupportGrantWire } from "../functions/wire.function";
  * through `withTenant(AuthData)`. Exactly two paths read them across academies — the expiry sweep
  * and the Operator Console's open-grants list — and both go through `withPrivileged`, which sets
  * the migration-bypass clause for one transaction. The API request log's 90-day retention sweep
- * (api-key-requests.ts, ACA-949) uses it too; nothing else in the service does.
+ * (api-key-requests.ts, ACA-949) uses it too, and so do the app requests' team mail retry and
+ * 90-day retention sweep (app-requests.ts, ACA-2607); nothing else in the service does.
  */
 
 /** Cross-academy access for the sweep and the operator list only (see header). */

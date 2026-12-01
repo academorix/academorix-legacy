@@ -17,21 +17,25 @@ import {
 } from "../modules/identity/functions/site-origin-guard.function";
 
 /*
- * Better Auth's trusted origins per environment (apps/academorix/docs/src/internal/runbooks/review-loop.md). Pinned in full for
- * production and for the Encore environment named `staging`: adding dev, previews and staging-aws
- * must change nothing for either.
+ * Better Auth's trusted origins per environment (apps/academorix/docs/src/internal/runbooks/review-loop.md). ACA-2766: there is
+ * no shared static list any more; each environment names its own hosts and nothing of another
+ * (env-config `trustedOrigins`). Pinned in full for production and for the Encore environment named
+ * `staging`; env-trust.test.ts checks every environment against its own hosts.
  */
 
-const STATIC = [
+const PRODUCTION = [
   "https://*.academorix.com",
   "https://app.academorix.com",
   "https://auth.academorix.com",
   "https://console.academorix.com",
-  "https://staging.console.academorix.com",
   "https://*.console.academorix.com",
-  "https://*.staging.console.academorix.com",
   "https://*.academorix.app",
   "https://ops.academorix.com",
+  "academorix://",
+];
+
+const STAGING = [
+  "https://staging.console.academorix.com",
   "https://staging.ops.academorix.com",
   "academorix://",
 ];
@@ -40,28 +44,29 @@ const origins = (encoreEnv: string, api: string, type: "staging" | "production",
   trustedOriginsFor(configFor(type, api, encoreEnv, preview).trustedOrigins, false);
 
 describe("trusted origins per environment", () => {
-  it("production: the static list and nothing else (pinned)", () => {
-    expect(origins("prod-aws", "https://api.academorix.com", "production")).toEqual(STATIC);
-    expect(origins("production", "https://api.academorix.com", "production")).toEqual(STATIC);
+  it("production: its own hosts and no staging host (pinned)", () => {
+    expect(origins("prod-aws", "https://api.academorix.com", "production")).toEqual(PRODUCTION);
+    expect(origins("production", "https://api.academorix.com", "production")).toEqual(PRODUCTION);
   });
 
-  it("the Encore environment `staging`: unchanged (pinned)", () => {
+  it("the Encore environment `staging`: its console and ops console, no production host (pinned)", () => {
     expect(origins("staging", "https://staging-academorix-xt52.encr.app", "staging")).toEqual(
-      STATIC,
+      STAGING,
     );
   });
 
-  it("staging-aws, dev and a preview add only their own hosts", () => {
-    const extra = (list: string[]) => list.filter((o) => !STATIC.includes(o));
+  it("staging-aws, dev and a preview trust only their own hosts", () => {
     expect(
-      extra(origins("staging-aws", "https://staging-aws-academorix-xt52.encr.app", "staging")),
-    ).toEqual(["https://*.academorix.online", "https://ace.academorix.online"]);
-    expect(extra(origins("dev", "https://dev-academorix-xt52.encr.app", "staging"))).toEqual([
+      origins("staging-aws", "https://staging-aws-academorix-xt52.encr.app", "staging"),
+    ).toEqual(["https://*.academorix.online", "https://ace.academorix.online", "academorix://"]);
+    expect(origins("dev", "https://dev-academorix-xt52.encr.app", "staging")).toEqual([
       "https://academorix-console-dev.academorix.workers.dev",
       "https://academorix-operator-dev.academorix.workers.dev",
+      "academorix://",
     ]);
-    expect(extra(origins("pr7", "https://pr7-academorix-xt52.encr.app", "staging", true))).toEqual([
+    expect(origins("pr7", "https://pr7-academorix-xt52.encr.app", "staging", true)).toEqual([
       "https://pr-7-academorix-console-preview.academorix.workers.dev",
+      "academorix://",
     ]);
     // Never a wildcard on a shared suffix.
     for (const env of ["dev", "pr7"])

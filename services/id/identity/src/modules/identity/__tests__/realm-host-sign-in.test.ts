@@ -27,6 +27,7 @@ import { db } from "../../../infra/database";
  *     organization; the code works once, only with the PKCE verifier, only while the host is still
  *     that realm's and the person still belongs to it;
  *   - removing the host ends its sessions;
+ *   - a guest holding a forbidden role of a strict organization gets no child session (r3);
  *   - the live allow-list never takes a platform, Ops or `<slug>.` host (they share the cookie).
  */
 
@@ -87,6 +88,7 @@ describe("realm-host sign-in", () => {
     deps = {
       realmOf: async (h) => (h === host ? realm : null),
       belongs: liveRealmHostDeps.belongs,
+      guestRoleIn: liveRealmHostDeps.guestRoleIn,
     };
   });
 
@@ -115,6 +117,7 @@ describe("realm-host sign-in", () => {
     const authority: RealmHostDeps = {
       realmOf: async () => ({ kind: "authority", id: "aut_x", tenantId: null }),
       belongs: liveRealmHostDeps.belongs,
+      guestRoleIn: liveRealmHostDeps.guestRoleIn,
     };
     expect(
       await code(
@@ -181,10 +184,60 @@ describe("realm-host sign-in", () => {
     const moved: RealmHostDeps = {
       realmOf: async () => ({ kind: "organization", id: "acc_someoneelse", tenantId: null }),
       belongs: async () => true,
+      guestRoleIn: async () => null,
     };
     expect(
       await code(exchangeRealmHostCode({ host, code: c, codeVerifier: p.verifier }, moved)),
     ).toBe("permission_denied");
+  });
+
+  it("refuses a child session to a guest holding a forbidden role, leaving none behind (r3)", async () => {
+    const p = pkce();
+    const { code: c } = await authorizeRealmHost(
+      owner.auth,
+      { host, codeChallenge: p.challenge },
+      deps,
+    );
+    const asked: string[] = [];
+    const guestRole: RealmHostDeps = {
+      ...deps,
+      guestRoleIn: async (userUuid) => {
+        asked.push(userUuid);
+        return "Elite Sports Group";
+      },
+    };
+    let message = "";
+    try {
+      await exchangeRealmHostCode({ host, code: c, codeVerifier: p.verifier }, guestRole);
+    } catch (e) {
+      message = e instanceof Error ? e.message : "";
+    }
+    expect(message).toContain("Elite Sports Group doesn't let a guest hold an owner or admin role");
+    expect(asked).toHaveLength(1);
+    const left = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM "session"
+      WHERE "customHost" = ${host} AND "userId" = ${asked[0] ?? ""}`;
+    expect(left?.n).toBe(0);
+    // A rule that can't be read refuses too, and leaves no session.
+    const q = pkce();
+    const { code: c2 } = await authorizeRealmHost(
+      owner.auth,
+      { host, codeChallenge: q.challenge },
+      deps,
+    );
+    const down: RealmHostDeps = {
+      ...deps,
+      guestRoleIn: async () => {
+        throw new Error("tenancy down");
+      },
+    };
+    expect(
+      await code(exchangeRealmHostCode({ host, code: c2, codeVerifier: q.verifier }, down)),
+    ).not.toBe("ok");
+    const after = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM "session"
+      WHERE "customHost" = ${host} AND "userId" = ${asked[0] ?? ""}`;
+    expect(after?.n).toBe(0);
   });
 
   it("never takes a platform, Ops or unknown host on the live allow-list", async () => {

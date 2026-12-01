@@ -22,8 +22,8 @@ import {
 } from "../lists.constant";
 
 const HREF_RULE = {
-  pattern: /^(\/|#|https?:\/\/|mailto:|tel:|console:\/)/,
-  name: "a path (/…), an anchor (#…), an absolute URL or a console link (console:/sign-up?plan=pro)",
+  pattern: /^(\/|#|https?:\/\/|mailto:|tel:|console:\/|store:\/)/,
+  name: "a path (/…), an anchor (#…), an absolute URL, a console link (console:/sign-up?plan=pro) or an Apps store link (store:/, resolved per build and left out where the store is closed)",
 };
 
 /** An image with hotspot/crop and required alt text. */

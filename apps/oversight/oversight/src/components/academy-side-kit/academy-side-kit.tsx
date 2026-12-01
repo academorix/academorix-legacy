@@ -15,7 +15,7 @@ import {
   EnvironmentStrip,
 } from "@/components/environment-strip/environment-strip";
 import { Loading, LoadError, OrgTile, PersonAvatar } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip/offline-strip";
 import { Picker } from "@/components/picker/picker";

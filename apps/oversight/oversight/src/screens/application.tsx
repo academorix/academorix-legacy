@@ -14,8 +14,8 @@ import {
 } from "@/components/application-sheets/application-sheets";
 import { Ltr } from "@/components/case-kit/case-kit";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { PageShell } from "@academorix/console-kit";
+import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import {

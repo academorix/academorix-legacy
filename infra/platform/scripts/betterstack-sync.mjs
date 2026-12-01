@@ -10,10 +10,17 @@
 //
 // Never deletes or pauses a monitor: one the config doesn't name is listed as "unmanaged" for a person
 // to look at. Heartbeats are only checked (a new heartbeat needs its URL put in an Encore secret by a
-// human, services/README.md), never created.
+// human, services/README.md), never created. Log alerts (`logAlerts`) are printed for a person to
+// set in Better Stack Telemetry on the backend's logs source, never created.
 import { pathToFileURL } from "node:url";
 
-import { heartbeatDrift, loadMonitoring, planSync, validateMonitoring } from "./monitoring.mjs";
+import {
+  heartbeatDrift,
+  loadMonitoring,
+  logAlertPlan,
+  planSync,
+  validateMonitoring,
+} from "./monitoring.mjs";
 
 const API = "https://uptime.betterstack.com/api/v2";
 
@@ -64,6 +71,15 @@ async function main() {
     console.log(
       `heartbeat ${h.name}: ${h.problem} (fix by hand, apps/academorix/docs/src/internal/runbooks/incident.md §1)`,
     );
+  for (const a of logAlertPlan(cfg, { env })) {
+    const by = Object.entries(a.notify)
+      .filter(([, on]) => on)
+      .map(([channel]) => channel)
+      .join(" + ");
+    console.log(
+      `log alert ${a.name}: ${a.level} "${a.message}" ${a.threshold}+ in ${a.window}s, page ${a.onCall} by ${by}; runbook ${a.runbook} (set by hand in Better Stack Telemetry)`,
+    );
+  }
 
   const todo = steps.filter((s) => s.action !== "ok");
   if (!apply) {

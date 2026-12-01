@@ -1,7 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 
 import { createI18n, type I18n, type I18nOptions } from "../i18n";
+import { dirOf, type Direction } from "../rtl";
 import type { Catalog, MessageValues, Translate } from "../translator";
+
+/** The language and direction of a text that is not in the page's language. */
+export interface FallbackMark {
+  lang: string;
+  dir: Direction;
+}
+
+/**
+ * Renders a fallback text (the English a catalogue lacks) inside a page in another language:
+ * the web wraps it in `<bdi lang dir>` (`markFallbackWeb`, `@academorix/i18n/web`), the phone in a
+ * nested `<Text>` with its language and direction (`markFallbackNative`, `@academorix/i18n/native`).
+ * `text` is the translator's output, already isolated in plain text when the directions differ.
+ */
+export type FallbackRenderer = (text: string, mark: FallbackMark) => ReactNode;
 
 export interface I18nContextValue<
   L extends string = string,
@@ -12,6 +27,8 @@ export interface I18nContextValue<
   /** The provider's options minus overrides — `I18nOverrides` rebuilds from them. */
   options: Omit<I18nOptions<L>, "overrides">;
   overrides: Catalog;
+  /** How `<T>` marks a fallback text; null renders it as plain (isolated) text. */
+  renderFallback: FallbackRenderer | null;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -23,6 +40,11 @@ export interface I18nProviderProps<L extends string> extends I18nOptions<L> {
    * readers follow the language. Ignored where there is no `document` (native, SSR).
    */
   syncDocument?: boolean;
+  /**
+   * How `<T>` marks a text shown in the fallback language (`lang` + `dir`, isolated). Web apps
+   * pass `markFallbackWeb`, React Native apps `markFallbackNative`.
+   */
+  renderFallback?: FallbackRenderer;
   children: ReactNode;
 }
 
@@ -30,6 +52,7 @@ function useBuild<L extends string>(
   options: Omit<I18nOptions<L>, "overrides">,
   overrides: Catalog,
   setLocale: (l: L) => void,
+  renderFallback: FallbackRenderer | null,
 ): I18nContextValue<L> {
   const {
     locales,
@@ -54,7 +77,13 @@ function useBuild<L extends string>(
       gregorianOnly,
       onMissing,
     };
-    return { ...createI18n<L>({ ...opts, overrides }), setLocale, options: opts, overrides };
+    return {
+      ...createI18n<L>({ ...opts, overrides }),
+      setLocale,
+      options: opts,
+      overrides,
+      renderFallback,
+    };
   }, [
     locales,
     catalogs,
@@ -67,6 +96,7 @@ function useBuild<L extends string>(
     onMissing,
     overrides,
     setLocale,
+    renderFallback,
   ]);
 }
 
@@ -76,11 +106,17 @@ const EMPTY: Catalog = {};
 export function I18nProvider<L extends string>({
   onLocaleChange,
   syncDocument = false,
+  renderFallback,
   children,
   overrides,
   ...options
 }: I18nProviderProps<L>) {
-  const value = useBuild<L>(options, overrides ?? EMPTY, onLocaleChange ?? noop);
+  const value = useBuild<L>(
+    options,
+    overrides ?? EMPTY,
+    onLocaleChange ?? noop,
+    renderFallback ?? null,
+  );
 
   useEffect(() => {
     if (!syncDocument || typeof document === "undefined") return;
@@ -112,7 +148,7 @@ export function I18nOverrides({
     () => ({ ...parent.overrides, ...overrides }),
     [parent.overrides, overrides],
   );
-  const value = useBuild(parent.options, merged, parent.setLocale);
+  const value = useBuild(parent.options, merged, parent.setLocale, parent.renderFallback);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
@@ -149,9 +185,18 @@ export interface TProps<K extends string = string> {
   values?: MessageValues;
 }
 
-/** `<T k="nav.overview" />` — for JSX text where a hook call is awkward. */
+/**
+ * `<T k="nav.overview" />` — for JSX text where a hook call is awkward. A key the active catalogue
+ * lacks shows the fallback language's text, marked with its `lang` and `dir` and isolated by the
+ * provider's `renderFallback` (an English consent point inside a Persian page reads as English to
+ * a screen reader and keeps its own order).
+ */
 export function T<K extends string = string>({ k, values }: TProps<K>) {
-  return <>{useT<K>()(k, values)}</>;
+  const { t, renderFallback } = useI18n<string, K>();
+  const text = t(k, values);
+  const lang = t.langOf(k);
+  if (lang === null || renderFallback === null) return text;
+  return renderFallback(text, { lang, dir: dirOf(lang) });
 }
 
 /**

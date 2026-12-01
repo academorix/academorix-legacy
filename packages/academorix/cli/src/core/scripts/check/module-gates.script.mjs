@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-// Every module the clients can hide is refused by the server too (ACA-2583).
+// Every module the clients can hide is refused by the server too (ACA-2583, ACA-2630).
+//
+// Every module is `server` (the shared gate on each of its endpoints), `own` (a gate of its own,
+// called by each of its endpoints) or `none` (no endpoint of its own, with the reason and the gated
+// modules that serve its screens). There is no fourth kind: the interim `on-everywhere` rule (CTO
+// ruling D2 (b)) is retired by CTO ruling D2 (a), 28 Nov 2026 (ACA-2630).
 //
 //   pnpm academorix check module-gates               report; exit 1 on any error finding (--strict)
 //   node packages/academorix/cli/bin/academorix.mjs check module-gates    report only
@@ -17,14 +22,18 @@
 // Rules (check id "module-gates"; every finding is an error):
 //   module-without-row      a module of MODULE_FLAGS has no row
 //   row-without-module      a row names no module
-//   row-invalid             a row has no known kind, no path, or a malformed `calls` / `open`
-//   shipped-off-ungated     an `on-everywhere` row for a module that ships off somewhere
-//                           (`pilot: false` or `staging: false`): it needs a server gate
-//   overridable-without-gate  an `on-everywhere` or `none` row for a module whose flag config
-//                           takes a tenant or a user override (CTO ruling D2 (b), 28 Nov 2026):
-//                           an operator switching it off for one academy would hide its screens
-//                           while the server answers. Gate it, or refuse the override
-//                           (`tenantOverridable: false`); there is no third state
+//   row-invalid             a row has no known kind (`on-everywhere` included: retired), no path
+//                           (server / own), or a malformed `calls` / `open`
+//   core-invalid            a row's `core` (the gate answers the catalogue default, on, while
+//                           config can't be read) is not one non-empty line, or names a module
+//                           whose default is not on everywhere (`pilot: true`, staging not off)
+//                           or whose flag config lets an operator switch off for one academy
+//   none-invalid            a `none` row without a one-line `reason`, or whose `servedBy` is not
+//                           a non-empty list of other modules that are `server` or `own`
+//   overridable-without-gate  a `none` row for a module whose flag config takes a tenant or a
+//                           user override: an operator switching it off for one academy would hide
+//                           its screens while nothing on the server follows. Refuse the override
+//                           (`tenantOverridable: false`) or give it endpoints and a gate
 //   path-missing            a row's path (or `openPaths` entry) is not under services/
 //   path-without-endpoints  a `server` / `own` path, or an `openPaths` entry, holds no exposed
 //                           endpoint (a stale row)
@@ -34,12 +43,16 @@
 //                           the row's `open`. Per endpoint, so a new endpoint or a new file under a
 //                           listed directory is caught. An endpoint another `server` row gates,
 //                           whose paths list the same file, is that module's. In an `openPaths`
-//                           file every exposed endpoint must be named in `open`.
+//                           file every exposed endpoint must be named in `open`. In an `own`
+//                           row's paths every exposed endpoint calls one of the row's `calls` (in
+//                           its own text) or is named in the row's `open`, one by one too.
 //   path-not-gated          a `server` path where no endpoint is gated for the key (every one
 //                           open or another module's: the path is stale); an `own` path none of
-//                           whose files calls one of its `calls`
+//                           whose endpoints calls one of its `calls` (every one open)
 //   helper-not-gated        a `server` row's `calls` names a function no service source defines
-//                           with the gate call for the key in its body
+//                           with the gate call for the key in its body; an `own` row's `calls`
+//                           names a function that is neither defined in its `reads` file nor
+//                           defined anywhere with a call to one of the row's gated `calls`
 //   open-without-reason     an `open` entry whose reason is not one non-empty line
 //   open-unknown-endpoint   an `open` entry names no exposed endpoint of the row's paths or
 //                           `openPaths`
@@ -74,7 +87,7 @@ export const MONEY_DIRS = ["pay/commerce", "pay/finance"];
 /** Today's money endpoints outside every row, generated once (module-gates-baseline.mjs). */
 export const BASELINE_PATH = ".generated/money-endpoints-baseline.json";
 const CHECK = "module-gates";
-const KINDS = ["server", "own", "none", "on-everywhere"];
+const KINDS = ["server", "own", "none"];
 
 let tsModule = null;
 /** The repository's TypeScript parser (no type checker), loaded once: `pnpm install` provides it. */
@@ -375,6 +388,36 @@ function gateIndex(gates, files) {
 }
 
 /**
+ * The functions of an `own` row's `calls` that pass the module's own gate: each one defined in the
+ * row's `reads` file (the file that reads the flag), then, until nothing changes, each one defined
+ * anywhere in the services with a call to one already found in its body (a service's
+ * `threadFlag()` that starts with `gatedCaller()`).
+ */
+export function ownGatedCalls(row, files) {
+  const calls = Array.isArray(row.calls) ? row.calls.filter(isIdentifier) : [];
+  const reads = files.find((f) => f.path === row.reads);
+  const gated = new Set(calls.filter((fn) => reads && definitions(reads.text, fn).length > 0));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const fn of calls) {
+      if (gated.has(fn)) continue;
+      const passes = files.some((f) =>
+        definitions(f.text, fn).some((d) => [...gated].some((g) => callsFunction(d.text, g))),
+      );
+      if (passes) {
+        gated.add(fn);
+        grew = true;
+      }
+    }
+  }
+  return gated;
+}
+
+/** Is `v` one non-empty line of text? */
+const oneLine = (v) => typeof v === "string" && v.trim().length > 0 && !/\n/.test(v);
+
+/**
  * The findings. `modules` from parseModules, `gates` = MODULE_SERVER_GATES, `files` = every
  * non-test service source as [{ path, text }] (services-relative, `/` separators), `exists(path)`
  * whether a row path is a file or directory under services/.
@@ -501,39 +544,75 @@ export function checkModuleGates({ modules, gates, files, exists, baseline }) {
     if (!row || !KINDS.includes(row.gate)) {
       add(
         "row-invalid",
-        `The row for \`${key}\` has no known gate kind (${KINDS.join(", ")}).`,
-        "Give it one.",
+        row?.gate === "on-everywhere"
+          ? `The row for \`${key}\` says on-everywhere, a kind retired by CTO ruling D2 (a) (ACA-2630): every module is server, own or none.`
+          : `The row for \`${key}\` has no known gate kind (${KINDS.join(", ")}).`,
+        `Gate each of its endpoints with requireModule("${key}", …) and make the row \`server\`, or make it \`none\` if it has no endpoint of its own.`,
       );
       continue;
     }
-    /** An ungated row (on-everywhere, none) whose flag config lets an operator override. */
-    const overridable = () => {
+    if (row.gate === "none") {
       const layers = [m.tenantOverridable && "tenant", m.userOverridable && "user"].filter(Boolean);
       if (layers.length)
         add(
           "overridable-without-gate",
-          `Module \`${key}\` has no server gate (${row.gate}) but config takes a ${layers.join(" and a ")} override for its flag: an operator switching it off for one academy hides its screens while the server still answers.`,
-          `Refuse the override (\`tenantOverridable: false\` on its MODULE_FLAGS entry) or gate its endpoints with requireModule("${key}", …) and make the row \`server\`.`,
+          `Module \`${key}\` has no endpoint of its own (none) but config takes a ${layers.join(" and a ")} override for its flag: an operator switching it off for one academy hides its screens while nothing on the server follows.`,
+          `Refuse the override (\`tenantOverridable: false\` on its MODULE_FLAGS entry), or give it its endpoints, gate them with requireModule("${key}", …) and make the row \`server\`.`,
           FLAGS_PATH,
           m.line,
         );
-    };
-    if (row.gate === "on-everywhere") {
-      if (!m.pilot || !m.staging)
+      if (!oneLine(row.reason))
         add(
-          "shipped-off-ungated",
-          `Module \`${key}\` ships off (${m.pilot ? "staging: false" : "pilot: false"}) but its row says on-everywhere: the clients hide it and the server still answers.`,
-          `Gate its endpoints with requireModule("${key}", …) and make the row \`server\` with their paths.`,
-          FLAGS_PATH,
-          m.line,
+          "none-invalid",
+          `The row for \`${key}\` (none) has no one-line \`reason\` saying why the module has no endpoint of its own.`,
+          "Say it in one line.",
         );
-      else overridable();
-      continue;
+      const served = Array.isArray(row.servedBy) ? row.servedBy : [];
+      const badServer = served.filter(
+        (s) => s === key || !["server", "own"].includes(gates[s]?.gate),
+      );
+      if (!served.length || badServer.length)
+        add(
+          "none-invalid",
+          `The row for \`${key}\` (none) must name in \`servedBy\` the gated modules whose endpoints its screens read${badServer.length ? `; ${badServer.join(", ")} is not another server or own module` : ""}.`,
+          "List the modules (each a `server` or `own` row) whose endpoints serve its screens.",
+        );
     }
-    if (row.gate === "none") overridable();
+    if (row.core !== undefined) {
+      if (row.gate !== "server")
+        add(
+          "core-invalid",
+          `The row for \`${key}\` (${row.gate}) has a \`core\`: only the shared gate of a \`server\` row reads it.`,
+          "Remove `core`.",
+        );
+      else {
+        if (!oneLine(row.core))
+          add(
+            "core-invalid",
+            `The row for \`${key}\` has a \`core\` that is not one line saying why a config outage must not close the module.`,
+            "Say it in one line, or remove `core` (the gate then fails closed).",
+          );
+        else if (!m.pilot || !m.staging || m.tenantOverridable || m.userOverridable)
+          add(
+            "core-invalid",
+            `The row for \`${key}\` is \`core\` (its gate answers the catalogue default while config can't be read), but the module ${!m.pilot || !m.staging ? "ships off somewhere" : "takes an academy override"}: the default would open what an operator or the environment closed.`,
+            `Remove \`core\`, or make the module on everywhere (pilot: true, staging not off) with \`tenantOverridable: false\`.`,
+            FLAGS_PATH,
+            m.line,
+          );
+      }
+    }
     const paths = Array.isArray(row.paths) ? row.paths : [];
-    if (!paths.length)
+    if (!paths.length && row.gate !== "none")
       add("row-invalid", `The row for \`${key}\` lists no path.`, "List the paths it covers.");
+    if (row.gate === "own" && row.open !== undefined && !isObject(row.open))
+      add(
+        "row-invalid",
+        `The row for \`${key}\` has an \`open\` that is not an object of endpoint name to reason.`,
+        'Make it `{ endpointName: "why it stays open" }`.',
+      );
+    const ownCalls = row.gate === "own" ? ownGatedCalls(row, files) : new Set();
+    const ownGated = (e) => [...ownCalls].some((fn) => callsFunction(e.body, fn));
     if (row.gate === "server") {
       if (row.calls !== undefined && !(Array.isArray(row.calls) && row.calls.every(isIdentifier)))
         add(
@@ -591,11 +670,27 @@ export function checkModuleGates({ modules, gates, files, exists, baseline }) {
         continue;
       }
       if (row.gate === "own") {
-        if (!inPath.some((f) => (row.calls ?? []).some((fn) => callsFunction(f.text, fn))))
+        // every endpoint, one by one (ACA-2630): one of the row's gated calls, or open on purpose
+        const open = new Map(openEntries(row));
+        const names = (row.calls ?? []).join(", ");
+        let gatedHere = 0;
+        for (const x of found) {
+          all.push(x);
+          if (ownGated(x.e)) gatedHere += 1;
+          else if (!open.has(x.e.name))
+            add(
+              "endpoint-not-gated",
+              `services/${x.file.path} exposes \`${x.e.name}\` in module \`${key}\`'s paths, and it neither calls one of its own gate's functions (${names}) nor is listed open on purpose: the server answers while the clients hide it.`,
+              `Start it with one of ${names}, or list it in the row's \`open\` with a one-line reason.`,
+              `${SERVICES}/${x.file.path}`,
+              x.e.line,
+            );
+        }
+        if (!gatedHere)
           add(
             "path-not-gated",
-            `services/${p} exposes ${found.length} endpoint(s) of module \`${key}\` and calls none of ${(row.calls ?? []).join(", ")}.`,
-            `Start each exposed endpoint with one of ${(row.calls ?? []).join(", ")}.`,
+            `services/${p} exposes ${found.length} endpoint(s) of module \`${key}\` and none of them calls one of ${names}.`,
+            `Start each exposed endpoint with one of ${names}.`,
           );
         continue;
       }
@@ -687,6 +782,34 @@ export function checkModuleGates({ modules, gates, files, exists, baseline }) {
       }
     }
     if (row.gate === "own") {
+      for (const fn of Array.isArray(row.calls) ? row.calls : [])
+        if (!ownCalls.has(fn))
+          add(
+            "helper-not-gated",
+            `The row for \`${key}\` lists \`${fn}\` in calls, but it is neither defined in services/${row.reads} nor defined with a call to one of the module's own gate functions.`,
+            `Define ${fn} in the file that reads the flag, or start it with one of the row's gated calls; or remove it from calls.`,
+          );
+      for (const [name, reason] of openEntries(row)) {
+        if (!oneLine(reason))
+          add(
+            "open-without-reason",
+            `The row for \`${key}\` lists \`${name}\` as open on purpose without a one-line reason.`,
+            "Say in one line why the endpoint stays open while the module is off.",
+          );
+        const hits = all.filter((x) => x.e.name === name);
+        if (!hits.length)
+          add(
+            "open-unknown-endpoint",
+            `The row for \`${key}\` lists \`${name}\` as open on purpose, but no path of the row exposes an endpoint by that name.`,
+            "Fix the name, or remove the entry.",
+          );
+        else if (hits.some((x) => ownGated(x.e)))
+          add(
+            "open-but-gated",
+            `The row for \`${key}\` lists \`${name}\` as open on purpose, but it calls the module's own gate.`,
+            "Remove the entry, or the gate call.",
+          );
+      }
       const reads = files.find((f) => f.path === row.reads);
       if (!reads || !readsFlag(reads.text, key))
         add(

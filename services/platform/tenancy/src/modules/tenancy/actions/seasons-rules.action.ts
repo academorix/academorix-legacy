@@ -42,6 +42,7 @@ import {
   type WindowScopeWire,
   type WindowWire,
 } from "../services/seasons-store.service";
+import { gate } from "./gate";
 
 /*
  * Season rules (console M3): registration windows, age rules and the year-over-year rollover.
@@ -141,6 +142,7 @@ export const adminRolloverPreview = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       needView(a);
       const { x, from, to, plan } = await rolloverPlan(a, req.fromSeasonId, req.toSeasonId);
       const counts = await enrollmentCounts(
@@ -170,6 +172,7 @@ export const rolloverSeason = api(
   ): Promise<{ created: TeamWire[]; skipped: RolloverItemWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("season", req.fromSeasonId);
       fromPublicId("season", req.toSeasonId);
@@ -275,6 +278,7 @@ export const upsertRegistrationWindow = api(
   ): Promise<WindowWire & { state: string; scopeLabel: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       requirePermission(a, "structure.edit", null);
       const seasonUuid = fromPublicId("season", req.seasonId);
       const windowUuid = req.windowId
@@ -400,6 +404,7 @@ export const upsertAgeRule = api(
   ): Promise<AgeRuleWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       requirePermission(a, "structure.edit", null);
       const seasonUuid = fromPublicId("season", req.seasonId);
       const ruleUuid = req.ruleId

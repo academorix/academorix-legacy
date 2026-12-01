@@ -13,6 +13,11 @@ Arabic and Russian. Plan: `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` se
   adopted. If the owner changes a default, the texts change with it.
 - **Part C, on-device dictation: new.** Not built. Plan section 4: "dictation on mobile (on-device
   speech to text, text only is sent)".
+- **Part D, outside assistants and chat channels: DRAFT — for owner and counsel (ACA-2753).** Not built.
+  One consent text per chat channel (WhatsApp, Telegram, email, Apple Messages for Business), the morning
+  brief, a guardian connecting their own assistant, an academy letting staff connect one, an academy
+  switching a channel on, and the fixed replies. Follows
+  `apps/academorix/docs/src/internal/policies/legal/drafts/v1.0.2-outside-assistants-and-chat-channels.md`; every flag stays off in production.
 
 **Every Arabic and Russian text in this file is a DRAFT for the owner's native read**, including the
 live ones in part A: the repo records no native read of them. Arabic is Modern Standard Arabic, with
@@ -111,6 +116,17 @@ The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lin
 
 Opt-in: no decision means no. A guardian decides for a child; an athlete from 18 decides their own.
 English source: `CONSENT_CENTER_LABELS.ai` in `packages/academorix/domain/src/safety/consent.ts`.
+
+**From 18, AI is stricter than every other kind, on purpose (CTO ruling (2), ACA-2584 r8, 28 Nov).**
+For every other Consent Centre kind the guardian's answer from the athlete's childhood stands until
+the athlete answers (R6). For `ai` it does not: a guardian's answer stops counting on the 18th
+birthday, and Academorix AI stays off for the athlete until they answer themself in their own
+Consent Centre. This is the intended rule, not a gap: an adult's data goes to AI only on the
+adult's own yes. Code: `GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS` and `adultCountedEntries` in
+`packages/academorix/domain/src/core/safety/consent.ts`, applied by safety's `consentEntriesFor`;
+domain test "intended exception: a guardian's AI answer stops counting at 18 and AI stays off until
+the adult answers, while every other kind keeps the childhood answer".
+
 Catalog keys: `mobile.safety.consentKind.ai.label`, `mobile.safety.consentKind.ai.description`,
 `mobile.safety.consentKind.ai.descriptionSelf`, `console.care.safety.kit.consentKind.ai`.
 
@@ -384,6 +400,13 @@ not changed again (`2026-11-30.1` from r6): the academy notice text is not touch
 text `CONSENT_CENTER_LABELS.ai.description` carries the same new English as
 `mobile.safety.consentKind.ai.description`.
 
+**Integration with 22d (ACA-2630, 30 Nov 2026).** r7 and the ACA-2499 match video passage (A11,
+`2026-11-28.1`) reached development on two branches. The integrated text is the r7 text followed by
+the match video passage, in en and ar, so `AI_CONSENT_TEXT_VERSION` moves to `2026-11-30.2`: a yes
+to `2026-11-28.1` (still with the condition) or to `2026-11-30.1` (without the passage) asks again.
+Russian has no native review recorded (CTO ruling 29 Nov, i18n `legalTexts`), so ru carries neither
+description, nor the r6 notice line, and its readers get the approved English.
+
 - **A2, the guardian's description**
   - English (old, in code until this change): Your child's first name, age, teams, squad role and
     shirt number, attendance and register status, assessment results, and your session balances and
@@ -496,6 +519,95 @@ unless counsel rules that a fresh yes is needed (sign pack part C, question 1).
 
 If the wording changes, the consent ledger should record a text version with each decision first
 (A9), so a guardian's earlier yes can be matched to the words they saw.
+
+### A11. Match video passage in A2 and A2a (in code 2026-11-28, ACA-2499)
+
+CTO decision of 26 Nov 2026 on ACA-1422 (owner, "apply all recommendations"): video questions are
+allowed for academies outside the US behind the academy setting `ai.video.ask.outsideUs` (off by
+default; an owner or admin turns it on in Settings → AI after accepting
+`setting.ai.video.ask.outsideUs.description`, version `VIDEO_OUTSIDE_US_WORDING_VERSION`), and each
+child's guardian consent is required. The family passage drafted in
+`draft-video-ask-consent-wording-2026-11-17.md` section 2 is now appended to the end of the A2
+(guardian) and A2a (adult athlete) texts: `CONSENT_CENTER_LABELS.ai.description` in
+`packages/academorix/domain/src/core/safety/consent.ts` and `mobile.safety.consentKind.ai.description` /
+`.descriptionSelf` in `packages/figentra/i18n/assets/lang/{en,ar,ru}.json` (the other catalogues show the
+English, `fallbackToEnglish` in `check.config.json`).
+
+Changes from the draft, so the words follow the code and legal v2.2 (approved 27 Nov 2026: storage in
+Qatar; AI processing in the US or the EU):
+
+- No storage sentence of its own. The draft's "the data itself stays stored in the UAE" is wrong under
+  ACA-2125 and legal v2.2; the passage says the facts go "outside Qatar in the same way", so the
+  places named earlier in the same text (the Claude API in the United States, Amazon Bedrock in the
+  EU, hosting on Google Cloud in Doha, Qatar) are the only ones a reader is given.
+- "If your academy turns it on": the passage applies only where `ai.video.ask.outsideUs` is on.
+- The two conditions for a name are said together: a coach confirmed who is who AND the Video
+  analysis yes (`services/vision/video-analysis/src/modules/match_analysis/actions/ask.action.ts`, `agent/video-ask-facts.ts`); the AI yes is
+  the text itself.
+- Sport-neutral examples ("distance and sprints") instead of "shots and sprints".
+- The CTO comment's "only the frames needed for the answer are sent" is not used: no frame, image or
+  video reaches the model (`agent/video-ask-facts.ts`), and the text says so.
+
+**Version.** `AI_CONSENT_TEXT_VERSION` moves from `2026-11-23.1` to `2026-11-28.1`. Under the ACA-2125
+rule (a yes to older wording is "ask again") and the owner's 27 Nov rule (consent is asked again when
+the version changes), every `ai` yes given to `2026-11-23.1` is asked again at the family's next
+Consent Centre visit, and the child's data is not sent to AI until then. Production had no real
+academy data in AI on 28 Nov.
+
+**A2 addition, guardian (appended after "never used to train AI.")**
+
+- English (final): If your academy turns it on, Academorix AI can also answer your child's coaches'
+  questions about a match analysed from video, and write a short match summary. For that it is sent
+  the times of match events and measured numbers, such as distance and sprints, outside Qatar in the
+  same way, never the video, a picture or a face. Your child's first name, shirt number and match
+  numbers are included only when a coach has confirmed who is who and you have also said yes to Video
+  analysis; otherwise your child is only "a player of ours". Only the coaches of your child's team can
+  ask.
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+  الإجابة عن أسئلة مدرّبي طفلك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل
+  إليه أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها،
+  ولا يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف الاسم الأول لطفلك ورقم قميصه وأرقامه في المباراة
+  إلا إذا أكّد المدرّب هوية اللاعبين ووافقتَ أيضاً على «تحليل الفيديو»؛ وإلا يظهر طفلك فقط بوصفه «لاعباً
+  من فريقنا». ولا يستطيع السؤال إلا مدرّبو فريق طفلك.
+- Russian (in code, for native read): Если ваша академия это включит, ИИ Academorix сможет также
+  отвечать на вопросы тренеров вашего ребёнка о матче, проанализированном по видео, и писать краткую
+  сводку матча. Для этого ему так же за пределы Катара передаются время событий матча и измеренные
+  показатели, например дистанция и рывки, но никогда видео, снимок или лицо. Имя ребёнка, номер на
+  футболке и его показатели в матче включаются, только если тренер подтвердил, кто есть кто, и вы также
+  дали согласие на видеоанализ; иначе ребёнок указывается лишь как «игрок нашей команды». Задавать
+  вопросы могут только тренеры команды вашего ребёнка.
+
+**A2a addition, adult athlete (appended after "never used to train AI.")**
+
+- English (final): If your academy turns it on, Academorix AI can also answer your coaches' questions
+  about a match analysed from video, and write a short match summary. For that it is sent the times of
+  match events and measured numbers, such as distance and sprints, outside Qatar in the same way, never
+  the video, a picture or a face. Your first name, shirt number and match numbers are included only
+  when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise you are
+  only "a player of ours". Only the coaches of your team can ask.
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+  الإجابة عن أسئلة مدرّبيك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل إليه
+  أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها، ولا
+  يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف اسمك الأول ورقم قميصك وأرقامك في المباراة إلا إذا أكّد
+  المدرّب هوية اللاعبين ووافقتَ أيضاً على «تحليل الفيديو»؛ وإلا تظهر فقط بوصفك «لاعباً من فريقنا». ولا
+  يستطيع السؤال إلا مدرّبو فريقك.
+- Russian (in code, for native read): Если ваша академия это включит, ИИ Academorix сможет также
+  отвечать на вопросы ваших тренеров о матче, проанализированном по видео, и писать краткую сводку
+  матча. Для этого ему так же за пределы Катара передаются время событий матча и измеренные показатели,
+  например дистанция и рывки, но никогда видео, снимок или лицо. Ваше имя, номер на футболке и ваши
+  показатели в матче включаются, только если тренер подтвердил, кто есть кто, и вы также дали согласие
+  на видеоанализ; иначе вы указываетесь лишь как «игрок нашей команды». Задавать вопросы могут только
+  тренеры вашей команды.
+
+The A10 phase 4 additions are not part of this version; they still wait for counsel (sign pack part
+C). The existing A2 / A2a sentence "Amazon Bedrock in the EU (Sweden)" is unchanged here; legal v2.2
+names Ireland for Bedrock, which is a separate text change with its own version bump.
+
+The academy side: Settings → AI shows "Match video AI outside the US" as a switch
+(`apps/academorix/console/src/components/dashboard/settings/ai-video-outside-us-card.tsx`). Turning it on opens
+the words dialog with `setting.ai.video.ask.outsideUs.description` and the version the server names;
+"Accept and turn on" sends that version back, and the server records and audits it (who, when, which
+words). Turning it off saves at once. New words read as off until accepted again.
 
 ---
 
@@ -900,7 +1012,7 @@ ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
 
 The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
 
-### First-use family consent, version `1.0+2026-11-28.1` (CTO rulings of 27 and 28 Nov 2026)
+### First-use family consent, version `1.0.2+2026-11-29.1` (CTO rulings of 27, 28 and 29 Nov 2026)
 
 The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026
 (Idris) and corrected on 28 Nov 2026 (ACA-2543: Amazon Bedrock runs in Sweden, as DPA v1.0 Annex C
@@ -923,41 +1035,48 @@ The version moved again from `.4` to `2026-11-28.1`, so every guardian is asked 
 Ireland for the AI features on Amazon Bedrock, and Bedrock runs in Sweden (eu-north-1), as the legal
 text in force says. Only that place changed, in all fifteen languages.
 
+Changelog:
+
+- 29 Nov 2026: de/tr/fa/fil show the English text for these points until a native review; machine drafts removed (CTO ruling, FIG-88)
+- 29 Nov 2026: the consent version moves to `1.0.1+2026-11-29.1` (`FAMILY_CONSENT_VERSION`), so a guardian who agreed to a machine draft is asked again on their next open; the ledger records no language, so every guardian is asked again.
+- 29 Nov 2026: ru/fr/es/pt-BR/hi/ur/bn/ml/zh-Hans show the English text for these points too: a language with no native review recorded shows legal and consent text in English (fail closed); machine drafts removed. ar keeps its own words, recorded as reviewed (owner-approved legal bundle v1.0.x) (CTO ruling, FIG-88)
+- 29 Nov 2026: the legal bundle moves to v1.0.2 (`LEGAL_VERSION`, terms v1.0.2), and `FAMILY_CONSENT_VERSION` is `${LEGAL_VERSION}+2026-11-29.1`, so the version reads `1.0.2+2026-11-29.1`; the words of both points below are unchanged.
+
 Storage point (`familyConsent.point.storage.body`):
 
 - en: Your data is stored in Qatar (Doha).
 - ar: تُخزَّن بياناتك في قطر (الدوحة).
-- ru: Ваши данные хранятся в Катаре (Доха).
-- fr: Vos données sont stockées au Qatar (Doha).
-- es: Tus datos se guardan en Catar (Doha).
-- pt-BR: Seus dados ficam armazenados no Catar (Doha).
-- de: Ihre Daten werden in Katar (Doha) gespeichert.
-- tr: Verileriniz Katar’da (Doha) saklanır.
-- hi: आपका डेटा क़तर (दोहा) में संग्रहीत होता है।
-- ur: آپ کا ڈیٹا قطر (دوحہ) میں محفوظ کیا جاتا ہے۔
-- bn: আপনার ডেটা কাতারে (দোহা) সংরক্ষিত থাকে।
-- ml: നിങ്ങളുടെ ഡാറ്റ ഖത്തറിൽ (ദോഹ) സംഭരിക്കുന്നു.
-- fil: Naka-store ang iyong data sa Qatar (Doha).
-- fa: داده‌های شما در قطر (دوحه) ذخیره می‌شود.
-- zh-Hans: 您的数据存储在卡塔尔（多哈）。
+- ru: Your data is stored in Qatar (Doha).
+- fr: Your data is stored in Qatar (Doha).
+- es: Your data is stored in Qatar (Doha).
+- pt-BR: Your data is stored in Qatar (Doha).
+- de: Your data is stored in Qatar (Doha).
+- tr: Your data is stored in Qatar (Doha).
+- hi: Your data is stored in Qatar (Doha).
+- ur: Your data is stored in Qatar (Doha).
+- bn: Your data is stored in Qatar (Doha).
+- ml: Your data is stored in Qatar (Doha).
+- fil: Your data is stored in Qatar (Doha).
+- fa: Your data is stored in Qatar (Doha).
+- zh-Hans: Your data is stored in Qatar (Doha).
 
 Processing point (`familyConsent.point.processing.body`):
 
 - en: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
 - ar: تعالج بعض الميزات البيانات خارج قطر: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic)، وتحليل الفيديو في هولندا (Google Cloud). ولا يُحتفظ إلا بالنتائج، وتُخزَّن في قطر.
-- ru: Некоторые функции обрабатывают данные за пределами Катара: функции ИИ — в Швеции (Amazon Bedrock) и США (Anthropic), а видеоанализ — в Нидерландах (Google Cloud). Сохраняются только результаты, и хранятся они в Катаре.
-- fr: Certaines fonctionnalités traitent des données hors du Qatar : les fonctionnalités d’IA en Suède (Amazon Bedrock) et aux États-Unis (Anthropic), et l’analyse vidéo aux Pays-Bas (Google Cloud). Seuls les résultats sont conservés, et ils sont stockés au Qatar.
-- es: Algunas funciones procesan datos fuera de Catar: las funciones de IA en Suecia (Amazon Bedrock) y en Estados Unidos (Anthropic), y el análisis de vídeo en los Países Bajos (Google Cloud). Solo se conservan los resultados, y se guardan en Catar.
-- pt-BR: Alguns recursos processam dados fora do Catar: os recursos de IA na Suécia (Amazon Bedrock) e nos Estados Unidos (Anthropic), e a análise de vídeo nos Países Baixos (Google Cloud). Apenas os resultados são mantidos, e eles ficam armazenados no Catar.
-- de: Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Schweden (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.
-- tr: Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İsveç’te (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.
-- hi: कुछ सुविधाएँ क़तर के बाहर डेटा प्रोसेस करती हैं: AI सुविधाएँ स्वीडन (Amazon Bedrock) और अमेरिका (Anthropic) में, और वीडियो विश्लेषण नीदरलैंड्स (Google Cloud) में। केवल परिणाम रखे जाते हैं, और वे क़तर में संग्रहीत होते हैं।
-- ur: کچھ فیچرز قطر سے باہر ڈیٹا پروسیس کرتے ہیں: AI فیچرز سویڈن (Amazon Bedrock) اور امریکہ (Anthropic) میں، اور ویڈیو تجزیہ نیدرلینڈز (Google Cloud) میں۔ صرف نتائج رکھے جاتے ہیں، اور وہ قطر میں محفوظ کیے جاتے ہیں۔
-- bn: কিছু ফিচার কাতারের বাইরে ডেটা প্রসেস করে: AI ফিচার সুইডেনে (Amazon Bedrock) ও মার্কিন যুক্তরাষ্ট্রে (Anthropic), আর ভিডিও বিশ্লেষণ নেদারল্যান্ডসে (Google Cloud)। শুধু ফলাফল রাখা হয়, এবং সেগুলো কাতারে সংরক্ষিত থাকে।
-- ml: ചില ഫീച്ചറുകൾ ഖത്തറിന് പുറത്ത് ഡാറ്റ പ്രോസസ് ചെയ്യുന്നു: AI ഫീച്ചറുകൾ സ്വീഡനിലും (Amazon Bedrock) അമേരിക്കയിലും (Anthropic), വീഡിയോ വിശകലനം നെതർലൻഡ്സിലും (Google Cloud). ഫലങ്ങൾ മാത്രമേ സൂക്ഷിക്കൂ, അവ ഖത്തറിൽ സംഭരിക്കുന്നു.
-- fil: May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Sweden (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.
-- fa: برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در سوئد (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.
-- zh-Hans: 部分功能会在卡塔尔境外处理数据：AI 功能在瑞典（Amazon Bedrock）和美国（Anthropic），视频分析在荷兰（Google Cloud）。仅保留处理结果，并存储在卡塔尔。
+- ru: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- es: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- pt-BR: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- de: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- tr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- hi: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- ur: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- bn: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- ml: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fil: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fa: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- zh-Hans: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
 
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
@@ -1153,6 +1272,422 @@ rationale before the microphone permission.
 
 ---
 
+## Part D. Outside assistants and chat channels (new, not built; DRAFT for the owner and counsel, ACA-2753)
+
+Texts for the surfaces of the AI day-1 build (ACA-2713) that Part A does not cover: a person linking a chat channel
+to the Academorix Assistant (WhatsApp, Telegram, email, Apple Messages for Business), the morning brief, a guardian
+connecting their own outside assistant, an academy letting its staff connect one, and an academy switching a
+channel on. They follow `apps/academorix/docs/src/internal/policies/legal/drafts/v1.0.2-outside-assistants-and-chat-channels.md` (the legal text) and the
+AI surface DPIA addendum (`apps/academorix/docs/src/internal/policies/dpia-ai-surface-addendum-2026-11-29.md`, rows R1 and R4 to R9).
+
+**Nothing here is in code, and nothing here is live.** Every channel flag (`ai.channels.whatsapp`,
+`ai.channels.telegram`, `ai.channels.email`, `ai.channels.apple`), `ai.morningBrief` and `ai.connectors.staff` is OFF in
+production and out of every all-on list. The English is **final for counsel**; the Arabic and Russian are **DRAFT for
+native read** (Qossai), as in Part A. Digits follow the rule of this file: Arabic-Indic in the Arabic text (٩٠, ٢٤),
+Latin in English and Russian. Tone: plain and short, as `apps/academorix/docs/src/internal/standards/ai-voice-and-tone.md`.
+
+**Terms in this part.** The same as Part A, and: "Academorix Assistant" (Arabic مساعد Academorix, Russian помощник
+Academorix) is the assistant a person talks to in a chat channel; "chat channel" is WhatsApp, Telegram, email or Apple
+Messages for Business; "outside assistant" is an assistant the person runs themselves, such as Claude, ChatGPT,
+Cursor or Codex. Data is stored in Qatar (Doha), as the first-use family consent says.
+
+**Rules every text in this part keeps** (the build holds them, or the text changes):
+
+- It names what is sent, to whom, for how long and how to stop. It names no more than the safety lines allow:
+  never medical, safeguarding or message records, never a date of birth or contact details, a child by first name only
+  with the guardian's AI yes, and otherwise counted.
+- "It is not used to train AI models" stands only as far as the live A1 line does: the providers' no-training terms are
+  on file in writing first (question 7 of `apps/academorix/docs/src/internal/policies/dpia-ai-us-inference-addendum-2026-11-25.md`).
+- Nothing a person types approves a change: only a button or a confirmation in the app. Nothing in an email approves (ACA-2738).
+- A square bracket is a blank or a note to confirm. A blank is filled at display time from the provider record the academy has (the region
+  check, ACA-2747) and from the provider's confirmed terms (ACA-1088). **A text with a blank is never shown.** The
+  blanks: `[Meta's processing location]`, `[Telegram's processing location]`, `[the messaging service provider]`,
+  `[the messaging service provider's processing location]`, `[the mail provider]`, `[the mail provider's processing
+  location]`, the bracketed option in D5, and each `[confirm …]` note.
+- **Truth check.** The line under each text says what the build must make true before the text is shown.
+
+**Versions.** The texts of D1 to D8 and D10 are new, so nobody has accepted an earlier version and nobody is asked
+again. They carry their own text version, proposed `2026-11-29.1`, recorded with every consent record and every
+staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` stays `2026-11-30.1` and `AI_CONSENT_TEXT_VERSION` stays `2026-11-30.2`.
+D9 is the only text that would move a version, and only if counsel requires a re-ask (question 5 of the AI surface
+addendum): then `AI_CONSENT_TEXT_VERSION` becomes `2026-11-29.1` and every guardian's yes is asked again. Section 5 of
+the legal draft sets out who is asked again and why.
+
+### D1. WhatsApp: a person links it (kind `channel_whatsapp`, proposed)
+
+Shown once, in the Academorix app or on the sign-in page, after the person has messaged the assistant and before the
+link is complete (ACA-2718, ACA-2755). Needs `ai.channels.whatsapp` and the academy's switch (D8).
+
+**English (final for counsel)**
+
+- Title: Use the Academorix Assistant on WhatsApp
+- What is sent: your messages to the assistant, its replies and your phone number. A reply holds only what your role in the academy allows, such as counts, amounts, times and session names, and a child's first name only if their guardian has said yes to AI for that child. Never medical, safeguarding or message records, and never a date of birth or contact details.
+- To whom: Meta delivers the messages on WhatsApp and processes them in [Meta's processing location]. A model provider writes the replies: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha). It is not used to train AI models.
+- How long: we keep the conversation for 90 days and then delete it. Meta keeps its own copy under its own terms, and we cannot delete it.
+- Your control: send STOP at any time to stop, or unlink in the Academorix app. You approve a change by pressing a button, never by typing "yes".
+- Checkbox: I have read this and agree to use the Academorix Assistant on WhatsApp
+- Button: Agree and link · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: استخدام مساعد Academorix على واتساب
+- ما يُرسَل: رسائلك إلى المساعد وردوده ورقم هاتفك. لا يتضمن الرد إلا ما يسمح به دورك في الأكاديمية، مثل الأعداد والمبالغ والمواعيد وأسماء الحصص، والاسم الأول للطفل فقط إذا وافق وليّ أمره على الذكاء الاصطناعي لهذا الطفل. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل.
+- إلى من: تنقل Meta الرسائل عبر واتساب وتعالجها في [موقع المعالجة لدى Meta]. ويكتب الردود مزوّد نموذج: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- المدة: نحتفظ بالمحادثة ٩٠ يوماً ثم نحذفها. وتحتفظ Meta بنسختها الخاصة وفق شروطها، ولا نستطيع حذفها.
+- تحكّمك: أرسل STOP في أي وقت للإيقاف، أو ألغِ الربط من تطبيق Academorix. وتوافق على أي تغيير بالضغط على زر، لا بكتابة «نعم».
+- مربع الاختيار: قرأتُ هذا وأوافق على استخدام مساعد Academorix على واتساب
+- الزر: الموافقة والربط · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Помощник Academorix в WhatsApp
+- Что передаётся: ваши сообщения помощнику, его ответы и ваш номер телефона. В ответе только то, что разрешает ваша роль в академии: например, количества, суммы, время и названия занятий, а имя ребёнка — только если его опекун разрешил ИИ для этого ребёнка. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные.
+- Кому: Meta доставляет сообщения в WhatsApp и обрабатывает их в [место обработки у Meta]. Ответы пишет поставщик модели: Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха). Данные не используются для обучения моделей ИИ.
+- Как долго: переписку мы храним 90 дней, затем удаляем. Meta хранит свою копию по собственным условиям, и удалить её мы не можем.
+- Ваш контроль: отправьте STOP в любой момент, чтобы остановить, или отключите связь в приложении Academorix. Изменение вы подтверждаете нажатием кнопки, а не словом «да».
+- Флажок: Я прочитал(а) это и согласен(на) использовать помощника Academorix в WhatsApp
+- Кнопка: Согласиться и связать · Отмена
+
+Truth check: the 90 days, the erasure with the member and the STOP are ACA-2755; the link and the hashed number are
+ACA-2718; the sender is a separate assistant number, never the academy's messaging number (ACA-2733); the location
+comes from the provider record (ACA-2747). Meta's location and retention are ACA-1088.
+
+### D2. Telegram: a person links it (kind `channel_telegram`, proposed)
+
+Same moment and same gates as D1, with `ai.channels.telegram`. Shown only once Telegram's terms are on file; if
+counsel rules Telegram a channel the person directs rather than a sub-processor (question 2), the "To whom" line
+changes as the legal draft's alternative says.
+
+**English (final for counsel)**
+
+- Title: Use the Academorix Assistant on Telegram
+- What is sent: your messages to the assistant, its replies, and your Telegram user id. A reply holds only what your role in the academy allows, such as counts, amounts, times and session names, and a child's first name only if their guardian has said yes to AI for that child. Never medical, safeguarding or message records, and never a date of birth or contact details.
+- To whom: Telegram delivers the messages and processes them in [Telegram's processing location]. Chats with a bot are not end-to-end encrypted [confirm against Telegram's terms before this line is shown]. A model provider writes the replies: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha). It is not used to train AI models.
+- How long: we keep the conversation for 90 days and then delete it. Telegram keeps its own copy under its own terms, and we cannot delete it.
+- Your control: send STOP at any time to stop, or unlink in the Academorix app. You approve a change by pressing a button, never by typing "yes".
+- Checkbox: I have read this and agree to use the Academorix Assistant on Telegram
+- Button: Agree and link · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: استخدام مساعد Academorix على تيليغرام
+- ما يُرسَل: رسائلك إلى المساعد وردوده ومعرّف حسابك على تيليغرام. لا يتضمن الرد إلا ما يسمح به دورك في الأكاديمية، مثل الأعداد والمبالغ والمواعيد وأسماء الحصص، والاسم الأول للطفل فقط إذا وافق وليّ أمره على الذكاء الاصطناعي لهذا الطفل. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل.
+- إلى من: تنقل تيليغرام الرسائل وتعالجها في [موقع المعالجة لدى تيليغرام]. والمحادثات مع الروبوتات غير مشفّرة من طرف إلى طرف [يُؤكَّد من شروط تيليغرام قبل عرض هذا السطر]. ويكتب الردود مزوّد نموذج: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- المدة: نحتفظ بالمحادثة ٩٠ يوماً ثم نحذفها. وتحتفظ تيليغرام بنسختها الخاصة وفق شروطها، ولا نستطيع حذفها.
+- تحكّمك: أرسل STOP في أي وقت للإيقاف، أو ألغِ الربط من تطبيق Academorix. وتوافق على أي تغيير بالضغط على زر، لا بكتابة «نعم».
+- مربع الاختيار: قرأتُ هذا وأوافق على استخدام مساعد Academorix على تيليغرام
+- الزر: الموافقة والربط · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Помощник Academorix в Telegram
+- Что передаётся: ваши сообщения помощнику, его ответы и ваш идентификатор в Telegram. В ответе только то, что разрешает ваша роль в академии: например, количества, суммы, время и названия занятий, а имя ребёнка — только если его опекун разрешил ИИ для этого ребёнка. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные.
+- Кому: Telegram доставляет сообщения и обрабатывает их в [место обработки у Telegram]. Чаты с ботами не имеют сквозного шифрования [перед показом этой строки проверить по условиям Telegram]. Ответы пишет поставщик модели: Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха). Данные не используются для обучения моделей ИИ.
+- Как долго: переписку мы храним 90 дней, затем удаляем. Telegram хранит свою копию по собственным условиям, и удалить её мы не можем.
+- Ваш контроль: отправьте STOP в любой момент, чтобы остановить, или отключите связь в приложении Academorix. Изменение вы подтверждаете нажатием кнопки, а не словом «да».
+- Флажок: Я прочитал(а) это и согласен(на) использовать помощника Academorix в Telegram
+- Кнопка: Согласиться и связать · Отмена
+
+Truth check: as D1; the bot and its secret-token check are ACA-2737 (owner step ACA-2759 sets the token); the
+no-encryption sentence and the location are ACA-1088.
+
+### D3. Email: a person links an address (kind `channel_email`, proposed)
+
+Shown once, when the person adds the address they will write from (ACA-2738, ACA-2755). Needs `ai.channels.email` and the
+academy's switch (D8).
+
+**English (final for counsel)**
+
+- Title: Use the Academorix Assistant by email
+- What is sent: the emails you send to the assistant, its replies and your email address. A reply holds only what your role in the academy allows, such as counts, amounts, times and session names, and a child's first name only if their guardian has said yes to AI for that child. Never medical, safeguarding or message records, and never a date of birth or contact details. Attachments are ignored.
+- To whom: [the mail provider] receives your emails in [the mail provider's processing location], and Resend sends the replies. A model provider writes the replies: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha). It is not used to train AI models. Email is not end-to-end encrypted, and copies can sit in several mailboxes outside our control.
+- How long: we keep only the text of the conversation, for 90 days, and then delete it. We do not keep the email's headers, quoted history or attachments. [the mail provider] deletes each email after we have read it [confirm: ACA-2738, ACA-1088]. Resend may keep a copy of each reply under its own terms, which we cannot delete. Your own mailbox keeps what it keeps.
+- Your control: reply STOP or unlink in the Academorix app at any time. A reply never approves a change, and nothing in an email does: you approve changes in the Academorix app only.
+- Checkbox: I have read this and agree to use the Academorix Assistant by email
+- Button: Agree and add · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: استخدام مساعد Academorix عبر البريد الإلكتروني
+- ما يُرسَل: رسائل البريد التي ترسلها إلى المساعد وردوده وعنوان بريدك الإلكتروني. لا يتضمن الرد إلا ما يسمح به دورك في الأكاديمية، مثل الأعداد والمبالغ والمواعيد وأسماء الحصص، والاسم الأول للطفل فقط إذا وافق وليّ أمره على الذكاء الاصطناعي لهذا الطفل. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل. وتُتجاهل المرفقات.
+- إلى من: يستقبل [مزوّد البريد] رسائلك في [موقع معالجة مزوّد البريد]، وترسل Resend الردود. ويكتب الردود مزوّد نموذج: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي. والبريد الإلكتروني غير مشفّر من طرف إلى طرف، وقد تبقى نسخ منه في صناديق بريد عدة خارج سيطرتنا.
+- المدة: لا نحتفظ إلا بنص المحادثة، ٩٠ يوماً ثم نحذفه. ولا نحتفظ برؤوس الرسائل ولا بالنص المقتبس ولا بالمرفقات. ويحذف [مزوّد البريد] كل رسالة بعد أن نقرأها [يُؤكَّد: ACA-2738 وACA-1088]. وقد تحتفظ Resend بنسخة من كل رد وفق شروطها، ولا نستطيع حذفها. أما صندوق بريدك فيحتفظ بما يحتفظ به.
+- تحكّمك: ردّ بكلمة STOP أو ألغِ الربط من تطبيق Academorix في أي وقت. والرد لا يوافق على أي تغيير، ولا شيء في البريد يوافق عليه: توافق على التغييرات في تطبيق Academorix فقط.
+- مربع الاختيار: قرأتُ هذا وأوافق على استخدام مساعد Academorix عبر البريد الإلكتروني
+- الزر: الموافقة والإضافة · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Помощник Academorix по электронной почте
+- Что передаётся: письма, которые вы отправляете помощнику, его ответы и ваш адрес электронной почты. В ответе только то, что разрешает ваша роль в академии: например, количества, суммы, время и названия занятий, а имя ребёнка — только если его опекун разрешил ИИ для этого ребёнка. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные. Вложения игнорируются.
+- Кому: [почтовый поставщик] получает ваши письма и обрабатывает их в [место обработки у почтового поставщика], а ответы отправляет Resend. Ответы пишет поставщик модели: Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха). Данные не используются для обучения моделей ИИ. Электронная почта не имеет сквозного шифрования, и копии могут лежать в нескольких почтовых ящиках вне нашего контроля.
+- Как долго: мы храним только текст переписки, 90 дней, затем удаляем. Заголовки писем, цитируемую историю и вложения мы не храним. [почтовый поставщик] удаляет каждое письмо после того, как мы его прочитали [проверить: ACA-2738, ACA-1088]. Resend может хранить копию каждого ответа по собственным условиям, и удалить её мы не можем. Ваш почтовый ящик хранит то, что хранит.
+- Ваш контроль: ответьте STOP или отключите связь в приложении Academorix в любой момент. Ответ ничего не подтверждает, и ничто в письме не подтверждает изменение: изменения подтверждаются только в приложении Academorix.
+- Флажок: Я прочитал(а) это и согласен(на) использовать помощника Academorix по электронной почте
+- Кнопка: Согласиться и добавить · Отмена
+
+Truth check: only the reply text enters the transcript, the sender is compared and dropped, DKIM and SPF must pass, and
+attachments are ignored (ACA-2738); the provider's deletion and the daily sweep are the condition in the
+reply-by-email note (`apps/academorix/docs/src/internal/policies/reply-by-email-privacy-note.md`); the 90 days are ACA-2755.
+
+### D4. Apple Messages for Business: a person links it (kind `channel_apple`, proposed)
+
+Shown once, in the conversation on the first message, before the link completes (ACA-2739, ACA-2755). Needs `ai.channels.apple`
+and the academy's switch (D8). Only the person starts a conversation; the assistant sends nothing first.
+
+**English (final for counsel)**
+
+- Title: Use the Academorix Assistant in Messages
+- What is sent: your messages to the assistant and its replies. Apple gives the conversation an identifier, so we do not receive your phone number [confirm for the chosen provider]. A reply holds only what your role in the academy allows, such as counts, amounts, times and session names, and a child's first name only if their guardian has said yes to AI for that child. Never medical, safeguarding or message records, and never a date of birth or contact details.
+- To whom: Apple delivers the messages in Messages for Business, and [the messaging service provider] passes them between Apple and Academorix and processes them in [the messaging service provider's processing location]. A model provider writes the replies: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha). It is not used to train AI models.
+- How long: we keep the conversation for 90 days and then delete it. Apple and [the messaging service provider] keep their own copies under their own terms, and we cannot delete them.
+- Your control: you start every conversation, and the assistant never writes first. Send STOP or unlink in the Academorix app at any time. You approve a change by choosing it from the list, never by typing "yes".
+- Checkbox: I have read this and agree to use the Academorix Assistant in Messages
+- Button: Agree and link · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: استخدام مساعد Academorix في تطبيق الرسائل
+- ما يُرسَل: رسائلك إلى المساعد وردوده. وتعطي Apple المحادثة معرّفاً خاصاً بها، فلا يصلنا رقم هاتفك [يُؤكَّد للمزوّد المختار]. لا يتضمن الرد إلا ما يسمح به دورك في الأكاديمية، مثل الأعداد والمبالغ والمواعيد وأسماء الحصص، والاسم الأول للطفل فقط إذا وافق وليّ أمره على الذكاء الاصطناعي لهذا الطفل. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل.
+- إلى من: تنقل Apple الرسائل عبر «رسائل للأعمال»، ويمرّرها [مزوّد خدمة الرسائل] بين Apple وAcademorix ويعالجها في [موقع معالجة مزوّد خدمة الرسائل]. ويكتب الردود مزوّد نموذج: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- المدة: نحتفظ بالمحادثة ٩٠ يوماً ثم نحذفها. وتحتفظ Apple و[مزوّد خدمة الرسائل] بنسخهما الخاصة وفق شروطهما، ولا نستطيع حذفها.
+- تحكّمك: أنت تبدأ كل محادثة، ولا يكتب المساعد إليك أولاً. أرسل STOP أو ألغِ الربط من تطبيق Academorix في أي وقت. وتوافق على أي تغيير باختياره من القائمة، لا بكتابة «نعم».
+- مربع الاختيار: قرأتُ هذا وأوافق على استخدام مساعد Academorix في تطبيق الرسائل
+- الزر: الموافقة والربط · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Помощник Academorix в Сообщениях
+- Что передаётся: ваши сообщения помощнику и его ответы. Apple присваивает беседе идентификатор, поэтому ваш номер телефона к нам не попадает [проверить для выбранного поставщика]. В ответе только то, что разрешает ваша роль в академии: например, количества, суммы, время и названия занятий, а имя ребёнка — только если его опекун разрешил ИИ для этого ребёнка. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные.
+- Кому: Apple доставляет сообщения в «Сообщениях для бизнеса», а [поставщик службы сообщений] передаёт их между Apple и Academorix и обрабатывает в [место обработки у поставщика службы сообщений]. Ответы пишет поставщик модели: Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха). Данные не используются для обучения моделей ИИ.
+- Как долго: переписку мы храним 90 дней, затем удаляем. Apple и [поставщик службы сообщений] хранят свои копии по собственным условиям, и удалить их мы не можем.
+- Ваш контроль: каждую беседу начинаете вы, помощник никогда не пишет первым. Отправьте STOP или отключите связь в приложении Academorix в любой момент. Изменение вы подтверждаете, выбрав его в списке, а не словом «да».
+- Флажок: Я прочитал(а) это и согласен(на) использовать помощника Academorix в Сообщениях
+- Кнопка: Согласиться и связать · Отмена
+
+Truth check: conversations start only from the person; approvals are list pickers; no morning brief on Apple (ACA-2739,
+ACA-2736); the provider is the owner's choice (owner step ACA-2757) and its signature scheme is confirmed in the
+build; the 90 days are ACA-2755. Until the owner chooses the provider, a fake provider only, and this text is not
+shown.
+
+### D5. Morning brief: a person asks for it (kind `morning_brief`, proposed)
+
+Shown when the person turns the brief on, per channel they pick (in the app, email, Telegram, WhatsApp; not Apple
+Messages) (ACA-2736, ACA-2755). Needs `ai.morningBrief`. It is not marketing, and it is never sent without the person
+asking.
+
+**English (final for counsel)**
+
+- Title: Get a morning brief
+- What is sent: once a day, at the time you choose, a short summary for your role, such as unpaid invoices, today's sessions and trials, absences and credentials about to expire, as counts and first names only. A child's first name appears only if their guardian has said yes to AI for that child; otherwise the child is counted. Never medical, safeguarding or message records, and never a date of birth or contact details.
+- To whom: the channel you choose delivers it: the Academorix app, email (Resend), Telegram, or WhatsApp (Meta). [Option for counsel: On WhatsApp, the first message is a message template that holds counts only, and names appear only in the reply you get inside the next 24 hours.] If a model writes the brief, the facts go to Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha).
+- How long: we keep the brief for 90 days with your conversation, and the schedule until you turn it off or leave. The channel's provider keeps its own copy under its own terms, and we cannot delete it.
+- Your control: turn it off from any brief, in the app, or by sending STOP on the channel. It stops at once.
+- Checkbox: I have read this and want the morning brief on this channel
+- Button: Turn on the brief · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: الحصول على موجز الصباح
+- ما يُرسَل: مرة في اليوم، في الوقت الذي تختاره، موجز قصير يناسب دورك، مثل الفواتير غير المسددة وحصص اليوم والتجارب والغياب والاعتمادات التي توشك على الانتهاء، أعداداً وأسماءً أولى فقط. ولا يظهر الاسم الأول للطفل إلا إذا وافق وليّ أمره على الذكاء الاصطناعي لهذا الطفل، وإلا يُحتسب الطفل عدداً فقط. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل.
+- إلى من: تسلّمه القناة التي تختارها: تطبيق Academorix، أو البريد الإلكتروني (Resend)، أو تيليغرام، أو واتساب (Meta). [خيار لعرضه على المستشار القانوني: في واتساب تكون الرسالة الأولى قالباً لا يحمل إلا الأعداد، ولا تظهر الأسماء إلا في الرد الذي يصلك خلال الـ٢٤ ساعة التالية.] وإذا كتب نموذج الموجز فإن الحقائق تذهب إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو إلى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة).
+- المدة: نحتفظ بالموجز ٩٠ يوماً مع محادثتك، وبالجدول الزمني حتى توقفه أو تغادر. ويحتفظ مزوّد القناة بنسخته الخاصة وفق شروطه، ولا نستطيع حذفها.
+- تحكّمك: أوقفه من أي موجز، أو من التطبيق، أو بإرسال STOP على القناة. ويتوقف فوراً.
+- مربع الاختيار: قرأتُ هذا وأريد موجز الصباح على هذه القناة
+- الزر: تشغيل الموجز · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Утренняя сводка
+- Что передаётся: раз в день, в выбранное вами время, короткая сводка для вашей роли: например, неоплаченные счета, занятия и пробные визиты на сегодня, пропуски и документы с истекающим сроком — только количества и имена. Имя ребёнка появляется, только если его опекун разрешил ИИ для этого ребёнка; иначе ребёнок лишь учитывается в количестве. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные.
+- Кому: сводку доставляет выбранный вами канал: приложение Academorix, электронная почта (Resend), Telegram или WhatsApp (Meta). [Вариант для юриста: в WhatsApp первое сообщение — шаблон только с количествами, а имена появляются лишь в ответе, который вы получите в течение следующих 24 часов.] Если сводку пишет модель, факты передаются в Claude API компании Anthropic в США или, если Academorix перейдёт на него, в Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха).
+- Как долго: сводку мы храним 90 дней вместе с вашей перепиской, а расписание — пока вы его не отключите или не уйдёте. Поставщик канала хранит свою копию по собственным условиям, и удалить её мы не можем.
+- Ваш контроль: отключите её в любой сводке, в приложении или отправив STOP в канале. Она прекратится сразу.
+- Флажок: Я прочитал(а) это и хочу получать утреннюю сводку в этом канале
+- Кнопка: Включить сводку · Отмена
+
+Truth check: opt-in per person, a time they choose, counts and first names only, the Utility template outside the
+24-hour window and opt-out from any brief are ACA-2736; the consent record per channel and STOP are ACA-2755. Which of
+the two WhatsApp template options stands is counsel's call (questions 5 and 7 of the AI surface addendum); the
+bracketed option is shown only if counsel picks it.
+
+### D6. A guardian connects their own outside assistant (consent screen line, kind `ai_connector`)
+
+Added to the grant screen on `auth.academorix.com` that already names the client, its domain, the academy and the
+scopes (ACA-2714, ACA-2716). It is shown to a guardian, and to an adult athlete for their own account. It does not
+replace that screen. Wording follows the working position (counsel question 9, ACA-2762): the guardian directs the
+disclosure. If counsel answers otherwise, this text changes with the legal draft's items marked PENDING Q9.
+
+`{client}` is the assistant's name and `{domain}` its address, as the screen already shows them.
+
+**English (final for counsel)**
+
+- Title: Connect {client} to your account
+- What is sent: only what the permissions you tick allow, for you and your family: for example invoices and balances, sessions and bookings. In pages of at most 50 rows. A child's first name only if you have said yes to AI for that child. Never medical, safeguarding or message records, and never a date of birth or contact details.
+- To whom: {client} at {domain}. It is your own assistant, so what it receives goes where it works, which we do not choose, and its provider's terms decide what happens next. We cannot delete what it received.
+- How long: the connection lasts 90 days, or until you disconnect it. We then keep it in your list of connected apps for 30 days and delete it. We do not store what a tool returned.
+- Your control: disconnect at any time in Connected apps. {client} can never approve a change for you: you approve in the Academorix app.
+- Checkbox: I have read this and I choose to connect {client}
+- Button: Allow · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: ربط {client} بحسابك
+- ما يُرسَل: ما تسمح به الأذونات التي تحدّدها فقط، لك ولعائلتك: مثل الفواتير والأرصدة والحصص والحجوزات. في صفحات لا تزيد على ٥٠ صفاً. ولا يظهر الاسم الأول للطفل إلا إذا وافقتَ على الذكاء الاصطناعي لهذا الطفل. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل.
+- إلى من: {client} على {domain}. إنه مساعدك أنت، فما يستلمه يذهب إلى حيث يعمل، ولا نختار نحن ذلك، وتحدّد شروط مزوّده ما يحدث بعد ذلك. ولا نستطيع حذف ما استلمه.
+- المدة: يدوم الربط ٩٠ يوماً أو حتى تفصله. ثم نبقيه في قائمة التطبيقات المرتبطة ٣٠ يوماً ونحذفه. ولا نخزّن ما أعادته أي أداة.
+- تحكّمك: افصله في أي وقت من «التطبيقات المرتبطة». ولا يستطيع {client} الموافقة على أي تغيير نيابةً عنك: توافق أنت داخل تطبيق Academorix.
+- مربع الاختيار: قرأتُ هذا وأختار ربط {client}
+- الزر: السماح · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Подключить {client} к вашему аккаунту
+- Что передаётся: только то, что разрешают отмеченные вами права, для вас и вашей семьи: например, счета и остатки, занятия и записи. Страницами не более 50 строк. Имя ребёнка — только если вы разрешили ИИ для этого ребёнка. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные.
+- Кому: {client} по адресу {domain}. Это ваш собственный помощник, поэтому полученное им уходит туда, где он работает, — мы это место не выбираем, — а дальше всё определяют условия его поставщика. Удалить то, что он получил, мы не можем.
+- Как долго: подключение действует 90 дней или пока вы его не отключите. Затем мы ещё 30 дней храним его в списке подключённых приложений и удаляем. Результаты инструментов мы не сохраняем.
+- Ваш контроль: отключите в любой момент в разделе «Подключённые приложения». {client} никогда не может подтвердить изменение за вас: вы подтверждаете в приложении Academorix.
+- Флажок: Я прочитал(а) это и сам(а) выбираю подключить {client}
+- Кнопка: Разрешить · Отмена
+
+Truth check: the 90 days, the 30-day history, no stored tool results, the 50-row pages and the press-only approval are
+`AI_CONNECTOR_GRANT_DAYS`, `retention.connectors.purgeDays`, `guardModelFacts` and `approvalSourceAccepted`
+(built today, ACA-2716 extends the scopes); the screen is ACA-2714.
+
+### D7. An academy lets its staff connect outside assistants (academy notice, switch `ai.connectors.staff`)
+
+Shown in the console to an owner (the switch is owner-only and off by default) before the switch can be turned on
+(ACA-2716). It is the academy's instruction, so it records who accepted it and when, with the text version. It sits
+next to, and does not replace, the Settings → AI notice (A1).
+
+**English (final for counsel)**
+
+- Title: Before you let staff connect outside assistants
+- What is sent: to each assistant, only what that person's role and the connection's permissions allow, such as today's overview, attendance reports, schedules and overdue invoices. Pages of at most 50 rows, first names of children only where their guardian has said yes to AI, and otherwise counts. Never medical, safeguarding or message records, pickup, documents, pay or bank details, or exports.
+- To whom: the assistant each person chooses (for example Claude, ChatGPT, Cursor or Codex). It works outside Academorix and outside Qatar, and its provider's terms decide what happens to what it receives. We cannot delete it.
+- Your instruction: staff connect on the academy's instruction. You decide who may, and you tell your staff, including not to put health or safeguarding details into an outside assistant.
+- How long and control: a connection lasts 90 days or until the person or you disconnect it. You can turn this off at any time, and every connection and call is recorded in the audit log (ids and counts, never the text). A connection works only while the academy's AI switch is on.
+- Checkbox: I have read this and I instruct Academorix to allow staff of the academy to connect outside assistants
+- Button: Turn on staff connections · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: قبل أن تسمح للموظفين بربط مساعدين خارجيين
+- ما يُرسَل: إلى كل مساعد، ما يسمح به دور الشخص وأذونات الربط فقط، مثل نظرة اليوم وتقارير الحضور والجداول والفواتير المتأخرة. في صفحات لا تزيد على ٥٠ صفاً، والأسماء الأولى للأطفال فقط حيث وافق أولياء أمورهم على الذكاء الاصطناعي، وإلا فأعداد. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل أو بيانات استلام الأطفال أو المستندات أو الرواتب أو البيانات المصرفية أو ملفات التصدير.
+- إلى من: المساعد الذي يختاره كل شخص (مثل Claude أو ChatGPT أو Cursor أو Codex). وهو يعمل خارج Academorix وخارج قطر، وتحدّد شروط مزوّده ما يحدث لما يستلمه. ولا نستطيع حذفه.
+- تعليمات الأكاديمية: يرتبط الموظفون بناءً على تعليمات الأكاديمية. وأنت تقرّر من يحق له ذلك، وتُعلم موظفيك، بما في ذلك ألا يكتبوا تفاصيل صحية أو تتعلق بحماية الأطفال في مساعد خارجي.
+- المدة والتحكم: يدوم الربط ٩٠ يوماً أو حتى يفصله الشخص أو تفصله أنت. ويمكنك إيقاف هذا في أي وقت، وتُسجَّل كل عملية ربط وكل استدعاء في سجل التدقيق (معرّفات وأعداد، لا نصوص). ولا يعمل الربط إلا ما دام مفتاح الذكاء الاصطناعي للأكاديمية مفعّلاً.
+- مربع الاختيار: قرأتُ هذا وأوجّه Academorix بالسماح لموظفي الأكاديمية بربط مساعدين خارجيين
+- الزر: تشغيل ربط الموظفين · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Прежде чем разрешить сотрудникам подключать внешних помощников
+- Что передаётся: каждому помощнику — только то, что разрешают роль человека и права подключения: например, обзор дня, отчёты о посещаемости, расписания и просроченные счета. Страницами не более 50 строк; имена детей — только если их опекуны разрешили ИИ, иначе — количества. Никогда — медицинские записи, записи о защите детей, сообщения, данные о том, кто забирает детей, документы, зарплата и банковские данные, а также выгрузки.
+- Кому: помощнику, которого выбирает каждый человек (например, Claude, ChatGPT, Cursor или Codex). Он работает вне Academorix и вне Катара, а что происходит с полученным, определяют условия его поставщика. Удалить это мы не можем.
+- Указание академии: сотрудники подключаются по указанию академии. Вы решаете, кому это можно, и сообщаете об этом сотрудникам, в том числе что нельзя вводить во внешнего помощника сведения о здоровье и о защите детей.
+- Срок и управление: подключение действует 90 дней или пока его не отключит человек или вы. Вы можете выключить это в любой момент, а каждое подключение и каждый вызов записываются в журнал аудита (идентификаторы и количества, без текста). Подключение работает, только пока включён переключатель ИИ академии.
+- Флажок: Я прочитал(а) это и поручаю Academorix разрешить сотрудникам академии подключать внешних помощников
+- Кнопка: Включить подключения сотрудников · Отмена
+
+Truth check: the owner-only switch off by default, the academy ceiling, the audit rows, the per-person role limits and the
+academy AI switch are ACA-2716, ACA-2725, ACA-2746 and `connectors.ts`; the text version is recorded with the
+instruction.
+
+### D8. An academy switches a chat channel on (academy notice, switches `ai.channels.*`)
+
+Shown in the console to an owner or admin before a channel can be switched on for the academy (ACA-2735, ACA-2737,
+ACA-2738, ACA-2739, ACA-2755). One text, with the channel and its provider filled in. It records who accepted it and when,
+with the text version. Each person still links and agrees themselves (D1 to D4): the academy's switch is a ceiling, not
+a consent.
+
+`{channel}` is WhatsApp, Telegram, email or Apple Messages. `{provider}` is, in order, Meta; Telegram; [the mail
+provider]; Apple and [the messaging service provider].
+
+**English (final for counsel)**
+
+- Title: Before you turn on {channel} for the academy
+- What is sent: the messages between your people and the Academorix Assistant, and each person's number or address. Replies hold only what the person's role allows, with a child by first name only where the guardian has said yes to AI, and otherwise counted. Never medical, safeguarding or message records, and never a date of birth or contact details.
+- To whom: {provider}, which processes the messages outside Qatar. The model that writes the replies is Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha). {provider} is listed as a sub-processor in our DPA, and the 30 days' notice for adding it has passed.
+- Your instruction: this is the academy's instruction to use {provider} for this. Each person decides for themselves whether to link {channel}, and you tell your people what it does. A child's data reaches {channel} only with a guardian's yes to AI.
+- How long and control: we keep conversations for 90 days. {provider} keeps its own copy, which we cannot delete. You can turn the channel off at any time, and every person can send STOP or unlink.
+- Checkbox: I have read this and I instruct Academorix to allow {channel} for the academy
+- Button: Turn on {channel} · Cancel
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: قبل تشغيل {channel} للأكاديمية
+- ما يُرسَل: الرسائل المتبادلة بين العاملين لديك ومساعد Academorix، ورقم كل شخص أو عنوانه. لا تتضمن الردود إلا ما يسمح به دور الشخص، والطفل باسمه الأول فقط حيث وافق وليّ أمره على الذكاء الاصطناعي، وإلا يُحتسب عدداً. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل.
+- إلى من: {provider}، وهو يعالج الرسائل خارج قطر. أما النموذج الذي يكتب الردود فهو واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة). وقد أُدرج {provider} معالجاً فرعياً في اتفاقية معالجة البيانات لدينا، ومضت مهلة الإشعار البالغة ٣٠ يوماً لإضافته.
+- تعليمات الأكاديمية: هذه تعليمات الأكاديمية باستخدام {provider} لهذا الغرض. ويقرّر كل شخص بنفسه هل يربط {channel}، وأنت تُعلم العاملين لديك بما يفعله. ولا تصل بيانات الطفل إلى {channel} إلا بموافقة وليّ أمره على الذكاء الاصطناعي.
+- المدة والتحكم: نحتفظ بالمحادثات ٩٠ يوماً. ويحتفظ {provider} بنسخته الخاصة ولا نستطيع حذفها. ويمكنك إيقاف القناة في أي وقت، ويستطيع كل شخص إرسال STOP أو إلغاء الربط.
+- مربع الاختيار: قرأتُ هذا وأوجّه Academorix بالسماح بـ{channel} للأكاديمية
+- الزر: تشغيل {channel} · إلغاء
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Прежде чем включить {channel} для академии
+- Что передаётся: сообщения между вашими сотрудниками и помощником Academorix, а также номер или адрес каждого человека. В ответах только то, что разрешает роль человека; ребёнок — по имени, только если его опекун разрешил ИИ, иначе — в количестве. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные.
+- Кому: {provider}, который обрабатывает сообщения за пределами Катара. Ответы пишет Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха). {provider} указан как субобработчик в нашем соглашении об обработке данных, и 30-дневный срок уведомления о его добавлении истёк.
+- Указание академии: это указание академии использовать {provider} для этой цели. Каждый человек сам решает, связывать ли {channel}, а вы сообщаете своим людям, как это работает. Данные ребёнка попадают в {channel} только при согласии опекуна на ИИ.
+- Срок и управление: переписку мы храним 90 дней. {provider} хранит свою копию, удалить которую мы не можем. Вы можете отключить канал в любой момент, а каждый человек может отправить STOP или отключить связь.
+- Флажок: Я прочитал(а) это и поручаю Academorix разрешить {channel} для академии
+- Кнопка: Включить {channel} · Отмена
+
+Truth check: the 30 days' notice (DPA section 7) has run from publishing v1.0.2 before the switch can be turned on for
+an academy; the switch records who and when (ACA-2755); a child's data reaches a channel only with the academy
+switch and the guardian's AI yes (ACA-2755).
+
+### D9. The guardian's per-child AI consent, if counsel requires it (addition to A2 and A2a)
+
+**Not shown unless counsel answers question 5 (or 10) of the AI surface addendum with "re-ask".** If so,
+`AI_CONSENT_TEXT_VERSION` becomes `2026-11-29.1`, every guardian's yes is asked again, and the sentence below is
+inserted at the end of A2 and A2a, after "answers you read directly in the app". Without that ruling the live A2 and
+A2a stay as they are: the child's first name in a channel needs the channel's own consent (D1 to D5), which the
+guardian gives for themselves.
+
+**A2 addition, guardian**
+
+- English (final for counsel): If you turn on a chat channel, such as WhatsApp, answers that name your child by first name may be delivered by that channel's provider, outside Qatar.
+- Arabic (DRAFT for native read): وإذا شغّلتَ قناة محادثة، مثل واتساب، فقد يسلّم مزوّد تلك القناة، خارج قطر، إجابات تذكر اسم طفلك الأول.
+- Russian (DRAFT for native read): Если вы включите канал переписки, например WhatsApp, ответы с именем вашего ребёнка могут доставляться поставщиком этого канала за пределами Катара.
+
+**A2a addition, adult athlete**
+
+- English (final for counsel): If you turn on a chat channel, such as WhatsApp, answers that name you by first name may be delivered by that channel's provider, outside Qatar.
+- Arabic (DRAFT for native read): وإذا شغّلتَ قناة محادثة، مثل واتساب، فقد يسلّم مزوّد تلك القناة، خارج قطر، إجابات تذكر اسمك الأول.
+- Russian (DRAFT for native read): Если вы включите канал переписки, например WhatsApp, ответы с вашим именем могут доставляться поставщиком этого канала за пределами Катара.
+
+### D10. Fixed replies on a channel
+
+Three replies the assistant sends on a channel, each fixed text that holds no academy data
+(`{link}` is the sign-in link on `auth.academorix.com`). They are the only things an unlinked sender gets (ACA-2718,
+ACA-2755).
+
+**To someone whose number or address is not linked**
+
+- English (final for counsel): To use the Academorix Assistant, link this chat to your Academorix account: {link}. You will sign in, read how your messages are used, and agree.
+- Arabic (DRAFT for native read): لاستخدام مساعد Academorix، اربط هذه المحادثة بحسابك في Academorix: {link}. ستسجّل الدخول، وتقرأ كيف تُستخدم رسائلك، ثم توافق.
+- Russian (DRAFT for native read): Чтобы пользоваться помощником Academorix, свяжите этот чат со своим аккаунтом Academorix: {link}. Вы войдёте в аккаунт, прочитаете, как используются ваши сообщения, и дадите согласие.
+
+**After STOP**
+
+- English (final for counsel): You have stopped the Academorix Assistant in this chat. We will not message you here again. To start again, link the chat in the Academorix app.
+- Arabic (DRAFT for native read): أوقفتَ مساعد Academorix في هذه المحادثة. لن نراسلك هنا مجدداً. وللبدء من جديد، اربط المحادثة من تطبيق Academorix.
+- Russian (DRAFT for native read): Вы остановили помощника Academorix в этом чате. Мы больше не будем писать вам здесь. Чтобы начать снова, свяжите чат в приложении Academorix.
+
+**After unlinking**
+
+- English (final for counsel): This chat is no longer linked to your Academorix account. We delete our copy of the conversation after 90 days. The chat provider keeps its own copy under its own terms.
+- Arabic (DRAFT for native read): لم تعد هذه المحادثة مرتبطة بحسابك في Academorix. نحذف نسختنا من المحادثة بعد ٩٠ يوماً. ويحتفظ مزوّد المحادثة بنسخته الخاصة وفق شروطه.
+- Russian (DRAFT for native read): Этот чат больше не связан с вашим аккаунтом Academorix. Нашу копию переписки мы удалим через 90 дней. Поставщик чата хранит свою копию по собственным условиям.
+
+Truth check: one fixed reply and no data to an unlinked sender (the build of ACA-2718); the STOP is honoured on every
+send (`text-suppressions.ts`, ACA-2755); whether an unlink deletes the conversation at once or at 90 days is ACA-2755's
+call, and the last text follows it.
+
+---
+
 ## Open decisions for the owner
 
 Work starts on the recommended default in brackets.
@@ -1182,3 +1717,11 @@ Work starts on the recommended default in brackets.
     child in the catalog in en, ar and ru, both text versions are raised and every older yes is asked
     again; until then the live texts of version `2026-11-23.1` stand, with their earlier region wording;
     the Doha-only wording goes live only with the new versions].
+13. Part D (outside assistants and chat channels, ACA-2753): counsel approves the English of D1 to D10 and
+    the legal draft's items marked PENDING Q9, then a native read of the Arabic and Russian [work starts on
+    the drafts as written; nothing in Part D shows before its channel's flag is on, in staging only; no flag
+    is on in production].
+14. Whether D9 (the channel sentence in the guardian's per-child AI consent) is needed [no: a first name in a
+    channel needs the channel's own consent (D1 to D5) until counsel answers question 5 of the AI surface
+    addendum; if counsel requires a re-ask, `AI_CONSENT_TEXT_VERSION` moves to `2026-11-29.1` and every
+    guardian is asked again].

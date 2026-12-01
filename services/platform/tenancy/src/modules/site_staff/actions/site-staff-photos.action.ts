@@ -5,6 +5,8 @@ import { files } from "~encore/clients";
 import { guard } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
 import { getOrm } from "../../../database/orm";
+import { initialsOnlyOwners } from "../../tenancy/actions/staff-photo-notice-gate";
+import { staffPhotoNoticeReaders } from "../../tenancy/actions/staff-photo-notice-readers";
 
 /*
  * Coaches' official photos on an academy website (sites revamp, content contract §4): the no-caller
@@ -20,6 +22,11 @@ import { getOrm } from "../../../database/orm";
  *
  * Both internal with no caller: marketing passes the tenant it resolved from the website host
  * (never client input). No file id, user id or URL is kept anywhere by marketing.
+ *
+ * The staff notice line (ACA-683): while the academy asks for it, a coach who has not acknowledged
+ * it is left out (the website draws their initials), as for families in the app. The public is
+ * never staff; only the coach's own website profile (`viewerUserId`, marketing's caller) still
+ * sees their own photo. An unknown state is initials (staff-photo-notice-gate.ts).
  */
 
 /** Records read per call (a coaches section holds far fewer). */
@@ -35,15 +42,19 @@ const PURPOSE = "staff_official_photo";
 /** A Postgres uuid[] literal (the ORM would expand an array). */
 const pgArray = (ids: readonly string[]): string => `{${ids.join(",")}}`;
 
-/** The approved photo rows of these staff records, by the links endpoint's clause. */
+/**
+ * The approved photo rows of these staff records, by the links endpoint's clause, less the coaches
+ * the notice gate keeps to initials for this viewer (the public unless `viewerUserId`).
+ */
 async function approvedRows(
   tenantId: string,
   staffUuids: readonly string[],
+  viewerUserId: string | null = null,
 ): Promise<{ staff_id: string; approved_file_id: string }[]> {
   if (!staffUuids.length) return [];
-  return withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ staff_id: string; approved_file_id: string }[]>(
-      `SELECT p.staff_id::text, p.approved_file_id::text
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ staff_id: string; user_id: string; approved_file_id: string }[]>(
+      `SELECT p.staff_id::text, p.user_id::text, p.approved_file_id::text
          FROM staff_official_photos p
          JOIN structure_staff s ON s.tenant_id = p.tenant_id AND s.staff_id = p.staff_id
         WHERE p.tenant_id = ?::uuid AND p.staff_id = ANY(?::uuid[])
@@ -52,17 +63,37 @@ async function approvedRows(
       [fromPublicId("tenant", tenantId), pgArray(staffUuids)],
     ),
   );
+  if (!rows.length) return [];
+  const userOf = (r: { user_id: string }) => toPublicId("user", r.user_id);
+  const initialsOnly = await initialsOnlyOwners(
+    rows.map(userOf),
+    { userId: viewerUserId },
+    staffPhotoNoticeReaders(tenantId),
+  );
+  return rows
+    .filter((r) => !initialsOnly.has(userOf(r)))
+    .map((r) => ({ staff_id: r.staff_id, approved_file_id: r.approved_file_id }));
 }
 
-/** `POST /internal/tenancy/site-staff-photos` — the records with an approved photo now. */
+/**
+ * `POST /internal/tenancy/site-staff-photos` — the records with an approved photo the website may
+ * show now. `viewerUserId` (usr_…) only for a coach's own website profile, from marketing's caller
+ * session: that coach's own photo then counts before their notice acknowledgement.
+ */
 export const siteStaffPhotos = api(
   { expose: false, method: "POST", path: "/internal/tenancy/site-staff-photos" },
-  async (req: { tenantId: string; staffIds: string[] }): Promise<{ staffIds: string[] }> =>
+  async (req: {
+    tenantId: string;
+    staffIds: string[];
+    viewerUserId?: string;
+  }): Promise<{ staffIds: string[] }> =>
     guard(async () => {
       const ids = [...new Set(req.staffIds)]
         .slice(0, MAX_SITE_STAFF_PHOTOS)
         .flatMap((r) => tryFromPublicId("staff", r) ?? []);
-      const rows = await approvedRows(req.tenantId, ids);
+      const viewer =
+        req.viewerUserId && tryFromPublicId("user", req.viewerUserId) ? req.viewerUserId : null;
+      const rows = await approvedRows(req.tenantId, ids, viewer);
       const ok = new Set(rows.map((r) => toPublicId("staff", r.staff_id)));
       // The caller's order, each once.
       return { staffIds: [...new Set(req.staffIds)].filter((id) => ok.has(id)) };

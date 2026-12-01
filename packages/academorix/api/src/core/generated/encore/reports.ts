@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { core } from "./core";
+import type { src } from "./site";
 
 /**
  * reports — attendance analytics and the report catalog (revenue, arrears, retention, coach
@@ -16,436 +16,6 @@ import type { core } from "./core";
  * `report-digest-requested` for the notifications service).
  */
 export namespace reports {
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.analyticsOverview = this.analyticsOverview.bind(this)
-            this.athleteAttendance = this.athleteAttendance.bind(this)
-            this.attendanceAnalytics = this.attendanceAnalytics.bind(this)
-            this.attendanceStats = this.attendanceStats.bind(this)
-            this.engagementStats = this.engagementStats.bind(this)
-            this.enrollmentStats = this.enrollmentStats.bind(this)
-            this.exportReport = this.exportReport.bind(this)
-            this.exportTermReview = this.exportTermReview.bind(this)
-            this.financeStats = this.financeStats.bind(this)
-            this.ownerSnapshot = this.ownerSnapshot.bind(this)
-            this.previewReportDigest = this.previewReportDigest.bind(this)
-            this.removeSavedReport = this.removeSavedReport.bind(this)
-            this.reportCatalog = this.reportCatalog.bind(this)
-            this.reportRecipients = this.reportRecipients.bind(this)
-            this.reportSchedules = this.reportSchedules.bind(this)
-            this.runReport = this.runReport.bind(this)
-            this.saveReport = this.saveReport.bind(this)
-            this.saveReportSchedule = this.saveReportSchedule.bind(this)
-            this.savedReports = this.savedReports.bind(this)
-            this.termReview = this.termReview.bind(this)
-            this.termReviewAthletes = this.termReviewAthletes.bind(this)
-        }
-
-        /**
-         * The academy overview: `reports.view`; money parts need `reports.finance`.
-         */
-        public async analyticsOverview(params: ViewQuery): Promise<AnalyticsOverviewWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                branchScopeId: params.branchScopeId,
-                teamId:        params.teamId,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/overview`, undefined, {query})
-            return await resp.json() as AnalyticsOverviewWire
-        }
-
-        public async athleteAttendance(athleteId: string, params: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                branchScopeId: params.branchScopeId,
-                from:          params.from,
-                period:        params.period,
-                sportKey:      params.sportKey,
-                teamId:        params.teamId,
-                to:            params.to,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/athletes/${encodeURIComponent(athleteId)}/attendance`, undefined, {query})
-            return await resp.json() as AthleteAttendanceWire
-        }
-
-        public async attendanceAnalytics(params: AnalyticsQuery): Promise<AttendanceAnalyticsWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                branchScopeId: params.branchScopeId,
-                coachStaffId:  params.coachStaffId,
-                from:          params.from,
-                groupBy:       params.groupBy,
-                period:        params.period,
-                sportKey:      params.sportKey,
-                teamId:        params.teamId,
-                to:            params.to,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/attendance`, undefined, {query})
-            return await resp.json() as AttendanceAnalyticsWire
-        }
-
-        /**
-         * Attendance: `reports.view`, or a coach (their own teams only — from grants, never `teamId`).
-         */
-        public async attendanceStats(params: ViewQuery): Promise<AttendanceStatsWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                branchScopeId: params.branchScopeId,
-                teamId:        params.teamId,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/attendance`, undefined, {query})
-            return await resp.json() as AttendanceStatsWire
-        }
-
-        /**
-         * `GET /reports/analytics/engagement` — `reports.view`.
-         */
-        public async engagementStats(): Promise<EngagementStatsWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/engagement`)
-            return await resp.json() as EngagementStatsWire
-        }
-
-        /**
-         * Enrollment & CRM: `reports.view` and the CRM's own permission (`leads.manage`).
-         */
-        public async enrollmentStats(params: ViewQuery): Promise<EnrollmentStatsWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                branchScopeId: params.branchScopeId,
-                teamId:        params.teamId,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/enrollment`, undefined, {query})
-            return await resp.json() as EnrollmentStatsWire
-        }
-
-        /**
-         * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
-         * Row 20.14: the export is a background job — the request answers the job at once; the worker
-         * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
-         * and finishes the job with it. The notification centre shows it running, then the download.
-         */
-        public async exportReport(params: {
-    key: string
-    filters: ReportFiltersWire
-    groupBy?: string
-    idempotencyKey: string
-}): Promise<core.QueuedJob> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                filters: params.filters,
-                groupBy: params.groupBy,
-                key:     params.key,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
-            return await resp.json() as core.QueuedJob
-        }
-
-        /**
-         * The review as CSV, or the review itself for the console's PDF print. `reports.export`;
-         * audited as `report.exported` (athlete id, range, format, audience, row count — no content).
-         */
-        public async exportTermReview(athleteId: string, params: TermReviewExportRequest): Promise<TermReviewExportWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                audience: params.audience,
-                format:   params.format,
-                from:     params.from,
-                period:   params.period,
-                to:       params.to,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/reports/athletes/${encodeURIComponent(athleteId)}/term-review/export`, JSON.stringify(body), {headers})
-            return await resp.json() as TermReviewExportWire
-        }
-
-        /**
-         * Finance: `reports.finance`.
-         */
-        public async financeStats(params: ViewQuery): Promise<FinanceStatsWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                branchScopeId: params.branchScopeId,
-                teamId:        params.teamId,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/finance`, undefined, {query})
-            return await resp.json() as FinanceStatsWire
-        }
-
-        public async ownerSnapshot(): Promise<OwnerSnapshotWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/snapshot`)
-            return await resp.json() as OwnerSnapshotWire
-        }
-
-        public async previewReportDigest(scheduleId: string, params: {
-    recipientUserId?: string
-}): Promise<ReportDigestWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                recipientUserId: params.recipientUserId,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules/${encodeURIComponent(scheduleId)}/digest`, undefined, {query})
-            return await resp.json() as ReportDigestWire
-        }
-
-        /**
-         * The owner (or an owner / admin) removes a saved report; its schedules go with it.
-         */
-        public async removeSavedReport(id: string, params: {
-    idempotencyKey: string
-}): Promise<{
-    removed: boolean
-}> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/reports/saved/${encodeURIComponent(id)}`, undefined, {headers})
-            return await resp.json() as {
-    removed: boolean
-}
-        }
-
-        public async reportCatalog(): Promise<ReportCatalogWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/catalog`)
-            return await resp.json() as ReportCatalogWire
-        }
-
-        public async reportRecipients(): Promise<{
-    recipients: ReportRecipientWire[]
-}> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/recipients`)
-            return await resp.json() as {
-    recipients: ReportRecipientWire[]
-}
-        }
-
-        public async reportSchedules(): Promise<{
-    schedules: ReportScheduleViewWire[]
-}> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules`)
-            return await resp.json() as {
-    schedules: ReportScheduleViewWire[]
-}
-        }
-
-        public async runReport(params: RunReportRequest): Promise<ReportRunWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/reports/run`, JSON.stringify(params))
-            return await resp.json() as ReportRunWire
-        }
-
-        public async saveReport(params: SaveReportRequest): Promise<SavedReportViewWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                filters: params.filters,
-                groupBy: params.groupBy,
-                id:      params.id,
-                key:     params.key,
-                name:    params.name,
-                shared:  params.shared,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/reports/saved`, JSON.stringify(body), {headers})
-            return await resp.json() as SavedReportViewWire
-        }
-
-        /**
-         * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
-         */
-        public async saveReportSchedule(params: SaveScheduleRequest): Promise<ReportScheduleViewWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                active:           params.active,
-                attachCsv:        params.attachCsv,
-                cadence:          params.cadence,
-                dayOfMonth:       params.dayOfMonth,
-                hour:             params.hour,
-                id:               params.id,
-                recipientUserIds: params.recipientUserIds,
-                savedReportId:    params.savedReportId,
-                weekday:          params.weekday,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/reports/schedules`, JSON.stringify(body), {headers})
-            return await resp.json() as ReportScheduleViewWire
-        }
-
-        public async savedReports(): Promise<{
-    reports: SavedReportViewWire[]
-}> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/saved`)
-            return await resp.json() as {
-    reports: SavedReportViewWire[]
-}
-        }
-
-        public async termReview(athleteId: string, params: TermReviewQuery): Promise<TermReviewWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                audience: params.audience,
-                from:     params.from,
-                period:   params.period,
-                to:       params.to,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/athletes/${encodeURIComponent(athleteId)}/term-review`, undefined, {query})
-            return await resp.json() as TermReviewWire
-        }
-
-        /**
-         * Athletes the caller may open a term review for: on a team under their grants, by name.
-         */
-        public async termReviewAthletes(): Promise<TermReviewAthletesWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/reports/term-review/athletes`)
-            return await resp.json() as TermReviewAthletesWire
-        }
-    }
-
-    export interface AnalyticsQuery {
-        period: string
-        from?: string
-        to?: string
-        branchScopeId?: string
-        sportKey?: string
-        teamId?: string
-        groupBy: string
-        coachStaffId?: string
-    }
-
-    export interface AthleteAttendanceQuery {
-        period: string
-        from?: string
-        to?: string
-        branchScopeId?: string
-        sportKey?: string
-        teamId?: string
-    }
-
-    export interface RunReportRequest {
-        key: string
-        filters: ReportFiltersWire
-        groupBy?: string
-    }
-
-    export interface SaveReportRequest {
-        idempotencyKey: string
-        id?: string
-        name: string
-        key: string
-        filters: ReportFiltersWire
-        groupBy?: string
-        shared: boolean
-    }
-
-    export interface SaveScheduleRequest {
-        idempotencyKey: string
-        id?: string
-        savedReportId: string
-        cadence: string
-        weekday: number
-        dayOfMonth: number
-        hour: number
-        recipientUserIds: string[]
-        attachCsv: boolean
-        active: boolean
-    }
-
-    export interface TermReviewExportRequest {
-        period: string
-        from?: string
-        to?: string
-        audience?: string
-        /**
-         * csv | pdf (the console prints the returned review to PDF).
-         */
-        format: string
-
-        idempotencyKey: string
-    }
-
-    export interface TermReviewQuery {
-        period: string
-        from?: string
-        to?: string
-        /**
-         * staff (default) | family.
-         */
-        audience?: string
-    }
-
-    export interface ViewQuery {
-        branchScopeId?: string
-        teamId?: string
-    }
-
-    export interface ViewQuery {
-        branchScopeId?: string
-        teamId?: string
-    }
-
-    export interface ViewQuery {
-        branchScopeId?: string
-        teamId?: string
-    }
-
-    export interface ViewQuery {
-        branchScopeId?: string
-        teamId?: string
-    }
-
     export interface AnalyticsOverviewWire {
         asOf: string
         currency: string
@@ -466,6 +36,17 @@ export namespace reports {
         revenueMonthly: RevenueMonthWire[] | null
         funnel: FunnelWire | null
         branches: BranchComparisonRowWire[]
+    }
+
+    export interface AnalyticsQuery {
+        period: string
+        from?: string
+        to?: string
+        branchScopeId?: string
+        sportKey?: string
+        teamId?: string
+        groupBy: string
+        coachStaffId?: string
     }
 
     export interface ArrearsAgeingWire {
@@ -507,6 +88,15 @@ export namespace reports {
         oldestDaysOverdue: number
         bucket: string
         amountDue: MoneyWire
+    }
+
+    export interface AthleteAttendanceQuery {
+        period: string
+        from?: string
+        to?: string
+        branchScopeId?: string
+        sportKey?: string
+        teamId?: string
     }
 
     export interface AthleteAttendanceWire {
@@ -1029,6 +619,42 @@ export namespace reports {
         collectedMinor: number
     }
 
+    export interface RunReportRequest {
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+    }
+
+    export interface SaveReportRequest {
+        idempotencyKey: string
+        id?: string
+        name: string
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+        shared: boolean
+    }
+
+    export interface SaveScheduleRequest {
+        idempotencyKey: string
+        id?: string
+        savedReportId: string
+        cadence: string
+        weekday: number
+        dayOfMonth: number
+        hour: number
+        recipientUserIds: string[]
+        attachCsv: boolean
+        active: boolean
+    }
+
+    export interface SavedReportSummaryWire {
+        /**
+         * Saved reports shared with every member that the caller may open.
+         */
+        shared: number
+    }
+
     export interface SavedReportViewWire {
         id: string
         name: string
@@ -1051,6 +677,19 @@ export namespace reports {
         }[]
     }
 
+    export interface TermReviewExportRequest {
+        period: string
+        from?: string
+        to?: string
+        audience?: string
+        /**
+         * csv | pdf (the console prints the returned review to PDF).
+         */
+        format: string
+
+        idempotencyKey: string
+    }
+
     export interface TermReviewExportWire {
         filename: string
         /**
@@ -1065,6 +704,16 @@ export namespace reports {
 
         rows: number
         review: TermReviewWire
+    }
+
+    export interface TermReviewQuery {
+        period: string
+        from?: string
+        to?: string
+        /**
+         * staff (default) | family.
+         */
+        audience?: string
     }
 
     export interface TermReviewWire {
@@ -1132,5 +781,372 @@ export namespace reports {
         weekStart: string
         rate: number | null
         marks: number
+    }
+
+    export interface ViewQuery {
+        branchScopeId?: string
+        teamId?: string
+    }
+
+    export interface ViewQuery {
+        branchScopeId?: string
+        teamId?: string
+    }
+
+    export interface ViewQuery {
+        branchScopeId?: string
+        teamId?: string
+    }
+
+    export interface ViewQuery {
+        branchScopeId?: string
+        teamId?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.analyticsOverview = this.analyticsOverview.bind(this)
+            this.athleteAttendance = this.athleteAttendance.bind(this)
+            this.attendanceAnalytics = this.attendanceAnalytics.bind(this)
+            this.attendanceStats = this.attendanceStats.bind(this)
+            this.engagementStats = this.engagementStats.bind(this)
+            this.enrollmentStats = this.enrollmentStats.bind(this)
+            this.exportReport = this.exportReport.bind(this)
+            this.exportTermReview = this.exportTermReview.bind(this)
+            this.financeStats = this.financeStats.bind(this)
+            this.ownerSnapshot = this.ownerSnapshot.bind(this)
+            this.previewReportDigest = this.previewReportDigest.bind(this)
+            this.removeSavedReport = this.removeSavedReport.bind(this)
+            this.reportCatalog = this.reportCatalog.bind(this)
+            this.reportRecipients = this.reportRecipients.bind(this)
+            this.reportSchedules = this.reportSchedules.bind(this)
+            this.runReport = this.runReport.bind(this)
+            this.saveReport = this.saveReport.bind(this)
+            this.saveReportSchedule = this.saveReportSchedule.bind(this)
+            this.savedReportSummary = this.savedReportSummary.bind(this)
+            this.savedReports = this.savedReports.bind(this)
+            this.termReview = this.termReview.bind(this)
+            this.termReviewAthletes = this.termReviewAthletes.bind(this)
+        }
+
+        /**
+         * The academy overview: `reports.view`; money parts need `reports.finance`.
+         */
+        public async analyticsOverview(params: ViewQuery): Promise<AnalyticsOverviewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                teamId:        params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/overview`, undefined, {query})
+            return await resp.json() as AnalyticsOverviewWire
+        }
+
+        public async athleteAttendance(athleteId: string, params: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                from:          params.from,
+                period:        params.period,
+                sportKey:      params.sportKey,
+                teamId:        params.teamId,
+                to:            params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/athletes/${encodeURIComponent(athleteId)}/attendance`, undefined, {query})
+            return await resp.json() as AthleteAttendanceWire
+        }
+
+        public async attendanceAnalytics(params: AnalyticsQuery): Promise<AttendanceAnalyticsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                coachStaffId:  params.coachStaffId,
+                from:          params.from,
+                groupBy:       params.groupBy,
+                period:        params.period,
+                sportKey:      params.sportKey,
+                teamId:        params.teamId,
+                to:            params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/attendance`, undefined, {query})
+            return await resp.json() as AttendanceAnalyticsWire
+        }
+
+        /**
+         * Attendance: `reports.view`, or a coach (their own teams only — from grants, never `teamId`).
+         */
+        public async attendanceStats(params: ViewQuery): Promise<AttendanceStatsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                teamId:        params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/attendance`, undefined, {query})
+            return await resp.json() as AttendanceStatsWire
+        }
+
+        /**
+         * `GET /reports/analytics/engagement` — `reports.view`.
+         */
+        public async engagementStats(): Promise<EngagementStatsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/engagement`)
+            return await resp.json() as EngagementStatsWire
+        }
+
+        /**
+         * Enrollment & CRM: `reports.view` and the CRM's own permission (`leads.manage`).
+         */
+        public async enrollmentStats(params: ViewQuery): Promise<EnrollmentStatsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                teamId:        params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/enrollment`, undefined, {query})
+            return await resp.json() as EnrollmentStatsWire
+        }
+
+        /**
+         * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
+         * Row 20.14: the export is a background job — the request answers the job at once; the worker
+         * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
+         * and finishes the job with it. The notification centre shows it running, then the download.
+         */
+        public async exportReport(params: {
+    key: string
+    filters: ReportFiltersWire
+    groupBy?: string
+    idempotencyKey: string
+}): Promise<src.QueuedJob> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                groupBy: params.groupBy,
+                key:     params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
+            return await resp.json() as src.QueuedJob
+        }
+
+        /**
+         * The review as CSV, or the review itself for the console's PDF print. `reports.export`;
+         * audited as `report.exported` (athlete id, range, format, audience, row count — no content).
+         */
+        public async exportTermReview(athleteId: string, params: TermReviewExportRequest): Promise<TermReviewExportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audience: params.audience,
+                format:   params.format,
+                from:     params.from,
+                period:   params.period,
+                to:       params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/athletes/${encodeURIComponent(athleteId)}/term-review/export`, JSON.stringify(body), {headers})
+            return await resp.json() as TermReviewExportWire
+        }
+
+        /**
+         * Finance: `reports.finance`.
+         */
+        public async financeStats(params: ViewQuery): Promise<FinanceStatsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                teamId:        params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/finance`, undefined, {query})
+            return await resp.json() as FinanceStatsWire
+        }
+
+        public async ownerSnapshot(): Promise<OwnerSnapshotWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/snapshot`)
+            return await resp.json() as OwnerSnapshotWire
+        }
+
+        public async previewReportDigest(scheduleId: string, params: {
+    recipientUserId?: string
+}): Promise<ReportDigestWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                recipientUserId: params.recipientUserId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules/${encodeURIComponent(scheduleId)}/digest`, undefined, {query})
+            return await resp.json() as ReportDigestWire
+        }
+
+        /**
+         * The owner (or an owner / admin) removes a saved report; its schedules go with it.
+         */
+        public async removeSavedReport(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/reports/saved/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
+        public async reportCatalog(): Promise<ReportCatalogWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/catalog`)
+            return await resp.json() as ReportCatalogWire
+        }
+
+        public async reportRecipients(): Promise<{
+    recipients: ReportRecipientWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/recipients`)
+            return await resp.json() as {
+    recipients: ReportRecipientWire[]
+}
+        }
+
+        public async reportSchedules(): Promise<{
+    schedules: ReportScheduleViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules`)
+            return await resp.json() as {
+    schedules: ReportScheduleViewWire[]
+}
+        }
+
+        public async runReport(params: RunReportRequest): Promise<ReportRunWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/run`, JSON.stringify(params))
+            return await resp.json() as ReportRunWire
+        }
+
+        public async saveReport(params: SaveReportRequest): Promise<SavedReportViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                groupBy: params.groupBy,
+                id:      params.id,
+                key:     params.key,
+                name:    params.name,
+                shared:  params.shared,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/saved`, JSON.stringify(body), {headers})
+            return await resp.json() as SavedReportViewWire
+        }
+
+        /**
+         * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
+         */
+        public async saveReportSchedule(params: SaveScheduleRequest): Promise<ReportScheduleViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                active:           params.active,
+                attachCsv:        params.attachCsv,
+                cadence:          params.cadence,
+                dayOfMonth:       params.dayOfMonth,
+                hour:             params.hour,
+                id:               params.id,
+                recipientUserIds: params.recipientUserIds,
+                savedReportId:    params.savedReportId,
+                weekday:          params.weekday,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/schedules`, JSON.stringify(body), {headers})
+            return await resp.json() as ReportScheduleViewWire
+        }
+
+        /**
+         * `GET /reports/saved/summary`: the count of the academy's shared saved reports.
+         */
+        public async savedReportSummary(): Promise<SavedReportSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/saved/summary`)
+            return await resp.json() as SavedReportSummaryWire
+        }
+
+        public async savedReports(): Promise<{
+    reports: SavedReportViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/saved`)
+            return await resp.json() as {
+    reports: SavedReportViewWire[]
+}
+        }
+
+        public async termReview(athleteId: string, params: TermReviewQuery): Promise<TermReviewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                audience: params.audience,
+                from:     params.from,
+                period:   params.period,
+                to:       params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/athletes/${encodeURIComponent(athleteId)}/term-review`, undefined, {query})
+            return await resp.json() as TermReviewWire
+        }
+
+        /**
+         * Athletes the caller may open a term review for: on a team under their grants, by name.
+         */
+        public async termReviewAthletes(): Promise<TermReviewAthletesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/term-review/athletes`)
+            return await resp.json() as TermReviewAthletesWire
+        }
     }
 }

@@ -7,9 +7,8 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
-import type { comms } from "./comms";
-import type { core } from "./core";
-import type { service_kit } from "./service_kit";
+import type { lib } from "./service_kit";
+import type { src } from "./site";
 
 /**
  * notifications — turns intents (from events and internal calls) into an inbox row and
@@ -19,6 +18,517 @@ import type { service_kit } from "./service_kit";
  * announcements with audiences; daily digests.
  */
 export namespace notifications {
+    export interface AdminSettingsWire {
+        templates: NotificationTemplateWire[]
+        defaults: { [key: string]: { [key: string]: boolean } }
+        modes: { [key: string]: string }
+        quietHours: {
+            enabled: boolean
+            start: string
+            end: string
+        }
+        digestAt: string
+        timezone: string
+        categories: CategoryViewWire[]
+        channels: {
+            channel: string
+            label: string
+            available: boolean
+        }[]
+        /**
+         * Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback).
+         */
+        fallback: FallbackChannel[]
+
+        /**
+         * The WhatsApp template notifications send and Meta's approval status per language.
+         */
+        whatsappTemplate: {
+            name: string
+            languages: TemplateReadiness[]
+        }
+
+        canEdit: boolean
+    }
+
+    export interface AnnouncementInputWire {
+        audience: AudienceWire
+        channels: string[]
+        title: string
+        body: string
+        translations?: { [key: string]: {
+            title: string
+            body: string
+        } }
+        pinned?: boolean
+        sendAt: string | null
+        idempotencyKey: string
+    }
+
+    export interface AnnouncementProgress {
+        /**
+         * Recipients resolved when it was sent / scheduled.
+         */
+        recipients: number
+
+        /**
+         * Recipients handled so far (their inbox row exists).
+         */
+        handled: number
+
+        /**
+         * Channel sends out to a provider or in the inbox (sent / delivered / opened …).
+         */
+        delivered: number
+
+        /**
+         * Channel sends still queued (deferred by quiet hours, digest, retry).
+         */
+        pending: number
+
+        /**
+         * Channel sends that failed or bounced: each one is in the delivery log.
+         */
+        failed: number
+
+        /**
+         * Channels a recipient's preferences or the academy's set-up left out.
+         */
+        skipped: number
+    }
+
+    export interface AnnouncementWire {
+        id: string
+        title: string
+        body: string
+        publishedAt: string
+        audience: string
+        author: string
+        pinned: boolean
+        /**
+         * `sending` while the background fan-out runs, then `sent` (or `sent_with_failures`).
+         */
+        status: "sending" | "sent" | "sent_with_failures"
+
+        /**
+         * Delivery progress (ACA-2120): staff who may send only; null for everyone else.
+         */
+        progress: AnnouncementProgress | null
+    }
+
+    export interface AudienceOptionsWire {
+        scopes: {
+            id: string
+            name: string
+            kind: string
+            path: string
+        }[]
+        teams: {
+            id: string
+            name: string
+            branchScopeId: string
+            branchName: string
+            sportKey: string
+        }[]
+        personas: {
+            persona: string
+            label: string
+            description: string
+        }[]
+    }
+
+    export interface AudienceWire {
+        scopeIds: string[]
+        teamIds: string[]
+        personas: string[]
+    }
+
+    export interface AudienceWire {
+        scopeIds: string[]
+        teamIds: string[]
+        personas: string[]
+    }
+
+    export interface CancelWorkflowRunRequest {
+        idempotencyKey: string
+        system?: boolean
+    }
+
+    export interface CategoryViewWire {
+        category: string
+        label: string
+        description: string
+        mandatory: boolean
+        mandatoryReason: string | null
+        locked: string[]
+    }
+
+    /**
+     * A literal union (not `typeof …[number]`): Encore's parser reads it on the wire type.
+     */
+    export type CopyChannel = "push" | "sms" | "whatsapp" | "email"
+
+    export interface CopyVersionWire {
+        subject: string | null
+        body: string
+        version: number
+        updatedAt: string
+        /**
+         * The copy filled with the sample values (what a recipient would read).
+         */
+        preview: {
+            subject: string | null
+            body: string
+        }
+    }
+
+    export interface CreateShortLinkRequest {
+        /**
+         * An http(s) URL on an Academorix host.
+         */
+        target: string
+
+        /**
+         * sms | whatsapp | push | qr — never email.
+         */
+        channel: string
+
+        /**
+         * ISO date-time; omitted = never expires.
+         */
+        expiresAt?: string
+
+        idempotencyKey: string
+    }
+
+    export interface DeliveryLogRowWire {
+        id: string
+        notificationId: string
+        recipientUserId: string
+        channel: string
+        mode: string
+        status: string
+        attempts: {
+            at: string
+            status: string
+            error?: string
+        }[]
+        providerRef: string | null
+        nextRetryAt: string | null
+        lastError: string | null
+        createdAt: string
+        title: string
+        category: string
+        kind: string
+        canRetry: boolean
+        recipientName: string
+    }
+
+    export interface DiscardJobRequest {
+        idempotencyKey: string
+    }
+
+    export interface EmailBrandingPreviewWire {
+        template: string
+        locale: string
+        subject: string
+        html: string
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type FallbackChannel = "sms" | "email"
+
+    /**
+     * * Backlog 13.7 — monthly limits on the managed senders (Academorix's own SMS / WhatsApp accounts).
+     * * BYO accounts are the academy's own bill and are never limited. Usage is counted from the delivery
+     * * log (units for SMS, one per WhatsApp message), so there is no counter to drift. The limit is the
+     * * academy plan's `managedMessagesPerMonth` per channel (row 20.40; `null` = unlimited).
+     * *
+     * * The owner's never-metered list (`isBillingExemptNotice` in the domain: every safeguarding kind,
+     * * the incident reports, the family's attendance / check-in notices and the three account security
+     * * notices) is never counted toward `managedUsed` and never blocked: those texts go out even when
+     * * the academy is over its limit. "Never blocked" and "never metered" are one rule on purpose: a
+     * * notice that is sent over the limit but still counted would push the academy's ordinary texts
+     * * out instead.
+     * * Their SMS / WhatsApp words are always Academorix's fixed wording (`fixedTextWording`), so no
+     * * academy copy can ride on them free of the allowance. WhatsApp never carries the child-safety
+     * * kinds today (`TEXT_POLICY`), so for them its check is a backstop; the opted-in attendance /
+     * * check-in notices can go by WhatsApp and are exempt there too.
+     */
+    export type ManagedChannel = "sms" | "whatsapp"
+
+    export interface ManagedUsage {
+        channel: ManagedChannel
+        /**
+         * Managed sends this month that count toward the allowance.
+         */
+        used: number
+
+        /**
+         * Managed sends this month on the never-metered list (safety, check-in, account security): sent
+         * and billed by the provider, but not counted toward the allowance. `used + notCounted` matches
+         * the provider bill.
+         */
+        notCounted: number
+
+        /**
+         * The plan's monthly allowance on this channel; null = unlimited.
+         */
+        limit: number | null
+    }
+
+    export interface NotificationCountsWire {
+        unread: number
+        read: number
+        archived: number
+        unreadByCategory: { [key: string]: number }
+        /**
+         * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
+         * not yet answered by an inline action. The only count the console's Activity badge shows.
+         */
+        needsYou: number
+    }
+
+    export interface NotificationTemplateWire {
+        key: string
+        category: string
+        name: string
+        description: string
+        channels: string[]
+        emailTemplate: string | null
+        mandatory: boolean
+        /**
+         * Deliveries of this kind in the last 30 days.
+         */
+        sent30d: number
+
+        /**
+         * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+         * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+         */
+        copy: TemplateCopyState
+    }
+
+    export interface NotificationWire {
+        id: string
+        recipientUserId: string
+        category: string
+        kind: string
+        title: string
+        body: string
+        athleteId: string | null
+        createdAt: string
+        readAt: string | null
+        archivedAt: string | null
+        mandatory: boolean
+        deepLink: {
+            mobile: string
+            console: string
+        } | null
+        actions: {
+            kind: string
+            label: string
+            navigates: boolean
+        }[]
+        actedWith: string | null
+        /**
+         * Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain).
+         */
+        needsYou: boolean
+
+        /**
+         * The time limit of a needs-you notice whose kind has one (ISO time), else null.
+         */
+        deadline: string | null
+
+        data: { [key: string]: string | number | boolean | null }
+        /**
+         * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
+         * reader keeps "Suggest AI on tasks" on; attached at delivery only when the assistant allowed it.
+         */
+        ai: {
+            kind: string
+            capability: string
+            recordRef: string | null
+        } | null
+    }
+
+    export interface PreferencePatchWire {
+        timezone?: string
+        quietHours?: {
+            enabled: boolean
+            start: string
+            end: string
+        }
+        digestAt?: string
+        mode?: { [key: string]: string }
+        matrix?: { [key: string]: { [key: string]: boolean } }
+        children?: { [key: string]: {
+            paused?: boolean
+            matrix?: { [key: string]: { [key: string]: boolean } }
+        } | null }
+    }
+
+    export interface PreferenceWire {
+        userId: string
+        timezone: string
+        matrix: { [key: string]: { [key: string]: boolean } }
+        quietHours: {
+            enabled: boolean
+            start: string
+            end: string
+        }
+        mode: { [key: string]: string }
+        digestAt: string
+        children: { [key: string]: {
+            paused?: boolean
+            matrix?: { [key: string]: { [key: string]: boolean } }
+        } }
+    }
+
+    export interface PreferencesViewWire {
+        preference: PreferenceWire
+        categories: CategoryViewWire[]
+        channels: {
+            channel: string
+            label: string
+            available: boolean
+        }[]
+        /**
+         * Guardians: the children per-child settings apply to.
+         */
+        children: {
+            athleteId: string
+            name: string
+        }[]
+
+        pushDevices: number
+    }
+
+    export interface RetryJobRequest {
+        idempotencyKey: string
+    }
+
+    export interface SaveTemplateCopyRequest {
+        idempotencyKey: string
+        channel: string
+        status: "draft" | "published" | "removed"
+        subject?: string | null
+        body?: string
+    }
+
+    export interface ShortLinkWire {
+        url: string
+        expiresAt: string | null
+    }
+
+    export interface SmsCredentialsWire {
+        provider: string
+        values: { [key: string]: string }
+        idempotencyKey: string
+    }
+
+    export interface SmsProviderInputWire {
+        version: number
+        provider: string
+        accountModel: string
+        sender: string
+        idempotencyKey: string
+    }
+
+    export interface SmsProviderViewWire {
+        channel: "sms"
+        provider: src.SmsProviderId | null
+        accountModel: src.AccountModel
+        sender: string | null
+        status: "unconfigured" | "unverified" | "verified" | "paused"
+        pausedReason: string | null
+        verifiedAt: string | null
+        credentials: {
+            set: boolean
+            setAt: string | null
+            setByName: string | null
+        }
+        managedAvailable: {
+            unifonic: boolean
+            twilio: boolean
+        }
+        credentialFields: {
+            provider: src.SmsProviderId
+            fields: {
+                name: string
+                label: string
+                secret: boolean
+            }[]
+        }[]
+        canEdit: boolean
+        /**
+         * Whether the caller may write or replace the credentials (`notifications.providers.manage`).
+         */
+        canEditCredentials: boolean
+
+        version: number
+    }
+
+    export interface SmsVerifyWire {
+        testNumber: string
+        idempotencyKey: string
+    }
+
+    export type TemplateCopyState = "standard" | "draft" | "published"
+
+    export interface TemplateCopyWire {
+        key: string
+        locale: string
+        canEdit: boolean
+        /**
+         * The `{{variables}}` this key allows, with the sample the preview uses.
+         */
+        variables: {
+            name: string
+            sample: string
+        }[]
+
+        channels: {
+            channel: CopyChannel
+            /**
+             * sms / whatsapp send the body only.
+             */
+            hasSubject: boolean
+
+            draft: CopyVersionWire | null
+            published: CopyVersionWire | null
+        }[]
+    }
+
+    export interface TemplateReadiness {
+        language: string
+        status: "APPROVED" | "PENDING" | "REJECTED" | "PAUSED" | "DISABLED" | "MISSING"
+    }
+
+    export interface TestSendResultWire {
+        channel: string
+        status: "sent" | "skipped" | "failed"
+        note: string | null
+    }
+
+    export interface WorkflowRunRequest {
+        system?: boolean
+    }
+
+    export interface WorkflowRunsRequest {
+        /**
+         * `stuck` (default): failed, or running / compensating and not moved for 15 minutes.
+         */
+        view?: "stuck" | "recent"
+
+        /**
+         * Platform operators only: runs without an academy.
+         */
+        system?: boolean
+    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -172,16 +682,16 @@ export namespace notifications {
         }
 
         public async backgroundJobs(): Promise<{
-    items: core.BackgroundJob[]
+    items: src.BackgroundJob[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/jobs`)
             return await resp.json() as {
-    items: core.BackgroundJob[]
+    items: src.BackgroundJob[]
 }
         }
 
-        public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<service_kit.WorkflowRunDetailWire> {
+        public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -193,7 +703,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/workflow-runs/${encodeURIComponent(id)}/cancel`, undefined, {headers, query})
-            return await resp.json() as service_kit.WorkflowRunDetailWire
+            return await resp.json() as lib.WorkflowRunDetailWire
         }
 
         /**
@@ -224,7 +734,7 @@ export namespace notifications {
          * "Try again" is offered. The service is told through `background-job-resume` with `discard`
          * (each producer already subscribes); the audit line carries the job id only.
          */
-        public async discardBackgroundJob(id: string, params: DiscardJobRequest): Promise<core.BackgroundJob> {
+        public async discardBackgroundJob(id: string, params: DiscardJobRequest): Promise<src.BackgroundJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -232,7 +742,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/jobs/${encodeURIComponent(id)}/discard`, undefined, {headers})
-            return await resp.json() as core.BackgroundJob
+            return await resp.json() as src.BackgroundJob
         }
 
         /**
@@ -433,7 +943,7 @@ export namespace notifications {
          * that ran it, as the member (who must be the one who started it). Refused when the job can't be
          * retried (`retryable` false on the wire) or another job now holds its key.
          */
-        public async retryBackgroundJob(id: string, params: RetryJobRequest): Promise<core.BackgroundJob> {
+        public async retryBackgroundJob(id: string, params: RetryJobRequest): Promise<src.BackgroundJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -441,7 +951,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/jobs/${encodeURIComponent(id)}/retry`, undefined, {headers})
-            return await resp.json() as core.BackgroundJob
+            return await resp.json() as src.BackgroundJob
         }
 
         /**
@@ -611,7 +1121,8 @@ export namespace notifications {
         /**
          * `PUT /notifications/admin/providers/sms/credentials` — write-only BYO credentials (7.2, 7.4).
          * Encrypted at rest; the response and the audit event carry no value. `sensitive` keeps the
-         * request out of traces.
+         * request out of traces. Needs `notifications.providers.manage` (ACA-2676); settings checks it
+         * again on the write itself.
          */
         public async setSmsProviderCredentials(params: SmsCredentialsWire): Promise<SmsProviderViewWire> {
             // Convert our params into the objects we need for the request
@@ -818,7 +1329,7 @@ export namespace notifications {
             return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
         }
 
-        public async workflowRun(id: string, params: WorkflowRunRequest): Promise<service_kit.WorkflowRunDetailWire> {
+        public async workflowRun(id: string, params: WorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 system: params.system === undefined ? undefined : String(params.system),
@@ -826,10 +1337,10 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflow-runs/${encodeURIComponent(id)}`, undefined, {query})
-            return await resp.json() as service_kit.WorkflowRunDetailWire
+            return await resp.json() as lib.WorkflowRunDetailWire
         }
 
-        public async workflowRuns(params: WorkflowRunsRequest): Promise<service_kit.WorkflowRunsWire> {
+        public async workflowRuns(params: WorkflowRunsRequest): Promise<lib.WorkflowRunsWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 system: params.system === undefined ? undefined : String(params.system),
@@ -838,514 +1349,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflow-runs`, undefined, {query})
-            return await resp.json() as service_kit.WorkflowRunsWire
+            return await resp.json() as lib.WorkflowRunsWire
         }
-    }
-
-    export interface AdminSettingsWire {
-        templates: NotificationTemplateWire[]
-        defaults: { [key: string]: { [key: string]: boolean } }
-        modes: { [key: string]: string }
-        quietHours: {
-            enabled: boolean
-            start: string
-            end: string
-        }
-        digestAt: string
-        timezone: string
-        categories: CategoryViewWire[]
-        channels: {
-            channel: string
-            label: string
-            available: boolean
-        }[]
-        /**
-         * Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback).
-         */
-        fallback: FallbackChannel[]
-
-        /**
-         * The WhatsApp template notifications send and Meta's approval status per language.
-         */
-        whatsappTemplate: {
-            name: string
-            languages: TemplateReadiness[]
-        }
-
-        canEdit: boolean
-    }
-
-    export interface AnnouncementInputWire {
-        audience: AudienceWire
-        channels: string[]
-        title: string
-        body: string
-        translations?: { [key: string]: {
-            title: string
-            body: string
-        } }
-        pinned?: boolean
-        sendAt: string | null
-        idempotencyKey: string
-    }
-
-    export interface AnnouncementWire {
-        id: string
-        title: string
-        body: string
-        publishedAt: string
-        audience: string
-        author: string
-        pinned: boolean
-        /**
-         * `sending` while the background fan-out runs, then `sent` (or `sent_with_failures`).
-         */
-        status: "sending" | "sent" | "sent_with_failures"
-
-        /**
-         * Delivery progress (ACA-2120): staff who may send only; null for everyone else.
-         */
-        progress: AnnouncementProgress | null
-    }
-
-    export interface AudienceOptionsWire {
-        scopes: {
-            id: string
-            name: string
-            kind: string
-            path: string
-        }[]
-        teams: {
-            id: string
-            name: string
-            branchScopeId: string
-            branchName: string
-            sportKey: string
-        }[]
-        personas: {
-            persona: string
-            label: string
-            description: string
-        }[]
-    }
-
-    export interface AudienceWire {
-        scopeIds: string[]
-        teamIds: string[]
-        personas: string[]
-    }
-
-    export interface AudienceWire {
-        scopeIds: string[]
-        teamIds: string[]
-        personas: string[]
-    }
-
-    export interface CancelWorkflowRunRequest {
-        idempotencyKey: string
-        system?: boolean
-    }
-
-    export interface CategoryViewWire {
-        category: string
-        label: string
-        description: string
-        mandatory: boolean
-        mandatoryReason: string | null
-        locked: string[]
-    }
-
-    export interface CopyVersionWire {
-        subject: string | null
-        body: string
-        version: number
-        updatedAt: string
-        /**
-         * The copy filled with the sample values (what a recipient would read).
-         */
-        preview: {
-            subject: string | null
-            body: string
-        }
-    }
-
-    export interface CreateShortLinkRequest {
-        /**
-         * An http(s) URL on an Academorix host.
-         */
-        target: string
-
-        /**
-         * sms | whatsapp | push | qr — never email.
-         */
-        channel: string
-
-        /**
-         * ISO date-time; omitted = never expires.
-         */
-        expiresAt?: string
-
-        idempotencyKey: string
-    }
-
-    export interface DeliveryLogRowWire {
-        id: string
-        notificationId: string
-        recipientUserId: string
-        channel: string
-        mode: string
-        status: string
-        attempts: {
-            at: string
-            status: string
-            error?: string
-        }[]
-        providerRef: string | null
-        nextRetryAt: string | null
-        lastError: string | null
-        createdAt: string
-        title: string
-        category: string
-        kind: string
-        canRetry: boolean
-        recipientName: string
-    }
-
-    export interface DiscardJobRequest {
-        idempotencyKey: string
-    }
-
-    export interface EmailBrandingPreviewWire {
-        template: string
-        locale: string
-        subject: string
-        html: string
-    }
-
-    export interface NotificationCountsWire {
-        unread: number
-        read: number
-        archived: number
-        unreadByCategory: { [key: string]: number }
-        /**
-         * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
-         * not yet answered by an inline action. The only count the console's Activity badge shows.
-         */
-        needsYou: number
-    }
-
-    export interface NotificationTemplateWire {
-        key: string
-        category: string
-        name: string
-        description: string
-        channels: string[]
-        emailTemplate: string | null
-        mandatory: boolean
-        /**
-         * Deliveries of this kind in the last 30 days.
-         */
-        sent30d: number
-
-        /**
-         * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
-         * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
-         */
-        copy: TemplateCopyState
-    }
-
-    export interface NotificationWire {
-        id: string
-        recipientUserId: string
-        category: string
-        kind: string
-        title: string
-        body: string
-        athleteId: string | null
-        createdAt: string
-        readAt: string | null
-        archivedAt: string | null
-        mandatory: boolean
-        deepLink: {
-            mobile: string
-            console: string
-        } | null
-        actions: {
-            kind: string
-            label: string
-            navigates: boolean
-        }[]
-        actedWith: string | null
-        /**
-         * Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain).
-         */
-        needsYou: boolean
-
-        /**
-         * The time limit of a needs-you notice whose kind has one (ISO time), else null.
-         */
-        deadline: string | null
-
-        data: { [key: string]: string | number | boolean | null }
-        /**
-         * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
-         * reader keeps "Suggest AI on tasks" on; attached at delivery only when the assistant allowed it.
-         */
-        ai: {
-            kind: string
-            capability: string
-            recordRef: string | null
-        } | null
-    }
-
-    export interface PreferencePatchWire {
-        timezone?: string
-        quietHours?: {
-            enabled: boolean
-            start: string
-            end: string
-        }
-        digestAt?: string
-        mode?: { [key: string]: string }
-        matrix?: { [key: string]: { [key: string]: boolean } }
-        children?: { [key: string]: {
-            paused?: boolean
-            matrix?: { [key: string]: { [key: string]: boolean } }
-        } | null }
-    }
-
-    export interface PreferenceWire {
-        userId: string
-        timezone: string
-        matrix: { [key: string]: { [key: string]: boolean } }
-        quietHours: {
-            enabled: boolean
-            start: string
-            end: string
-        }
-        mode: { [key: string]: string }
-        digestAt: string
-        children: { [key: string]: {
-            paused?: boolean
-            matrix?: { [key: string]: { [key: string]: boolean } }
-        } }
-    }
-
-    export interface PreferencesViewWire {
-        preference: PreferenceWire
-        categories: CategoryViewWire[]
-        channels: {
-            channel: string
-            label: string
-            available: boolean
-        }[]
-        /**
-         * Guardians: the children per-child settings apply to.
-         */
-        children: {
-            athleteId: string
-            name: string
-        }[]
-
-        pushDevices: number
-    }
-
-    export interface RetryJobRequest {
-        idempotencyKey: string
-    }
-
-    export interface SaveTemplateCopyRequest {
-        idempotencyKey: string
-        channel: string
-        status: "draft" | "published" | "removed"
-        subject?: string | null
-        body?: string
-    }
-
-    export interface ShortLinkWire {
-        url: string
-        expiresAt: string | null
-    }
-
-    export interface SmsCredentialsWire {
-        provider: string
-        values: { [key: string]: string }
-        idempotencyKey: string
-    }
-
-    export interface SmsProviderInputWire {
-        version: number
-        provider: string
-        accountModel: string
-        sender: string
-        idempotencyKey: string
-    }
-
-    export interface SmsProviderViewWire {
-        channel: "sms"
-        provider: comms.SmsProviderId | null
-        accountModel: comms.AccountModel
-        sender: string | null
-        status: "unconfigured" | "unverified" | "verified" | "paused"
-        pausedReason: string | null
-        verifiedAt: string | null
-        credentials: {
-            set: boolean
-            setAt: string | null
-            setByName: string | null
-        }
-        managedAvailable: {
-            unifonic: boolean
-            twilio: boolean
-        }
-        credentialFields: {
-            provider: comms.SmsProviderId
-            fields: {
-                name: string
-                label: string
-                secret: boolean
-            }[]
-        }[]
-        canEdit: boolean
-        version: number
-    }
-
-    export interface SmsVerifyWire {
-        testNumber: string
-        idempotencyKey: string
-    }
-
-    export type TemplateCopyState = "standard" | "draft" | "published"
-
-    export interface TemplateCopyWire {
-        key: string
-        locale: string
-        canEdit: boolean
-        /**
-         * The `{{variables}}` this key allows, with the sample the preview uses.
-         */
-        variables: {
-            name: string
-            sample: string
-        }[]
-
-        channels: {
-            channel: CopyChannel
-            /**
-             * sms / whatsapp send the body only.
-             */
-            hasSubject: boolean
-
-            draft: CopyVersionWire | null
-            published: CopyVersionWire | null
-        }[]
-    }
-
-    export interface TemplateReadiness {
-        language: string
-        status: "APPROVED" | "PENDING" | "REJECTED" | "PAUSED" | "DISABLED" | "MISSING"
-    }
-
-    export interface TestSendResultWire {
-        channel: string
-        status: "sent" | "skipped" | "failed"
-        note: string | null
-    }
-
-    export interface WorkflowRunRequest {
-        system?: boolean
-    }
-
-    export interface WorkflowRunsRequest {
-        /**
-         * `stuck` (default): failed, or running / compensating and not moved for 15 minutes.
-         */
-        view?: "stuck" | "recent"
-
-        /**
-         * Platform operators only: runs without an academy.
-         */
-        system?: boolean
-    }
-
-    export interface AnnouncementProgress {
-        /**
-         * Recipients resolved when it was sent / scheduled.
-         */
-        recipients: number
-
-        /**
-         * Recipients handled so far (their inbox row exists).
-         */
-        handled: number
-
-        /**
-         * Channel sends out to a provider or in the inbox (sent / delivered / opened …).
-         */
-        delivered: number
-
-        /**
-         * Channel sends still queued (deferred by quiet hours, digest, retry).
-         */
-        pending: number
-
-        /**
-         * Channel sends that failed or bounced: each one is in the delivery log.
-         */
-        failed: number
-
-        /**
-         * Channels a recipient's preferences or the academy's set-up left out.
-         */
-        skipped: number
-    }
-
-    /**
-     * A literal union (not `typeof …[number]`): Encore's parser reads it on the wire type.
-     */
-    export type CopyChannel = "push" | "sms" | "whatsapp" | "email"
-
-    /**
-     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
-     */
-    export type FallbackChannel = "sms" | "email"
-
-    /**
-     * * Backlog 13.7 — monthly limits on the managed senders (Academorix's own SMS / WhatsApp accounts).
-     * * BYO accounts are the academy's own bill and are never limited. Usage is counted from the delivery
-     * * log (units for SMS, one per WhatsApp message), so there is no counter to drift. The limit is the
-     * * academy plan's `managedMessagesPerMonth` per channel (row 20.40; `null` = unlimited).
-     * *
-     * * The owner's never-metered list (`isBillingExemptNotice` in the domain: every safeguarding kind,
-     * * the incident reports, the family's attendance / check-in notices and the three account security
-     * * notices) is never counted toward `managedUsed` and never blocked: those texts go out even when
-     * * the academy is over its limit. "Never blocked" and "never metered" are one rule on purpose: a
-     * * notice that is sent over the limit but still counted would push the academy's ordinary texts
-     * * out instead.
-     * * Their SMS / WhatsApp words are always Academorix's fixed wording (`fixedTextWording`), so no
-     * * academy copy can ride on them free of the allowance. WhatsApp never carries the child-safety
-     * * kinds today (`TEXT_POLICY`), so for them its check is a backstop; the opted-in attendance /
-     * * check-in notices can go by WhatsApp and are exempt there too.
-     */
-    export type ManagedChannel = "sms" | "whatsapp"
-
-    export interface ManagedUsage {
-        channel: ManagedChannel
-        /**
-         * Managed sends this month that count toward the allowance.
-         */
-        used: number
-
-        /**
-         * Managed sends this month on the never-metered list (safety, check-in, account security): sent
-         * and billed by the provider, but not counted toward the allowance. `used + notCounted` matches
-         * the provider bill.
-         */
-        notCounted: number
-
-        /**
-         * The plan's monthly allowance on this channel; null = unlimited.
-         */
-        limit: number | null
     }
 }

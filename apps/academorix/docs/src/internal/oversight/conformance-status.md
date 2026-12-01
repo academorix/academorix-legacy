@@ -65,7 +65,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 | The nine decisions that deserve their own ADR | MISSING | OK (Proposed) | 0060 package, 0061 privacy, 0062 route table, 0063 wire protocol, 0064 jurisdiction and languages, 0065 audit and governed writes, 0066 cells and the Apps catalogue; the authority principal and realm hosts are ADR 0056 and 0057 (Accepted, sign-in session). The owner accepts them |
 | 0004 file purposes registered | OK | OPEN (BACKEND) | new purposes listed in `BACKEND-BRIEF.md` section 6, row 17 |
 | 0007, 0038 AI engine and credits | DEVIATION-ACCIDENTAL, MISSING | OPEN (BACKEND, owner) | Assistant through `platform/ai`, flag, evals; who pays for an authority's Assistant use is owner question 3 of the brief |
-| 0008 error element and reporter | MISSING | OK for the app; BUILD LANE for the DSN | `RouteError` on every route, `reportError` called by every boundary and by uncaught faults, build id and request id on the error page; Sentry itself is not wired (`VITE_OVERSIGHT_SENTRY_DSN`, `connect-src`, `cap-observability`) |
+| 0008 error element and reporter | MISSING | OK for the app; OWNER for the DSN | `RouteError` on every route, `reportError` called by every boundary and by uncaught faults, build id and request id on the error page; Sentry is wired (ACA-812): `lib/sentry.ts` starts it after the first paint when the build has `VITE_OVERSIGHT_SENTRY_DSN`, every event goes through `lib/error-scrub.ts`, and the Worker lets the DSN host into `connect-src` through `ERROR_REPORTER_ORIGIN`; the owner sets the DSN, `ERROR_REPORTER_ORIGIN` and `cap-observability` per environment |
 | 0010 placement | OK / see rows | OPEN (owner) | ADR 0066 recommends an eighth group; the go is pending |
 | 0014 host map, Worker, CORS | DEVIATION-ACCIDENTAL | OK for the Worker; BUILD LANE for the runbook | the authority-host Worker and the same-origin proxy are built, so no CORS origin is needed; `apps/academorix/docs/src/internal/runbooks/domains.md` and the host map are the build lane's |
 | 0018, 0019 generated hooks, endpoint registry | DEVIATION | OK (decided) | ADR 0062 |
@@ -119,7 +119,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 | Item | Was | Now | Evidence |
 | --- | --- | --- | --- |
 | Routing error element | DEVIATION-ACCIDENTAL | OK | `RouteError` on every route |
-| Error boundaries, reporter | MISSING | OK for the seam; BUILD LANE for Sentry | see ADR 0008 above |
+| Error boundaries, reporter | MISSING | OK; OWNER for the DSN | Sentry wired (ACA-812); see ADR 0008 above |
 | Analytics | DEVIATION-ACCIDENTAL | OK (decided: none) | DPIA row "Analytics: none" |
 | Package scripts | DEVIATION-ACCIDENTAL | OK | the lint runs the console's check scripts through `--root`; `build` runs the dist check and the budget |
 | Fixture sentinel, production build holds no fixture | DEVIATION-ACCIDENTAL | OK, not run | `check-no-fixtures --dist`, `scripts/dist-rules.mjs` |

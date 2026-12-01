@@ -155,4 +155,86 @@ describe("memberAuthData", () => {
       ),
     ).toBe("ok");
   });
+
+  it("ACA-2718: a linked chat's turn is read-only; the approved write needs a live one-use grant", async () => {
+    const t = await academy("mauthch");
+    const userId = await member(t.tenantId);
+    const turn = await identity.memberAuthData({
+      tenantId: t.tenantId,
+      userId,
+      purpose: "ai.channel.linked_member",
+    });
+    expect(turn.authData).toMatchObject({
+      tenantID: t.tenantId,
+      userID: userId,
+      purpose: "ai.channel.linked_member",
+      readOnly: true,
+      sessionID: null,
+      operator: false,
+      actingFor: null,
+    });
+    expect(turn.authData?.aiChannelWrite ?? null).toBeNull();
+    // Verify D2: a system caller (a job, a subscriber, a public handler) asking for the write
+    // purpose on its own word gets nothing: no grant is refused, a made-up or unknown grant is
+    // null (the assistant's redeem finds nothing). The full flow with a real grant, a used one and
+    // an expired one is in assistant channels/link.test.ts.
+    expect(
+      await code(
+        identity.memberAuthData({
+          tenantId: t.tenantId,
+          userId,
+          purpose: "ai.channel.approved_write",
+        }),
+      ),
+    ).toBe("permission_denied");
+    const forged = await identity.memberAuthData({
+      tenantId: t.tenantId,
+      userId,
+      purpose: "ai.channel.approved_write",
+      grantId: "A".repeat(32),
+    });
+    expect(forged.authData).toBeNull();
+    // A read purpose never takes a grant.
+    expect(
+      await code(
+        identity.memberAuthData({
+          tenantId: t.tenantId,
+          userId,
+          purpose: "ai.channel.linked_member",
+          grantId: "A".repeat(32),
+        }),
+      ),
+    ).toBe("permission_denied");
+    // Never inside a person's request, whatever the purpose.
+    const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+    expect(
+      await code(
+        identity.memberAuthData(
+          {
+            tenantId: t.tenantId,
+            userId,
+            purpose: "ai.channel.approved_write",
+            grantId: "A".repeat(32),
+          },
+          { authData: owner },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // Nor may a person's request redeem a grant at the assistant itself.
+    expect(
+      await code(
+        assistant.redeemChannelWriteGrant(
+          { grantId: "A".repeat(32), tenantId: t.tenantId, userId },
+          { authData: owner },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // Not a member: nothing, for a chat purpose too.
+    const stranger = await identity.memberAuthData({
+      tenantId: t.tenantId,
+      userId: newPublicId("user"),
+      purpose: "ai.channel.linked_member",
+    });
+    expect(stranger.authData).toBeNull();
+  });
 });

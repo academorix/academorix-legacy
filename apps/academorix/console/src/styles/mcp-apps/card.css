@@ -1,0 +1,70 @@
+/*
+ * The look of the cards inside outside assistants (ACA-2727, apps/academorix/docs/src/internal/standards/ui.md "Cards inside outside
+ * assistants"): the console's own layers in the console's order (src/styles.css), with only the HeroUI
+ * component styles the Stackra parts of the cards use. Tailwind scans the cards and the Stackra parts'
+ * sources, never the whole console. Barlow 400 and 600 (Latin) are inlined by the build as data: URIs: the
+ * frame loads nothing from outside (font-src data: only); other scripts take the theme's fallback faces.
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss" source(none);
+@import "@heroui/styles/base/base.css" layer(base);
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/description.css" layer(components);
+@import "@heroui/styles/components/surface.css" layer(components);
+@import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/typography.css" layer(components);
+@import "@heroui/styles/components/separator.css" layer(components);
+@import "@heroui/styles/components/spinner.css" layer(components);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/alert.css" layer(components);
+@import "@heroui/styles/components/checkbox.css" layer(components);
+@import "@heroui/styles/components/scroll-shadow.css" layer(components);
+@import "@heroui/styles/components/table.css" layer(components);
+@import "@heroui/styles/components/tooltip.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "@academorix/brand/tokens.css";
+@import "@academorix/theming/theme.css";
+@import "@academorix/theming/roles.css";
+@import "@academorix/theming/surfaces.css";
+@import "../stackra-bridge.css";
+
+@source "./";
+@source "../../node_modules/@stackra/ui/src/react";
+@source "../../node_modules/@stackra/ui/src/core";
+
+@custom-variant dark (&:is(.dark *));
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2")
+    format("woff2");
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    background: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--foreground);
+  }
+}

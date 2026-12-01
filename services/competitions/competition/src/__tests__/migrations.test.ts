@@ -16,6 +16,7 @@ const TENANT_TABLES = [
   "ladder_players",
   "ladder_challenges",
   "comp_team_site",
+  "scoreboard_links",
 ];
 
 describe("competition migrations", () => {
@@ -31,9 +32,11 @@ describe("competition migrations", () => {
       });
   });
 
-  it("there are no global-by-design tables", async () => {
+  it("the only global-by-design table is scoreboard_tokens (hash + ids, no PII)", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([]);
+    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([
+      "scoreboard_tokens",
+    ]);
   });
 
   it("entities and migrations agree", async () => {

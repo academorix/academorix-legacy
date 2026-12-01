@@ -113,3 +113,17 @@ export const passkeyStepUpChallenges = new StructKeyspace<
   keyPattern: "identity/step-up-passkey/:session",
   defaultExpiry: expireInMinutes(10),
 });
+
+/**
+ * Passkey ceremonies the server started for someone with no session yet (ACA-2765): the SHA-256 of
+ * each sign-in challenge it issued (Better Auth's browser options, the app's native options). A
+ * signed-out page may report its failed ceremony only with one of these (passkey-client-report.ts),
+ * once; nothing else is kept (never the challenge itself, who asked or from where).
+ */
+export const passkeyReportChallenges = new StructKeyspace<{ hash: string }, { issuedAt: number }>(
+  cluster,
+  {
+    keyPattern: "identity/passkey-report/:hash",
+    defaultExpiry: expireInMinutes(10),
+  },
+);

@@ -29,6 +29,7 @@ import {
   flagOverrideChanged,
   type FlagOverrideChangedV1,
 } from "../../../../../../platform/config/src/infra/topics";
+import { alertOnLastAttempt } from "../../../../../../platform/service-kit/account-erased-retry";
 import {
   accountErased,
   type AccountErasedV1,
@@ -50,6 +51,7 @@ import {
   sendTakeDownNotices,
 } from "../../external_publishing/services/external-records.service";
 import { factsMode } from "../functions/athlete-order.function";
+import { centreAnswerNewer, centreOrderOf } from "../../feed/services/consent-order";
 import { hub } from "../../realtime/listeners/fanout.listener";
 import { lockFacts } from "../../access/services/context.service";
 import { communityOnForAcademy, forgetTenant } from "../../access/services/gate.service";
@@ -506,22 +508,30 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: n
   if (msg.version !== 1 || !CENTRE_KINDS.has(msg.kind)) return { held: 0 };
   // F8: only the facts on file and the academy's own posts change here: the flag is never asked.
   if (!(await isKnownTenant(msg.tenantId))) return { held: 0 };
-  return applyConsentDecision(msg);
+  // ACA-2584 (D-A): the answer IN FORCE (a lapsed unversioned or legacy photo yes is a no), as
+  // people's mirror keeps it and `mediaConsents` answers it; an older event carries only `granted`.
+  return applyConsentDecision({ ...msg, granted: msg.inForce ?? msg.granted });
 }
 
 /** The Consent Centre answers the community follows: Marketing only for sharing outside (CD-22). */
 const CENTRE_KINDS = new Set(["photo", "video", "marketing"]);
 
-/** One Consent Centre answer applied to the facts and the posts (the event and the re-read). */
+/**
+ * One Consent Centre answer applied to the facts and the posts (the event and the re-read). Kept
+ * only over an answer with smaller (`decisionsThrough`, `resolvedAt`) (consent-order.ts, D-A).
+ */
 async function applyConsentDecision(msg: {
   tenantId: string;
   athleteId: string;
   kind: string;
   granted: boolean;
   occurredAt: string;
+  decisionsThrough?: string | null;
+  resolvedAt?: string | null;
   dedupeKey: string;
 }): Promise<{ held: number }> {
-  const at = new Date(msg.occurredAt);
+  const order = centreOrderOf(msg);
+  const { at, resolvedAt } = order;
   const posters: { postId: string; userId: string }[] = [];
   let withdrawnFor: { scopePath: string; teamPaths: readonly string[] } | null = null;
   let scopePath = "";
@@ -559,18 +569,24 @@ async function applyConsentDecision(msg: {
     }
     scopePath = cur.scopePath;
     if (msg.kind === "photo") {
-      if (cur.ccPhotoAt && cur.ccPhotoAt > at) return;
+      const have = { at: cur.ccPhotoAt ?? null, resolvedAt: cur.ccPhotoResolvedAt ?? null };
+      if (!centreAnswerNewer(have, order)) return;
       cur.ccPhoto = msg.granted;
       cur.ccPhotoAt = at;
+      cur.ccPhotoResolvedAt = resolvedAt;
     } else if (msg.kind === "video") {
-      if (cur.ccVideoAt && cur.ccVideoAt > at) return;
+      const have = { at: cur.ccVideoAt ?? null, resolvedAt: cur.ccVideoResolvedAt ?? null };
+      if (!centreAnswerNewer(have, order)) return;
       cur.ccVideo = msg.granted;
       cur.ccVideoAt = at;
+      cur.ccVideoResolvedAt = resolvedAt;
     } else {
       // Marketing decides only what may leave the academy: nothing inside it is held.
-      if (cur.ccMarketingAt && cur.ccMarketingAt > at) return;
+      const have = { at: cur.ccMarketingAt ?? null, resolvedAt: cur.ccMarketingResolvedAt ?? null };
+      if (!centreAnswerNewer(have, order)) return;
       cur.ccMarketing = msg.granted;
       cur.ccMarketingAt = at;
+      cur.ccMarketingResolvedAt = resolvedAt;
     }
     applied = true;
     if (!msg.granted && msg.kind !== "marketing") {
@@ -619,10 +635,11 @@ export const _consentCentre = new Subscription(consentChanged, "community-consen
 /**
  * The safety net for a lost event (PR 874 re-review, finding A; gate item N8), every 15 minutes:
  * first people's photo consent and status (`people.athleteFacts`, the answer
- * `people.athlete-updated` would have carried), then the Consent Centre's latest photo, video and
- * marketing answers. Every answer the facts don't already hold is applied exactly as its event
- * would have been, so a withdrawn child's posts come down within one run even if the event never
- * came.
+ * `people.athlete-updated` would have carried), then the Consent Centre's current photo, video and
+ * marketing answers (`safety.mediaConsents`: the resolved answer in force, ACA-2584 D-A). Every
+ * answer the facts don't already hold is applied exactly as its event would have been, ordered by
+ * (`decisionsThrough`, `resolvedAt`), so a withdrawn child's posts come down within one run even if
+ * the event never came, and a yes kept from a stale read never outlasts the no that stands.
  */
 export async function reconcileConsents(
   tenantId: string,
@@ -645,16 +662,12 @@ export async function reconcileConsents(
   for (const d of decisions) {
     if (!CENTRE_KINDS.has(d.kind)) continue;
     const f = by.get(d.athleteId);
+    const key = `reconcile:${d.athleteId}:${d.kind}:${d.decisionsThrough}:${d.granted}`;
     if (!f) {
       // No facts (not copied yet, or deleted at switch-off): the backfill reads the Consent
       // Centre itself. A "no" still reaches a post shared to social channels.
       if (!d.granted && (await isShared(d.athleteId)))
-        await withdrawExternal(
-          tenantId,
-          d.athleteId,
-          d.kind,
-          `reconcile:${d.athleteId}:${d.kind}:${d.at}`,
-        );
+        await withdrawExternal(tenantId, d.athleteId, d.kind, key);
       continue;
     }
     const [have, haveAt] =
@@ -663,15 +676,17 @@ export async function reconcileConsents(
         : d.kind === "video"
           ? [f.ccVideo, f.ccVideoAt]
           : [f.ccMarketing, f.ccMarketingAt];
-    const at = new Date(d.at);
-    if (haveAt && haveAt >= at && have === d.granted) continue;
+    // The same answer, kept on the same or later decisions: nothing to correct.
+    if (haveAt && haveAt >= new Date(d.decisionsThrough) && have === d.granted) continue;
     const r = await applyConsentDecision({
       tenantId,
       athleteId: d.athleteId,
       kind: d.kind,
       granted: d.granted,
       occurredAt: d.at,
-      dedupeKey: `reconcile:${d.athleteId}:${d.kind}:${d.at}`,
+      decisionsThrough: d.decisionsThrough,
+      resolvedAt: d.resolvedAt,
+      dedupeKey: key,
     });
     out.applied++;
     out.held += r.held;
@@ -1291,7 +1306,7 @@ async function isKnownTenant(tenantId: string): Promise<boolean> {
   return (rows[0]?.n ?? 0) > 0;
 }
 
-async function knownTenants(): Promise<string[]> {
+export async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
   // guard-queries: global known_tenants lists every tenant for the cron
   const rows = await orm.em
@@ -1527,6 +1542,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
 
 export const _accountErasure = new Subscription(accountErased, "community-account-erasure", {
   handler: async (m) => {
-    await onAccountErased(m);
+    await alertOnLastAttempt("community-account-erasure", m.userId, () => onAccountErased(m));
   },
+  // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });

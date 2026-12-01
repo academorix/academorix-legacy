@@ -119,6 +119,12 @@ export function useSingleKeyShortcuts(): boolean {
   return (ctx?.prefs.singleKeyShortcuts ?? DEFAULT_PREFERENCES.singleKeyShortcuts) === "on";
 }
 
+/** The person's time format (Preferences); the default ("locale") outside the provider. */
+export function useTimeFormat(): Preferences["timeFormat"] {
+  const ctx = useContext(Ctx);
+  return ctx?.prefs.timeFormat ?? DEFAULT_PREFERENCES.timeFormat;
+}
+
 /**
  * Signed-in only: pulls the person's saved preferences once and pushes each change. A failed
  * write keeps the local choice (it is a preference, not a record); the next load reconciles.

@@ -3,6 +3,7 @@ import type {
   CoachRole,
   Id,
   ImportJobFields,
+  NamingRulesView,
   SportKey,
   Staff,
   StaffPhotoMode,
@@ -76,6 +77,12 @@ export interface TeamDraft {
   capacity: number;
   status?: Team["status"];
   coaches: readonly { staffId: Id<"staff">; role: CoachRole }[];
+  /**
+   * Create only (ACA-1841): the academy's team naming-rule prefix staff kept, as offered
+   * (`namePrefixOptions("team", rules, { ageGroup })`), put in front of `name`, never twice. Omit
+   * to keep the name exactly as typed. Refused while `tenancy.namingRules` is off.
+   */
+  namePrefix?: string | null;
 }
 
 export interface BranchNotes {
@@ -291,6 +298,27 @@ export interface StaffApi {
     input: Idempotent & { branchScopeId: Id<"scope">; notes: string },
   ): Promise<BranchNotes>;
   saveTeam(input: Idempotent & TeamDraft): Promise<Team>;
+  /**
+   * `GET /tenancy/naming-rules` (ACA-1841): the academy's name prefixes for new teams, chat groups
+   * and channels, the limits and whether the caller may change them (`canManage`, the server's
+   * answer). Build the create form's hint with `suggestedName` / `namePrefixOptions` from
+   * `@academorix/domain`. `failed_precondition` (`tenancy_naming_rules_off`) while
+   * `tenancy.namingRules` is off: show no hint then.
+   */
+  namingRules(): Promise<NamingRulesView>;
+  /**
+   * `PUT /tenancy/naming-rules` (ACA-1841): staff with `settings.tenant.edit` at the academy set
+   * every kind's prefixes at once (up to ten each; a team prefix may hold `{ageGroup}`;
+   * `tenancy_naming_rules_invalid` otherwise). Audited with the prefixes only; refused while the
+   * flag is off.
+   */
+  updateNamingRules(
+    input: Idempotent & {
+      team: readonly string[];
+      group: readonly string[];
+      channel: readonly string[];
+    },
+  ): Promise<NamingRulesView>;
   /** `POST /tenancy/teams/import` — team CSV (row 12.28); dry run = the report only. */
   importTeams(input: Idempotent & { csv: string; dryRun: boolean }): Promise<TeamImportResult>;
   staffInvites(): Promise<StaffInviteList>;

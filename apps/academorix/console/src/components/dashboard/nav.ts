@@ -1,4 +1,5 @@
 import type { PictogramName, UiPictogramName } from "@academorix/brand/pictograms";
+import { defineCommand, type CommandDeclaration } from "@academorix/domain";
 
 /*
  * The academy console's information architecture — every module of the domain
@@ -49,6 +50,13 @@ export interface NavItem {
   keywords?: readonly string[];
   /** Create action shown in ⌘K palette (spec 051). */
   create?: { href: string; label: string };
+  /**
+   * The module's commands (ACA-2856): the desktop app's menus, the menu bar, the Dock, ⌘K and the
+   * shortcuts sheet build their items from these declarations (the command registry,
+   * `components/platform/command-center/command-registry.ts`), filtered by the person's
+   * server-given access. A module adds a menu item here; the desktop shell does not change.
+   */
+  commands?: readonly CommandDeclaration[];
 }
 
 export interface NavGroup {
@@ -171,6 +179,17 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["players", "children", "kids"],
         create: { href: `${D}/people/athletes/new`, label: "New athlete" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
+        commands: [
+          defineCommand({
+            id: "new-athlete",
+            labelKey: "console.shortcuts.create",
+            placement: ["file.new", "dock", "shortcuts"],
+            shortcut: "create",
+            permission: `${D}/people/athletes/new`,
+            flag: "athletes",
+            opens: `${D}/people/athletes/new`,
+          }),
+        ],
       },
       {
         id: "families",
@@ -311,7 +330,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "leads",
-        label: "Leads (CRM)", // i18n-ignore: English fallback, catalog key by id
+        label: "Leads", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/leads`,
         pictogram: "message",
         module: "M4",
@@ -336,6 +355,17 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["week", "agenda", "events"],
         create: { href: `${D}/schedule/calendar/new`, label: "New session" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
+        commands: [
+          defineCommand({
+            id: "today",
+            labelKey: "console.commands.today",
+            placement: ["go", "tray", "dock"],
+            shortcut: null,
+            permission: `${D}/schedule/calendar`,
+            flag: "schedule",
+            opens: `${D}/schedule/calendar`,
+          }),
+        ],
       },
       {
         id: "venue",
@@ -346,6 +376,17 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["venue", "live", "3d", "digital twin", "plan", "spaces", "now"],
+      },
+      {
+        id: "vision",
+        label: "Vision", // i18n-ignore: English fallback, catalog key by id
+        // The Vision home (ACA-2830): camera health, the next recorded sessions and "Add a stream". Listed only while the
+        // server says venue cameras are on for the academy (lib/access.ts) and the role reads camera health.
+        href: `${D}/vision`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["cameras", "add a stream", "recording", "video", "stream", "phone camera"],
       },
       {
         id: "training",
@@ -944,6 +985,15 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["instalments", "installments", "dunning", "overdue"],
       },
+      {
+        id: "schools",
+        label: "Schools that pay", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/schools`,
+        pictogram: "invoice",
+        module: "M7",
+        status: "live",
+        keywords: ["school", "purchase order", "split billing", "sponsor", "b2b"],
+      },
     ],
   },
   {
@@ -960,6 +1010,17 @@ export const NAV: readonly NavEntry[] = [
         module: "M9",
         status: "live",
         keywords: ["walk-in", "desk", "check-in", "arrivals", "pickup", "lookup"],
+        commands: [
+          defineCommand({
+            id: "reception",
+            labelKey: "nav.item.reception",
+            placement: ["go", "dock"],
+            shortcut: null,
+            permission: `${D}/front-desk`,
+            flag: "frontDesk",
+            opens: `${D}/front-desk`,
+          }),
+        ],
       },
       {
         id: "visitors",
@@ -1064,6 +1125,61 @@ export const NAV: readonly NavEntry[] = [
     ],
   },
   {
+    // Workforce (ACA-937, R1-113): duty tasks, opening and closing checklists, task templates and
+    // hours to pay. Only `workforce.view` / `workforce.manage` open /workforce; behind the module flag.
+    kind: "group",
+    id: "workforce",
+    label: "Workforce", // i18n-ignore: English fallback, catalog key by id
+    pictogram: "coach",
+    items: [
+      {
+        id: "workforce-overview",
+        label: "Overview", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce`,
+        pictogram: "report",
+        module: "M8",
+        status: "live",
+        keywords: ["workforce", "hours", "hours to pay", "overtime", "rota", "staff"],
+      },
+      {
+        id: "workforce-rota",
+        label: "Duty rota", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/rota`,
+        pictogram: "schedule",
+        module: "M8",
+        status: "live",
+        keywords: ["rota", "shifts", "duty", "who is on"],
+      },
+      {
+        id: "workforce-tasks",
+        label: "Tasks today", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/tasks`,
+        pictogram: "schedule",
+        module: "M8",
+        status: "live",
+        keywords: ["tasks", "duty", "to do", "shift"],
+      },
+      {
+        id: "workforce-checklists",
+        label: "Opening and closing", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/checklists`,
+        pictogram: "attendance",
+        module: "M8",
+        status: "live",
+        keywords: ["checklist", "opening", "closing", "venue"],
+      },
+      {
+        id: "workforce-templates",
+        label: "Task templates", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/templates`,
+        pictogram: "class",
+        module: "M8",
+        status: "live",
+        keywords: ["template", "checklist", "tasks", "opening", "closing"],
+      },
+    ],
+  },
+  {
     // Promotional messages (spec 048), kept apart from operational Communication (1.1, 1.2).
     // Only `marketing.view` opens /marketing — the group hides when no item is allowed (1.4).
     kind: "group",
@@ -1118,6 +1234,25 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["copy", "personalisation", "content"],
       },
       {
+        // Showcase (spec 059): pieces made from consented media, behind the `showcase` flag.
+        id: "showcase",
+        label: "Showcase", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/showcase`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["studio", "collage", "photo set", "clip", "poster", "render", "piece"],
+      },
+      {
+        id: "showcase-renders",
+        label: "Renders", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/showcase/renders`,
+        pictogram: "schedule",
+        module: "M10",
+        status: "live",
+        keywords: ["render", "queue", "showcase"],
+      },
+      {
         id: "marketing-reports",
         label: "Reports", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/reports`,
@@ -1152,6 +1287,16 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["short link", "qr", "qr code", "poster", "utm", "scans"],
+      },
+      {
+        id: "marketing-ads",
+        label: "Ads", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/ads`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["ads", "boost", "meta", "facebook", "instagram", "advert", "ad account"],
+        create: { href: `${D}/marketing/ads/new`, label: "New boost" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
         id: "marketing-in-app",
@@ -1250,6 +1395,17 @@ export const NAV: readonly NavEntry[] = [
       "domains",
       "security",
       "privacy",
+    ],
+    // The app menu's Settings… stays the desktop shell's own item; this command is ⌘K's and the sheet's.
+    commands: [
+      defineCommand({
+        id: "settings",
+        labelKey: "console.shortcuts.preferences",
+        placement: ["launcher", "shortcuts"],
+        shortcut: "preferences",
+        permission: null,
+        flag: null,
+      }),
     ],
   },
 ];
@@ -1356,8 +1512,11 @@ export const availableIn = (m: ModuleId) => `Available in ${MODULES[m].label}`;
  * the items listed as its `tabs` are its tab row, and they belong to the same section. The three
  * Grouped labels hold the sections. A destination sits in exactly one section; `nav.test.ts` proves it.
  *
- * Workforce and Inventory have no pages yet, so they have no section (owner, 16 Nov: a section is one
- * entry here when it ships). Analytics has no page yet either: it stays hidden until one is listed.
+ * Workforce is one People page (ACA-1364): its overview is the hub and the rota, tasks, opening and
+ * closing and templates are its tabs, listed only while the workforce module is on and the person
+ * holds `workforce.view` / `workforce.manage` (`workforce-rail.test.ts`). Inventory has no pages yet,
+ * so it has no section (owner, 16 Nov: a section is one entry here when it ships). Analytics has no
+ * page yet either: it stays hidden until one is listed.
  */
 
 /** The three labels of the Grouped rail (`console.rail.label.<id>`). */
@@ -1402,6 +1561,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { id: "calendar" },
       { id: "venue" },
+      { id: "vision" },
       { id: "training" },
       { id: "matches" },
       { id: "private-sessions" },
@@ -1429,6 +1589,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "athletes", tabs: ["global-ids"] },
       { id: "families" },
       { id: "staff", tabs: ["coaches", "staff-transfers", "background-checks"] },
+      {
+        id: "workforce-overview",
+        tabs: ["workforce-rota", "workforce-tasks", "workforce-checklists", "workforce-templates"],
+      },
       { id: "documents" },
       { id: "medical", tabs: ["injuries"] },
       { id: "consents", tabs: ["access-log"] },
@@ -1479,7 +1643,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pictogram: "payment",
     pages: [
       { id: "finance-overview" },
-      { id: "invoices", tabs: ["payment-plans"] },
+      { id: "invoices", tabs: ["payment-plans", "schools"] },
       { id: "payments", tabs: ["payouts", "wallets", "exceptions"] },
       { id: "memberships", tabs: ["plans", "entitlements"] },
       { id: "pricing", tabs: ["discounts", "booking-policies"] },
@@ -1518,11 +1682,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
           "marketing-referrals",
           "marketing-consent",
           "marketing-short-links",
+          "marketing-ads",
           "marketing-in-app",
           "marketing-reports",
         ],
       },
       { id: "marketing-templates" },
+      { id: "showcase", tabs: ["showcase-renders"] },
     ],
   },
   {

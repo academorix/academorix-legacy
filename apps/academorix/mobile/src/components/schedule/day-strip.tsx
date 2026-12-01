@@ -1,4 +1,3 @@
-import { useThemeColor } from "heroui-native";
 import { ToggleButton, ToggleButtonGroup } from "heroui-native-pro";
 import { ScrollView, Text, View } from "react-native";
 
@@ -24,8 +23,9 @@ export function daysFrom(start: Date, count: number): Date[] {
  * The horizontal day strip above a schedule list: weekday, date and up to three dots for
  * the day's sessions. Tapping a day filters the list; tapping it again clears the filter.
  * On HeroUI Pro `ToggleButtonGroup` (single selection, empty allowed so a second tap clears),
- * inside a horizontal scroller that mirrors under RTL. The spoken label names the day and its
- * session count; selection is announced, not only coloured.
+ * inside a horizontal scroller that mirrors under RTL. The chosen day wears the library's own
+ * chosen look (the lit face and fine edge set once in global.css), never an inverted chip. The
+ * spoken label names the day and its session count; selection is announced, not only coloured.
  */
 export function DayStrip({
   days,
@@ -39,7 +39,6 @@ export function DayStrip({
   onSelect: (key: string | null) => void;
 }) {
   const t = useT();
-  const [foreground, surface] = useThemeColor(["foreground", "surface"]);
   return (
     <ScrollView
       horizontal
@@ -70,9 +69,6 @@ export function DayStrip({
             <ToggleButton
               key={k}
               id={k}
-              variant="ghost"
-              selectedColor={foreground}
-              unselectedColor={surface}
               testID={`schedule.dayStrip.day.${k}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: isSelected }}
@@ -80,23 +76,23 @@ export function DayStrip({
                 day: dayLabel(d.toISOString()),
                 count,
               })}
-              className={`h-auto w-12 flex-col items-center gap-1 rounded-md border px-0 py-2.5 ${
-                isSelected ? "border-foreground" : "border-border"
-              }`}
+              className="h-auto w-12 flex-col items-center gap-1 rounded-md px-0 py-2.5"
             >
               <Text
-                className={`font-body-semibold text-xs uppercase ${isSelected ? "text-background" : "text-muted"}`}
+                className={`font-body-semibold text-xs uppercase ${isSelected ? "text-accent-soft-foreground" : "text-muted"}`}
               >
                 {weekday}
               </Text>
-              <DataNum className={`text-lg ${isSelected ? "text-background" : "text-foreground"}`}>
+              <DataNum
+                className={`text-lg ${isSelected ? "text-accent-soft-foreground" : "text-foreground"}`}
+              >
                 {d.getDate()}
               </DataNum>
               <View className="h-1.5 flex-row gap-0.5">
                 {Array.from({ length: Math.min(count, 3) }, (_, i) => (
                   <View
                     key={i}
-                    className={`size-1.5 rounded-full ${isSelected ? "bg-background" : "bg-muted"}`}
+                    className={`size-1.5 rounded-full ${isSelected ? "bg-accent-soft-foreground" : "bg-muted"}`}
                   />
                 ))}
               </View>

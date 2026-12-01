@@ -267,8 +267,11 @@ export interface EnrollmentApi {
         sourceDetail: string | null;
         sportKey: SportKey | null;
         contact: Lead["contact"];
-        /** Recorded on the lead's behalf (in person / phone); every change is logged. */
-        marketingConsent: boolean;
+        /**
+         * Only `false` (ACA-2584): staff record a stop request the person made in person or by
+         * phone. A marketing opt-in is never given by staff; the person gives it themselves.
+         */
+        marketingConsent: false;
       }>;
     },
   ): Promise<LeadView>;

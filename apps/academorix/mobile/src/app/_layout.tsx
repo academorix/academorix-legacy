@@ -38,6 +38,10 @@ import {
   useConfigGate,
 } from "@/src/components/config-gate/config-gate";
 import { SupportFrame } from "@/src/components/impersonation-banner/impersonation-banner";
+import {
+  StatusFileBanner,
+  useStatusFile,
+} from "@/src/components/app-error-screen/status-file-banner";
 import { FactorGraceBanner } from "@/src/components/security/factor-grace-banner";
 import { SandboxBanner } from "@/src/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/src/components/auth/passkey-nudge";
@@ -57,6 +61,7 @@ import {
   useSettlePendingLink,
 } from "@/src/components/deep-link-runtime/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/src/components/message-delivery/message-delivery";
+import { PushRepeatGuard } from "@/src/functions/push-repeat-guard";
 import { api } from "@/src/functions/api.function";
 import { reportError, withErrorReporting } from "@/src/functions/error-reporting.function";
 import { applyStoredAppearance } from "@/src/functions/appearance.function";
@@ -71,7 +76,6 @@ import { useLiveModulesVersion } from "@/src/functions/remote-config.function";
 import { CardPaymentsProvider } from "@/src/components/stripe-provider/stripe-provider";
 import { FormatPreferences } from "@/src/components/settings/format-preferences";
 import { SessionProvider, useSession } from "@/src/components/session/session";
-import { SupportChatRuntime } from "@/src/components/support-chat-runtime/support-chat-runtime";
 import {
   SharedDeskIdleSignOut,
   SharedDeskShiftEnd,
@@ -90,6 +94,7 @@ import { ThemeRuntime } from "@/src/components/theme-runtime/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/src/components/ui/typography";
 import { startupFonts } from "@/src/functions/typography.function";
 import { MutationQueueProvider } from "@/src/components/queue-runtime/queue-runtime";
+import { hideLaunchScreen } from "@/src/functions/launch-screen";
 import { expoNetworkSource } from "@/src/functions/network-source.function";
 import { connectOnlineManager } from "@/src/functions/network-wiring.function";
 import { sheetScreens } from "@/src/functions/sheet-routes.function";
@@ -155,10 +160,14 @@ function RootStack() {
   // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
   useLiveModulesVersion();
   const gate = useConfigGate();
+  // System status (ACA-2938): the edge's status file, foreground only, at most once a minute.
+  // Unreadable is nothing: the app behaves as it did before.
+  const systemStatus = useStatusFile();
   useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
+    // No fade (ACA-2835): the first-open opening takes over the launch screen's symbol in place.
+    if (ready) void hideLaunchScreen();
   }, [ready]);
 
   // The app still starts without its fonts (system type), so a failed load is never visible:
@@ -190,6 +199,9 @@ function RootStack() {
   // A build below the force-update version renders no signed-in screen (Requirement 1.4).
   if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
+  // Maintenance under way on the status page: the same screen, with the window's end.
+  if (systemStatus.view.kind === "maintenance")
+    return <MaintenanceScreen message={null} until={systemStatus.view.until} />;
 
   const signedIn = status === "signedIn";
   const has = (p: Persona) => signedIn && !!me?.personas.includes(p);
@@ -207,6 +219,7 @@ function RootStack() {
       {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
+      <StatusFileBanner view={systemStatus.view} onDismiss={systemStatus.dismiss} />
       {signedIn ? <FactorGraceBanner /> : null}
       {signedIn ? <SandboxBanner /> : null}
       <Stack
@@ -482,6 +495,10 @@ function RootStack() {
           />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
           <Stack.Screen
+            name="security/backup-codes"
+            options={{ title: t("auth.security.backupCodes") }}
+          />
+          <Stack.Screen
             name="security/identity-checks"
             options={{ title: t("console.verification.mine.title") }}
           />
@@ -636,6 +653,25 @@ function RootStack() {
             name="match/highlights-queue"
             options={{ title: t("mobile.video.highlights.queueTitle"), headerLargeTitle: true }}
           />
+          {/* The season in review reel (L-C1, behind `video.seasonReel`): the family's own child. */}
+          <Stack.Screen
+            name="season-reel/[athleteId]/index"
+            options={{ title: t("mobile.seasonReel.title") }}
+          />
+          <Stack.Screen
+            name="season-reel/[athleteId]/consent"
+            options={{
+              title: t("mobile.seasonReel.consent.sheetTitle"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="season-reel/[athleteId]/watch"
+            options={{ title: t("mobile.seasonReel.title") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen
             name="safety/index"
@@ -699,6 +735,8 @@ function RootStack() {
             ["ai/permissions", "mobile.ai.permissions.title", [0.9, 1]],
             ["ai/connect", "mobile.ai.connectors.title", [0.9, 1]],
             ["ai/connected-apps", "mobile.ai.connectors.appsTitle", [0.75, 1]],
+            // Approving a change an outside assistant asked for (ACA-2723); the push opens it.
+            ["ai/approvals", "assistant.outsideApprovals.title", [0.9, 1]],
           ])}
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           {sheetScreens(t, [["consent", "mobile.header.privacyChoices", [0.75, 1]]])}
@@ -726,6 +764,8 @@ function RootStack() {
       <PortalHost />
       {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
       <NotificationTaps status={status} />
+      {/* A resent push (same delivery id) is shown once: repeats leave the tray (ACA-2252). */}
+      <PushRepeatGuard />
       {/* A message push that reaches this phone marks the thread delivered (row 2.70). */}
       {signedIn ? <MessageDeliveryAcks /> : null}
       {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}
@@ -746,7 +786,6 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
       {signedIn ? <CommunitySoundSync /> : null}
-      {signedIn ? <SupportChatRuntime /> : null}
       {signedIn ? <AppActivityPing /> : null}
       <MotionConfig />
       {children}

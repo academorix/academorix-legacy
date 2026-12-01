@@ -10,6 +10,11 @@ import { reasonRule, type ReasonRule } from "#lib/operator-authority";
 import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import { validReason } from "../../support/functions/policy.function";
+import {
+  STEP_UP_ACTIONS_KEY,
+  stepUpAsksFrom,
+  type StepUpOptionalAction,
+} from "../../support/actions/step-up-actions";
 
 /*
  * The `support.*` Effective Values (./settings.ts) for the caller's academy, read from the
@@ -17,15 +22,16 @@ import { validReason } from "../../support/functions/policy.function";
  * on `settings-changed`, Registry defaults while the Settings Service is unreachable.
  */
 
-export type SupportChatProvider = "none" | "intercom";
+/** The support chat providers the Registry offers (`support.chat.provider`): "none" only. */
+export const SUPPORT_CHAT_PROVIDERS = ["none"] as const;
+export type SupportChatProvider = (typeof SUPPORT_CHAT_PROVIDERS)[number];
+
+const isChatProvider = (v: string): v is SupportChatProvider =>
+  SUPPORT_CHAT_PROVIDERS.some((p) => p === v);
 
 export interface SupportSettings {
-  /** Which chat the apps load (`support.chat.provider`); "none" until an operator picks one. */
+  /** Which chat the apps load (`support.chat.provider`): "none", in-app support only. */
   chatProvider: SupportChatProvider;
-  chatEnabled: boolean;
-  chatMobile: boolean;
-  intercomAppId: string;
-  intercomRegion: "us" | "eu" | "au";
   /** The Help Centre address; "" = not set (the default, ACA-2124): no Help Centre links. */
   helpCentreUrl: string;
   mailbox: string;
@@ -87,18 +93,30 @@ export async function operatorReason(reason: string | undefined): Promise<string
   return validReason(reason, await operatorReasonRule());
 }
 
+/**
+ * Whether the operator step-up policy makes this lower-stakes write ask for a fresh second factor
+ * (`support.operator.stepUpActions`, R1-108c, ACA-1051). The same cached platform set as the
+ * reason rule: a minute at a time, dropped on `settings-changed`. While the Settings Service
+ * can't answer, the Registry default applies (no extra step-up: today's rule, never less); a
+ * stored value that is not a list makes every optional write ask (`stepUpAsksFrom`).
+ */
+export async function operatorStepUpAsks(action: StepUpOptionalAction): Promise<boolean> {
+  let stored: unknown = [];
+  try {
+    stored = await (await getPlatformClient()).value(null, STEP_UP_ACTIONS_KEY);
+  } catch {
+    stored = [];
+  }
+  return stepUpAsksFrom(stored).has(action);
+}
+
 export async function supportSettings(tenantId: string | null): Promise<SupportSettings> {
   const c = await getClient();
   const v = (k: string) => c.value(tenantId, k);
-  const region = String(await v("support.intercom.region"));
   const provider = String(await v("support.chat.provider"));
   return {
-    // Any other stored value (a retired provider; settings migration 4 clears it) is no chat.
-    chatProvider: provider === "intercom" ? provider : "none",
-    chatEnabled: (await v("support.chat.enabled")) === true,
-    chatMobile: (await v("support.chat.mobile")) === true,
-    intercomAppId: String((await v("support.intercom.appId")) ?? ""),
-    intercomRegion: region === "us" || region === "au" ? region : "eu",
+    // Any other stored value (a retired provider; settings migrations 4 and 5 clear them) is no chat.
+    chatProvider: isChatProvider(provider) ? provider : "none",
     helpCentreUrl: String((await v("support.helpCentre.url")) ?? ""),
     mailbox: String(await v("support.mailbox")),
   };

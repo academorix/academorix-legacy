@@ -70,6 +70,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
       "faq",
       "cta",
       "prose",
+      "accountDeletionRequest",
       "linkGrid",
       "table",
       "stats",
@@ -287,7 +288,7 @@ export const resource = pageBuilderDoc(
 );
 
 /**
- * Read-only (`./repo-pinned.constant.ts`): the site serves every legal document from `apps/academorix/docs/src/internal/policies/legal/v1.0.1` in the
+ * Read-only (`./repo-pinned.constant.ts`): the site serves every legal document from `apps/academorix/docs/src/internal/policies/legal/v1.0.2` in the
  * repo, never from the dataset. The type and its documents stay; only edits are switched off.
  */
 export const legal = {
@@ -309,7 +310,7 @@ export const legal = {
       }),
     ],
     (d) =>
-      `/legal/${String(d.slug ?? "")} · read-only, from apps/academorix/docs/src/internal/policies/legal/v1.0.1`,
+      `/legal/${String(d.slug ?? "")} · read-only, from apps/academorix/docs/src/internal/policies/legal/v1.0.2`,
   ),
   description: REPO_PINNED_NOTE,
   readOnly: true,

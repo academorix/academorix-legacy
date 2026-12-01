@@ -17,14 +17,20 @@ import {
   type SeasonChangedV1,
   type TeamChangedV1,
 } from "../../../../../../platform/tenancy/src/infra/topics";
+import {
+  consentChanged,
+  type ConsentChangedV1,
+} from "../../../../../../care/safety/src/infra/topics";
 import { wearableSessionImported } from "../../../../../wearables/src/modules/wearables/events/wearable-events.event";
 import {
   applyAthlete,
+  applyConsentCentrePhoto,
   applyEnrollment,
   applyGuardian,
   applyRegister,
   applyTeam,
   endEnrollment,
+  type PhotoConsentSeen,
 } from "../actions/internal.action";
 import type { Em } from "../functions/model.function";
 import { applyWearableSession } from "../services/results.service";
@@ -247,41 +253,77 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       // The truth after the version check: what is stored, not what this message says.
       const row = await em.findOne(DevAthleteRow, { id: msg.athleteId as never });
       return row
-        ? { consent: row.photoConsent, owedAt: row.purgeOwedAt, seq: row.sourceSeq }
+        ? { consent: row.photoConsent, owedAt: row.purgeOwedAt ?? null, seq: row.sourceSeq ?? null }
         : null;
     }),
   );
-  // A withdrawn photo consent takes the stylised avatar with it (row 12.25). Keyed on what is
-  // STORED (consent false, or a purge still owed from an applied withdrawal), never on whether
-  // this message applied: a purge that failed after the row committed is retried by the
-  // redelivery (ignored by the version check) or by any later message, even after a re-grant.
-  // The purge is idempotent; the owed marker is cleared only once it succeeded.
-  if (seen && (seen.consent === false || seen.owedAt)) {
-    // Consent withdrawn now: any avatar goes. Only an owed purge after a re-grant: only an avatar
-    // that existed at the withdrawal (one made after the grant is newer and stays).
-    await withdrawCardAvatar(
-      msg.tenantId,
-      msg.athleteId,
-      seen.consent === false ? undefined : { madeBefore: seen.owedAt! },
-    );
-    // ACA-893: a child's goal check-in photos are taken down too (files' media library path:
-    // hidden at once everywhere, audited, deleted after the retention window). Idempotent.
-    await takeDownGoalPhotos(
-      msg.tenantId,
-      msg.athleteId,
-      seen.consent === false ? undefined : seen.owedAt!,
-    );
-    await inTenant(msg.tenantId, (em) =>
-      // Not if a newer withdrawal landed meanwhile: it owes its own purge.
-      em.nativeUpdate(
-        DevAthleteRow,
-        { id: msg.athleteId as never, sourceSeq: seen.seq ?? null },
-        { purgeOwedAt: null },
-      ),
-    );
-  }
+  if (seen) await settlePhotoWithdrawal(msg.tenantId, msg.athleteId, seen);
+}
+
+/**
+ * A withdrawn photo consent takes the stylised avatar with it (row 12.25). Keyed on what is
+ * STORED (consent false, or a purge still owed from an applied withdrawal), never on whether
+ * this message applied: a purge that failed after the row committed is retried by the
+ * redelivery (ignored by the version check) or by any later message, even after a re-grant.
+ * The purge is idempotent; the owed marker is cleared only once it succeeded. Shared by the
+ * people snapshot and the Consent Centre's Photos answer (ACA-1207).
+ */
+async function settlePhotoWithdrawal(
+  tenantId: string,
+  athleteId: string,
+  seen: PhotoConsentSeen,
+): Promise<void> {
+  // Consent withdrawn now: any avatar goes (no cut-off). Only an owed purge after a re-grant: only
+  // an avatar that existed at the withdrawal (one made after the grant is newer and stays).
+  const madeBefore = seen.consent === false ? undefined : seen.owedAt;
+  // Consent stands and nothing is owed: nothing to take down.
+  if (madeBefore === null) return;
+  await withdrawCardAvatar(tenantId, athleteId, madeBefore ? { madeBefore } : undefined);
+  // ACA-893: a child's goal check-in photos are taken down too (files' media library path:
+  // hidden at once everywhere, audited, deleted after the retention window). Idempotent.
+  await takeDownGoalPhotos(tenantId, athleteId, madeBefore);
+  await inTenant(tenantId, (em) =>
+    // Not if a newer withdrawal landed meanwhile (a newer people seq, or a newer owed time from
+    // either source): it owes its own purge.
+    em.nativeUpdate(
+      DevAthleteRow,
+      { id: athleteId, sourceSeq: seen.seq, purgeOwedAt: seen.owedAt },
+      { purgeOwedAt: null },
+    ),
+  );
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "development-athlete-facts", {
   handler: onAthleteUpdated,
 });
+
+/**
+ * safety.consent-changed, kind `photo` (ACA-1207): the Consent Centre's Photos answer is the one
+ * the card photo panel and the generic Photos row write, and its withdraw wording promises the
+ * photo leaves the player card, the card is not shared as a picture and the stylised avatar is
+ * deleted. A "no" here therefore turns development's photo consent off whatever people says,
+ * and runs the same purge as a people withdrawal; a later "yes" gives back only what the
+ * guardians' own yes allows. Other kinds belong to other services.
+ */
+export async function onConsentCentreChanged(msg: ConsentChangedV1): Promise<void> {
+  if (msg.version !== 1 || msg.kind !== "photo") return;
+  const at = new Date(msg.occurredAt);
+  if (Number.isNaN(at.getTime())) return;
+  const seen = await retryOnConflict(() =>
+    inTenant(msg.tenantId, (em) => applyConsentCentrePhoto(em, msg.athleteId, msg.granted, at)),
+  );
+  if (!seen) {
+    // Not known here yet (athlete-registered still on its way): a "no" must not be lost, so it
+    // is redelivered until the athlete exists. A "yes" changes nothing on its own.
+    if (!msg.granted)
+      throw new Error("development: athlete not known yet; the photo withdrawal is retried");
+    return;
+  }
+  await settlePhotoWithdrawal(msg.tenantId, msg.athleteId, seen);
+}
+
+export const _consentCentrePhoto = new Subscription(
+  consentChanged,
+  "development-consent-centre-photo",
+  { handler: onConsentCentreChanged },
+);

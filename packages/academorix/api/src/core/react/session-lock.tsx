@@ -1,8 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 
-import type { EndpointSpec } from "../endpoint-registry";
+import type { PasskeyFailureReport } from "../platform/passkey-failure";
 import { useApi } from "./api-context";
-import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * The session lock (CTO 27 Nov 2026; ui.md "Lock screen (console and Ops)"). The lock screen
@@ -14,26 +13,22 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  *   useLockSession                       lock this session now (Lock, ⌘L, the idle timer)
  *   usePasskeyStepUpOptions              the options for a passkey step-up on this session
  *   useConfirmSecondFactorWithPasskey    send the assertion: the session's factor is stamped
+ *
+ * Generated (ACA-183): the state read and the two writes come from `generated/hooks/session-lock.ts`
+ * and `generated/hooks/identity.ts` (`pnpm gen:hooks`; resources "session-lock" and "me" in
+ * services/endpoints.json). The state is never stale, so a tab re-reads it when it is used again;
+ * locking refreshes it, and the passkey proof refreshes "me" (`secondFactorAt`).
+ *
+ * Stays here, with its reason: `usePasskeyStepUpOptions` asks for a single-use challenge with a
+ * POST that takes no idempotency key, so it is not a registry write; `useReportPasskeyFailure`
+ * (ACA-2707) is fire and forget with no idempotency key either.
  */
 
-const sessionLock: EndpointSpec = { resource: "session-lock", op: "get", method: "GET" };
-
-/** `GET /identity/me/session-lock`. Never stale, so a tab re-reads it when it is used again. */
-export const useSessionLockState = (enabled = true) =>
-  useEndpointQuery(sessionLock, {}, (api) => api.sessionLock(), { enabled, staleTime: 0 });
-
-const lockSession: EndpointSpec = {
-  resource: "session-lock",
-  op: "create",
-  method: "POST",
-  invalidates: ["session-lock"],
-};
-
-/** Lock this session now (`{ reason }`: `manual` or `idle`); the state is re-read. */
-export const useLockSession = () =>
-  useEndpointMutation(lockSession, (api, input: Parameters<typeof api.lockSession>[0]) =>
-    api.lockSession(input),
-  );
+export { useConfirmSecondFactorWithPasskeyMutation as useConfirmSecondFactorWithPasskey } from "../generated/hooks/identity";
+export {
+  useLockSessionMutation as useLockSession,
+  useSessionLockState,
+} from "../generated/hooks/session-lock";
 
 /** The request options for a passkey step-up on this session (a single-use challenge; no write). */
 export const usePasskeyStepUpOptions = () => {
@@ -41,17 +36,14 @@ export const usePasskeyStepUpOptions = () => {
   return useMutation({ mutationFn: () => api.passkeyStepUpOptions() });
 };
 
-const confirmWithPasskey: EndpointSpec = {
-  resource: "me",
-  op: "action",
-  method: "POST",
-  invalidates: ["me"],
+/**
+ * Report a passkey ceremony that failed in the browser (ACA-2765: the ceremony, the error name and
+ * the app; nothing else). Fire and forget: no idempotency key (it changes nothing) and no cache to
+ * refresh.
+ */
+export const useReportPasskeyFailure = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: PasskeyFailureReport) => api.reportPasskeyFailure(input),
+  });
 };
-
-/** Prove the factor with the browser's assertion (`{ response }`); `secondFactorAt` is stamped. */
-export const useConfirmSecondFactorWithPasskey = () =>
-  useEndpointMutation(
-    confirmWithPasskey,
-    (api, input: Parameters<typeof api.confirmSecondFactorWithPasskey>[0]) =>
-      api.confirmSecondFactorWithPasskey(input),
-  );

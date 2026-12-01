@@ -59,6 +59,8 @@ export interface VenueMapProps {
   onHover?: (id: string | null) => void;
   /** A work surface (the wheel zooms, no card): false for a small map inside another page. */
   surface?: boolean;
+  /** Write every pin's name beside it, not only the chosen one's (a map where the name is the point). */
+  alwaysLabel?: boolean;
   ariaLabel?: string;
   className?: string;
 }
@@ -226,6 +228,7 @@ export function VenueMap({
   hoveredId,
   onHover,
   surface = false,
+  alwaysLabel = false,
   ariaLabel = "Map",
   className,
 }: VenueMapProps) {
@@ -320,7 +323,9 @@ export function VenueMap({
                   </button>
                 </motion.span>
               </Map.MarkerContent>
-              {selected ? <Map.MarkerLabel position="bottom">{p.name}</Map.MarkerLabel> : null}
+              {selected || alwaysLabel ? (
+                <Map.MarkerLabel position="bottom">{p.name}</Map.MarkerLabel>
+              ) : null}
               <Map.MarkerTooltip>
                 <span className="font-medium">{p.name}</span>
                 {p.detail ? (

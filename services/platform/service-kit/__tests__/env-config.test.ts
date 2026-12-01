@@ -317,6 +317,8 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
       passkeyRpId: c.passkeyRpId,
       passkeyNativeOrigins: c.passkeyNativeOrigins,
       trustedOrigins: c.trustedOrigins,
+      secureCookies: c.secureCookies,
+      cookiePrefix: c.cookiePrefix,
       customDomainTarget: c.customDomainTarget,
       cloudflareZoneId: c.cloudflareZoneId,
       sites: c.sites,
@@ -332,7 +334,14 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
       sessionCookieDomain: "",
       passkeyRpId: "academorix.com",
       passkeyNativeOrigins: ["https://academorix.com"],
-      trustedOrigins: [],
+      // ACA-2766: its own two hosts only, never production's.
+      trustedOrigins: [
+        "https://staging.console.academorix.com",
+        "https://staging.ops.academorix.com",
+      ],
+      secureCookies: true,
+      // ACA-2766: its own cookie names; production's domain-wide cookies reach its hosts too.
+      cookiePrefix: "academorix-staging",
       customDomainTarget: "tenants.staging.academorix.com",
       cloudflareZoneId: "",
       sites: {
@@ -378,10 +387,61 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
     expect(previewNumber("x", "https://pr34-academorix-xt52.encr.app.evil.example")).toBe(null);
   });
 
-  it("production trusts no extra origin and keeps its hosts", () => {
+  it("production trusts its own hosts only (ACA-2766: no staging host) and keeps its hosts", () => {
     const c = configFor("production", API, "prod-aws");
-    expect(c.trustedOrigins).toEqual([]);
+    expect(c.trustedOrigins).toEqual([
+      "https://*.academorix.com",
+      "https://app.academorix.com",
+      "https://auth.academorix.com",
+      "https://console.academorix.com",
+      "https://*.console.academorix.com",
+      "https://*.academorix.app",
+      "https://ops.academorix.com",
+    ]);
+    expect(c.trustedOrigins.some((o) => o.includes("staging"))).toBe(false);
+    expect(c.secureCookies).toBe(true);
     expect(c.opsUrl).toBe("https://ops.academorix.com");
+  });
+
+  it("every environment's origins contain only its own hosts (ACA-2766)", () => {
+    const own = {
+      production: (h: string) =>
+        !h.includes("staging") && /(^|\.)academorix\.(com|app)$/.test(h.replace(/^\*\./, "")),
+      staging: (h: string) =>
+        h === "staging.console.academorix.com" || h === "staging.ops.academorix.com",
+      stagingAws: (h: string) => /(^|\.)academorix\.online$/.test(h.replace(/^\*\./, "")),
+      dev: (h: string) => h.endsWith("-dev.academorix.workers.dev"),
+      preview: (h: string) => h === "pr-12-academorix-console-preview.academorix.workers.dev",
+    };
+    const configs = {
+      production: configFor("production", API, "prod-aws"),
+      staging: configFor("staging", API, "staging"),
+      stagingAws: configFor("staging", API, "staging-aws"),
+      dev: configFor("staging", API, "dev"),
+      preview: configFor("staging", "https://pr12-academorix-xt52.encr.app", "pr12", true),
+    };
+    const cases: readonly (readonly [
+      string,
+      (typeof configs)["production"],
+      (h: string) => boolean,
+    ])[] = [
+      ["production", configs.production, own.production],
+      ["staging", configs.staging, own.staging],
+      ["stagingAws", configs.stagingAws, own.stagingAws],
+      ["dev", configs.dev, own.dev],
+      ["preview", configs.preview, own.preview],
+    ];
+    for (const [name, c, isOwn] of cases) {
+      expect(c.trustedOrigins.length, name).toBeGreaterThan(0);
+      for (const o of c.trustedOrigins)
+        expect(isOwn(o.replace(/^https:\/\//, "")), `${name} trusts ${o}`).toBe(true);
+    }
+    // The passkey rp id is a suffix of every host that uses it (console, sign-in host, Ops).
+    for (const c of [configs.production, configs.staging, configs.stagingAws])
+      for (const url of [c.consoleUrl, c.authUrl, c.opsUrl]) {
+        const host = new URL(url).hostname;
+        expect(host === c.passkeyRpId || host.endsWith(`.${c.passkeyRpId}`), url).toBe(true);
+      }
   });
 });
 
@@ -451,6 +511,20 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
     for (const name of ["local", "test"] as const)
       expect(configFor(name, "http://127.0.0.1:4000", "prod-aws").email.ses.topic).toBe("");
   });
+  it("the assistant's inbound email is off everywhere until the owner sets it (ACA-2738)", () => {
+    for (const [name, env] of [
+      ["local", "prod-aws"],
+      ["test", "prod-aws"],
+      ["staging", "staging-aws"],
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["production", "production"],
+    ] as const)
+      expect(configFor(name, "https://x.test", env).email.assistantInbound).toEqual({
+        address: "",
+        topic: "",
+      });
+  });
 });
 
 describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
@@ -463,6 +537,29 @@ describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
     expect(configFor("staging", api, "pr7", true).untrustedHosts).toEqual([]);
     expect(configFor("local", api, "").untrustedHosts).toEqual([]);
     expect(configFor("test", api, "").untrustedHosts).toEqual([]);
+  });
+});
+
+describe("ACA-2748: the assistant's chat ids for the connect buttons", () => {
+  const api = "https://x.encr.app";
+  it("are empty everywhere until the owner sets them (no WhatsApp or Telegram button)", () => {
+    for (const [name, env] of [
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["local", ""],
+      ["test", ""],
+    ] as const) {
+      const c = configFor(name, api, env);
+      expect(c.whatsapp.assistantNumber).toBe("");
+      expect(c.telegram.assistantBotUsername).toBe("");
+    }
+  });
+  it("a set number is international digits only and a set bot name has no @", () => {
+    for (const name of ["production", "staging"] as const) {
+      const c = configFor(name, api, name === "production" ? "prod-aws" : "staging");
+      expect(c.whatsapp.assistantNumber).toMatch(/^(|[1-9]\d{7,14})$/);
+      expect(c.telegram.assistantBotUsername).not.toContain("@");
+    }
   });
 });
 
@@ -484,6 +581,27 @@ describe("WhatsApp public ids and template sync", () => {
       expect(w.phoneNumberId).toBe("");
       expect(w.businessAccountId).toBe("");
     }
+  });
+  it("the assistant sender (ACA-2733) is empty until the owner sets it, never the messaging id", () => {
+    const all = [
+      configFor("staging", api, "staging"),
+      configFor("staging", api, "dev"),
+      configFor("staging", api, "pr7", true),
+      configFor("production", api, "prod-aws"),
+      configFor("production", api, "production"),
+      configFor("local", api, ""),
+      configFor("test", api, ""),
+    ];
+    expect(configFor("production", api, "prod-aws").whatsapp.assistantPhoneNumberId).toBe("");
+    expect(configFor("staging", api, "staging").whatsapp.assistantPhoneNumberId).toBe("");
+    const shared = all.filter(
+      (c) =>
+        c.whatsapp.assistantPhoneNumberId !== "" &&
+        c.whatsapp.assistantPhoneNumberId === c.whatsapp.phoneNumberId,
+    );
+    expect(shared).toEqual([]);
+    for (const name of ["local", "test"] as const)
+      expect(configFor(name, api, "").whatsapp.assistantPhoneNumberId).toBe("");
   });
   it("template sync is off in every environment", () => {
     expect(configFor("staging", api, "staging").whatsapp.templateSync).toBe(false);

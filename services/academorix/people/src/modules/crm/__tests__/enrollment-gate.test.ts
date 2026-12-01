@@ -19,8 +19,8 @@ import { buildTestWorld, idem, type TestWorld } from "../../../__tests__/testing
 
 /*
  * The enrolment module gate (ACA-2583): with `enrollment` off for an academy, every exposed CRM
- * endpoint (leads and their trial bookings, registrations, the leads search, waitlists, offers and
- * the family's places view) refuses with `module_off` before it reads or writes anything, for every
+ * endpoint (leads and their trial bookings, registrations and the kit handed out with them, the
+ * leads search, waitlists, offers and the family's places view) refuses with `module_off` before it reads or writes anything, for every
  * role, and the academy's public registration form refuses too (the academy's own answer: nobody
  * is signed in). The lead unsubscribe link is a privacy right and keeps working. With the module
  * on, nothing is refused by the gate.
@@ -28,10 +28,11 @@ import { buildTestWorld, idem, type TestWorld } from "../../../__tests__/testing
 
 const OFF = "module_off";
 const FILES = [
-  "../actions/leads.action.ts",
-  "../actions/registrations.action.ts",
-  "../actions/search.action.ts",
-  "../actions/waitlist.action.ts",
+  "leads.ts",
+  "registration-kit.ts",
+  "registrations.ts",
+  "search.ts",
+  "waitlist.ts",
 ].map((f) => join(__dirname, f));
 const as = (authData: AuthData) => ({ authData });
 
@@ -114,6 +115,18 @@ function calls(w: TestWorld): Record<string, (a: AuthData) => Promise<unknown>> 
     decideRegistration: (a) =>
       people.decideRegistration(
         { idempotencyKey: k(), id: registration, decision: "start_review" },
+        as(a),
+      ),
+    // Kit handed out at registration (ACA-1912): both gate before the request is read.
+    getRegistrationKit: (a) => people.getRegistrationKit({ id: registration }, as(a)),
+    handOutRegistrationKit: (a) =>
+      people.handOutRegistrationKit(
+        {
+          idempotencyKey: k(),
+          id: registration,
+          scopeId: newPublicId("scope"),
+          items: [{ productId: newPublicId("product"), quantity: 1 }],
+        },
         as(a),
       ),
     searchLeads: (a) => people.searchLeads({ q: "gate" }, as(a)),

@@ -7,7 +7,23 @@
 // What the edge answers itself: a branded 404 page for a host nobody serves (unknown, reserved, or one
 // that stays out of the edge: api., downloads., assets., investors.), never the console; the same page
 // for a host whose app has no service binding in this environment; a permanent redirect (docs. → help.);
-// and the academy-host rule for X-Tenant-Hint (below).
+// and the academy-host rule for X-Tenant-Hint (below). While maintenance is on (ACA-2928,
+// src/maintenance.ts) the console's, Ops' and Oversight's hosts answer the outage page (src/outage.ts),
+// a 503 that is never cached or indexed; a cron every minute switches it on after 3 failed API health
+// checks in a row and off at the first healthy one. On the same hosts the edge answers the status file
+// itself (ACA-2938, src/status.ts): `GET /_status.json`, the status page's public feed reduced to one
+// small answer for the incident banner, read from KV, so it answers while the API is down and while
+// maintenance is on; the same cron reads the feed.
+import {
+  effective,
+  type MaintenanceKv,
+  opsPassThrough,
+  readMaintenance,
+  runMaintenanceCron,
+  switchedHost,
+} from "./functions/maintenance.ts";
+import { outagePage } from "./functions/outage.ts";
+import { isStatusRequest, runStatusCron, statusResponse } from "./functions/status.ts";
 import {
   type AppKey,
   type EdgeEnv,
@@ -36,6 +52,16 @@ export interface Env {
   SITES?: Fetcher;
   OVERSIGHT?: Fetcher;
   PITCH?: Fetcher;
+  /**
+   * The maintenance switch (ACA-2928): a KV namespace shared with the Ops Worker. Absent = off (a
+   * Worker deployed without it never switches anything).
+   */
+  MAINTENANCE?: MaintenanceKv;
+  /**
+   * The status page's public feed (ACA-2938, wrangler.jsonc `vars`; not a secret, no token). The cron
+   * reads it into the status file (src/status.ts). Absent = `https://status.academorix.com/feed.rss`.
+   */
+  STATUS_FEED_URL?: string;
 }
 
 /**
@@ -110,6 +136,25 @@ const notFound = (req: Request, why: "reserved" | "unknown" | "excluded"): Respo
     },
   });
 
+/**
+ * The outage page while maintenance is on (ACA-2928): 503 with Retry-After, never stored by a cache
+ * or a browser, never indexed, no script, cookie or third-party file (the CSP allows inline style
+ * only). HEAD gets the headers alone.
+ */
+export const outageResponse = (req: Request, url: URL): Response =>
+  new Response(req.method === "HEAD" ? null : outagePage(url, req.headers.get("Accept-Language")), {
+    status: 503,
+    headers: {
+      ...EDGE_SECURITY_HEADERS,
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Retry-After": "60",
+      Vary: "Accept-Language",
+      "X-Robots-Tag": "noindex, nofollow",
+      [EDGE_HEADER]: "maintenance",
+    },
+  });
+
 /** A permanent redirect to the same path and query on `host` (docs. → help.). */
 const redirectTo = (host: string, url: URL): Response =>
   new Response(null, {
@@ -166,6 +211,19 @@ export async function handle(
     (await lookup(host, env))
   )
     key = "sites";
+  // ACA-2938: the status file, on the hosts that switch. Before the maintenance check and the
+  // binding: it is the edge's own answer, so it keeps answering while maintenance is on and while
+  // the API or the app's Worker is down.
+  if (switchedHost(host, r, key) && isStatusRequest(req, url))
+    return statusResponse(req, env, Date.now(), EDGE_SECURITY_HEADERS, EDGE_HEADER);
+  // ACA-2928: maintenance. Checked before the binding, so a switched host never reaches its app;
+  // Ops keeps the pages an operator needs to turn it off (src/maintenance.ts `opsPassThrough`).
+  if (
+    switchedHost(host, r, key) &&
+    !(key === "ops" && opsPassThrough(url.pathname)) &&
+    effective(await readMaintenance(env.MAINTENANCE, Date.now()), Date.now()).on
+  )
+    return outageResponse(req, url);
   // ACA-2088: an app whose Worker is not bound in this environment (Oversight's staging Worker does
   // not exist yet, production has no Oversight) answers the branded 404, exactly like a host nobody
   // serves. It never throws, never answers a 5xx and is never another app or the console.
@@ -181,6 +239,18 @@ export async function handle(
   return out;
 }
 
+/** The part of the scheduled event's context the cron uses. */
+interface WaitUntil {
+  waitUntil(p: Promise<unknown>): void;
+}
+
 export default {
   fetch: (req: Request, env: Env): Promise<Response> => handle(req, env),
+  // ACA-2928: every minute (wrangler.jsonc `triggers`), the API health check behind automatic maintenance.
+  // ACA-2938: the same minute, the status page's feed into the status file. Two separate jobs: one
+  // failing never stops the other.
+  scheduled: (_event: unknown, env: Env, ctx: WaitUntil): void => {
+    ctx.waitUntil(runMaintenanceCron(env, Date.now()));
+    ctx.waitUntil(runStatusCron(env, Date.now()).catch(() => null));
+  },
 };

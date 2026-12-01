@@ -240,13 +240,10 @@ export async function checkLiveDomain(
         freeAddress: null,
       },
       {
-        // The current holders of the right to manage domains, not only the member who added this one.
-        userIds: [
-          ...new Set([
-            ...(await domainNoticeRecipients(tenant.tenantID)),
-            ...(row.created_by ? [toPublicId("user", row.created_by)] : []),
-          ]),
-        ],
+        // The current holders of the right to manage domains only (SI14, follow-ups 54 and 57): the member
+        // who added this one is told while they still hold it, never after they left or lost the right.
+        // Nobody to tell (or the holders could not be read): nothing is marked and the next look tries again.
+        userIds: await domainNoticeRecipients(tenant.tenantID),
       },
       `attention:${row.id}:${d.kind}:${now.toISOString().slice(0, 10)}`,
     );

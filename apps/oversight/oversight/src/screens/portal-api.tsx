@@ -3,7 +3,7 @@ import { usePortalApiGuide } from "@academorix/oversight-api/react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, QueryState } from "@/components/kit/kit";
-import { PageHeader } from "@/components/kit-console/page-header";
+import { PageHeader } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useFmt } from "@/functions/format.function";

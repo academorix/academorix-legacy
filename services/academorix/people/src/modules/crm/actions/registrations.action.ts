@@ -1,3 +1,12 @@
+/**
+ * Registration requests (people, member-standard lane): the family app, the academy's public link
+ * and the front desk submit; staff review, accept into a team, waitlist or decline; the family
+ * withdraws. Declining or withdrawing a request that was handed kit puts that kit back on the
+ * shelf through the inventory ledger (ACA-1912, `registration-kit.ts`): the decision commits a row
+ * in people's put-back outbox (`registration-kit-outbox.ts`) and never calls commerce, so it is
+ * never refused because commerce is down. It skips that row only when people knows no kit was
+ * ever handed out for the request (`kit_state` none, ACA-1912 follow-up, 30 Nov).
+ */
 import {
   checkJoinWaitlist,
   checkRegistrationDecision,
@@ -8,6 +17,7 @@ import {
   type RegistrationChannel,
   type RegistrationDecision,
   type RegistrationRequestDraft,
+  type GuardianAttestationEvidence,
   type RegistrationStatus,
   type SportKey,
   type WaitlistEntry,
@@ -71,6 +81,18 @@ import {
   sweepOffers,
 } from "../functions/shared.function";
 import { gate } from "../../people/functions/gate.function";
+import {
+  attestationAuditChange,
+  attestationOrRefuse,
+  guardianAttestationOn,
+  type GuardianAttestationWire,
+} from "../../athletes/actions/guardian-attestation";
+import { decisionKitState, stageKitReversal } from "./registration-kit-outbox";
+import {
+  cancelsWithKit,
+  decisionStagesKitPutBack,
+  KIT_STATE_ON_CREATE,
+} from "./registration-kit-rules";
 
 /*
  * Registration requests: the family app (signed in), the academy's public link (no sign-in),
@@ -81,7 +103,8 @@ import { gate } from "../../people/functions/gate.function";
 
 const OPEN: RegistrationStatus[] = ["submitted", "in_review", "waitlisted"];
 
-async function registrationOr404(em: EntityManager, id: string) {
+/** One registration request in the caller's academy (RLS), or not_found. */
+export async function registrationOr404(em: EntityManager, id: string) {
   fromPublicId("registration", id);
   const r = await em.findOne(RegistrationRow, { id: id as never });
   if (!r) throw coded.notFound("people_registration_not_found", "registration not found");
@@ -257,6 +280,13 @@ export interface SubmitRequest {
   referralCode?: string | null;
   /** Row 12.37: answers to the academy's own questions (`form` in the options), when it has some. */
   form?: { key: string; version: number; answers: Record<string, unknown> } | null;
+
+  /**
+   * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+   * both ticked, and the text version shown). Required while `people.guardianAttestation` is on;
+   * stored as evidence whenever valid.
+   */
+  guardianAttestation?: GuardianAttestationWire | null;
 }
 
 /**
@@ -309,6 +339,8 @@ export async function submit(
   scope: ScopeRef,
   /** Answers already checked by forms (`checkedAnswers`); null = none asked. */
   answered: RegistrationAnswersWire | null = null,
+  /** ACA-2550: the guardian's attestation, already checked (`attestationOrRefuse`); null = none. */
+  attestation: GuardianAttestationEvidence | null = null,
 ): Promise<RegistrationEntity> {
   const errors = validateRegistrationRequest(
     req as unknown as RegistrationRequestDraft,
@@ -435,6 +467,10 @@ export async function submit(
     decidedByUserId: null,
     declineReason: null,
     result: null,
+    // ACA-1912 (CTO ruling, 30 Nov): the column defaults to NULL ("not decided yet"); a new
+    // request has had nothing handed out, so its creator says so explicitly.
+    kitState: KIT_STATE_ON_CREATE,
+    guardianAttestation: attestation,
   });
   if (lead) {
     lead.registrationId = r.id as never;
@@ -507,6 +543,8 @@ export const submittedAudit = (r: RegistrationEntity) => ({
     ...(r.formKey
       ? [{ field: "form", after: `${r.formKey} v${r.formVersion}`, class: "public" }]
       : []),
+    // ACA-2550: the attestation text version agreed to (who and when are the audit's own).
+    ...attestationAuditChange(r.guardianAttestation),
   ],
 });
 
@@ -518,6 +556,13 @@ export const submitRegistration = api(
       const a = tenantCaller();
       await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "registrations.submit", null);
+      // ACA-2550: refused before anything is written while the flag is on.
+      const attestation = attestationOrRefuse(
+        req.guardianAttestation,
+        await guardianAttestationOn(),
+        a.userID,
+        "family_app",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -531,7 +576,16 @@ export const submitRegistration = api(
           const answered = await checkedAnswers(a.tenantID, req.form);
           const orm = await getOrm();
           const { r, view } = await withTenant(orm, a, async (em) => {
-            const created = await submit(em, a.tenantID, req, "family_app", a, scope, answered);
+            const created = await submit(
+              em,
+              a.tenantID,
+              req,
+              "family_app",
+              a,
+              scope,
+              answered,
+              attestation,
+            );
             return { r: created, view: (await registrationViews(em, [created], a))[0]! };
           });
           await recordAudit(a, a.tenantID, {
@@ -557,6 +611,13 @@ export const submitPublicRegistration = api(
       await limitPublic(req.tenantId, "submit", { email: req.guardian?.email });
       await gate.requireModuleForAcademy("enrollment", req.tenantId);
       await academyName(req.tenantId);
+      // ACA-2550: refused before anything is written while the flag is on.
+      const attestation = attestationOrRefuse(
+        req.guardianAttestation,
+        await guardianAttestationOn(),
+        null,
+        "public_link",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -578,6 +639,7 @@ export const submitPublicRegistration = api(
               null,
               scope,
               answered,
+              attestation,
             ),
           );
           await recordSystemAudit(req.tenantId, "Public registration link", {
@@ -775,6 +837,19 @@ export const decideRegistration = api(
                 "people_is_not_in_requested_programme",
                 `${team.name} isn't in the requested programme`,
               );
+            // ACA-1912: a decline or withdrawal the rules allow puts the request's kit back on the
+            // shelf (compensating movements in the inventory ledger, never a delete). It commits
+            // with this decision as a row in the put-back outbox, never as a call to commerce:
+            // the relay runs it after the commit (so it also takes kit handed out while this
+            // decision ran), retries while commerce is down and alerts on a dead letter. No row
+            // when people KNOWS no hand-out was ever started (`kit_state` none, read under the row
+            // lock so a hand-out arming now waits and then finds the request closed); unknown or
+            // attempted kit still stages one.
+            if (
+              cancelsWithKit(reg.status, decision, req.reason ?? null) &&
+              decisionStagesKitPutBack(await decisionKitState(em, reg.id))
+            )
+              await stageKitReversal(em, a, reg.id, req.idempotencyKey, "decision");
             const now = new Date();
             if (decision === "accept" && team && guardian) {
               const placed = await placeFor(

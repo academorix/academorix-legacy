@@ -11,7 +11,7 @@ import { ApprovalSheet } from "@/components/approval-sheet/approval-sheet";
 import { ApprovalStateChip, useApprovalWords } from "@/components/approval-kit/approval-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { PageHeader, PageShell } from "@academorix/console-kit";
 import {
   ResourceTable,
   type ResourceColumn,

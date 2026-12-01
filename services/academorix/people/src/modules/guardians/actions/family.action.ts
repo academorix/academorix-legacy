@@ -15,6 +15,7 @@ import {
   teamRefWire,
 } from "../../athletes/services/views.service";
 import type { FamilyPeopleWire, HouseholdGuardianWire } from "../../people/functions/wire.function";
+import { gate } from "../../people/functions/gate.function";
 
 /*
  * The family's reads, scoped by guardian links (never by a parameter): my children (their
@@ -29,6 +30,7 @@ export const family = api(
   async (): Promise<FamilyPeopleWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -52,8 +54,11 @@ export const family = api(
           }));
         const byUser = new Map<string, HouseholdGuardianWire>();
         for (const c of children) {
+          const own = b.links.filter((l) => l.athleteId === c.athlete.id);
           const links = orderGuardians(
-            b.links.filter((l) => l.athleteId === c.athlete.id).map(linkDomain),
+            own.map((l) =>
+              linkDomain(l, b.consents?.get(c.athlete.id), own, c.athlete.dateOfBirth),
+            ),
           );
           for (const l of links) {
             const row = byUser.get(l.userId) ?? {

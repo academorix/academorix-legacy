@@ -16,7 +16,8 @@
  *   - on sign-out only, the offline mutation queue (spec 054 11.6) and Match Day's per-fixture
  *     event queues (athlete ids and injury flags: src/functions/match-queue-store.function.ts);
  *   - the Desk board kept on the device for today (spec 054 OD-3, row 15.50);
- *   - idempotency keys held between screens (check-out and expense claim attempts: src/functions/request-keys.function.ts).
+ *   - idempotency keys held between screens (check-out and expense claim attempts: lib/request-keys.ts);
+ *   - a phone camera's credential (lib/camera-phone.ts): a phone handed to the next person is never still a camera.
  *
  * The session token in SecureStore is ended by `identity.signOut()` in the session provider.
  */
@@ -50,6 +51,8 @@ export interface SessionResetDeps {
   dropPendingAppIcon?: () => void;
   /** Idempotency keys kept between screens (check-out, expense claim): `request-keys.ts`. Every reset. */
   forgetRequestKeys?: () => void;
+  /** A phone camera's credential in the secure store (`camera-phone.ts`, ACA-2830). Every reset. */
+  forgetCameraCredential?: () => Promise<unknown> | unknown;
 }
 
 export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
@@ -81,4 +84,7 @@ export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
   } catch {
     // a store that cannot reset must not block the rest
   }
+  await Promise.resolve()
+    .then(() => deps.forgetCameraCredential?.())
+    .catch(() => undefined);
 }

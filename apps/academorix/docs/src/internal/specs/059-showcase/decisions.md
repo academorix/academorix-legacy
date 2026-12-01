@@ -21,17 +21,30 @@ recommendations the lead or owner may change later as a setting or a small chang
 | SC-12 | The `Production*` boards | Owed by the design lane (Opus or Fable, never Sonnet): `ProductionMap`, `ProductionHome`, `ProductionEditor`, `ProductionClip`, `ProductionCollage`, `ProductionOutput`, `ProductionQueue`, each showing the consent state, the "no athletes shown" confirmation, refusals as counts, and the taken-down state. | `apps/academorix/docs/src/internal/standards/ui.md`: no screen without its board. | Design lane |
 | SC-13 | Take-down timing | **Within 5 minutes** for every Output and job carrying the source or child, through the `hidden_at` signal and `safety.consent-changed`, with a 15-minute retry job for hand-offs. Objects deleted after `files.media.takedownDays` (30) unless under safeguarding review. | Matches spec 055 3.2 and ACA-893. | Lead |
 
-## What is built now (ACA-896, agent part)
+## What is built (ACA-896 spec; ACA-2483 build, 29 Nov 2026)
 
-- This spec (`requirements.md`, `decisions.md`).
-- The root `AGENTS.md` PII row "Showcase", describing the planned data and its rules, so any later
-  build is held to it.
+- This spec, `design.md` and ADR 0082 (SC-11: `services/comms/showcase`, sources only through the
+  media library, an in-region renderer seam).
+- The service, the render queue and worker, the still renderer (collages and photo sets, sharp, on
+  our own workers, no metadata), outputs as private `showcase_output` files, publishing to the
+  community through its own gates, download for nobody-shown files only, the take-down within 5
+  minutes, retention and erasure; `showcase.edit` / restricted `showcase.publish`; the `showcase`
+  module flag (off in production, on in staging).
+- The console's home, editor, output and render queue from the `Production*` boards, through the
+  one `MediaPicker`. SC-2 v1 reads the three library purposes only: the academy crest and the
+  stylised figure are not offered as pictures yet (the brand's type and volt draw the frame).
+- `apps/academorix/docs/src/internal/policies/dpia-showcase-addendum.md`: the draft for the owner's signature (SC-9).
+- Requirement 6.6's review hold (SC-13, spec 055 CD-19), after the ACA-2483 verification: a taken-down output
+  whose community post is under an open report, a child-safety hold or an escalation is kept, hidden, with its
+  objects in files (`holdShowcaseOutputs`) until the review closes; closing starts the 30-day window. Lists asked
+  of files and community go in chunks under their 500 cap, and an athlete missing from people's capped list is
+  unknown, so no take-down acts on an answer cut at a cap.
 
 ## What waits
 
-- SC-1 (owner): the renderer, its hosting, licence and spend. Then `design.md`, the ADR (SC-11) and
-  the build: Showcase home, editor, clip, collage, output and the render queue on the chosen
-  renderer, consented media only, through the ACA-893 `MediaPicker`.
-- SC-6 and SC-9 (owner): the website destination and the DPIA addendum.
-- SC-12 (design lane): the `Production*` boards.
-- ACA-893 landing on `development` (branch `feat/tri1-files-media-2026-11-26`).
+- SC-1 (owner): the Remotion company licence; then its adapter beside the still renderer turns on
+  the clip kind and the three video formats (`VIDEO_RENDERER`). Until then the video formats are
+  refused before anything is queued, with the reason shown.
+- SC-6 (owner): the website's News destination (`WEBSITE_ENABLED`).
+- SC-9 (owner): sign the DPIA addendum, then switch `showcase` on per academy.
+- `ProductionClip` (cutting a moment from match video) stays out: SC-3 keeps video sources out of v1.

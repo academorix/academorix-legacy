@@ -26,17 +26,10 @@ describe("mobile Settings IA (spec 057 V.22)", () => {
       "attendance",
       "calendar",
     ]);
-    expect(groupsInSection(userGroups, "privacy", "athlete")).toEqual([
-      "analytics",
-      "profile",
-      "chat",
-    ]);
-    expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics", "chat"]);
-    expect(groupsInSection(userGroups, "privacy", "staff")).toEqual([
-      "analytics",
-      "websitePhoto",
-      "chat",
-    ]);
+    // No support chat consent: the chat it agreed to was declined on 23 Nov 2026 (ACA-2884).
+    expect(groupsInSection(userGroups, "privacy", "athlete")).toEqual(["analytics", "profile"]);
+    expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics"]);
+    expect(groupsInSection(userGroups, "privacy", "staff")).toEqual(["analytics", "websitePhoto"]);
     expect(groupsInSection(userGroups, "persona", null)).toEqual([]);
   });
 

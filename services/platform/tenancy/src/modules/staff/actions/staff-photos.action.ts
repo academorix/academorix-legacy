@@ -10,7 +10,7 @@ import {
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { error, warn } from "encore.dev/log";
+import { error, info as logInfo, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { getAuthData } from "~encore/auth";
 import { files, iam, identity, settings } from "~encore/clients";
@@ -22,6 +22,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { memberAvatarMap, type MemberAvatar } from "#lib/member-avatars";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { authAs } from "#lib/synthetic-auth";
+import { alertOnLastAttempt } from "../../../../../service-kit/account-erased-retry";
 import {
   accountErased,
   type AccountErasedV1,
@@ -32,7 +33,7 @@ import {
 } from "../../../../../iam/src/modules/grants/events/events.event";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { recordAudit, recordSystemAudit } from "../../tenancy/functions/audit-publish.function";
-import { idempotencyStore } from "../../../infra/cache";
+import { idempotencyStore, staffPhotoLeaverWatermark } from "../../../infra/cache";
 import {
   ensureOwnStaffRecord,
   loadAcademy,
@@ -43,7 +44,20 @@ import {
 } from "../../tenancy/actions/console.action";
 import { ScopeRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import {
+  familyNoticePending,
+  initialsOnlyOwners,
+} from "../../tenancy/actions/staff-photo-notice-gate";
+import { staffPhotoNoticeReaders } from "../../tenancy/actions/staff-photo-notice-readers";
 import { noticePhotoDecided, noticePhotoWaiting } from "../services/staff-photo-notices.service";
+import {
+  byStanding,
+  changesByAcademy,
+  leaverCheckLog,
+  leaverWindow,
+  nextWatermark,
+} from "../../tenancy/actions/staff-photo-leaver-window";
+import { gate } from "../../tenancy/actions/gate";
 
 /*
  * Staff official photos (owner decision 2026-11-14; apps/academorix/docs/src/internal/standards/ui.md "Avatars" › "Staff
@@ -77,12 +91,19 @@ import { noticePhotoDecided, noticePhotoWaiting } from "../services/staff-photo-
  * service confirmed the deletion. A failure keeps it there and the purge sweep retries it; only
  * ids captured under the row lock are ever deleted, never "every file of the record".
  *
- * Leaving: when a person holds no staff role in the academy any more (`iam.grant-changed`, and
- * the sweep's reconciliation for grants that expire or start), the photo stops being signed
- * (`left_at`); a staff role again within 30 days restores it with no new approval; 30 days later
+ * Leaving: when a person holds no staff role in the academy any more (`iam.grant-changed`; the
+ * leaver check `tenancy-staff-photo-leaver-check` every 15 minutes for an event that was lost and
+ * for grants that expire or start, ACA-2935; and the purge sweep's full reconciliation every 6
+ * hours), the photo stops being signed (`left_at`), on academy websites too; a staff role again
+ * within 30 days restores it with no new approval; 30 days later
  * `tenancy-staff-photo-purge` claims the row under its lock, deletes the files and then the row.
- * Account erasure deletes the person's photos in every academy; tenant erasure deletes the table
- * (generic) and the schedule row (global).
+ * The purge holds no transaction while it calls the files service (SP-3): a short one takes the
+ * row's `purge_lease`, a second one deletes the row under that lease (or gives it back); while the
+ * lease stands a write that attached a file meanwhile is refused and a return leaves `left_at`.
+ * Account erasure records the user id in the global `staff_photo_erased_users` first, then deletes
+ * the person's photos in every academy; no reviewer adds a photo for an erased account afterwards
+ * (SP-3: iam may still list their roles), and the sweep marks due any row that appears for one.
+ * Tenant erasure deletes the table (generic) and the schedule row (global).
  *
  * Idempotency: entries are bound to the caller (`op:<userId>`), authorisation runs before any
  * stored outcome is replayed, and only the stable outcome is stored: every answer, replays
@@ -201,6 +222,13 @@ const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOS
 const fileId = (uuid: string | null) => (uuid ? toPublicId("file", uuid) : null);
 const today = (now = new Date()) => now.toISOString().slice(0, 10);
 const opts = (as?: AuthData) => (as ? { authData: as } : undefined);
+
+/** Minutes a purge's lease on a row stands (it is given back sooner; a crashed purge's lapses). */
+const PURGE_LEASE_MINUTES = 15;
+/** SQL: a purge is deleting this row's files now (its lease has not lapsed). Never NULL. */
+const LEASED = `(purge_lease IS NOT NULL AND purge_lease > now() - make_interval(mins => ${PURGE_LEASE_MINUTES}))`;
+/** SQL: the row's person is an erased account (`staff_photo_erased_users`, global, ids only). */
+const ERASED = `EXISTS (SELECT 1 FROM staff_photo_erased_users e WHERE e.user_id = staff_official_photos.user_id)`;
 const system = (tenantId: string) => authAs({ tenantID: tenantId, name: SYSTEM });
 
 /** A Postgres uuid[] literal of these raw uuids (nulls dropped). */
@@ -248,17 +276,21 @@ async function ensureRow(em: EntityManager, tenantId: string, staffId: string, u
 
 /**
  * The row under its lock for a write that has attached its file, or `tenancy_staff_photo_changed`
- * when the row is gone (the purge took it, and the file with it, while this request attached) or
- * past its due date (it belongs to the purge, which holds this lock while it deletes the record's
- * files). Never re-created here: that is what closes the race with the purge's delete-all.
+ * when the row is gone (the purge took it, and the file with it, while this request attached),
+ * past its due date (it belongs to the purge) or leased by a purge deleting the record's files now
+ * (`purge_lease`; the purge holds no lock across that call). `tenancy_staff_photo_not_staff` when
+ * the person's account was erased meanwhile (the erasure's sweep reaches the attached file). Never
+ * re-created here: that is what closes the race with the purge's delete-all.
  */
 async function rowForWrite(em: EntityManager, staffId: string): Promise<PhotoRow> {
-  const [r] = await em.execute<(PhotoRow & { due: boolean })[]>(
+  const [r] = await em.execute<(PhotoRow & { due: boolean; erased: boolean })[]>(
     `SELECT ${COLS},
-            (left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)) AS due
+            ((left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)) OR ${LEASED}) AS due,
+            ${ERASED} AS erased
        FROM staff_official_photos WHERE staff_id = ?::uuid FOR UPDATE`,
     [STAFF_PHOTO_PURGE_DAYS, fromPublicId("staff", staffId)],
   );
+  if (r?.erased) throw notStaff();
   if (!r || r.due)
     throw coded.failedPrecondition(
       "tenancy_staff_photo_changed",
@@ -644,12 +676,36 @@ const notOwnReview = () =>
     "Another reviewer needs to approve your own photo",
   );
 
+/** A reviewer add for someone who is not staff here now, or whose account was erased. */
+const notStaff = () =>
+  coded.failedPrecondition(
+    "tenancy_staff_photo_not_staff",
+    "This person holds no staff role in this academy; give them one before adding their photo",
+  );
+
+/** Whether identity erased this account (`staff_photo_erased_users`, written by the erasure). */
+async function isErased(userId: string): Promise<boolean> {
+  const [r] = await withGlobal(await getOrm(), (em) =>
+    // guard-queries: global staff_photo_erased_users holds erased user ids only.
+    em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM staff_photo_erased_users WHERE user_id = ?::uuid`,
+      [fromPublicId("user", userId)],
+    ),
+  );
+  return (r?.n ?? 0) > 0;
+}
+
 // --- endpoints: the staff member's own photo -------------------------------------------------------
 
 /** `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy. */
 export const myStaffPhoto = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo" },
-  async (): Promise<MyStaffPhotoWire> => guard(async () => myView(tenantCaller())),
+  async (): Promise<MyStaffPhotoWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
+      return myView(a);
+    }),
 );
 
 /**
@@ -666,6 +722,7 @@ export const submitMyStaffPhoto = api(
   async (req: Idem & { fileId: string | null }): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       if (req.fileId !== null) {
         fromPublicId("file", req.fileId);
         // Authorised before any stored outcome is looked at.
@@ -828,6 +885,7 @@ export const removeMyStaffPhoto = api(
   async (req: Idem): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       await idempotent(
         idempotencyStore,
         {
@@ -897,6 +955,7 @@ export const staffPhotoQueue = api(
   async (req: { status?: Query<"status"> }): Promise<StaffPhotoQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needReviewer(a);
       const filter = (req.status ?? "needed") as StaffPhotoQueueFilter;
       if (!FILTERS.includes(filter))
@@ -933,6 +992,7 @@ export const reviewStaffPhoto = api(
   ): Promise<StaffPhotoRowWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needReviewer(a);
       fromPublicId("staff", req.staffId);
       fromPublicId("file", req.pendingFileId);
@@ -1070,6 +1130,7 @@ export const setStaffPhoto = api(
   ): Promise<{ staffId: string; photoFileId: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needReviewer(a);
       fromPublicId("staff", req.staffId);
       if (req.fileId !== null) fromPublicId("file", req.fileId);
@@ -1139,11 +1200,10 @@ async function addForStaff(
       "This staff member has no login yet; add their photo once they have joined",
     );
   // Only for someone who holds a staff role here now: never a leaver or a guardian-only login.
-  if (!(await staffNow([s.userId])).has(s.userId))
-    throw coded.failedPrecondition(
-      "tenancy_staff_photo_not_staff",
-      "This person holds no staff role in this academy; give them one before adding their photo",
-    );
+  if (!(await staffNow([s.userId])).has(s.userId)) throw notStaff();
+  // Never for an erased account (SP-3): iam may still list its roles, and inside the erasure
+  // window (its files not deleted yet) the past-due row must stay the erasure's, not start over.
+  if (await isErased(s.userId)) throw notStaff();
   const selfApproved = s.userId === a.userID;
   if (selfApproved && !(await soleReviewer(a))) throw notOwnReview();
   await checkOwnUpload(a, id);
@@ -1223,6 +1283,10 @@ const NO_STORE = "private, no-store";
  * active staff records
  * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
  * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+ * While the academy asks for the staff notice line (ACA-683, `staff.photo.requireAcknowledgement`),
+ * a caller who is not staff here (a guardian, an athlete) gets no link for a person who has not
+ * acknowledged it, so their initials show; staff and the person themself are unchanged
+ * (staff-photo-notice-gate.ts; an unknown state is initials).
  * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
  * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
  * no-store`: the links are signed for one viewer for 5 minutes.
@@ -1241,6 +1305,7 @@ export const staffPhotoLinks = api(
   }): Promise<{ links: StaffPhotoLinkWire[]; cacheControl: Header<"Cache-Control"> }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       const size: Size = req.size === "1024" ? "1024" : "256";
       const ids = [
         ...new Set(
@@ -1260,11 +1325,19 @@ export const staffPhotoLinks = api(
           [uuids(ids)],
         ),
       );
-      const items = rows.map((r) => ({
+      const found = rows.map((r) => ({
         fileId: toPublicId("file", r.approved_file_id),
         ownerId: toPublicId("staff", r.staff_id),
         userId: toPublicId("user", r.user_id),
       }));
+      // ACA-683: a family or athlete gets initials (the photo left out) until its person has
+      // acknowledged the notice line; staff and the person themself as before. Fails safe.
+      const initialsOnly = await initialsOnlyOwners(
+        found.map((i) => i.userId),
+        { userId: a.userID, grants: a.grants },
+        staffPhotoNoticeReaders(a.tenantID, () => isStaffNow(a)),
+      );
+      const items = found.filter((i) => !initialsOnly.has(i.userId));
       const links = await sign(
         items.map(({ fileId: f, ownerId }) => ({ fileId: f, ownerId })),
         size,
@@ -1324,7 +1397,8 @@ export const staffPhotoClearance = api(
  * Bring `left_at` in line with iam for these users (public ids) in one academy: set for anyone
  * who holds no staff role now, cleared for anyone who does again within the 30 days (after that
  * the row is the purge's; an erased account's rows are marked due at once, so they never come
- * back). Each changed staff record
+ * back; a row a purge has leased stays as it is, the sweep's reconciliation catches up). Each
+ * changed staff record
  * publishes `record-changed`, so open screens drop (or show again) the photo.
  */
 async function applyMembership(
@@ -1332,14 +1406,18 @@ async function applyMembership(
   userIds: readonly string[],
   staff: ReadonlySet<string>,
 ): Promise<{ left: number; back: number }> {
-  const stay = userIds.filter((u) => staff.has(u)).map((u) => fromPublicId("user", u));
-  const gone = userIds.filter((u) => !staff.has(u)).map((u) => fromPublicId("user", u));
+  // Only people iam says hold no staff role here now are taken down (`byStanding`): a current
+  // member, whose leaving date is in the future or who has none, is never in `gone` (ACA-2935 r2).
+  const split = byStanding(userIds, staff);
+  const stay = split.stay.map((u) => fromPublicId("user", u));
+  const gone = split.gone.map((u) => fromPublicId("user", u));
   const out = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const back = stay.length
       ? await em.execute<{ staff_id: string }[]>(
           `UPDATE staff_official_photos SET left_at = NULL, version = version + 1, updated_at = now()
             WHERE user_id = ANY(?::uuid[]) AND left_at IS NOT NULL
-              AND left_at > now() - make_interval(days => ?) RETURNING staff_id::text`,
+              AND left_at > now() - make_interval(days => ?) AND NOT ${LEASED}
+          RETURNING staff_id::text`,
           [uuids(stay), STAFF_PHOTO_PURGE_DAYS],
         )
       : [];
@@ -1365,7 +1443,8 @@ async function applyMembership(
  * whichever runs first: it reads iam's answer now). A grant change that leaves the person with no staff role here (iam's answer: custom
  * roles count, dates apply) stops their photo at once (`left_at`) and plans its deletion; a staff
  * role again clears `left_at` (no new approval). Only people with a photo row here cost an iam
- * call. Grants that expire or start without an event are caught by the sweep's reconciliation.
+ * call. Grants that expire or start without an event, and an event that was lost, are caught by
+ * the leaver check within 15 minutes (`checkStaffPhotoLeavers`, ACA-2935).
  */
 export async function onStaffPhotoGrantChanged(
   msg: GrantChangedV1,
@@ -1391,18 +1470,218 @@ export const _staffPhotoLeavers = new Subscription(grantChanged, "tenancy-staff-
   },
 });
 
-/** Reconcile one academy's photo rows with iam (grants that expired or started, lost events). */
-async function reconcile(tenantId: string): Promise<number> {
-  const users = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ user_id: string }[]>(
+/**
+ * Reconcile one academy's photo rows: first any row of an erased account that is not due yet (one
+ * a write made after the erasure visited this academy) is marked due now, so this sweep deletes it
+ * and any file attached to it; then the rest with iam (grants that expired or started, lost events).
+ */
+async function reconcile(
+  tenantId: string,
+): Promise<{ erased: number; left: number; back: number }> {
+  const { users, erased } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const marked = await em.execute<{ staff_id: string }[]>(
+      `UPDATE staff_official_photos
+            SET left_at = now() - make_interval(days => ?), version = version + 1, updated_at = now()
+          WHERE ${ERASED}
+            AND (left_at IS NULL OR left_at > now() - make_interval(days => ?))
+        RETURNING staff_id::text`,
+      [STAFF_PHOTO_PURGE_DAYS, STAFF_PHOTO_PURGE_DAYS],
+    );
+    if (marked.length) await reschedule(em, tenantId);
+    const all = await em.execute<{ user_id: string }[]>(
       `SELECT DISTINCT user_id::text AS user_id FROM staff_official_photos`,
+    );
+    return { users: all, erased: marked.length };
+  });
+  const ids = users.map((u) => toPublicId("user", u.user_id));
+  const r = ids.length
+    ? await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)))
+    : { left: 0, back: 0 };
+  // ACA-2929: a photo still shown for someone who holds no staff role here (an event that never
+  // arrived, a grant that ended) or for an erased account is drift: it is taken down above, and Ops
+  // is told, with counts only (never a person, a staff record or a file).
+  if (r.left > 0 || erased > 0)
+    await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, erased));
+  return { erased, left: r.left, back: r.back };
+}
+
+/** Every academy's public id (the tenant registry, ids only), to visit each under its RLS. */
+async function allTenantIds(): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
+    em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
+  );
+  return rows.map((t) => toPublicId("tenant", t.id));
+}
+
+/**
+ * Reconcile these academies in full (`reconcile`), one at a time; a failure in one is counted,
+ * never stops the rest. The leaver check's fallback runs this too, so its log carries no academy
+ * id and no error text (CTO, ACA-2935 r2: counts only); callers report the `failed` count.
+ */
+async function reconcileAcademies(
+  tenantIds: readonly string[],
+): Promise<{ academies: number; erased: number; left: number; back: number; failed: number }> {
+  const out = { academies: 0, erased: 0, left: 0, back: 0, failed: 0 };
+  for (const tenantId of tenantIds) {
+    try {
+      const r = await reconcile(tenantId);
+      out.academies++;
+      out.erased += r.erased;
+      out.left += r.left;
+      out.back += r.back;
+    } catch {
+      out.failed++;
+      error("staff photo reconciliation failed for an academy; counted, retried next run");
+    }
+  }
+  return out;
+}
+
+/**
+ * The Ops alert (`consistency.staff_photo_leavers_repaired` → #acx-alerts-prod) for a
+ * reconciliation that took photos down (pure; exported for tests). Counts only.
+ *
+ * @param left - photos of people who no longer hold a staff role, taken down now.
+ * @param erased - photos of erased accounts marked for deletion now.
+ */
+export function staffPhotoLeaverRepairAudit(left: number, erased: number) {
+  return {
+    action: "consistency.staff_photo_leavers_repaired",
+    scopePath: "",
+    target: { type: "consistency_check", id: "tenancy-staff-photo-leavers", label: null },
+    changes: [
+      { field: "left", after: left, class: "internal" as const },
+      { field: "removed", after: erased, class: "internal" as const },
+    ],
+    reason: "Staff photos were still shown for people who left or whose account was erased",
+  };
+}
+
+// --- the leaver check (ACA-2935) --------------------------------------------------------------------
+
+/** The leaver check's cache key (one watermark for the whole check). */
+const LEAVER_CHECK = "leaver-check";
+
+/** The end of the last good run's window (ISO), or null (never ran, evicted, cache down). */
+async function leaverWatermark(): Promise<string | null> {
+  try {
+    return (await staffPhotoLeaverWatermark.get({ job: LEAVER_CHECK }))?.at ?? null;
+  } catch {
+    // No error text: the run's log is counts only (ACA-2935 r2).
+    warn("staff photo leaver check: watermark unreadable, reading the fallback window");
+    return null;
+  }
+}
+
+/** Keep the watermark; a failed write only makes the next run read a longer window. */
+async function keepLeaverWatermark(at: string): Promise<void> {
+  try {
+    await staffPhotoLeaverWatermark.set({ job: LEAVER_CHECK }, { at });
+  } catch {
+    warn("staff photo leaver check: watermark not kept");
+  }
+}
+
+/**
+ * One academy's part of the leaver check: of these people (public user ids), those with a photo
+ * row here are brought in line with iam's answer now (`applyMembership`: a leaver's photo stops
+ * showing, on the academy website too; someone staff again within 30 days gets it back). A leaver
+ * found still shown raises the Ops alert (`consistency.staff_photo_leavers_repaired`, counts only).
+ * Idempotent: a second run finds nothing to change and raises nothing.
+ */
+async function checkLeaversIn(
+  tenantId: string,
+  userIds: readonly string[],
+): Promise<{ left: number; back: number }> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ user_id: string }[]>(
+      `SELECT DISTINCT user_id::text AS user_id FROM staff_official_photos
+        WHERE user_id = ANY(?::uuid[])`,
+      [uuids(userIds.map((u) => tryFromPublicId("user", u)))],
     ),
   );
-  if (!users.length) return 0;
-  const ids = users.map((u) => toPublicId("user", u.user_id));
+  if (!rows.length) return { left: 0, back: 0 };
+  const ids = rows.map((r) => toPublicId("user", r.user_id));
   const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
-  return r.left + r.back;
+  // No log here: the run logs its counts once (`leaverCheckLog`); the alert carries counts only.
+  if (r.left > 0) await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, 0));
+  return r;
 }
+
+/** What one run of the leaver check did (counts only; the shape of `LeaverCheckCounts`). */
+export interface StaffPhotoLeaverCheckWire {
+  /** Academies checked. */
+  academies: number;
+  /** Photos taken down because the person holds no staff role there now. */
+  left: number;
+  /** Photos shown again because the person is staff there again (within 30 days). */
+  back: number;
+  /** Academies whose check failed (the watermark then stays, and the next run reads again). */
+  failed: number;
+  /** Whether iam had more changes than one answer holds, so every academy was reconciled in full. */
+  full: boolean;
+}
+
+/**
+ * The leaver check (cron `tenancy-staff-photo-leaver-check`, every 15 minutes; ACA-2935). Reads
+ * only the people whose role grants changed since the last good run (`iam.staffStandingChanges`
+ * over `(watermark, now - lag]`, `staff-photo-leaver-window.ts`), and of those only the ones with
+ * a photo row cost an `activeStaff` call. A leaver whose `grant-changed` event was lost, or whose
+ * grant ended by its date, is taken down within one run. When iam has more changes than one answer
+ * holds (a bulk import), every academy is reconciled in full instead. The watermark moves only when
+ * every academy was checked. Each run that reads a window logs one line of counts
+ * (`leaverCheckLog`), never a name or an id. Exported for tests: `since` replaces the watermark (and
+ * none is kept), `tenantIds` narrows the academies.
+ */
+export async function checkStaffPhotoLeavers(
+  now = new Date(),
+  o: { since?: Date; tenantIds?: string[] } = {},
+): Promise<StaffPhotoLeaverCheckWire> {
+  const out: StaffPhotoLeaverCheckWire = { academies: 0, left: 0, back: 0, failed: 0, full: false };
+  const testRun = o.since !== undefined;
+  const w = leaverWindow(now, testRun ? o.since!.toISOString() : await leaverWatermark());
+  if (!w) return out;
+  const { changes, truncated } = await iam.staffStandingChanges({
+    since: w.since.toISOString(),
+    until: w.until.toISOString(),
+  });
+  if (truncated) {
+    out.full = true;
+    const r = await reconcileAcademies(o.tenantIds ?? (await allTenantIds()));
+    Object.assign(out, {
+      academies: r.academies,
+      left: r.left + r.erased,
+      back: r.back,
+      failed: r.failed,
+    });
+  } else {
+    for (const [tenantId, userIds] of changesByAcademy(changes, o.tenantIds)) {
+      try {
+        const r = await checkLeaversIn(tenantId, userIds);
+        out.academies++;
+        out.left += r.left;
+        out.back += r.back;
+      } catch {
+        // Counted, never named: the run's log carries the count (ACA-2935 r2).
+        out.failed++;
+      }
+    }
+  }
+  const next = testRun ? null : nextWatermark(w, out.failed);
+  if (next) await keepLeaverWatermark(next);
+  // One line per run, counts only: never a name or an id (CTO, ACA-2935 r2).
+  const line = "staff photo leaver check ran";
+  if (out.left > 0 || out.failed > 0) warn(line, leaverCheckLog(out));
+  else logInfo(line, leaverCheckLog(out));
+  return out;
+}
+
+/** Internal (cron `tenancy-staff-photo-leaver-check`): the leaver check. */
+export const staffPhotoLeaverCheck = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/staff-photos/leaver-check" },
+  async (): Promise<StaffPhotoLeaverCheckWire> => guard(() => checkStaffPhotoLeavers()),
+);
 
 /**
  * Take the files off rows matching `cond` under their lock: approved and waiting files move to
@@ -1460,8 +1739,17 @@ async function auditClaimed(
 
 /**
  * Finish a claimed row: delete its recorded files, then any other file the staff record still
- * owns, then the row itself once nothing is left on it and it is still due (`cutoff`; null = the database's own 30 days ago). False when a file deletion
- * failed: the row stays for the next sweep.
+ * owns, then the row itself once nothing is left on it and it is still due (`cutoff`; null = the
+ * database's own 30 days ago). False when a file deletion failed, or another purge is deleting this
+ * row's files right now: the row stays for the next sweep.
+ *
+ * No connection is held while the files service works (SP-3): (1) a short transaction checks the
+ * row under its lock and takes its `purge_lease`; (2) the files service deletes every file of this
+ * purpose the record owns, with no transaction open; (3) a second short transaction deletes the
+ * row only under that same lease, still due and empty, or gives the lease back. While the lease
+ * stands a write that attached a file meanwhile is refused (`rowForWrite`), a return does not
+ * clear `left_at` (`applyMembership`) and no other purge takes the row, so the row is never
+ * deleted and made again while this delete-all runs, and no row points at a file it removed.
  */
 async function finish(
   tenantId: string,
@@ -1478,33 +1766,56 @@ async function finish(
           AND approved_file_id IS NULL AND pending_file_id IS NULL
           AND cardinality(doomed_file_ids) = 0`;
   const params = [staffUuid, cutoff, STAFF_PHOTO_PURGE_DAYS];
-  // Under the row's lock from the check to the delete: a write that attached a file meanwhile
-  // waits for it, then finds the row gone (or past due) and is refused (`rowForWrite`), so no
-  // row ever points at a file this delete-all removed.
+  // (1) Check and lease, in one short transaction.
+  const lease = await withTenant(orm, ctx, async (em) => {
+    const [still] = await em.execute<{ busy: boolean }[]>(
+      `SELECT ${LEASED} AS busy FROM staff_official_photos WHERE ${DUE_AND_EMPTY} FOR UPDATE`,
+      params,
+    );
+    if (!still) return { state: "none" as const };
+    if (still.busy) return { state: "busy" as const };
+    const [held] = await em.execute<{ lease: string }[]>(
+      `UPDATE staff_official_photos SET purge_lease = clock_timestamp()
+        WHERE staff_id = ?::uuid RETURNING purge_lease::text AS lease`,
+      [staffUuid],
+    );
+    if (!held) return { state: "none" as const };
+    return { state: "held" as const, lease: held.lease };
+  });
+  if (lease.state === "none") return { ok: true, deleted: false };
+  if (lease.state === "busy") return { ok: false, deleted: false };
+  await raceAt("purge:before-remove-all", tenantId);
+  // (2) Then every file of this purpose the staff record still owns: one attached but never
+  // recorded (a refused "still checking" add, a write refused after its attach).
+  let removed = true;
+  try {
+    await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
+  } catch (e) {
+    warn("staff photo: file deletion failed; the purge sweep retries it", {
+      staffId,
+      reason: e instanceof Error ? e.message : String(e),
+    });
+    removed = false;
+  }
+  // (3) The row goes under our own lease, or the lease is given back.
   return withTenant(orm, ctx, async (em) => {
-    const [still] = await em.execute<{ staff_id: string }[]>(
-      `SELECT staff_id::text FROM staff_official_photos WHERE ${DUE_AND_EMPTY} FOR UPDATE`,
-      params,
-    );
-    if (!still) return { ok: true, deleted: false };
-    await raceAt("purge:before-remove-all", tenantId);
-    // Then every file of this purpose the staff record still owns: one attached but never
-    // recorded (a refused "still checking" add, a write refused after its attach).
-    try {
-      await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
-    } catch (e) {
-      warn("staff photo: file deletion failed; the purge sweep retries it", {
-        staffId,
-        reason: e instanceof Error ? e.message : String(e),
-      });
-      return { ok: false, deleted: false };
+    const d = removed
+      ? await em.execute<{ staff_id: string }[]>(
+          `DELETE FROM staff_official_photos
+            WHERE ${DUE_AND_EMPTY} AND purge_lease = ?::timestamptz RETURNING staff_id::text`,
+          [...params, lease.lease],
+        )
+      : [];
+    if (d.length) {
+      await reschedule(em, tenantId);
+      return { ok: true, deleted: true };
     }
-    const d = await em.execute<{ staff_id: string }[]>(
-      `DELETE FROM staff_official_photos WHERE ${DUE_AND_EMPTY} RETURNING staff_id::text`,
-      params,
+    await em.execute(
+      `UPDATE staff_official_photos SET purge_lease = NULL
+        WHERE staff_id = ?::uuid AND purge_lease = ?::timestamptz`,
+      [staffUuid, lease.lease],
     );
-    if (d.length) await reschedule(em, tenantId);
-    return { ok: true, deleted: d.length > 0 };
+    return { ok: removed, deleted: false };
   });
 }
 
@@ -1552,6 +1863,14 @@ export async function onStaffPhotoAccountErased(
   const userUuid = tryFromPublicId("user", msg.userId);
   if (!userUuid) return { removed: 0 };
   const orm = await getOrm();
+  // First, for good: no reviewer adds a photo for this account from now on (SP-3), in any academy.
+  await withGlobal(orm, (em) =>
+    // guard-queries: global staff_photo_erased_users holds erased user ids only.
+    em.execute(
+      `INSERT INTO staff_photo_erased_users (user_id) VALUES (?::uuid) ON CONFLICT DO NOTHING`,
+      [userUuid],
+    ),
+  );
   const tenants = await withGlobal(orm, (em) =>
     // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
     em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
@@ -1590,8 +1909,12 @@ export const _staffPhotoAccountErased = new Subscription(
   "tenancy-staff-photo-account-erased",
   {
     handler: async (m) => {
-      await onStaffPhotoAccountErased(m);
+      await alertOnLastAttempt("tenancy-staff-photo-account-erased", m.userId, () =>
+        onStaffPhotoAccountErased(m),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );
 
@@ -1610,24 +1933,8 @@ export async function sweepStaffPhotoPurge(
 ): Promise<{ tenants: number; removed: number; failed: number; reconciled: number }> {
   const orm = await getOrm();
   const out = { tenants: 0, removed: 0, failed: 0, reconciled: 0 };
-  const every =
-    only.tenantIds ??
-    (
-      await withGlobal(orm, (em) =>
-        // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
-        em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
-      )
-    ).map((t) => toPublicId("tenant", t.id));
-  for (const tenantId of every) {
-    try {
-      out.reconciled += await reconcile(tenantId);
-    } catch (e) {
-      error("staff photo reconciliation failed for a tenant", {
-        tenantId,
-        reason: e instanceof Error ? e.message : String(e),
-      });
-    }
-  }
+  const r = await reconcileAcademies(only.tenantIds ?? (await allTenantIds()));
+  out.reconciled = r.erased + r.left + r.back;
   // Oldest due first: an academy whose deletions keep failing is due again today, behind the rest.
   const due = await withGlobal(orm, (em) =>
     // guard-queries: global staff_photo_purge_schedule holds tenant ids + due dates only.
@@ -1700,20 +2007,34 @@ export const staffPhotoPurgeSweep = api(
  * holds a staff role here (`left_at` unset), exactly what every other read of the photo requires.
  * A waiting, rejected or replaced photo is never in the library. Internal; the tenant is named by
  * files; ids only go back.
+ *
+ * For a use that reaches families (`forFamilies`: Showcase's picker, renders and posts, ACA-683
+ * promotion #8b) it also names the shown photos whose staff member has not acknowledged the notice
+ * line while the academy asks for it (`staff.photo.requireAcknowledgement`, on by default); files
+ * keeps them out of those uses. Unknown counts as not acknowledged (staff-photo-notice-gate.ts).
  */
 export const staffPhotosShown = api(
   { expose: false, method: "POST", path: "/internal/tenancy/staff-photos-shown" },
   async (req: {
     tenantId: string;
     items: { fileId: string; ownerId: string }[];
-  }): Promise<{ fileIds: string[] }> =>
+    /**
+     * The use reaches families (Showcase, ACA-683 promotion #8b): also answer which of the shown
+     * photos wait for their staff member's acknowledgement of the notice line (`noticePending`).
+     */
+    forFamilies?: boolean;
+  }): Promise<{
+    fileIds: string[];
+    /** Shown photos a family-facing use must not take yet (only when `forFamilies`). */
+    noticePending: string[];
+  }> =>
     guard(async () => {
       const items = req.items.slice(0, 500).flatMap((i) => {
         const staff = tryFromPublicId("staff", i.ownerId);
         const file = tryFromPublicId("file", i.fileId);
         return staff && file ? [{ fileId: i.fileId, staff, file }] : [];
       });
-      if (items.length === 0) return { fileIds: [] };
+      if (items.length === 0) return { fileIds: [], noticePending: [] };
       const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
         em.execute<PhotoRow[]>(
           `SELECT ${COLS} FROM staff_official_photos WHERE staff_id = ANY(?::uuid[])`,
@@ -1723,10 +2044,17 @@ export const staffPhotosShown = api(
       const approved = new Map(
         rows
           .filter((r) => !r.left_at && r.approved_file_id)
-          .map((r) => [r.staff_id, r.approved_file_id]),
+          .map((r) => [r.staff_id, { file: r.approved_file_id, userId: r.user_id }]),
       );
-      return {
-        fileIds: items.filter((i) => approved.get(i.staff) === i.file).map((i) => i.fileId),
-      };
+      const shown = items.flatMap((i) => {
+        const a = approved.get(i.staff);
+        return a && a.file === i.file
+          ? [{ fileId: i.fileId, userId: toPublicId("user", a.userId) }]
+          : [];
+      });
+      const noticePending = req.forFamilies
+        ? await familyNoticePending(shown, staffPhotoNoticeReaders(req.tenantId))
+        : [];
+      return { fileIds: shown.map((i) => i.fileId), noticePending };
     }),
 );

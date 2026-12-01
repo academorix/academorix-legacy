@@ -1,9 +1,10 @@
-import { tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { files } from "~encore/clients";
 
 import { guard } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
+import { tenantCaller } from "../../../../../../platform/service-kit/authz";
 import { DevAthleteRow, GoalCheckInRow } from "../../../database/entities/entities";
 import { checkInPhotosAllowed, GOAL_PHOTO_PURPOSE } from "../services/goal-photos.service";
 import type { Em } from "../functions/model.function";
@@ -90,3 +91,34 @@ export async function takeDownGoalPhotos(
   }
   return hidden;
 }
+
+/**
+ * Showcase (spec 059, requirement 2.2): the athlete each goal check-in photo belongs to, so a
+ * Showcase piece using it carries that athlete. Internal, the tenant from the caller's AuthData;
+ * a photo no longer on its check-in answers nothing. Ids only.
+ */
+export const goalPhotoAthletes = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/development/goal-photo-athletes" },
+  async (req: {
+    items: { fileId: string; ownerId: string }[];
+  }): Promise<{ items: { fileId: string; athleteId: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const items = req.items.slice(0, MAX_ITEMS);
+      const checkInIds = [...new Set(items.map((i) => i.ownerId))]
+        .filter((id) => tryFromPublicId("goalCheckIn", id) !== null)
+        .map((id) => toPublicId("goalCheckIn", fromPublicId("goalCheckIn", id)));
+      if (checkInIds.length === 0) return { items: [] };
+      return inTenant(a.tenantID, async (em) => {
+        const checkIns = await em.find(GoalCheckInRow, { id: { $in: checkInIds } });
+        const byId = new Map(checkIns.map((c) => [String(c.id), c]));
+        const out: { fileId: string; athleteId: string }[] = [];
+        for (const i of items) {
+          const c = byId.get(i.ownerId);
+          if (c && c.photoFileIds.includes(i.fileId))
+            out.push({ fileId: i.fileId, athleteId: String(c.athleteId) });
+        }
+        return { items: out };
+      });
+    }),
+);

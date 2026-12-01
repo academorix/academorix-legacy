@@ -12,10 +12,16 @@ import {
   declarationReadFindings,
   idempotencyOf,
   parseRiskTable,
+  RISK_LEVELS,
+  RISK_SOURCES,
   render,
+  resolveRisk,
   riskOf,
+  rowsWithoutRisk,
   shapeHash,
+  summarize,
   toolName,
+  UNKNOWN_RISK,
   unreadCount,
   writeDecision,
 } from "../../src/core/scripts/api/action-catalogue.script.mjs";
@@ -83,7 +89,7 @@ export const desk = api({ expose: true, auth: true, method: "POST", path: "/thin
   const a = tenantCaller();
   requirePermission(a, DESK as never, null);
   need(a, "things.audit");
-  if (!can(a, "things.gate", null)) throw new Error("no");
+  if (!can(a, "things.gate", a.root)) throw new Error("no");
   requirePermission(a, a.staff ? "things.staff" : "things.family", null);
   return { ok: true };
 });
@@ -132,7 +138,6 @@ const inventory = {
     row("create", "POST", "/things", "export const create", { fields: [IDEM] }),
     row("archive", "DELETE", "/things/:id", "export const archive"),
     row("ping", "GET", "/things/ping", "export const ping", { auth: false }),
-    row("intercomIdentity", "GET", "/support/intercom", "export const ping"),
     row("sweep", "POST", "/things.sweep", "export const ping", { expose: false, auth: false }),
   ],
 };
@@ -184,7 +189,9 @@ test("a named handler is followed; a guard helper is listed when no permission i
   assert.deepEqual(a.permission, []);
   assert.equal(a.permissionSource, "none");
   assert.deepEqual(a.guards, ["requireStaff"]);
-  assert.equal(a.risk, null);
+  // no permission with a level and no meta.risk: unknown, so L4 (ACA-2720)
+  assert.equal(a.risk, "L4");
+  assert.equal(a.riskSource, "unknown");
 });
 
 test("constants, bound helper parameters, ternaries and a negated can() are all read", () => {
@@ -234,7 +241,9 @@ export const save = api({ expose: true, auth: true, method: "PUT", path: "/thing
   assert.deepEqual(save.permissionChecks, []);
 });
 
-test("holdsAsStaff() is read like can(): a negated one is the permission, a bare one a check", () => {
+test("holdsAsStaff() asks anywhere in the academy: a check, never the permission (ACA-2649)", () => {
+  // The record-node rule, narrow form (CTO 28 Nov, FIG-88): a grant on one branch must not decide
+  // a write about another branch's record, so a negated holdsAsStaff is only a check too.
   const SRC = `import { api } from "encore.dev/api";
 import { holdsAsStaff, tenantCaller } from "../lib/authz";
 
@@ -248,9 +257,9 @@ export const coach = api({ expose: true, auth: true, method: "POST", path: "/c" 
   const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
   const line = SRC.split("\n").findIndex((l) => l.includes("export const coach")) + 1;
   const facts = r.factsAt(file, line);
-  assert.deepEqual(facts.permission, ["things.enter"]);
-  assert.equal(facts.permissionSource, "literal");
-  assert.deepEqual(facts.permissionChecks, ["things.peek"]);
+  assert.deepEqual(facts.permission, []);
+  assert.equal(facts.permissionSource, "flag");
+  assert.deepEqual(facts.permissionChecks, ["things.enter", "things.peek"]);
 });
 
 test("allowedOn() is read like can() on an object; requireOn() is its gate", () => {
@@ -322,7 +331,7 @@ export const localKey = api({ expose: true, auth: true, method: "POST", path: "/
 });
 export const permissionSet = api({ expose: true, auth: true, method: "POST", path: "/g/set" }, async () => {
   const a = tenantCaller();
-  if (!resolvePermissions(toIamGrants(a), null).mayHave("things.peek")) throw new Error("no");
+  if (!resolvePermissions(toIamGrants(a), a.root).mayHave("things.peek")) throw new Error("no");
   return {};
 });
 export const flagged = api({ expose: true, auth: true, method: "POST", path: "/g/flag" }, async (req) => {
@@ -353,15 +362,15 @@ test("resolvePermissions(…).mayHave / .has gate in a refusal; a refused predic
 import { resolvePermissions } from "@academorix/iam";
 import { tenantCaller } from "../lib/authz";
 
-const canManage = (a) => resolvePermissions(toIamGrants(a), null).mayHave("things.manage");
+const canManage = (a) => resolvePermissions(toIamGrants(a), a.root).mayHave("things.manage");
 const seesAll = (a) =>
-  resolvePermissions(toIamGrants(a), null).has("things.view") ||
-  resolvePermissions(toIamGrants(a), null).has("things.manage");
+  resolvePermissions(toIamGrants(a), a.root).has("things.view") ||
+  resolvePermissions(toIamGrants(a), a.root).has("things.manage");
 function mayHave(a, permission) {
-  return resolvePermissions(toIamGrants(a), null).mayHave(permission);
+  return resolvePermissions(toIamGrants(a), a.root).mayHave(permission);
 }
 function staffAnd(a) {
-  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), null).has("things.both");
+  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), a.root).has("things.both");
 }
 function twoAnswers(a, own) {
   if (own) return true;
@@ -371,7 +380,7 @@ function twoAnswers(a, own) {
 export const manage = api({ expose: true, auth: true, method: "POST", path: "/m" }, async () => {
   const a = tenantCaller();
   if (!canManage(a)) throw new Error("no");
-  const p = resolvePermissions(toIamGrants(a), null);
+  const p = resolvePermissions(toIamGrants(a), a.root);
   if (!p.has("things.local")) throw new Error("no");
   if (!staffAnd(a) || !mayHave(a, "things.view")) {
     throw new Error("no");
@@ -416,7 +425,7 @@ test("a gate inside a .catch() that lets the refusal go never counts: it is list
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 
 async function coachOnly(a) {
-  if (!can(a, "things.coach")) throw new Error("no");
+  if (!can(a, "things.coach", a.root)) throw new Error("no");
   requireCoachRoster(a);
   return a;
 }
@@ -555,10 +564,9 @@ test("actors: user, anonymous, service, operator", () => {
   );
 });
 
-test("Intercom endpoints are left out; rows are sorted by key; no tool is on", () => {
+test("every inventory row is an action; rows are sorted by key; no tool is on", () => {
   const doc = build();
   assert.equal(doc.total, 6);
-  assert.ok(!doc.actions.some((a) => /intercom/i.test(a.key)));
   const keys = doc.actions.map((a) => a.key);
   assert.deepEqual(keys, [...keys].sort());
   assert.ok(doc.actions.every((a) => a.tool.default === false));
@@ -604,6 +612,7 @@ test("findings: a write with no permission or guard is reported; nothing blocks"
   });
   const f = catalogueFindings(doc);
   assert.deepEqual(f.map((x) => x.rule).sort(), [
+    "risk-unknown",
     "write-without-audit",
     "write-without-idempotency",
     "write-without-permission",
@@ -833,6 +842,7 @@ test("rows without a declaration keep today's reading, byte for byte", () => {
         [
           "permissionSource",
           "risk",
+          "riskSource",
           "live",
           "tool",
           "actors",
@@ -1028,4 +1038,229 @@ test("the committed catalogue: every declared endpoint of the repository is a de
       assert.ok(rows[key].permission.includes(k), `${key} ${k}`);
     if (decl.audit) assert.ok(rows[key].audit.includes(decl.audit), `${key} audit`);
   }
+});
+
+// ---- every row has a risk (ACA-2720) --------------------------------------------------------
+test("resolveRisk: a read level keeps its source; anything else is unknown and L4", () => {
+  assert.equal(UNKNOWN_RISK, "L4");
+  assert.deepEqual(RISK_SOURCES, ["permission", "declared", "unknown"]);
+  assert.deepEqual(resolveRisk("L1", "permission"), { risk: "L1", riskSource: "permission" });
+  assert.deepEqual(resolveRisk("L0", "declared"), { risk: "L0", riskSource: "declared" });
+  assert.deepEqual(resolveRisk(null, null), { risk: "L4", riskSource: "unknown" });
+  assert.deepEqual(resolveRisk(undefined, undefined), { risk: "L4", riskSource: "unknown" });
+  // a level with no source, or a source with no level, or a level off the scale: unknown
+  assert.deepEqual(resolveRisk("L1", null), { risk: "L4", riskSource: "unknown" });
+  assert.deepEqual(resolveRisk(null, "permission"), { risk: "L4", riskSource: "unknown" });
+  assert.deepEqual(resolveRisk("L9", "declared"), { risk: "L4", riskSource: "unknown" });
+  assert.deepEqual(resolveRisk("L2", "guessed"), { risk: "L4", riskSource: "unknown" });
+});
+
+const withDesk = {
+  endpoints: [...inventory.endpoints, row("desk", "POST", "/things/desk", "export const desk")],
+};
+
+test("every fixture row has a risk from L0 to L4, and its source says where it came from", () => {
+  const rows = byKey(build({ inventory: withDesk }));
+  for (const a of Object.values(rows)) {
+    assert.ok(RISK_LEVELS.includes(a.risk), a.key);
+    assert.ok(RISK_SOURCES.includes(a.riskSource), a.key);
+  }
+  assert.deepEqual(
+    [rows["things.create"].risk, rows["things.create"].riskSource],
+    ["L2", "permission"],
+  );
+  assert.deepEqual(
+    [rows["things.list"].risk, rows["things.list"].riskSource],
+    ["L0", "permission"],
+  );
+  // a permission inside a helper is still the permission: update reads L2 from things.manage
+  assert.deepEqual(
+    [rows["things.update"].risk, rows["things.update"].riskSource],
+    ["L2", "permission"],
+  );
+  // no permission (a guard only), anonymous, internal: nothing to read, so unknown and L4
+  for (const key of ["things.archive", "things.ping", "things.sweep"])
+    assert.deepEqual([rows[key].risk, rows[key].riskSource], ["L4", "unknown"], key);
+  // a permission the table has no level for: unknown too, never a guess from a neighbour
+  const desk = rows["things.desk"];
+  assert.ok(desk.permission.length > 0);
+  assert.deepEqual([desk.risk, desk.riskSource], ["L4", "unknown"]);
+  // the key order of a row is stable: riskSource sits right after risk
+  const keys = Object.keys(rows["things.create"]);
+  assert.equal(keys.indexOf("riskSource"), keys.indexOf("risk") + 1);
+});
+
+test("a declared meta.risk is the row's risk with the source declared, even with no permission", () => {
+  const ONLY_META = `import { defineQuery } from "../../../lib/kit/declaration";
+export const archive = defineQuery({
+  key: "thing.archive",
+  doc: null,
+  endpoint: { method: "DELETE", path: "/things/:id" },
+  permission: "member",
+  input: "{ id: string }",
+  output: "{ ok: boolean }",
+  typeImports: [],
+  handler: { file: "../things", export: "archiveHandler" },
+  meta: { risk: "L1" },
+});
+`;
+  const rows = byKey(
+    build({ declared: declare({ "services/g/things/queries/archive.query.ts": ONLY_META }) }),
+  );
+  assert.deepEqual(
+    [rows["things.archive"].risk, rows["things.archive"].riskSource],
+    ["L1", "declared"],
+  );
+  assert.deepEqual(
+    [rows["things.create"].risk, rows["things.create"].riskSource],
+    ["L3", "declared"],
+  );
+  // a declared row with no meta at all keeps the table's level, read from its permission
+  const plainDecl = byKey(
+    build({ declared: declare({ "services/g/things/actions/update.action.ts": UPDATE_FILE }) }),
+  )["things.update"];
+  assert.deepEqual([plainDecl.risk, plainDecl.riskSource], ["L2", "permission"]);
+});
+
+test("a declared row whose meta.risk is invalid and whose permission has no level is unknown, L4", () => {
+  const decl = declare().get("things.create");
+  const create = inventory.endpoints.find((e) => e.endpoint === "create");
+  const { patch } = applyDeclaration({
+    row: create,
+    facts: factsFor(create),
+    decl: { ...decl, meta: { risk: "high" } },
+    riskTable: {},
+  });
+  assert.equal(patch.risk, null);
+  assert.equal(patch.riskSource, null);
+  assert.deepEqual(resolveRisk(patch.risk, patch.riskSource), {
+    risk: "L4",
+    riskSource: "unknown",
+  });
+});
+
+test("the summary counts: no row without a risk; read and unknown add up to the total", () => {
+  const doc = build();
+  const s = doc.summary;
+  assert.equal(s.withoutRisk, 0);
+  assert.equal(s.withRisk, doc.total);
+  assert.equal(s.withRiskRead + s.withRiskUnknown, doc.total);
+  assert.equal(s.withRiskRead, 3); // create, list and update, read from their permissions
+  assert.deepEqual(s.riskBySource, { permission: 3, declared: 0, unknown: doc.total - 3 });
+  assert.equal(
+    Object.values(s.riskByLevel).reduce((x, y) => x + y, 0),
+    doc.total,
+  );
+  assert.equal(s.riskByLevel.L4, doc.total - 3);
+  // a row with no risk (a hand edit) is counted, never hidden
+  const broken = doc.actions.map((a, i) => (i === 0 ? { ...a, risk: null } : a));
+  assert.equal(summarize(broken).withoutRisk, 1);
+});
+
+test("a row without a risk refuses the write and the check, and is an error finding", () => {
+  const doc = build();
+  assert.deepEqual(rowsWithoutRisk(doc), []);
+  assert.equal(writeDecision({ doc, committed: null }).ok, true);
+  doc.actions[0].risk = null;
+  doc.actions[1].risk = "L7";
+  assert.deepEqual(rowsWithoutRisk(doc), [doc.actions[0].key, doc.actions[1].key]);
+  const d = writeDecision({ doc, committed: null, allowDrop: true });
+  assert.equal(d.ok, false);
+  assert.match(d.problems.join("\n"), /2 action row\(s\) have no risk from L0 to L4/);
+  const f = catalogueFindings(doc).filter((x) => x.rule === "risk-missing");
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "error");
+});
+
+test("the unknown rows are one info finding with their count by actor", () => {
+  const doc = build({ inventory: withDesk });
+  const f = catalogueFindings(doc).filter((x) => x.rule === "risk-unknown");
+  assert.equal(f.length, 1);
+  assert.equal(f[0].severity, "info");
+  // archive and desk: user; ping: anonymous; sweep: internal (not exposed)
+  assert.match(f[0].message, /^4 row\(s\) have no permission with a level and no meta\.risk/);
+  assert.match(f[0].message, /count as L4 and are never a tool/);
+  assert.match(f[0].message, /anonymous 1, internal 1, user 2/);
+  // a permission with no level is still named on its own row
+  assert.ok(
+    catalogueFindings(doc).some(
+      (x) => x.rule === "permission-without-risk" && x.message.startsWith("things.desk"),
+    ),
+  );
+});
+
+test("unknown means L4: a tool on an unknown row disagrees even if the level was hand-lowered", () => {
+  const doc = build();
+  const rows = byKey(doc);
+  rows["things.archive"].tool.default = true;
+  rows["things.archive"].risk = "L0"; // a hand edit: the source still says nobody read it
+  const bad = catalogueFindings(doc).filter((x) => x.rule === "tool-risk-disagrees");
+  assert.deepEqual(
+    bad.map((x) => x.message.split(" ")[0]),
+    ["things.archive"],
+  );
+});
+
+test("withRiskRead is a guarded count: fewer read risks refuse the write unless allowed", () => {
+  const was = { summary: { withRiskRead: 10 }, actions: [] };
+  const fewer = writeDecision({
+    doc: { summary: { withRiskRead: 9 }, actions: [] },
+    committed: was,
+  });
+  assert.equal(fewer.ok, false);
+  assert.deepEqual(fewer.drops, [{ key: "withRiskRead", was: 10, now: 9 }]);
+  assert.equal(
+    writeDecision({
+      doc: { summary: { withRiskRead: 9 }, actions: [] },
+      committed: was,
+      allowDrop: true,
+    }).ok,
+    true,
+  );
+});
+
+test("parseRiskTable reads organization keys (org:<action>) next to academy keys", () => {
+  assert.deepEqual(
+    parseRiskTable(
+      `export const O = {\n  "org:manage_sso": "L3",\n  "org:view": "L0",\n  "a.b": "L1",\n};`,
+    ),
+    { "org:manage_sso": "L3", "org:view": "L0", "a.b": "L1" },
+  );
+  const rows = byKey(
+    build({
+      inventory: { endpoints: [row("list", "GET", "/things", "export const list")] },
+      riskTable: { "things.view": "L1" },
+    }),
+  );
+  assert.equal(rows["things.list"].risk, "L1");
+});
+
+test("the committed catalogue: 0 rows without a risk, every unknown row is L4", () => {
+  const committed = JSON.parse(
+    readFileSync(resolve(root, "apps/academorix/docs/src/internal/api/actions.json"), "utf8"),
+  );
+  assert.equal(committed.summary.withoutRisk, 0);
+  assert.equal(committed.summary.withRisk, committed.total);
+  assert.deepEqual(rowsWithoutRisk(committed), []);
+  for (const a of committed.actions) {
+    assert.ok(RISK_SOURCES.includes(a.riskSource), a.key);
+    if (a.riskSource === "unknown") assert.equal(a.risk, "L4", a.key);
+  }
+  assert.equal(committed.summary.withRiskRead + committed.summary.withRiskUnknown, committed.total);
+});
+
+test("the repository's permission-risk table gives a level to every organization action", () => {
+  const table = parseRiskTable(
+    readFileSync(
+      resolve(root, "packages/academorix/iam/src/core/permissions/permission-risk.ts"),
+      "utf8",
+    ),
+  );
+  const orgText = readFileSync(
+    resolve(root, "packages/academorix/domain/src/core/platform/organizations.ts"),
+    "utf8",
+  );
+  const actions = [...orgText.matchAll(/^\s*\|\s*"([a-z_]+)"/gm)].map((m) => m[1]);
+  assert.ok(actions.includes("manage_sso"));
+  for (const action of actions) assert.ok(table[`org:${action}`], `org:${action}`);
 });

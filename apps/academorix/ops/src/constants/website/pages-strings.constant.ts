@@ -4,6 +4,8 @@ import { defineStrings } from "../../functions/website/i18n.function";
 export const pagesStrings = defineStrings(
   {
     title: "Pages",
+    about:
+      "Every page on academorix.com. Words and pictures are edited in the content editor, which opens in a new tab.",
     description:
       "Every page on academorix.com. Words and pictures are edited in the content editor, which opens in a new tab.",
     tabsLabel: "Show pages by state",
@@ -72,6 +74,8 @@ export const pagesStrings = defineStrings(
   },
   {
     title: "الصفحات",
+    about:
+      "كل صفحة على academorix.com. تُحرَّر الكلمات والصور في محرّر المحتوى، ويفتح في علامة تبويب جديدة.",
     description:
       "كل صفحة على academorix.com. تُحرَّر الكلمات والصور في محرّر المحتوى، ويفتح في علامة تبويب جديدة.",
     tabsLabel: "اعرض الصفحات حسب الحالة",

@@ -1,0 +1,43 @@
+// Academorix file contract:
+// Purpose: the Android build of the `DeskCardTerminal` Expo module: it compiles the off half (every call answers
+//          module_unavailable, no vendor SDK) unless the config plugin turned Stripe Terminal on
+//          (`academorix.cardTerminal.stripeTerminal=true` in gradle.properties, the card terminal's dev build only);
+//          then it compiles the Stripe half and declares Stripe Terminal's Android SDK and its Tap to Pay artefact at
+//          the pinned version, fetched from Maven Central at build time under Stripe's terms.
+// Boundary: build configuration only. No Stripe binary or source lives in this repository. The pins are exact
+//           (com.stripe:stripeterminal and stripeterminal-taptopay 4.7.1, Maven Central; provenance in the commit that
+//           added them); a bump is a reviewed change. Not certified on a device.
+// Runtime: android
+// Governing contract: ACA-2792 wave h5 (pinned native deps with provenance; production links no Stripe Terminal SDK);
+//                     ADR 0052 (copied from Stackra native-card-terminal `android/build.gradle`, see NOTICE).
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'app.academorix.cardterminal'
+version = '1.0.0'
+
+/** Whether the config plugin linked Stripe Terminal (the card terminal's dev build only). */
+def stripe = (findProperty('academorix.cardTerminal.stripeTerminal') ?: 'false').toString() == 'true'
+
+android {
+  namespace "app.academorix.cardterminal"
+  // expo-module-gradle-plugin reads these; without them Gradle fails configuring the project.
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    minSdkVersion 26
+  }
+  sourceSets {
+    main {
+      java.srcDirs = [stripe ? 'src/stripe/java' : 'src/off/java']
+    }
+  }
+}
+
+dependencies {
+  if (stripe) {
+    implementation 'com.stripe:stripeterminal:4.7.1'
+    implementation 'com.stripe:stripeterminal-taptopay:4.7.1'
+  }
+}

@@ -43,10 +43,27 @@ import StaffNoticeEmail, {
   subject as staffNoticeSubject,
   type StaffNoticeEmailProps,
 } from "./core/emails/staff-notice";
+import AccountChangeEmail, {
+  subject as accountChangeSubject,
+  type AccountChangeEmailProps,
+} from "./core/emails/account-change";
+import EmailChangeCodeEmail, {
+  subject as emailChangeCodeSubject,
+  type EmailChangeCodeEmailProps,
+} from "./core/emails/email-change-code";
+import EmailChangeTakenEmail, {
+  subject as emailChangeTakenSubject,
+  type EmailChangeTakenEmailProps,
+} from "./core/emails/email-change-taken";
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
 } from "./core/emails/account-exists";
+import AssistantAnswerEmail, {
+  preview as assistantAnswerPreview,
+  subject as assistantAnswerSubject,
+  type AssistantAnswerEmailProps,
+} from "./core/emails/assistant-answer";
 import AnnouncementEmail, {
   subject as announcementSubject,
   type AnnouncementEmailProps,
@@ -109,6 +126,15 @@ import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
 } from "./core/emails/factor-changed";
+import AccountRecoveryEmail, {
+  subject as accountRecoverySubject,
+  type AccountRecoveryEmailProps,
+  type AccountRecoveryStage,
+} from "./core/emails/account-recovery";
+import EmailUnlockedEmail, {
+  subject as emailUnlockedSubject,
+  type EmailUnlockedEmailProps,
+} from "./core/emails/email-unlocked";
 import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
@@ -178,6 +204,11 @@ export {
   type EmailLocale,
   type FullCopy,
 } from "./core/i18n";
+export {
+  accountRecoveryNotice,
+  type AccountRecoveryNoticeStage,
+  type AccountRecoveryNoticeWords,
+} from "./core/account-recovery-notice";
 export { Blocks } from "./core/components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./core/emails/event-notice";
 export {
@@ -189,14 +220,30 @@ export type { EmailBlock } from "./core/components/blocks";
 export type { Academy, AcademyContact } from "./core/components/layout";
 export { brandOf, type EmailBrand } from "./core/components/brand";
 export { personName } from "./core/names";
+export { assistantAnswerPreview };
+export {
+  ACCOUNT_CHANGES,
+  accountChangeDevice,
+  accountChangeLine,
+  accountChangePushBody,
+  type AccountChange,
+  type AccountChangeDevice,
+} from "./core/emails/account-change";
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
+  AccountChangeEmailProps,
   AccountExistsEmailProps,
+  AccountRecoveryEmailProps,
+  AccountRecoveryStage,
+  EmailChangeCodeEmailProps,
+  EmailChangeTakenEmailProps,
   AnnouncementEmailProps,
+  AssistantAnswerEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
   FactorChangedEmailProps,
+  EmailUnlockedEmailProps,
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadAcknowledgedEmailProps,
@@ -232,11 +279,17 @@ export type {
 export {
   AcademyInviteEmail,
   AcademyWelcomeEmail,
+  AccountChangeEmail,
   AccountExistsEmail,
+  AccountRecoveryEmail,
+  EmailChangeCodeEmail,
+  EmailChangeTakenEmail,
   AnnouncementEmail,
+  AssistantAnswerEmail,
   DigestEmail,
   DocumentRequestEmail,
   FactorChangedEmail,
+  EmailUnlockedEmail,
   FamilyInviteEmail,
   IncidentReportEmail,
   LeadAcknowledgedEmail,
@@ -289,6 +342,7 @@ export interface EmailTemplates {
   "registration-notice": RegistrationNoticeEmailProps;
   "staff-notice": StaffNoticeEmailProps;
   "event-notice": EventNoticeEmailProps;
+  "assistant-answer": AssistantAnswerEmailProps;
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
@@ -300,6 +354,11 @@ export interface EmailTemplates {
   "new-sign-in": NewSignInEmailProps;
   "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
+  "account-recovery": AccountRecoveryEmailProps;
+  "account-change": AccountChangeEmailProps;
+  "email-change-code": EmailChangeCodeEmailProps;
+  "email-change-taken": EmailChangeTakenEmailProps;
+  "email-unlocked": EmailUnlockedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "domain-status": DomainStatusEmailProps;
@@ -337,6 +396,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "registration-notice": RegistrationNoticeEmail,
   "staff-notice": StaffNoticeEmail,
   "event-notice": EventNoticeEmail,
+  "assistant-answer": AssistantAnswerEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
@@ -347,6 +407,11 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "new-sign-in": NewSignInEmail,
   "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
+  "account-recovery": AccountRecoveryEmail,
+  "account-change": AccountChangeEmail,
+  "email-change-code": EmailChangeCodeEmail,
+  "email-change-taken": EmailChangeTakenEmail,
+  "email-unlocked": EmailUnlockedEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "domain-status": DomainStatusEmail,
@@ -379,6 +444,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "registration-notice": registrationNoticeSubject,
   "staff-notice": staffNoticeSubject,
   "event-notice": eventNoticeSubject,
+  "assistant-answer": assistantAnswerSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,
@@ -389,6 +455,11 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "new-sign-in": newSignInSubject,
   "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
+  "account-recovery": accountRecoverySubject,
+  "account-change": accountChangeSubject,
+  "email-change-code": emailChangeCodeSubject,
+  "email-change-taken": emailChangeTakenSubject,
+  "email-unlocked": emailUnlockedSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "domain-status": domainStatusSubject,

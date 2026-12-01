@@ -1,12 +1,13 @@
 import type { IncidentView } from "@academorix/api";
 import { useFileUpload, useReportIncident, useSessionSafety } from "@academorix/api/react";
-import { INCIDENT_KIND_LABELS, type Id, type IncidentKind } from "@academorix/domain";
+import type { Id, IncidentKind } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
+import { useOfferedIncidentKinds } from "@/src/functions/use-offered-incident-kinds";
 import { ChoiceChip } from "@/src/components/commerce/choice-chip";
 import { useNow } from "@/src/components/coach/use-now";
 import {
@@ -44,7 +45,6 @@ import { validationMessage } from "@/src/functions/validation-messages.function"
 import type { AcademorixMessageKey } from "@/src/types/message.type";
 import { FormError, FormField } from "@/src/components/ui/form-field";
 
-const KINDS = Object.keys(INCIDENT_KIND_LABELS) as IncidentKind[];
 const KIND_KEY: Record<IncidentKind, AcademorixMessageKey> = {
   injury: "mobile.safety.kind.incident.injury",
   illness: "mobile.safety.kind.incident.illness",
@@ -68,6 +68,8 @@ export default function ReportIncidentSheet() {
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
   const report = useReportIncident();
+  // ACA-2708: the kinds the academy has not switched off (injury, illness, other always).
+  const kinds = useOfferedIncidentKinds();
   const taskDone = useStaffTaskDone();
   const [openedAt] = useState(() => Date.now());
   const online = useIsOnline();
@@ -269,7 +271,7 @@ export default function ReportIncidentSheet() {
           <View className="gap-2">
             <Eyebrow className="px-1">{t("mobile.safety.report.whatHappened")}</Eyebrow>
             <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-              {KINDS.map((k) => (
+              {kinds.map((k) => (
                 <ChoiceChip
                   key={k}
                   testID={`incidentReport.kind.${k}`}

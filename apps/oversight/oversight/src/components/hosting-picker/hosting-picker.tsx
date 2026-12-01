@@ -3,7 +3,7 @@ import { Cloud, CircleCheck, Server, Xmark } from "@gravity-ui/icons";
 import { Label, Radio, RadioGroup } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

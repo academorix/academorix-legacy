@@ -33,6 +33,16 @@ export const wpsEmployerIdError = (v: unknown): string | null =>
 export const wpsRoutingCodeError = (v: unknown): string | null =>
   v === "" || (typeof v === "string" && /^\d{9}$/.test(v)) ? null : "Routing code is 9 digits";
 
+export const mileageRateError = (v: unknown): string | null =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 100_000
+    ? null
+    : "The rate a km is whole minor units from 0 to 100000";
+
+export const mileageCategoryError = (v: unknown): string | null =>
+  v === "" || (typeof v === "string" && /^exc_[0-9a-z]{26}$/.test(v))
+    ? null
+    : "Pick an expense category";
+
 export default defineSettings("finance", {
   "finance.expenses.approvalThresholdMinor": {
     ...OWNED,
@@ -75,6 +85,36 @@ export default defineSettings("finance", {
     keywords: ["expense", "vendor", "claim", "branch", "staff"],
     group: "expenses",
     order: 3,
+  },
+  // Mileage claims (ACA-1507, behind the flag `finance.mileageClaims`): the academy's rate a km in
+  // whole minor units of its reporting currency (0 = no mileage) and the expense category a claim
+  // is booked to; written through `PUT /finance/mileage` (expenses.manage), which checks the
+  // category and audits the change.
+  "finance.mileage.ratePerKmMinor": {
+    ...OWNED,
+    type: "integer",
+    default: 0,
+    validate: mileageRateError,
+    i18n: {
+      label: "setting.finance.mileage.ratePerKmMinor",
+      description: "setting.finance.mileage.ratePerKmMinor.description",
+    },
+    keywords: ["mileage", "rate", "km", "travel", "claim"],
+    group: "expenses",
+    order: 4,
+  },
+  "finance.mileage.categoryId": {
+    ...OWNED,
+    type: "string",
+    default: "",
+    validate: mileageCategoryError,
+    i18n: {
+      label: "setting.finance.mileage.categoryId",
+      description: "setting.finance.mileage.categoryId.description",
+    },
+    keywords: ["mileage", "category", "travel"],
+    group: "expenses",
+    order: 5,
   },
   "finance.payroll.wpsEmployerId": {
     ...OWNED,

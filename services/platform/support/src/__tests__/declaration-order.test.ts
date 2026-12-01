@@ -8,13 +8,18 @@ import { supportWorld, type SupportWorld } from "../contracts/testing/test-world
 
 /*
  * V3: what a conversion of this service to a declaration (service.declaration.ts, queries) must
- * not change, pinned on the hand-written endpoint BEFORE the move and run again after it. For
- * the one declarable read, getTicket (member rule, kept in the handler):
+ * not change, pinned on the hand-written endpoints BEFORE the move and run again after it. For
+ * getTicket (member rule, kept in the handler):
  *   - no active academy is failed_precondition, and a caller inside a support session is
  *     permission_denied, both before the ticket id is looked at;
  *   - the visibility rule stays in the body: the filer, the academy's owners and admins read it;
  *     another member of the academy, another academy and a bad or unknown id are not_found;
- *   - the answer's shape (the top-level keys, the summary, the thread) and the server's `can`.
+ *   - the answer's shape (the top-level keys, the summary, the thread, the file requests) and
+ *     the server's `can`.
+ * For apiKeyRequests (settings.tenant.edit at no scope, ACA-949):
+ *   - no active academy is failed_precondition and a member without the permission is
+ *     permission_denied, both before the key id is looked at;
+ *   - a malformed key id is not_found for an owner; the answer keeps its keys.
  * Volatile fields (ids, times) are never compared across runs.
  */
 
@@ -23,7 +28,7 @@ const code = async (p: Promise<unknown>) => {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    return e instanceof Error && "code" in e && typeof e.code === "string" ? e.code : String(e);
   }
 };
 
@@ -145,11 +150,11 @@ describe("getTicket: the answer", () => {
       mine: true,
       can: { reply: true, close: true },
     });
-    expect(d.messages).toHaveLength(1);
-    expect(keys(d.messages[0]!)).toEqual(
+    expect(d.fileRequests).toEqual([]);
+    expect(d.messages.map((m) => keys(m))).toEqual([
       ["authorKind", "authorName", "body", "createdAt", "fileRefs", "id"].sort(),
-    );
-    expect(d.messages[0]).toMatchObject({
+    ]);
+    expect(d.messages.at(0)).toMatchObject({
       id,
       authorKind: "member",
       authorName: "",
@@ -185,7 +190,7 @@ describe("getTicket: the answer", () => {
       ["operator", "An operator answer"],
       ["member", "A member follow-up"],
     ]);
-    expect(d.messages[2]!.authorName).toBe("Coach Carter");
+    expect(d.messages.at(2)?.authorName).toBe("Coach Carter");
 
     await support.closeTicket({ id, idempotencyKey: idem() }, { authData: A.coach });
     const closed = await get(id, A.owner);
@@ -193,5 +198,37 @@ describe("getTicket: the answer", () => {
     expect(closed.ticket.closedAt).not.toBeNull();
     expect(closed.ticket.can).toEqual({ reply: false, close: false });
     expect(closed.messages).toHaveLength(3);
+  });
+});
+
+describe("apiKeyRequests: who is refused, and in which order", () => {
+  const read = (keyId: string, who: AuthData) =>
+    support.apiKeyRequests({ keyId }, { authData: who });
+
+  it("no active academy is failed_precondition, before the key id is looked at", async () => {
+    const noAcademy = authAs({ tenantID: null, userID: A.owner.userID, name: "Owner" });
+    expect(await code(read(newPublicId("apiKey"), noAcademy))).toBe("failed_precondition");
+    expect(await code(read("not-a-key", noAcademy))).toBe("failed_precondition");
+  });
+
+  it("a member without settings.tenant.edit is permission_denied, before the key id", async () => {
+    for (const who of [A.coach, otherCoach]) {
+      expect(await code(read(newPublicId("apiKey"), who))).toBe("permission_denied");
+      expect(await code(read("not-a-key", who))).toBe("permission_denied");
+    }
+  });
+
+  it("a malformed key id is not_found for an owner or admin", async () => {
+    for (const who of [A.owner, A.admin]) {
+      expect(await code(read("not-a-key", who))).toBe("not_found");
+    }
+  });
+
+  it("an unknown key reads empty, with the answer's keys", async () => {
+    const r = await read(newPublicId("apiKey"), A.owner);
+    expect(keys(r)).toEqual(["entries", "meter", "nextCursor"]);
+    expect(r.entries).toEqual([]);
+    expect(r.nextCursor).toBeNull();
+    expect(r.meter).toEqual({ last24h: 0, last30d: 0, failed30d: 0 });
   });
 });

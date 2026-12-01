@@ -253,14 +253,14 @@ export function personaTools(runs: unknown[]): AgentTool[] {
       run: async () => {
         const f = trendFacts({
           asOf: "2026-11-12",
-          attendance: { rate30d: 87, delta: -2, atRisk: 4 },
+          attendance: { rate30d: 0.87, delta: -2, atRisk: 4 },
           collections: {
             collectedThisMonth: AED(1_200_000),
             invoicedThisMonth: AED(1_500_000),
-            rate: 80,
+            rate: 0.8,
           },
           arrears: null,
-          capacity: { occupancy: 71, rosterFill: null, fullSquads: 2 },
+          capacity: { occupancy: 0.71, rosterFill: null, fullSquads: 2 },
         });
         return { model: f.model, raw: f.raw, records: 1 };
       },
@@ -322,4 +322,5 @@ export const PERSONA_AUDIENCES: Record<string, readonly string[]> = {
   athlete: ["athlete"],
   owner: ["staff", "owner"],
   finance: ["staff", "finance"],
+  frontdesk: ["staff", "frontdesk"],
 };

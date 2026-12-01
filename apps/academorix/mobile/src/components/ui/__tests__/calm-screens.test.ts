@@ -23,6 +23,11 @@ const CALM_PATHS = [
   "src/app/suspended.tsx",
   "src/app/staff/(incidents)",
   "src/app/staff/(desk)/pickup.tsx",
+  // The work phone, the clock and an inspector's visit (ACA-2486): the phone's own Face ID check.
+  "src/app/staff/(me)/work-phone.tsx",
+  "src/app/staff/(me)/clock.tsx",
+  "src/app/staff/(me)/inspector-visit.tsx",
+  "components/workforce",
   "components/safety",
   "components/care",
   "components/security",

@@ -73,3 +73,40 @@ test("the press page types no size, no kit date and nothing Coming", () => {
   );
   for (const src of ui) assert.doesNotMatch(src, /kind="coming"/, "a Coming chip in the press kit");
 });
+
+test("the colour and type sheet is the generator's output, every brand HEX and face on it (ACA-2341)", async () => {
+  const { SHEET, render: renderSheet } = await import("../gen-press-sheet.mjs");
+  const { SHEET_SWATCHES, SHEET_SCALE, PRESS_SHEET_HREF } =
+    await import("../../src/functions/marketing/press-sheet.ts");
+  const { paletteEntry } = await import("../../src/functions/marketing/brand-palette.function.ts");
+  const { TYPE_FACES } = await import("../../src/functions/marketing/brand-facts.function.ts");
+  const svg = readFileSync(SHEET, "utf8");
+  assert.equal(svg, renderSheet(), "run: node scripts/gen-press-sheet.mjs");
+  assert.ok(SHEET.endsWith(PRESS_SHEET_HREF), "the card links the generated file");
+  for (const { colour } of [...SHEET_SWATCHES, ...SHEET_SCALE]) {
+    assert.ok(svg.includes(paletteEntry(colour).hex), `${colour} HEX missing`);
+  }
+  for (const face of Object.values(TYPE_FACES)) {
+    for (const family of face.families) assert.ok(svg.includes(family), `${family} missing`);
+  }
+  // No words in the picture: brand names, codes and family names only.
+  assert.doesNotMatch(svg, /\b(the|and|for|with)\b/i, "a sentence in the sheet");
+});
+
+test("the paragraph about us is offered in English and Arabic, verbatim (ACA-2341)", async () => {
+  const { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } =
+    await import("../../src/constants/marketing/content/about-paragraph.ts");
+  const { STRINGS } =
+    await import("../../src/constants/marketing/content/ar/land/company.constant.ts");
+  const { TECHNICAL_KEYS } =
+    await import("../../src/constants/marketing/content/translate.constant.ts");
+  assert.match(ABOUT_PARAGRAPH_AR, /[\u0600-\u06FF]/, "the Arabic paragraph is Arabic");
+  assert.equal(STRINGS[ABOUT_PARAGRAPH], ABOUT_PARAGRAPH_AR, "/ar and the Arabic version agree");
+  assert.ok(TECHNICAL_KEYS.has("verbatim"), "verbatim text is never translated");
+  const doc = readFileSync(
+    new URL("../../src/constants/marketing/content/docs/land/company.constant.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(doc, /\{ language: "en", verbatim: ABOUT_PARAGRAPH \}/);
+  assert.match(doc, /\{ language: "ar", verbatim: ABOUT_PARAGRAPH_AR \}/);
+});

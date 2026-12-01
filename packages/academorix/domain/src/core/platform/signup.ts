@@ -109,6 +109,8 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "downloads",
   "help",
   "id",
+  // The investor site: a host of ours kept out of the edge (apps/academorix/docs/src/internal/runbooks/edge.md), never an academy.
+  "investors",
   "login",
   "logout",
   "mail",
@@ -225,14 +227,15 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
 }
 
 /**
- * The data processing agreement an academy accepts when it is founded (`apps/academorix/docs/src/internal/policies/legal/v1.0.1/dpa.*.md`,
- * version 1.0.1, the text the site serves; the academy is the controller,
+ * The data processing agreement an academy accepts when it is founded (`apps/academorix/docs/src/internal/policies/legal/v1.0.2/dpa.*.md`,
+ * version 1.0.2, the text the site serves; the academy is the controller,
  * Figentra Technologies FZ-LLC the processor). Tenancy records the version on the academy with when
  * and by whom (`tenants.dpa_version_accepted`, `dpa_accepted_at`, `dpa_accepted_by`); an academy
- * that recorded "v1.0" keeps it (v1.0.1 is a non-material correction, ACA-2547). A new DPA version
- * is a new value here, with the legal text.
+ * that recorded "v1.0" or "v1.0.1" keeps it (v1.0.1 and v1.0.2 are non-material, ACA-2547,
+ * ACA-2753; v1.0.2's DPA is the v1.0.1 file byte for byte). A new DPA version is a new value here,
+ * with the legal text.
  */
-export const DPA_VERSION = "v1.0.1";
+export const DPA_VERSION = "v1.0.2";
 
 /**
  * The version recorded for academies founded before acceptance was recorded (tenancy migration 65):

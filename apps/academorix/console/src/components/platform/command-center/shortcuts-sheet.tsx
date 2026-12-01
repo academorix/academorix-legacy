@@ -8,6 +8,9 @@ import { OPEN_PREFERENCES_EVENT } from "../events";
 import { Notice } from "../notice";
 import { useSingleKeyShortcuts } from "../preferences";
 
+import type { CommandShortcut as CommandShortcutId } from "@academorix/domain";
+
+import { sheetCommands, type SheetCommand } from "./command-registry";
 import type { CommandShortcut } from "./registry";
 import { ShortcutKbd } from "./shortcut-kbd";
 import {
@@ -17,12 +20,16 @@ import {
   worksOnDesktop,
   type ShortcutId,
 } from "./shortcuts";
+import { useCommandRegistry } from "./use-command-registry";
 
 /*
  * The console's keyboard shortcuts (spec 051 D7, 3D.17; UX backlog B5): a wide dialog, two columns,
  * grouped, each shortcut with its name and a one-line description. Keys come from the one shortcut
  * table (an alternative binding shows beside the main one). When the person turned single-key
  * shortcuts off (WCAG 2.1.4), a notice says so and each single-key one is marked "Off" in words.
+ * The modules' commands (the command centre, search, the assistant, settings, register an athlete)
+ * come from the command registry (ACA-2856), kept to what the person may use; the rest are the
+ * console shell's own keys.
  */
 
 interface Row {
@@ -98,29 +105,14 @@ const row = (id: string, label: string, keys: ReactNode): Row => ({
   keys,
 });
 
-/** Groups in reading order; every label and hint is a catalog key. */
-const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
-  {
-    id: "general",
-    title: "console.shortcuts.group.general",
-    rows: [
-      row("palette", "console.shortcuts.palette", key("palette")),
-      row("quickSearch", "console.shortcuts.search", key("quickSearch")),
-      row("assistant", "console.shortcuts.assistant", key("assistant", "assistantAlt")),
-      row("sidebar", "console.shortcuts.sidebar", key("sidebar", "sidebarAlt")),
-      row("preferences", "console.shortcuts.preferences", key("preferences")),
-      row("shortcuts", "console.shortcuts.help", key("shortcuts")),
-      row("lock", "lock.shortcut", key("lock")),
-    ],
-  },
-  {
-    id: "navigation",
-    title: "console.shortcuts.group.navigation",
-    rows: [
-      row("goto", "console.shortcuts.goto", GO_TO),
-      row("create", "console.shortcuts.create", key("create")),
-    ],
-  },
+/** A command's alternative binding, shown beside the main one. */
+const ALT: Partial<Record<CommandShortcutId, ShortcutId>> = { assistant: "assistantAlt" };
+
+const commandRow = (c: SheetCommand): Row =>
+  row(c.shortcut, c.labelKey, key(c.shortcut, ALT[c.shortcut]));
+
+/** The groups that never change: lists and rows, drawers and dialogs. */
+const FIXED_GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
   {
     id: "lists",
     title: "console.shortcuts.group.lists",
@@ -151,17 +143,41 @@ const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
   },
 ];
 
+/** Groups in reading order; every label and hint is a catalog key. */
+function sheetGroups(commands: readonly SheetCommand[]): typeof FIXED_GROUPS {
+  const of = (group: SheetCommand["group"]) =>
+    commands.filter((c) => c.group === group).map(commandRow);
+  return [
+    {
+      id: "general",
+      title: "console.shortcuts.group.general",
+      rows: [
+        ...of("general"),
+        row("sidebar", "console.shortcuts.sidebar", key("sidebar", "sidebarAlt")),
+        row("shortcuts", "console.shortcuts.help", key("shortcuts")),
+        row("lock", "lock.shortcut", key("lock")),
+      ],
+    },
+    {
+      id: "navigation",
+      title: "console.shortcuts.group.navigation",
+      rows: [row("goto", "console.shortcuts.goto", GO_TO), ...of("navigation")],
+    },
+    ...FIXED_GROUPS,
+  ];
+}
+
 // The desktop app's own shortcuts, with their words, load only inside the app (the web build
 // does not carry them).
 const DesktopShortcuts = __DESKTOP__ ? lazy(() => import("./desktop-shortcuts")) : null;
 
 /** In the desktop app: no row for a shortcut that does not work there. */
-function groupsFor(desktop: boolean): typeof GROUPS {
-  if (!desktop) return GROUPS;
+function groupsFor(desktop: boolean, groups: typeof FIXED_GROUPS): typeof FIXED_GROUPS {
+  if (!desktop) return groups;
   const works = (id: string) => !(id in DESKTOP_HANDLING) || worksOnDesktop(id as ShortcutId);
-  return GROUPS.map((g) => ({ ...g, rows: g.rows.filter((r) => works(r.id)) })).filter(
-    (g) => g.rows.length > 0,
-  );
+  return groups
+    .map((g) => ({ ...g, rows: g.rows.filter((r) => works(r.id)) }))
+    .filter((g) => g.rows.length > 0);
 }
 
 export function ShortcutsSheet({
@@ -173,6 +189,11 @@ export function ShortcutsSheet({
 }) {
   const t = useT();
   const singleKeyOn = useSingleKeyShortcuts();
+  const registry = useCommandRegistry();
+  const groups = groupsFor(
+    isDesktop(),
+    sheetGroups(sheetCommands(registry.map((c) => c.declaration))),
+  );
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container scroll="inside" size="lg">
@@ -206,7 +227,7 @@ export function ShortcutsSheet({
             )}
             {/* Two columns from the tablet width; groups stay whole (no split across columns). */}
             <div className="gap-x-10 md:columns-2">
-              {groupsFor(isDesktop()).map((g) => (
+              {groups.map((g) => (
                 <section
                   key={g.id}
                   aria-labelledby={`shortcut-group-${g.id}`}

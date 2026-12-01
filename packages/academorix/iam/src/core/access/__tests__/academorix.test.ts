@@ -19,6 +19,11 @@ import {
   type AcademorixGrant,
   type AcademorixSubject,
 } from "../academy";
+import {
+  AUTHORITY_PERMISSIONS,
+  AUTHORITY_ROLE_PERMISSIONS,
+  isAuthorityOnlyPermission,
+} from "../../permissions/oversight";
 
 const NOW = new Date("2026-09-28T09:00:00Z");
 
@@ -36,11 +41,18 @@ describe("the Academorix catalog and roles", () => {
       expect(STAFF_MODE_ROLE_KEYS).not.toContain(key);
   });
 
-  it("every permission is held by at least one role", () => {
-    const orphans = ACADEMORIX_PERMISSIONS.keys.filter(
-      (p) => academorixIam.rolesWith(p, { includeConditional: true }).length === 0,
+  it("every permission is held by at least one role (authority-only keys by an authority role)", () => {
+    const orphans = ACADEMORIX_PERMISSIONS.keys.filter((p) =>
+      isAuthorityOnlyPermission(p)
+        ? !Object.values(AUTHORITY_ROLE_PERMISSIONS).some((bundle) => bundle?.includes(p))
+        : academorixIam.rolesWith(p, { includeConditional: true }).length === 0,
     );
     expect(orphans).toEqual([]);
+  });
+
+  it("no academy role holds an authority-only key, not even owner or admin through '*'", () => {
+    for (const p of AUTHORITY_PERMISSIONS)
+      expect(academorixIam.rolesWith(p, { includeConditional: true })).toEqual([]);
   });
 
   it("owner and admin never reach restricted data through '*'", () => {
@@ -64,6 +76,16 @@ describe("the Academorix catalog and roles", () => {
     ]);
   });
 
+  it("only owner and admin set the SMS provider credentials; branch managers keep notification defaults (ACA-2676)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("notifications.providers.manage").restricted).toBeFalsy();
+    expect(
+      academorixIam.rolesWith("notifications.providers.manage", { includeConditional: true }),
+    ).toEqual(["owner", "admin"]);
+    expect(roleCan("branch_manager", "notifications.settings.edit")).toBe(true);
+    expect(roleCan("branch_manager", "notifications.deliveries.retry")).toBe(true);
+    expect(roleCan("branch_manager", "notifications.providers.manage")).toBe(false);
+  });
+
   it("only owner and admin manage the media library (ACA-893)", () => {
     expect(ACADEMORIX_PERMISSIONS.info("media.manage").restricted).toBeFalsy();
     expect(academorixIam.rolesWith("media.manage", { includeConditional: true })).toEqual([
@@ -77,6 +99,29 @@ describe("the Academorix catalog and roles", () => {
     expect(
       academorixIam.rolesWith("community.publish_external", { includeConditional: true }),
     ).toEqual(["owner", "admin"]);
+  });
+
+  it("only coaches watch a camera live, on their own teams; never owner / admin through '*' or a family (ACA-2833)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("cameras.live.view").restricted).toBe(true);
+    expect(academorixIam.rolesWith("cameras.live.view")).toEqual([]);
+    expect(
+      academorixIam.rolesWith("cameras.live.view", { includeConditional: true }).sort(),
+    ).toEqual(["coach", "head_coach"]);
+    for (const role of [
+      "owner",
+      "admin",
+      "branch_manager",
+      "front_desk",
+      "finance",
+      "dsl",
+      "guardian",
+      "athlete",
+      "medical",
+      "viewer",
+    ]) {
+      expect([role, roleCan(role, "cameras.live.view")]).toEqual([role, false]);
+      expect([role, roleMayHave(role, "cameras.live.view")]).toEqual([role, false]);
+    }
   });
 
   it("admin is everything except billing and ownership", () => {

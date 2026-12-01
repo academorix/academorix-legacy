@@ -22,6 +22,7 @@ import {
   submitOwnStaffPhoto,
   type MyStaffPhotoWire,
 } from "./staff-photos.action";
+import { gate } from "../../tenancy/actions/gate";
 
 /*
  * Reusing one's own approved official photo in another academy (ACA-1473, CTO ruling 26 Nov).
@@ -195,6 +196,7 @@ export const photosElsewhere = api(
   async (): Promise<StaffPhotosElsewhereWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       const here = (await namesOf([a.tenantID])).get(a.tenantID) ?? "";
       if (!(await isStaffNowFor(a)))
         return { academyName: here, consentVersion: REUSE_CONSENT_VERSION, photos: [] };
@@ -233,6 +235,7 @@ export const reuseMyStaffPhoto = api(
   ): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       fromPublicId("tenant", req.fromAcademyId);
       if (req.consent !== true)
         throw coded.invalidArgument(

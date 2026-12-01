@@ -1179,13 +1179,16 @@ const shotWords = async (key) =>
     .replace(/&[a-z]+;/g, " ")
     .replace(/\s+/g, " ");
 
-/** The region chip's label and the sign-up card's subline, as the console and operator build them. */
+/**
+ * The region chip's label and the sign-up card's subline, as the console and operator build them. A
+ * catalogue that lacks the hosting text (Russian, with no native review recorded; CTO ruling of
+ * 29 Nov 2026) shows the English one, as the apps' translator does.
+ */
 const chipLabel = (catalogue, region, lang) => {
   const h = dataRegionHosting(region, lang);
   const name = region.name[lang] ?? region.name.en;
-  return h
-    ? catalogue["dataRegion.chipLabel"].replace("{region}", name).replace("{stored}", h.storedIn)
-    : name;
+  const label = catalogue["dataRegion.chipLabel"] ?? APP_CATALOGUE.en["dataRegion.chipLabel"];
+  return h ? label.replace("{region}", name).replace("{stored}", h.storedIn) : name;
 };
 
 const APP_CATALOGUE = Object.fromEntries(

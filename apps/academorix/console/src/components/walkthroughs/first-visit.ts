@@ -1,4 +1,4 @@
-import { firstVisitHeld } from "@academorix/domain";
+import { firstVisitHeld, type SeenRecord } from "@academorix/domain";
 
 // Relative, not `@/`: the console's node tests resolve plain paths only.
 import { currentNavItem, groupOf } from "../dashboard/nav";
@@ -24,3 +24,32 @@ export const consoleFirstVisitHeld = (
   accountCreatedAt: string | null | undefined,
   now: number,
 ): boolean => firstVisitHeld({ surface, home: CONSOLE_HOME_SURFACE, accountCreatedAt, now });
+
+/**
+ * ACA-2646: a first-visit story counts as seen the moment it opens. The opening writes this outcome
+ * to the member's Seen Record (settings, user scope), so a reload, a closed tab or another device
+ * mid-story never opens it on page load again. Finishing it afterwards upgrades the record to
+ * `completed` (at one version `completed` beats `skipped`, `mergeSeen` in `@academorix/domain`).
+ */
+export const FIRST_VISIT_OUTCOME_ON_OPEN: SeenRecord["outcome"] = "skipped";
+
+/**
+ * Whether ending a story writes its Seen Record. A version not yet recorded is written. A replay
+ * of a recorded version writes nothing (no history or audit noise), except a first-visit story the
+ * opening recorded as `skipped` that the member then finished: that completion is written.
+ */
+export function storyEndWrites(args: {
+  prior: SeenRecord | undefined;
+  version: number;
+  firstVisit: boolean;
+  completed: boolean;
+}): boolean {
+  const { prior, version, firstVisit, completed } = args;
+  if ((prior?.version ?? 0) < version) return true;
+  return (
+    firstVisit &&
+    completed &&
+    prior?.version === version &&
+    prior.outcome === FIRST_VISIT_OUTCOME_ON_OPEN
+  );
+}

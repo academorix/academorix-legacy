@@ -33,6 +33,10 @@ import {
   acceptFootbarWebhook,
   processFootbarWebhook,
 } from "../modules/wearables/actions/footbar-webhook.action";
+import {
+  deliveryOutcome,
+  type AcademyResult,
+} from "../modules/wearables/functions/webhook-fanout.function";
 
 /*
  * wearables against the real service with a recorded-fixture Footbar: no network, fake tokens,
@@ -289,6 +293,11 @@ describe("webhooks (unsigned: path token, dedupe, re-fetch)", () => {
   });
 
   it("the worker re-fetches the session through the API", async () => {
+    // The delivery reaches every academy holding Footbar user 4812, and other files connect the same fixture user in the
+    // shared database, each academy with its own family consent. This academy (consent given) re-fetches and imports;
+    // the delivery's outcome is the strictest over every academy it reached (webhook-fanout.function.ts).
+    const fetchedFor: string[] = [];
+    const results: [string, AcademyResult][] = [];
     const out = await processFootbarWebhook(
       {
         idempotencyKey: `t:${Date.now()}`,
@@ -298,9 +307,23 @@ describe("webhooks (unsigned: path token, dedupe, re-fetch)", () => {
         userId: 4812,
         eventTime: new Date().toISOString(),
       },
-      { client: () => scriptedClient(fb.fetch), events: noEvents },
+      {
+        client: (tenantId) => {
+          fetchedFor.push(tenantId);
+          return scriptedClient(fb.fetch);
+        },
+        events: noEvents,
+        onAcademy: (tenantId, result) => results.push([tenantId, result]),
+      },
     );
-    expect(out).toBe("processed");
+    expect(results.filter(([t]) => t === w.tenantId).map(([, r]) => r)).toEqual(["processed"]);
+    expect(fetchedFor).toContain(w.tenantId);
+    expect(out).toBe(
+      deliveryOutcome(
+        results.length,
+        results.map(([, r]) => r),
+      ),
+    );
   });
 });
 

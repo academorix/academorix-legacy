@@ -14,7 +14,20 @@ accounts:
   ks:
     provider: aws
     id: "393764321955"
-    purpose: staging and production (the UAE account; every CDK stack is pinned to it)
+    purpose: staging and production on AWS me-central-1 (the UAE account; every CDK stack is pinned to it); the PLANNED UAE home of production (ACA-96), not where production runs today
+    status: confirmed
+  gcp-prod:
+    provider: gcp
+    purpose: production today, the Google Cloud project academorix-prod in me-central1 (Doha); Encore Cloud deploys the backend into it as the Encore env production-gcp (owner, 22 Nov; real data from launch, owner's written yes of 25 Nov on ACA-2342), and it holds the vision video store (infra/gcp-vision)
+    status: confirmed
+    note: the interim home until ACA-96 (AWS me-central-1, account ks) is done; the exit is "as soon as aws done" (owner), with no calendar date
+  gcp-staging:
+    provider: gcp
+    purpose: staging, the Google Cloud project academorix-staging in europe-west1 (Encore env staging-gcp); test and synthetic data only
+    status: confirmed
+  figentra-ops:
+    provider: gcp
+    purpose: Figentra's company-wide ops tools (Errors, Desk, CRM), the Google Cloud project figentra-ops in me-central1 (Doha), production only (owner, 27 Nov; infra/figentra-ops)
     status: confirmed
   academorix:
     provider: aws
@@ -46,7 +59,7 @@ accounts:
     note: project ids and regions as infra/gcp-app/envs/*.tfvars and infra/gcp-bootstrap.sh give them; production is in Doha (me-central1)
   encore-cloud:
     provider: encore
-    purpose: Encore Cloud builds and rolls out the backend; production and staging run INSIDE our GCP projects (account gcp; Encore envs production-gcp in Doha, staging-gcp), dev and pull request previews on Encore's own hosting
+    purpose: Encore Cloud's own hosting (dev and preview, test data only) and the control plane that deploys the backend into the Google Cloud projects gcp-staging and gcp-prod; its own staging and prod were the legacy path
     status: confirmed
     note: not a legacy path (CTO, 1 Dec). The AWS variants (staging-aws, production-aws on ks) stay a planned move, picked by the repository variables STAGING_ENCORE_ENV and PROD_ENCORE_ENV
 
@@ -73,24 +86,37 @@ environments:
     purpose: the release candidate
     branch: main
     aws: [ks]
+    gcp: [gcp-staging]
     approval: none
   production:
     purpose: live
     branch: main
     aws: [ks]
+    gcp: [gcp-prod]
     approval: approve-production
 
+# Where data may be stored (owner decisions of 12 Nov, 22 Nov, 25 Nov and 27 Nov 2026):
+#   me-central1  = Google Cloud Doha: where personal and special data live TODAY, for production (gcp-prod) and
+#                  for Ops (figentra-ops). The vision video store is here too (infra/gcp-vision).
+#   me-central-1 = AWS UAE: the PLANNED UAE option (ACA-96, account ks). Listed so the AWS variants stay valid;
+#                  it is not the only allowed place, and production does not run there yet.
+# Venue recorders keep their video on the academy's own premises (an encrypted ring buffer in the box at the
+# venue, workers/venue-recorder) and upload only into the private video store in me-central1.
 regions:
-  default: me-central-1
+  default: me-central1
   data:
-    personal: [me-central-1]
-    special: [me-central-1]
+    personal: [me-central1, me-central-1]
+    special: [me-central1, me-central-1]
     none: [any]
   exceptions:
     - id: ai-processing
       regions: [eu-north-1, us]
       data: personal
-      note: owner exception of 2026-11-12, AI processing may run in the EU or the US; storage stays in the UAE
+      note: owner exception of 2026-11-12, AI processing may run in the EU or the US; storage stays in the data regions above (Doha today, the UAE once ACA-96 is done)
+    - id: venue-premises
+      regions: [on-premises]
+      data: personal
+      note: venue recorders (workers/venue-recorder, ACA-2832) keep video on the academy's own premises, in the encrypted ring buffer of the box in the venue (30 days at most), and upload it only into the private video store in me-central1; nothing is stored on Academorix infrastructure outside the data regions (DPIA addendum apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md)
     - id: status-page
       regions: [eu-west-1]
       data: none

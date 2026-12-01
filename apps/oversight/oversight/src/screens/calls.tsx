@@ -32,8 +32,7 @@ import {
   Panel,
   QueryState,
 } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
 import { LiveAsOf } from "@/components/live-feed/live-feed";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";

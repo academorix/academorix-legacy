@@ -175,7 +175,9 @@ Known doc drift to fix while automating (do not trust these without checking):
    since 2026-10-10), base directory
    `apps/academorix/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.
-   Production OTA is manual: `eas update --channel production --environment production --message "..."`.
+   A production OTA is a production deploy (deploy split w3, `apps/academorix/docs/src/internal/standards/deploy-cases.md`): only through box 1,
+   `academorix-mobile-build <sha> <android|ios> production --update`, which runs the API gate against production and
+   needs the owner's approval marker `<sha>.eas-update` (runbook `box-frontends-deploy.md`). Never by hand.
 
 ## 3. Store listing
 
@@ -206,8 +208,15 @@ Source of truth: `apps/academorix/mobile/src/content/store.config.json` (EAS Met
   is set in production. Open items there: push token as Device ID, DOB category, Sentry rows (stale), PostHog key.
 - **Data safety (Play).** Manual, answers in `store/PLAY-CONSOLE.md` section 6; encrypted in
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
-  landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
-  or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
+  landing per session notes; `TODO(verify)` live). Target audience: **13 and over** (owner and CTO,
+  25 Nov 2026; own logins from 13, under-13 profiles refused while the L03 gate is closed); the owner
+  confirms it in Play Console after counsel's L03 determination (ACA-2566).
+- **Disclosures match the build.** Before entering either form, run `pnpm store:disclosures` (ACA-2563,
+  Legal v2.2 T17). It reads the version, permissions, age-rating advisory, production modules, AI
+  providers and Regions, the Stripe live-key guard and the under-13 rules from the code and fails when
+  `store/APP-PRIVACY.md` or `store/PLAY-CONSOLE.md` no longer matches. With the release `.aab`'s merged
+  manifest, `--manifest <AndroidManifest.xml>` compares the release build itself (`PLAY-CONSOLE.md`
+  section 5a, item 2).
 - **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand.
   Facts to answer them with (owner confirms the exact Apple wording in App Store Connect):
   in-app messaging / chat **Yes** (messaging threads are on; `store/APP-PRIVACY.md` "User Content
@@ -255,7 +264,7 @@ Source of truth: `apps/academorix/mobile/src/content/store.config.json` (EAS Met
   staging run in §4c (ACA-278), which replaces the device test with a throwaway account.**
   Me tab, Settings, bottom row "Delete account" opens the sheet `app/account-deletion.tsx`. It shows the
   approved words word for word in English, Arabic and Russian (`accountDeletion.explanation` "...Your data is
-  erased after 30 days." and `accountDeletion.retention`; `components/security/account-deletion-wording.test.ts`
+  erased within 30 days." and `accountDeletion.retention`; `components/security/account-deletion-wording.test.ts`
   pins them), asks for the typed word `DELETE` (the same word in every language), then calls
   `POST /identity/me/deletion` (`useRequestAccountDeletion`), which sets `deletion_requested_at`, ends every
   session on the server and mails the member once; the app then signs out and returns to sign-in. States in
@@ -320,8 +329,10 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 8. **Binary or OTA.** OTA (EAS Update, `staging` channel automatic via `staging.yml`, `production`
    by hand) for JS, styling and assets only. New native module, config plugin, permission, `app.json`
    native change or SDK upgrade needs a binary. Note the runtime policy drift (section 1) when judging "same fingerprint".
-   A JS-only production fix: `eas update --channel production --environment production --message "..."`
-   (add `--rollout-percentage 10`; roll back with `eas update:republish`). Testers see it after up to two cold launches.
+   A JS-only production fix: `academorix-mobile-build <sha> <android|ios> production --update` on box 1, once per
+   platform (the API gate first, then the owner's approval marker `<sha>.eas-update`, one `/approve` per publish).
+   Roll back with `eas update:republish`, which is a production deploy too (approval). Testers see it after up to two
+   cold launches.
 
 ### 4a. Version 1.1.0: the first build with the community's native modules (2026-11-11)
 
@@ -442,7 +453,7 @@ What it does, on a Release simulator build for staging (iPhone 17, English):
    and asserts the sign-in is refused (`magicLink.error`, the app stays signed out).
 
 On completion the front desk's link is removed again (`scripts/throwaway-cleanup.js`); the account
-stays marked for deletion and is erased after 30 days. Every address is new and on the catch-all e2e
+stays marked for deletion and is erased within 30 days. Every address is new and on the catch-all e2e
 domain, so no real person is touched; the demo review account is never used.
 
 **Run it:** Actions → `mobile-e2e` → suite `account-deletion`, on the commit you submit. Green means
@@ -514,8 +525,8 @@ node scripts/compare-screenshots.mjs --device phone-s --locale ar --theme light 
 and commits `.maestro/baselines/` in a pull request. Staging data changes move pixels: mask the
 changing rectangle in `.maestro/baselines/masks.json` rather than raising the 1 % limit.
 
-**Values (names only):** `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA` in
-Infisical `/ci` (staging), repository secrets of the same names as the fallback, and the repository
+**Values (names only):** `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA`,
+`EMAIL_REEM` (the owner of the staff Inbox journey) in Infisical `/ci` (staging), repository secrets of the same names as the fallback, and the repository
 variable `CI_MAESTRO_VERSION`. None is written in a file; the runs mask them.
 
 **By hand** (a Release simulator build for staging installed on a booted simulator that is not the
@@ -610,9 +621,12 @@ sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build <sha> android p
 
 It checks the arguments against the hub (before any network call), exports the commit with
 `git archive` into `/work/tmp/mobile-build/`, installs it frozen and offline from the shared pnpm store
-(scripts off, hard links), reads `EXPO_TOKEN` from Infisical through the box identity (as `encore-login`
-reads the Encore login), runs `eas build --no-wait`, polls `eas build:view` until the build finishes,
-errors, is cancelled or times out (90 minutes by default, `--timeout-min`), downloads the artifact to
+(scripts off, hard links, `--config.minimum-release-age=0`: pnpm's supply-chain check needs registry metadata that
+is not there offline; the commit must be on `development` or `main`, CI ran online installs on those branches' merge
+commits, an intermediate commit may not have had its own run, and the lockfile hash pins still hold, see T15 in the
+tool's header), reads `EXPO_TOKEN` from Infisical through the box identity (as `encore-login` reads the Encore
+login), runs `eas build --no-wait`, polls `eas build:view` until the build finishes, errors, is cancelled or times
+out (90 minutes by default, `--timeout-min`), downloads the artifact to
 `/work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>` and, for an
 `.aab`, writes a bundletool manifest proof next to it (`.proof.json`, `.proof.txt`: package, version,
 every `uses-permission`, yes/no for each `FOREGROUND_SERVICE*` and for `AD_ID`, any `mediaPlayback`
@@ -623,8 +637,11 @@ Infisical). It builds only commits on the hub's `development` or `main`: EAS eva
 `app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
 building: the arguments, that core dumps cannot reach a crash handler (no piped `core_pattern`), every
 tool and folder, that the installed eas-cli is exactly 27.11.0 and matches the lockfile committed at
-`packages/academorix/cli/src/core/scripts/box/eas-cli/` (whose sha256 the tool pins), and that `EXPO_TOKEN` is present and non-empty in
-Infisical (the value is held in memory for the check and dropped; it is never printed).
+`packages/academorix/cli/src/core/scripts/box/eas-cli/` (whose sha256 the tool pins), then it runs the build's own export and frozen offline
+install, with the same flags, in its run folder (removed at the end): if the install fails, `--check` fails and no
+token is read. Last, it reads `EXPO_TOKEN` from Infisical into memory to prove it is present and non-empty, drops it at
+once and prints only its name (never the value, its length or any part of it); a missing, empty or malformed token
+fails `--check`, as it stops a build before `eas`.
 
 **npm audit of eas-cli 27.11.0 (accepted, CTO 29 Nov).** An online `npm audit` of the committed lockfile reports
 0 critical, 0 high, 14 moderate and 1 low, all transitive under eas-cli: glob 9.0.0-14.0.1 (GHSA-3g3m-2fjr-6pw4),
@@ -665,6 +682,17 @@ tool exports and its own arguments (trusted input), with scripts off. Re-audit o
    below: the owner pastes no commit id and no placeholder, and a file that is not exactly the reviewed one cannot be
    installed. Step 0 proves the three blobs are what `development` holds.
 
+   **Updating the tool (r5, 30 Nov).** The tool changed (r4: the offline install passes pnpm's supply-chain check, and
+   `--check` runs that install; r5: `--check` again proves `EXPO_TOKEN` is present, after the install). Paste steps 0, 1
+   and 2 again: they put the new version into its own new file beside the old one and switch the symlink. Steps 3 to
+   10 that already passed need nothing new (pasting them again is harmless). Then step 11.
+
+   **Updating the tool (w2 deploy split, 30 Nov, ACA-2928).** The tool now runs the API-compatibility release gate
+   before a `production` or `staging` build (exit 5 when the API it talks to lacks or changed a call the app makes).
+   It reads the gate installed at `/usr/local/lib/academorix-deploy/api-compat-gate.mjs` (install line in
+   `apps/academorix/docs/src/internal/runbooks/box-frontends-deploy.md`, "Deploy split install"); without it the preflight names it as an owner
+   step. Paste steps 0, 1 and 2 again, then step 11.
+
 **Step 0. The reviewed files are on `development`**
 
 Nothing is installed yet. If a line prints nothing, Lukas has not landed the branch on `development`: stop here.
@@ -672,7 +700,7 @@ Nothing is installed yet. If a line prints nothing, Lukas has not landed the bra
 CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 28a958b73c4a843e7f23059be035863e66df7105 && echo ok tool is on development
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 077113190695be26f9f2eafe3b95ccb41655a8da && echo ok tool is on development
 ```
 
 ```bash
@@ -685,22 +713,22 @@ cd /work/git/academorix.git && test "$(git rev-parse development:packages/academ
 
 **Step 1. The tool, root-owned, in its own versioned file**
 
-The file name carries the first 12 characters of the tool's git blob id (`28a958b73c4a`), so a changed tool is a new file and the old one stays.
+The file name carries the first 12 characters of the tool's git blob id (`077113190695`), so a changed tool is a new file and the old one stays.
 
 Paste:
 
 ```bash
-cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a && git cat-file blob 28a958b73c4a843e7f23059be035863e66df7105 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a >/dev/null
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 && git cat-file blob 077113190695be26f9f2eafe3b95ccb41655a8da | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 >/dev/null
 ```
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695
 ```
 
 CHECK, expect `ok root:root 755`:
 
 ```bash
-cd /work/git/academorix.git && git cat-file blob 28a958b73c4a843e7f23059be035863e66df7105 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a
+cd /work/git/academorix.git && git cat-file blob 077113190695be26f9f2eafe3b95ccb41655a8da | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695
 ```
 
 **Step 2. Switch the symlinks to that version**
@@ -708,14 +736,14 @@ cd /work/git/academorix.git && git cat-file blob 28a958b73c4a843e7f23059be035863
 Paste:
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a /usr/local/lib/academorix-deploy/academorix-mobile-build
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 /usr/local/lib/academorix-deploy/academorix-mobile-build
 ```
 
 ```bash
 cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
 ```
 
-CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a`:
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695`:
 
 ```bash
 cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build
@@ -738,7 +766,7 @@ cd /work/tmp && sudo visudo -c -f /work/tmp/academorix-mobile-build.sudoers && s
 CHECK, expect `/etc/sudoers.d/academorix-mobile-build: parsed OK`, then `ok root:root 440`:
 
 ```bash
-cd /etc/sudoers.d && sudo visudo -c -f /etc/sudoers.d/academorix-mobile-build && sudo stat -c 'ok %U:%G %a' /etc/sudoers.d/academorix-mobile-build
+cd /tmp && sudo visudo -c -f /etc/sudoers.d/academorix-mobile-build && sudo stat -c 'ok %U:%G %a' /etc/sudoers.d/academorix-mobile-build
 ```
 
 **Step 4. `academorix-deploy` joins group `build`**
@@ -919,9 +947,15 @@ cd /tmp && cat /proc/sys/kernel/core_pattern
 
 **Step 11. Readiness, nothing built**
 
-This is the last step and its own CHECK: it proves the arguments, core dumps, every tool and folder, eas-cli against the lockfile, and that `EXPO_TOKEN` is in Infisical (held in memory, never printed). It builds nothing.
+This is the last step and its own CHECK: it proves the arguments, core dumps, every tool and folder, eas-cli against
+the lockfile, runs the same frozen offline install a build runs (offline, from the shared store, a minute or two),
+and then reads `EXPO_TOKEN` into memory to prove it is present and non-empty in Infisical `prod` `/box/deploy`, drops
+it at once and prints only its name. It builds nothing. If the install fails, the output ends with
+`pnpm install (frozen, offline) failed; nothing was built` (no token is read then); if the token is missing or empty,
+it ends with `EXPO_TOKEN is missing or empty in Infisical prod:/box/deploy; nothing was built` (or another line naming
+`EXPO_TOKEN`). In either case send the output to the CTO.
 
-CHECK, expect the last two lines: `academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile (sha256 75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6)` and `academorix-mobile-build: ready: EXPO_TOKEN is present in Infisical prod:/box/deploy; tools, folders and the store are in place; nothing was built`:
+CHECK, expect the last three lines: `academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile (sha256 75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6)`, `academorix-mobile-build: install: @academorix/mobile installed frozen and offline from the store, scripts off, as a build installs it` and `academorix-mobile-build: ready: EXPO_TOKEN is present and non-empty in Infisical prod:/box/deploy (held in memory for the check, then dropped; never printed); tools, folders, the store and the install are in place; nothing was built`:
 
 ```bash
 cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --check

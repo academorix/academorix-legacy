@@ -17,9 +17,9 @@ import {
   inboundKeyword,
 } from "../../../../../../platform/notifications/src/infra/topics";
 import type { AuthData } from "#lib/auth-data";
-import { can } from "#lib/authz";
-import { guard, coded } from "#lib/errors";
-import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { academyRootOf, can } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
 import { hitIp, retryAfterOf } from "#lib/rate-limit";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import {
@@ -117,8 +117,12 @@ async function personView(
 
 const staffMayRead = (a: Caller) =>
   can(a, "marketing.view", null) || can(a, "registrations.review", null);
+/**
+ * Recording a person's marketing consent writes the academy's own consent ledger (a person has no
+ * branch here): on the academy root, never from a branch grant (ACA-2649).
+ */
 const staffMayRecord = (a: Caller) =>
-  can(a, "marketing.manage", null) || can(a, "registrations.review", null);
+  can(a, "marketing.manage", academyRootOf(a)) || can(a, "registrations.review", academyRootOf(a));
 
 const LEDGER_PAGE_MAX = 200;
 const LEDGER_BATCH = 200;
@@ -298,8 +302,12 @@ interface ConsentCaptureWire extends Idem {
 }
 
 /**
- * `POST /marketing/consent` — staff capture (6.6): the person agreed (or declined) to the
- * shown consent text version, at registration or later. Recipients only — never a minor.
+ * `POST /marketing/consent` — staff record a person's marketing OPT-OUT (a stop request made in
+ * person or by phone). Recipients only — never a minor. ACA-2584 (CTO ruling, FIG-88): marketing
+ * consent is never on paper and never given by staff, so an `opt_in` answers
+ * `marketing_staff_cannot_record_opt_in`; the person opts in themselves (`PUT
+ * /me/marketing-consent`, the confirmation link, the registration form's own tick). Recording a
+ * withdrawal stays open to staff because honouring a stop request is never a consent.
  */
 export const recordMarketingConsent = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/consent" },
@@ -323,6 +331,11 @@ export const recordMarketingConsent = api(
           "marketing_value_is_opt_in_or_opt_out",
           "value is opt_in or opt_out",
         );
+      if (req.value === "opt_in")
+        throw coded.permissionDenied(
+          "marketing_staff_cannot_record_opt_in",
+          "Staff can't record a marketing opt-in. The person opts in themselves; you can still record an opt-out they asked for.",
+        );
       if (req.source !== "registration" && req.source !== "console_staff")
         throw coded.invalidArgument(
           "marketing_source_is_registration_or_console_staff",
@@ -341,12 +354,6 @@ export const recordMarketingConsent = api(
           if (!(await recipientInfo(req.userId, a)).recipient)
             throw coded.notFound("marketing_person_not_found", "person not found");
           return inTenant(a, async (em) => {
-            const settings = await readSettings(em);
-            if (req.value === "opt_in" && req.textVersion !== settings.consentTextVersion)
-              throw coded.failedPrecondition(
-                "marketing_consent_text_changed_show_current",
-                "The consent text changed — show the current text",
-              );
             const recs = await appendConsent(
               em,
               a.tenantID,
@@ -354,7 +361,7 @@ export const recordMarketingConsent = api(
               channels.map((channel) => ({
                 userId: req.userId,
                 channel,
-                value: req.value as "opt_in" | "opt_out",
+                value: "opt_out",
                 source: req.source as "registration" | "console_staff",
                 textVersion: req.textVersion,
                 evidence,

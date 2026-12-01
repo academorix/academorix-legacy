@@ -36,12 +36,14 @@
 import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { PRESS_FILES } from "../../../../../functions/marketing/press-files.function";
+import { PRESS_SHEET_HREF } from "../../../../../functions/marketing/press-sheet";
 import {
   DEMO_HREF,
   LEGAL_ENTITY,
   REGISTERED_IN,
   START_TRIAL_HREF,
 } from "../../../../../functions/marketing/site.function";
+import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
@@ -556,7 +558,9 @@ const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.",
+        // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly (the data location
+        // stays in the details below).
+        body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
         languages: ["English", "Arabic", "Russian"],
         details: [
@@ -608,7 +612,7 @@ const CONTACT: PageDoc = {
       title: "Talk to us",
       titleMark: "us",
       body: "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.",
-      reply: "We reply within one working day, Sunday to Thursday",
+      reply: "We reply within one working day, Monday to Friday",
       notice: {
         text: SAFEGUARDING_NOTICE,
         link: { label: "How concerns are handled", href: "/safety#safeguarding" },
@@ -802,24 +806,27 @@ const CONTACT: PageDoc = {
       items: [
         {
           title: "When we reply",
-          body: "Within one working day. Our working week is Sunday to Thursday.",
+          body: "Within one working day. Our working week is Monday to Friday.",
           icon: "clock",
           week: {
-            label: "Working days: Sunday to Thursday",
+            label: "Working days: Monday to Friday",
+            // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
             days: [
-              { name: "Sun", on: true },
               { name: "Mon", on: true },
               { name: "Tue", on: true },
               { name: "Wed", on: true },
               { name: "Thu", on: true },
-              { name: "Fri" },
+              { name: "Fri", on: true },
               { name: "Sat" },
+              { name: "Sun" },
             ],
           },
         },
         {
           title: "Where we work",
-          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.",
+          // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly. Never VAT, tax or
+          // e-invoices here: Figentra is not VAT-registered and ZATCA e-invoicing is Coming.
+          body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
           flags: ["AE", "SA"],
           icon: "globe",
         },
@@ -987,10 +994,6 @@ const CAREERS: PageDoc = {
     },
   ],
 };
-
-/** The boilerplate paragraph of the press kit (its word count is counted on the page). */
-const ABOUT_PARAGRAPH =
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
 
 /**
  * The press kit's files (public/press). Their sizes, file counts and the kit's date are read from
@@ -1370,10 +1373,16 @@ const PRESS: PageDoc = {
         text: ABOUT_PARAGRAPH,
         copy: "Copy text",
         copied: "Copied",
+        // English and Arabic verbatim on every page, for an article in either (ACA-2341).
+        languagesHeading: "For articles in another language",
+        languages: [
+          { language: "en", verbatim: ABOUT_PARAGRAPH },
+          { language: "ar", verbatim: ABOUT_PARAGRAPH_AR },
+        ],
       },
       contact: {
         heading: "Press contact",
-        body: "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.",
+        body: "Interviews, product questions and pictures for articles. A person answers within one working day, Monday to Friday.",
         email: HELLO,
       },
     },
@@ -1411,6 +1420,15 @@ const PRESS: PageDoc = {
           format: "ZIP · {mb} MB",
           file: "pictures",
           href: KIT.pictures,
+          linkLabel: "Download",
+          download: true,
+        },
+        {
+          title: "Colour and type sheet",
+          body: "Every brand colour with its HEX, RGB and OKLCH values, the lime scale, and each face with its weights and licence, on one page.",
+          icon: "pencil",
+          format: "SVG · one page",
+          href: PRESS_SHEET_HREF,
           linkLabel: "Download",
           download: true,
         },

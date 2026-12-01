@@ -29,7 +29,7 @@ describe("config isolation", () => {
     B = await configAcademy("cfib");
     const op = operatorAuth();
     // A: studio forced on, earlyAccess on, bookings off. B: nothing. (`bookings` is server-gated
-    // and takes a tenant override; an on-everywhere module such as `athletes` refuses one, ACA-2583.)
+    // and takes a tenant override; a core module such as `athletes` refuses one, ACA-2630.)
     for (const [key, value] of [
       ["studio", true],
       ["earlyAccess", true],

@@ -3,7 +3,7 @@ import { useVisitTime } from "@academorix/oversight-api/react";
 import { Clock, CirclePause } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

@@ -1,16 +1,20 @@
 import type { Id } from "@academorix/domain";
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import type { AcademorixClient } from "../client";
+import {
+  useCommunityCommentsFor,
+  useCommunityPostFor,
+  useCommunityStoriesFor,
+  useInfiniteCommunityOversightFor,
+  useLiveSessionFor,
+  useLiveSessionsFor,
+  useSetReactionMutation,
+} from "../generated/hooks/community";
+import { endpointKeys } from "../generated/query-keys";
 import type { CommunityEvent } from "../http/community-stream";
 import type { Realtime } from "../http/realtime";
+import type { AcademorixClient } from "../client";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
 import { withoutGone } from "./gone";
@@ -25,6 +29,22 @@ import { optimisticUpdate } from "./optimistic";
  * feed follow `/community/stream` (a frame says "refetch", with ids only); while that socket is
  * down, or there is no realtime connection (fixture builds), they poll instead: a live session's
  * comments every 3 seconds while it is live (decisions.md CD-15).
+ *
+ * Generated (ACA-183): the reads (home, readiness, stories, a post, comments, follows, blocks, the
+ * moderation queue, the social sharing reads, the DSL oversight, the live sessions) and every write
+ * that carries a key and no target scope come from `generated/hooks/community.ts` (`pnpm gen:hooks`;
+ * resource "community" in services/endpoints.json, the "community" domain of hooks.config.json). The
+ * reads keep the "community" root; a write refreshes it, the notification inbox and the audit log.
+ * The moderation queue and the DSL oversight are `sensitive`: never kept once unused. The hooks below
+ * that follow the stream add it to the generated read (`refetchInterval` from the socket's state).
+ *
+ * Stays here, with its reason:
+ *   - `useCommunityFeed`, `useCommunityTaggable`, `useCreatePost`, `useSetFollow`,
+ *     `useStartLiveSession`, `useLivePreflight`: they carry an audience (`scopePath`), a target scope
+ *     that the tenant-and-scope rule refuses as a generated parameter until the owner says how a
+ *     target scope may be sent.
+ *   - `useViewStory`: the server takes no idempotency key (a repeat is ignored).
+ *   - `useSetReaction`: the generated write with the optimistic patch of every cached list.
  */
 
 const MEDIA_STALE_MS = 4 * 60_000;
@@ -84,70 +104,52 @@ export function useCommunityStream(
 }
 
 export const communityKeys = {
-  home: () => ["community", "home"] as const,
-  readiness: () => ["community", "readiness"] as const,
   feed: (filter: "all" | "following" = "all", scopePath = "") =>
     ["community", "feed", filter, scopePath] as const,
   feedRoot: () => ["community", "feed"] as const,
   /** Every cached list or item under one root (`feed`, `post`, `stories`, …). */
   root: (r: string) => ["community", r] as const,
-  post: (id: string) => ["community", "post", id] as const,
-  stories: () => ["community", "stories"] as const,
+  post: (id: string) => endpointKeys.community.communityPostFor(id),
+  stories: () => endpointKeys.community.communityStoriesFor(),
   taggable: (scopePath: string) => ["community", "taggable", scopePath] as const,
   comments: (targetType: string, targetId: string) =>
-    ["community", "comments", targetType, targetId] as const,
-  follows: () => ["community", "follows"] as const,
-  blocks: () => ["community", "blocks"] as const,
-  moderation: () => ["community", "moderation"] as const,
-  oversight: (state = "") => ["community", "oversight", state] as const,
-  oversightPost: (id: string) => ["community", "oversight", "post", id] as const,
-  live: () => ["community", "live"] as const,
-  liveSession: (id: string) => ["community", "live", id] as const,
-  external: () => ["community", "external"] as const,
-  externalCheck: (postId: string) => ["community", "external", "post", postId] as const,
-  externalPublications: () => ["community", "external", "publications"] as const,
+    endpointKeys.community.communityCommentsFor({ targetType, targetId }),
+  /** The session list, and every one session (the list's key is not a prefix of theirs). */
+  live: () => endpointKeys.community.liveSessionsFor(),
+  liveSessionRoot: () => ["community", "live"] as const,
+  /** The academy's three quick reactions (ACA-1839). */
+  quickReactions: () => ["community", "quick-reactions"] as const,
+  /** The academy's crest as a reaction (ACA-1840). */
+  crestReaction: () => ["community", "crest-reaction"] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+/** What a hand-written community write refreshes: the community, the notification inbox, the audit log. */
+const COMMUNITY_WRITE_ROOTS = ["community", "notifications", "audit"];
 
-/** A community write: the optimistic patch (if any) rides along; the refresh is the authority. */
-function useCommunityWrite<K extends keyof AcademorixClient>(
-  method: K,
-  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
-) {
-  return useIdempotentWrite(method, {
-    roots: ["community", "notifications", "audit"],
-    ...(optimistic ? { options: optimistic } : {}),
-  });
-}
+export {
+  useCommunityBlocks,
+  useCommunityExternalCheck,
+  useCommunityExternalPublications,
+  useCommunityExternalStatus,
+  useCommunityFollows,
+  useCommunityHome,
+  useCommunityOversightPost,
+  useCommunityReadiness,
+  useAcceptCommunityRulesMutation as useAcceptCommunityRules,
+  useAddCommentMutation as useAddComment,
+  useDecideModerationMutation as useDecideModeration,
+  useDeleteCommentMutation as useDeleteComment,
+  useDeletePostMutation as useDeletePost,
+  useEndLiveSessionMutation as useEndLiveSession,
+  useModerationQueue,
+  usePublishPostExternalMutation as usePublishPostExternal,
+  useReportContentMutation as useReportContent,
+  useRequestClipUploadMutation as useRequestClipUpload,
+  useSetBlockMutation as useSetBlock,
+  useUpdatePostMutation as useUpdatePost,
+} from "../generated/hooks/community";
 
 // --- reads ------------------------------------------------------------------------------------------
-
-/** What the caller may do, the rules state and the moderation contact. */
-export const useCommunityHome = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.home(),
-    queryFn: () => api.communityHome(),
-    enabled,
-  });
-};
-
-/** What the academy still needs before members can post (works while the module is off). */
-export const useCommunityReadiness = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.readiness(),
-    queryFn: () => api.communityReadiness(),
-    enabled,
-  });
-};
 
 /** The feed, newest first, a page at a time (`fetchNextPage`). */
 export const useCommunityFeed = (
@@ -176,7 +178,6 @@ export const useCommunityFeed = (
 };
 
 export const useCommunityPost = (id: Id<"communityPost"> | null | undefined, enabled = true) => {
-  const api = useApi();
   const qc = useQueryClient();
   const on = enabled && !!id;
   useCommunityStream((e) => {
@@ -184,29 +185,16 @@ export const useCommunityPost = (id: Id<"communityPost"> | null | undefined, ena
       void qc.invalidateQueries({ queryKey: communityKeys.post(id) });
   }, on);
   // Removed, or hidden from this member by their own report: the earlier copy goes too.
-  return withoutGone(
-    useQuery({
-      queryKey: communityKeys.post(id ?? ""),
-      queryFn: () => api.communityPost(id!),
-      enabled: on,
-      staleTime: MEDIA_STALE_MS,
-    }),
-  );
+  return withoutGone(useCommunityPostFor(id, on));
 };
 
 /** The story rail: groups with unseen stories first. */
 export const useCommunityStories = (enabled = true) => {
-  const api = useApi();
   const qc = useQueryClient();
   useCommunityStream((e) => {
     if (!e || e.kind === "post") void qc.invalidateQueries({ queryKey: communityKeys.stories() });
   }, enabled);
-  return useQuery({
-    queryKey: communityKeys.stories(),
-    queryFn: () => api.communityStories(),
-    staleTime: MEDIA_STALE_MS,
-    enabled,
-  });
+  return useCommunityStoriesFor(enabled);
 };
 
 /** The athletes the caller may tag for one audience, each with their photo-consent state. */
@@ -228,7 +216,6 @@ export const useCommunityComments = (
   target: { targetType: "post" | "live"; targetId: string } | null | undefined,
   opts: { live?: boolean; enabled?: boolean } = {},
 ) => {
-  const api = useApi();
   const qc = useQueryClient();
   const key = communityKeys.comments(target?.targetType ?? "", target?.targetId ?? "");
   const on = (opts.enabled ?? true) && !!target;
@@ -240,167 +227,68 @@ export const useCommunityComments = (
     )
       void qc.invalidateQueries({ queryKey: key });
   }, on);
-  return useQuery({
-    queryKey: key,
-    queryFn: () => api.communityComments(target!),
-    enabled: on,
-    placeholderData: keepPreviousData,
+  return useCommunityCommentsFor(target, on, {
     refetchInterval: opts.live && !streaming ? LIVE_POLL_MS : false,
   });
 };
-
-export const useCommunityFollows = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.follows(),
-    queryFn: () => api.communityFollows(),
-    enabled,
-  });
-};
-
-export const useCommunityBlocks = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.blocks(),
-    queryFn: () => api.communityBlocks(),
-    enabled,
-  });
-};
-
-/**
- * Held items and items with open reports, on the nodes the caller moderates. Report notes are
- * special category (safeguarding): nothing is kept after the screen closes (review L3).
- */
-export const useModerationQueue = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.moderation(),
-    queryFn: () => api.moderationQueue(),
-    staleTime: MEDIA_STALE_MS,
-    gcTime: 0,
-    refetchInterval: 60_000,
-    enabled,
-  });
-};
-
-// --- sharing to the academy's public social channels (decisions.md CD-22) ----------------------------
-
-/** Is sharing to social channels on, is Buffer connected, and which channels does it reach? */
-export const useCommunityExternalStatus = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.external(),
-    queryFn: () => api.communityExternalStatus(),
-    // A missing permission or a closed community is an answer, not something to retry.
-    retry: false,
-    enabled,
-  });
-};
-
-/** Whether one post can go out, every reason it can't, and where it already went. */
-export const useCommunityExternalCheck = (postId: Id<"communityPost"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.externalCheck(postId ?? ""),
-    queryFn: () => api.communityExternalCheck(postId!),
-    // Consent can change at any moment: always ask again when the dialog opens.
-    staleTime: 0,
-    gcTime: 0,
-    enabled: postId !== null,
-  });
-};
-
-/** What was shared to social channels, newest first. */
-export const useCommunityExternalPublications = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.externalPublications(),
-    queryFn: () => api.communityExternalPublications(),
-    retry: false,
-    enabled,
-  });
-};
-
-/** Send one published post's text to the chosen channels (the server checks every rule again). */
-export const usePublishPostExternal = () => useCommunityWrite("publishPostExternal");
 
 /** DSL only; each read is logged, so nothing is kept after the screen closes. */
 export const useCommunityOversight = (
   opts: { state?: "published" | "held" | "removed"; enabled?: boolean } = {},
 ) => {
-  const api = useApi();
   const { state, enabled = true } = opts;
-  return useInfiniteQuery({
-    queryKey: communityKeys.oversight(state ?? ""),
-    queryFn: ({ pageParam }) =>
-      api.communityOversight({
-        ...(state ? { state } : {}),
-        ...(pageParam ? { cursor: pageParam } : {}),
-      }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor,
-    gcTime: 0,
-    enabled,
-  });
-};
-
-export const useCommunityOversightPost = (id: Id<"communityPost"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: communityKeys.oversightPost(id ?? ""),
-    queryFn: () => api.communityOversightPost(id!),
-    enabled: !!id,
-    gcTime: 0,
-  });
+  return useInfiniteCommunityOversightFor(state ? { state } : undefined, enabled);
 };
 
 export const useLiveSessions = (enabled = true) => {
-  const api = useApi();
   const qc = useQueryClient();
   const streaming = useCommunityStream((e) => {
-    if (!e || e.kind === "live" || (e.kind === "reaction" && e.targetType === "live"))
+    if (!e || e.kind === "live" || (e.kind === "reaction" && e.targetType === "live")) {
       void qc.invalidateQueries({ queryKey: communityKeys.live() });
+      void qc.invalidateQueries({ queryKey: communityKeys.liveSessionRoot() });
+    }
   }, enabled);
-  return useQuery({
-    queryKey: communityKeys.live(),
-    queryFn: () => api.liveSessions(),
-    refetchInterval: streaming ? false : LIVE_LIST_POLL_MS,
-    enabled,
-  });
+  return useLiveSessionsFor(enabled, { refetchInterval: streaming ? false : LIVE_LIST_POLL_MS });
 };
 
 /** One session with this member's playback token; refreshed while it is live. */
 export const useLiveSession = (id: Id<"communityLive"> | null | undefined, enabled = true) => {
-  const api = useApi();
   const qc = useQueryClient();
   const on = enabled && !!id;
   // The session changing (started, ended, removed) or its reactions moving refetches it.
   const streaming = useCommunityStream((e) => {
     if (id && (!e || (e.targetType === "live" && e.targetId === id && e.kind !== "comment")))
-      void qc.invalidateQueries({ queryKey: communityKeys.liveSession(id) });
+      void qc.invalidateQueries({
+        queryKey: endpointKeys.community.liveSessionFor(id),
+      });
   }, on);
   // Removed, or hidden from this member by their own report: the earlier copy (and its playback
   // URL, which would keep the video running) goes too.
   return withoutGone(
-    useQuery({
-      queryKey: communityKeys.liveSession(id ?? ""),
-      queryFn: () => api.liveSession(id!),
-      enabled: on,
+    useLiveSessionFor(id, on, {
       // The playback token is refreshed while live even with a stream: it expires.
-      refetchInterval: (q) =>
-        q.state.data?.state === "live" ? (streaming ? 10 * 60_000 : LIVE_SESSION_POLL_MS) : false,
+      refetchInterval: (data) =>
+        data?.state === "live" ? (streaming ? 10 * 60_000 : LIVE_SESSION_POLL_MS) : false,
     }),
   );
 };
 
 // --- writes -----------------------------------------------------------------------------------------
 
-export const useCreatePost = () => useCommunityWrite("createPost");
-export const useUpdatePost = () => useCommunityWrite("updatePost");
-export const useDeletePost = () => useCommunityWrite("deletePost");
-export const useRequestClipUpload = () => useCommunityWrite("requestClipUpload");
-export const useAddComment = () => useCommunityWrite("addComment");
-export const useDeleteComment = () => useCommunityWrite("deleteComment");
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+
+/**
+ * The posts, follows and live sessions that name an audience (`scopePath`): see the note above. The
+ * shared idempotent write adds the key and refreshes the community, the inbox and the audit log.
+ */
+export const useCreatePost = () =>
+  useIdempotentWrite("createPost", { roots: COMMUNITY_WRITE_ROOTS });
+
+export const useSetFollow = () => useIdempotentWrite("setFollow", { roots: COMMUNITY_WRITE_ROOTS });
+
+export const useStartLiveSession = () =>
+  useIdempotentWrite("startLiveSession", { roots: COMMUNITY_WRITE_ROOTS });
+
 /*
  * A reaction answers at once: the summary on the post, comment or live session is patched in every
  * cached list (feed, post, stories, comments, live) before the server replies; an error puts the
@@ -462,8 +350,7 @@ function patchReactions(data: unknown, id: string, emoji: string | null): unknow
 
 export const useSetReaction = () => {
   const qc = useQueryClient();
-  return useCommunityWrite(
-    "setReaction",
+  return useSetReactionMutation(
     optimisticUpdate(
       qc,
       [
@@ -473,7 +360,7 @@ export const useSetReaction = () => {
         ["community", "comments"],
         ["community", "live"],
       ],
-      (input: WithoutKey<Arg<"setReaction">>) => {
+      (input: WithoutKey<Parameters<AcademorixClient["setReaction"]>[0]>) => {
         const roots = ["feed", "post", "stories", "comments", "live"];
         for (const r of roots)
           qc.setQueriesData({ queryKey: communityKeys.root(r) }, (old: unknown) =>
@@ -483,13 +370,46 @@ export const useSetReaction = () => {
     ),
   );
 };
-export const useSetFollow = () => useCommunityWrite("setFollow");
-export const useSetBlock = () => useCommunityWrite("setBlock");
-export const useAcceptCommunityRules = () => useCommunityWrite("acceptCommunityRules");
-export const useReportContent = () => useCommunityWrite("reportContent");
-export const useDecideModeration = () => useCommunityWrite("decideModeration");
-export const useStartLiveSession = () => useCommunityWrite("startLiveSession");
-export const useEndLiveSession = () => useCommunityWrite("endLiveSession");
+/**
+ * The academy's three quick reactions in the Community, the list to pick from and `canManage`
+ * (ACA-1839). Pass `enabled = false` unless the `comms.quickReactions` flag is on: the server
+ * refuses while it is off. Reaction bars read `communityHome.quickReactions`, which follows too.
+ */
+export const useCommunityQuickReactions = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.quickReactions(),
+    queryFn: () => api.communityQuickReactions(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    enabled,
+  });
+};
+
+/**
+ * Staff with `settings.tenant.edit` set the three (ACA-1839). Carries an idempotency key; the
+ * refresh covers the home, so every reaction bar follows.
+ */
+export const useUpdateCommunityQuickReactions = () =>
+  useIdempotentWrite("updateCommunityQuickReactions", { roots: COMMUNITY_WRITE_ROOTS });
+/**
+ * The academy's crest as a reaction in the Community (ACA-1840): the token, whether the academy
+ * has a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is
+ * on: the server refuses while it is off. The image address works for five minutes, so the answer
+ * is fresh for four and read again after that.
+ */
+export const useCommunityCrestReaction = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.crestReaction(),
+    queryFn: () => api.communityCrestReaction(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    enabled,
+  });
+};
 
 /** Mark a story seen (no idempotency key: the server ignores a repeat). */
 export const useViewStory = () => {

@@ -21,6 +21,16 @@ describe("retentionWindowReader", () => {
     expect(await days("retention.stories.days")).toBe(90);
   });
 
+  it("an AI working-copy value stored above the DPIA C7 cap reads as 90 (ACA-2709)", async () => {
+    const days = retentionWindowReader(async () => ({ "retention.ai.workingCopyDays": 365 }), noop);
+    expect(await days("retention.ai.workingCopyDays")).toBe(90);
+    const shorter = retentionWindowReader(
+      async () => ({ "retention.ai.workingCopyDays": 30 }),
+      noop,
+    );
+    expect(await shorter("retention.ai.workingCopyDays")).toBe(30);
+  });
+
   it("an unanswered read is the default, then the last good value", async () => {
     let fail = true;
     const days = retentionWindowReader(async () => {

@@ -31,5 +31,10 @@ test("--brand-mark is a brand primitive in light and dark, never a tenant token"
 test("mobile wordmark uses the baseline mark, not the runtime --color-mark", () => {
   const src = read("../../../mobile/src/components/brand/wordmark.tsx");
   assert.doesNotMatch(src, /--color-mark/);
-  assert.match(src, /SEMANTIC_TOKENS_BY_MODE/);
+  // The wordmark and the brand opening share one baseline colour hook (ACA-2835).
+  assert.match(src, /import \{ useBrandMarkColor \} from "\.\/mark-color";/);
+  assert.match(src, /useBrandMarkColor\(\)/);
+  const hook = read("../../../mobile/src/components/brand/mark-color.ts");
+  assert.doesNotMatch(hook, /--color-mark/);
+  assert.match(hook, /SEMANTIC_TOKENS_BY_MODE\[[^\]]+\]\.mark\b/);
 });

@@ -57,6 +57,16 @@ export interface MyOrganization {
   canMoveAcademies: boolean;
 }
 
+/** What "Sign everyone out now" ended (`POST /organizations/:id/sessions/end`). */
+export interface OrganizationSessionsEnded {
+  /** Members whose sessions were ended. */
+  people: number;
+  /** Sessions ended. */
+  ended: number;
+  /** The caller's current session was kept. */
+  keptMine: boolean;
+}
+
 /** One academy's figures in the organization home. Money: integer minor units of `currency`. */
 export interface OrganizationAcademyRollup {
   tenantId: string;
@@ -100,6 +110,96 @@ export interface OrganizationMember {
   pending: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A limit an organization plan sets; null = unlimited. */
+export interface OrganizationLimits {
+  academies: number | null;
+  branches: number | null;
+  activeAthletes: number | null;
+  staffSeats: number | null;
+}
+
+/** What one more academy or branch adds per billing period, quoted before it is created. */
+export interface OrganizationAddOnQuote {
+  /** New add-on seats it would start billing (0 = inside the allowance). */
+  seats: number;
+  /** Integer minor units of the billing currency, per billing period. */
+  periodMinor: number;
+  /** False when the plan sells no add-on and the allowance is full (upgrade or contact sales). */
+  allowed: boolean;
+}
+
+export type OrganizationInvoiceLineKind = "plan" | "academy" | "branch";
+
+/** One line of an invoice the next period produces. */
+export interface OrganizationInvoiceLine {
+  kind: OrganizationInvoiceLineKind;
+  tenantId: string | null;
+  scopeId: string | null;
+  label: string;
+  /** True when the line is an add-on seat past the plan's allowance. */
+  addOn: boolean;
+  amountMinor: number;
+}
+
+/** One invoice of the next period: the organization's (null entity) or an academy's own entity. */
+export interface OrganizationInvoicePreview {
+  billingEntityId: string | null;
+  lines: OrganizationInvoiceLine[];
+  totalMinor: number;
+}
+
+/**
+ * `GET /account/billing` — the organization's billing (row 2.72): usage against the plan, add-on
+ * seats billed now and quoted before checkout, and the next period's invoices. Every amount is in
+ * `currency` (integer minor units). Owners / admins of the organization with
+ * `settings.billing.manage` only; anyone else is refused by the server.
+ */
+export interface OrganizationBilling {
+  accountId: string;
+  /** null = no plan record (sales-provisioned: no limits, no add-ons). */
+  plan: string | null;
+  name: string;
+  interval: "month" | "year";
+  currency: string;
+  limits: OrganizationLimits | null;
+  usage: {
+    academies: number;
+    branches: number;
+    activeAthletes: number;
+    staffSeats: number;
+    /** True when some academy's counts were unavailable. */
+    partial: boolean;
+  };
+  addOnSeats: { academy: number; branch: number };
+  nextAddOn: { academy: OrganizationAddOnQuote; branch: OrganizationAddOnQuote };
+  invoices: OrganizationInvoicePreview[];
+}
+
+/** A branch on the organization map; `location` null = listed, not drawn (never geocoded). */
+export interface OrganizationMapBranch {
+  scopeId: string;
+  name: string;
+  city: string;
+  location: { lat: number; lng: number } | null;
+}
+
+/** An academy in the caller's organization reach, with its live branches. */
+export interface OrganizationMapAcademy {
+  tenantId: string;
+  name: string;
+  slug: string;
+  status: string;
+  /** The academy's home data region (ADR 0046). */
+  dataRegion: string;
+  branches: OrganizationMapBranch[];
+}
+
+/** `GET /account/map` — the academies in the caller's organization reach (ADR 0030). */
+export interface OrganizationMap {
+  organization: { id: string; name: string };
+  academies: OrganizationMapAcademy[];
 }
 
 /** Settings values for one settings page at one scope. */
@@ -184,6 +284,27 @@ export interface SettingsApi {
   organizationHome(id: string): Promise<OrganizationHome>;
   /** `GET /organizations/:id/members` — owners / admins only (anyone else is refused). */
   organizationMembers(id: string): Promise<readonly OrganizationMember[]>;
+  /**
+   * `POST /organizations/:id/sessions/end` — "Sign everyone out now" (owners / admins; anyone else
+   * is refused): ends every session of the organization's members now, keeping the caller's
+   * current one unless `includeMine`. Audited in each academy.
+   */
+  endOrganizationSessions(input: {
+    idempotencyKey: string;
+    organizationId: string;
+    includeMine: boolean;
+  }): Promise<OrganizationSessionsEnded>;
+  /**
+   * `GET /account/billing` — the active academy's organization billing: usage against the plan,
+   * add-on quotes and the next period's invoices. Organization owners / admins with
+   * `settings.billing.manage`; anyone else gets `permission_denied`.
+   */
+  organizationBilling(): Promise<OrganizationBilling>;
+  /**
+   * `GET /account/map` — the academies in the caller's organization reach with each branch's stored
+   * pin (null = no pin). Organization members only; anyone else gets `permission_denied`.
+   */
+  organizationMap(): Promise<OrganizationMap>;
   /** `GET /settings/:key` — `key` = `<scopeId|tenant>:<page>`. */
   scopeSettings(key: string): Promise<SettingsValues>;
   /** `PATCH /settings/:key` — merges `values` into the stored ones. */

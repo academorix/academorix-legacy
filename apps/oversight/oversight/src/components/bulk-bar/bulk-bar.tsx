@@ -2,7 +2,7 @@ import { Xmark } from "@gravity-ui/icons";
 import { ActionBar } from "@heroui-pro/react/action-bar";
 import type { ReactNode } from "react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 

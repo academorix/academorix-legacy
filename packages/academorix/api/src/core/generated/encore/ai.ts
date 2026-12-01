@@ -7,11 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { reports } from "./reports";
-import type { finance } from "./finance";
-import type { studio } from "./studio";
-import type { billing } from "./billing";
-import type { platform } from "./platform";
+import type { src } from "./site";
 
 /**
  * ai — the platform AI engine (os tier, apps/academorix/docs/src/internal/adr/0007-ai-engine.md). Product-agnostic: it knows
@@ -21,229 +17,16 @@ import type { platform } from "./platform";
  * `ai.stream` through `~encore/clients`; this service never calls them back.
  */
 export namespace ai {
-    /**
-     * What an outside assistant may be granted. Paying is never a scope.
-     */
-    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
-
-    /**
-     * Never on any setting: the AI points to the control and the person presses it.
-     */
-    export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
-
-    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "finance" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
-
-    /**
-     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
-     */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
-
-    /**
-     * read = answers from records; draft = text the person reviews; act = an action (approval card).
-     */
-    export type AiPermissionKind = "read" | "draft" | "act"
-
-    export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.academyAiCredits = this.academyAiCredits.bind(this)
-            this.academyKey = this.academyKey.bind(this)
-            this.aiAllowances = this.aiAllowances.bind(this)
-            this.aiSettings = this.aiSettings.bind(this)
-            this.checkAiProvider = this.checkAiProvider.bind(this)
-            this.checkModels = this.checkModels.bind(this)
-            this.myAiCredits = this.myAiCredits.bind(this)
-            this.providerHealthLines = this.providerHealthLines.bind(this)
-            this.removeAcademyKey = this.removeAcademyKey.bind(this)
-            this.setAcademyKey = this.setAcademyKey.bind(this)
-            this.setMemberAiCap = this.setMemberAiCap.bind(this)
-            this.testAcademyKey = this.testAcademyKey.bind(this)
-            this.tierSmoke = this.tierSmoke.bind(this)
-            this.updateAiSettings = this.updateAiSettings.bind(this)
-        }
-
-        public async academyAiCredits(): Promise<AcademyAiCreditsWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
-            return await resp.json() as AcademyAiCreditsWire
-        }
-
+    export interface AcademyAiChannelUsageWire {
+        tokenPriced: boolean
+        month: string
+        resetsAt: string
+        byChannel: AiChannelUsageLineWire[]
+        outside: AiOutsideCallsWire
         /**
-         * `GET /ai/academy-key` — which of the academy's keys are set (never a value).
+         * What sending on chat apps and email cost this month, per channel and kind.
          */
-        public async academyKey(): Promise<AcademyKeyViewWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/ai/academy-key`)
-            return await resp.json() as AcademyKeyViewWire
-        }
-
-        public async aiAllowances(): Promise<AiAllowancesWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/ai/allowances`)
-            return await resp.json() as AiAllowancesWire
-        }
-
-        public async aiSettings(): Promise<AiSettingsWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/ai/settings`)
-            return await resp.json() as AiSettingsWire
-        }
-
-        /**
-         * Owners / admins (settings.tenant.edit): run the operator's model check for the academy's provider
-         * in effect (the Claude API, or Bedrock GLM-5 in eu-north-1), so Settings → AI shows "Ready" only
-         * after a call that worked. Refused while the platform kill switch (`ai.engine`) is off; once a
-         * minute per academy (a retry with the same Idempotency-Key answers the first result); never
-         * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
-         */
-        public async checkAiProvider(params: {
-    idempotencyKey: string
-}): Promise<AiProviderCheckWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/ai/settings/check`, undefined, {headers})
-            return await resp.json() as AiProviderCheckWire
-        }
-
-        /**
-         * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
-         * while `ai.provider.bedrock` is on; nothing at all while `ai.engine` is off), with the
-         * model id calls use now, and record whether it is callable (Settings → AI reads the result).
-         * The log carries provider / model / status only — never a key or the provider's text. No
-         * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
-         * refuses it.
-         */
-        public async checkModels(): Promise<ModelCheckWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
-            return await resp.json() as ModelCheckWire
-        }
-
-        public async myAiCredits(): Promise<MyAiCreditsWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/me`)
-            return await resp.json() as MyAiCreditsWire
-        }
-
-        /**
-         * Platform Operators only: the health line per provider for Ops > System health (AI-D10,
-         * ACA-1389). Reads what is recorded (the last real call or model check, kept 30 days) and the
-         * flags; never calls a provider, so it is safe to read every minute and in tests. Carries
-         * provider / model / status / time only — never a key, a secret's value or the provider's text.
-         */
-        public async providerHealthLines(): Promise<ProviderHealthWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/ai/operator/providers`)
-            return await resp.json() as ProviderHealthWire
-        }
-
-        /**
-         * `DELETE /ai/academy-key/:provider` — remove the key; calls go back to Academorix credits.
-         */
-        public async removeAcademyKey(provider: string, params: {
-    idempotencyKey: string
-}): Promise<AcademyKeyViewWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/ai/academy-key/${encodeURIComponent(provider)}`, undefined, {headers})
-            return await resp.json() as AcademyKeyViewWire
-        }
-
-        /**
-         * `PUT /ai/academy-key` — store or replace the academy's key. `sensitive` keeps the request out
-         * of traces; the response and the audit event carry no value (field name only).
-         */
-        public async setAcademyKey(params: SetAcademyKeyRequest): Promise<AcademyKeyViewWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                key:      params.key,
-                provider: params.provider,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/academy-key`, JSON.stringify(body), {headers})
-            return await resp.json() as AcademyKeyViewWire
-        }
-
-        public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                cap: params.cap,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/credits/member-caps/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
-            return await resp.json() as MemberCapWire
-        }
-
-        /**
-         * `POST /ai/academy-key/:provider/test` — one tiny real call on the academy's key with the model
-         * calls use now and one fixed word (no academy data, no `ai_usage` row, no credit). The outcome
-         * is the academy's alone: it never changes the platform's remembered model status. Under
-         * `encore test` the fake answers, so nothing reaches a provider. The academy's AI switch may be
-         * off: testing comes before turning on.
-         */
-        public async testAcademyKey(provider: string, params: {
-    idempotencyKey: string
-}): Promise<AcademyKeyTestWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/ai/academy-key/${encodeURIComponent(provider)}/test`, undefined, {headers})
-            return await resp.json() as AcademyKeyTestWire
-        }
-
-        public async tierSmoke(): Promise<TierSmokeWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/tier-smoke`)
-            return await resp.json() as TierSmokeWire
-        }
-
-        public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                acceptedNotice:       params.acceptedNotice,
-                acceptedVideoWording: params.acceptedVideoWording,
-                enabled:              params.enabled,
-                monthlyCap:           params.monthlyCap,
-                provider:             params.provider,
-                videoOutsideUs:       params.videoOutsideUs,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/settings`, JSON.stringify(body), {headers})
-            return await resp.json() as AiSettingsWire
-        }
+        messageCosts: AiChannelCostsWire
     }
 
     export interface AcademyAiCreditsWire {
@@ -301,6 +84,11 @@ export namespace ai {
         }[]
     }
 
+    /**
+     * A literal union (not `typeof …[number]`): it is part of the API's wire types.
+     */
+    export type AcademyKeyProvider = "anthropic"
+
     export interface AcademyKeyStatusWire {
         provider: AcademyKeyProvider
         set: boolean
@@ -352,6 +140,117 @@ export namespace ai {
         video: VideoMeterWire | null
     }
 
+    export interface AiChannelCostLineWire {
+        channel: string
+        kind: string
+        messages: number
+        /**
+         * Integer minor units of `currency` (US cents).
+         */
+        amountMinor: number
+    }
+
+    export interface AiChannelCostsWire {
+        /**
+         * "USD": the providers bill the platform in US dollars.
+         */
+        currency: string
+
+        totalMinor: number
+        /**
+         * The price table sends are recorded with now.
+         */
+        priceVersion: string
+
+        lines: AiChannelCostLineWire[]
+    }
+
+    export interface AiChannelUsageLineWire {
+        /**
+         * in_app | whatsapp | telegram | email | apple | brief
+         */
+        channel: string
+
+        questions: number
+        credits: number
+        /**
+         * Distinct members (academy view; 0 in the person's own).
+         */
+        members: number
+    }
+
+    export interface AiOutsideCallLineWire {
+        clientId: string
+        /**
+         * The app's public name, else null (the id, or "personal_token" for a pasted token).
+         */
+        clientName: string | null
+
+        calls: number
+        refused: number
+        /**
+         * Distinct members (academy view; 0 in the person's own).
+         */
+        members: number
+    }
+
+    export interface AiOutsideCallsWire {
+        /**
+         * Calls that ran, every app together: counted, never charged.
+         */
+        calls: number
+
+        refused: number
+        byClient: AiOutsideCallLineWire[]
+    }
+
+    /**
+     * The platform's own spend limits as they stand now (ACA-1400, AI-D15): the owner's monthly cap
+     * reading that Slack, the log line and the API already carry, for the Ops AI spend screen. Money
+     * only, integer micro-US$; no academy, member or question.
+     */
+    export interface AiPlatformBudgetWire {
+        /**
+         * This month, YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * The monthly ceiling `ai.budget.monthlyCapMicros`, micro-US$; 0 = no ceiling.
+         */
+        capMicros: number
+
+        /**
+         * This month's provider cost so far: every academy and both platform buckets, micro-US$.
+         */
+        spendMicros: number
+
+        /**
+         * Whole percent of the ceiling used (rounded down); null when there is no ceiling.
+         */
+        percent: number | null
+
+        /**
+         * The ceiling is reached: every new AI question is refused until the 1st (UTC).
+         */
+        reached: boolean
+
+        /**
+         * The operator alerts already sent this month (80, 100), lowest first.
+         */
+        alertsSent: number[]
+
+        /**
+         * The public help chat's daily cap, micro-US$; 0 = no public question reaches a model.
+         */
+        publicDailyCapMicros: number
+
+        /**
+         * Today's (UTC) public help chat spend, micro-US$.
+         */
+        publicTodayMicros: number
+    }
+
     export interface AiProviderCheckWire {
         /**
          * The provider in effect for the academy, and what the check found (as checkModels says it).
@@ -366,6 +265,38 @@ export namespace ai {
          * Settings → AI after the check (its status line now reads the recorded outcome).
          */
         settings: AiSettingsWire
+    }
+
+    export type AiProviderId = "bedrock" | "anthropic"
+
+    /**
+     * `GET /ai/quality-modes` (explicit unions: the Encore parser reads wire types).
+     */
+    export interface AiQualityModesWire {
+        /**
+         * Every mode, quickest first.
+         */
+        modes: ("fast" | "balanced" | "smart")[]
+
+        /**
+         * The academy's default mode.
+         */
+        academyDefault: "fast" | "balanced" | "smart"
+
+        /**
+         * The academy locked its default for every member.
+         */
+        locked: boolean
+
+        /**
+         * The caller may pick a mode for their questions (false while locked).
+         */
+        canChoose: boolean
+
+        /**
+         * The caller may change the default and the lock (`settings.tenant.edit`).
+         */
+        canManage: boolean
     }
 
     export interface AiSettingsWire {
@@ -477,6 +408,123 @@ export namespace ai {
         } | null
     }
 
+    /**
+     * One line of the usage breakdown (ACA-2268, A1 piece 5): every academy's calls added up per
+     * month, who the calls served, provider, model and capability. Never a tenant, member or text.
+     */
+    export interface AiSpendBreakdownWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Who the calls served: `academy` (any academy), `operator` (Ops assist) or `public` (site help).
+         */
+        bucket: string
+
+        provider: string
+        /**
+         * The model; null for months already folded into monthly totals (the fold keeps no model).
+         */
+        model: string | null
+
+        capability: string
+        calls: number
+        /**
+         * Credits charged (academy calls that answered; 0 for operator and public calls).
+         */
+        credits: number
+
+        /**
+         * Provider cost in micro-US$, every outcome.
+         */
+        costMicros: number
+
+        inputTokens: number
+        outputTokens: number
+    }
+
+    /**
+     * One month across every academy, for the operator's meters (ACA-2268, A1 piece 5).
+     */
+    export interface AiSpendMonthWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Academy calls, credits and provider cost (micro-US$, every outcome).
+         */
+        calls: number
+
+        credits: number
+        costMicros: number
+        /**
+         * What one credit cost the platform: the academies' provider cost (errors included, they are
+         * spent too) over the credits charged, micro-US$ rounded; null when no credit was charged.
+         */
+        costPerCreditMicros: number | null
+
+        /**
+         * Provider cost of calls made for no academy (Ops assist, public help), micro-US$.
+         */
+        platformCostMicros: number
+    }
+
+    export interface AiSpendRowWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Credits charged to the academy (ok rows).
+         */
+        credits: number
+
+        /**
+         * Provider cost in micro-US$, every outcome (errors and stops included).
+         */
+        costMicros: number
+
+        /**
+         * Model calls / steps.
+         */
+        calls: number
+    }
+
+    export interface AiSpendWire {
+        months: string[]
+        rows: AiSpendRowWire[]
+        /**
+         * Every month in `months`, newest first.
+         */
+        totals: AiSpendMonthWire[]
+
+        /**
+         * By month, bucket, provider, model and capability; costliest first within a month.
+         */
+        breakdown: AiSpendBreakdownWire[]
+
+        /**
+         * The platform's monthly ceiling and the public help chat's daily cap, read now (ACA-1400).
+         */
+        platform: AiPlatformBudgetWire
+    }
+
+    /**
+     * Where an academy's footage hours stand this month (words, never colour alone, in the view).
+     */
+    export type FootageStanding = "ok" | "close" | "used_up"
+
     export interface MemberCapWire {
         userId: string
         /**
@@ -505,6 +553,31 @@ export namespace ai {
 
     export interface ModelCheckWire {
         results: ModelCheckResult[]
+    }
+
+    /**
+     * What Settings → AI shows for a provider whose secret is set.
+     */
+    export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
+
+    export interface MyAiChannelUsageWire {
+        /**
+         * Credits are priced from tokens (ADR 0038); false = one credit per question (legacy).
+         */
+        tokenPriced: boolean
+
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        resetsAt: string
+        /**
+         * Channels with any use this month, in a fixed order.
+         */
+        byChannel: AiChannelUsageLineWire[]
+
+        outside: AiOutsideCallsWire
     }
 
     export interface MyAiCreditsWire {
@@ -543,6 +616,40 @@ export namespace ai {
          */
         resetsAt: string
     }
+
+    /**
+     * The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override).
+     */
+    export interface OpsProviderSwitch {
+        /**
+         * `ai.provider.bedrock` is on: its global override when it is a boolean, else the environment's
+         * default (on in staging and production, off in development).
+         */
+        bedrock: boolean
+
+        /**
+         * `ai.provider.default`, or null to follow the environment's default.
+         */
+        platformDefault: AiProviderId | null
+
+        /**
+         * `ai.provider.byCapability`: capability → provider (empty = none).
+         */
+        byCapability: { [key: string]: AiProviderId }
+
+        /**
+         * `ai.bedrock.region`, or null for the default Region.
+         */
+        bedrockRegion: string | null
+    }
+
+    /**
+     * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
+     * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
+     * * the last recorded model outcome with its time). Never calls a provider and never carries a key
+     * * or the provider's text. Pure, tested on its own.
+     */
+    export type ProviderHealth = "engine_off" | "not_allowed" | "not_configured" | "unchecked" | "healthy" | "stale" | "failing"
 
     export interface ProviderHealthLine {
         provider: string
@@ -592,6 +699,87 @@ export namespace ai {
         providers: ProviderHealthLine[]
     }
 
+    /**
+     * What runs right now, as the engine reads it (with the notice and every fallback applied).
+     */
+    export interface ProviderSwitchEffective {
+        /**
+         * The flag was read from the store and is on (a store outage reads as off).
+         */
+        bedrockFlagOn: boolean
+
+        /**
+         * Bedrock may be used: the flag is on AND the notice names Bedrock.
+         */
+        bedrockAllowed: boolean
+
+        /**
+         * The provider an academy on "Platform default" runs on.
+         */
+        platformProvider: AiProviderId
+
+        /**
+         * Each tier's Bedrock model and the Region calls would use; null when the stored value is refused.
+         */
+        tierModels: {
+            deep: string | null
+            main: string | null
+            fast: string | null
+            vision: string | null
+        }
+
+        bedrockRegion: string | null
+    }
+
+    /**
+     * One allow-list entry (ACA-1383): a model in a Region, with the area the Region is in.
+     */
+    export interface ProviderSwitchOffer {
+        model: string
+        region: string
+        /**
+         * The area the Region is in (bedrock-policy.ts `BEDROCK_AREAS`, written out for the wire).
+         */
+        area: "eu" | "us" | "uae" | null
+    }
+
+    /**
+     * What the screen needs to explain the switch (read-only).
+     */
+    export interface ProviderSwitchRules {
+        /**
+         * The AI notice in force, and the first version that names Amazon Bedrock.
+         */
+        noticeVersion: string
+
+        bedrockNoticeFrom: string
+        /**
+         * Bedrock may be switched on at all (the notice names it).
+         */
+        noticeNamesBedrock: boolean
+
+        /**
+         * The allow-list: a model runs only in a Region where it has an offer.
+         */
+        offers: ProviderSwitchOffer[]
+
+        /**
+         * The model tiers (ACA-2616; vision: Idris r2): each tier's allowed models and its default.
+         */
+        tiers: {
+            deep: TierRule
+            main: TierRule
+            fast: TierRule
+            vision: TierRule
+        }
+
+        defaultRegion: string
+        /**
+         * The provider this environment follows while `ai.provider.default` has no override.
+         */
+        environmentDefault: AiProviderId
+    }
+
     export interface SetAcademyKeyRequest {
         provider: string
         /**
@@ -637,17 +825,25 @@ export namespace ai {
         remaining: number | null
     }
 
+    /**
+     * One tier's allow-list and default model.
+     */
+    export interface TierRule {
+        allowed: string[]
+        defaultModel: string
+    }
+
     export interface TierSmokeModel {
         model: string
         /**
          * The tiers whose allow-list names it.
          */
-        tiers: platform.ModelTier[]
+        tiers: src.ModelTier[]
 
         /**
          * The tiers whose flag runs it now.
          */
-        inEffectFor: platform.ModelTier[]
+        inEffectFor: src.ModelTier[]
 
         status: TierSmokeStatus
         /**
@@ -678,7 +874,7 @@ export namespace ai {
     export type TierSmokeStatus = "pass" | "fail" | "skipped"
 
     export interface TierSmokeTier {
-        tier: platform.ModelTier
+        tier: src.ModelTier
         /**
          * The model the tier's flag runs now; null when the stored value is refused.
          */
@@ -699,6 +895,19 @@ export namespace ai {
          * Every model in effect (and every offered fallback) passed.
          */
         pass: boolean
+    }
+
+    export interface UpdateAiQualityModesRequest {
+        idempotencyKey: string
+        /**
+         * The academy's default mode; absent or null keeps what is stored.
+         */
+        academyDefault?: string | null
+
+        /**
+         * Lock the default for every member; absent or null keeps what is stored.
+         */
+        locked?: boolean | null
     }
 
     export interface UpdateAiSettingsRequest {
@@ -730,6 +939,89 @@ export namespace ai {
          * Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`).
          */
         acceptedVideoWording?: string | null
+    }
+
+    /**
+     * One academy's footage hours this month (the Ops "close to footage hours" view).
+     */
+    export interface VideoFootageAcademyWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        /**
+         * Videos counted this month (reserved or settled).
+         */
+        used: number
+
+        /**
+         * The part of `used` held by runs still open.
+         */
+        reserved: number
+
+        /**
+         * The plan's videos a month after any contract figure; null = no plan limit.
+         */
+        allowance: number | null
+
+        /**
+         * True when an operator's contract figure raised the plan's videos.
+         */
+        contract: boolean
+
+        /**
+         * Purchased videos left (unexpired packs).
+         */
+        packsLeft: number
+
+        /**
+         * Videos it can still start this month; null = no plan limit.
+         */
+        left: number | null
+
+        /**
+         * used + left; null = no plan limit.
+         */
+        total: number | null
+
+        /**
+         * Whole percent of `total` used; null = no plan limit.
+         */
+        percent: number | null
+
+        standing: FootageStanding
+    }
+
+    /**
+     * Footage hours per academy this month, in videos (operators only; counts only).
+     */
+    export interface VideoFootageWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * When the month's videos reset (ISO).
+         */
+        resetsAt: string
+
+        /**
+         * Footage minutes one video covers (longer footage counts as more videos).
+         */
+        minutesPerVideo: number
+
+        /**
+         * The percent from which an academy is close.
+         */
+        closePercent: number
+
+        /**
+         * Academies that used videos this month, used up first, then close, then the rest.
+         */
+        academies: VideoFootageAcademyWire[]
     }
 
     export interface VideoMeterWire {
@@ -769,21 +1061,243 @@ export namespace ai {
         minutesPerVideo: number
     }
 
-    /**
-     * A literal union (not `typeof …[number]`): it is part of the API's wire types.
-     */
-    export type AcademyKeyProvider = "anthropic"
+    export class ServiceClient {
+        private baseClient: BaseClient
 
-    /**
-     * What Settings → AI shows for a provider whose secret is set.
-     */
-    export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.academyAiChannelUsage = this.academyAiChannelUsage.bind(this)
+            this.academyAiCredits = this.academyAiCredits.bind(this)
+            this.academyKey = this.academyKey.bind(this)
+            this.aiAllowances = this.aiAllowances.bind(this)
+            this.aiQualityModes = this.aiQualityModes.bind(this)
+            this.aiSettings = this.aiSettings.bind(this)
+            this.checkAiProvider = this.checkAiProvider.bind(this)
+            this.checkModels = this.checkModels.bind(this)
+            this.myAiChannelUsage = this.myAiChannelUsage.bind(this)
+            this.myAiCredits = this.myAiCredits.bind(this)
+            this.providerHealthLines = this.providerHealthLines.bind(this)
+            this.removeAcademyKey = this.removeAcademyKey.bind(this)
+            this.setAcademyKey = this.setAcademyKey.bind(this)
+            this.setMemberAiCap = this.setMemberAiCap.bind(this)
+            this.testAcademyKey = this.testAcademyKey.bind(this)
+            this.tierSmoke = this.tierSmoke.bind(this)
+            this.updateAiQualityModes = this.updateAiQualityModes.bind(this)
+            this.updateAiSettings = this.updateAiSettings.bind(this)
+        }
 
-    /**
-     * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
-     * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
-     * * the last recorded model outcome with its time). Never calls a provider and never carries a key
-     * * or the provider's text. Pure, tested on its own.
-     */
-    export type ProviderHealth = "engine_off" | "not_allowed" | "not_configured" | "unchecked" | "healthy" | "stale" | "failing"
+        public async academyAiChannelUsage(): Promise<AcademyAiChannelUsageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/usage/channels/academy`)
+            return await resp.json() as AcademyAiChannelUsageWire
+        }
+
+        public async academyAiCredits(): Promise<AcademyAiCreditsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
+            return await resp.json() as AcademyAiCreditsWire
+        }
+
+        /**
+         * `GET /ai/academy-key` — which of the academy's keys are set (never a value).
+         */
+        public async academyKey(): Promise<AcademyKeyViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/academy-key`)
+            return await resp.json() as AcademyKeyViewWire
+        }
+
+        public async aiAllowances(): Promise<AiAllowancesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/allowances`)
+            return await resp.json() as AiAllowancesWire
+        }
+
+        public async aiQualityModes(): Promise<AiQualityModesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/quality-modes`)
+            return await resp.json() as AiQualityModesWire
+        }
+
+        public async aiSettings(): Promise<AiSettingsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/settings`)
+            return await resp.json() as AiSettingsWire
+        }
+
+        /**
+         * Owners / admins (settings.tenant.edit): run the operator's model check for the academy's provider
+         * in effect (the Claude API, or Bedrock GLM-5 in eu-north-1), so Settings → AI shows "Ready" only
+         * after a call that worked. Refused while the platform kill switch (`ai.engine`) is off; once a
+         * minute per academy (a retry with the same Idempotency-Key answers the first result); never
+         * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
+         */
+        public async checkAiProvider(params: {
+    idempotencyKey: string
+}): Promise<AiProviderCheckWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/settings/check`, undefined, {headers})
+            return await resp.json() as AiProviderCheckWire
+        }
+
+        /**
+         * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
+         * while `ai.provider.bedrock` is on; nothing at all while `ai.engine` is off), with the
+         * model id calls use now, and record whether it is callable (Settings → AI reads the result).
+         * The log carries provider / model / status only — never a key or the provider's text. No
+         * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
+         * refuses it.
+         */
+        public async checkModels(): Promise<ModelCheckWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
+            return await resp.json() as ModelCheckWire
+        }
+
+        public async myAiChannelUsage(): Promise<MyAiChannelUsageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/usage/channels/me`)
+            return await resp.json() as MyAiChannelUsageWire
+        }
+
+        public async myAiCredits(): Promise<MyAiCreditsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/me`)
+            return await resp.json() as MyAiCreditsWire
+        }
+
+        /**
+         * Platform Operators only: the health line per provider for Ops > System health (AI-D10,
+         * ACA-1389). Reads what is recorded (the last real call or model check, kept 30 days) and the
+         * flags; never calls a provider, so it is safe to read every minute and in tests. Carries
+         * provider / model / status / time only — never a key, a secret's value or the provider's text.
+         */
+        public async providerHealthLines(): Promise<ProviderHealthWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/operator/providers`)
+            return await resp.json() as ProviderHealthWire
+        }
+
+        /**
+         * `DELETE /ai/academy-key/:provider` — remove the key; calls go back to Academorix credits.
+         */
+        public async removeAcademyKey(provider: string, params: {
+    idempotencyKey: string
+}): Promise<AcademyKeyViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/ai/academy-key/${encodeURIComponent(provider)}`, undefined, {headers})
+            return await resp.json() as AcademyKeyViewWire
+        }
+
+        /**
+         * `PUT /ai/academy-key` — store or replace the academy's key. `sensitive` keeps the request out
+         * of traces; the response and the audit event carry no value (field name only).
+         */
+        public async setAcademyKey(params: SetAcademyKeyRequest): Promise<AcademyKeyViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:      params.key,
+                provider: params.provider,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/academy-key`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyKeyViewWire
+        }
+
+        public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cap: params.cap,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/credits/member-caps/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as MemberCapWire
+        }
+
+        /**
+         * `POST /ai/academy-key/:provider/test` — one tiny real call on the academy's key with the model
+         * calls use now and one fixed word (no academy data, no `ai_usage` row, no credit). The outcome
+         * is the academy's alone: it never changes the platform's remembered model status. Under
+         * `encore test` the fake answers, so nothing reaches a provider. The academy's AI switch may be
+         * off: testing comes before turning on.
+         */
+        public async testAcademyKey(provider: string, params: {
+    idempotencyKey: string
+}): Promise<AcademyKeyTestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/academy-key/${encodeURIComponent(provider)}/test`, undefined, {headers})
+            return await resp.json() as AcademyKeyTestWire
+        }
+
+        public async tierSmoke(): Promise<TierSmokeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/tier-smoke`)
+            return await resp.json() as TierSmokeWire
+        }
+
+        public async updateAiQualityModes(params: UpdateAiQualityModesRequest): Promise<AiQualityModesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyDefault: params.academyDefault,
+                locked:         params.locked,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/quality-modes`, JSON.stringify(body), {headers})
+            return await resp.json() as AiQualityModesWire
+        }
+
+        public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                acceptedNotice:       params.acceptedNotice,
+                acceptedVideoWording: params.acceptedVideoWording,
+                enabled:              params.enabled,
+                monthlyCap:           params.monthlyCap,
+                provider:             params.provider,
+                videoOutsideUs:       params.videoOutsideUs,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/settings`, JSON.stringify(body), {headers})
+            return await resp.json() as AiSettingsWire
+        }
+    }
 }

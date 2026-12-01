@@ -220,7 +220,7 @@ export function InvoiceSample({
             </div>
             <ul
               className="grid gap-1.5 ps-3 type-caption"
-              style={{ borderInlineStart: "3px solid var(--keyline)" }}
+              style={{ borderInlineStart: "3px solid var(--mark)" }}
             >
               {SAMPLE_LINES.map((l) => (
                 <li key={l.key} className="flex justify-between gap-3">

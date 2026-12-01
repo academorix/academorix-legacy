@@ -72,8 +72,14 @@ export {
   explain,
   fromDomainRole,
   grantsFromMe,
+  isOwnerOnlyPermission,
+  isRoleBoundPermission,
+  isRoleOnlyPermission,
+  OWNER_ONLY_PERMISSIONS,
   isTeamScopedConsoleRole,
   resolvePermissions,
+  ROLE_ONLY_HOLDERS,
+  ROLE_ONLY_PERMISSIONS,
   roleCan,
   roleMayHave,
   STAFF_MODE_ROLE_KEYS,
@@ -90,3 +96,14 @@ export {
   type ConsoleArea,
   type ConsoleRoleKey,
 } from "./core/access/academy";
+
+// --- Oversight: authority-only keys and the authority roles' bundles (ACA-878) ----------------
+export {
+  AUTHORITY_PERMISSION_PREFIX,
+  AUTHORITY_PERMISSIONS,
+  AUTHORITY_ROLE_PERMISSIONS,
+  authorityGrants,
+  authorityKeysGained,
+  authorityRolePermissions,
+  isAuthorityOnlyPermission,
+} from "./core/permissions/oversight";

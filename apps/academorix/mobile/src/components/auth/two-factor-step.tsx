@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Text } from "react-native";
 
+import { CheckField } from "@/src/components/ui/check-field";
 import { CodeField } from "@/src/components/ui/code-field";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
@@ -25,10 +26,16 @@ import { AuthFrame } from "./auth-frame";
  * The look (mobile revamp B2): the authenticator code is the kit's `CodeField` (six cells, digits
  * only, a shake with an icon and words when it is wrong); a saved backup code is longer and holds
  * letters, so it stays a text field. The button still sends it; nothing is submitted on its own.
+ *
+ * ACA-2770 (board AuthFactor): "Don't ask again on this device for N days" sits under the app's code,
+ * only while the server's realm policy offers it (`twoFactorRememberDays` > 0; never for an operator,
+ * an official or an "always ask" role) and never with a backup code. Ticked, identity trusts this
+ * phone after the code; its token stays in SecureStore.
  */
 export function TwoFactorStep({ onBack }: { onBack: () => void }) {
   const t = useT();
-  const { verifyTwoFactor } = useSession();
+  const { verifyTwoFactor, twoFactorRememberDays } = useSession();
+  const [trust, setTrust] = useState(false);
   const [factor, setFactor] = useState<"totp" | "backup_code">("totp");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
@@ -40,7 +47,11 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
     setPending(true);
     setError(null);
     try {
-      await verifyTwoFactor({ factor, code });
+      await verifyTwoFactor({
+        factor,
+        code,
+        trustDevice: totp && trust && twoFactorRememberDays > 0,
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -122,6 +133,20 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
           }}
         />
       )}
+      {totp && twoFactorRememberDays > 0 ? (
+        <CheckField
+          testID="twoFactor.trust"
+          checked={trust}
+          onCheckedChange={setTrust}
+          isDisabled={pending}
+          accessibilityLabel={t("auth.twoFactor.trustDays", { days: twoFactorRememberDays })}
+          className="min-h-11 flex-row items-center gap-3"
+        >
+          <Text className="flex-1 font-body text-sm text-foreground">
+            {t("auth.twoFactor.trustDays", { days: twoFactorRememberDays })}
+          </Text>
+        </CheckField>
+      ) : null}
       <Button
         testID="twoFactor.verify"
         isDisabled={pending}

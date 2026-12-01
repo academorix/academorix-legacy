@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 
+import { fromPublicId } from "@academorix/db";
+import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, medical, messaging, safety, support, tenancy } from "~encore/clients";
 
@@ -8,14 +10,25 @@ import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth.service";
 import { getAuth } from "../services/better-auth.service";
+import { db } from "../../../database/database";
 import { getOrm } from "../../../database/orm";
 
 /*
  * Academy API keys (Settings → Integrations & API, BL 3.1): shown once, hashed at rest, the
  * authHandler resolves them to the creator inside the key's academy, read keys refuse writes,
  * revocation is immediate, keys never reach identity's own endpoints, and another academy
- * sees none of them (RLS).
+ * sees none of them (RLS). ACA-2769: making or rotating a key needs a fresh strong "Confirm it's
+ * you", revoking a fresh one of any kind.
  */
+
+/** A strong factor proved just now (ACA-2769), as the authHandler would carry it. */
+const proved = () => ({ secondFactor: "totp" as const, secondFactorAt: new Date().toISOString() });
+
+/** Stamp a session as having proved `factor` just now (what a step-up writes). */
+async function stamp(token: string, factor: "totp" | "email_code") {
+  await db.exec`UPDATE "session" SET "secondFactor" = ${factor}, "secondFactorAt" = now()
+    WHERE token = ${token}`;
+}
 
 const password = randomBytes(18).toString("base64url");
 const FULL = { athletes: "full", users_access: "full", settings: "full" } as const;
@@ -34,15 +47,35 @@ async function provision(label: string) {
     flags: {},
     scopeConfig: { enabled: ["academy", "team"] },
   });
-  return { ...t, owner: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }) };
+  return {
+    ...t,
+    owner: {
+      ...authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
+      ...proved(),
+    },
+  };
 }
+
+const fieldOf = (v: unknown, k: string): unknown =>
+  v !== null && typeof v === "object" ? Reflect.get(v, k) : undefined;
 
 const code = async (p: Promise<unknown>) => {
   try {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    const c = fieldOf(e, "code");
+    return typeof c === "string" ? c : String(e);
+  }
+};
+
+/** The stable code of a refusal (`step_up_required`, `step_up_authenticator_required` …). */
+const stableOf = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return errorCodeOf(fieldOf(e, "details")) ?? String(e);
   }
 };
 
@@ -50,6 +83,7 @@ describe("identity: academy API keys", () => {
   let A: Awaited<ReturnType<typeof provision>>;
   let B: Awaited<ReturnType<typeof provision>>;
   let admin: Awaited<ReturnType<typeof resolveAuth>>;
+  let adminToken = "";
   let user: { userId: string };
 
   beforeAll(async () => {
@@ -70,11 +104,14 @@ describe("identity: academy API keys", () => {
     );
     const { token } = await getAuth().api.signInEmail({ body: { email, password } });
     const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-    await identity.switchTenant(
+    const switched = await identity.switchTenant(
       { idempotencyKey: idem(), tenantId: A.tenantId },
       { authData: signedIn },
     );
-    admin = await resolveAuth({ authorization: `Bearer ${token}` });
+    // The switch replaced the session's token (ACA-2769); the admin then proves a factor.
+    adminToken = switched.sessionToken ?? token;
+    await stamp(adminToken, "totp");
+    admin = await resolveAuth({ authorization: `Bearer ${adminToken}` });
   });
 
   it("creates a key whose secret is shown once and resolves to its creator in its academy", async () => {
@@ -420,5 +457,93 @@ describe("identity: academy API keys", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+  it("ACA-2769: no key is made, rotated or revoked without a fresh Confirm it's you", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Step-up target", permissions: READ },
+      { authData: admin },
+    );
+    const uid = fromPublicId("user", admin.userID);
+    // The admin's proof is an hour old: every change is refused, nothing written.
+    await db.exec`UPDATE "session" SET "secondFactorAt" = now() - interval '1 hour'
+      WHERE token = ${adminToken}`;
+    const stale = await resolveAuth({ authorization: `Bearer ${adminToken}` });
+    const before = (await identity.listApiKeys({ authData: admin })).keys.length;
+    // No factor enrolled: told to turn one on (the mailbox can't confirm a new credential).
+    expect(
+      await stableOf(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Refused", permissions: READ },
+          { authData: stale },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
+    // With an authenticator on: asked to confirm again.
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uid}`;
+    expect(
+      await stableOf(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Refused", permissions: READ },
+          { authData: stale },
+        ),
+      ),
+    ).toBe("step_up_required");
+    expect(
+      await stableOf(
+        identity.rotateApiKey({ keyId: made.key.id, idempotencyKey: idem() }, { authData: stale }),
+      ),
+    ).toBe("step_up_required");
+    expect(
+      await stableOf(
+        identity.revokeApiKey({ keyId: made.key.id, idempotencyKey: idem() }, { authData: stale }),
+      ),
+    ).toBe("step_up_required");
+    expect((await identity.listApiKeys({ authData: admin })).keys.length).toBe(before);
+    // The emailed code (a member's standard proof) revokes a key but never makes or rotates one.
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = false WHERE id = ${uid}`;
+    await stamp(adminToken, "email_code");
+    const mailbox = await resolveAuth({ authorization: `Bearer ${adminToken}` });
+    expect(
+      await stableOf(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Mailbox", permissions: READ },
+          { authData: mailbox },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
+    expect(
+      await stableOf(
+        identity.rotateApiKey(
+          { keyId: made.key.id, idempotencyKey: idem() },
+          { authData: mailbox },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
+    const revoked = await identity.revokeApiKey(
+      { keyId: made.key.id, idempotencyKey: idem() },
+      { authData: mailbox },
+    );
+    expect(revoked.revokedAt).not.toBeNull();
+    // A support session never confirms for the member, whatever the stamp says.
+    const actingFor = {
+      operatorUserID: "usr_op",
+      operatorName: "Operator",
+      grantID: "sag_x",
+      grantScope: "academy",
+      sessionID: "ims_x",
+      special: false,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    expect(
+      await stableOf(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Support", permissions: READ },
+          { authData: { ...admin, actingFor } },
+        ),
+      ),
+    ).not.toBe("ok");
+    // Back to a fresh strong proof for the tests after this one.
+    await stamp(adminToken, "totp");
+    admin = await resolveAuth({ authorization: `Bearer ${adminToken}` });
   });
 });

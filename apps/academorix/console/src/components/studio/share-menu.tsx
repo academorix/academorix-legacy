@@ -44,7 +44,7 @@ export function ShareMenu({
   fromVideo?: boolean;
 }) {
   const t = useT();
-  const { formatLocale } = useI18n();
+  const { format } = useI18n();
   const broadcast = useSendBroadcast();
   const leftOut = [
     ...(staffOnlyNotes
@@ -128,7 +128,7 @@ export function ShareMenu({
             {leftOut.length ? (
               <p className="type-small text-muted" data-slot="share-left-out">
                 {t("console.studio.shareV2.leftOut", {
-                  list: new Intl.ListFormat(formatLocale, { type: "conjunction" }).format(leftOut),
+                  list: format.list(leftOut, "conjunction"),
                 })}
               </p>
             ) : null}

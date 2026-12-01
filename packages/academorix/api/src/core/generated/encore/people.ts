@@ -7,6 +7,8 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
+import type { crm } from "./crm";
+import type { trials } from "./trials";
 
 /**
  * people — athletes, guardians and guardian links, consents, document records (verify /
@@ -15,16 +17,2194 @@ import { makeRecord, BaseClient, type CallParameters } from "./base";
  * trials, registrations, waitlists, offers with expiry, swept on a schedule).
  */
 export namespace people {
-    export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+    export interface AcceptRequest {
+        /**
+         * Optional proof: one of the children's dates of birth (YYYY-MM-DD).
+         */
+        dateOfBirth?: string
+
+        /**
+         * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+         * both ticked, and the text version shown). When the acceptance claims a guardian link: required
+         * while `people.guardianAttestation` is on, stored as evidence whenever valid. An own login that
+         * claims no guardian link is never asked.
+         */
+        guardianAttestation?: GuardianAttestationWire | null
+
+        idempotencyKey: string
+    }
+
+    export interface AddDocumentRequest {
+        idempotencyKey: string
+        type: string
+        label?: string | null
+        number?: string | null
+        issuedOn?: string | null
+        expiresOn?: string | null
+    }
+
+    export interface AdminAthleteDetailWire {
+        athlete: AthleteWire
+        age: number
+        lastStatusChange: {
+            action: string
+            reason: string | null
+            at: string
+            byName: string
+        } | null
+        statusActions: StatusActionOptionWire[]
+        guardians: GuardianViewWire[]
+        consents: ConsentSummaryWire
+        documents: DocumentViewWire[]
+        enrollments: {
+            id: string
+            athleteId: string
+            teamId: string
+            seasonId: string
+            sportKey: string
+            squadRole: string
+            jerseyNumber: number | null
+            startedOn: string
+            endedOn: string | null
+            endReason: string | null
+            transferId: string | null
+            attributeSetVersion: number
+            attributes: { [key: string]: number | string | boolean }
+            team: TeamRefWire
+            branchName: string
+            seasonName: string
+        }[]
+        transfers: TransferViewWire[]
+        timeline: TimelineEntryWire[]
+        eligibility: AthleteEligibilityWire
+        attendance: {
+            rate: number | null
+            recent: {
+                eventId: string
+                title: string
+                startsAt: string
+                teamName: string
+                status: string | null
+            }[]
+        }
+        membership: {
+            id: string
+            status: string
+            planName: string
+            payerUserId: string
+            payerName: string
+        } | null
+        can: {
+            edit: boolean
+            changeStatus: boolean
+            manageGuardians: boolean
+            manageDocuments: boolean
+            verifyDocuments: boolean
+            enroll: boolean
+            requestTransfer: boolean
+            decideTransfers: boolean
+            overrideAge: boolean
+            assess: boolean
+        }
+    }
+
+    export interface AdminAthletePageWire {
+        items: AdminAthleteRowWire[]
+        nextCursor: string | null
+        total: number
+    }
+
+    export interface AdminAthleteRowWire {
+        athlete: AthleteWire
+        age: number
+        teams: TeamRefWire[]
+        guardians: {
+            name: string
+            phone: string | null
+            email: string
+            isPayer: boolean
+            userId: string
+            relationship: string
+            isPrimary: boolean
+        }[]
+        membershipStatus: string | null
+        attendanceRate: number | null
+        sports: string[]
+        branches: {
+            scopeId: string
+            name: string
+        }[]
+        eligibility: string | null
+        documentAlerts: {
+            expiring: number
+            expired: number
+            missing: number
+        }
+        openTransfer: {
+            id: string
+            status: string
+            toTeamName: string
+        } | null
+        balance: MoneyWire | null
+        lastAttendedOn: string | null
+    }
+
+    export interface AdminHouseholdChildWire {
+        athleteId: string
+        name: string
+        firstName: string
+        age: number
+        teams: string
+        status: string
+        balance: MoneyWire | null
+        /**
+         * Given by the guardian themself, in force (ACA-2584).
+         */
+        consents: {
+            photo: boolean
+            medical: boolean
+            transport: boolean
+        }
+
+        /**
+         * given | paper | paper_legacy | not_given, per consent (ACA-2584).
+         */
+        consentStanding: {
+            photo: string
+            medical: string
+            transport: string
+        }
+    }
+
+    export interface AdminHouseholdGuardianWire {
+        userId: string
+        name: string
+        email: string
+        phone: string | null
+        relationships: {
+            athleteId: string
+            relationship: string
+        }[]
+        isPrimary: boolean
+        isPayer: boolean
+        communication: CommunicationWire
+    }
+
+    export interface AdminHouseholdPageWire {
+        items: AdminHouseholdRowWire[]
+        nextCursor: string | null
+        total: number
+    }
+
+    export interface AdminHouseholdRowWire {
+        id: string
+        name: string
+        guardians: AdminHouseholdGuardianWire[]
+        children: AdminHouseholdChildWire[]
+        payerUserIds: string[]
+        balance: MoneyWire | null
+        branches: string[]
+        branchScopeIds: string[]
+        contactPreference: CommunicationWire | null
+        /**
+         * ACA-2584: `granted` is the guardian's own yes only; paper and legacy paper apart.
+         */
+        consents: {
+            status: string
+            granted: number
+            paper: number
+            paperLegacy: number
+            total: number
+        }
+    }
+
+    export interface ArchiveDocumentRequest {
+        /**
+         * true archives, false brings it back.
+         */
+        archived: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface ArchiveRequest {
+        idempotencyKey: string
+        ids: string[]
+        reason?: string
+    }
+
+    export interface ArchiveResultWire {
+        archived: string[]
+        failed: {
+            id: string
+            reason: string
+        }[]
+    }
+
+    export interface AthleteAvatarResponse {
+        avatar: AvatarWire | null
+    }
+
+    export interface AthleteDataExportWire {
+        generatedAt: string
+        /**
+         * Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`.
+         */
+        dataRegion: string
+
+        athlete: AthleteWire
+        enrollments: {
+            id: string
+            athleteId: string
+            teamId: string
+            seasonId: string
+            sportKey: string
+            squadRole: string
+            jerseyNumber: number | null
+            startedOn: string
+            endedOn: string | null
+            endReason: string | null
+            transferId: string | null
+            attributeSetVersion: number
+            attributes: { [key: string]: number | string | boolean }
+            team: TeamRefWire
+        }[]
+        guardians: GuardianViewWire[]
+        consents: ConsentSummaryWire
+        documents: DocumentViewWire[]
+        timeline: TimelineEntryWire[]
+    }
+
+    export interface AthleteEligibilityWire {
+        status: string | null
+        medicalClearance: string
+        placements: PlacementEligibilityWire[]
+    }
+
+    export interface AthleteListRequest {
+        q?: string
+        teamId?: string
+        membership?: string
+        status?: string
+        sportKey?: string
+        branchScopeId?: string
+        eligibility?: string
+        documentAlert?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface AthletePickerRequest {
+        q?: string
+        limit?: number
+    }
 
     /**
-     * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).
+     * One athlete in a picker (a form that needs to choose an athlete): a name and the teams, nothing else (CN-23, N6-8).
      */
-    export type StaffPhotoMode = "warn" | "block"
+    export interface AthletePickerRowWire {
+        id: string
+        firstName: string
+        lastName: string
+        teams: {
+            id: string
+            name: string
+        }[]
+    }
 
-    export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
+    /**
+     * The mobile athlete screen (coach / guardian / self) — the people half of `AthleteDetail`.
+     */
+    export interface AthleteProfileWire {
+        athlete: AthleteWire
+        age: number
+        enrollments: {
+            id: string
+            athleteId: string
+            teamId: string
+            seasonId: string
+            sportKey: string
+            squadRole: string
+            jerseyNumber: number | null
+            startedOn: string
+            endedOn: string | null
+            endReason: string | null
+            transferId: string | null
+            attributeSetVersion: number
+            attributes: { [key: string]: number | string | boolean }
+            team: TeamRefWire
+        }[]
+        /**
+         * Ended enrollments (past seasons), oldest first — the player card's season history.
+         */
+        pastEnrollments: {
+            id: string
+            athleteId: string
+            teamId: string
+            seasonId: string
+            sportKey: string
+            squadRole: string
+            jerseyNumber: number | null
+            startedOn: string
+            endedOn: string | null
+            endReason: string | null
+            transferId: string | null
+            attributeSetVersion: number
+            attributes: { [key: string]: number | string | boolean }
+            team: TeamRefWire
+            seasonName: string
+        }[]
 
-    export type TransferStatus = "requested" | "approved" | "rejected" | "completed" | "cancelled"
+        guardians: GuardianViewWire[]
+        consents: ConsentSummaryWire
+        documents: DocumentViewWire[]
+        documentAlerts: {
+            expiring: number
+            expired: number
+        }
+        eligibility: AthleteEligibilityWire
+        /**
+         * staff | guardian | coach | self
+         */
+        viewer: string
+
+        can: {
+            editConsents: boolean
+            editPreferences: boolean
+            addDocument: boolean
+            /**
+             * The athlete's guardians and the athlete themself may change their avatar.
+             */
+            editAvatar: boolean
+        }
+    }
+
+    export interface AthleteWire {
+        id: string
+        firstName: string
+        lastName: string
+        dateOfBirth: string
+        gender: string
+        photoUrl: string | null
+        /**
+         * The chosen character avatar; null = the athlete's default. Shown wherever they are.
+         */
+        avatar?: AvatarWire | null
+
+        /**
+         * The day the athlete joined the academy (drives the "new joiner" badge).
+         */
+        joinedOn?: string
+
+        status: string
+        personId: string | null
+        medicalNotes: string | null
+        /**
+         * Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`.
+         */
+        version: number
+    }
+
+    /**
+     * A character avatar: preset ids only (`AvatarConfigWire` in @academorix/domain).
+     */
+    export interface AvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
+        /**
+         * A ready-made character id (`AVATAR_CHARACTERS`); present only when one was picked.
+         */
+        character?: string
+    }
+
+    export interface BulkRequest {
+        idempotencyKey: string
+        athleteIds: string[]
+        /**
+         * `{ kind: "status", action, reason? }` or `{ kind: "enroll", teamId }`.
+         */
+        action: {
+            kind: string
+            action?: string
+            reason?: string
+            teamId?: string
+        }
+    }
+
+    export interface BulkResultWire {
+        updated: string[]
+        failed: {
+            athleteId: string
+            reason: string
+        }[]
+    }
+
+    export interface CarryOverWire {
+        attributes: boolean
+        squadRole: boolean
+        jerseyNumber: boolean
+    }
+
+    export interface ChangeEmailRequest {
+        email: string
+        /**
+         * The guardian's name for the new address (defaults to the current contact's name).
+         */
+        firstName?: string
+
+        lastName?: string
+        idempotencyKey: string
+    }
+
+    export interface CommunicationWire {
+        channels: string[]
+        language: string
+    }
+
+    export interface ConsentRecordWire {
+        by: string | null
+        at: string | null
+    }
+
+    export type ConsentSummaryWire = { [key: string]: EffectiveConsentWire }
+
+    export interface CreateAthleteRequest {
+        idempotencyKey: string
+        athlete: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+            medicalNotes?: string | null
+        }
+        guardians: GuardianDraftWire[]
+        documents: DocumentDraftWire[]
+        enrollment: {
+            teamId: string
+            squadRole?: string
+            jerseyNumber?: number | null
+        } | null
+        /**
+         * The first membership: commerce creates it (and the first invoice) from `athlete-registered`.
+         */
+        membership: {
+            planId: string
+            payer: number
+        } | null
+
+        /**
+         * Owner / admin: enroll outside the age group.
+         */
+        ageOverride?: boolean
+    }
+
+    /**
+     * `createAthlete` result. The first membership and invoice are created by commerce from the
+     * `athlete-registered` event, so they are always null here (`membershipRequested` says one was
+     * asked for).
+     */
+    export interface CreateAthleteResultWire {
+        athlete: AthleteWire
+        guardians: GuardianViewWire[]
+        documents: DocumentViewWire[]
+        enrollment: EnrollmentWire | null
+        membership: null
+        invoice: null
+        membershipRequested: boolean
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideTransferRequest {
+        idempotencyKey: string
+        /**
+         * approve | reject (note required) | cancel
+         */
+        decision: string
+
+        note?: string
+    }
+
+    export interface DocumentActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface DocumentActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface DocumentDraftWire {
+        type: string
+        label?: string | null
+        number?: string | null
+        issuedOn?: string | null
+        expiresOn?: string | null
+    }
+
+    export interface DocumentViewWire {
+        id: string
+        athleteId: string
+        type: string
+        label: string | null
+        issuedOn: string | null
+        expiresOn: string | null
+        verifiedBy: string | null
+        verifiedAt: string | null
+        uploadedBy: string
+        uploadedAt: string
+        fileId: string | null
+        archivedAt: string | null
+        /**
+         * The record that replaced this one (row 2.62); null while it is current.
+         */
+        replacedById: string | null
+
+        rejection?: {
+            rejectedBy: string
+            rejectedAt: string
+            reason: string
+        } | null
+        typeLabel: string
+        numberMasked: string | null
+        status: string
+        daysToExpiry: number | null
+        uploadedByName: string
+        verifiedByName: string | null
+        canEdit: boolean
+    }
+
+    export interface EffectiveConsentWire {
+        granted: boolean
+        by: string | null
+        at: string | null
+        byName: string | null
+        /**
+         * ACA-2584 (CTO ruling, FIG-88): who stands behind the Consent Centre's answer. person (the
+         * guardian's own) | paper ("Paper form on file", attested by staff) | paper_legacy (recorded by
+         * staff before the ruling, no form attached; waiting for the guardian). Absent: no decision.
+         */
+        basis?: "person" | "paper" | "paper_legacy"
+
+        /**
+         * R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+         * confirmed", never counted in coverage.
+         */
+        unattributed?: boolean
+
+        /**
+         * R2: a paper form received after a guardian's own no, waiting for the guardian to confirm.
+         */
+        pendingPaper?: boolean
+    }
+
+    export interface EligibilityCheckWire {
+        key: string
+        state: string
+        label: string
+        detail: string
+    }
+
+    export interface EligibilityPreviewRequest {
+        teamId: string
+        dateOfBirth?: string
+        documents?: {
+            type: string
+            expiresOn?: string | null
+        }[]
+        athleteId?: string
+    }
+
+    export interface EligibilityPreviewWire {
+        team: {
+            id: string
+            name: string
+            sportKey: string
+            ageGroup: string
+            level: string
+            branchName: string
+            seasonId: string
+            seasonName: string
+            capacity: number
+            enrolled: number
+        }
+        ageGroupForDob: string
+        result: EligibilityResultWire
+        enrollmentBlockedReason: string | null
+        canOverrideAge: boolean
+    }
+
+    export interface EligibilityResultWire {
+        status: string
+        checks: EligibilityCheckWire[]
+        requirements: RequirementStateWire[]
+    }
+
+    export interface EndEnrollmentRequest {
+        idempotencyKey: string
+        reason: string
+        endedOn?: string
+    }
+
+    export interface EnrollRequest {
+        idempotencyKey: string
+        athleteId: string
+        teamId: string
+        squadRole?: string
+        jerseyNumber?: number | null
+        startedOn?: string
+        /**
+         * Owner / admin only: outside the age group (playing up).
+         */
+        ageOverride?: boolean
+
+        /**
+         * The academy's custom fields (row 2.52b), validated against structure's definitions for the
+         * team's sport. Sent by forms that show the fields — only then are required fields enforced.
+         */
+        customAttributes?: { [key: string]: string | number | boolean }
+    }
+
+    export interface EnrollmentWire {
+        id: string
+        athleteId: string
+        teamId: string
+        seasonId: string
+        sportKey: string
+        squadRole: string
+        jerseyNumber: number | null
+        startedOn: string
+        endedOn: string | null
+        endReason: string | null
+        transferId: string | null
+        attributeSetVersion: number
+        attributes: { [key: string]: number | string | boolean }
+    }
+
+    export interface FamilyEnrollmentWire {
+        registrations: RegistrationViewWire[]
+        waitlist: {
+            entryId: string
+            childName: string
+            teamName: string
+            sportKey: string
+            status: string
+            priority: string
+            position: number | null
+            waitingCount: number
+            joinedAt: string
+        }[]
+        offers: OfferViewWire[]
+    }
+
+    export interface FamilyInviteWire {
+        id: string
+        /**
+         * guardian | athlete_self
+         */
+        kind: string
+
+        /**
+         * held | sent | accepted | revoked | expired
+         */
+        status: string
+
+        /**
+         * email | paper
+         */
+        channel: string
+
+        guardianUserId: string
+        guardianName: string
+        guardianEmail: string
+        athleteIds: string[]
+        athleteNames: string[]
+        createdAt: string
+        expiresAt: string
+        acceptedAt: string | null
+        resendCount: number
+        paperReason: string | null
+    }
+
+    /**
+     * `GET /people/family` — the people half of the family overview (children + household).
+     */
+    export interface FamilyPeopleWire {
+        children: {
+            athlete: AthleteWire
+            age: number
+            enrollments: {
+                id: string
+                athleteId: string
+                teamId: string
+                seasonId: string
+                sportKey: string
+                squadRole: string
+                jerseyNumber: number | null
+                startedOn: string
+                endedOn: string | null
+                endReason: string | null
+                transferId: string | null
+                attributeSetVersion: number
+                attributes: { [key: string]: number | string | boolean }
+                team: TeamRefWire
+            }[]
+            isPayer: boolean
+        }[]
+        guardians: HouseholdGuardianWire[]
+    }
+
+    export interface FieldErrorWire {
+        field: string
+        message: string
+        /**
+         * Stable reason the console translates (`import.ageRange`); the message stays the English fallback.
+         */
+        code?: string
+
+        params?: { [key: string]: string }
+    }
+
+    export interface FormerGuardianWire {
+        userId: string
+        name: string
+        /**
+         * What the athlete shares with them: [] | ["payments"] | ["everything"].
+         */
+        shared: string[]
+    }
+
+    /**
+     * What a request may carry (every field optional on the wire; the domain rule judges it).
+     */
+    export interface GuardianAttestationWire {
+        adult?: boolean
+        authority?: boolean
+        version?: string
+    }
+
+    export interface GuardianDraftWire {
+        /**
+         * An existing guardian of this academy …
+         */
+        userId?: string
+
+        /**
+         * … or a new one (an identity account with this email is reused).
+         */
+        firstName?: string
+
+        lastName?: string
+        email?: string
+        phone?: string | null
+        relationship: string
+        isPrimary?: boolean
+        /**
+         * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+         * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead
+         * (`POST /safety/admin/consents/:athleteId/paper-forms`), or the family answers in the app.
+         */
+        consents?: { [key: string]: boolean }
+
+        custodyNote?: string | null
+        canPickUp?: boolean
+        communication?: {
+            channels: string[]
+            language: string
+        }
+    }
+
+    export interface GuardianImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: GuardianImportRowWire[]
+        /**
+         * `athleteId:userId` of each link a commit made inside the request (empty on a dry run or when queued).
+         */
+        created: string[]
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
+    }
+
+    export interface GuardianImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        warnings: string[]
+    }
+
+    export interface GuardianInviteStateWire {
+        userId: string
+        name: string
+        /**
+         * pending_claim | pending_confirmation | active | suspended
+         */
+        linkStatus: string
+
+        invite: FamilyInviteWire | null
+    }
+
+    export interface GuardianUserWire {
+        id: string
+        firstName: string
+        lastName: string
+        phone: string | null
+        email: string
+    }
+
+    export interface GuardianViewWire {
+        user: GuardianUserWire
+        isPayer: boolean
+        /**
+         * pending_claim | pending_confirmation | active | suspended (spec 052).
+         */
+        linkStatus: string
+
+        athleteId: string
+        userId: string
+        relationship: string
+        isPrimary: boolean
+        consents: { [key: string]: boolean }
+        consentLog: { [key: string]: ConsentRecordWire }
+        order: number
+        custodyNote: string | null
+        /**
+         * Staff only (ACA-2776): false when the academy recorded no parental authority.
+         */
+        parentalAuthority?: boolean
+
+        canPickUp: boolean
+        communication: CommunicationWire
+    }
+
+    export interface GuestVisitWire {
+        athleteId: string
+        validUntil: string
+        consentVersion: string
+        photoConsent: boolean
+        medicalConsent: boolean
+    }
+
+    export interface HeldInviteCountWire {
+        /**
+         * Held invites for children the caller manages guardians of.
+         */
+        held: number
+
+        /**
+         * The caller may send them (`guardians.manage`); the server's answer, never recomputed.
+         */
+        canSend: boolean
+
+        /**
+         * The academy is live: new invites are sent at once; false: they are held until Mark live.
+         */
+        live: boolean
+    }
+
+    export interface HelpRequest {
+        /**
+         * Remove every passkey of the athlete's login too. Default false.
+         */
+        removePasskeys?: boolean
+
+        /**
+         * Send a new sign-in invite to the address (`email`) or the verified number (`phone`) the
+         * athlete's own login already holds, typed by the guardian to confirm. Absent: no invite.
+         */
+        sendTo?: {
+            channel: string
+            value: string
+        }
+
+        idempotencyKey: string
+    }
+
+    export interface HouseholdGuardianWire {
+        user: GuardianUserWire
+        isYou: boolean
+        children: {
+            athleteId: string
+            firstName: string
+            relationship: string
+            isPrimary: boolean
+            isPayer: boolean
+            canPickUp: boolean
+        }[]
+    }
+
+    export interface HouseholdsRequest {
+        q?: string
+        branchScopeId?: string
+        owing?: boolean
+        missingConsents?: boolean
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ImportBatchWire {
+        id: string
+        kind: "athletes"
+        status: "done" | "undone"
+        createdAt: string
+        /**
+         * How many athletes the run created.
+         */
+        count: number
+
+        /**
+         * Of those, how many are not archived now (what an undo could still archive).
+         */
+        stillActive: number
+
+        /**
+         * When the run was undone; null while it is open.
+         */
+        undoneAt: string | null
+    }
+
+    export interface ImportGuardiansRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+        /**
+         * Hold the families' invite emails (J6): links are created pending and no email goes out
+         * until staff run "send invites" (`POST /people/invites/send-held`).
+         */
+        holdInvites?: boolean
+    }
+
+    export interface ImportRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+        /**
+         * Hold the families' invite emails (J6): the guardians' links are created pending, but no
+         * email goes out until staff run "send invites" (`POST /people/invites/send-held`).
+         */
+        holdInvites?: boolean
+    }
+
+    export interface ImportResultWire {
+        report: {
+            fileErrors: string[]
+            columns: string[]
+            ignoredColumns: string[]
+            rows: ImportRowWire[]
+            total: number
+            valid: number
+            invalid: number
+        }
+        dryRun: boolean
+        /**
+         * Public athlete ids a commit created inside the request (empty on a dry run or when queued).
+         */
+        created: string[]
+
+        /**
+         * Rows that were not created, each with a reason safe to show (empty on a dry run).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
+
+        /**
+         * Rows whose athlete was created but whose invite or notices did not all go out.
+         */
+        incomplete: {
+            line: number
+            reason: string
+        }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
+    }
+
+    export interface ImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        row: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+            guardian: {
+                firstName: string
+                lastName: string
+                email: string
+                phone: string | null
+                relationship: string
+            } | null
+            teamId: string | null
+            jerseyNumber: number | null
+        } | null
+        errors: FieldErrorWire[]
+        warnings: FieldErrorWire[]
+    }
+
+    export interface ImportUndoPreviewWire {
+        batchId: string
+        undoable: boolean
+        reason: string | null
+        /**
+         * Athletes that would be archived.
+         */
+        willArchive: number
+
+        /**
+         * Athletes of this import that are archived already.
+         */
+        alreadyArchived: number
+
+        /**
+         * Athletes that stay because someone worked on them since the import (attendance, a payment, a team place).
+         */
+        inUse: number
+
+        /**
+         * Open team places that end with the archive; a restore does not bring them back.
+         */
+        placementsEnding: number
+
+        limits: string
+    }
+
+    export interface InviteAcceptedWire {
+        inviteId: string
+        tenantId: string
+        athleteIds: string[]
+        /**
+         * active | pending_confirmation (the account's address isn't verified yet).
+         */
+        status: string
+    }
+
+    export interface InvitePreviewWire {
+        inviteId: string
+        academyName: string
+        academyLogoUrl: string | null
+        /**
+         * The invited address, masked (`m•••@example.com`).
+         */
+        maskedEmail: string
+
+        /**
+         * guardian | athlete_self
+         */
+        kind: string
+
+        expiresAt: string
+    }
+
+    export interface InviteRequest {
+        /**
+         * The athlete's own address (never a guardian's).
+         */
+        email: string
+
+        idempotencyKey: string
+    }
+
+    export interface LeadActivityViewWire {
+        id: string
+        leadId: string
+        kind: string
+        body: string
+        at: string
+        byUserId: string | null
+        purpose?: string
+        byName: string | null
+    }
+
+    export interface LeadBoardWire {
+        leads: LeadViewWire[]
+        sources: SourceStatWire[]
+        followUpsDue: number
+        can: {
+            create: boolean
+            edit: boolean
+            message: boolean
+        }
+    }
+
+    export interface LeadDetailWire {
+        lead: LeadViewWire
+        activities: LeadActivityViewWire[]
+        registration: RegistrationViewWire | null
+    }
+
+    export interface LeadViewWire {
+        id: string
+        stage: string
+        source: string
+        sourceDetail: string | null
+        referredByUserId: string | null
+        contact: {
+            firstName: string
+            lastName: string
+            email: string | null
+            phone: string | null
+        }
+        child: {
+            firstName: string
+            dateOfBirth: string | null
+        } | null
+        sportKey: string | null
+        branchScopeId: string | null
+        ownerUserId: string | null
+        consent: {
+            marketing: boolean
+            recordedAt: string | null
+            via: string | null
+        }
+        followUpOn: string | null
+        lostReason: string | null
+        trialBookingId: string | null
+        registrationId: string | null
+        createdAt: string
+        updatedAt: string
+        stageChangedAt: string
+        ownerName: string | null
+        referredByName: string | null
+        followUp: string
+        trial: TrialBookingViewWire | null
+        lastActivityAt: string | null
+        moves: string[]
+        marketingBlocker: string | null
+        can: {
+            edit: boolean
+            message: boolean
+        }
+    }
+
+    export interface LinkStatusRequest {
+        reason?: string
+        idempotencyKey: string
+    }
+
+    export interface LinkStatusRequest {
+        reason?: string
+        idempotencyKey: string
+    }
+
+    export interface LoginHelpInviteWire {
+        inviteId: string
+        /**
+         * email | phone
+         */
+        channel: string
+
+        /**
+         * sent | held (held while the academy is not live)
+         */
+        status: string
+
+        /**
+         * Where it went, masked (`l•••@example.com`, `•••• 67`).
+         */
+        maskedTo: string
+
+        expiresAt: string
+    }
+
+    export interface LoginHelpWire {
+        athleteId: string
+        sessionsEnded: number
+        passkeysRemoved: number
+        /**
+         * The new sign-in invite, or null when none was asked for or none could go.
+         */
+        invite: LoginHelpInviteWire | null
+
+        /**
+         * A text was asked for, but the academy's invite texts are off: none went (use the address).
+         */
+        inviteNotSent: boolean
+    }
+
+    export interface MessageLeadsResultWire {
+        sent: string[]
+        skipped: {
+            leadId: string
+            name: string
+            reason: string
+        }[]
+    }
+
+    export interface MoneyWire {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface MyInviteWire {
+        tenantId: string
+        /**
+         * How many children the invite claims (no names before the address is claimed).
+         */
+        childCount: number
+
+        inviteId: string
+        academyName: string
+        academyLogoUrl: string | null
+        /**
+         * The invited address, masked (`m•••@example.com`).
+         */
+        maskedEmail: string
+
+        /**
+         * guardian | athlete_self
+         */
+        kind: string
+
+        expiresAt: string
+    }
+
+    export interface OfferCountdownWire {
+        msLeft: number
+        label: string
+        urgent: boolean
+        expired: boolean
+    }
+
+    export interface OfferViewWire {
+        id: string
+        teamId: string
+        waitlistEntryId: string | null
+        registrationId: string | null
+        athleteId: string | null
+        child: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender?: string
+        }
+        guardianUserId: string
+        origin: string
+        planId: string | null
+        status: string
+        sentAt: string
+        expiresAt: string
+        decidedAt: string | null
+        decidedByUserId: string | null
+        reason: string | null
+        invoiceId: string | null
+        enrollmentId: string | null
+        state: string
+        countdown: OfferCountdownWire | null
+        teamName: string
+        sportKey: string
+        guardianName: string
+        childName: string
+        payLink: {
+            invoiceId: string
+            number: string
+            amountDue: MoneyWire
+            status: string
+            path: string
+        } | null
+        plan: PlanRefWire | null
+        can: {
+            withdraw: boolean
+            extend: boolean
+            respond: boolean
+            respondOnBehalf: boolean
+        }
+    }
+
+    export interface OwnLoginApprovalWire {
+        inviteId: string
+        athleteId: string
+        /**
+         * Your own child's first name (an approval is only ever shown to that child's guardians).
+         */
+        athleteFirstName: string
+
+        maskedEmail: string
+        createdAt: string
+    }
+
+    export interface OwnLoginInviteWire {
+        inviteId: string
+        athleteId: string
+        /**
+         * awaiting_approval | held | sent
+         */
+        status: string
+
+        /**
+         * The invited address, masked (`m•••@example.com`).
+         */
+        maskedEmail: string
+
+        expiresAt: string
+    }
+
+    export interface PlacementEligibilityWire {
+        enrollmentId: string
+        team: TeamRefWire
+        seasonId: string
+        seasonName: string
+        result: EligibilityResultWire
+    }
+
+    export interface PlacementOptionWire {
+        teamId: string
+        teamName: string
+        sportKey: string
+        ageGroup: string
+        branchName: string
+        capacity: number
+        enrolled: number
+        openOffers: number
+        waiting: number
+        free: number
+        window: {
+            id: string
+            name: string
+            remaining: number | null
+        } | null
+        eligible: boolean
+        ageNote: string | null
+        plan: PlanRefWire | null
+    }
+
+    export interface PlanRefWire {
+        id: string
+        name: string
+        price: MoneyWire
+    }
+
+    export interface QuickAddRequest {
+        idempotencyKey: string
+        athlete: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+        }
+        guardian: {
+            email: string
+            /**
+             * Optional: until typed, the contact is the address's name part + the child's surname.
+             */
+            firstName?: string
+
+            lastName?: string
+            /**
+             * Defaults to `guardian`.
+             */
+            relationship?: string
+        }
+    }
+
+    export interface RegisterGuestRequest {
+        idempotencyKey: string
+        athlete: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+        }
+        guardian: {
+            email: string
+            firstName?: string
+            lastName?: string
+            relationship?: string
+        }
+        consent: {
+            /**
+             * The consent text version the guardian accepted.
+             */
+            version: string
+
+            /**
+             * The academy's visitor terms: required.
+             */
+            terms: boolean
+
+            /**
+             * Refused when true (ACA-2584): the desk never records the guardian's photo or emergency
+             * treatment consent. Send false; the family answers in the app, or put the paper form on file.
+             */
+            photo: boolean
+
+            medical: boolean
+        }
+        /**
+         * Last day the guest may book (YYYY-MM-DD); default 14 days, at most 90.
+         */
+        validUntil?: string | null
+    }
+
+    export interface RegisterGuestResultWire {
+        guest: GuestVisitWire
+        athlete: AthleteWire
+        guardians: GuardianViewWire[]
+        documents: DocumentViewWire[]
+        enrollment: EnrollmentWire | null
+        membership: null
+        invoice: null
+        membershipRequested: boolean
+    }
+
+    export interface RegistrationAnswersWire {
+        key: string
+        version: number
+        answers: { [key: string]: any }
+    }
+
+    export interface RegistrationDetailWire {
+        registration: RegistrationViewWire
+        placements: PlacementOptionWire[]
+        lead: {
+            id: string
+            stage: string
+            source: string
+        } | null
+        duplicateOf: {
+            id: string
+            name: string
+        } | null
+    }
+
+    /**
+     * A published form version (services/platform/forms StoredForm document; typed by the client).
+     */
+    export interface RegistrationFormWire {
+        key: string
+        version: number
+        document: any
+    }
+
+    /**
+     * One kit line staff hand out at registration (ACA-1912): a product, its size, how many.
+     */
+    export interface RegistrationKitItemWire {
+        productId: string
+        /**
+         * The size; absent or empty for a product without sizes.
+         */
+        variant?: string | null
+
+        /**
+         * A whole number from 1 to 50.
+         */
+        quantity: number
+    }
+
+    /**
+     * One line of kit a registration was handed (ACA-1912), read from the one stock ledger in
+     * commerce: the `issued` movement and, once the registration was declined or withdrawn, its
+     * compensating reversal. Staff with `registrations.review` only.
+     */
+    export interface RegistrationKitLineWire {
+        movementId: string
+        registrationId: string
+        /**
+         * The member the kit was handed to; null when the registration named no athlete yet.
+         */
+        athleteId: string | null
+
+        productId: string
+        productName: string
+        variant: string | null
+        /**
+         * The node (branch) whose shelf it came from.
+         */
+        scopeId: string
+
+        quantity: number
+        byUserId: string | null
+        issuedAt: string
+        /**
+         * The compensating movement; null while the kit is still handed out.
+         */
+        reversalMovementId: string | null
+
+        reversedAt: string | null
+    }
+
+    /**
+     * The answer of the registration kit put-back retry (ACA-1912 follow-up, 30 Nov): how many of the
+     * registration's dead-lettered put-back rows this call put back on the relay's queue (0 when asked
+     * again), and how many of its rows are queued or retrying now. Ids and counts only.
+     */
+    export interface RegistrationKitPutBackRetryWire {
+        registrationId: string
+        requeued: number
+        open: number
+    }
+
+    export interface RegistrationOptionsWire {
+        academyName: string
+        programmes: {
+            sportKey: string
+            label: string
+            window: {
+                id: string
+                name: string
+                closesAt: string
+            } | null
+            teams: {
+                id: string
+                name: string
+                ageGroup: string
+                branchName: string
+                full: boolean
+            }[]
+        }[]
+        /**
+         * The academy's own registration questions (row 12.37); null = none. Answer them as `form`.
+         */
+        form: RegistrationFormWire | null
+    }
+
+    export interface RegistrationViewWire {
+        id: string
+        channel: string
+        status: string
+        submittedAt: string
+        child: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+            medicalNotes?: string | null
+        }
+        athleteId: string | null
+        guardian: {
+            userId: string | null
+            firstName: string
+            lastName: string
+            email: string
+            phone: string | null
+        }
+        sportKey: string
+        preferredTeamId: string | null
+        windowId: string | null
+        marketingConsent: boolean
+        message: string | null
+        leadId: string | null
+        decidedAt: string | null
+        decidedByUserId: string | null
+        declineReason: string | null
+        result: {
+            athleteId: string | null
+            teamId: string | null
+            enrollmentId: string | null
+            invoiceId: string | null
+            waitlistEntryId: string | null
+        } | null
+        age: number
+        preferredTeamName: string | null
+        resultTeamName: string | null
+        waitlistPosition: number | null
+        can: {
+            review: boolean
+            withdraw: boolean
+        }
+        /**
+         * The academy's own questions (row 12.37): the form version answered and the answers.
+         */
+        form: RegistrationAnswersWire | null
+    }
+
+    export interface RejectDocumentRequest {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface RemoveGuardianLinkRequest {
+        idempotencyKey: string
+    }
+
+    export interface ReplaceDocumentRequest {
+        idempotencyKey: string
+        /**
+         * Defaults to the old record's type / label.
+         */
+        type?: string
+
+        label?: string | null
+        number?: string | null
+        issuedOn?: string | null
+        expiresOn?: string | null
+    }
+
+    export interface RequestTransferRequest {
+        idempotencyKey: string
+        enrollmentId: string
+        toTeamId: string
+        effectiveOn: string
+        reason: string
+        carryOver?: {
+            attributes?: boolean
+            squadRole?: boolean
+            jerseyNumber?: boolean
+        }
+    }
+
+    export interface RequirementStateWire {
+        id: string
+        label: string
+        documentId: string | null
+        state: string
+    }
+
+    export interface RosterPlayerWire {
+        enrollmentId: string
+        athleteId: string
+        name: string
+        age: number
+        jerseyNumber: number | null
+        position: string | null
+        squadRole: string
+        eligibility: string
+        startedOn: string
+    }
+
+    export interface RosterTeamWire {
+        teamId: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+        branchName: string
+        seasonId: string
+        seasonName: string
+        capacity: number
+        players: RosterPlayerWire[]
+        staff: {
+            staffId: string
+            name: string
+            role: string
+        }[]
+        positions: string[]
+        alert: string | null
+    }
+
+    export interface SaveAthleteAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The athlete's choices (style, head, skin, hair, expression, background, extras, character:
+         * preset ids, every key optional); null goes back to the avatar picked from their id. Typed loosely on
+         * purpose: a typed object would let Encore drop an unknown key (a `photo` URL) before
+         * `parseAvatarConfig` sees it, and the allow-list must refuse it instead.
+         */
+        avatar: { [key: string]: any } | null
+    }
+
+    export type SearchHitKind = "athlete" | "guardian" | "team" | "document"
+
+    export interface SearchHitWire {
+        kind: SearchHitKind
+        /**
+         * The record to open: athlete id, guardian user id, team id or document id.
+         */
+        id: string
+
+        title: string
+        subtitle: string | null
+        /**
+         * The athlete a guardian / document belongs to (or the athlete itself), for deep links.
+         */
+        athleteId: string | null
+    }
+
+    export interface SearchRequest {
+        q: string
+        limit?: number
+    }
+
+    export interface SearchResponseWire {
+        items: SearchHitWire[]
+    }
+
+    export interface SendHeldInvitesResultWire {
+        /**
+         * Held invites sent by this call.
+         */
+        sent: number
+
+        /**
+         * Held invites you may send that are still waiting (a call sends at most 100).
+         */
+        remaining: number
+    }
+
+    export interface SetConsentsRequest {
+        idempotencyKey: string
+        consents: { [key: string]: boolean }
+        /**
+         * Refused for staff (ACA-2584): whose decision this is was the staff "on a guardian's behalf"
+         * path. A guardian may omit it or name themselves.
+         */
+        guardianUserId?: string
+    }
+
+    export interface SetPreferencesRequest {
+        idempotencyKey: string
+        communication: {
+            channels: string[]
+            language: string
+        }
+        guardianUserId?: string
+    }
+
+    export interface SetStatusRequest {
+        idempotencyKey: string
+        action: string
+        reason?: string
+    }
+
+    export interface ShareRequest {
+        idempotencyKey: string
+        /**
+         * [] (nothing), ["payments"], or ["everything"].
+         */
+        areas: string[]
+    }
+
+    export interface SourceStatWire {
+        source: string
+        total: number
+        open: number
+        won: number
+        lost: number
+        conversion: number | null
+    }
+
+    export interface StatusActionOptionWire {
+        action: string
+        blockedReason: string | null
+        reasonRequired: boolean
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    export interface TimelineEntryWire {
+        id: string
+        on: string
+        kind: string
+        title: string
+        detail: string | null
+    }
+
+    export interface TransferPreviewRequest {
+        enrollmentId: string
+        toTeamId: string
+        effectiveOn: string
+    }
+
+    export interface TransferPreviewWire {
+        kind: string
+        from: {
+            team: TeamRefWire
+            branchName: string
+            seasonName: string
+        }
+        to: {
+            team: TeamRefWire
+            branchName: string
+            seasonName: string
+        }
+        carryOver: CarryOverWire
+        eligibility: EligibilityResultWire
+        blockedReason: string | null
+        approverRoles: string[]
+        canRequest: boolean
+    }
+
+    export interface TransferViewWire {
+        id: string
+        athleteId: string
+        kind: string
+        fromEnrollmentId: string
+        fromTeamId: string
+        toTeamId: string
+        fromBranchScopeId: string
+        toBranchScopeId: string
+        effectiveOn: string
+        reason: string
+        carryOver: CarryOverWire
+        status: string
+        requestedBy: string
+        requestedAt: string
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        completedBy: string | null
+        completedAt: string | null
+        toEnrollmentId: string | null
+        athleteName: string
+        fromTeam: TeamRefWire
+        toTeam: TeamRefWire
+        fromBranchName: string
+        toBranchName: string
+        toSeasonName: string
+        requestedByName: string
+        decidedByName: string | null
+        canDecide: boolean
+        canComplete: boolean
+        completeBlockedReason: string | null
+    }
+
+    export interface TransfersRequest {
+        /**
+         * requested | approved | rejected | completed | cancelled | open
+         */
+        status?: string
+
+        athleteId?: string
+    }
+
+    export interface TrialBoardWire {
+        slots: TrialSlotViewWire[]
+        candidates: TrialCandidateViewWire[]
+        /**
+         * Enrollment's lead-linked bookings on trial sessions in reach — the same rows Leads shows.
+         */
+        leadBookings: TrialBookingViewWire[]
+
+        teams: {
+            id: string
+            name: string
+            sportKey: string
+            branchName: string
+        }[]
+        can: {
+            invite: boolean
+            schedule: boolean
+        }
+    }
+
+    export interface TrialBookingViewWire {
+        id: string
+        eventId: string
+        leadId: string | null
+        registrationId: string | null
+        childName: string
+        status: string
+        outcome: string | null
+        note: string | null
+        bookedAt: string
+        bookedByUserId: string | null
+        session: {
+            id: string
+            title: string
+            startsAt: string
+            venue: string
+            teamName: string | null
+        }
+    }
+
+    export interface TrialCandidateViewWire {
+        id: string
+        slotId: string
+        teamId: string
+        teamName: string
+        startsAt: string
+        child: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+            age: number
+        }
+        /**
+         * Null unless the caller runs the board (`leads.manage`): a coach never sees contact details.
+         */
+        guardian: {
+            name: string
+            email: string
+            phone: string | null
+        } | null
+
+        source: string | null
+        status: string
+        decision: string | null
+        note: string | null
+        registrationId: string | null
+        invitedAt: string
+        can: {
+            attend: boolean
+            decide: boolean
+            convert: boolean
+        }
+        /**
+         * The recorded video consent (null: never asked, which counts as no). `valid`: granted, by the
+         * right person for the trialist's age today, against the current text. Who recorded it is
+         * kept server-side (the audit), not sent.
+         */
+        videoConsent?: TrialVideoConsentWire | null
+
+        /**
+         * May the caller record the video consent (`leads.manage` or `registrations.review` there).
+         */
+        canRecordVideoConsent?: boolean
+    }
+
+    export interface TrialSessionViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        teamName: string | null
+        branchName: string
+        venue: string
+        startsAt: string
+        endsAt: string
+        booked: number
+        capacity: number
+        blocker: string | null
+    }
+
+    export interface TrialSlotViewWire {
+        id: string
+        teamId: string
+        teamName: string
+        sportKey: string
+        branchName: string
+        venue: string
+        startsAt: string
+        endsAt: string
+        capacity: number
+        invited: number
+        attended: number
+        past: boolean
+    }
+
+    export interface TrialVideoConsentWire {
+        granted: boolean
+        /**
+         * guardian | trialist | paper_form. ACA-2584 (CTO ruling, FIG-88): staff never record the
+         * family's consent; `paper_form` is a signed paper form staff put on file ("Paper form on
+         * file"), which the guardian may confirm or withdraw in the family app.
+         */
+        givenBy: string
+
+        recordedAt: string
+        valid: boolean
+        /**
+         * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+         * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+         */
+        pending?: boolean
+
+        /**
+         * The paper form behind a `paper_form` consent: a scan is attached, its form version; legacy.
+         */
+        paperForm?: {
+            hasFile: boolean
+            formTemplateId: string | null
+            formVersion: number | null
+            attestedAt: string
+            legacy: boolean
+        } | null
+    }
+
+    export interface UndoAthleteImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoAthleteImportResult {
+        archived: number
+        /**
+         * Athletes the archive refused for this caller: they stay.
+         */
+        kept: number
+
+        /**
+         * Athletes that stay because someone worked on them since the import.
+         */
+        inUse: number
+    }
+
+    export interface UpdateAthleteRequest {
+        idempotencyKey: string
+        patch: {
+            firstName?: string
+            lastName?: string
+            dateOfBirth?: string
+            gender?: string
+            medicalNotes?: string | null
+        }
+        /**
+         * The athlete's `version` as the form loaded it. A different one is `aborted`: someone else
+         * saved first. Every client of ours sends it (the typed client requires it).
+         */
+        expectedVersion?: number
+    }
+
+    export interface UpdateDocumentRequest {
+        idempotencyKey: string
+        type?: string
+        label?: string | null
+        number?: string | null
+        issuedOn?: string | null
+        expiresOn?: string | null
+    }
+
+    export interface UpsertGuardianLinkRequest {
+        idempotencyKey: string
+        /**
+         * An existing guardian (`userId`) or a new one (name + email; an account is reused).
+         */
+        guardian: {
+            userId?: string
+            firstName?: string
+            lastName?: string
+            email?: string
+            phone?: string | null
+            isPrimary?: boolean
+            consents?: { [key: string]: boolean }
+            custodyNote?: string | null
+            canPickUp?: boolean
+            communication?: {
+                channels: string[]
+                language: string
+            }
+        }
+
+        relationship: string
+        isPrimary?: boolean
+        order?: number
+        custodyNote?: string | null
+        /**
+         * The academy's custody record (ACA-2776): false when this guardian holds no parental authority,
+         * so they can't help the child back into their own login. Staff only; unchanged when absent.
+         */
+        parentalAuthority?: boolean
+
+        canPickUp?: boolean
+        communication?: {
+            channels: string[]
+            language: string
+        }
+        /**
+         * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+         * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead.
+         */
+        consents?: { [key: string]: boolean }
+    }
+
+    export interface WaitlistBoardWire {
+        teams: WaitlistTeamViewWire[]
+        can: {
+            manage: boolean
+        }
+    }
+
+    export interface WaitlistEntryViewWire {
+        id: string
+        teamId: string
+        windowId: string | null
+        registrationId: string | null
+        athleteId: string | null
+        child: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender?: string
+        }
+        guardianUserId: string
+        priority: string
+        status: string
+        joinedAt: string
+        offerId: string | null
+        note: string | null
+        position: number | null
+        guardianName: string
+        age: number
+        offer: OfferViewWire | null
+    }
+
+    export interface WaitlistRunResultWire {
+        offered: OfferViewWire[]
+        expired: OfferViewWire[]
+    }
+
+    export interface WaitlistTeamViewWire {
+        team: {
+            id: string
+            name: string
+            sportKey: string
+            ageGroup: string
+            branchName: string
+        }
+        capacity: number
+        enrolled: number
+        openOffers: number
+        free: number
+        window: {
+            id: string
+            name: string
+            remaining: number | null
+        } | null
+        waiting: number
+        entries: WaitlistEntryViewWire[]
+    }
+
+    export interface WithoutLoginWire {
+        athleteId: string
+        firstName: string
+        lastName: string
+        /**
+         * The academy day of the handover.
+         */
+        handedOverOn: string
+    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -35,6 +2215,7 @@ export namespace people {
             this.addDocument = this.addDocument.bind(this)
             this.addToRoster = this.addToRoster.bind(this)
             this.adminRosters = this.adminRosters.bind(this)
+            this.approveOwnLogin = this.approveOwnLogin.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
             this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteDataExport = this.athleteDataExport.bind(this)
@@ -66,13 +2247,19 @@ export namespace people {
             this.getAthlete = this.getAthlete.bind(this)
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
+            this.getRegistrationKit = this.getRegistrationKit.bind(this)
+            this.handOutRegistrationKit = this.handOutRegistrationKit.bind(this)
+            this.handedOverWithoutLogin = this.handedOverWithoutLogin.bind(this)
             this.heldInviteCount = this.heldInviteCount.bind(this)
+            this.helpAthleteLogin = this.helpAthleteLogin.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
             this.importGuardians = this.importGuardians.bind(this)
+            this.inviteAthleteOwnLogin = this.inviteAthleteOwnLogin.bind(this)
             this.inviteTrialCandidate = this.inviteTrialCandidate.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
+            this.listAthleteImports = this.listAthleteImports.bind(this)
             this.listAthletes = this.listAthletes.bind(this)
             this.listOffers = this.listOffers.bind(this)
             this.listRegistrations = this.listRegistrations.bind(this)
@@ -81,6 +2268,9 @@ export namespace people {
             this.messageLeads = this.messageLeads.bind(this)
             this.moveLead = this.moveLead.bind(this)
             this.myFamilyInvites = this.myFamilyInvites.bind(this)
+            this.myFormerGuardians = this.myFormerGuardians.bind(this)
+            this.myTrialVideoConsents = this.myTrialVideoConsents.bind(this)
+            this.ownLoginApprovals = this.ownLoginApprovals.bind(this)
             this.previewFamilyInvite = this.previewFamilyInvite.bind(this)
             this.publicRegistrationOptions = this.publicRegistrationOptions.bind(this)
             this.quickAddAthlete = this.quickAddAthlete.bind(this)
@@ -88,6 +2278,7 @@ export namespace people {
             this.recordTrial = this.recordTrial.bind(this)
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
             this.recordTrialVideoConsent = this.recordTrialVideoConsent.bind(this)
+            this.refuseOwnLogin = this.refuseOwnLogin.bind(this)
             this.registerGuestAthlete = this.registerGuestAthlete.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
@@ -98,6 +2289,7 @@ export namespace people {
             this.requestTransfer = this.requestTransfer.bind(this)
             this.resendFamilyInvite = this.resendFamilyInvite.bind(this)
             this.respondOffer = this.respondOffer.bind(this)
+            this.retryRegistrationKitPutBack = this.retryRegistrationKitPutBack.bind(this)
             this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
             this.saveAthleteAvatar = this.saveAthleteAvatar.bind(this)
@@ -109,6 +2301,8 @@ export namespace people {
             this.setConsents = this.setConsents.bind(this)
             this.setEnrollmentCustomAttributes = this.setEnrollmentCustomAttributes.bind(this)
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
+            this.setMyTrialVideoConsent = this.setMyTrialVideoConsent.bind(this)
+            this.shareWithFormerGuardian = this.shareWithFormerGuardian.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
             this.suspendGuardianLink = this.suspendGuardianLink.bind(this)
@@ -116,6 +2310,9 @@ export namespace people {
             this.transferPreview = this.transferPreview.bind(this)
             this.trialBoard = this.trialBoard.bind(this)
             this.trialSessions = this.trialSessions.bind(this)
+            this.trialVideoPaperFormFileUrl = this.trialVideoPaperFormFileUrl.bind(this)
+            this.undoAthleteImport = this.undoAthleteImport.bind(this)
+            this.undoAthleteImportPreview = this.undoAthleteImportPreview.bind(this)
             this.unsubscribeLeadLink = this.unsubscribeLeadLink.bind(this)
             this.updateAthlete = this.updateAthlete.bind(this)
             this.updateDocument = this.updateDocument.bind(this)
@@ -141,7 +2338,8 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                dateOfBirth: params.dateOfBirth,
+                dateOfBirth:         params.dateOfBirth,
+                guardianAttestation: params.guardianAttestation,
             }
 
             // Now make the actual call to the API
@@ -238,6 +2436,23 @@ export namespace people {
         manage: boolean
     }
 }
+        }
+
+        /**
+         * `PUT /people/own-login-invites/:id/approve` — an active guardian of the athlete says yes to the
+         * academy's own-login invite for their child. The guardian themself, in their own session (never a
+         * support session or an API key). The age is checked again on the academy's day; the invite gets a
+         * fresh token and seven days and goes out (held while the academy is not live). Idempotent.
+         */
+        public async approveOwnLogin(id: string, params: DecideRequest): Promise<OwnLoginInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/own-login-invites/${encodeURIComponent(id)}/approve`, undefined, {headers})
+            return await resp.json() as OwnLoginInviteWire
         }
 
         /**
@@ -358,7 +2573,7 @@ export namespace people {
         /**
          * `bookTrial` — rebooking cancels the previous booking; the lead moves to Trial booked.
          */
-        public async bookTrial(id: string, params: BookTrialRequest): Promise<LeadViewWire> {
+        public async bookTrial(id: string, params: crm.BookTrialRequest): Promise<LeadViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -461,7 +2676,7 @@ export namespace people {
          * `convertTrialCandidate` — an offered candidate → a registration request (front desk channel,
          * preferred team = the trial's team). Once: a second call returns the same registration.
          */
-        public async convertTrialCandidate(candidateId: string, params: ConvertTrialCandidateRequest): Promise<TrialCandidateViewWire> {
+        public async convertTrialCandidate(candidateId: string, params: trials.ConvertTrialCandidateRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -501,7 +2716,7 @@ export namespace people {
         /**
          * `createLead`. The lead lands on its branch (when given) or the caller's top node.
          */
-        public async createLead(params: CreateLeadRequest): Promise<LeadViewWire> {
+        public async createLead(params: crm.CreateLeadRequest): Promise<LeadViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -529,7 +2744,7 @@ export namespace people {
         /**
          * `createTrialSlot` — a future trial session for a team (`leads.manage` at the team).
          */
-        public async createTrialSlot(params: CreateTrialSlotRequest): Promise<TrialSlotViewWire> {
+        public async createTrialSlot(params: trials.CreateTrialSlotRequest): Promise<TrialSlotViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -553,7 +2768,7 @@ export namespace people {
          * `decideRegistration` — accept into a team (the child is placed; commerce issues the first
          * invoice), waitlist on a full team, decline with a reason, start review; the family withdraws.
          */
-        public async decideRegistration(id: string, params: DecideRegistrationRequest): Promise<RegistrationViewWire> {
+        public async decideRegistration(id: string, params: crm.DecideRegistrationRequest): Promise<RegistrationViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -597,7 +2812,7 @@ export namespace people {
         /**
          * `decideTrialCandidate` — offer / waitlist / decline after attendance (coach or desk).
          */
-        public async decideTrialCandidate(candidateId: string, params: DecideTrialCandidateRequest): Promise<TrialCandidateViewWire> {
+        public async decideTrialCandidate(candidateId: string, params: trials.DecideTrialCandidateRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -790,12 +3005,87 @@ export namespace people {
         }
 
         /**
+         * `GET /people/registrations/:id/kit`: every line of kit the registration was handed, each with
+         * its reversal once the request was declined or withdrawn. Staff with `registrations.review`.
+         */
+        public async getRegistrationKit(id: string): Promise<{
+    kit: RegistrationKitLineWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/registrations/${encodeURIComponent(id)}/kit`)
+            return await resp.json() as {
+    kit: RegistrationKitLineWire[]
+}
+        }
+
+        /**
+         * `POST /people/registrations/:id/kit`: hand kit out from stock for a registration. Answers every
+         * line the registration was handed so far.
+         */
+        public async handOutRegistrationKit(id: string, params: crm.HandOutRegistrationKitRequest): Promise<{
+    kit: RegistrationKitLineWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                items:   params.items,
+                note:    params.note,
+                scopeId: params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/registrations/${encodeURIComponent(id)}/kit`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    kit: RegistrationKitLineWire[]
+}
+        }
+
+        /**
+         * `GET /people/handover/without-login` — athletes who took over at 18 but have no own login yet,
+         * for staff to invite (`inviteAthleteOwnLogin`): the record holds no address of the athlete's, so
+         * the invite needs one. Staff with `athletes.edit` at each athlete's scope; oldest handover first.
+         */
+        public async handedOverWithoutLogin(): Promise<{
+    athletes: WithoutLoginWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/handover/without-login`)
+            return await resp.json() as {
+    athletes: WithoutLoginWire[]
+}
+        }
+
+        /**
          * `GET /people/invites/held-count` — how many invites wait, and whether the caller may send them.
          */
         public async heldInviteCount(): Promise<HeldInviteCountWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/held-count`)
             return await resp.json() as HeldInviteCountWire
+        }
+
+        /**
+         * `POST /people/athletes/:athleteId/own-login/help` — see the header.
+         */
+        public async helpAthleteLogin(athleteId: string, params: HelpRequest): Promise<LoginHelpWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                removePasskeys: params.removePasskeys,
+                sendTo:         params.sendTo,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/${encodeURIComponent(athleteId)}/own-login/help`, JSON.stringify(body), {headers})
+            return await resp.json() as LoginHelpWire
         }
 
         public async households(params: HouseholdsRequest): Promise<AdminHouseholdPageWire> {
@@ -856,9 +3146,32 @@ export namespace people {
         }
 
         /**
+         * `POST /people/athletes/:athleteId/own-login-invite` — invite the athlete to their own login. Staff
+         * with `athletes.edit` at the athlete's scope, or one of the athlete's active guardians. Refused
+         * under the academy's minimum age (never under 13) and for an athlete who already has a login. A
+         * minor's invite from staff waits for a guardian's yes (the active guardians are asked); a guardian
+         * sending it gives that yes. Idempotent per Idempotency-Key.
+         */
+        public async inviteAthleteOwnLogin(athleteId: string, params: InviteRequest): Promise<OwnLoginInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email: params.email,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/${encodeURIComponent(athleteId)}/own-login-invite`, JSON.stringify(body), {headers})
+            return await resp.json() as OwnLoginInviteWire
+        }
+
+        /**
          * `inviteTrialCandidate` — a child onto a future session with room (`leads.manage`).
          */
-        public async inviteTrialCandidate(params: InviteTrialCandidateRequest): Promise<TrialCandidateViewWire> {
+        public async inviteTrialCandidate(params: trials.InviteTrialCandidateRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -880,7 +3193,7 @@ export namespace people {
         /**
          * `joinWaitlist` — staff add a known child (or a new one) for a known guardian.
          */
-        public async joinWaitlist(params: JoinWaitlistRequest): Promise<WaitlistEntryViewWire> {
+        public async joinWaitlist(params: crm.JoinWaitlistRequest): Promise<WaitlistEntryViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -904,7 +3217,7 @@ export namespace people {
         /**
          * `adminLeads` — the board: leads (newest activity first), attribution, follow-ups due.
          */
-        public async leadBoard(params: LeadQueryRequest): Promise<LeadBoardWire> {
+        public async leadBoard(params: crm.LeadQueryRequest): Promise<LeadBoardWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 followUp:    params.followUp,
@@ -916,6 +3229,19 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/leads`, undefined, {query})
             return await resp.json() as LeadBoardWire
+        }
+
+        /**
+         * The athlete imports of this academy, newest first (the first 50), for the owner's "Undo this import".
+         */
+        public async listAthleteImports(): Promise<{
+    items: ImportBatchWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/imports`)
+            return await resp.json() as {
+    items: ImportBatchWire[]
+}
         }
 
         /**
@@ -944,7 +3270,7 @@ export namespace people {
         /**
          * `adminOffers`, newest first.
          */
-        public async listOffers(params: OfferQueryRequest): Promise<{
+        public async listOffers(params: crm.OfferQueryRequest): Promise<{
     offers: OfferViewWire[]
 }> {
             // Convert our params into the objects we need for the request
@@ -963,7 +3289,7 @@ export namespace people {
         /**
          * `adminRegistrations` — newest first. `registrations.review`.
          */
-        public async listRegistrations(params: RegistrationQueryRequest): Promise<{
+        public async listRegistrations(params: crm.RegistrationQueryRequest): Promise<{
     registrations: RegistrationViewWire[]
 }> {
             // Convert our params into the objects we need for the request
@@ -1002,7 +3328,7 @@ export namespace people {
         /**
          * `logLeadActivity`. The first real touch moves a new lead to Contacted.
          */
-        public async logLeadActivity(id: string, params: LogActivityRequest): Promise<LeadDetailWire> {
+        public async logLeadActivity(id: string, params: crm.LogActivityRequest): Promise<LeadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1024,7 +3350,7 @@ export namespace people {
          * `messageLeads` — consent-aware: marketing goes only to leads with recorded consent; the rest
          * are skipped with a reason. Notifications delivers (`lead-message-requested`).
          */
-        public async messageLeads(params: MessageLeadsRequest): Promise<MessageLeadsResultWire> {
+        public async messageLeads(params: crm.MessageLeadsRequest): Promise<MessageLeadsResultWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1046,7 +3372,7 @@ export namespace people {
         /**
          * `moveLead` — the stage machine; lost needs a reason, trial stages follow the booking.
          */
-        public async moveLead(id: string, params: MoveLeadRequest): Promise<LeadViewWire> {
+        public async moveLead(id: string, params: crm.MoveLeadRequest): Promise<LeadViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1074,6 +3400,54 @@ export namespace people {
             const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/mine`)
             return await resp.json() as {
     invites: MyInviteWire[]
+}
+        }
+
+        /**
+         * `GET /people/me/former-guardians` — the athlete's former guardians and what each one sees. The
+         * athlete themself only, after their handover.
+         */
+        public async myFormerGuardians(): Promise<{
+    guardians: FormerGuardianWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/me/former-guardians`)
+            return await resp.json() as {
+    guardians: FormerGuardianWire[]
+}
+        }
+
+        /**
+         * `myTrialVideoConsents` (ACA-2584) — the trialists on the trial requests the caller made as the
+         * guardian, each with the trial video consent as it stands, so the family app can show "Paper form
+         * on file" and let the guardian confirm or withdraw it (`setMyTrialVideoConsent`, against
+         * `textVersion`). Only the request's own guardian account; ids, the child's first name and the
+         * consent only, and whether the guardian may answer it (`canDecide`, false from the trialist's
+         * 18th birthday, R6). Flag off: not_found, like every endpoint here.
+         */
+        public async myTrialVideoConsents(): Promise<{
+    items: trials.MyTrialVideoConsentWire[]
+    textVersion: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/trials/video-consents/mine`)
+            return await resp.json() as {
+    items: trials.MyTrialVideoConsentWire[]
+    textVersion: string
+}
+        }
+
+        /**
+         * `GET /people/own-login-approvals` — the own-login invites waiting for the caller's yes: only for
+         * children the caller is an active guardian of, here. Names only their own child.
+         */
+        public async ownLoginApprovals(): Promise<{
+    approvals: OwnLoginApprovalWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/own-login-approvals`)
+            return await resp.json() as {
+    approvals: OwnLoginApprovalWire[]
 }
         }
 
@@ -1146,7 +3520,7 @@ export namespace people {
         /**
          * `recordTrial` — attended moves the lead to Trial done; a no-show stays for rebooking.
          */
-        public async recordTrial(bookingId: string, params: RecordTrialRequest): Promise<LeadViewWire> {
+        public async recordTrial(bookingId: string, params: crm.RecordTrialRequest): Promise<LeadViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1167,7 +3541,7 @@ export namespace people {
         /**
          * `recordTrialAttendance` — attended / no-show once the session started (coach or desk).
          */
-        public async recordTrialAttendance(candidateId: string, params: RecordTrialAttendanceRequest): Promise<TrialCandidateViewWire> {
+        public async recordTrialAttendance(candidateId: string, params: trials.RecordTrialAttendanceRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1184,14 +3558,24 @@ export namespace people {
         }
 
         /**
-         * `recordTrialVideoConsent` — the trial registration's video consent (granted, refused or
-         * withdrawn). Granting checks the giver against the trialist's age today and needs the request
-         * to name the current consent text (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`, the words the console
-         * showed), so every stored consent traces to a text; another or no version answers
-         * failed_precondition. A refusal is always accepted. Audited as `trial_booking.saved`
-         * (`videoConsent`, the decision, who gave it and the text version).
+         * `recordTrialVideoConsent` — staff put the family's SIGNED PAPER FORM on file (a yes), or record a
+         * refusal or withdrawal the family made. ACA-2584 (CTO ruling, FIG-88): staff can never record the
+         * consent as if the guardian (or the trialist) gave it, so a yes needs the scan, the academy's
+         * consent form version and the attestation (`people_trial_video_paper_form_required`) and is stored
+         * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
+         * withdraws it themself (`setMyTrialVideoConsent`). Once the guardian answered in the family app,
+         * staff can't put paper over it (`people_trial_video_decided_by_guardian`, as safety refuses it).
+         * R8 (D1): from 18 the trialist decides. A desk decision credited to the trialist (their own
+         * refusal, or their own signed form, which a paper yes from 18 must be) is theirs: the guardian's
+         * answers from the trialist's childhood neither block it nor are carried over onto it, so it takes
+         * effect (an own yes is valid, an own no is recorded as the trialist's).
+         * A refusal is always accepted and publishes `trial-video-consent-changed` (video-analysis deletes
+         * the trialist's clips and stats). Audited as `trial_booking.saved` with ids, the form version and
+         * the decision only. The record and its audit commit first; the scan is bound to the trialist's
+         * record only after that, and a retry with the same scan finds its own paper form and only binds
+         * the scan (no second record or audit), so a failure never burns the upload.
          */
-        public async recordTrialVideoConsent(candidateId: string, params: RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> {
+        public async recordTrialVideoConsent(candidateId: string, params: trials.RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1199,14 +3583,37 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                givenBy:     params.givenBy,
-                granted:     params.granted,
-                textVersion: params.textVersion,
+                attest:             params.attest,
+                attestationVersion: params.attestationVersion,
+                givenBy:            params.givenBy,
+                granted:            params.granted,
+                paperForm:          params.paperForm,
+                textVersion:        params.textVersion,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent`, JSON.stringify(body), {headers})
             return await resp.json() as TrialCandidateViewWire
+        }
+
+        /**
+         * `PUT /people/own-login-invites/:id/refuse` — an active guardian of the athlete says no. The invite
+         * is withdrawn and the staff member who sent it is told (no reason text: a code-free notice).
+         * The guardian themself only. Idempotent.
+         */
+        public async refuseOwnLogin(id: string, params: DecideRequest): Promise<{
+    refused: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/own-login-invites/${encodeURIComponent(id)}/refuse`, undefined, {headers})
+            return await resp.json() as {
+    refused: boolean
+}
         }
 
         public async registerGuestAthlete(params: RegisterGuestRequest): Promise<RegisterGuestResultWire> {
@@ -1283,7 +3690,7 @@ export namespace people {
         /**
          * `removeFromWaitlist` — a live offer is withdrawn with it.
          */
-        public async removeFromWaitlist(entryId: string, params: RemoveEntryRequest): Promise<WaitlistEntryViewWire> {
+        public async removeFromWaitlist(entryId: string, params: crm.RemoveEntryRequest): Promise<WaitlistEntryViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1387,7 +3794,7 @@ export namespace people {
          * `respondOffer` — the family answers (or staff record it on their behalf). Accepting places
          * the child; declining frees the place and the next family is offered it at once.
          */
-        public async respondOffer(offerId: string, params: RespondOfferRequest): Promise<OfferViewWire> {
+        public async respondOffer(offerId: string, params: crm.RespondOfferRequest): Promise<OfferViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1402,6 +3809,22 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/respond`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+
+        /**
+         * `POST /people/registrations/:id/kit/put-backs/retry`: put the registration's dead-lettered kit
+         * put-backs back on the relay's queue. Academy admins (`workflows.manage` on the registration's
+         * scope); audited; idempotent.
+         */
+        public async retryRegistrationKitPutBack(id: string, params: crm.RetryRegistrationKitPutBackRequest): Promise<RegistrationKitPutBackRetryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/registrations/${encodeURIComponent(id)}/kit/put-backs/retry`, undefined, {headers})
+            return await resp.json() as RegistrationKitPutBackRetryWire
         }
 
         /**
@@ -1483,7 +3906,7 @@ export namespace people {
     q: string
     limit?: number
 }): Promise<{
-    items: LeadSearchHitWire[]
+    items: crm.LeadSearchHitWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -1494,7 +3917,7 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/search/leads`, undefined, {query})
             return await resp.json() as {
-    items: LeadSearchHitWire[]
+    items: crm.LeadSearchHitWire[]
 }
         }
 
@@ -1527,7 +3950,7 @@ export namespace people {
         /**
          * `sendOffer` — offer a free place now; out of turn needs a reason.
          */
-        public async sendOffer(entryId: string, params: SendOfferRequest): Promise<OfferViewWire> {
+        public async sendOffer(entryId: string, params: crm.SendOfferRequest): Promise<OfferViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1566,7 +3989,11 @@ export namespace people {
         }
 
         /**
-         * Guardians record their own decision; staff record one on a guardian's behalf.
+         * The guardian's own decision on photo, emergency treatment (`medical`) and transport. ACA-2584
+         * (CTO ruling, FIG-88): staff can NEVER record a consent as if the guardian gave it, so a staff
+         * caller answers `people_consent_staff_cannot_record` (they put the guardian's signed paper form
+         * on file through safety instead). The decision goes to the Consent Centre, the one store
+         * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
          */
         public async setConsents(athleteId: string, params: SetConsentsRequest): Promise<GuardianViewWire> {
             // Convert our params into the objects we need for the request
@@ -1630,6 +4057,56 @@ export namespace people {
         }
 
         /**
+         * `setMyTrialVideoConsent` (ACA-2584) — the guardian who made the trial request answers the
+         * trial video consent themself, in the family app: a yes CONFIRMS a paper form on file (it becomes
+         * their own decision, against the current consent text) or gives it fresh; a no refuses or
+         * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
+         * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
+         * with no guardian account keep the paper form as it is. R6: from 18 the trialist decides, so the
+         * guardian's yes and no are both refused (`people_trial_video_adult_trialist_decides`) and nothing
+         * is purged.
+         */
+        public async setMyTrialVideoConsent(candidateId: string, params: trials.SetMyTrialVideoConsentRequest): Promise<TrialVideoConsentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                granted:     params.granted,
+                textVersion: params.textVersion,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent/mine`, JSON.stringify(body), {headers})
+            return await resp.json() as TrialVideoConsentWire
+        }
+
+        /**
+         * `PUT /people/me/former-guardians/:userId/share` — the athlete chooses what a former guardian sees:
+         * nothing, `payments` (may pay the athlete's fees and bookings; sees nothing else), or `everything`
+         * (the guardian link is active again; the athlete can take it back here at any time). Consents stay
+         * the athlete's own whatever they share. The athlete themself only, in their own session, after
+         * their handover. Audited; the guardian is told. Idempotent.
+         */
+        public async shareWithFormerGuardian(userId: string, params: ShareRequest): Promise<FormerGuardianWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                areas: params.areas,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/me/former-guardians/${encodeURIComponent(userId)}/share`, JSON.stringify(body), {headers})
+            return await resp.json() as FormerGuardianWire
+        }
+
+        /**
          * The academy's public link. Public: no sign-in by design — the guardian's account is made
          * when the child is waitlisted or placed. Idempotency-Key dedupes double submits.
          */
@@ -1668,6 +4145,13 @@ export namespace people {
         version: number
         answers: { [key: string]: any }
     } | null
+
+    /**
+     * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+     * both ticked, and the text version shown). Required while `people.guardianAttestation` is on;
+     * stored as evidence whenever valid.
+     */
+    guardianAttestation?: GuardianAttestationWire | null
 }): Promise<{
     id: string
 }> {
@@ -1678,17 +4162,18 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                acceptTerms:      params.acceptTerms,
-                athleteId:        params.athleteId,
-                child:            params.child,
-                form:             params.form,
-                guardian:         params.guardian,
-                marketingConsent: params.marketingConsent,
-                message:          params.message,
-                preferredTeamId:  params.preferredTeamId,
-                referralCode:     params.referralCode,
-                sportKey:         params.sportKey,
-                windowId:         params.windowId,
+                acceptTerms:         params.acceptTerms,
+                athleteId:           params.athleteId,
+                child:               params.child,
+                form:                params.form,
+                guardian:            params.guardian,
+                guardianAttestation: params.guardianAttestation,
+                marketingConsent:    params.marketingConsent,
+                message:             params.message,
+                preferredTeamId:     params.preferredTeamId,
+                referralCode:        params.referralCode,
+                sportKey:            params.sportKey,
+                windowId:            params.windowId,
             }
 
             // Now make the actual call to the API
@@ -1701,7 +4186,7 @@ export namespace people {
         /**
          * The family app: the signed-in guardian asks for a place (`registrations.submit`).
          */
-        public async submitRegistration(params: SubmitRequest): Promise<RegistrationViewWire> {
+        public async submitRegistration(params: crm.SubmitRequest): Promise<RegistrationViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1709,17 +4194,18 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                acceptTerms:      params.acceptTerms,
-                athleteId:        params.athleteId,
-                child:            params.child,
-                form:             params.form,
-                guardian:         params.guardian,
-                marketingConsent: params.marketingConsent,
-                message:          params.message,
-                preferredTeamId:  params.preferredTeamId,
-                referralCode:     params.referralCode,
-                sportKey:         params.sportKey,
-                windowId:         params.windowId,
+                acceptTerms:         params.acceptTerms,
+                athleteId:           params.athleteId,
+                child:               params.child,
+                form:                params.form,
+                guardian:            params.guardian,
+                guardianAttestation: params.guardianAttestation,
+                marketingConsent:    params.marketingConsent,
+                message:             params.message,
+                preferredTeamId:     params.preferredTeamId,
+                referralCode:        params.referralCode,
+                sportKey:            params.sportKey,
+                windowId:            params.windowId,
             }
 
             // Now make the actual call to the API
@@ -1812,6 +4298,39 @@ export namespace people {
         }
 
         /**
+         * `trialVideoPaperFormFileUrl` (ACA-2584) — a 5-minute link to the scan of the signed trial video
+         * paper form: the request's own guardian (it is their form), or staff who may put the form on file
+         * at the trial's team. Anyone else, a legacy record with no scan, or no paper form answers
+         * not_found.
+         */
+        public async trialVideoPaperFormFileUrl(candidateId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent/paper-form/file`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
+        public async undoAthleteImport(batchId: string, params: UndoAthleteImportRequest): Promise<UndoAthleteImportResult> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/imports/${encodeURIComponent(batchId)}/undo`, JSON.stringify(params))
+            return await resp.json() as UndoAthleteImportResult
+        }
+
+        /**
+         * What an undo of this athlete import would do: read it before confirming. Changes nothing.
+         */
+        public async undoAthleteImportPreview(batchId: string): Promise<ImportUndoPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/imports/${encodeURIComponent(batchId)}/undo-preview`)
+            return await resp.json() as ImportUndoPreviewWire
+        }
+
+        /**
          * `GET|POST /people/leads/unsubscribe/:token` — PUBLIC (the link in CRM marketing mail and its
          * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
          * scanners must not unsubscribe anyone); POST withdraws the marketing consent. Rate-limited per IP.
@@ -1868,7 +4387,7 @@ export namespace people {
         /**
          * `updateLead`. Marketing-consent changes are logged on the lead.
          */
-        public async updateLead(id: string, params: UpdateLeadRequest): Promise<LeadViewWire> {
+        public async updateLead(id: string, params: crm.UpdateLeadRequest): Promise<LeadViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1921,14 +4440,15 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                canPickUp:     params.canPickUp,
-                communication: params.communication,
-                consents:      params.consents,
-                custodyNote:   params.custodyNote,
-                guardian:      params.guardian,
-                isPrimary:     params.isPrimary,
-                order:         params.order,
-                relationship:  params.relationship,
+                canPickUp:         params.canPickUp,
+                communication:     params.communication,
+                consents:          params.consents,
+                custodyNote:       params.custodyNote,
+                guardian:          params.guardian,
+                isPrimary:         params.isPrimary,
+                order:             params.order,
+                parentalAuthority: params.parentalAuthority,
+                relationship:      params.relationship,
             }
 
             // Now make the actual call to the API
@@ -1969,7 +4489,7 @@ export namespace people {
         /**
          * `withdrawOffer` — the child goes back to waiting.
          */
-        public async withdrawOffer(offerId: string, params: WithdrawOfferRequest): Promise<OfferViewWire> {
+        public async withdrawOffer(offerId: string, params: crm.WithdrawOfferRequest): Promise<OfferViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1984,2141 +4504,5 @@ export namespace people {
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/withdraw`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
         }
-    }
-
-    export interface AcceptRequest {
-        /**
-         * Optional proof: one of the children's dates of birth (YYYY-MM-DD).
-         */
-        dateOfBirth?: string
-
-        idempotencyKey: string
-    }
-
-    export interface AddDocumentRequest {
-        idempotencyKey: string
-        type: string
-        label?: string | null
-        number?: string | null
-        issuedOn?: string | null
-        expiresOn?: string | null
-    }
-
-    export interface ArchiveDocumentRequest {
-        /**
-         * true archives, false brings it back.
-         */
-        archived: boolean
-
-        idempotencyKey: string
-    }
-
-    export interface ArchiveRequest {
-        idempotencyKey: string
-        ids: string[]
-        reason?: string
-    }
-
-    export interface AthleteAvatarResponse {
-        avatar: AvatarWire | null
-    }
-
-    export interface AthleteDataExportWire {
-        generatedAt: string
-        /**
-         * Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`.
-         */
-        dataRegion: string
-
-        athlete: AthleteWire
-        enrollments: {
-            id: string
-            athleteId: string
-            teamId: string
-            seasonId: string
-            sportKey: string
-            squadRole: string
-            jerseyNumber: number | null
-            startedOn: string
-            endedOn: string | null
-            endReason: string | null
-            transferId: string | null
-            attributeSetVersion: number
-            attributes: { [key: string]: number | string | boolean }
-            team: TeamRefWire
-        }[]
-        guardians: GuardianViewWire[]
-        consents: ConsentSummaryWire
-        documents: DocumentViewWire[]
-        timeline: TimelineEntryWire[]
-    }
-
-    export interface AthleteListRequest {
-        q?: string
-        teamId?: string
-        membership?: string
-        status?: string
-        sportKey?: string
-        branchScopeId?: string
-        eligibility?: string
-        documentAlert?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface AthletePickerRequest {
-        q?: string
-        limit?: number
-    }
-
-    export interface BookTrialRequest {
-        idempotencyKey: string
-        sessionId: string
-    }
-
-    export interface BulkRequest {
-        idempotencyKey: string
-        athleteIds: string[]
-        /**
-         * `{ kind: "status", action, reason? }` or `{ kind: "enroll", teamId }`.
-         */
-        action: {
-            kind: string
-            action?: string
-            reason?: string
-            teamId?: string
-        }
-    }
-
-    export interface ChangeEmailRequest {
-        email: string
-        /**
-         * The guardian's name for the new address (defaults to the current contact's name).
-         */
-        firstName?: string
-
-        lastName?: string
-        idempotencyKey: string
-    }
-
-    export interface ConvertTrialCandidateRequest {
-        idempotencyKey: string
-    }
-
-    export interface CreateAthleteRequest {
-        idempotencyKey: string
-        athlete: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-            medicalNotes?: string | null
-        }
-        guardians: GuardianDraftWire[]
-        documents: DocumentDraftWire[]
-        enrollment: {
-            teamId: string
-            squadRole?: string
-            jerseyNumber?: number | null
-        } | null
-        /**
-         * The first membership: commerce creates it (and the first invoice) from `athlete-registered`.
-         */
-        membership: {
-            planId: string
-            payer: number
-        } | null
-
-        /**
-         * Owner / admin: enroll outside the age group.
-         */
-        ageOverride?: boolean
-    }
-
-    export interface CreateLeadRequest {
-        idempotencyKey: string
-        source: string
-        sourceDetail?: string | null
-        referredByUserId?: string | null
-        contact: {
-            firstName: string
-            lastName: string
-            email?: string | null
-            phone?: string | null
-        }
-        child?: {
-            firstName: string
-            dateOfBirth?: string | null
-        } | null
-        sportKey?: string | null
-        branchScopeId?: string | null
-        marketingConsent: boolean
-        followUpOn?: string | null
-        note?: string | null
-    }
-
-    export interface CreateTrialSlotRequest {
-        idempotencyKey: string
-        teamId: string
-        startsAt: string
-        durationMinutes: number
-        venue?: string | null
-        capacity: number
-    }
-
-    export interface DecideRegistrationRequest {
-        idempotencyKey: string
-        /**
-         * start_review | accept | waitlist | decline | withdraw
-         */
-        decision: string
-
-        teamId?: string
-        planId?: string
-        /**
-         * Accept only: a promo code for the first invoice (a discount targeting registrations).
-         */
-        promoCode?: string
-
-        reason?: string
-        ageOverride?: boolean
-    }
-
-    export interface DecideTransferRequest {
-        idempotencyKey: string
-        /**
-         * approve | reject (note required) | cancel
-         */
-        decision: string
-
-        note?: string
-    }
-
-    export interface DecideTrialCandidateRequest {
-        idempotencyKey: string
-        /**
-         * offer | waitlist | decline
-         */
-        decision: string
-
-        note?: string | null
-    }
-
-    export interface DocumentActionRequest {
-        idempotencyKey: string
-    }
-
-    export interface DocumentActionRequest {
-        idempotencyKey: string
-    }
-
-    export interface DocumentDraftWire {
-        type: string
-        label?: string | null
-        number?: string | null
-        issuedOn?: string | null
-        expiresOn?: string | null
-    }
-
-    export interface EligibilityPreviewRequest {
-        teamId: string
-        dateOfBirth?: string
-        documents?: {
-            type: string
-            expiresOn?: string | null
-        }[]
-        athleteId?: string
-    }
-
-    export interface EndEnrollmentRequest {
-        idempotencyKey: string
-        reason: string
-        endedOn?: string
-    }
-
-    export interface EnrollRequest {
-        idempotencyKey: string
-        athleteId: string
-        teamId: string
-        squadRole?: string
-        jerseyNumber?: number | null
-        startedOn?: string
-        /**
-         * Owner / admin only: outside the age group (playing up).
-         */
-        ageOverride?: boolean
-
-        /**
-         * The academy's custom fields (row 2.52b), validated against structure's definitions for the
-         * team's sport. Sent by forms that show the fields — only then are required fields enforced.
-         */
-        customAttributes?: { [key: string]: string | number | boolean }
-    }
-
-    export interface FamilyInviteWire {
-        id: string
-        /**
-         * guardian | athlete_self
-         */
-        kind: string
-
-        /**
-         * held | sent | accepted | revoked | expired
-         */
-        status: string
-
-        /**
-         * email | paper
-         */
-        channel: string
-
-        guardianUserId: string
-        guardianName: string
-        guardianEmail: string
-        athleteIds: string[]
-        athleteNames: string[]
-        createdAt: string
-        expiresAt: string
-        acceptedAt: string | null
-        resendCount: number
-        paperReason: string | null
-    }
-
-    export interface GuardianDraftWire {
-        /**
-         * An existing guardian of this academy …
-         */
-        userId?: string
-
-        /**
-         * … or a new one (an identity account with this email is reused).
-         */
-        firstName?: string
-
-        lastName?: string
-        email?: string
-        phone?: string | null
-        relationship: string
-        isPrimary?: boolean
-        consents?: { [key: string]: boolean }
-        custodyNote?: string | null
-        canPickUp?: boolean
-        communication?: {
-            channels: string[]
-            language: string
-        }
-    }
-
-    export interface GuardianImportResultWire {
-        dryRun: boolean
-        total: number
-        valid: number
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: GuardianImportRowWire[]
-        /**
-         * `athleteId:userId` of each link a commit made inside the request (empty on a dry run or when queued).
-         */
-        created: string[]
-
-        /**
-         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
-         */
-        failed: {
-            line: number
-            reason: string
-        }[]
-
-        /**
-         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
-         */
-        jobId: string | null
-
-        /**
-         * True when the commit runs in the background: `created` is empty and the job reports the rest.
-         */
-        queued: boolean
-    }
-
-    export interface GuardianImportRowWire {
-        line: number
-        raw: { [key: string]: string }
-        errors: {
-            field: string
-            message: string
-        }[]
-        warnings: string[]
-    }
-
-    export interface GuardianInviteStateWire {
-        userId: string
-        name: string
-        /**
-         * pending_claim | pending_confirmation | active | suspended
-         */
-        linkStatus: string
-
-        invite: FamilyInviteWire | null
-    }
-
-    export interface GuestVisitWire {
-        athleteId: string
-        validUntil: string
-        consentVersion: string
-        photoConsent: boolean
-        medicalConsent: boolean
-    }
-
-    export interface HeldInviteCountWire {
-        /**
-         * Held invites for children the caller manages guardians of.
-         */
-        held: number
-
-        /**
-         * The caller may send them (`guardians.manage`); the server's answer, never recomputed.
-         */
-        canSend: boolean
-
-        /**
-         * The academy is live: new invites are sent at once; false: they are held until Mark live.
-         */
-        live: boolean
-    }
-
-    export interface HouseholdsRequest {
-        q?: string
-        branchScopeId?: string
-        owing?: boolean
-        missingConsents?: boolean
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ImportGuardiansRequest {
-        idempotencyKey: string
-        csv: string
-        dryRun: boolean
-        /**
-         * Hold the families' invite emails (J6): links are created pending and no email goes out
-         * until staff run "send invites" (`POST /people/invites/send-held`).
-         */
-        holdInvites?: boolean
-    }
-
-    export interface ImportRequest {
-        idempotencyKey: string
-        csv: string
-        dryRun: boolean
-        /**
-         * Hold the families' invite emails (J6): the guardians' links are created pending, but no
-         * email goes out until staff run "send invites" (`POST /people/invites/send-held`).
-         */
-        holdInvites?: boolean
-    }
-
-    export interface InviteAcceptedWire {
-        inviteId: string
-        tenantId: string
-        athleteIds: string[]
-        /**
-         * active | pending_confirmation (the account's address isn't verified yet).
-         */
-        status: string
-    }
-
-    export interface InvitePreviewWire {
-        inviteId: string
-        academyName: string
-        academyLogoUrl: string | null
-        /**
-         * The invited address, masked (`m•••@example.com`).
-         */
-        maskedEmail: string
-
-        /**
-         * guardian | athlete_self
-         */
-        kind: string
-
-        expiresAt: string
-    }
-
-    export interface InviteTrialCandidateRequest {
-        idempotencyKey: string
-        slotId: string
-        child: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-        }
-        guardian: {
-            firstName: string
-            lastName: string
-            email: string
-            phone: string | null
-        }
-        source?: string | null
-    }
-
-    export interface JoinWaitlistRequest {
-        idempotencyKey: string
-        teamId: string
-        athleteId?: string
-        child?: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-        }
-        guardianUserId: string
-        priority?: string
-        note?: string
-    }
-
-    export interface LeadQueryRequest {
-        q?: string
-        source?: string
-        ownerUserId?: string
-        /**
-         * `due` = follow-up due or overdue.
-         */
-        followUp?: string
-    }
-
-    /**
-     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
-     */
-    export interface LeadSearchHitWire {
-        kind: "lead"
-        id: string
-        /**
-         * The contact's full name.
-         */
-        title: string
-
-        /**
-         * The pipeline stage (`new`, `contacted` …).
-         */
-        subtitle: string | null
-
-        scopeId: string | null
-    }
-
-    export interface LinkStatusRequest {
-        reason?: string
-        idempotencyKey: string
-    }
-
-    export interface LinkStatusRequest {
-        reason?: string
-        idempotencyKey: string
-    }
-
-    export interface LogActivityRequest {
-        idempotencyKey: string
-        /**
-         * note | call | email | whatsapp | meeting
-         */
-        kind: string
-
-        body: string
-        followUpOn?: string | null
-    }
-
-    export interface MessageLeadsRequest {
-        idempotencyKey: string
-        leadIds: string[]
-        /**
-         * service | marketing
-         */
-        purpose: string
-
-        /**
-         * email | whatsapp | sms
-         */
-        channel: string
-
-        body: string
-    }
-
-    export interface MoveLeadRequest {
-        idempotencyKey: string
-        to: string
-        lostReason?: string
-        note?: string
-    }
-
-    export interface MyInviteWire {
-        tenantId: string
-        /**
-         * How many children the invite claims (no names before the address is claimed).
-         */
-        childCount: number
-
-        inviteId: string
-        academyName: string
-        academyLogoUrl: string | null
-        /**
-         * The invited address, masked (`m•••@example.com`).
-         */
-        maskedEmail: string
-
-        /**
-         * guardian | athlete_self
-         */
-        kind: string
-
-        expiresAt: string
-    }
-
-    export interface OfferQueryRequest {
-        /**
-         * sent | accepted | declined | expired | withdrawn (effective state)
-         */
-        state?: string
-
-        teamId?: string
-    }
-
-    export interface QuickAddRequest {
-        idempotencyKey: string
-        athlete: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-        }
-        guardian: {
-            email: string
-            /**
-             * Optional: until typed, the contact is the address's name part + the child's surname.
-             */
-            firstName?: string
-
-            lastName?: string
-            /**
-             * Defaults to `guardian`.
-             */
-            relationship?: string
-        }
-    }
-
-    export interface RecordTrialAttendanceRequest {
-        idempotencyKey: string
-        attended: boolean
-    }
-
-    export interface RecordTrialRequest {
-        idempotencyKey: string
-        attended: boolean
-        /**
-         * recommend | not_ready | other_team
-         */
-        outcome?: string | null
-
-        note?: string | null
-    }
-
-    export interface RecordTrialVideoConsentRequest {
-        idempotencyKey: string
-        granted: boolean
-        /**
-         * guardian | trialist
-         */
-        givenBy: string
-
-        /**
-         * The consent text version the staff showed (`apps/academorix/docs/src/internal/policies/ai-consent-texts.md` B10). A grant
-         * needs the current one; a refusal or withdrawal never does.
-         */
-        textVersion?: string
-    }
-
-    export interface RegisterGuestRequest {
-        idempotencyKey: string
-        athlete: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-        }
-        guardian: {
-            email: string
-            firstName?: string
-            lastName?: string
-            relationship?: string
-        }
-        consent: {
-            /**
-             * The consent text version the guardian accepted.
-             */
-            version: string
-
-            /**
-             * The academy's visitor terms: required.
-             */
-            terms: boolean
-
-            photo: boolean
-            medical: boolean
-        }
-        /**
-         * Last day the guest may book (YYYY-MM-DD); default 14 days, at most 90.
-         */
-        validUntil?: string | null
-    }
-
-    export interface RegisterGuestResultWire {
-        guest: GuestVisitWire
-        athlete: AthleteWire
-        guardians: GuardianViewWire[]
-        documents: DocumentViewWire[]
-        enrollment: EnrollmentWire | null
-        membership: null
-        invoice: null
-        membershipRequested: boolean
-    }
-
-    export interface RegistrationQueryRequest {
-        /**
-         * a status, or `open` (submitted + in review + waitlisted)
-         */
-        status?: string
-
-        channel?: string
-        sportKey?: string
-    }
-
-    export interface RejectDocumentRequest {
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface RemoveEntryRequest {
-        idempotencyKey: string
-        reason: string
-    }
-
-    export interface RemoveGuardianLinkRequest {
-        idempotencyKey: string
-    }
-
-    export interface ReplaceDocumentRequest {
-        idempotencyKey: string
-        /**
-         * Defaults to the old record's type / label.
-         */
-        type?: string
-
-        label?: string | null
-        number?: string | null
-        issuedOn?: string | null
-        expiresOn?: string | null
-    }
-
-    export interface RequestTransferRequest {
-        idempotencyKey: string
-        enrollmentId: string
-        toTeamId: string
-        effectiveOn: string
-        reason: string
-        carryOver?: {
-            attributes?: boolean
-            squadRole?: boolean
-            jerseyNumber?: boolean
-        }
-    }
-
-    export interface RespondOfferRequest {
-        idempotencyKey: string
-        accept: boolean
-        reason?: string
-    }
-
-    export interface RosterPlayerWire {
-        enrollmentId: string
-        athleteId: string
-        name: string
-        age: number
-        jerseyNumber: number | null
-        position: string | null
-        squadRole: string
-        eligibility: string
-        startedOn: string
-    }
-
-    export interface RosterTeamWire {
-        teamId: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-        branchName: string
-        seasonId: string
-        seasonName: string
-        capacity: number
-        players: RosterPlayerWire[]
-        staff: {
-            staffId: string
-            name: string
-            role: string
-        }[]
-        positions: string[]
-        alert: string | null
-    }
-
-    export interface SaveAthleteAvatarRequest {
-        idempotencyKey: string
-        /**
-         * The athlete's choices (style, head, skin, hair, expression, background, extras, character:
-         * preset ids, every key optional); null goes back to the avatar picked from their id. Typed loosely on
-         * purpose: a typed object would let Encore drop an unknown key (a `photo` URL) before
-         * `parseAvatarConfig` sees it, and the allow-list must refuse it instead.
-         */
-        avatar: { [key: string]: any } | null
-    }
-
-    export type SearchHitKind = "athlete" | "guardian" | "team" | "document"
-
-    export interface SearchHitWire {
-        kind: SearchHitKind
-        /**
-         * The record to open: athlete id, guardian user id, team id or document id.
-         */
-        id: string
-
-        title: string
-        subtitle: string | null
-        /**
-         * The athlete a guardian / document belongs to (or the athlete itself), for deep links.
-         */
-        athleteId: string | null
-    }
-
-    export interface SearchRequest {
-        q: string
-        limit?: number
-    }
-
-    export interface SearchResponseWire {
-        items: SearchHitWire[]
-    }
-
-    export interface SendHeldInvitesResultWire {
-        /**
-         * Held invites sent by this call.
-         */
-        sent: number
-
-        /**
-         * Held invites you may send that are still waiting (a call sends at most 100).
-         */
-        remaining: number
-    }
-
-    export interface SendOfferRequest {
-        idempotencyKey: string
-        expiresAt?: string
-        planId?: string
-        /**
-         * Required when the child isn't first in line.
-         */
-        reason?: string
-    }
-
-    export interface SetConsentsRequest {
-        idempotencyKey: string
-        consents: { [key: string]: boolean }
-        /**
-         * Staff: whose decision this is. Guardians: omitted (or themselves).
-         */
-        guardianUserId?: string
-    }
-
-    export interface SetPreferencesRequest {
-        idempotencyKey: string
-        communication: {
-            channels: string[]
-            language: string
-        }
-        guardianUserId?: string
-    }
-
-    export interface SetStatusRequest {
-        idempotencyKey: string
-        action: string
-        reason?: string
-    }
-
-    export interface SubmitRequest {
-        idempotencyKey: string
-        child: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-            medicalNotes?: string | null
-        }
-        athleteId?: string | null
-        guardian: {
-            firstName: string
-            lastName: string
-            email: string
-            phone: string | null
-        }
-        sportKey: string
-        preferredTeamId?: string | null
-        windowId?: string | null
-        marketingConsent: boolean
-        acceptTerms?: boolean
-        message?: string | null
-        /**
-         * Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error.
-         */
-        referralCode?: string | null
-
-        /**
-         * Row 12.37: answers to the academy's own questions (`form` in the options), when it has some.
-         */
-        form?: {
-            key: string
-            version: number
-            answers: { [key: string]: any }
-        } | null
-    }
-
-    export interface TransferPreviewRequest {
-        enrollmentId: string
-        toTeamId: string
-        effectiveOn: string
-    }
-
-    export interface TransfersRequest {
-        /**
-         * requested | approved | rejected | completed | cancelled | open
-         */
-        status?: string
-
-        athleteId?: string
-    }
-
-    export interface UpdateAthleteRequest {
-        idempotencyKey: string
-        patch: {
-            firstName?: string
-            lastName?: string
-            dateOfBirth?: string
-            gender?: string
-            medicalNotes?: string | null
-        }
-        /**
-         * The athlete's `version` as the form loaded it. A different one is `aborted`: someone else
-         * saved first. Every client of ours sends it (the typed client requires it).
-         */
-        expectedVersion?: number
-    }
-
-    export interface UpdateDocumentRequest {
-        idempotencyKey: string
-        type?: string
-        label?: string | null
-        number?: string | null
-        issuedOn?: string | null
-        expiresOn?: string | null
-    }
-
-    export interface UpdateLeadRequest {
-        idempotencyKey: string
-        patch: {
-            ownerUserId?: string | null
-            followUpOn?: string | null
-            sourceDetail?: string | null
-            sportKey?: string | null
-            contact?: {
-                firstName: string
-                lastName: string
-                email: string | null
-                phone: string | null
-            }
-            /**
-             * Recorded on the lead's behalf (in person / phone); every change is logged.
-             */
-            marketingConsent?: boolean
-        }
-    }
-
-    export interface UpsertGuardianLinkRequest {
-        idempotencyKey: string
-        /**
-         * An existing guardian (`userId`) or a new one (name + email; an account is reused).
-         */
-        guardian: {
-            userId?: string
-            firstName?: string
-            lastName?: string
-            email?: string
-            phone?: string | null
-            isPrimary?: boolean
-            consents?: { [key: string]: boolean }
-            custodyNote?: string | null
-            canPickUp?: boolean
-            communication?: {
-                channels: string[]
-                language: string
-            }
-        }
-
-        relationship: string
-        isPrimary?: boolean
-        order?: number
-        custodyNote?: string | null
-        canPickUp?: boolean
-        communication?: {
-            channels: string[]
-            language: string
-        }
-        consents?: { [key: string]: boolean }
-    }
-
-    export interface WithdrawOfferRequest {
-        idempotencyKey: string
-        reason: string
-    }
-
-    export interface AdminAthleteDetailWire {
-        athlete: AthleteWire
-        age: number
-        lastStatusChange: {
-            action: string
-            reason: string | null
-            at: string
-            byName: string
-        } | null
-        statusActions: StatusActionOptionWire[]
-        guardians: GuardianViewWire[]
-        consents: ConsentSummaryWire
-        documents: DocumentViewWire[]
-        enrollments: {
-            id: string
-            athleteId: string
-            teamId: string
-            seasonId: string
-            sportKey: string
-            squadRole: string
-            jerseyNumber: number | null
-            startedOn: string
-            endedOn: string | null
-            endReason: string | null
-            transferId: string | null
-            attributeSetVersion: number
-            attributes: { [key: string]: number | string | boolean }
-            team: TeamRefWire
-            branchName: string
-            seasonName: string
-        }[]
-        transfers: TransferViewWire[]
-        timeline: TimelineEntryWire[]
-        eligibility: AthleteEligibilityWire
-        attendance: {
-            rate: number | null
-            recent: {
-                eventId: string
-                title: string
-                startsAt: string
-                teamName: string
-                status: string | null
-            }[]
-        }
-        membership: {
-            id: string
-            status: string
-            planName: string
-            payerUserId: string
-            payerName: string
-        } | null
-        can: {
-            edit: boolean
-            changeStatus: boolean
-            manageGuardians: boolean
-            manageDocuments: boolean
-            verifyDocuments: boolean
-            enroll: boolean
-            requestTransfer: boolean
-            decideTransfers: boolean
-            overrideAge: boolean
-            assess: boolean
-        }
-    }
-
-    export interface AdminAthletePageWire {
-        items: AdminAthleteRowWire[]
-        nextCursor: string | null
-        total: number
-    }
-
-    export interface AdminAthleteRowWire {
-        athlete: AthleteWire
-        age: number
-        teams: TeamRefWire[]
-        guardians: {
-            name: string
-            phone: string | null
-            email: string
-            isPayer: boolean
-            userId: string
-            relationship: string
-            isPrimary: boolean
-        }[]
-        membershipStatus: string | null
-        attendanceRate: number | null
-        sports: string[]
-        branches: {
-            scopeId: string
-            name: string
-        }[]
-        eligibility: string | null
-        documentAlerts: {
-            expiring: number
-            expired: number
-            missing: number
-        }
-        openTransfer: {
-            id: string
-            status: string
-            toTeamName: string
-        } | null
-        balance: MoneyWire | null
-        lastAttendedOn: string | null
-    }
-
-    export interface AdminHouseholdChildWire {
-        athleteId: string
-        name: string
-        firstName: string
-        age: number
-        teams: string
-        status: string
-        balance: MoneyWire | null
-        consents: {
-            photo: boolean
-            medical: boolean
-            transport: boolean
-        }
-    }
-
-    export interface AdminHouseholdGuardianWire {
-        userId: string
-        name: string
-        email: string
-        phone: string | null
-        relationships: {
-            athleteId: string
-            relationship: string
-        }[]
-        isPrimary: boolean
-        isPayer: boolean
-        communication: CommunicationWire
-    }
-
-    export interface AdminHouseholdPageWire {
-        items: AdminHouseholdRowWire[]
-        nextCursor: string | null
-        total: number
-    }
-
-    export interface AdminHouseholdRowWire {
-        id: string
-        name: string
-        guardians: AdminHouseholdGuardianWire[]
-        children: AdminHouseholdChildWire[]
-        payerUserIds: string[]
-        balance: MoneyWire | null
-        branches: string[]
-        branchScopeIds: string[]
-        contactPreference: CommunicationWire | null
-        consents: {
-            status: string
-            granted: number
-            total: number
-        }
-    }
-
-    export interface ArchiveResultWire {
-        archived: string[]
-        failed: {
-            id: string
-            reason: string
-        }[]
-    }
-
-    export interface AthleteEligibilityWire {
-        status: string | null
-        medicalClearance: string
-        placements: PlacementEligibilityWire[]
-    }
-
-    /**
-     * One athlete in a picker (a form that needs to choose an athlete): a name and the teams, nothing else (CN-23, N6-8).
-     */
-    export interface AthletePickerRowWire {
-        id: string
-        firstName: string
-        lastName: string
-        teams: {
-            id: string
-            name: string
-        }[]
-    }
-
-    /**
-     * The mobile athlete screen (coach / guardian / self) — the people half of `AthleteDetail`.
-     */
-    export interface AthleteProfileWire {
-        athlete: AthleteWire
-        age: number
-        enrollments: {
-            id: string
-            athleteId: string
-            teamId: string
-            seasonId: string
-            sportKey: string
-            squadRole: string
-            jerseyNumber: number | null
-            startedOn: string
-            endedOn: string | null
-            endReason: string | null
-            transferId: string | null
-            attributeSetVersion: number
-            attributes: { [key: string]: number | string | boolean }
-            team: TeamRefWire
-        }[]
-        /**
-         * Ended enrollments (past seasons), oldest first — the player card's season history.
-         */
-        pastEnrollments: {
-            id: string
-            athleteId: string
-            teamId: string
-            seasonId: string
-            sportKey: string
-            squadRole: string
-            jerseyNumber: number | null
-            startedOn: string
-            endedOn: string | null
-            endReason: string | null
-            transferId: string | null
-            attributeSetVersion: number
-            attributes: { [key: string]: number | string | boolean }
-            team: TeamRefWire
-            seasonName: string
-        }[]
-
-        guardians: GuardianViewWire[]
-        consents: ConsentSummaryWire
-        documents: DocumentViewWire[]
-        documentAlerts: {
-            expiring: number
-            expired: number
-        }
-        eligibility: AthleteEligibilityWire
-        /**
-         * staff | guardian | coach | self
-         */
-        viewer: string
-
-        can: {
-            editConsents: boolean
-            editPreferences: boolean
-            addDocument: boolean
-            /**
-             * The athlete's guardians and the athlete themself may change their avatar.
-             */
-            editAvatar: boolean
-        }
-    }
-
-    export interface AthleteWire {
-        id: string
-        firstName: string
-        lastName: string
-        dateOfBirth: string
-        gender: string
-        photoUrl: string | null
-        /**
-         * The chosen character avatar; null = the athlete's default. Shown wherever they are.
-         */
-        avatar?: AvatarWire | null
-
-        /**
-         * The day the athlete joined the academy (drives the "new joiner" badge).
-         */
-        joinedOn?: string
-
-        status: string
-        personId: string | null
-        medicalNotes: string | null
-        /**
-         * Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`.
-         */
-        version: number
-    }
-
-    /**
-     * A character avatar: preset ids only (`AvatarConfigWire` in @academorix/domain).
-     */
-    export interface AvatarWire {
-        style: string | null
-        head: string | null
-        skin: string | null
-        hair: string | null
-        expression: string | null
-        background: string | null
-        extras: string[]
-        /**
-         * A ready-made character id (`AVATAR_CHARACTERS`); present only when one was picked.
-         */
-        character?: string
-    }
-
-    export interface BulkResultWire {
-        updated: string[]
-        failed: {
-            athleteId: string
-            reason: string
-        }[]
-    }
-
-    export interface CarryOverWire {
-        attributes: boolean
-        squadRole: boolean
-        jerseyNumber: boolean
-    }
-
-    export interface CommunicationWire {
-        channels: string[]
-        language: string
-    }
-
-    export interface ConsentRecordWire {
-        by: string | null
-        at: string | null
-    }
-
-    export type ConsentSummaryWire = { [key: string]: EffectiveConsentWire }
-
-    /**
-     * `createAthlete` result. The first membership and invoice are created by commerce from the
-     * `athlete-registered` event, so they are always null here (`membershipRequested` says one was
-     * asked for).
-     */
-    export interface CreateAthleteResultWire {
-        athlete: AthleteWire
-        guardians: GuardianViewWire[]
-        documents: DocumentViewWire[]
-        enrollment: EnrollmentWire | null
-        membership: null
-        invoice: null
-        membershipRequested: boolean
-    }
-
-    export interface DocumentViewWire {
-        id: string
-        athleteId: string
-        type: string
-        label: string | null
-        issuedOn: string | null
-        expiresOn: string | null
-        verifiedBy: string | null
-        verifiedAt: string | null
-        uploadedBy: string
-        uploadedAt: string
-        fileId: string | null
-        archivedAt: string | null
-        /**
-         * The record that replaced this one (row 2.62); null while it is current.
-         */
-        replacedById: string | null
-
-        rejection?: {
-            rejectedBy: string
-            rejectedAt: string
-            reason: string
-        } | null
-        typeLabel: string
-        numberMasked: string | null
-        status: string
-        daysToExpiry: number | null
-        uploadedByName: string
-        verifiedByName: string | null
-        canEdit: boolean
-    }
-
-    export interface EffectiveConsentWire {
-        granted: boolean
-        by: string | null
-        at: string | null
-        byName: string | null
-    }
-
-    export interface EligibilityCheckWire {
-        key: string
-        state: string
-        label: string
-        detail: string
-    }
-
-    export interface EligibilityPreviewWire {
-        team: {
-            id: string
-            name: string
-            sportKey: string
-            ageGroup: string
-            level: string
-            branchName: string
-            seasonId: string
-            seasonName: string
-            capacity: number
-            enrolled: number
-        }
-        ageGroupForDob: string
-        result: EligibilityResultWire
-        enrollmentBlockedReason: string | null
-        canOverrideAge: boolean
-    }
-
-    export interface EligibilityResultWire {
-        status: string
-        checks: EligibilityCheckWire[]
-        requirements: RequirementStateWire[]
-    }
-
-    export interface EnrollmentWire {
-        id: string
-        athleteId: string
-        teamId: string
-        seasonId: string
-        sportKey: string
-        squadRole: string
-        jerseyNumber: number | null
-        startedOn: string
-        endedOn: string | null
-        endReason: string | null
-        transferId: string | null
-        attributeSetVersion: number
-        attributes: { [key: string]: number | string | boolean }
-    }
-
-    export interface FamilyEnrollmentWire {
-        registrations: RegistrationViewWire[]
-        waitlist: {
-            entryId: string
-            childName: string
-            teamName: string
-            sportKey: string
-            status: string
-            priority: string
-            position: number | null
-            waitingCount: number
-            joinedAt: string
-        }[]
-        offers: OfferViewWire[]
-    }
-
-    /**
-     * `GET /people/family` — the people half of the family overview (children + household).
-     */
-    export interface FamilyPeopleWire {
-        children: {
-            athlete: AthleteWire
-            age: number
-            enrollments: {
-                id: string
-                athleteId: string
-                teamId: string
-                seasonId: string
-                sportKey: string
-                squadRole: string
-                jerseyNumber: number | null
-                startedOn: string
-                endedOn: string | null
-                endReason: string | null
-                transferId: string | null
-                attributeSetVersion: number
-                attributes: { [key: string]: number | string | boolean }
-                team: TeamRefWire
-            }[]
-            isPayer: boolean
-        }[]
-        guardians: HouseholdGuardianWire[]
-    }
-
-    export interface FieldErrorWire {
-        field: string
-        message: string
-        /**
-         * Stable reason the console translates (`import.ageRange`); the message stays the English fallback.
-         */
-        code?: string
-
-        params?: { [key: string]: string }
-    }
-
-    export interface GuardianUserWire {
-        id: string
-        firstName: string
-        lastName: string
-        phone: string | null
-        email: string
-    }
-
-    export interface GuardianViewWire {
-        user: GuardianUserWire
-        isPayer: boolean
-        /**
-         * pending_claim | pending_confirmation | active | suspended (spec 052).
-         */
-        linkStatus: string
-
-        athleteId: string
-        userId: string
-        relationship: string
-        isPrimary: boolean
-        consents: { [key: string]: boolean }
-        consentLog: { [key: string]: ConsentRecordWire }
-        order: number
-        custodyNote: string | null
-        canPickUp: boolean
-        communication: CommunicationWire
-    }
-
-    export interface HouseholdGuardianWire {
-        user: GuardianUserWire
-        isYou: boolean
-        children: {
-            athleteId: string
-            firstName: string
-            relationship: string
-            isPrimary: boolean
-            isPayer: boolean
-            canPickUp: boolean
-        }[]
-    }
-
-    export interface ImportResultWire {
-        report: {
-            fileErrors: string[]
-            columns: string[]
-            ignoredColumns: string[]
-            rows: ImportRowWire[]
-            total: number
-            valid: number
-            invalid: number
-        }
-        dryRun: boolean
-        /**
-         * Public athlete ids a commit created inside the request (empty on a dry run or when queued).
-         */
-        created: string[]
-
-        /**
-         * Rows that were not created, each with a reason safe to show (empty on a dry run).
-         */
-        failed: {
-            line: number
-            reason: string
-        }[]
-
-        /**
-         * Rows whose athlete was created but whose invite or notices did not all go out.
-         */
-        incomplete: {
-            line: number
-            reason: string
-        }[]
-
-        /**
-         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
-         */
-        jobId: string | null
-
-        /**
-         * True when the commit runs in the background: `created` is empty and the job reports the rest.
-         */
-        queued: boolean
-    }
-
-    export interface ImportRowWire {
-        line: number
-        raw: { [key: string]: string }
-        row: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-            guardian: {
-                firstName: string
-                lastName: string
-                email: string
-                phone: string | null
-                relationship: string
-            } | null
-            teamId: string | null
-            jerseyNumber: number | null
-        } | null
-        errors: FieldErrorWire[]
-        warnings: FieldErrorWire[]
-    }
-
-    export interface LeadActivityViewWire {
-        id: string
-        leadId: string
-        kind: string
-        body: string
-        at: string
-        byUserId: string | null
-        purpose?: string
-        byName: string | null
-    }
-
-    export interface LeadBoardWire {
-        leads: LeadViewWire[]
-        sources: SourceStatWire[]
-        followUpsDue: number
-        can: {
-            create: boolean
-            edit: boolean
-            message: boolean
-        }
-    }
-
-    export interface LeadDetailWire {
-        lead: LeadViewWire
-        activities: LeadActivityViewWire[]
-        registration: RegistrationViewWire | null
-    }
-
-    export interface LeadViewWire {
-        id: string
-        stage: string
-        source: string
-        sourceDetail: string | null
-        referredByUserId: string | null
-        contact: {
-            firstName: string
-            lastName: string
-            email: string | null
-            phone: string | null
-        }
-        child: {
-            firstName: string
-            dateOfBirth: string | null
-        } | null
-        sportKey: string | null
-        branchScopeId: string | null
-        ownerUserId: string | null
-        consent: {
-            marketing: boolean
-            recordedAt: string | null
-            via: string | null
-        }
-        followUpOn: string | null
-        lostReason: string | null
-        trialBookingId: string | null
-        registrationId: string | null
-        createdAt: string
-        updatedAt: string
-        stageChangedAt: string
-        ownerName: string | null
-        referredByName: string | null
-        followUp: string
-        trial: TrialBookingViewWire | null
-        lastActivityAt: string | null
-        moves: string[]
-        marketingBlocker: string | null
-        can: {
-            edit: boolean
-            message: boolean
-        }
-    }
-
-    export interface MessageLeadsResultWire {
-        sent: string[]
-        skipped: {
-            leadId: string
-            name: string
-            reason: string
-        }[]
-    }
-
-    export interface MoneyWire {
-        amountMinor: number
-        currency: string
-    }
-
-    export interface OfferCountdownWire {
-        msLeft: number
-        label: string
-        urgent: boolean
-        expired: boolean
-    }
-
-    export interface OfferViewWire {
-        id: string
-        teamId: string
-        waitlistEntryId: string | null
-        registrationId: string | null
-        athleteId: string | null
-        child: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender?: string
-        }
-        guardianUserId: string
-        origin: string
-        planId: string | null
-        status: string
-        sentAt: string
-        expiresAt: string
-        decidedAt: string | null
-        decidedByUserId: string | null
-        reason: string | null
-        invoiceId: string | null
-        enrollmentId: string | null
-        state: string
-        countdown: OfferCountdownWire | null
-        teamName: string
-        sportKey: string
-        guardianName: string
-        childName: string
-        payLink: {
-            invoiceId: string
-            number: string
-            amountDue: MoneyWire
-            status: string
-            path: string
-        } | null
-        plan: PlanRefWire | null
-        can: {
-            withdraw: boolean
-            extend: boolean
-            respond: boolean
-            respondOnBehalf: boolean
-        }
-    }
-
-    export interface PlacementEligibilityWire {
-        enrollmentId: string
-        team: TeamRefWire
-        seasonId: string
-        seasonName: string
-        result: EligibilityResultWire
-    }
-
-    export interface PlacementOptionWire {
-        teamId: string
-        teamName: string
-        sportKey: string
-        ageGroup: string
-        branchName: string
-        capacity: number
-        enrolled: number
-        openOffers: number
-        waiting: number
-        free: number
-        window: {
-            id: string
-            name: string
-            remaining: number | null
-        } | null
-        eligible: boolean
-        ageNote: string | null
-        plan: PlanRefWire | null
-    }
-
-    export interface PlanRefWire {
-        id: string
-        name: string
-        price: MoneyWire
-    }
-
-    export interface RegistrationAnswersWire {
-        key: string
-        version: number
-        answers: { [key: string]: any }
-    }
-
-    export interface RegistrationDetailWire {
-        registration: RegistrationViewWire
-        placements: PlacementOptionWire[]
-        lead: {
-            id: string
-            stage: string
-            source: string
-        } | null
-        duplicateOf: {
-            id: string
-            name: string
-        } | null
-    }
-
-    /**
-     * A published form version (services/platform/forms StoredForm document; typed by the client).
-     */
-    export interface RegistrationFormWire {
-        key: string
-        version: number
-        document: any
-    }
-
-    export interface RegistrationOptionsWire {
-        academyName: string
-        programmes: {
-            sportKey: string
-            label: string
-            window: {
-                id: string
-                name: string
-                closesAt: string
-            } | null
-            teams: {
-                id: string
-                name: string
-                ageGroup: string
-                branchName: string
-                full: boolean
-            }[]
-        }[]
-        /**
-         * The academy's own registration questions (row 12.37); null = none. Answer them as `form`.
-         */
-        form: RegistrationFormWire | null
-    }
-
-    export interface RegistrationViewWire {
-        id: string
-        channel: string
-        status: string
-        submittedAt: string
-        child: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-            medicalNotes?: string | null
-        }
-        athleteId: string | null
-        guardian: {
-            userId: string | null
-            firstName: string
-            lastName: string
-            email: string
-            phone: string | null
-        }
-        sportKey: string
-        preferredTeamId: string | null
-        windowId: string | null
-        marketingConsent: boolean
-        message: string | null
-        leadId: string | null
-        decidedAt: string | null
-        decidedByUserId: string | null
-        declineReason: string | null
-        result: {
-            athleteId: string | null
-            teamId: string | null
-            enrollmentId: string | null
-            invoiceId: string | null
-            waitlistEntryId: string | null
-        } | null
-        age: number
-        preferredTeamName: string | null
-        resultTeamName: string | null
-        waitlistPosition: number | null
-        can: {
-            review: boolean
-            withdraw: boolean
-        }
-        /**
-         * The academy's own questions (row 12.37): the form version answered and the answers.
-         */
-        form: RegistrationAnswersWire | null
-    }
-
-    export interface RequirementStateWire {
-        id: string
-        label: string
-        documentId: string | null
-        state: string
-    }
-
-    export interface SourceStatWire {
-        source: string
-        total: number
-        open: number
-        won: number
-        lost: number
-        conversion: number | null
-    }
-
-    export interface StatusActionOptionWire {
-        action: string
-        blockedReason: string | null
-        reasonRequired: boolean
-    }
-
-    export interface TeamRefWire {
-        id: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-    }
-
-    export interface TimelineEntryWire {
-        id: string
-        on: string
-        kind: string
-        title: string
-        detail: string | null
-    }
-
-    export interface TransferPreviewWire {
-        kind: string
-        from: {
-            team: TeamRefWire
-            branchName: string
-            seasonName: string
-        }
-        to: {
-            team: TeamRefWire
-            branchName: string
-            seasonName: string
-        }
-        carryOver: CarryOverWire
-        eligibility: EligibilityResultWire
-        blockedReason: string | null
-        approverRoles: string[]
-        canRequest: boolean
-    }
-
-    export interface TransferViewWire {
-        id: string
-        athleteId: string
-        kind: string
-        fromEnrollmentId: string
-        fromTeamId: string
-        toTeamId: string
-        fromBranchScopeId: string
-        toBranchScopeId: string
-        effectiveOn: string
-        reason: string
-        carryOver: CarryOverWire
-        status: string
-        requestedBy: string
-        requestedAt: string
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        completedBy: string | null
-        completedAt: string | null
-        toEnrollmentId: string | null
-        athleteName: string
-        fromTeam: TeamRefWire
-        toTeam: TeamRefWire
-        fromBranchName: string
-        toBranchName: string
-        toSeasonName: string
-        requestedByName: string
-        decidedByName: string | null
-        canDecide: boolean
-        canComplete: boolean
-        completeBlockedReason: string | null
-    }
-
-    export interface TrialBoardWire {
-        slots: TrialSlotViewWire[]
-        candidates: TrialCandidateViewWire[]
-        /**
-         * Enrollment's lead-linked bookings on trial sessions in reach — the same rows Leads shows.
-         */
-        leadBookings: TrialBookingViewWire[]
-
-        teams: {
-            id: string
-            name: string
-            sportKey: string
-            branchName: string
-        }[]
-        can: {
-            invite: boolean
-            schedule: boolean
-        }
-    }
-
-    export interface TrialBookingViewWire {
-        id: string
-        eventId: string
-        leadId: string | null
-        registrationId: string | null
-        childName: string
-        status: string
-        outcome: string | null
-        note: string | null
-        bookedAt: string
-        bookedByUserId: string | null
-        session: {
-            id: string
-            title: string
-            startsAt: string
-            venue: string
-            teamName: string | null
-        }
-    }
-
-    export interface TrialCandidateViewWire {
-        id: string
-        slotId: string
-        teamId: string
-        teamName: string
-        startsAt: string
-        child: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender: string
-            age: number
-        }
-        /**
-         * Null unless the caller runs the board (`leads.manage`): a coach never sees contact details.
-         */
-        guardian: {
-            name: string
-            email: string
-            phone: string | null
-        } | null
-
-        source: string | null
-        status: string
-        decision: string | null
-        note: string | null
-        registrationId: string | null
-        invitedAt: string
-        can: {
-            attend: boolean
-            decide: boolean
-            convert: boolean
-        }
-        /**
-         * The recorded video consent (null: never asked, which counts as no). `valid`: granted, by the
-         * right person for the trialist's age today, against the current text. Who recorded it is
-         * kept server-side (the audit), not sent.
-         */
-        videoConsent?: TrialVideoConsentWire | null
-
-        /**
-         * May the caller record the video consent (`leads.manage` or `registrations.review` there).
-         */
-        canRecordVideoConsent?: boolean
-    }
-
-    export interface TrialSessionViewWire {
-        id: string
-        title: string
-        sportKey: string
-        teamId: string | null
-        teamName: string | null
-        branchName: string
-        venue: string
-        startsAt: string
-        endsAt: string
-        booked: number
-        capacity: number
-        blocker: string | null
-    }
-
-    export interface TrialSlotViewWire {
-        id: string
-        teamId: string
-        teamName: string
-        sportKey: string
-        branchName: string
-        venue: string
-        startsAt: string
-        endsAt: string
-        capacity: number
-        invited: number
-        attended: number
-        past: boolean
-    }
-
-    export interface TrialVideoConsentWire {
-        granted: boolean
-        /**
-         * guardian | trialist
-         */
-        givenBy: string
-
-        recordedAt: string
-        valid: boolean
-    }
-
-    export interface WaitlistBoardWire {
-        teams: WaitlistTeamViewWire[]
-        can: {
-            manage: boolean
-        }
-    }
-
-    export interface WaitlistEntryViewWire {
-        id: string
-        teamId: string
-        windowId: string | null
-        registrationId: string | null
-        athleteId: string | null
-        child: {
-            firstName: string
-            lastName: string
-            dateOfBirth: string
-            gender?: string
-        }
-        guardianUserId: string
-        priority: string
-        status: string
-        joinedAt: string
-        offerId: string | null
-        note: string | null
-        position: number | null
-        guardianName: string
-        age: number
-        offer: OfferViewWire | null
-    }
-
-    export interface WaitlistRunResultWire {
-        offered: OfferViewWire[]
-        expired: OfferViewWire[]
-    }
-
-    export interface WaitlistTeamViewWire {
-        team: {
-            id: string
-            name: string
-            sportKey: string
-            ageGroup: string
-            branchName: string
-        }
-        capacity: number
-        enrolled: number
-        openOffers: number
-        free: number
-        window: {
-            id: string
-            name: string
-            remaining: number | null
-        } | null
-        waiting: number
-        entries: WaitlistEntryViewWire[]
     }
 }

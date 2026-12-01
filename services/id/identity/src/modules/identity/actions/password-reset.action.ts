@@ -9,7 +9,11 @@ import { getAuth, resetPageURLFor } from "../services/better-auth.service";
 import { signupAttempts } from "../../../infra/cache";
 import { failureCode, raceToFloor } from "../functions/equal-timing.function";
 import { rememberLocale } from "../services/mailer.service";
-import { passwordMessage } from "./password-policy.action";
+import {
+  ORGANIZATION_SSO_ONLY,
+  ORGANIZATION_SSO_ONLY_MESSAGE,
+  passwordMessage,
+} from "./password-policy.action";
 
 /*
  * "Forgot password?" — the console's and the mobile app's way back into a password account.
@@ -135,6 +139,12 @@ export const resetPassword = api(
       } catch (e) {
         const x = e as { body?: { code?: string }; message?: string };
         const code = String(x?.body?.code ?? x?.message ?? "");
+        // A member of an organization that requires single sign-on (password-policy.ts).
+        if (code === ORGANIZATION_SSO_ONLY)
+          throw coded.failedPrecondition(
+            "identity_organization_signs_in_with_sso",
+            ORGANIZATION_SSO_ONLY_MESSAGE,
+          );
         if (code.includes("PASSWORD")) {
           const message = passwordMessage(e) ?? "Choose a stronger password";
           throw withCode(

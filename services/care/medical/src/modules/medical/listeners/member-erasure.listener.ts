@@ -4,6 +4,7 @@ import { error as logError } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
 import { TOMBSTONE_UUID } from "#lib/tenant-erasure";
+import { alertOnLastAttempt } from "../../../../../../platform/service-kit/account-erased-retry";
 import {
   accountErased,
   type AccountErasedV1,
@@ -209,6 +210,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<MedicalEras
 
 export const _accountErased = new Subscription(accountErased, "medical-account-erased", {
   handler: async (msg) => {
-    await onAccountErased(msg);
+    await alertOnLastAttempt("medical-account-erased", msg.userId, () => onAccountErased(msg));
   },
+  // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });

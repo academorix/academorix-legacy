@@ -9,7 +9,7 @@ import type {
 import { Ban, CircleCheck, CircleDashed, CircleXmark, Clock } from "@gravity-ui/icons";
 import { useCallback } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { SuccessState } from "@/components/success-state/success-state";

@@ -1,6 +1,6 @@
 import { Flask } from "@gravity-ui/icons";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { useT } from "@/components/i18n/i18n";
 import { isDemo } from "@/functions/mode.function";

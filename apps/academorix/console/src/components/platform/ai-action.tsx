@@ -1,7 +1,7 @@
 import { aiEdgeMotion } from "@academorix/brand/ai-states";
 import { Button, buttonVariants } from "@heroui/react";
 import { clsx } from "clsx";
-import { useState, type AnimationEvent } from "react";
+import { useEffect, useRef, useState, type AnimationEvent } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
@@ -25,6 +25,11 @@ interface AiActionBase {
    * the tooltip; the edge and the mark stay.
    */
   compact?: boolean;
+  /**
+   * The keys that also press it (`aria-keyshortcuts`, "Meta+J Control+J"): the console only, a
+   * phone has none.
+   */
+  keyshortcuts?: string;
   className?: string;
   "data-testid"?: string;
 }
@@ -45,6 +50,9 @@ export type AiActionProps = AiActionBase &
 const FACE =
   "gap-2 rounded-(--radius) [--button-bg:var(--surface)] [--button-bg-hover:var(--surface-secondary)] [--button-bg-pressed:var(--surface-secondary)] [--button-fg:var(--foreground)]";
 
+/** The mark alone: still a 44 px target on a phone (ui.md 5g.10), the bar's 36 px from 640 px. */
+const COMPACT = "min-h-11 min-w-11 sm:min-h-9 sm:min-w-9";
+
 /**
  * An AI action (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 3): the mark, the action in words and
  * a small "AI" tag, on a surface-coloured HeroUI Button (or a router link styled as one) inside the
@@ -60,8 +68,24 @@ const FACE =
  *   card, never on a nested surface.
  */
 export function AiAction(props: AiActionProps) {
-  const { action, used = false, working = false, size = "sm", compact = false, className } = props;
+  const {
+    action,
+    used = false,
+    working = false,
+    size = "sm",
+    compact = false,
+    keyshortcuts,
+    className,
+  } = props;
   const t = useT();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // React Aria's Button drops `aria-keyshortcuts` from its props: it goes on the element itself.
+  useEffect(() => {
+    const el = buttonRef.current;
+    if (!el) return;
+    if (keyshortcuts) el.setAttribute("aria-keyshortcuts", keyshortcuts);
+    else el.removeAttribute("aria-keyshortcuts");
+  }, [keyshortcuts]);
   const [sweep, setSweep] = useState(true);
   const reducedMotion = useAiReducedMotion();
   const sweeping = aiEdgeMotion({ used, reducedMotion, sweepPending: sweep }) === "sweep";
@@ -95,8 +119,9 @@ export function AiAction(props: AiActionProps) {
     >
       {props.to !== undefined ? (
         <Link
+          aria-keyshortcuts={keyshortcuts}
           aria-label={label}
-          className={clsx(buttonVariants({ size, variant: "ghost" }), FACE)}
+          className={clsx(buttonVariants({ size, variant: "ghost" }), FACE, compact && COMPACT)}
           data-testid={props["data-testid"]}
           to={props.to}
         >
@@ -104,10 +129,11 @@ export function AiAction(props: AiActionProps) {
         </Link>
       ) : (
         <Button
+          ref={buttonRef}
           aria-busy={working || undefined}
           aria-label={label}
           aria-pressed={props.isPressed}
-          className={FACE}
+          className={clsx(FACE, compact && COMPACT)}
           data-testid={props["data-testid"]}
           isDisabled={props.isDisabled}
           isIconOnly={compact}

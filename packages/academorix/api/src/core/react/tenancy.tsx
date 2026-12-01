@@ -1,7 +1,8 @@
 import type { TenantScopeConfig } from "@academorix/domain";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
+import { useSwitchTenantMutation } from "../generated/hooks/tenancy";
 import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
@@ -14,8 +15,9 @@ import { useApi } from "./api-context";
  * `useSaveRegion` come from `generated/hooks/tenancy.ts`
  * (`pnpm academorix gen hooks`). Closing the academy (apps/academorix/docs/src/internal/policies/tenant-erasure.md) is owner only: the
  * server checks `settings.ownership.transfer`; the console only hides the card from everyone else.
- * Two hooks stay here because a generated write cannot express them: the tenant switch (a reset,
- * not an invalidation) and the scope levels (refreshed only when applied).
+ * `useSwitchTenant` is the generated write with its typed `onSuccess`: a reset of every academy
+ * read, not an invalidation. One hook stays here because a generated write cannot express it: the
+ * scope levels (refreshed only when applied).
  */
 
 export {
@@ -36,27 +38,31 @@ export const tenancyKeys = {
   snapshot: endpointKeys.tenancy.tenancy(),
 };
 
+/**
+ * What a tenant switch does to the cache once the server answered with the new academy's
+ * snapshot. Nothing read in the previous academy may show in the next one, not even while it
+ * refetches: cancel what is in flight, then *reset* every read (data dropped, active ones
+ * refetched) instead of invalidating it (which keeps the old data on screen until then).
+ * The snapshot is replaced; `me` (the person, not the academy) is refreshed in place.
+ */
+export async function resetAcademyReads(
+  qc: Pick<QueryClient, "cancelQueries" | "setQueryData" | "resetQueries" | "invalidateQueries">,
+  snapshot: unknown,
+): Promise<void> {
+  const academyRead = (q: { queryKey: readonly unknown[] }) =>
+    q.queryKey[0] !== tenancyKeys.snapshot[0] && q.queryKey[0] !== "me";
+  await qc.cancelQueries({ predicate: academyRead });
+  qc.setQueryData(tenancyKeys.snapshot, snapshot);
+  await Promise.all([
+    qc.resetQueries({ predicate: academyRead }),
+    qc.invalidateQueries({ queryKey: ["me"] }),
+  ]);
+}
+
 export const useSwitchTenant = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { tenantId: string; idempotencyKey?: string }) =>
-      api.switchTenant(withIdempotencyKey(input)),
-    onSuccess: async (snapshot) => {
-      // Nothing read in the previous academy may show in the next one, not even while it
-      // refetches: cancel what is in flight, then *reset* every read (data dropped, active ones
-      // refetched) instead of invalidating it (which keeps the old data on screen until then).
-      // The snapshot is replaced; `me` (the person, not the academy) is refreshed in place.
-      const academyRead = (q: { queryKey: readonly unknown[] }) =>
-        q.queryKey[0] !== tenancyKeys.snapshot[0] && q.queryKey[0] !== "me";
-      await qc.cancelQueries({ predicate: academyRead });
-      qc.setQueryData(tenancyKeys.snapshot, snapshot);
-      await Promise.all([
-        qc.resetQueries({ predicate: academyRead }),
-        qc.invalidateQueries({ queryKey: ["me"] }),
-      ]);
-    },
-  });
+  // Runs (and is awaited) before the write's own refresh of the snapshot.
+  return useSwitchTenantMutation({ onSuccess: (snapshot) => resetAcademyReads(qc, snapshot) });
 };
 
 const STRUCTURE_ROOTS = ["tenancy", "admin", "tenant", "data"];

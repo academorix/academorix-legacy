@@ -1,6 +1,9 @@
 import { CONNECT_NEXT } from "@/components/website/widgets/connect-model";
 
 import { DESKTOP_AUTHORIZE_NEXT } from "./desktop-browser-sign-in.function";
+import { AI_APPROVE_NEXT } from "./ai-approve";
+import { AI_BRIEF_STOP_NEXT } from "./ai-brief-stop";
+import { OAUTH_AUTHORIZE_NEXT } from "./oauth-authorize";
 
 /**
  * The one query string a post-sign-in destination may carry: the custom-domain hand-off's PKCE
@@ -23,6 +26,12 @@ export function safeNext(next: string | null | undefined): string {
     (/^(\/[\w-]+)*\/?$/.test(next) ||
       CUSTOM_HOST_NEXT.test(next) ||
       DESKTOP_AUTHORIZE_NEXT.test(next) ||
+      // An outside assistant's OAuth request (ACA-2714): the consent page checks it with the server.
+      OAUTH_AUTHORIZE_NEXT.test(next) ||
+      // An email approval link (ACA-2724): the page checks it with the server.
+      AI_APPROVE_NEXT.test(next) ||
+      // A morning brief's opt-out link (ACA-2736): the page checks it with the server.
+      AI_BRIEF_STOP_NEXT.test(next) ||
       // A website widget's connect request (the shop's plugin asks to be connected).
       CONNECT_NEXT.test(next)) &&
     !next.startsWith("//") &&

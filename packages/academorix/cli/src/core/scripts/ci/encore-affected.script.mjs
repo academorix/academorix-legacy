@@ -2,7 +2,7 @@
 /*
  * Which Encore test files a change needs: one selection, two users.
  *
- *   - the local pre-push hook (tools/ci/pre-push.mjs): the NEAREST tests, under a cap
+ *   - the local pre-push hook (ci/scripts/pre-push.mjs): the NEAREST tests, under a cap
  *     (planEncoreTests: changed tests, x.test.ts next to a changed x.ts, the test files importing a
  *     changed file, then the changed services' tests while they fit);
  *   - CI (backend.yml, the `changes` job of a pull request into development, staging, integrate/** or
@@ -49,7 +49,7 @@
  *   covers a test → endpoint → endpoint-that-reaches-the-change chain; anything deeper is caught by
  *   the full suite on the push to integrate/** that follows the merge (never cancelled).
  *
- * `node packages/academorix/cli/bin/academorix.mjs ci encore-affected [--repo <dir>] [--base <rev>] [--head <rev>]
+ * `node packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs [--repo <dir>] [--base <rev>] [--head <rev>]
  *  [--changed-from <file|->] [--full <reason>] [--full-unless-notes <reason>] [--github-output]` prints the plan as JSON (and writes the step outputs `mode`,
  *  `files`, `matrix`, `shards`, `reason` with --github-output). Without --base it compares HEAD^1
  *  with HEAD: on a pull request's merge commit, exactly what the tested tree changes on its base.
@@ -98,17 +98,15 @@ export function shardMatrix(shards, selfRunner) {
  * is 2. Imports cost nothing at any depth.
  */
 export const MAX_CALL_HOPS = 2;
-/** The shared code of the services (no Encore service of its own): the group its tests run in. */
-export const SERVICE_KIT = "platform/service-kit";
 /** Run when backend code changed but no test reached it: `encore test` still builds the whole app. */
-export const SMOKE_TEST = "platform/service-kit/__tests__/errors.test.ts";
+export const SMOKE_TEST = "lib/errors.test.ts";
 /**
  * The app's single authHandler and Gateway: every authenticated endpoint of every service runs behind
  * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
  */
 export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.service.ts";
 /** Never selected: it runs on its own (seed-coverage.yml "encore test (seed)", SEED_COVERAGE=1). */
-export const SEPARATE = new Set(["platform/service-kit/seed/__tests__/coverage.test.ts"]);
+export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
 
 /**
  * Tests that read the code base itself (catalog coverage, secret and error-code scans, sensitive
@@ -116,44 +114,69 @@ export const SEPARATE = new Set(["platform/service-kit/seed/__tests__/coverage.t
  * fail on any backend change, whatever imports it, so they run on every one.
  */
 export const ALWAYS = [
-  "care/safety/src/__tests__/consent-text.test.ts",
-  "care/safety/src/__tests__/video-consent-text.test.ts",
+  "care/safety/consent-text.test.ts",
+  "care/safety/video-consent-text.test.ts",
   // Scans every service's sources for who calls safety's memberErasureLinks (ACA-2020).
-  "care/safety/src/__tests__/member-erasure-callers.test.ts",
+  "care/safety/member-erasure-callers.test.ts",
   // Reads the endpoint files of video-analysis and platform/files: a link to a child's video must stay sensitive.
-  "vision/video-analysis/src/__tests__/sensitive-links.test.ts",
-  "academorix/assistant/src/__tests__/help-corpus.test.ts",
+  "coaching/video-analysis/sensitive-links.test.ts",
+  // Scans every service's sources for a Subscription to each wearables topic (ACA-930).
+  "coaching/wearables/src/__tests__/events-subscribers.test.ts",
+  "insights/assistant/help-corpus.test.ts",
+  // Scans every service's sources for account-erased subscriptions (and reads Better Stack's config: READS).
+  "lib/account-erased-retry.test.ts",
   // Pins services/encore.app (CORS). Both it and services/platform/service-kit are foundations (full suite), so this
   // entry only keeps the test with every other selection.
-  "platform/service-kit/__tests__/env-config.test.ts",
-  "platform/service-kit/__tests__/error-codes-coverage.test.ts",
-  "platform/service-kit/__tests__/error-codes-platform.test.ts",
+  "lib/env-config.test.ts",
+  "lib/error-codes-coverage.test.ts",
+  "lib/error-codes-platform.test.ts",
+  // Scans every service's sources for /dev/ endpoints and their local-only guard (ACA-2189).
+  "lib/dev-endpoints-local-only.test.ts",
   // Scans services, apps and workers for a hard-coded Academorix sender (ACA-2163).
-  "platform/service-kit/__tests__/mail-sender-guard.test.ts",
+  "lib/mail-sender-guard.test.ts",
+  // Scans every service's sources and services/oversight against the oversight-api routes (READS).
+  "lib/oversight-sso-tripwire.test.ts",
   // Scan every service's sources (the principal guard on each encore.service.ts; read-only tags).
-  "platform/service-kit/__tests__/principal-guard.test.ts",
-  "platform/service-kit/__tests__/provider-mode.test.ts",
-  "platform/service-kit/__tests__/read-only.test.ts",
-  "platform/service-kit/__tests__/secrets.test.ts",
-  "pay/commerce/src/__tests__/financial-tags.test.ts",
-  "platform/ai/src/__tests__/sensitive-endpoints.test.ts",
-  "platform/audit/src/__tests__/catalog-coverage.test.ts",
-  "platform/config/src/__tests__/catalog-coverage.test.ts",
-  "platform/config/src/modules/bootstrap/__tests__/sentinel.test.ts",
-  "platform/iam/src/__tests__/catalog-coverage.test.ts",
-  // Pins the sender class at every send call site, including the family invite in academorix/people.
-  "platform/notifications/src/__tests__/sender-class.test.ts",
-  "platform/support/src/modules/ops_monitoring/__tests__/ops-jobs.test.ts",
-  "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts",
+  "lib/principal-guard.test.ts",
+  "lib/provider-mode.test.ts",
+  "lib/read-only.test.ts",
+  "lib/secrets.test.ts",
+  "money/commerce/financial-tags.test.ts",
+  // Reads apps/academorix/docs/src/internal/policies/legal/v1.0* (the Bedrock route clauses): a legal text is a note, which selects nothing
+  // on its own, so the test runs on every backend change.
+  "platform/ai/bedrock-route-gate.test.ts",
+  // Scans every service's sources: no platform call carries athlete data (ACA-2892).
+  "platform/ai/platform-rule.test.ts",
+  // Scans every service's sources for the AI routing calls.
+  "platform/ai/routing.test.ts",
+  "platform/ai/sensitive-endpoints.test.ts",
+  "platform/audit/catalog-coverage.test.ts",
+  "platform/config/catalog-coverage.test.ts",
+  // Holds the deploy guard's database list to every `new SQLDatabase` and its token to one reader (ACA-2851).
+  "platform/config/deploy-migrations.test.ts",
+  // Holds the roll ledger to two routes under /internal/deploy/, one setter of app.deploy_ledger and append-only SQL (ACA-2851 r3).
+  "platform/config/deploy-ledger.test.ts",
+  // Holds the ledger's retire list to one route under /internal/deploy/ across every service's sources (ACA-2851 r4).
+  "platform/config/deploy-retire.test.ts",
+  "platform/config/sentinel.test.ts",
+  // Reads every app's wrangler.jsonc (READS) and the hosts apps/academorix/docs/src/internal/runbooks/*.md names: a runbook is a
+  // note, which selects nothing on its own, so the test runs on every backend change.
+  "platform/identity/trusted-origins.test.ts",
+  "platform/iam/catalog-coverage.test.ts",
+  // Pins the sender class at every send call site, including the family invite in academy/people.
+  "platform/notifications/sender-class.test.ts",
+  // Scans every service's sources for module-prefixed setting keys.
+  "platform/settings/module-prefix-scan.test.ts",
+  "platform/support/ops-jobs.test.ts",
+  "platform/tenancy/domain-connect.test.ts",
   // Scans every service's sources for tenant-erasure receipts.
-  "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",
-  "platform/tenancy/src/modules/tenancy/__tests__/review-run-memory.test.ts",
-  "platform/tenancy/src/modules/tenancy/__tests__/review-run.test.ts",
-  // Scan every service's sources (the whole services/ tree): event subscribers, dev endpoints, capability tools, module prefixes.
-  "academorix/wearables/src/__tests__/events-subscribers.test.ts",
-  "platform/ai/src/modules/ai/__tests__/routing.test.ts",
-  "platform/service-kit/__tests__/dev-endpoints-local-only.test.ts",
-  "platform/settings/src/modules/settings/__tests__/module-prefix-scan.test.ts",
+  "platform/tenancy/erasure-services.test.ts",
+  // Hashes apps/academorix/docs/src/internal/policies/legal/v1.0/*.md against LEGAL_DOCUMENTS (@academorix/domain, a backend package: full
+  // suite). A legal text is a note, which selects nothing on its own, so the test runs on every
+  // backend change.
+  "platform/tenancy/requirements-documents.test.ts",
+  "platform/tenancy/review-run-memory.test.ts",
+  "platform/tenancy/review-run.test.ts",
 ];
 
 /**
@@ -162,63 +185,66 @@ export const ALWAYS = [
  * runs the test even when nothing under services/ changed.
  */
 export const READS = {
-  "care/safety/src/__tests__/consent-text.test.ts": ["packages/figentra/i18n/assets/lang/"],
-  "care/safety/src/__tests__/video-consent-text.test.ts": ["packages/figentra/i18n/assets/lang/"],
-  "academorix/assistant/src/__tests__/help-corpus.test.ts": ["packages/figentra/i18n/assets/lang/"],
+  // Reads the workforce settings labels from every locale.
+  "academy/workforce/settings.test.ts": ["packages/figentra/i18n/assets/lang/"],
+  "care/safety/consent-text.test.ts": ["packages/figentra/i18n/assets/lang/"],
+  // Reads the emergency strings from every locale.
+  "care/safety/emergency-first-chunk.test.ts": ["packages/figentra/i18n/assets/lang/"],
+  "care/safety/video-consent-text.test.ts": ["packages/figentra/i18n/assets/lang/"],
+  // Read gpu_region from the tfvars of infra/gcp-vision (ACA-2506).
+  "coaching/video-analysis/batch-client.test.ts": ["infra/gcp-vision/"],
+  "coaching/video-analysis/gpu-region.test.ts": ["infra/gcp-vision/"],
+  // Holds the rules to the worker's football match-data spec.
+  "coaching/video-analysis/match-data-rules.test.ts": [
+    "workers/vision/video-analysis/src/worker/__tests__/match-data-spec-football.json",
+  ],
+  // Reads the competition test world's source (another service), so a change to that file runs it.
+  "coaching/video-analysis/test-world-teams.test.ts": [
+    "services/competitions/competition/src/__tests__/test-world.ts",
+  ],
+  "insights/assistant/help-corpus.test.ts": ["packages/figentra/i18n/assets/lang/"],
   // Pins the request tool cap below the engine guard: it reads MAX_TOOLS from the source of the
   // platform/ai step call (another service), so a change to that one file runs it.
-  "academorix/assistant/src/modules/agent/__tests__/tool-cap.test.ts": [
+  "insights/assistant/agent/tool-cap.test.ts": [
     "services/platform/ai/src/modules/ai/functions/step-call.function.ts",
   ],
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
-  "academorix/assistant/src/__tests__/public-help-corpus.test.ts": [
-    "apps/academorix/landing/src/functions/marketing/",
-    "apps/academorix/landing/src/constants/marketing/",
+  "insights/assistant/public-help-corpus.test.ts": ["apps/web/lib/marketing/"],
+  // Reads the Better Stack retention config beside its scan of the services (ALWAYS).
+  "lib/account-erased-retry.test.ts": ["infra/platform/config/betterstack.json"],
+  "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/assets/lang/"],
+  "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
+  // Reads the gate files of the four services with their own module gate.
+  "lib/own-module-gates.test.ts": [
+    "services/workforce/workforce/src/modules/workforce/functions/authz.function.ts",
+    "services/showcase/mediaday/src/modules/mediaday/functions/authz.function.ts",
+    "services/community/community/src/modules/access/services/gate.service.ts",
+    "services/academorix/messaging/src/modules/messaging/functions/gate.function.ts",
   ],
-  "platform/service-kit/__tests__/error-codes-platform.test.ts": [
-    "packages/figentra/i18n/assets/lang/",
+  // Holds services/oversight to the routes of the oversight-api package.
+  "lib/oversight-sso-tripwire.test.ts": ["packages/oversight/api/src/__tests__/"],
+  "lib/provider-mode.test.ts": ["apps/e2e/src/__tests__/preview/support/"],
+  // Reads the video-analysis migrations (another service's folder).
+  "lib/seed/video-coverage-exempt.test.ts": [
+    "services/vision/video-analysis/src/database/migrations/",
   ],
-  "platform/service-kit/__tests__/mail-sender-guard.test.ts": [
-    "apps/",
-    "workers/",
-    "packages/academorix/emails/",
-  ],
-  "platform/service-kit/__tests__/provider-mode.test.ts": [
-    "apps/e2e/src/__tests__/preview/support/",
-  ],
-  "platform/config/src/__tests__/catalog-coverage.test.ts": ["apps/", "packages/"],
-  "platform/iam/src/__tests__/catalog-coverage.test.ts": [
+  "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
+  "platform/iam/catalog-coverage.test.ts": [
     "apps/academorix/console/src/",
     "apps/academorix/mobile/",
     "packages/",
   ],
-  "care/safety/src/__tests__/emergency-first-chunk.test.ts": [
-    "packages/figentra/i18n/assets/lang/",
-  ],
-  "id/identity/src/__tests__/trusted-origins.test.ts": [
-    "apps/",
-    "apps/academorix/docs/src/internal/runbooks/",
-    "services/platform/service-kit/seed/",
-  ],
-  // Reads video-analysis's migration files (a table a later migration adds must be excused or filled): a change
-  // to them runs it.
-  "platform/service-kit/seed/__tests__/video-coverage-exempt.test.ts": [
-    "services/vision/video-analysis/src/database/migrations/",
-  ],
-  "platform/ai/src/modules/ai/__tests__/bedrock-route-gate.test.ts": [
-    "apps/academorix/docs/src/internal/policies/legal/",
-  ],
-  "platform/settings/src/modules/settings/__tests__/product-registration.test.ts": [
+  // Reads the Better Stack retention config.
+  "platform/identity/account-erase-log.test.ts": ["infra/platform/config/betterstack.json"],
+  // Reads apps/<app>/wrangler.jsonc for the hosts our Workers route (its runbook half is under ALWAYS).
+  "platform/identity/trusted-origins.test.ts": ["apps/"],
+  // Reads the product units map (which folder each product binding comes from).
+  "platform/settings/product-registration.test.ts": [
     "packages/academorix/cli/src/config/structure/product-units.json",
   ],
-  "platform/tenancy/src/__tests__/requirements-documents.test.ts": [
-    "apps/academorix/docs/src/internal/policies/legal/",
-  ],
-  "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts": [
-    "apps/academorix/docs/src/internal/domain-connect/",
-  ],
-  "sites/website/src/modules/site_control/__tests__/locales.test.ts": [
+  "platform/tenancy/domain-connect.test.ts": ["apps/academorix/docs/src/internal/domain-connect/"],
+  "platform/website/locales.test.ts": [
     "packages/academorix/api/src/core/comms/website.ts",
     "apps/academorix/landing/src/functions/i18n/locale.function.ts",
   ],
@@ -226,40 +252,16 @@ export const READS = {
 
 /** Tests that read files of their own service only (covered as tests of a changed service). */
 export const OWN_SERVICE_READERS = [
-  "academorix/assistant/src/modules/agent/__tests__/studio.test.ts",
-  "academorix/assistant/src/modules/agent/__tests__/tools.test.ts",
-  "platform/config/src/modules/config/__tests__/api.test.ts",
-  "platform/config/src/modules/config/__tests__/migrations.test.ts",
-  "academorix/assistant/src/__tests__/migrations.test.ts",
-  "academorix/assistant/src/modules/assistant/evals/__tests__/live.test.ts",
-  "academorix/marketing/src/__tests__/widget-events-list.test.ts",
-  "academorix/messaging/src/modules/messaging/__tests__/gate.test.ts",
-  "academorix/people/src/__tests__/migrations.test.ts",
-  "care/safety/src/__tests__/migrations-backfill.test.ts",
-  "community/community/src/modules/access/__tests__/gate.test.ts",
-  "pay/commerce/src/modules/commerce/__tests__/connect-balance.test.ts",
-  "pay/commerce/src/modules/commerce/__tests__/money-gate.test.ts",
-  "pay/commerce/src/modules/commerce/__tests__/raise-while-paused.test.ts",
-  "pay/commerce/src/modules/entitlements/__tests__/academy-cancel-tripwire.test.ts",
-  "pay/commerce/src/modules/entitlements/__tests__/charge-safety.test.ts",
-  "pay/finance/src/modules/finance/__tests__/expenses-gate.test.ts",
-  "platform/config/src/__tests__/owner-all-on.test.ts",
-  "platform/config/src/modules/flags/__tests__/owner-all-on-store.test.ts",
-  "platform/files/src/__tests__/no-storage-in-transaction.test.ts",
-  "platform/settings/src/modules/settings/__tests__/secrets.test.ts",
-  "platform/settings/src/modules/settings/__tests__/retire-chatwoot.test.ts",
-  "platform/ai/src/modules/ai/__tests__/bedrock-adapter.test.ts",
-  "platform/support/src/__tests__/ops-auth.test.ts",
-  "platform/tenancy/src/__tests__/dpa-acceptance.test.ts",
-  "platform/tenancy/src/modules/site/__tests__/site-host.test.ts",
-  "platform/tenancy/src/modules/tenancy/__tests__/data-region.test.ts",
-  "sites/website/src/__tests__/migrations.test.ts",
-  "sites/website/src/modules/providers/__tests__/provider-locations.test.ts",
-  "vision/video-analysis/src/__tests__/no-faces.test.ts",
-  "vision/video-analysis/src/modules/cloudrun/__tests__/gpu-region.test.ts",
-  "vision/video-analysis/src/modules/match_analysis/__tests__/batch-client.test.ts",
-  "vision/video-analysis/src/modules/video_analysis/__tests__/trial-day-gate.test.ts",
-  "workforce/workforce/src/modules/workforce/__tests__/settings.test.ts",
+  // Reads its own service's migration (academy/people/migrations).
+  "academy/people/crm/registration-kit-rules.test.ts",
+  "insights/assistant/agent/studio.test.ts",
+  "insights/assistant/agent/tools.test.ts",
+  "platform/config/api.test.ts",
+  "platform/config/migrations.test.ts",
+  // Reads its own service's migration (platform/config/migrations).
+  "platform/config/owner-all-on-store.test.ts",
+  // Reads dev-seed.test.ts beside it; the "../../care/safety/…" strings are import names it looks for.
+  "platform/tenancy/dev-seed-consents.test.ts",
 ];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;
@@ -554,14 +556,7 @@ export function backendPackageDirs(repo) {
     }
   };
   const byName = new Map();
-  for (const parent of [
-    "packages/figentra",
-    "packages/academorix",
-    "packages/oversight",
-    "packages/venue",
-    "apps",
-    "tests",
-  ]) {
+  for (const parent of ["packages/figentra", "packages/academorix", "apps", "tests"]) {
     if (!existsSync(join(repo, parent))) continue;
     for (const e of readdirSync(join(repo, parent), { withFileTypes: true })) {
       if (!e.isDirectory()) continue;
@@ -598,7 +593,7 @@ export function foundationReason(path, backendPackages) {
     path === "package.json" ||
     path === "pnpm-workspace.yaml" ||
     path === ".npmrc" ||
-    path === "packages/academorix/typescript-config/base.json"
+    path === "tsconfig.base.json"
   )
     return `${path} (dependencies or workspace config)`;
   if (path === ".github/workflows/backend.yml" || path.startsWith(".github/actions/"))
@@ -613,7 +608,7 @@ export function foundationReason(path, backendPackages) {
   if (path === AUTH_HANDLER) return `${path} (the auth handler every authenticated request passes)`;
   if (path.startsWith("services/") && !path.slice("services/".length).includes("/")) {
     // Generated or descriptive files at the app root never change a test outcome.
-    if (path === "services/endpoints.json") return null;
+    if (["services/endpoints.json", "services/figentra.yaml"].includes(path)) return null;
     return `${path} (the Encore app's own config)`;
   }
   const pkg = backendPackages.find((dir) => path.startsWith(`${dir}/`));
@@ -690,7 +685,7 @@ export function selectEncoreTests(changed, repo, opts = {}) {
       continue;
     }
     const rel = path.slice("services/".length);
-    if (rel === "endpoints.json") continue;
+    if (rel === "endpoints.json" || rel === "figentra.yaml") continue;
     backendCode = true;
     const dir = repo.serviceOf(rel);
     if (dir) changedServices.add(dir);
@@ -829,13 +824,13 @@ export const SMALL_SERVICES = "small services";
 
 /**
  * The service a test file (relative to services/) belongs to: the nearest folder holding an encore.service.ts
- * (academorix/people), else the shared code (platform/service-kit), else its top folder (scripts). Read from the services tree, so a new service gets a job of its
+ * (academy/people), else its top folder (lib, scripts). Read from the services tree, so a new service gets a job of its
  * own with no list to edit.
  * @param {string} file
  * @param {(rel: string) => string | null} serviceOf serviceOfFactory(<repo>/services)
  */
 export function serviceGroupOf(file, serviceOf) {
-  return serviceOf(file) ?? (file.startsWith(`${SERVICE_KIT}/`) ? SERVICE_KIT : file.split("/")[0]);
+  return serviceOf(file) ?? file.split("/")[0];
 }
 
 /**

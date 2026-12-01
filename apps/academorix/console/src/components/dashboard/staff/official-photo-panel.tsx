@@ -5,6 +5,7 @@ import {
   useSubmitMyStaffPhoto,
 } from "@academorix/api/react";
 import type { AvatarRole } from "@academorix/domain";
+import { ArrowRight } from "@gravity-ui/icons";
 import { Button, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -13,17 +14,22 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
 import {
+  approvedKeepsShowing,
   ownPhotoView,
   photoToSend,
   photoUsable,
   pollAgain,
   PHOTO_STATUS_LIFECYCLE,
+  uploadLabelKey,
+  waitingPhotoLineKey,
 } from "@/functions/staff-photo.function";
 
 import { ConfirmDialog } from "../crud";
+import { formatDate, formatDateTime } from "../format";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { StaffPhotoNotice } from "./photo-notice";
 import { ReusePhotoStep } from "./reuse-photo-step";
 import { STATUS_KEY } from "./staff-photo";
 
@@ -58,13 +64,16 @@ export function useCheckingPoll(
 }
 
 /*
- * My profile › Official photo (apps/academorix/docs/src/internal/standards/ui.md "Staff official photos"): a staff member adds
- * their own official photo for this academy; a reviewer approves it or rejects it with a reason.
- * Shows the approved photo (with the verified mark), the waiting one (being checked / waiting for
- * approval / couldn't be checked) with Withdraw, the last rejection's reason, and in block mode
- * what a missing photo stops. The approved photo can be removed by its owner at any time, with no
- * reviewer step (SP-8): a danger confirm, the file is deleted at once and the character shows. Only for people with a staff role here (`eligible`, the server's
- * answer). Families and athletes never get this panel.
+ * My profile › Official photo (apps/academorix/docs/src/internal/standards/ui.md "Staff official photos"; board
+ * `StaffPhotoMine`, R1-78 / SP-7): a staff member adds their own official photo for this academy;
+ * a reviewer approves it or rejects it with a reason. In the console frame: the status chip in the
+ * panel header, what stops or went wrong as a notice on top (the check failed, the last
+ * rejection's reason, block mode), then what shows now beside the waiting photo ("Showing now ·
+ * Approved <date>" → the waiting one, "Sent <when>", Withdraw), and the drop zone last. The
+ * approved photo can be removed by its owner at any time, with no reviewer step (SP-8): a danger
+ * confirm, the file is deleted at once and the character shows. Only for people with a staff role
+ * here (`eligible`, the server's answer). Families and athletes never get this panel. The staff
+ * notice line (ACA-683) sits on top, acknowledged before others see the approved photo.
  */
 export function OfficialPhotoPanel({
   name,
@@ -116,7 +125,7 @@ export function OfficialPhotoPanel({
     if (!fileId) return;
     sent.current = fileId;
     submit.mutate(
-      { fileId: fileId as FileRef["id"] },
+      { fileId },
       {
         onSuccess: () => {
           notify.success(t("console.staffPhoto.waiting"));
@@ -140,6 +149,38 @@ export function OfficialPhotoPanel({
     }
   };
 
+  const pending = view.pending;
+  const sentAt = m.pending?.submittedAt ?? null;
+  const approvedOn = m.approved
+    ? t("console.staffPhoto.approvedOn", { date: formatDate(m.approved.approvedAt) })
+    : null;
+  // What other people see now: the approved photo with its mark, or the character.
+  const current = photoUsable(view.approvedUrl, failedUrl) ? (
+    <span
+      aria-label={t("staffPhoto.verifiedA11y", { name })}
+      className="relative inline-flex size-24 shrink-0"
+      role="img"
+    >
+      <img
+        alt=""
+        className="size-full rounded-full bg-surface object-cover"
+        draggable={false}
+        src={view.approvedUrl}
+        onError={() => setFailedUrl(view.approvedUrl)}
+      />
+      <VerifiedPhotoMark size="lg" />
+    </span>
+  ) : (
+    <RoleAvatar
+      avatar={avatar}
+      className="size-24"
+      name={name}
+      role={role}
+      seed={seed}
+      shape="circle"
+    />
+  );
+
   return (
     <Panel
       action={
@@ -149,68 +190,92 @@ export function OfficialPhotoPanel({
       title={title}
     >
       <div className="space-y-4" data-testid="official-photo-panel">
-        <div className="flex flex-wrap items-start gap-6">
-          {photoUsable(view.approvedUrl, failedUrl) ? (
-            <span
-              aria-label={t("staffPhoto.verifiedA11y", { name })}
-              className="relative inline-flex size-24 shrink-0"
-              role="img"
-            >
-              <img
-                alt=""
-                className="size-full rounded-full bg-surface object-cover"
-                src={view.approvedUrl}
-                onError={() => setFailedUrl(view.approvedUrl)}
-              />
-              <VerifiedPhotoMark size="lg" />
-            </span>
-          ) : (
-            <RoleAvatar
-              avatar={avatar}
-              className="size-24"
-              name={name}
-              role={role}
-              seed={seed}
-              shape="circle"
-            />
-          )}
-          {view.pending ? (
-            <div className="flex min-w-0 flex-1 flex-wrap items-start gap-4">
-              {view.pending.url ? (
-                <img
-                  alt={t("staffPhoto.status.pending")}
-                  className="size-24 shrink-0 rounded-full bg-surface object-cover opacity-90"
-                  src={view.pending.url}
-                />
+        {/* ACA-683: the notice line, acknowledged before others see the approved photo. */}
+        <StaffPhotoNotice />
+        {pending?.state === "failed" ? (
+          <Notice kind="danger">{t("console.staffPhoto.failed")}</Notice>
+        ) : null}
+        {view.rejection ? (
+          <Notice kind="warning">
+            {t("console.staffPhoto.rejectedBecause", { reason: view.rejection })}
+          </Notice>
+        ) : null}
+        {view.blockNotice ? (
+          <Notice kind="info">{t("console.staffPhoto.blockNotice")}</Notice>
+        ) : null}
+
+        {pending ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <figure className="flex shrink-0 flex-col items-center gap-1.5 text-center">
+              {current}
+              {approvedOn ? (
+                <figcaption className="type-small text-muted">
+                  <span className="block">{t("console.staffPhoto.showingNow")}</span>
+                  {approvedOn}
+                </figcaption>
               ) : null}
-              <div className="min-w-0 space-y-2">
-                {view.pending.state === "failed" ? (
-                  <Notice kind="danger">{t("console.staffPhoto.failed")}</Notice>
-                ) : (
-                  <p className="type-small flex items-center gap-2" role="status">
-                    {view.pending.state === "checking" ? (
-                      <>
-                        <Spinner aria-hidden size="sm" />
-                        {t("console.staffPhoto.checking")}
-                      </>
-                    ) : (
-                      t("console.staffPhoto.waiting")
-                    )}
-                  </p>
-                )}
-                {/* Cheap to redo (send it again), so press-again, not a dialog (ui.md "Confirming"). */}
-                <ConfirmPressButton
-                  armedLabel={t("console.staffPhoto.withdrawArmed")}
-                  isDisabled={submit.isPending}
-                  label={t("console.staffPhoto.withdraw")}
-                  size="sm"
-                  variant="secondary"
-                  onConfirm={withdraw}
-                />
-              </div>
+            </figure>
+            <ArrowRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+            {pending.url ? (
+              <img
+                alt={t("staffPhoto.status.pending")}
+                className="size-24 shrink-0 rounded-full bg-surface object-cover opacity-90"
+                draggable={false}
+                src={pending.url}
+              />
+            ) : (
+              <RoleAvatar
+                decorative
+                avatar={avatar}
+                className="size-24 opacity-90"
+                name={name}
+                role={role}
+                seed={seed}
+                shape="circle"
+              />
+            )}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="type-body flex items-center gap-2 font-semibold" role="status">
+                {pending.state === "checking" ? <Spinner aria-hidden size="sm" /> : null}
+                {t(waitingPhotoLineKey(pending.state))}
+              </p>
+              {sentAt ? (
+                <p className="type-small text-muted">
+                  {t("console.staffPhoto.sentAt", { when: formatDateTime(sentAt) })}
+                </p>
+              ) : null}
+              {approvedKeepsShowing(Boolean(m.approved), pending.state) ? (
+                <p className="type-small text-muted">{t("console.staffPhoto.keepsShowing")}</p>
+              ) : null}
+              {/* Cheap to redo (send it again), so press-again, not a dialog (ui.md "Confirming"). */}
+              <ConfirmPressButton
+                armedLabel={t("console.staffPhoto.withdrawArmed")}
+                isDisabled={submit.isPending}
+                label={t("console.staffPhoto.withdraw")}
+                size="sm"
+                variant="secondary"
+                onConfirm={withdraw}
+              />
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-4">
+            {current}
+            <div className="min-w-0 flex-1 space-y-1">
+              {approvedOn ? (
+                <>
+                  <p className="type-body font-semibold">
+                    {t("console.staffPhoto.showingEverywhere")}
+                  </p>
+                  <p className="type-small text-muted">{approvedOn}</p>
+                </>
+              ) : (
+                <p className="type-small text-muted">{t("console.staffPhoto.characterShows")}</p>
+              )}
+            </div>
+          </div>
+        )}
+
         {m.approved ? (
           <div>
             {/* Deletes the approved file at once and a new one needs approval: a dialog (ui.md "Confirming"). */}
@@ -235,21 +300,14 @@ export function OfficialPhotoPanel({
             />
           </div>
         ) : null}
-        {view.rejection ? (
-          <Notice kind="warning">
-            {t("console.staffPhoto.rejectedBecause", { reason: view.rejection })}
-          </Notice>
-        ) : null}
-        {view.blockNotice ? (
-          <Notice kind="info">{t("console.staffPhoto.blockNotice")}</Notice>
-        ) : null}
+
         {/* ACA-1473: the person's own approved photo from another academy, copied on consent. */}
         {view.pending ? null : <ReusePhotoStep disabled={submit.isPending} />}
         <FileDropzone
           key={round}
           accept={OFFICIAL_PHOTO_TYPES}
           isDisabled={submit.isPending}
-          label={t("console.staffPhoto.upload")}
+          label={t(uploadLabelKey(Boolean(m.approved)))}
           purpose="staff_official_photo"
           value={upload}
           onChange={onUpload}

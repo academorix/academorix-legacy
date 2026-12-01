@@ -328,7 +328,7 @@ test("no translation in the twelve JSON languages names the UAE where its Englis
 
 const NOT_STATED = "Not stated in our DPA";
 const ANNEX_C = readFileSync(
-  join(WEB, "../../apps/academorix/docs/src/internal/policies/legal/v1.0.1/dpa.en.md"),
+  join(WEB, "../docs/src/internal/policies/legal/v1.0.2/dpa.en.md"),
   "utf8",
 )
   .split("## 17. Annex C")[1]

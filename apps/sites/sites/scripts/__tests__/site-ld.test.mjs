@@ -17,6 +17,9 @@ import {
   pageTrail,
   trialEventsLd,
   typicalAgeRange,
+  SEARCH_PARAM,
+  websiteId,
+  websiteLd,
 } from "../../src/functions/ld.function.ts";
 import { faqLd as v2FaqLd, placesLd as v2PlacesLd } from "../../src/functions/v2-view.function.ts";
 
@@ -270,6 +273,10 @@ const REQUIRED = {
   FAQPage: ["mainEntity"],
   Question: ["name", "acceptedAnswer"],
   Answer: ["text"],
+  // The home page's site node and its search (ACA-2482).
+  WebSite: ["name", "url", "potentialAction"],
+  SearchAction: ["target", "query-input"],
+  EntryPoint: ["urlTemplate"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */
@@ -946,4 +953,87 @@ test("the type scan reads a typed fallback and skips nothing it should see", () 
   const src = '{ "@type": o.kind ?? "WebPage", x: { "@type": "Place" } }';
   const types = [...src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(types, ["WebPage", "Place"]);
+});
+
+// --- ACA-2482: the WebSite node and its SearchAction ------------------------------------------------
+
+const site2482 = (locale = "en", searchUrl = `${ORIGIN}/search`) =>
+  websiteLd({ name: "Falcons", origin: ORIGIN, url: `${ORIGIN}/`, searchUrl, locale });
+
+test("the home page's WebSite names the site's search page as its SearchAction target (ACA-2482)", () => {
+  const [node] = site2482();
+  assert.equal(node["@context"], "https://schema.org");
+  assert.equal(node["@type"], "WebSite");
+  assert.equal(node["@id"], websiteId(ORIGIN));
+  assert.equal(node["@id"], `${ORIGIN}/#website`);
+  assert.equal(node.url, `${ORIGIN}/`);
+  assert.equal(node.inLanguage, "en");
+  assert.deepEqual(node.publisher, { "@id": `${ORIGIN}/#organization` });
+  const action = node.potentialAction;
+  assert.equal(action["@type"], "SearchAction");
+  assert.equal(action.target["@type"], "EntryPoint");
+  assert.equal(action.target.urlTemplate, `${ORIGIN}/search?q={search_term_string}`);
+  assert.equal(action["query-input"], "required name=search_term_string");
+  assert.equal(SEARCH_PARAM, "q");
+  assert.deepEqual(schemaErrors(site2482()), []);
+});
+
+test("the SearchAction follows the visited language's search page (ACA-2482)", () => {
+  const [ar] = site2482("ar", `${ORIGIN}/ar/search`);
+  assert.equal(ar.inLanguage, "ar");
+  assert.equal(ar.potentialAction.target.urlTemplate, `${ORIGIN}/ar/search?q={search_term_string}`);
+  // One site node in every language: the same @id.
+  assert.equal(ar["@id"], site2482()[0]["@id"]);
+});
+
+test("no WebSite node without https URLs or a name (ACA-2482)", () => {
+  assert.deepEqual(site2482("en", "http://falcons.example/search"), []);
+  assert.deepEqual(
+    websiteLd({
+      name: " ",
+      origin: ORIGIN,
+      url: `${ORIGIN}/`,
+      searchUrl: `${ORIGIN}/search`,
+      locale: "en",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    websiteLd({
+      name: "Falcons",
+      origin: ORIGIN,
+      url: "javascript:alert(1)",
+      searchUrl: `${ORIGIN}/search`,
+      locale: "en",
+    }),
+    [],
+  );
+});
+
+test("the route emits the WebSite on a redesigned site's home page only, and the search page reads ?q= (ACA-2482)", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const route = readFileSync(
+    join(here, "..", "..", "src", "app", "[locale]", "[[...path]]", "page.tsx"),
+    "utf8",
+  );
+  // Only on the home page, only while the generated search page answers /search.
+  assert.match(route, /page\.path === "\/" && searchable\s*\?\s*websiteLd\(/);
+  assert.match(
+    route,
+    /const searchable = !!found\.v2 && !found\.v2\.pages\.some\(\(p\) => p\.path === SEARCH_PATH\);/,
+  );
+  assert.match(route, /searchUrl: abs\(SEARCH_PATH\)/);
+  const page = readFileSync(
+    join(here, "..", "..", "src", "components", "site", "generated", "search.tsx"),
+    "utf8",
+  );
+  assert.match(page, /export const SEARCH_PATH = "\/search";/);
+  assert.match(page, /name=\{SEARCH_PARAM\}/);
+  assert.match(page, /method="get"/);
+  // The generated page is listed, so /search exists on every redesigned site.
+  const index = readFileSync(
+    join(here, "..", "..", "src", "components", "site", "generated", "index.tsx"),
+    "utf8",
+  );
+  assert.match(index, /searchPage,\n\];/);
 });

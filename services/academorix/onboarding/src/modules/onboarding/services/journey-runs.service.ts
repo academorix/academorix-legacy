@@ -27,7 +27,7 @@ import type { EntityManager } from "@mikro-orm/core";
 import { LockMode } from "@mikro-orm/core";
 
 import type { AuthData } from "#lib/auth-data";
-import { can } from "#lib/authz";
+import { academyRootOf, can } from "#lib/authz";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { JourneyRunRow, type JourneyRun } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
@@ -123,13 +123,16 @@ export const arrivalStepsOf = (a: Pick<AuthData, "grants" | "permissions">): Arr
     permissions: a.permissions,
   });
 
+/** The academy journey is the academy's: `settings.tenant.edit` on its root (ACA-2649). */
+const setsAcademyUp = (a: AuthData) => can(a, "settings.tenant.edit", academyRootOf(a));
+
 function assertAccess(a: AuthData, row: JourneyRun): void {
-  const ok = perUser(row.journey) ? row.userId === a.userID : can(a, "settings.tenant.edit", null);
+  const ok = perUser(row.journey) ? row.userId === a.userID : setsAcademyUp(a);
   if (!ok) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
 }
 
 export function assertMayStart(a: AuthData, journey: JourneyId): void {
-  if (journey === "academy" && !can(a, "settings.tenant.edit", null))
+  if (journey === "academy" && !setsAcademyUp(a))
     throw coded.permissionDenied(
       "onboarding_only_academy_owner_or_admin_sets",
       "Only the academy's owner or an admin sets the academy up",

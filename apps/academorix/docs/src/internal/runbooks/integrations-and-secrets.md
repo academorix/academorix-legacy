@@ -31,6 +31,13 @@ encore secret set --type local      <Name>   # only when you want the real thing
 Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
 A new value only reaches running code after the next deploy.
 
+**Feature off: the reserved value `unset`.** A secret whose feature is off may hold the exact text `unset`; the code
+reads it as missing, exactly like empty (ACA-2736, `services/platform/service-kit/secret-sentinel.ts`). Only the exact lower-case
+value counts. The assistant and OAuth secrets (`OAuthSigningKey`, `OAuthSigningKeyPrevious`,
+`AssistantApprovalLinkKey`, `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`,
+`WhatsAppAssistantAccessToken`, `AppleMessagesWebhookSecret`) stay `unset` in staging and production until their
+feature is switched on ([infisical.md](infisical.md) 3.2).
+
 Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
 (written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
 
@@ -50,11 +57,14 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `apps/academorix/docs/src/internal/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
+| `MetaAdsTokenEncryptionKey` | marketing: the keyring `<kid>:<base64 32 bytes>[,…]` that seals an academy's Meta ad-account token and the OAuth PKCE verifier (AES-256-GCM, ACA-1521); the first entry seals, every entry opens | rotate by adding a new first entry; removing an entry that sealed a token means that academy connects again |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
+| `OversightDeviceKeyEncryptionKey` | oversight: seals the inspectors' device keys at rest (ACA-860; the key each inspector's phone or tablet encrypts its offline outbox with). A keyring `<kid>:<base64 32 bytes>[,…]` (`echo "k1:$(openssl rand -base64 32)"`); the first entry seals, every entry opens. Infisical `/services/backend` first, then `sync-to-encore.sh`. Unset outside local runs: no key is handed out and the inspector app keeps its outbox in memory only (fails closed, nothing in the clear) | add a new first entry; remove the old one only 44 days later (no stored key is sealed under it then). Removing it sooner replaces every inspector's key, and an unsent offline visit sealed under the old one cannot be opened |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
 | `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`cbc6fc6270:docs/history/REMAINING-TASKS.md` 18.15) |
 | `PhoneHashKey` | notifications: HMAC key of the SMS / WhatsApp suppression list (`text_suppressions`, ACA-2203). A keyring `<kid>:<value>[,…]`, each value 32+ random characters (`openssl rand -base64 32`); the first entry writes, every entry matches. Unset: a development key writes and always matches, so entries made before it was set keep holding | never remove an entry that wrote entries: a number listed under it would be texted again after STOP; add a new first entry instead |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
+| `InspectionHandshakeSecret` | keys the Oversight inspection handshake: the inspector's 8-digit code and the HMAC of the licence contact's one-time code (`services/oversight/handshake`); the owner sets it per environment at deploy time; unset outside local / test: no handshake can begin | open handshakes stop matching (the inspector starts again; they live ten minutes) |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
@@ -69,14 +79,15 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SanityOpsToken` | the website service's content bridge (Ops > Website > Pages, Structure, Redirects) reads and publishes the site's pages in Sanity with it. An **Editor**-role API token for project `8h1qe8ww`, dataset `production`, named `Academorix Ops`: sanity.io/manage -> the project -> API -> Tokens -> Add API token. Put the value in Infisical first (`/services/backend`), then `pnpm academorix secrets sync-to-encore <infisical-env> <encore-types> SanityOpsToken`. Never set it directly with `encore secret set`; the value is set only by the owner, never in a file | unset: the Pages, Structure and Redirects screens answer "the content engine is not set up" (503 `website_content_unavailable`); the public site and the other Website screens are unaffected. Rotate: create a new token, update Infisical, sync, revoke the old one in Sanity |
 | `SeedKey` | guards the demo/seed endpoints | — |
+| `DeployGuardToken` | the only key of `GET /internal/deploy/migrations` (config, ACA-2851): the deploy-time migration-order guard sends it in `X-Deploy-Guard-Token` to read every database's applied migration versions, so no deploy path holds a database credential. One value per environment, 32+ random characters (`openssl rand -base64 32`), in Infisical `/services/backend` (synced to Encore) and the SAME value as `DEPLOY_GUARD_TOKEN` in `/ci` (GitHub Environments, hand deploy) and `/box/deploy` (box 1, `packages/academorix/cli/src/core/scripts/box/deploy-guard-env`); `apps/academorix/docs/src/internal/runbooks/ci.md` 8a | unset or shorter: the endpoint answers 404 and the guard warns (advisory) or refuses every roll (blocking); a placeholder is enough to deploy. Rotate: new value in all three Infisical places, sync, then deploy (the guard warns or refuses until both sides match) |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
 | `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
-| `TurnstileSecretKey` | Cloudflare Turnstile secret key (ACA-2430): the server half of the sign-up and sign-in-link check. Cloudflare dashboard -> Turnstile -> the widget (managed mode; hostnames per environment) gives a site key (public: console build var `VITE_TURNSTILE_SITE_KEY`) and this secret. Put it in Infisical first, then sync with `sync-to-encore.sh`; a placeholder is enough to deploy. The check is off until the platform setting `security.turnstile.enforce` is turned on per environment | with the setting on and no secret, web sign-up and the web sign-in link are refused (fail closed); the mobile apps are not asked. Rotate: new secret in Cloudflare, Infisical, sync |
+| `TurnstileSecretKey` | Cloudflare Turnstile secret key (ACA-2430): the server half of the sign-up and sign-in-link check. Cloudflare dashboard -> Turnstile -> the widget (managed mode; hostnames per environment) gives a site key (public: console build var `VITE_TURNSTILE_SITE_KEY`) and this secret. Put it in Infisical first, then sync with `sync-to-encore.sh`; a placeholder is enough to deploy. The check is off until the platform setting `security.turnstile.enforce` is turned on per environment. The same widget and keys guard the public AI (ACA-2952: the landing help chat and the Help Centre Assistant, flag `ai.publicHelp.turnstile`; the backend hands those pages `TurnstileSiteKey`). Since ACA-2952 the widget is code: `infra/cloudflare` (README: apply, import of a hand-made widget, the one-job token) | with the setting on and no secret, web sign-up and the web sign-in link are refused (fail closed); the mobile apps are not asked. With `ai.publicHelp.turnstile` on and either key unset (or `unset`), the public AI is hidden and every question refused (fail closed). Rotate: new secret in Cloudflare, Infisical, sync |
 
 **Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
 (identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),
-`SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity) and
-`WebhookSecretKeyring` (webhooks). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
+`SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity),
+`WebhookSecretKeyring` (webhooks), `OversightDeviceKeyEncryptionKey` (oversight) and `MetaAdsTokenEncryptionKey` (marketing, once the Meta connector is configured). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
 `ResendApiKey` is needed for real email (unset: email is skipped and links go to the local dev outbox); the SES pair
 only with `email.provider = ses`.
 
@@ -129,6 +140,55 @@ Set in staging and prod; **not** in local/development (by design).
    from `services/platform/notifications`.
 9. Payment method on the WhatsApp account (conversation-based billing) — otherwise sends fail after the free tier.
 10. Verify: console → Settings → Messaging → WhatsApp → send a test template to your number.
+
+### Telegram (Academorix Assistant bot, ACA-2737) — `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`
+Owner step ACA-2759. Staging first, for the demo academy; production stays unset while `ai.channels.telegram` is off
+(unset token = the webhook processes nothing; unset webhook secret = it refuses every request).
+1. In Telegram, open @BotFather → `/newbot` → name "Academorix Assistant" and a username → copy the token →
+   `TelegramAssistantBotToken` (Infisical only; never in a file, a chat or a command line that is logged).
+2. `TelegramAssistantWebhookSecret`: generate yourself (`openssl rand -hex 32`; letters, digits, `_` and `-` only).
+3. Register the webhook (Telegram calls `setWebhook`): URL `{API}/assistant/channels/telegram/webhook`,
+   `secret_token` = the value from step 2, `allowed_updates` = `["message","callback_query"]`. Run it from a shell that
+   reads both values from Infisical, so neither is typed or echoed.
+4. Verify: message the bot from a phone; it answers with the sign-in link to link the chat (ACA-2718), and nothing else
+   until the chat is linked and the academy's `ai.channels.telegram` is on.
+
+### Assistant email (Academorix Assistant by email, ACA-2738) — configuration only, no new secret
+Staging first; production stays empty while `ai.channels.email` is off. Code: `services/academorix/assistant/src/modules/ai_consent/functions/channels/
+email.ts`, `email-rule.ts`; the hand-over in `services/platform/notifications/src/modules/notifications/actions/ses-webhook.action.ts`. Nothing is received
+until both values of `email.assistantInbound` are set in `services/platform/service-kit/env-config.ts` (`EMAIL_ASSISTANT_INBOUND`, a
+code change per environment, not a secret). The approval links use the existing `AssistantApprovalLinkKey`.
+1. **Before anything:** open the SES console in `email.ses.region` and check that **email receiving** is offered there.
+   The webhook trusts SNS topics of that region and `email.ses.accountId` only. If receiving is not offered there,
+   stop and ask which region to use (the same data question as sending); never pick one silently.
+2. Choose the address (for example `ai@<receiving domain>`) on a domain or subdomain used for nothing else, and add its
+   MX record in Cloudflare: `inbound-smtp.<region>.amazonaws.com` (priority 10). Verify the domain in SES.
+3. SNS: create a topic (for example `academorix-assistant-inbound`) in the same account and region, and an HTTPS
+   subscription to `{API}/notifications/webhooks/ses` (the webhook confirms it itself once the config is deployed).
+4. SES → Email receiving → a rule set (make it active) → a rule: recipient = the address; spam and virus scanning ON;
+   one action only: **SNS**, the topic from step 3, encoding **UTF-8**. No S3 action: with SNS only, SES keeps no copy
+   of the email (emails over 150 KB are not delivered to SNS and are dropped).
+5. Set `EMAIL_ASSISTANT_INBOUND[<env>] = { address, topic }` (topic NAME only) and deploy. `email.ses.accountId` must
+   already be set for that environment (the webhook answers 503 without it).
+6. Verify: from a mailbox whose domain publishes DMARC (the assistant answers only mail that passes SPF, DKIM and
+   DMARC), write to the address; the reply is the sign-in link to link the address (ACA-2718). Mail the 6-digit code
+   back; then ask a question with the academy's `ai.channels.email` on.
+
+### Apple Messages for Business (Academorix Assistant, ACA-2739) — `AppleMessagesWebhookSecret`
+Owner step ACA-2757 first: choose the Apple-approved messaging service provider (MSP). Nothing here is set until then:
+the code answers only through a fake provider (tests, previews), and production stays unset while `ai.channels.apple`
+is off. Never use an unofficial iMessage relay. Code: `services/academorix/assistant/src/modules/ai_consent/functions/channels/apple.ts`, `apple-rule.ts`.
+1. Register Academorix with Apple Business Register through the chosen MSP; name the MSP in
+   `apps/academorix/docs/src/internal/policies/sub-processors.md` (row "Apple (Messages for Business) and the messaging service provider") and the
+   DPIA R6 row before production.
+2. A builder adds the MSP's live client in `apple.ts` (its credential a new `secret()` name read only through
+   `readAppSecret()`) and maps its webhook payload onto `readAppleEvent`'s fields; confirm the MSP's signature scheme
+   against `APPLE_SIGNATURE_HEADER` (HMAC-SHA256 of the raw body, `sha256=<hex>`).
+3. `AppleMessagesWebhookSecret`: the MSP's webhook signing secret (or generate one, `openssl rand -hex 32`, where the
+   MSP lets you set it) → Infisical only; never in a file, a chat or a command line that is logged.
+4. In the MSP console, point the webhook at `{API}/assistant/channels/apple/webhook` (messages only).
+5. Verify: from an iPhone, open the business chat and write; the reply is the sign-in link to link the chat
+   (ACA-2718), and nothing else until it is linked and the academy's `ai.channels.apple` is on.
 
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
@@ -293,7 +353,6 @@ Google verification before going beyond 100 test users).
 | `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `packages/academorix/cli/src/core/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md` |
 | Buffer API key (per academy, **not** an Encore secret) | the academy's own Buffer account → publish.buffer.com/settings/api → API key | none; `POST https://api.buffer.com` (GraphQL) | community sharing to social channels (spec 055 CD-22). Each academy's owner or admin pastes its own key in Console → Settings → Privacy → Community (`community.externalPublishing.buffer.token`, write-only settings secret sealed under the academy data key; never returned, logged or audited). Off unless `community.externalPublishing` is on. Text only. Local development and tests use the fake publisher and never reach Buffer |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `apps/academorix/docs/src/internal/integrations/uae-pass-onboarding.md` §5 |
-| `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
 | `AnthropicApiKey` | the Anthropic console, one key per environment — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on the Claude API (launch provider); empty = provider off. Setting the key turns nothing on: the platform switch `ai.engine` is on by default in staging and off in production (until the AI addendum is signed); an operator turns it on in production in the operator app → Flags → `ai.engine` (global override, reason required, audited) |
 | `BedrockApiKey` | a Bedrock long-term API key, eu-north-1 — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on Amazon Bedrock (Z.ai GLM-5 only); empty = provider off; also gated by `ai.engine` and `ai.provider.bedrock` |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
@@ -332,6 +391,7 @@ and reach Encore through `sync-to-encore.sh`, as for every secret here.
 | `WebhookSecretKeyring` | webhooks | outside local / test | keyring that seals each outgoing webhook endpoint's signing secret at rest |
 | `VideoWorkerCallbackSecret` | video-analysis | optional (`batch` runner) | 32 random bytes (`openssl rand -base64 32`); per-job worker keys are derived from it; empty = the `batch` runner is unavailable (fail closed); ADR 0045 |
 | `MetaConversionsApiToken`, `Ga4MeasurementProtocolSecret` | marketing | optional (ad conversions) | server-side sign-up conversions to Meta CAPI and GA4 (row 20.16); a missing one = that provider off |
+| `MetaAdsAppSecret` | marketing | optional (Meta ad-account connector) | the secret of the Meta app "Academorix Ads" (Marketing API: `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_manage_ads`; redirect `{API}/integrations/meta-ads/callback`) that lets an academy connect its own ad account for Boost (ACA-1521). The app's public id goes in `services/platform/service-kit/env-config.ts` `META_ADS_APP_ID`. Set by the owner only, Infisical `/services/backend` first; with `MetaAdsTokenEncryptionKey` above. Unset or no app id = connect answers "isn't set up here yet", whatever the Ops switch says |
 | `GoogleAdsDeveloperToken`, `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken` | marketing | optional (ad conversions) | Google Ads offline conversions; any missing = Google Ads off; ids are in `env-config` `adConversions` |
 
 ## Academorix AI providers — `AnthropicApiKey`, `BedrockApiKey`
@@ -397,8 +457,17 @@ CI or under a test runner. In a deployed environment, a Platform Operator can al
 
 ## Gaps to close
 
-Open work: `cbc6fc6270:docs/history/REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
-verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
+Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, expiry reminders, verify bulk-set
+values), 18.3 (provider ids and secrets) and 0.3 (deploy), and the owner step below.
+
+### Owner step: delete the declined support chat's secret values (ACA-2884)
+
+The owner declined Intercom on 23 Nov 2026 and support runs on Zoho Desk. No code declares or reads these two
+secrets any more (ACA-2884 removed the declaration, the manifest entry and the sentinel name), so only their stored
+values are left. Delete each value in every environment that has one, in Encore Cloud and in Infisical
+(`/services/backend`): `IntercomIdentitySecret` (dev, staging, production) and `IntercomToken` (the duplicate set on
+2026-10-13). Nothing reads either name, so the deletion changes no behaviour. This section is removed once the owner
+has run it.
 
 ## Automated checks (row 15.39)
 

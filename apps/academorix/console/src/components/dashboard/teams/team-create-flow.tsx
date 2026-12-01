@@ -7,8 +7,14 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport, type Id, type SportKey, type TeamLevel } from "@academorix/domain";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 
+import {
+  clearTeamNameHandOff,
+  peekTeamNameHandOff,
+  type TeamNamePrefill,
+} from "@/components/platform/command-center/form-handoff";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
 
@@ -51,7 +57,8 @@ interface TeamFlowData {
 const LEVELS = Object.keys(LEVEL_KEY) as TeamLevel[];
 const asLevel = (v: string): TeamLevel => LEVELS.find((l) => l === v) ?? "development";
 
-const makeTeamFlow = (t: T, edit: boolean) =>
+/** `prefill`: a name typed in ⌘K ("New team: “U12 Falcons”", K1); the new team starts from it. */
+const makeTeamFlow = (t: T, edit: boolean, prefill: TeamNamePrefill | null = null) =>
   defineCreateFlow<TeamValues, TeamFlowData>({
     id: edit ? "m3.team.edit" : "m3.team",
     // Access: `structure.edit` (the `branches` policy) — `teams` has no write policy in
@@ -69,7 +76,7 @@ const makeTeamFlow = (t: T, edit: boolean) =>
     initialValues: (d) => {
       const row = d.team;
       return {
-        name: row?.team.name ?? "",
+        name: row?.team.name ?? prefill?.name ?? "",
         sportKey: row?.team.sportKey ?? (d.sports.length === 1 ? d.sports[0]! : ""),
         ageGroup: row?.team.ageGroup ?? "",
         level: row?.team.level ?? "development",
@@ -199,10 +206,13 @@ export function TeamCreateRoute() {
   const t = useT();
   const save = useSaveTeam();
   const data = useTeamFlowData();
+  // A name typed in ⌘K, read once when the form opens (then forgotten).
+  const [prefill] = useState(() => peekTeamNameHandOff());
+  useEffect(() => clearTeamNameHandOff(), []);
   return (
     <CreateFlow
       data={data}
-      flow={makeTeamFlow(t, false)}
+      flow={makeTeamFlow(t, false, prefill)}
       onSubmit={async (v) => {
         const sportKey = data?.sports.find((k) => k === v.sportKey);
         if (!sportKey) throw new Error(t("console.teams.teamCreateFlow.chooseSport"));

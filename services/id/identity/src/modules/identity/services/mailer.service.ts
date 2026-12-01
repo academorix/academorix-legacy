@@ -5,6 +5,7 @@ import {
   emailLocale,
   renderEmail,
   type Academy,
+  type AccountChange,
   type EmailLocale,
   type RenderedEmail,
 } from "@academorix/emails";
@@ -15,6 +16,7 @@ import { iam, notifications, tenancy } from "~encore/clients";
 import { emailFrameOf } from "#lib/email-frame";
 import { envConfig } from "#lib/env-config";
 import { db } from "../../../infra/database";
+import { EMAIL_UNDO_DAYS } from "../actions/email-change-rule";
 import { activeMembershipsOf } from "./membership-store.service";
 import { isLocal } from "./secrets.service";
 import { SIGN_IN_CODE_TTL_SECONDS } from "../../sign_in/functions/sign-in-code-rule.function";
@@ -45,7 +47,27 @@ export type AuthEmailKind =
   | "password_changed"
   | "factor_added"
   | "factor_removed"
-  | "step_up_code";
+  | "backup_codes_regenerated"
+  | "step_up_code"
+  | "member_recovery_code"
+  | "member_recovery"
+  | "account_change"
+  | "email_change_code"
+  | "email_change_taken"
+  | "email_unlock";
+
+/**
+ * The account-recovery mails of a member who lost every second factor (ACA-2768, member-recovery.ts):
+ * the request (with "This wasn't me"), its completion (sign in and set up; "This wasn't me" still
+ * closes the window), a cancellation by that link, a stop by a sign-in with a factor, and the one
+ * explanation an address that can't use this path gets.
+ */
+export type MemberRecoveryMailStage =
+  | "requested"
+  | "completed"
+  | "cancelled"
+  | "stopped"
+  | "unavailable";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
@@ -114,12 +136,111 @@ export type AuthEmail =
       dedupe: string;
     }
   | {
+      /**
+       * ACA-2772: an account change (account-change.ts, the one table in account-events.ts). Names
+       * the change, the time, the device label and the coarse place, with "This wasn't me" →
+       * recovery. Never a code, a token, a sign-in link or anyone's address.
+       */
+      kind: "account_change";
+      to: string;
+      change: AccountChange;
+      at: Date;
+      /** Coarse label (browser + OS family); null when the change came from no device. */
+      device: DeviceLabel | null;
+      /** ISO 3166 alpha-2 code from the edge; written as the country's name in the mail. */
+      country: string | null;
+      /** An operator's review and recovery links are Ops'. */
+      operator: boolean;
+      firstName?: string | null;
+      /** Dedupes provider retries: the change's claim hash and the recipient's place. */
+      dedupe: string;
+      /**
+       * ACA-2771: the previous address's mail of an address change carries the 7-day undo link as
+       * its "This wasn't me" (it puts the address back, ends every session, opens recovery). A
+       * credential: never logged.
+       */
+      undoUrl?: string | null;
+    }
+  | {
+      /**
+       * ACA-2771: the code that confirms an address change, to the NEW address (email-change.ts). A
+       * credential, never logged. `academyName`: an owner or admin of that academy proposed it.
+       */
+      kind: "email_change_code";
+      to: string;
+      code: string;
+      validFor: { unit: "minutes" | "days"; value: number };
+      academyName: string | null;
+      firstName?: string | null;
+      /** Dedupes provider retries: the change's id. */
+      dedupe: string;
+    }
+  | {
+      /**
+       * ACA-2771: someone asked to move another account to this address, which already has an
+       * account: nothing changed. Never the asker's address, name or account.
+       */
+      kind: "email_change_taken";
+      to: string;
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries: the change's id. */
+      dedupe: string;
+    }
+  | {
+      /**
+       * The console was unlocked, or a step-up passed, with the emailed code while the account has
+       * a passkey or an authenticator app (ACA-2901 f4, email-unlock.ts; the lock screen's escape
+       * for a passkey-only member, CTO ruling 30 Nov). `url` is the signed, single-use "This wasn't
+       * me" link, present only while `identity.emailStepUpForEnrolled` is on: never logged.
+       */
+      kind: "email_unlock";
+      to: string;
+      surface: "idle_lock" | "step_up";
+      at: Date;
+      url?: string | null;
+      firstName?: string | null;
+    }
+  | {
       kind: "factor_added" | "factor_removed";
       to: string;
       factor: "totp" | "passkey" | "backup_codes";
       at: Date;
       firstName?: string | null;
       /** Dedupes provider retries (e.g. factor hash + timestamp). */
+      dedupe: string;
+    }
+  | {
+      /**
+       * ACA-2764: the person made a new set of backup codes (after a fresh second factor); the old
+       * set no longer works. Always sent, like every security alert. Never carries a code.
+       */
+      kind: "backup_codes_regenerated";
+      to: string;
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries (the account and the moment). */
+      dedupe: string;
+    }
+  | {
+      /** The code that proves the mailbox for a recovery request (ACA-2768): a credential. */
+      kind: "member_recovery_code";
+      to: string;
+      code: string;
+      expiresInMinutes: number;
+      /** Dedupes provider retries of this one send (the code row's id). */
+      dedupe: string;
+    }
+  | {
+      kind: "member_recovery";
+      to: string;
+      stage: MemberRecoveryMailStage;
+      /** requested: nothing changes before this; completed: set up before this. */
+      at: Date | null;
+      /** "This wasn't me" (requested, completed): a credential, never logged. */
+      url?: string;
+      firstName?: string | null;
+      /** Dedupes provider retries (the request id and the stage). */
       dedupe: string;
     };
 
@@ -144,6 +265,8 @@ interface OutboxEntry {
 }
 
 const devOutbox = new Map<string, OutboxEntry>();
+/** Which kinds were sent to an address (local / test only; never a link, code or body). */
+const devSent = new Map<string, AuthEmailKind[]>();
 
 /**
  * The language a pending sign-up (or a reset request) asked for, keyed by address, so the email
@@ -168,6 +291,15 @@ export function pendingLocaleOf(email: string): EmailLocale | null {
 export function devOutboxEntry(email: string): OutboxEntry | null {
   if (!isLocal()) return null;
   return devOutbox.get(normalizeEmail(email)) ?? null;
+}
+
+/**
+ * The kinds of account email sent to `email`, oldest first (local / test only; empty elsewhere).
+ * Lets a test see that an alert without a link (a security alert) went out.
+ */
+export function devSentKinds(email: string): readonly AuthEmailKind[] {
+  if (!isLocal()) return [];
+  return devSent.get(normalizeEmail(email)) ?? [];
 }
 
 /** Request locale → remembered sign-up locale → the account's saved locale → English. */
@@ -200,6 +332,38 @@ function formatAt(at: Date, locale: EmailLocale): string {
     timeZone: "UTC",
   });
   return `${f.format(at)} UTC`;
+}
+
+/** Ops pages (an operator's account mails link there); the console when there is no Ops host. */
+export function opsPage(path: string): string {
+  const ops = envConfig().opsUrl;
+  return ops ? new URL(path, ops).toString() : consolePage("/me/security");
+}
+
+/** The BCP 47 tag for a mail language with Latin digits (AGENTS.md: Latin digits in every language). */
+const intlTag = (locale: EmailLocale) => `${locale === "en" ? "en-GB" : locale}-u-nu-latn`;
+
+/** "3 Oct 2026, 09:14 UTC" in the mail's language (Latin digits), for the account-change mail. */
+export function formatChangeAt(at: Date, locale: EmailLocale): string {
+  const f = new Intl.DateTimeFormat(intlTag(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  return `${f.format(at)} UTC`;
+}
+
+/** A country code as its name in the mail's language; null when unknown. Pure; exported for tests. */
+export function placeName(code: string | null, locale: EmailLocale): string | null {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return null;
+  try {
+    const name = new Intl.DisplayNames([locale, "en"], { type: "region", fallback: "none" }).of(
+      code,
+    );
+    return name && name !== code ? name.slice(0, 80) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -406,6 +570,73 @@ export function renderAuthEmail(
         expiresInMinutes: input.expiresInMinutes,
         locale,
       });
+    case "backup_codes_regenerated":
+      // The factor-changed alert names backup codes as "regenerated" in every language.
+      return renderEmail("factor-changed", {
+        firstName: input.firstName,
+        change: "added",
+        factor: "backup_codes",
+        at: formatAt(input.at, locale),
+        reviewUrl: consolePage("/me/security"),
+        resetUrl: authPage("/forgot-password"),
+        locale,
+      });
+    case "member_recovery_code":
+      return renderEmail("one-time-code", {
+        code: input.code,
+        expiresInMinutes: input.expiresInMinutes,
+        locale,
+      });
+    case "member_recovery":
+      return renderEmail("account-recovery", {
+        stage: input.stage,
+        firstName: input.firstName,
+        when: input.at ? formatAt(input.at, locale) : null,
+        notMeUrl: input.url ?? null,
+        signInUrl: authPage("/sign-in"),
+        locale,
+      });
+    case "account_change":
+      return renderEmail("account-change", {
+        firstName: input.firstName,
+        change: input.change,
+        at: formatChangeAt(input.at, locale),
+        device: input.device,
+        place: placeName(input.country, locale),
+        reviewUrl: input.operator ? opsPage("/") : consolePage("/me/security"),
+        // "This wasn't me": an operator asks for recovery in Ops; a member resets the password,
+        // which signs every session out (the self-serve recovery of ACA-2768 takes this link over).
+        // The previous address of an address change gets the undo link instead (ACA-2771).
+        recoveryUrl:
+          input.undoUrl ?? (input.operator ? opsPage("/") : authPage("/forgot-password")),
+        undoDays: input.undoUrl ? EMAIL_UNDO_DAYS : null,
+        locale,
+      });
+    case "email_change_code":
+      return renderEmail("email-change-code", {
+        code: input.code,
+        validFor: input.validFor,
+        academyName: input.academyName,
+        firstName: input.firstName,
+        locale,
+      });
+    case "email_change_taken":
+      return renderEmail("email-change-taken", {
+        firstName: input.firstName,
+        at: formatChangeAt(input.at, locale),
+        signInUrl: authPage("/sign-in"),
+        resetUrl: authPage("/forgot-password"),
+        locale,
+      });
+    case "email_unlock":
+      return renderEmail("email-unlocked", {
+        firstName: input.firstName,
+        surface: input.surface,
+        at: formatAt(input.at, locale),
+        wasntMeUrl: input.url ?? null,
+        reviewUrl: consolePage("/me/security"),
+        locale,
+      });
     case "factor_added":
     case "factor_removed":
       return renderEmail("factor-changed", {
@@ -426,7 +657,12 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 /** Send one account email. Never throws for a delivery problem (callers must not leak it). */
 export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
   const email = normalizeEmail(input.to);
-  const url = "url" in input ? input.url : null;
+  const url = "url" in input ? (input.url ?? null) : null;
+  if (isLocal()) {
+    const sent = devSent.get(email) ?? [];
+    devSent.set(email, [...sent.slice(-49), input.kind]);
+    if (devSent.size > 5_000) devSent.clear();
+  }
   if (isLocal() && url)
     devOutbox.set(email, {
       kind: input.kind,

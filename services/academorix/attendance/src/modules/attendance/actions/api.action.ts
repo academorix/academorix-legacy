@@ -34,6 +34,7 @@ import {
   closeAfterHours,
 } from "../listeners/settings-read.listener";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
+import { gate } from "./gate";
 
 /*
  * Registers. Rules (ported from the fixture adapter):
@@ -607,6 +608,7 @@ export const attendance = api(
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const s = await session(eventId).catch(() => {
         throw coded.notFound("attendance_session_not_found", "session not found");
       });
@@ -636,6 +638,7 @@ export const myRegistersToday = api(
   async (): Promise<{ registers: TodayRegisterWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const now = Date.now();
       // Today's sessions only (the academy's local day) and only under the caller's own grants:
       // avoid loading a busy academy's unrelated sessions. The internal read pages every match.
@@ -698,6 +701,7 @@ export const saveAttendance = api(
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw coded.notFound("attendance_session_not_found", "session not found");
       });
@@ -841,6 +845,7 @@ export const markAthlete = api(
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw coded.notFound("attendance_session_not_found", "session not found");
       });
@@ -933,6 +938,7 @@ export const rejectAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw coded.notFound("attendance_session_not_found", "session not found");
       });
@@ -1033,6 +1039,7 @@ export const lockAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw coded.notFound("attendance_session_not_found", "session not found");
       });
@@ -1106,6 +1113,7 @@ export const correctMark = api(
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw coded.notFound("attendance_session_not_found", "session not found");
       });
@@ -1212,6 +1220,7 @@ export const athleteAttendance = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       // The athlete must exist in the caller's tenant (people is tenant-scoped): another
       // tenant's or a malformed id answers not_found, never an empty rate.
       const found = await people
@@ -1266,6 +1275,7 @@ export const myTrainingStreak = api(
   async (): Promise<{ streak: { current: number; best: number } | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const { athleteId } = await people.relationships();
       if (!athleteId) return { streak: null };
       return withTenant(await getOrm(), a, async (em) => {
@@ -1316,6 +1326,7 @@ export const registerSummaries = api(
   async (req: { eventIds: Query<string[]> }): Promise<{ registers: RegisterSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       const ids = [...new Set(req.eventIds ?? [])].slice(0, 200);
       for (const id of ids) fromPublicId("event", id);
       if (ids.length === 0) return { registers: [] };

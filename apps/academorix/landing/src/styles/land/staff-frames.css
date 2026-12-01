@@ -1,0 +1,169 @@
+/* ═══ Staff frames · staff-frames.css ═══════════════════════════════════════════════════════════════
+   The Staff and workforce page's product frames on the mockup system (owner, 28 Nov, boards approved;
+   ACA-2595, the Staff rows of ACA-2530; board "Section A", A1, A2 and A3; apps/academorix/docs/src/internal/standards/ui.md
+   "Surfaces" and "Frames"). The screens are named by `data-shot`, which components/land/kit/live-shot.tsx
+   writes on the frame:
+
+   A1 (338, 339) · One window, one ring. The credentials table and photo queue (the two figures of
+        "Cleared to work with children") and Sara Nasser's credential card ("When a credential expires")
+        were drawn as a window with its own ring, corner and drop shadow, standing 20 to 36 px inside a
+        tray that draws a second hairline: a card inside a box. Here the tray's hairline is the one ring
+        and everything inside it is one white surface: the window draws no ring or shadow and takes the
+        surface, as do its canvas and sheet (the photo queue's sheet loses its own edge too). The window's
+        corner stays (the shot writes it inline with `!important`), unseen surface on surface. The
+        screens keep the board's even inset on both sides, so the table's rows end at the same distance
+        from each side of the ring.
+   A2 (337) · The Staff hero has no grey slab, and only what floats casts a shadow. The stage draws no
+        ground of its own; the console window is the base, so it keeps one 1 px ring and casts nothing;
+        the two cards and the chip float over it, each with the one overlay shadow (`--overlay-shadow`,
+        which is also their one edge), never the stacked four-layer drop the canvas drew. A card holds no
+        second card (the opening list's sheet edge goes) and no grey band (the cleared card's foot row).
+   A2 (340) · The "Choose a coach" story card is one white surface. The pane beside the words is the
+        same surface as the words (no green-grey strip, no grey half), divided from them by one hairline
+        (above the pane on a phone); the screen's own stage takes that surface too, over the generated
+        grey of `.axl.axb .ms-case-p`. The coach list sits on that surface flat, with no edge, corner or
+        shadow of its own (the board's `.panel.flat`); it starts at the case's own inset (40 px), and the
+        empty stage under it is cropped. That inset is the grab's own (`set` in
+        scripts/land-shots-src/manifest-box.jsonl): the shot writes the stage's padding inline with
+        `!important`, which no rule here can beat. Its one feedback piece, "Why Sara is greyed out",
+        is the Feedback recipe of styles/land/frame-content.css (one tint, one fine edge, the surface
+        corner, no shadow); the screen carries no toast, so nothing in it floats.
+   A3 · Every one of these frames is its column's width, on the caption's edge: never centred inside a
+        wider slot at the one frame scale of styles/land/frame-content.css.
+
+   Unlayered and loaded after the generated sheets (live-shots.css, live-shots-box.css, which are never
+   edited by hand) and after frame-content.css and frame-edge.css, whose rules it narrows to these
+   screens; a re-grab keeps it. `!important` only where the generated sheets set a value inline or reach
+   a part through five classes, and never on a property the shot itself writes inline (an inline
+   `!important` wins over any rule; the test checks every rule against the shots' inline styles).
+   Theme tokens only, so light and dark follow the page; logical
+   properties only, so right to left follows the page too (a captured screen keeps its own direction).
+   scripts/surface-ladder-frames.test.mjs checks every name against the live-shot index and the page.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── A3 · the frame is its column's width, on the caption's edge ──────────────────────────────────── */
+.mod-figure
+  [data-ld-frame]:is(
+    [data-shot="modules/staff-credentials-1"],
+    [data-shot="modules/staff-credentials-2"]
+  ),
+.mod-split-s
+  [data-ld-frame]:is([data-shot="modules/staff-expiry"], [data-shot="modules/staff-expiry-phone"]),
+.mod-case-s
+  [data-ld-frame]:is([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"]) {
+  max-inline-size: none;
+  margin-inline: 0;
+}
+
+/* ── A1 · one ring: the window inside the tray draws no ring, shadow or ground of its own ──────────── */
+.mod-figure
+  [data-ld-frame]:is(
+    [data-shot="modules/staff-credentials-1"],
+    [data-shot="modules/staff-credentials-2"]
+  )
+  > .axl
+  .ms-fr,
+.mod-split-s
+  [data-ld-frame]:is([data-shot="modules/staff-expiry"], [data-shot="modules/staff-expiry-phone"])
+  > .axl
+  .ms-fr,
+.mod-case-s
+  [data-ld-frame]:is([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"])
+  > .axl
+  .ms-fr {
+  background: var(--surface);
+  box-shadow: none !important;
+}
+/* the canvas and the sheet are that same surface (the sheet wrote the console's ground inline) */
+.mod-figure
+  [data-ld-frame]:is(
+    [data-shot="modules/staff-credentials-1"],
+    [data-shot="modules/staff-credentials-2"]
+  )
+  > .axl
+  :is(.ms-cv, .ms-sh),
+.mod-split-s
+  [data-ld-frame]:is([data-shot="modules/staff-expiry"], [data-shot="modules/staff-expiry-phone"])
+  > .axl
+  :is(.ms-cv, .ms-sh),
+.mod-case-s
+  [data-ld-frame]:is([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"])
+  > .axl
+  :is(.ms-cv, .ms-sh) {
+  background: var(--surface) !important;
+}
+/* no card inside the tray: the photo queue's sheet draws no edge of its own */
+.mod-figure [data-ld-frame][data-shot="modules/staff-credentials-2"] > .axl .ms-sh.sheet {
+  box-shadow: none;
+}
+
+/* ── A2 · 340 · the story card is one surface, one hairline from the words ─────────────────────────── */
+/* `--mod-case-pane` is also the tail of the screen's entrance wipe (ModuleCase, sections/modules/body.tsx) */
+.mod-case-s:has([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"]) {
+  --mod-case-pane: var(--surface);
+  background: var(--mod-case-pane);
+  border-inline-start: 1px solid var(--separator);
+}
+/* stacked under the words on a phone, the hairline is above the pane */
+@media (max-width: 767px) {
+  .mod-case-s:has([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"]) {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--separator);
+  }
+}
+/* the screen's stage is the pane's surface (0,5,0 over the generated sheet's grey, 0,3,0); the shot
+   writes no background inline */
+.mod-case-s
+  [data-ld-frame]:is([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"])
+  > .axl
+  .ms-case-p {
+  background: var(--surface);
+}
+/* the pane's own hairline is the one above: the screen's stage draws none (the phone shot clears it
+   inline). The list starts at the case's inset by the grab's own padding (40 px, manifest-box.jsonl) */
+.mod-case-s [data-ld-frame][data-shot="modules/staff-case"] > .axl .ms-case-p {
+  border-inline-start: 0;
+}
+/* no empty stage under the list: the frame ends 40 px under the window (40 + 455 + 40 of the 842 px
+   wide stage); the screen keeps its width scale, so only empty stage is cropped */
+.mod-case-s [data-ld-frame][data-shot="modules/staff-case"] {
+  aspect-ratio: 842 / 535 !important;
+}
+
+/* ── A2 · 337 · the hero: no slab, one shadow and only on what floats ──────────────────────────────── */
+[data-ld-frame]:is([data-shot="modules/staff-hero"], [data-shot="modules/staff-hero-phone"])
+  > .axl
+  .hx-stage {
+  background: none;
+}
+[data-ld-frame]:is([data-shot="modules/staff-hero"], [data-shot="modules/staff-hero-phone"])
+  > .axl
+  .hx-hero::before {
+  content: none;
+}
+/* the console window is the base: one 1 px ring, no shadow */
+[data-ld-frame][data-shot="modules/staff-hero"] > .axl .hx-it:has(> .fr-browser) {
+  box-shadow: 0 0 0 1px var(--border);
+}
+[data-ld-frame][data-shot="modules/staff-hero"] > .axl .fr-browser {
+  box-shadow: none !important;
+}
+/* the cards and the chip float: the one overlay shadow, which carries their one edge */
+[data-ld-frame]:is([data-shot="modules/staff-hero"], [data-shot="modules/staff-hero-phone"])
+  > .axl
+  :is(.hx-card, .hx-chip) {
+  box-shadow: var(--overlay-shadow);
+}
+/* a floating card holds no second card and no grey band */
+[data-ld-frame]:is([data-shot="modules/staff-hero"], [data-shot="modules/staff-hero-phone"])
+  > .axl
+  .hx-card
+  .sheet {
+  box-shadow: none;
+}
+[data-ld-frame]:is([data-shot="modules/staff-hero"], [data-shot="modules/staff-hero-phone"])
+  > .axl
+  .hx-card
+  .hx-row[style*="surface-secondary"] {
+  background: none !important;
+}

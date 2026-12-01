@@ -29,10 +29,18 @@ import {
 } from "../functions/batch-plan.function";
 import { kindInput } from "../../kind/services/kind-input.service";
 import {
+  allowedOutputNames,
   BLUR_KIND,
   isClipKind,
   outputNamesRefusal,
+  TRACKING_KIND,
+  TRACKING_NAME,
 } from "../../kind/functions/kind-jobs-rules.function";
+import { trackingTick } from "../../video_analysis/functions/tracking-hold";
+import {
+  adoptTrackingFile,
+  trackingAttemptSource,
+} from "../../video_analysis/functions/tracking-store";
 import { kindLoader } from "../../kind/functions/kind-registry.function";
 import {
   academySwitchesFor,
@@ -141,6 +149,8 @@ export const WORKER_ERROR_CODES = [
   "engine_not_configured",
   // A blur pass whose version or parameters the worker doesn't know (worker/face_blur.py).
   "blur_version_unknown",
+  // A tracking job whose spec or file the worker refused (worker/tracking_main.py, ADR 0080).
+  "tracking_file_refused",
 ] as const;
 
 export class BatchRunner implements VideoJobRunner {
@@ -306,7 +316,11 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
       await failBatchJob(tenantId, job.id, now.errorCode ?? "invalid_result");
     throw e;
   }
+  // The tracking file (ADR 0080): copied into the match's slot before the job's outputs go; best
+  // effort (a match without one only loses the recompute).
+  const adopted = job.matchId ? await adoptTrackingFile(a, job) : false;
   await settleJob(tenantId, job.id, { ok: true });
+  if (adopted && job.matchId) await trackingTick(tenantId, String(job.matchId));
   return true;
 }
 
@@ -572,6 +586,21 @@ async function attemptInput(
   | { parts: { partNumber: number; url: string; sizeBytes: number }[]; expiresAt: string }
   | { refused: WorkerReply }
 > {
+  // A tracking job (ADR 0080) reads the match's tracking file and nothing else, on the Doha CPU job
+  // only: never a video, never another runner.
+  if (job.kind === TRACKING_KIND) {
+    const file = job.runner === "cloudrun" ? await trackingAttemptSource(tenantId, job) : null;
+    if (!file) {
+      await failBatchJob(tenantId, job.id, "input_unavailable");
+      return { refused: reply(409, { error: "tracking file not stored" }) };
+    }
+    return files.videoJobTrackingInputUrl({
+      tenantId,
+      ownerId: file.ownerId,
+      fileId: file.fileId,
+      ttlSeconds: WORKER_URL_TTL_S,
+    });
+  }
   const source = await kindInput(tenantId, job);
   if (!source) {
     await failBatchJob(tenantId, job.id, "input_unavailable");
@@ -718,6 +747,8 @@ async function dispatchWorkerCall(
         names,
         clips: isClipKind(job.kind),
         blur: job.kind === BLUR_KIND,
+        // A match with the tracking store on, or a rewrite: the result and the tracking file.
+        tracking: allowedOutputNames(job.kind, job.workerSpec).has(TRACKING_NAME),
         // This attempt's own outputs (the Doha bucket keeps them per attempt).
         attempt: job.attempts,
       });

@@ -1,7 +1,13 @@
+/**
+ * Technical ops (ACA-505), Encore suite: the cron catalogue matches every CronJob under services/,
+ * and the operator-only routes (jobs view, dead-letter retry, and the registration kit put-back
+ * retry of the ACA-1912 follow-up) refuse academy members and validate their input.
+ */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
@@ -46,7 +52,11 @@ describe("cron catalogue (ACA-505)", () => {
   });
 });
 
-/* ACA-505 Technical ops: operator only; a retry needs roster `support` and a reason. */
+/*
+ * ACA-505 Technical ops: operator only; a retry needs roster `support` and a reason. The kit
+ * put-back retry (ACA-1912 follow-up) follows the same gate; people's own suite
+ * (academy/people/crm/registration-kit-retry.test.ts) covers the re-queue, replay and isolation.
+ */
 describe("ops console technical ops (ops-jobs.ts)", () => {
   let W: SupportWorld;
 
@@ -60,6 +70,33 @@ describe("ops console technical ops (ops-jobs.ts)", () => {
     await expect(
       support.operatorRetryDeadLetter(
         { id: "dlv_x", idempotencyKey: idem(), reason: "Provider outage is over" },
+        as,
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // The kit put-back retry (ACA-1912 follow-up) is an operator route too.
+    await expect(
+      support.operatorRetryKitPutBack(
+        { registrationId: "rgn_x", idempotencyKey: idem(), reason: "Commerce is back up now" },
+        as,
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("an operator's kit put-back retry needs a reason and a registration with put-backs", async () => {
+    const as = { authData: W.operator };
+    await expect(
+      support.operatorRetryKitPutBack(
+        { registrationId: "rgn_x", idempotencyKey: idem(), reason: "short" },
+        as,
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      support.operatorRetryKitPutBack(
+        {
+          registrationId: newPublicId("registration"),
+          idempotencyKey: idem(),
+          reason: "Commerce is back up now",
+        },
         as,
       ),
     ).rejects.toMatchObject({ code: "not_found" });

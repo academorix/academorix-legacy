@@ -5,7 +5,7 @@ import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { info as logInfo, warn as logWarn } from "encore.dev/log";
-import { ai, config, tenancy } from "~encore/clients";
+import { ai, config, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can } from "#lib/authz";
@@ -39,6 +39,7 @@ import {
   PERSONA_FLAG,
   PERSONA_KEYS,
   personasOn,
+  ROLE_SET_FLAG,
   type PersonaKey,
 } from "../../agent/functions/names.function";
 import {
@@ -78,9 +79,14 @@ import {
 } from "../functions/chat-dispatch.function";
 import { checkDraft, specialTerms } from "../../capabilities/functions/checks.function";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations.service";
+import { parseAcademyInstructions } from "../../ai_consent/functions/academy-instructions-rule";
 import { draftAcademyName } from "../../assistant/functions/draft-placeholders.function";
 import { saveDraft } from "../../drafts/actions/drafts.action";
 import { assertNotMinorAthlete } from "../../ai_consent/functions/minors.function";
+import {
+  assertAiResidency,
+  residencyRefusal,
+} from "../../ai_consent/functions/policy/residency-api";
 import {
   AttachmentRefusedError,
   checkAttachments,
@@ -96,6 +102,7 @@ import {
   readPreferences,
   replyLocale,
 } from "../../sidekick/actions/preferences.action";
+import { ACADEMY_INSTRUCTIONS_KEY } from "../../sidekick/functions/settings.function";
 import {
   answerMessage,
   answerToAsk,
@@ -107,7 +114,7 @@ import {
   type NewThreadMessage,
   type ThreadStore,
 } from "../../threads/functions/thread-turns.function";
-import { HELP_FLAG, helpCorpus, wantsHelp } from "../../help/functions/help.function";
+import { HELP_FLAG, helpContext, wantsHelp } from "../../help/functions/help.function";
 import { threadsFlag, threadStore } from "../../threads/actions/threads.action";
 import {
   modelTitle,
@@ -115,6 +122,14 @@ import {
   titleRequest,
   wantsModelTitle,
 } from "../../threads/functions/title.function";
+import {
+  chatTurnSources,
+  toolsForSources,
+  writesAllowedWith,
+  type TurnSource,
+} from "../../ai_consent/functions/security/turn-sources";
+import { confirmChannelFor, type TurnChannel } from "../../ai_consent/functions/channels/adapter";
+import type { TurnExtras } from "../../ai_consent/functions/channels/brain";
 
 /*
  * The chat agent over `/assistant/chat` protocol v2 (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
@@ -138,6 +153,14 @@ import {
  *   picker's asks and answers go to the caller's saved conversation (thread-turns.ts, threads.ts)
  *   and the model's history comes from that conversation; with it off nothing is stored and the
  *   frames are exactly as before.
+ *
+ * ACA-2717: this is the one brain every turn channel runs (channels/adapter.ts). The in-app socket
+ * (`channel` absent = "in_app") and a chat channel (WhatsApp, Telegram, email, Apple through
+ * channels/brain.ts `runChannelMessage`, the person and academy from the live link) get the same
+ * tools, rules, consent, minors rule, residency, redaction, approvals and audit. The channel only
+ * binds the approval cards (`confirmChannelFor`: a channel's card waits for its button's press),
+ * asks residency for the channel, and is recorded on the answer (`ai_drafts.channel`) and the
+ * conversation (`assistant_threads.channel`). A paused question resumes only on its own channel.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -156,8 +179,16 @@ interface TurnMeta {
   newThreadQuestion?: string | null;
   /** The stored question's message id: the turn's messages are tagged with its athletes (C9). */
   questionId?: string | null;
-  /** The public help corpus goes with every step of this question (item 7, `ai.helpDocs`). */
+  /**
+   * The public help goes with every step of this question (item 7, `ai.helpDocs`): the sections
+   * relevant to `helpQuery` (ACA-2879, help-retrieval.ts), never the whole corpus.
+   */
   help?: boolean;
+  /**
+   * The question the help is retrieved for (as the person typed it, already in the messages of
+   * this turn). A turn saved before ACA-2879 has none and gets the head of the help instead.
+   */
+  helpQuery?: string;
   /** The page the question was asked on (a route path), only to choose its tools (ACA-2131). */
   route?: string | null;
   /**
@@ -167,6 +198,15 @@ interface TurnMeta {
   threadSample?: boolean;
   /** The question's attachments (file ids, ACA-1513): every step names them to the engine. */
   attachments?: string[];
+  /** The channel the question came in on (ACA-2717); absent = in the app. */
+  channel?: TurnChannel;
+  /** Content someone else wrote that a channel adapter marked (threat PI: no write tools). */
+  untrusted?: TurnSource[];
+  /**
+   * The question's quality mode (ACA-1515), decided by the engine when the question started:
+   * every step (a resumed one too) names it, and the engine checks the academy's lock again.
+   */
+  qualityMode?: string;
 }
 
 interface Saved {
@@ -245,11 +285,32 @@ async function load(a: Caller, turnId: unknown): Promise<Saved | null> {
   }
 }
 
+/** ACA-2717: a question paused on one channel is answered, approved or cancelled only there. */
+async function loadOn(a: Caller, turnId: unknown, channel: TurnChannel): Promise<Saved | null> {
+  const saved = await load(a, turnId);
+  return saved && (saved.meta.channel ?? "in_app") === channel ? saved : null;
+}
+
 const save = (a: Caller, s: Saved) =>
   agentTurns.set(key(a, s.state.turnId), { state: JSON.stringify(s) });
 
 const forget = (a: Caller, turnId: string) =>
   agentTurns.delete(key(a, turnId)).catch(() => undefined);
+
+/**
+ * The pending approval of the person's own paused question (ACA-2724, approvals/store.ts): the
+ * confirmation token and the model's tool call, read server-side so a chat app's approval control
+ * can be checked against the preview it was drawn for. Never sent anywhere; null when the question
+ * is gone, expired, or waits on something else.
+ */
+export async function pendingApprovalOf(
+  a: Caller,
+  turnId: string,
+): Promise<{ token: string; toolCallId: string } | null> {
+  const saved = await load(a, turnId);
+  const p = saved?.state.pending;
+  return p?.kind === "approval" ? { token: p.token, toolCallId: p.toolCallId } : null;
+}
 
 const flagOn = async (a: Caller, k: string) =>
   (await config.capabilityFlag({ key: k }, { authData: a })).on;
@@ -343,11 +404,40 @@ export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
 }
 
 /**
+ * `ai.tools.roleSet` for the caller (ACA-2722): the hand-written role tool set. Off in every
+ * environment; read on every question, so turning it off removes the tools at once. A failed
+ * read is off.
+ */
+export const roleSetOn = (a: Caller): Promise<boolean> =>
+  flagOn(a, ROLE_SET_FLAG).catch(() => false);
+
+/**
+ * The academy-wide assistant instructions (ACA-2711, `ai.academy.instructions`), read per turn as
+ * the academy (the tenant is the caller's session tenant, never the request) so an admin's change
+ * applies at once. Null when none are set, the stored value fails the validator (fail closed) or
+ * the settings service can't be read: the system text is then exactly as before.
+ */
+export async function academyInstructionsFor(a: Caller): Promise<string | null> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId: a.tenantID,
+      prefix: "ai.",
+    });
+    return parseAcademyInstructions(entries.find((e) => e.key === ACADEMY_INSTRUCTIONS_KEY)?.value);
+  } catch (e) {
+    logWarn("assistant: academy instructions unavailable", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return null;
+  }
+}
+
+/**
  * Writes on the person's behalf (book / cancel behind the approval card): a family member,
  * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
  * allowed). The approval itself always stays server-side.
  */
-async function agentWrites(
+export async function agentWrites(
   a: Caller,
   profile: ReturnType<typeof profileOf>,
   personas: Readonly<Record<PersonaKey, boolean>> = NO_PERSONAS,
@@ -358,7 +448,9 @@ async function agentWrites(
   return (
     (profile.coach && personas.coach) ||
     (profile.athlete && personas.athlete) ||
-    (profile.finance && personas.finance)
+    (profile.finance && personas.finance) ||
+    // The role tool set's front desk writes (book_trial, register_lead; ACA-2722).
+    (profile.frontdesk && personas.frontdesk && (await roleSetOn(a)))
   );
 }
 
@@ -369,7 +461,12 @@ async function agentWrites(
  * so it costs no credit or rate limit of its own); otherwise, or on any failure, the local
  * `looksLikeHowTo` guess.
  */
-async function helpFor(a: Caller, question: string, turnId: string): Promise<boolean> {
+async function helpFor(
+  a: Caller,
+  question: string,
+  turnId: string,
+  channel: TurnChannel,
+): Promise<boolean> {
   const helpOn = await flagOn(a, HELP_FLAG);
   if (!helpOn) return false;
   if (!classifyWithModel({ helpOn, routingOn: await flagOn(a, "ai.routing.smallModel") }))
@@ -384,6 +481,8 @@ async function helpFor(a: Caller, question: string, turnId: string): Promise<boo
         tier: "small",
         // A side task of this question (ADR 0038): folded into its credit, not one of its own.
         turnId,
+        // ACA-2751: metered on the channel the question came in on.
+        channel,
       },
       { authData: a },
     );
@@ -533,6 +632,7 @@ async function titleStep(
   s: TurnState,
   question: string,
   answerText: string,
+  channel: TurnChannel,
 ): Promise<string | null> {
   try {
     if (
@@ -552,6 +652,8 @@ async function titleStep(
       turnId: s.turnId,
       stepsUsed: s.steps,
       tier: "small",
+      // ACA-2751: metered on the channel the question came in on.
+      channel,
     });
     const res = await model.doStream({
       prompt: [
@@ -574,21 +676,47 @@ async function titleStep(
   }
 }
 
-/** The v2 half of a chat socket for this caller. */
+export interface AgentSessionOptions {
+  /** The channel the caller is on (ACA-2717); absent = "in_app", the console / mobile socket. */
+  channel?: TurnChannel;
+}
+
+/** The agent session for this caller: the in-app socket's v2 half, or a chat channel's turns. */
 export function agentSession(
   a: Caller,
   send: (f: ChatOutFrame) => Promise<void>,
-): Pick<ChatSession, "startTurn" | "resume" | "cancel"> {
+  opts: AgentSessionOptions = {},
+): {
+  startTurn(f: ChatInFrame, signal: AbortSignal, extras?: TurnExtras): Promise<void>;
+  resume: ChatSession["resume"];
+  cancel: ChatSession["cancel"];
+} {
   const profile = profileOf(a);
+  const channel: TurnChannel = opts.channel ?? "in_app";
+  /** A chat channel (null in the app): residency is asked for it, its conversations carry it. */
+  const chatChannel = channel === "in_app" ? null : channel;
+  /** ACA-2747: the academy's data region for this surface, before anything is sent. */
+  const assertResidency = () =>
+    chatChannel
+      ? assertAiResidency(a, "channel", { channel: chatChannel })
+      : assertAiResidency(a, "chat");
+  /** The same rule as a tool result's sentence (every tool call, every approved write). */
+  const residencyNow = () =>
+    chatChannel
+      ? residencyRefusal(a, "channel", { channel: chatChannel })
+      : residencyRefusal(a, "chat");
   /** The caller's thread store while `ai.threads` is on, else null (nothing stored). */
   const threads = async (): Promise<ThreadStore | null> =>
-    (await threadsFlag(a)) ? threadStore(a) : null;
+    (await threadsFlag(a)) ? threadStore(a, chatChannel ? { channel: chatChannel } : {}) : null;
   /** The store for a question that started in a thread (and only while the flag stays on). */
   const threadsFor = async (meta: TurnMeta) => (meta.threadId ? threads() : null);
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
     const personas = await personaFlags(a, profile);
-    const writes = await agentWrites(a, profile, personas);
+    // Threat PI: a question carrying attachments (content someone else may have written) is
+    // offered no write tool (security/turn-sources.ts).
+    const writes =
+      writesAllowedWith(chatTurnSources(meta)) && (await agentWrites(a, profile, personas));
     const studio = await studioOn(a);
     // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
     const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
@@ -608,27 +736,36 @@ export function agentSession(
       : [];
     const video = await videoSummariesOn(a);
     const videoAsk = await videoAskOn(a);
+    const roleSet = await roleSetOn(a);
     let last = { id: "", model: "" };
+    // ACA-2879: only the help relevant to the question, the same text on every step of it.
+    const helpText = meta.help ? helpContext(s.locale, meta.helpQuery ?? "") : null;
     const model = remoteModel({
       open: () => openStep(a),
       capability: CAPABILITY,
       turnId: s.turnId,
       stepsUsed: s.steps,
+      // ACA-2751: every step is metered on this session's channel, in credits as in the app.
+      channel,
       contextRecords: () => s.records,
       conversationId: conversationOf(meta.threadId),
-      ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
+      ...(helpText ? { cachedContext: helpText } : {}),
       ...(meta.attachments?.length ? { attachments: meta.attachments } : {}),
+      ...(meta.qualityMode ? { qualityMode: meta.qualityMode } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
     });
     // ACA-2131: the engine refuses a request with too many tools. What the caller may use is
     // decided above; this only removes, page tools first, then the core set (agent/tool-cap.ts).
-    const offeredTools = [
-      ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
-      ...ui,
-      ...guide,
-    ];
+    const offeredTools = toolsForSources(
+      [
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas, roleSet }),
+        ...ui,
+        ...guide,
+      ],
+      chatTurnSources(meta),
+    );
     const picked = selectForRequest(
       offeredTools,
       { kind: meta.kind, route: meta.route ?? null },
@@ -648,6 +785,10 @@ export function agentSession(
       specialTerms,
       check: (out, sent, attempt) => checkDraft(out, sent, s.locale, attempt).pass,
       can: holds,
+      // ACA-2747: every tool call asks the one residency rule (residency.ts).
+      residency: residencyNow,
+      // ACA-2717: the card is bound to this channel (a chat channel's waits for its button).
+      confirmChannel: confirmChannelFor(channel),
     };
     return { d, meta, last: () => last };
   }
@@ -751,6 +892,7 @@ export function agentSession(
       model: last().model,
       callId: last().id || null,
       sample,
+      channel,
     });
     if (o.kind === "held") {
       await record(
@@ -806,7 +948,7 @@ export function agentSession(
       await send({ t: "blocks", turnId: s.turnId, blocks: resolved.blocks });
     if (store && meta.threadId && meta.newThreadQuestion) {
       // Item 8: the new conversation's title from the small model (flag off: no call at all).
-      const title = await titleStep(a, s, meta.newThreadQuestion, text);
+      const title = await titleStep(a, s, meta.newThreadQuestion, text, channel);
       if (title && (await store.retitle(meta.threadId, title).catch(() => false)))
         await send({ t: "thread", turnId: s.turnId, threadId: meta.threadId, title });
     }
@@ -830,6 +972,7 @@ export function agentSession(
   async function webTurn(f: ChatInFrame, locale: AssistantLocale, signal: AbortSignal) {
     const { question } = questionOf(f); // the client's history is ignored here
     await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+    await assertResidency(); // ACA-2747: the academy's data region, before anything
     const turnId = randomUUID();
     if (specialTerms(question).length) {
       // C6: never sent to a model (not even to search), never stored.
@@ -843,6 +986,8 @@ export function agentSession(
       capability: WEB_CAPABILITY,
       turnId,
       mode: "web",
+      // ACA-2751: metered on this session's channel.
+      channel,
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
@@ -877,6 +1022,7 @@ export function agentSession(
       checks: o.kind === "answered" ? checks : { ...checks, pass: false },
       model: last.model,
       callId: last.id || null,
+      channel,
     });
     if (o.kind === "held") {
       await send({ t: "error", turnId, code: "failed_precondition", message: CHAT_HELD });
@@ -899,7 +1045,7 @@ export function agentSession(
   }
 
   return {
-    async startTurn(f, signal) {
+    async startTurn(f, signal, extras = {}) {
       // Set once the question is stored, until the turn's own ending records the answer.
       let open: { store: ThreadStore; threadId: string } | null = null;
       try {
@@ -928,6 +1074,13 @@ export function agentSession(
           await webTurn(f, locale, signal);
           return;
         }
+        // ACA-1515: the question's quality mode, decided by the engine as the caller before
+        // anything is stored: a mode the academy locked out is refused here (the engine checks
+        // every step again); null while modes are off, so the question runs as before.
+        const quality = await ai.resolveQualityMode(
+          { capability: CAPABILITY, requested: f.qualityMode ?? null },
+          { authData: a },
+        );
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
         const attachmentRule = (ids: readonly string[]) =>
@@ -947,6 +1100,7 @@ export function agentSession(
           ({ question, history } = questionOf(f));
           history = guardClientHistory(history, await webHashes(a), special);
           await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+          await assertResidency(); // ACA-2747: residency before anything is sent
           turnId = randomUUID();
           if (specialTerms(question).length) {
             // C6: never sent to a model, never stored.
@@ -973,6 +1127,7 @@ export function agentSession(
             history: guardClientHistory(asked.history, await webHashes(a), special),
           };
           await assertNotMinorAthlete(a); // before anything is stored
+          await assertResidency(); // ACA-2747: and residency, before anything is stored
           // A question's attachments are checked before it is stored (a regenerate's below).
           if (!regenerating) await attachmentRule(attachments);
           turnId = randomUUID();
@@ -1012,7 +1167,7 @@ export function agentSession(
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         const match = onScreen ? null : await matchOnScreenRecord(a, kind, recordId);
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
-        const help = await helpFor(a, question, turnId);
+        const help = await helpFor(a, question, turnId, channel);
         const personas = await personaFlags(a, profile);
         const uiOn = await uiToolsOn(a);
         const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];
@@ -1020,18 +1175,24 @@ export function agentSession(
         const guides = await guidesOn(a);
         const drafts = await draftsOn(a, app);
         const academyName = drafts ? await draftAcademyNameFor(a) : null;
+        const academyInstructions = await academyInstructionsFor(a);
         const s = newTurn({
           turnId,
           locale,
           system: agentInstructions({
             locale,
             profile,
-            writes: await agentWrites(a, profile, personas),
+            writes:
+              writesAllowedWith(
+                chatTurnSources({ attachments, untrusted: extras.untrusted, channel: chatChannel }),
+              ) && (await agentWrites(a, profile, personas)),
             personas: personasOn(personas),
+            roleSet: await roleSetOn(a),
             help,
             studio: await studioOn(a),
             drafts,
             ...(academyName ? { academyName } : {}),
+            ...(academyInstructions ? { academyInstructions } : {}),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
             ...(uiOn && screen.length ? { ui: true } : {}),
             ...(guides ? { guides: true } : {}),
@@ -1052,10 +1213,13 @@ export function agentSession(
           threadId: open?.threadId ?? null,
           newThreadQuestion: open && created ? question : null,
           questionId: open ? questionId : null,
-          ...(help ? { help: true } : {}),
+          ...(help ? { help: true, helpQuery: question } : {}),
           route: f.context?.route?.trim() || null,
           ...(threadSample ? { threadSample: true } : {}),
           ...(attachments.length ? { attachments } : {}),
+          ...(chatChannel ? { channel: chatChannel } : {}),
+          ...(extras.untrusted?.length ? { untrusted: [...extras.untrusted] } : {}),
+          ...(quality.mode ? { qualityMode: quality.mode } : {}),
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);
@@ -1069,7 +1233,7 @@ export function agentSession(
     },
 
     async resume(f, signal) {
-      const saved = await load(a, f.turnId);
+      const saved = await loadOn(a, f.turnId, channel);
       if (!saved) {
         await send({
           t: "error",
@@ -1103,6 +1267,7 @@ export function agentSession(
           return;
         }
         await assertNotMinorAthlete(a);
+        await assertResidency(); // ACA-2747: residency holds for a paused question too
         const store = await threadsFor(saved.meta);
         if (saved.meta.attachments?.length) {
           // ACA-1513: the attachments again (a withdrawn AI yes, an expired file) before the next
@@ -1155,7 +1320,7 @@ export function agentSession(
     },
 
     async cancel(turnId) {
-      const saved = await load(a, turnId);
+      const saved = await loadOn(a, turnId, channel);
       if (!saved) return;
       await forget(a, saved.state.turnId);
       if (saved.state.pending?.kind === "approval")

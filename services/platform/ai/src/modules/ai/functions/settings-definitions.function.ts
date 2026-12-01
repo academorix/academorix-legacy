@@ -1,4 +1,10 @@
-import { DEFAULT_AI_MEMBER_CAP, MAX_AI_MEMBER_CAP } from "@academorix/domain";
+import {
+  ASSISTANT_QUALITY_MODES,
+  DEFAULT_AI_MEMBER_CAP,
+  DEFAULT_ASSISTANT_QUALITY_MODE,
+  MAX_AI_MEMBER_CAP,
+  isAssistantQualityMode,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
@@ -42,6 +48,19 @@ const WRITTEN_BY = "PUT /ai/settings";
  */
 export const VIDEO_OUTSIDE_US_KEY = "ai.video.ask.outsideUs";
 export const VIDEO_WORDING_KEY = "ai.video.ask.outsideUs.wordingAccepted";
+
+/*
+ * Assistant quality as named modes (AI-L7, ACA-1515; quality-modes.ts): the academy's default mode
+ * (Fast, Balanced or Smart; never a model name) and whether it is locked for every member. Read by
+ * the engine on every Assistant question while `ai.assistant.qualityModes` is on; written only by
+ * PUT /ai/quality-modes (owners / admins, `settings.tenant.edit`), which checks the flag first.
+ */
+export const QUALITY_MODE_KEY = "ai.assistant.qualityMode";
+export const QUALITY_MODE_LOCKED_KEY = "ai.assistant.qualityMode.locked";
+const QUALITY_WRITTEN_BY = "PUT /ai/quality-modes";
+
+export const qualityModeError = (v: unknown): string | null =>
+  isAssistantQualityMode(v) ? null : `Choose ${ASSISTANT_QUALITY_MODES.join(", ")}`;
 
 export default defineSettings("ai", {
   "ai.enabled": {
@@ -155,6 +174,49 @@ export default defineSettings("ai", {
     page: "ai",
     group: "engine",
     order: 6,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
+  [QUALITY_MODE_KEY]: {
+    type: "enum",
+    default: DEFAULT_ASSISTANT_QUALITY_MODE,
+    scopes: ["tenant"],
+    permission: EDIT,
+    writtenBy: QUALITY_WRITTEN_BY,
+    validate: qualityModeError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.assistant.qualityMode",
+      description: "setting.ai.assistant.qualityMode.description",
+    },
+    keywords: ["ai", "assistant", "quality", "mode", "fast", "balanced", "smart"],
+    page: "ai",
+    group: "assistant",
+    order: 1,
+    ui: {
+      customPage: "ai",
+      options: ASSISTANT_QUALITY_MODES.map((id) => ({
+        id,
+        i18n: `setting.option.aiQualityMode.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  [QUALITY_MODE_LOCKED_KEY]: {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: EDIT,
+    writtenBy: QUALITY_WRITTEN_BY,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.assistant.qualityMode.locked",
+      description: "setting.ai.assistant.qualityMode.locked.description",
+    },
+    keywords: ["ai", "assistant", "quality", "mode", "lock"],
+    page: "ai",
+    group: "assistant",
+    order: 2,
     ui: { customPage: "ai" },
     surfaces: ["console"],
   },

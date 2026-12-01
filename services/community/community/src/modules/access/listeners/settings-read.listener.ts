@@ -6,6 +6,7 @@ import { consumerRegistry, createSettingsClient, type SettingsClient } from "#li
 import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import definitions, {
   EXTERNAL_TOKEN_KEY,
+  QUICK_REACTIONS_KEY,
 } from "../../community/functions/settings-definitions.function";
 
 /*
@@ -30,7 +31,10 @@ export const _communitySettingsCache = new Subscription(
 );
 
 // The Buffer token is a secret: never read with the plain values (`external/registry.ts` reads it).
-const KEYS = Object.keys(definitions).filter((k) => k !== EXTERNAL_TOKEN_KEY);
+// The quick reactions are read on their own, only while their flag is on (quick-reactions.ts).
+const KEYS = Object.keys(definitions).filter(
+  (k) => k !== EXTERNAL_TOKEN_KEY && k !== QUICK_REACTIONS_KEY,
+);
 
 /** The academy's community settings, clamped and defaulted by the domain. */
 export async function settingsFor(tenantId: string): Promise<CommunitySettings> {
@@ -38,6 +42,11 @@ export async function settingsFor(tenantId: string): Promise<CommunitySettings> 
   const raw: Record<string, unknown> = {};
   for (const key of KEYS) raw[key] = await c.value(tenantId, key);
   return communitySettings(raw);
+}
+
+/** The academy's stored quick reactions (`community.quickReactions`; the domain checks them). */
+export async function quickReactionsSetting(tenantId: string): Promise<unknown> {
+  return (await getClient()).value(tenantId, QUICK_REACTIONS_KEY);
 }
 
 /** Drop one academy's cached settings (tests; production drops them on `settings-changed`). */

@@ -37,7 +37,7 @@ describe("passkey wording (ui.md 5g.8)", () => {
     for (const lang of LANGS) {
       const c = catalog(lang);
       for (const [key, value] of Object.entries(c))
-        if (key.startsWith("auth.passkey.error.") || key === "auth.signIn.passkeyNotUsed")
+        if (key.startsWith("passkey.failure.") || key === "auth.signIn.passkeyNotUsed")
           assert.doesNotMatch(value, ERROR_NAME, `${lang} ${key}`);
     }
   });
@@ -78,9 +78,10 @@ describe("passkey cancel paths", () => {
 
   it("the passkey offer carries on after a cancel; settings say nothing on one", () => {
     const offer = read("../../src/components/auth/sign-in/passkey-offer.tsx");
-    assert.match(offer, /if \(isPasskeyCancel\(name\)\) return onDone\(\);/);
+    // ACA-2765: through the one shared map, whose `cancelled` is `isPasskeyCancel`.
+    assert.match(offer, /if \(failure\.cancelled\) return onDone\(\);/);
     const security = read("../../src/routes/me-security.tsx");
-    assert.match(security, /else if \(line === null && !isPasskeyCancel\(why\)\)/);
+    assert.match(security, /else if \(line === null && !failure\.cancelled\)/);
   });
 
   it("a sign-out lands on sign-in: the old address only redirects there", () => {

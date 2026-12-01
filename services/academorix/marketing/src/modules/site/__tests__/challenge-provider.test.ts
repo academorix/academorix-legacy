@@ -49,7 +49,7 @@ describe("the visitor check provider", () => {
     expect(challengeProvider("placeholder")?.id).toBe("turnstile");
   });
 
-  it("the real adapter sends the secret, the token and the address, and fails closed", async () => {
+  it("the real adapter sends the secret and the token, never the address (ACA-2952), and fails closed", async () => {
     const calls: URLSearchParams[] = [];
     vi.stubGlobal(
       "fetch",
@@ -61,7 +61,9 @@ describe("the visitor check provider", () => {
     const real = turnstile("placeholder-secret");
     expect(await real.verify({ token: "ok", ip: "203.0.113.9" })).toBe(true);
     expect(calls[0]!.get("secret")).toBe("placeholder-secret");
-    expect(calls[0]!.get("remoteip")).toBe("203.0.113.9");
+    expect([...calls[0]!.keys()]).toEqual(["secret", "response"]);
+    expect(calls[0]!.has("remoteip")).toBe(false);
+    expect(calls[0]!.toString()).not.toContain("203.0.113.9");
     expect(await real.verify({ token: "ok", ip: "unknown" })).toBe(true);
     expect(calls[1]!.has("remoteip")).toBe(false);
     expect(await real.verify({ token: "nope", ip: "203.0.113.9" })).toBe(false);

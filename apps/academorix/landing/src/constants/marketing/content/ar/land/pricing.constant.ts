@@ -120,8 +120,8 @@ export const STRINGS: Record<string, string> = {
   Registers: "سجلات الحضور",
   "Check-in and out": "تسجيل الوصول والمغادرة",
   "Emergency alerts": "تنبيهات الطوارئ",
-  "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.":
-    "الرسائل التي ترسلها هذه الميزات، عبر الإشعارات أو البريد أو الرسائل النصية أو WhatsApp، لا تُحتسب أبدا من أي حصة.",
+  "The messages these send, by push, email or SMS, are never counted against an allowance.":
+    "الرسائل التي ترسلها هذه الميزات، عبر الإشعارات أو البريد أو الرسائل النصية، لا تُحتسب أبدا من أي حصة.",
 
   // Enterprise
   "Enterprise starts at 2,000 athletes and five academies under one organization, with a named manager and terms agreed with you.":
@@ -158,6 +158,8 @@ export const STRINGS: Record<string, string> = {
     "من الخطة الاحترافية: بلا Powered by Academorix. ومشمولة في خطتي الأعمال والمؤسسات.",
   "Business, Enterprise": "الأعمال، المؤسسات",
   "Pro or higher": "الاحترافية أو أعلى",
+  // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
+  "Not on sale yet": "غير معروضة للبيع بعد",
   "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} في الشهر",
   "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
     "من خطة الأعمال، بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد.",
@@ -314,8 +316,8 @@ export const STRINGS: Record<string, string> = {
   "An example month on Pro": "شهر نموذجي على الخطة الاحترافية",
   "Pro plan": "الخطة الاحترافية",
 
-  "Own email sender, own WhatsApp number, extra branch and 2 staff logins":
-    "مرسل بريد خاص، ورقم WhatsApp خاص، وفرع إضافي، وحسابا دخول للموظفين",
+  "White label, own email sender, extra branch and 2 staff logins":
+    "علامة بيضاء، ومرسل بريد خاص، وفرع إضافي، وحسابا دخول للموظفين",
 
   "Payroll and WPS for 19 employees": "الرواتب وWPS لـ19 موظفا",
 

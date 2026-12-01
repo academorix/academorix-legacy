@@ -1,6 +1,9 @@
 import type {
   AudienceView,
   AutomationView,
+  BoostDetail,
+  BoostList,
+  BoostPicture,
   CampaignDetail,
   CampaignResultsView,
   CampaignSummary,
@@ -14,6 +17,7 @@ import type {
   MarketingReport,
   MarketingSettingsView,
   MarketingTemplateView,
+  MetaAdsView,
   MyMarketingConsent,
   MyReferral,
   PersonConsentView,
@@ -45,6 +49,12 @@ import type {
   TemplateViewWire,
 } from "../../../academorix/marketing/src/modules/marketing/functions/wire.function";
 import type { ContactImportWire } from "../../../academorix/marketing/src/modules/consent/actions/imports.action";
+import type {
+  BoostDetailWire,
+  BoostListWire,
+  BoostPicturesWire,
+  MetaAdsWire,
+} from "../../../academorix/marketing/src/modules/site/actions/wire-boost";
 import type { SmsProviderViewWire } from "../../notifications/src/modules/notifications/actions/sms-api.action";
 
 /*
@@ -89,6 +99,10 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<InAppCampaigns, InAppCampaignsWire>>(true),
       fits<Fits<InAppResults, InAppResultsWire>>(true),
       fits<Fits<MyInAppMessage, MyInAppMessageWire>>(true),
-    ]).toHaveLength(21);
+      fits<Fits<MetaAdsView, MetaAdsWire>>(true),
+      fits<Fits<BoostList, BoostListWire>>(true),
+      fits<Fits<BoostDetail, BoostDetailWire>>(true),
+      fits<Fits<{ items: readonly BoostPicture[] }, BoostPicturesWire>>(true),
+    ]).toHaveLength(25);
   });
 });

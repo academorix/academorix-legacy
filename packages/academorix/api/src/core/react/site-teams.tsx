@@ -1,8 +1,12 @@
-import type { SiteTeamStageInput, SiteTeamsView } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SiteTeamsView } from "@academorix/domain";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { withIdempotencyKey } from "../endpoint-registry";
-import { useApi } from "./api-context";
+import {
+  useDiscardSiteTeamsMutation,
+  usePublishSiteTeamsMutation,
+  useStageSiteTeamsMutation,
+} from "../generated/hooks/marketing";
+import { endpointKeys } from "../generated/query-keys";
 
 /*
  * The Teams page of the Website editor (board TeamWebsiteSwitches), over `SiteTeamsApi`
@@ -15,42 +19,25 @@ import { useApi } from "./api-context";
  *
  * The server says who may change what (`canEdit`, `editable`), what a coach's answer lets show and
  * that an under-9 group never shows results; the screen only draws it.
+ *
+ * Generated (ACA-183): the read and the three writes come from `generated/hooks/marketing.ts`
+ * (`pnpm gen:hooks`; resource "marketing" in services/endpoints.json, the "marketing" domain of
+ * hooks.config.json). A write puts its answer (the whole page) into the cached read at once through
+ * the typed `onSuccess`, before the refresh the write declares.
  */
 
-export const siteTeamKeys = { page: ["marketing", "site-teams"] as const };
+export const siteTeamKeys = { page: endpointKeys.marketing.siteTeams() };
 
-export function useSiteTeams(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: siteTeamKeys.page,
-    queryFn: () => api.siteTeams(),
-    enabled,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-}
+export { useSiteTeams } from "../generated/hooks/marketing";
 
-function useTeamsWrite<I extends object>(
-  call: (
-    api: ReturnType<typeof useApi>,
-    input: I & { idempotencyKey: string },
-  ) => Promise<SiteTeamsView>,
-) {
-  const api = useApi();
+/** The typed `onSuccess` of every write here: the page the write answered replaces the cached read. */
+function usePutPage() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (i: I) => call(api, withIdempotencyKey(i)),
-    onSuccess: (view) => qc.setQueryData(siteTeamKeys.page, view),
-    // The competition's results switch and the site follow a publish: refresh the page either way.
-    onSettled: () => void qc.invalidateQueries({ queryKey: siteTeamKeys.page }),
-  });
+  return { onSuccess: (view: SiteTeamsView) => qc.setQueryData(siteTeamKeys.page, view) };
 }
 
-export const useStageSiteTeams = () =>
-  useTeamsWrite<{ changes: readonly SiteTeamStageInput[] }>((api, i) => api.stageSiteTeams(i));
+export const useStageSiteTeams = () => useStageSiteTeamsMutation(usePutPage());
 
-export const useDiscardSiteTeams = () =>
-  useTeamsWrite<Record<string, never>>((api, i) => api.discardSiteTeams(i));
+export const useDiscardSiteTeams = () => useDiscardSiteTeamsMutation(usePutPage());
 
-export const usePublishSiteTeams = () =>
-  useTeamsWrite<Record<string, never>>((api, i) => api.publishSiteTeams(i));
+export const usePublishSiteTeams = () => usePublishSiteTeamsMutation(usePutPage());

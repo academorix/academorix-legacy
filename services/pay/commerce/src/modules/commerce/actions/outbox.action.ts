@@ -36,6 +36,7 @@ import {
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
 } from "../../../infra/topics";
+import { afterCommerceRelay } from "./cron-heartbeats";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -166,10 +167,13 @@ export async function rememberTenant(
   );
 }
 
-/** Internal: the cron's body — drain every known tenant's pending events (the library's drainer). */
+/**
+ * Internal: the cron's body — drain every known tenant's pending events (the library's drainer),
+ * then ping the Better Stack heartbeat when the drain finished (ACA-2933).
+ */
 export const relayOutbox = api(
   { expose: false, method: "POST", path: "/internal/commerce/relay-outbox" },
   async (): Promise<{ published: number }> => ({
-    published: await outbox.drainAll(await knownTenants()),
+    published: await afterCommerceRelay(async () => outbox.drainAll(await knownTenants())),
   }),
 );

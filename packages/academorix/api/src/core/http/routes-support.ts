@@ -1,7 +1,7 @@
 /**
  * Support access + help (spec 046) — services/platform/support. Grants (create, list, revoke, activity),
  * the session marker for the Impersonation Banner, the Operator Console (academies, open grants,
- * enter / exit), route help, contact-support tickets and the Intercom identity for staff.
+ * enter / exit), route help, contact-support tickets and the support chat provider.
  */
 import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
@@ -81,7 +81,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "PUT /support/operator/tenants/:id/suspend",
     impl: (c) => (i) =>
       wire(
-        c.enc.support.suspendTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+        c.enc.support.suspendTenant(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
+        }),
       ),
   },
   reinstateAcademy: {
@@ -89,7 +93,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "PUT /support/operator/tenants/:id/reinstate",
     impl: (c) => (i) =>
       wire(
-        c.enc.support.reinstateTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+        c.enc.support.reinstateTenant(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
+        }),
       ),
   },
   operatorTenant: {
@@ -106,7 +114,13 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/notes",
     impl: (c) => (i) =>
-      wire(c.enc.support.addOperatorNote(i.id, { idempotencyKey: i.idempotencyKey, body: i.body })),
+      wire(
+        c.enc.support.addOperatorNote(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
+        }),
+      ),
   },
   extendAcademyTrial: {
     service: "support",
@@ -117,6 +131,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
           days: i.days,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
         }),
       ),
   },
@@ -129,6 +144,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
           plan: i.plan,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
         }),
       ),
   },
@@ -141,6 +157,47 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
           offer: i.offer,
+        }),
+      ),
+  },
+  setAcademyStackingException: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/stacking-exception",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setTenantStackingException(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          days: i.days,
+        }),
+      ),
+  },
+  operatorTenantAddOns: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/add-ons",
+    impl: (c) => (id) => wire(c.enc.support.operatorTenantAddOns(id)),
+  },
+  grantAcademyAddOn: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/grant",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.grantTenantAddOn(i.id, i.addOn, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.source !== undefined ? { source: i.source } : {}),
+        }),
+      ),
+  },
+  endAcademyAddOn: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/end",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.endTenantAddOn(i.id, i.addOn, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          at: i.at,
         }),
       ),
   },
@@ -250,6 +307,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           key: i.key,
           value: i.value,
           reason: i.reason,
+          ...(i.attestedVersion === undefined ? {} : { attestedVersion: i.attestedVersion }),
         }),
       ),
   },
@@ -374,6 +432,111 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           minimumVersion: i.minimumVersion,
           forceUpdateBelow: i.forceUpdateBelow,
           updateUrl: i.updateUrl,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorIncidents: {
+    service: "support",
+    endpoint: "GET /support/operator/incidents",
+    impl: (c) => (q) =>
+      wire(c.enc.support.operatorIncidents(q?.state !== undefined ? { state: q.state } : {})),
+  },
+  operatorIncident: {
+    service: "support",
+    endpoint: "GET /support/operator/incidents/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorIncident(id)),
+  },
+  declareOperatorIncident: {
+    service: "support",
+    endpoint: "POST /support/operator/incidents",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.declareOperatorIncident({
+          idempotencyKey: i.idempotencyKey,
+          title: i.title,
+          severity: i.severity,
+          areas: [...i.areas],
+          body: i.body,
+        }),
+      ),
+  },
+  postOperatorIncidentUpdate: {
+    service: "support",
+    endpoint: "POST /support/operator/incidents/:id/updates",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.postOperatorIncidentUpdate(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          body: i.body,
+          ...(i.severity !== undefined ? { severity: i.severity } : {}),
+        }),
+      ),
+  },
+  operatorProposals: {
+    service: "support",
+    endpoint: "GET /support/operator/proposals",
+    impl: (c) => (q) =>
+      wire(c.enc.support.operatorProposals(q?.state !== undefined ? { state: q.state } : {})),
+  },
+  operatorProposal: {
+    service: "support",
+    endpoint: "GET /support/operator/proposals/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorProposal(id)),
+  },
+  createOperatorProposal: {
+    service: "support",
+    endpoint: "POST /support/operator/proposals",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.createOperatorProposal({
+          idempotencyKey: i.idempotencyKey,
+          tenantId: i.tenantId,
+          plan: i.plan,
+          billedPlan: i.billedPlan,
+          period: i.period,
+          currency: i.currency,
+          athletes: i.athletes,
+          academies: i.academies,
+          branches: i.branches,
+          staffLogins: i.staffLogins,
+          addOns: i.addOns.map((a) => ({ id: a.id, units: a.units })),
+          priceBookVersion: i.priceBookVersion,
+          charges: i.charges.map((x) => ({
+            key: x.key,
+            cadence: x.cadence,
+            amountMinor: x.amountMinor,
+          })),
+          validUntil: i.validUntil,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
+  moveOperatorProposal: {
+    service: "support",
+    endpoint: "POST /support/operator/proposals/:id/status",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.moveOperatorProposal(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
+  operatorSafeguardingLeadConfirmations: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/safeguarding-lead/confirmations",
+    impl: (c) => (id) => wire(c.enc.support.operatorSafeguardingLeadConfirmations(id)),
+  },
+  confirmOperatorSafeguardingLead: {
+    service: "support",
+    endpoint: "POST /support/operator/safeguarding-lead/confirmations/:confirmationId/confirm",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorConfirmSafeguardingLead(i.confirmationId, {
+          idempotencyKey: i.idempotencyKey,
           reason: i.reason,
         }),
       ),
@@ -530,6 +693,42 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  // "Reset second step" (ACA-2707 wave 0): a second operator decides a roster holder's ask.
+  operatorFactorResets: {
+    service: "support",
+    endpoint: "GET /support/operator/factor-resets",
+    impl: (c) => async () => wire((await c.enc.support.operatorFactorResets()).requests),
+  },
+  decideOperatorFactorReset: {
+    service: "support",
+    endpoint: "PUT /support/operator/factor-resets/:id/decision",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.decideOperatorFactorReset(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          reason: i.reason,
+        }),
+      ),
+  },
+  // Operator recovery (ACA-2707): `platform_config` decides another operator's request.
+  operatorRecoveryRequests: {
+    service: "support",
+    endpoint: "GET /support/operator/recovery-requests",
+    impl: (c) => async () => wire((await c.enc.support.operatorRecoveryRequests()).requests),
+  },
+  decideOperatorRecovery: {
+    service: "support",
+    endpoint: "PUT /support/operator/recovery-requests/:id/decision",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.decideOperatorRecovery(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAcademyLive: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/go-live",
@@ -538,6 +737,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         c.enc.support.markAcademyLive(i.id, {
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
         }),
       ),
   },
@@ -733,12 +933,6 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/routing",
     impl: (c) => () => wire(c.enc.support.supportRouting()),
-  },
-  intercomIdentity: {
-    service: "support",
-    endpoint: "GET /support/intercom/identity",
-    impl: (c) => (q) =>
-      wire(c.enc.support.intercomIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
   },
   supportChatIdentity: {
     service: "support",

@@ -22,6 +22,16 @@
   2026). Same model (`zai.glm-5`) and Region (`eu-north-1`, `ai_usage.region`): an endpoint note
   for the sub-processor record, not a residency change. Tests run the real Mantle SDK over
   `lib/ai/bedrock-mantle-fake.ts`; the Converse fake stays for the assistant evals only.
+- Data residency (ACA-2747, CTO ruling D3, threat RS in apps/academorix/docs/src/internal/security/threat-model-ai-surface.md): every model
+  call made for an academy asks the ONE rule, `aiResidencyVerdict` (`residency-rule.ts`, pure; the assistant
+  re-exports it, never copies it), through `engineResidency` and `residency-gate.ts`: `admit` / `admitPriced`
+  (so `ai.generate`, `ai.stream`, every `ai.step`) after the provider pick and before any credit, hold, limit or
+  provider; the provider fallback (a route the academy's region doesn't allow is never a fallback); and
+  `ai.generatePlatform` when the call carries one academy's data (`tenantId`, set by the calling service from its
+  own record, never a client; required for `ACADEMY_DATA_CAPABILITIES`). The region is tenancy's answer for the
+  session's tenant (or the named academy); unreadable is `unknown` and refused; a refusal is `failed_precondition`
+  with an `ai_residency_*` code and the rule's sentence. Never behind a flag; a new model entry point goes through
+  `admit` or calls the gate itself.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
 - Tools (`tools` on `ai.generate`, not `ai.stream`): the product defines them (name, description,
@@ -45,6 +55,15 @@
   the operator's `ai.routing.smallModel` makes it the small model (`routing.ts`). Cache markers
   and the reference block (`cachedContext`) are added by the engine (`assembleStep`); a product
   never sends `cacheControl` or other provider options (dropped by the allow-list).
+- Assistant quality as named modes (ACA-1515, `quality-modes.ts`): a person asks in Fast, Balanced
+  or Smart, never a model. A mode is only a request for a tier (`routing.ts` `QUALITY_MODE_TIER`:
+  fast / main / deep) on the Assistant's own answers (`QUALITY_MODE_CAPABILITIES`); the tier's model
+  still comes from the operator's flags and allow-lists. The engine decides the mode in `admit`
+  (before the provider, credit and limits): a mode the academy locked out is refused
+  (`ai_quality_mode_locked`), anything else is the academy's default or the allowed pick. Off by
+  default (`ai.assistant.qualityModes`, store-only) and in effect only while `ai.routing.smallModel`
+  is on; off, any mode sent is ignored. Never put a model id in a mode, a setting, an answer for the
+  apps or an audit `qualityMode` field.
 - Credits (ADR 0038, `ledger.ts`, `credits.ts`, `prices.ts`, `credits-api.ts`): every metered row
   stores its provider cost (`cost_micros`, `prices.ts`, price table stamped as `price_version`) and
   its share of the question's rounded credits (`credits`, only `ok` rows; the rows of one turn add
@@ -135,7 +154,12 @@
 | Video Analytics usage per job: who started it (user id), the job id, footage minutes, videos and which pool paid, status (migration 7) | `ai_video_usage` | internal | numbers + ids only (no footage, file name, athlete or result); RLS ENABLE + FORCE; audited `video_allowance.reserved` / `.released` (ids + numbers) |
 | Attachment links (ACA-1513): a two-minute signed URL per attached file, per step | memory only (the provider request) | personal | sent to the Claude API for that step only; never in `ai_usage`, a log, the audit or a cache; Bedrock never gets one |
 | Prompt / output text (may name a child) | memory only | personal | redacted before the provider; never persisted here; `generate` / `stream` are `sensitive: true` (no payloads in traces) |
-| Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
+| Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome / channel (migration 14), no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
+| The channel a model call served (ACA-2751, migration 14) | `ai_usage.channel` | internal | a word (in_app, whatsapp, telegram, email, apple, brief) named by the calling service; never a number, address or message |
+| Outside-assistant MCP calls per member, app and month (ACA-2751) | `ai_outside_calls` | internal | user id, the app's client id and public name, calls / refused counts; counted, never charged; RLS ENABLE+FORCE; the member sees their own, owners / admins the academy's with member counts (no names); erased members move to the zero user |
+| What sending on a chat app or email cost, per academy (ACA-2751) | `ai_channel_costs` | internal | channel, kind, the provider's message id or our run id (idempotency), message count, integer micro-US$, price version; no person, number, address or body; RLS ENABLE+FORCE; owners / admins see the month's totals in US cents |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |
 | Accepted AI notice version | Settings Service `ai.noticeAccepted` | internal | written only by `PUT /ai/settings` (`writtenBy`); AI runs only while it is the current `AI_NOTICE_VERSION`; an older one reads as `noticeOutdated` in `GET /ai/settings` (D3) |
-| Match video AI outside the US (ACA-1422) | Settings Service `ai.video.ask.outsideUs` + `ai.video.ask.outsideUs.wordingAccepted` | internal | an academy switch, off by default; written only by `PUT /ai/settings` (`writtenBy`), turning it on needs `acceptedVideoWording` = `VIDEO_OUTSIDE_US_WORDING_VERSION`; audited (`videoOutsideUs`, `videoWordingAccepted`); the assistant reads `POST /internal/ai/video-outside-us` |
+| The Assistant's quality mode a call ran in (ACA-1515, migration 15) | `ai_usage.quality_mode` + `ai.generated` audit `qualityMode` | internal | a mode word (`fast`, `balanced`, `smart`) or null; never a model, prompt or person |
+| The academy's Assistant mode and its lock (ACA-1515) | Settings Service `ai.assistant.qualityMode` + `ai.assistant.qualityMode.locked` | internal | written only by `PUT /ai/quality-modes` (`writtenBy`, `settings.tenant.edit`, flag first); audited `ai_settings.changed` with mode words and a boolean |
+| Match video AI outside the US (ACA-1422) | Settings Service `ai.video.ask.outsideUs` + `ai.video.ask.outsideUs.wordingAccepted` | internal | an academy switch, off by default; written only by `PUT /ai/settings` (`writtenBy`), turning it on needs `acceptedVideoWording` = `VIDEO_OUTSIDE_US_WORDING_VERSION` (@academorix/domain; the console sends its own build's copy, so a console showing older words is refused); audited (`videoOutsideUs`, `videoWordingAccepted`); the assistant reads `POST /internal/ai/video-outside-us` |

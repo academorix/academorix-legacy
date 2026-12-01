@@ -38,6 +38,26 @@ import { PRICE_CURRENCIES } from "./currency.constant";
 /** key → currency → minor units. */
 export type PriceTable = Record<string, Record<string, number>>;
 
+/**
+ * What a price token of an add-on that is not on sale prints instead of an amount (English; the
+ * loader passes the visitor's language, `resolve.ts`). CTO 28 Nov: the Ads connector is off sale
+ * until it connects something.
+ */
+export const NOT_ON_SALE_TEXT = "Not on sale yet";
+
+/**
+ * True for a price key of an add-on that is not on sale (`addon.<id>.…` whose launch state in the
+ * price book is anything but `live`: Coming, or never shown). The resolver prints
+ * `NOT_ON_SALE_TEXT` for every such token, whatever the table, the catalogue or a Studio copy of a
+ * document holds, so no surface can quote a price for it.
+ */
+export function isOffSaleKey(key: string): boolean {
+  const id = /^addon\.([a-z_]+)\./.exec(key)?.[1];
+  if (id === undefined) return false;
+  const def = Object.entries(ADD_ONS).find(([k]) => k === id)?.[1];
+  return def !== undefined && def.launchState !== "live";
+}
+
 const GULF = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] as const;
 
 function plansFromBook(table: PriceTable, at: Date) {

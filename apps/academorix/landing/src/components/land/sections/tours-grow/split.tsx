@@ -1,7 +1,7 @@
 /**
  * Words beside a picture, the bleeding list and the works-with strip (boards LandModuleWebsites,
- * Marketing, Reports, Apps, Setup on canvas-v21-3; patterns on LandSectionCraft). Server
- * components; every word comes from the section.
+ * Marketing, Reports, Apps, Setup on canvas-v21-3; patterns on LandSectionCraft; the strip's partner
+ * tiles from the integrations hub, ACA-2609). Server components; every word comes from the section.
  */
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -12,13 +12,19 @@ import type {
   GrowWorksSection,
 } from "@/src/constants/marketing/content";
 
+import { hubTile, partnerComing } from "@/src/functions/apps-store/hub";
+
 import { Icon } from "../../brand/icon";
 import { More, Section } from "../../kit/base";
 import { shotForLocale } from "../../kit/live-shot-variants";
 import { motion } from "../../kit/motion";
+import { PartnerTile, type PartnerTileArt } from "../../kit/partner-tile";
+import { providerMarkFor } from "../../kit/provider";
+import { INTEGRATION_DIRECTORY } from "../integrations/catalogue";
+import { hubSourceNow } from "../integrations/hub";
 import { CheckList, Figure, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
-import { BAND, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts";
+import { BAND, Chip, GrowH2, GrowLabel, LivePic, sectionId } from "./parts";
 
 /* -------------------------------------------------------------------------------- split */
 
@@ -217,8 +223,43 @@ export function GrowList({ section, site }: SectionProps<GrowListSection>) {
 
 /* -------------------------------------------------------------------------------- works */
 
-export function GrowWorks({ section, site }: SectionProps<GrowWorksSection>) {
+/** One partner of the band: its solid tile, its name and, for a Coming one, the chip. */
+interface WorksPartner {
+  name: string;
+  art: PartnerTileArt;
+  wide: boolean;
+  coming: boolean;
+}
+
+/**
+ * The band's partners (apps/academorix/docs/src/internal/standards/ui.md "Partner tiles"): each on the hub's solid tile. A partner
+ * that is a connection of the integrations directory takes the hub's tile and the hub's status (the
+ * one status source where the page is served, the Ops record first, then the pilot switches), never
+ * the content's own flag; any other partner takes its approved mark (or its name) and the content's
+ * flag.
+ */
+async function worksPartners(tiles: GrowWorksSection["tiles"]): Promise<WorksPartner[]> {
+  const source = await hubSourceNow();
+  return tiles.map((t) => {
+    const entry = INTEGRATION_DIRECTORY.find((e) => e.name.toLowerCase() === t.name.toLowerCase());
+    const mark = providerMarkFor(t.name);
+    const art: PartnerTileArt = entry
+      ? hubTile(entry.slug, source.entries)
+      : mark
+        ? { kind: "mark", mark }
+        : { kind: "name" };
+    return {
+      name: t.name,
+      art,
+      wide: art.kind === "name" || (art.kind === "mark" && art.mark.src !== undefined),
+      coming: partnerComing(t.name, t.coming, source),
+    };
+  });
+}
+
+async function WorksBand({ section, site }: SectionProps<GrowWorksSection>) {
   const id = sectionId(section);
+  const partners = await worksPartners(section.tiles);
   return (
     <Section
       {...BAND}
@@ -233,14 +274,23 @@ export function GrowWorks({ section, site }: SectionProps<GrowWorksSection>) {
           </h3>
           {section.lede ? <p className="ld-small text-muted">{section.lede}</p> : null}
         </div>
-        <ul aria-labelledby={`${id}-heading`} className="tg-works-tiles">
-          {section.tiles.map((t) => (
-            <li key={t.name}>
-              <Tile settings={site.settings} tile={t} />
+        <ul aria-labelledby={`${id}-heading`} className="ih-partners">
+          {partners.map((p) => (
+            <li key={p.name} className="ih-partner">
+              <PartnerTile art={p.art} name={p.name} wide={p.wide} />
+              <b>{p.name}</b>
+              {p.coming ? (
+                <Chip className="ih-st-sm" settings={site.settings} status="coming" />
+              ) : null}
             </li>
           ))}
         </ul>
       </div>
     </Section>
   );
+}
+
+/** Marketing's "Works with" band: the hub's partner tiles in a wrapping row. */
+export function GrowWorks(props: SectionProps<GrowWorksSection>) {
+  return <WorksBand {...props} />;
 }

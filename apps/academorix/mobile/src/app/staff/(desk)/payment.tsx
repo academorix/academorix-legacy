@@ -12,6 +12,7 @@ import {
   useOrder,
   useRecordDeskPayment,
   useTakeTillPayment,
+  useTerminalStatus,
   useTillState,
 } from "@academorix/api/react";
 import {
@@ -30,13 +31,14 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
 import { Banknote, ChevronRight, CloudOff, CreditCard, Plus, Wallet } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Platform, Text, View } from "react-native";
 
 import { parseMinor } from "@/src/components/commerce/amount";
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { DeskPayLink } from "@/src/components/front-desk/desk-pay-link";
 import { DeskReceipt, type DeskReceiptData } from "@/src/components/front-desk/desk-receipt";
+import { DeskTapToPay } from "@/src/components/front-desk/desk-tap-to-pay";
 import {
   resolveDeskPayer,
   routeParam,
@@ -48,6 +50,8 @@ import { CheckField } from "@/src/components/ui/check-field";
 import { Empty } from "@/src/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
 import { FormScreen } from "@/src/components/ui/form-screen";
+import { PermissionGateState, usePermissionGate } from "@/src/components/ui/permission-gate";
+import { gateWaits } from "@/src/components/ui/permission-gate-model";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
@@ -64,6 +68,7 @@ import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
 import { useStaffTaskDone } from "@/src/functions/staff-task.function";
+import { useDeskPeripherals } from "@/src/functions/use-desk-peripherals";
 import { deskActionAllowed } from "@/src/functions/shared-desk-policy.function";
 import { useToast } from "@/src/functions/toast.function";
 import { FormField } from "@/src/components/ui/form-field";
@@ -80,9 +85,15 @@ import { FormField } from "@/src/components/ui/form-field";
  * offline. Money is integer minor units through `formatMoney`; no amount counts or animates. Pay by
  * Academorix shows once, at the foot of the screen.
  *
- * Tap to Pay on iPhone (frames 7 and 8) is not on this screen: it needs Apple's entitlement and a
- * native module, and stays off behind `frontDesk.mobilePayments` until the owner signs it off.
+ * Tap to Pay (frames 6 to 9, ACA-2792 wave h5, `DeskTapToPay`) is offered only while the server says the
+ * academy's card terminal is ready (`useTerminalStatus`: the Ops switch `peripherals.cardTerminal`, Stripe
+ * Terminal offered in the academy's Stripe account country, an active account, a reader location); it
+ * never shows in the UAE or Qatar today, where Stripe does not offer Terminal. The card stays inside
+ * Stripe Terminal; the payment is started by the server and settles when the provider confirms.
  */
+
+/** How the desk takes this payment: a till method, or Tap to Pay on this phone. */
+type DeskMethod = TillPaymentMethod | "tap_to_pay";
 
 /** A saved card the way a statement names it: "Visa •••• 4242". */
 const cardName = (c: { brand: string; last4: string | null }) =>
@@ -142,6 +153,8 @@ export default function DeskPaymentScreen() {
   // Off in staging / production until the desk payment flow is signed off (capability flag).
   const paymentsOn = useFlag("frontDesk.mobilePayments");
   const allowed = paymentsOn && payPerm && deskActionAllowed(policy, "payments");
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(payPerm);
   const [search, setSearch] = useState("");
   // The payer chosen on this screen (null = cleared). A payer named by the route (from the walk-in screen)
   // is shown only once the server's own payer search lists that id, and with the server's name: a link
@@ -164,6 +177,9 @@ export default function DeskPaymentScreen() {
   });
   const payer = resolved.state === "selected" ? resolved.payer : null;
   const payers = useAdminPayers({ q: search.trim() || undefined, limit: 20 });
+  // Only the permission part waits; the flag and the desk policy are already known here.
+  if (paymentsOn && deskActionAllowed(policy, "payments") && gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!allowed)
     return (
       <View className="flex-1 bg-background">
@@ -615,7 +631,12 @@ function PayForm({
   // The server's cash figure (rounded to the branch's step) when this order can be read.
   const full = useOrder(order.id as OrderId);
   const serverCash = full.data?.cashDue ?? null;
-  const [method, setMethod] = useState<TillPaymentMethod>("cash");
+  const [method, setMethod] = useState<DeskMethod>("cash");
+  // Tap to Pay: only on the server's word that the academy's card terminal is ready (never recomputed here).
+  const cardTerminalOn = useFlag("peripherals.cardTerminal");
+  const terminal = useTerminalStatus(cardTerminalOn === true);
+  const tapReady = terminal.data?.ready === true;
+  const peripherals = useDeskPeripherals();
   const [reference, setReference] = useState("");
   const [tenderedText, setTenderedText] = useState("");
   const [cardId, setCardId] = useState<string | null>(null);
@@ -780,6 +801,18 @@ function PayForm({
   return (
     <View className="gap-3" testID={`desk.payment.form.${order.id}`}>
       <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+        {tapReady ? (
+          <ChoiceChip
+            testID="desk.payment.method.tapToPay"
+            label={t(
+              Platform.OS === "ios"
+                ? "mobile.desk.tapToPay.titleIphone"
+                : "mobile.desk.tapToPay.title",
+            )}
+            selected={method === "tap_to_pay"}
+            onPress={() => setMethod("tap_to_pay")}
+          />
+        ) : null}
         {METHOD_CHIPS.map((c) => (
           <ChoiceChip
             key={c.method}
@@ -790,7 +823,20 @@ function PayForm({
           />
         ))}
       </View>
-      {method === "card_on_file" ? (
+      {method === "tap_to_pay" ? (
+        <DeskTapToPay
+          peripherals={peripherals}
+          order={{ id: order.id, number: order.number }}
+          invoiceNumber={invoiceNumber}
+          due={due}
+          online={online}
+          onCancel={onCancel}
+          onCash={() => setMethod("cash")}
+          onPaid={onPaid}
+          onTaskDone={() => taskDone("payment_recorded", openedAt)}
+        />
+      ) : null}
+      {method === "tap_to_pay" ? null : method === "card_on_file" ? (
         <CardOnFilePicker
           cards={cards}
           cardId={cardId}
@@ -865,32 +911,34 @@ function PayForm({
           ) : null}
         </View>
       ) : null}
-      <View className="flex-row gap-2">
-        <Button
-          className="flex-1"
-          variant="secondary"
-          accessibilityLabel={t("common.cancel")}
-          testID="desk.payment.cancel"
-          onPress={onCancel}
-        >
-          <Button.Label className="font-body-semibold">{t("common.cancel")}</Button.Label>
-        </Button>
-        <Button
-          className="flex-1"
-          isDisabled={!ready || pending || !online}
-          accessibilityLabel={confirmLabel}
-          testID="desk.payment.confirm"
-          onPress={submit}
-        >
-          {pending ? <ButtonSpinner /> : null}
-          <Icon
-            as={method === "cash" ? Banknote : CreditCard}
-            size={16}
-            color="accent-foreground"
-          />
-          <Button.Label className="font-body-semibold">{confirmLabel}</Button.Label>
-        </Button>
-      </View>
+      {method === "tap_to_pay" ? null : (
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1"
+            variant="secondary"
+            accessibilityLabel={t("common.cancel")}
+            testID="desk.payment.cancel"
+            onPress={onCancel}
+          >
+            <Button.Label className="font-body-semibold">{t("common.cancel")}</Button.Label>
+          </Button>
+          <Button
+            className="flex-1"
+            isDisabled={!ready || pending || !online}
+            accessibilityLabel={confirmLabel}
+            testID="desk.payment.confirm"
+            onPress={submit}
+          >
+            {pending ? <ButtonSpinner /> : null}
+            <Icon
+              as={method === "cash" ? Banknote : CreditCard}
+              size={16}
+              color="accent-foreground"
+            />
+            <Button.Label className="font-body-semibold">{confirmLabel}</Button.Label>
+          </Button>
+        </View>
+      )}
     </View>
   );
 }

@@ -1,9 +1,10 @@
 import { defaultSignInPolicy, type HostMap } from "@academorix/domain";
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "#lib/testing";
+import type { AuthData } from "../../../../../service-kit/auth-data";
 import { DnsLookupUnknown, type Resolver } from "../actions/domains.action";
 import { getOrm } from "../../../database/orm";
 import {
@@ -193,6 +194,177 @@ describe("sign-in context by host", () => {
     const view = await tenancy.getOrganizationSignIn({ id: A.id }, { authData: A.owner.auth });
     expect(view.address).toMatchObject({ slug: orgSlug });
     expect(view.revision).toBe(0);
+  });
+
+  it("refuses a session the organization's single sign-on rule refuses on its sign-in, hosts and address", async () => {
+    // ACA-2778: an owner whose session predates "single sign-on only" (the authHandler lists the
+    // organization in orgSignInRequired) must not loosen the rule, nor add or drop its hosts.
+    const C = await organization("rg");
+    const refused = { ...C.owner.auth, orgSignInRequired: [C.id] };
+    const host = `sso-${testSlug("g")}.example.org`;
+    const view = await tenancy.getOrganizationSignIn({ id: C.id }, { authData: C.owner.auth });
+    expect(await code(tenancy.getOrganizationSignIn({ id: C.id }, { authData: refused }))).toBe(
+      "failed_precondition",
+    );
+    expect(
+      await code(
+        tenancy.saveOrganizationSignIn(
+          {
+            idempotencyKey: idem(),
+            id: C.id,
+            revision: view.revision,
+            // Single sign-on no longer required.
+            policy: { ...view.policy, methods: { allowed: ["password", "sso"], required: [] } },
+            branding: view.branding,
+          },
+          { authData: refused },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await code(tenancy.addOrganizationHost({ id: C.id, host }, { authData: refused }))).toBe(
+      "failed_precondition",
+    );
+    expect(
+      await code(tenancy.verifyOrganizationHost({ id: C.id, host }, { authData: refused })),
+    ).toBe("failed_precondition");
+    expect(
+      await code(tenancy.removeOrganizationHost({ id: C.id, host }, { authData: refused })),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        tenancy.setOrganizationAddress(
+          { idempotencyKey: idem(), id: C.id, slug: testSlug("rgx") },
+          { authData: refused },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // Nothing changed: the profile kept its revision and no host was added.
+    const after = await tenancy.getOrganizationSignIn({ id: C.id }, { authData: C.owner.auth });
+    expect(after.revision).toBe(view.revision);
+    expect(after.hosts.map((h) => h.host)).not.toContain(host);
+    // A stranger still gets not_found (no existence leak), and another organization's rule
+    // doesn't reach this one.
+    expect(
+      await code(
+        tenancy.getOrganizationSignIn(
+          { id: C.id },
+          { authData: { ...B.owner.auth, orgSignInRequired: [C.id] } },
+        ),
+      ),
+    ).toBe("not_found");
+    const elsewhere = { ...C.owner.auth, orgSignInRequired: [A.id] };
+    expect(
+      (await tenancy.addOrganizationHost({ id: C.id, host }, { authData: elsewhere })).host,
+    ).toBe(host);
+  });
+
+  it("refuses that session under every spelling of the organization's id", async () => {
+    // ACA-2778: the database reads acc_ with its body in upper case as the same organization, so
+    // the rule must too; the raw uuid isn't an organization id here (not_found, as for a stranger).
+    const D = await organization("rv");
+    const refused = { authData: { ...D.owner.auth, orgSignInRequired: [D.id] } };
+    const host = `sso-${testSlug("v")}.example.org`;
+    const view = await tenancy.getOrganizationSignIn({ id: D.id }, { authData: D.owner.auth });
+    const save = (id: string) =>
+      tenancy.saveOrganizationSignIn(
+        {
+          idempotencyKey: idem(),
+          id,
+          revision: view.revision,
+          // Single sign-on no longer required.
+          policy: { ...view.policy, methods: { allowed: ["password", "sso"], required: [] } },
+          branding: view.branding,
+        },
+        refused,
+      );
+    const upper = `acc_${D.id.slice("acc_".length).toUpperCase()}`;
+    expect(upper).not.toBe(D.id);
+    expect(await code(tenancy.getOrganizationSignIn({ id: upper }, refused))).toBe(
+      "failed_precondition",
+    );
+    expect(await code(save(upper))).toBe("failed_precondition");
+    expect(await code(tenancy.addOrganizationHost({ id: upper, host }, refused))).toBe(
+      "failed_precondition",
+    );
+    expect(
+      await code(
+        tenancy.setOrganizationAddress(
+          { idempotencyKey: idem(), id: upper, slug: testSlug("rvx") },
+          refused,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const uuid = fromPublicId("account", D.id);
+    for (const id of [uuid, uuid.toUpperCase()]) {
+      expect(await code(tenancy.getOrganizationSignIn({ id }, refused))).toBe("not_found");
+      expect(await code(save(id))).toBe("not_found");
+    }
+    // Nothing changed.
+    const after = await tenancy.getOrganizationSignIn({ id: D.id }, { authData: D.owner.auth });
+    expect(after.revision).toBe(view.revision);
+    expect(after.policy.methods).toEqual(view.policy.methods);
+    expect(after.hosts.map((h) => h.host)).not.toContain(host);
+  });
+
+  it("refuses an academy API key on the organization's sign-in, hosts and address", async () => {
+    // ACA-2778 D5: an amx_ key acts as its creator (here the organization's owner) but is the
+    // academy's credential, never judged by the organization's single sign-on rule; the guard
+    // refuses it outright, as identity's organization endpoints do (humanOnly).
+    const E = await organization("rk");
+    const key: AuthData = {
+      ...E.owner.auth,
+      method: "api_key",
+      tenantID: E.tenantId,
+      apiKeyId: newPublicId("apiKey"),
+      apiKeyAccess: "write",
+    };
+    const denied = { code: "permission_denied", message: expect.stringMatching(/API keys/) };
+    const host = `sso-${testSlug("k")}.example.org`;
+    const view = await tenancy.getOrganizationSignIn({ id: E.id }, { authData: E.owner.auth });
+    await expect(
+      tenancy.getOrganizationSignIn({ id: E.id }, { authData: key }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      tenancy.saveOrganizationSignIn(
+        {
+          idempotencyKey: idem(),
+          id: E.id,
+          revision: view.revision,
+          // Single sign-on no longer required.
+          policy: { ...view.policy, methods: { allowed: ["password", "sso"], required: [] } },
+          branding: view.branding,
+        },
+        { authData: key },
+      ),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      tenancy.addOrganizationHost({ id: E.id, host }, { authData: key }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      tenancy.verifyOrganizationHost({ id: E.id, host }, { authData: key }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      tenancy.removeOrganizationHost({ id: E.id, host }, { authData: key }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      tenancy.setOrganizationAddress(
+        { idempotencyKey: idem(), id: E.id, slug: testSlug("rkx") },
+        { authData: key },
+      ),
+    ).rejects.toMatchObject(denied);
+    // A read-only key, and another organization's id: the same answer, nothing to learn.
+    await expect(
+      tenancy.getOrganizationSignIn({ id: B.id }, { authData: { ...key, apiKeyAccess: "read" } }),
+    ).rejects.toMatchObject(denied);
+    // Nothing changed: same revision and ways in, no host added.
+    const after = await tenancy.getOrganizationSignIn({ id: E.id }, { authData: E.owner.auth });
+    expect(after.revision).toBe(view.revision);
+    expect(after.policy.methods).toEqual(view.policy.methods);
+    expect(after.hosts.map((h) => h.host)).not.toContain(host);
+    // The owner's own session still manages the organization.
+    expect(
+      (await tenancy.addOrganizationHost({ id: E.id, host }, { authData: E.owner.auth })).host,
+    ).toBe(host);
   });
 
   it("saves the profile under its revision and the context follows it", async () => {

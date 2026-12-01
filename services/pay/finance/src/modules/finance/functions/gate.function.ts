@@ -5,9 +5,12 @@ import { makeModuleGate, makeMoneyGate } from "#lib/module-gate";
 import type { Caller } from "../actions/op.action";
 
 /** Finance's money gate (ACA-2235): expenses need the `expenses` module. */
-export const moneyGate = makeMoneyGate((kind, key) =>
-  kind === "module" ? config.moduleFlag({ key }) : config.capabilityFlag({ key }),
-);
+export const moneyGate = makeMoneyGate((kind, key, authData) => {
+  const opts = authData ? { authData } : undefined;
+  return kind === "module"
+    ? config.moduleFlag({ key }, opts)
+    : config.capabilityFlag({ key }, opts);
+});
 
 /**
  * Finance's module gate (ACA-2583): `payroll` (pay profiles, the payroll preview and pay runs) and

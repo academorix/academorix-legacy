@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -91,11 +91,17 @@ function collect() {
 }
 
 // A file of `public/` (the press kit zips), a route handler (`/.well-known/security.txt`) or a page
-// that is rendered per request and so is not in the prerendered baseline (`/check`).
+// that is rendered per request and so is not in the prerendered baseline (`/check`), also inside a
+// route group (`app/[locale]/(apps-store)/store`: a group's name is not part of the address).
+const ROUTE_GROUPS = readdirSync(join(WEB, "src", "app", "[locale]")).filter((d) =>
+  /^\(.+\)$/.test(d),
+);
 const inCode = (route) =>
   (existsSync(join(WEB, "public", route)) && statSync(join(WEB, "public", route)).isFile()) ||
   existsSync(join(WEB, "src", "app", route, "route.ts")) ||
-  existsSync(join(WEB, "src", "app", "[locale]", route, "page.tsx"));
+  ["", ...ROUTE_GROUPS].some((g) =>
+    existsSync(join(WEB, "src", "app", "[locale]", g, route, "page.tsx")),
+  );
 
 const served = (route) =>
   baseline.has(route) ||

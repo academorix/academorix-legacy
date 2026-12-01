@@ -8,7 +8,10 @@
  *   titles   a catalogue entry that is a settings title and starts with a lowercase letter
  *   missing  a framework group / page id with no catalogue title
  *
- * Checked in English and Russian (the two cased scripts we ship); Arabic has no case.
+ * Checked in English and Russian (the two cased scripts we ship); Arabic has no case. A title the
+ * i18n legal-text rule leaves to the approved language (packages/figentra/i18n/check.config.json
+ * legalTexts, e.g. settingGroup.legal in Russian until a native sign-off) is read as the reader
+ * sees it: the English title, which must itself be present and sentence case.
  *
  *   node scripts/check-settings-titles.mjs          (also run by check-platform.mjs, so by `pnpm lint`)
  */
@@ -46,15 +49,43 @@ export function findTitleProblems(catalogue, { groupIds = [], pageIds = [] } = {
   return problems;
 }
 
+/**
+ * A catalogue as its reader sees it: each legal key it leaves out on purpose (the i18n legal-text
+ * rule) shows the approved English text. Mutates and returns `catalogue`.
+ */
+export function withApprovedLegalTexts(catalogue, approved, legalKeys) {
+  for (const key of legalKeys)
+    if (!Object.hasOwn(catalogue, key) && Object.hasOwn(approved, key))
+      catalogue[key] = approved[key];
+  return catalogue;
+}
+
 export async function checkSettingsTitles() {
   const { SETTINGS_PAGES } = await import(
     join(root, "packages", "academorix", "api", "src", "core", "generated", "settings.ts")
   );
   const groupIds = [...new Set(SETTINGS_PAGES.flatMap((p) => p.groups.map((g) => g.id)))];
   const pageIds = SETTINGS_PAGES.map((p) => p.id);
+  // Loaded only here, so the unit test of findTitleProblems needs no i18n package.
+  const { legalTextKeys } = await import(
+    join(root, "packages", "figentra", "i18n", "src", "core", "check", "check.ts")
+  );
+  const i18nConfig = JSON.parse(
+    readFileSync(join(root, "packages", "figentra", "i18n", "check.config.json"), "utf8"),
+  );
+  const legal = i18nConfig.legalTexts ?? { targets: [], patterns: [], keys: {}, except: {} };
+  const en = JSON.parse(readFileSync(join(locales, "en.json"), "utf8"));
+  const legalKeys = legalTextKeys(en, {
+    patterns: legal.patterns ?? [],
+    keys: legal.keys ?? {},
+    except: legal.except ?? {},
+  });
   let failed = 0;
   for (const lang of ["en", "ru"]) {
-    const catalogue = JSON.parse(readFileSync(join(locales, `${lang}.json`), "utf8"));
+    const catalogue =
+      lang === "en" ? en : JSON.parse(readFileSync(join(locales, `${lang}.json`), "utf8"));
+    if ((legal.targets ?? []).includes(`locales/${lang}.json`))
+      withApprovedLegalTexts(catalogue, en, legalKeys);
     for (const p of findTitleProblems(catalogue, { groupIds, pageIds })) {
       failed++;
       console.error(`  ✗ ${lang}.json: ${p.key}: ${p.why}`);

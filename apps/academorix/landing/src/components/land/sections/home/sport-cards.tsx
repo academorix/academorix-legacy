@@ -6,6 +6,8 @@ import { MotionRuntime } from "../../kit/motion";
 import { PlayerCard, playerCardView } from "../../kit/player-card";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
+import { foldWords } from "./fold-words";
+import { PhoneFold } from "./phone-fold";
 import { PauseControl, ShelfProgress, SportStage } from "./sport-cards-client";
 
 /**
@@ -17,8 +19,14 @@ import { PauseControl, ShelfProgress, SportStage } from "./sport-cards-client";
  * sport with the tier-up wipe, looping while it is on screen (ACA-2384). In light the section sits on the page's ground
  * without a panel (the cards carry their own colour); in dark it is the lifted surface panel
  * (`data-ld-stage="picture"`, src/styles/land/home.css).
+ *
+ * On a phone (ACA-2364, CTO 26 Nov) the head is the title and the lede's first two lines, the rest
+ * of the lede and the link behind a "More" tap (`PhoneFold`), so the cards come into view at once.
+ * The title stays above the cards: here the picture is the interactive card stage right under the
+ * head, and ten cards above an unnamed band would say nothing. Desktop, print and no script keep
+ * every word open.
  */
-export function HomeSportCards({ section }: SectionProps<HomeSportCardsSection>) {
+export function HomeSportCards({ section, site }: SectionProps<HomeSportCardsSection>) {
   const id = section.anchor ?? section._key;
   const labels = section.labels;
   const views = section.cards.map((c) => playerCardView(c.card, section.cardLabels));
@@ -33,8 +41,13 @@ export function HomeSportCards({ section }: SectionProps<HomeSportCardsSection>)
           </Title>
         </div>
         <div className="flex min-w-0 flex-col items-start gap-4">
-          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+          <PhoneFold
+            describedBy={`${id}-heading`}
+            lead={section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+            {...foldWords(site)}
+          >
+            {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+          </PhoneFold>
         </div>
       </div>
       <SportStage

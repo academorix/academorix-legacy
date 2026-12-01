@@ -2,7 +2,9 @@
  * The Academorix side of the handshake (apps/academorix/docs/src/internal/integrations/connect-contract.md, addresses 1 to 4).
  * The browser page asks for the code and polls for the answer itself (public calls, no credentials);
  * this Worker reads the answer once more on its own before it stores anything, and tells Academorix
- * when the shop leaves. It never holds a secret of Academorix: the publishable key is public.
+ * when the shop leaves. It never holds a secret of Academorix: the publishable key is public. The one
+ * value that is not public, the connection's left proof (it only lets this shop say it left), is kept
+ * sealed with the app's client secret (`seal.ts`), never in the clear.
  */
 
 import { SHOP_HOST } from "./jwt.ts";
@@ -11,12 +13,17 @@ export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** The platform's publishable key (@academorix/domain WIDGET_KEY_PATTERN, without the groups). */
 export const KEY_PATTERN = /^pk_(live|test)_[a-z]{2}\d_[A-Za-z0-9_-]{32}$/;
-/** A request code or poll value: 32 random bytes as base64url. */
+/** A request code, poll value or left proof: 32 bytes as base64url. */
 export const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+/** A sealed left proof (`seal.ts`): base64url of a 12-byte nonce, the 43-byte proof and a 16-byte tag. */
+export const SEAL_PATTERN = /^[A-Za-z0-9_-]{95}$/;
 /** A site host the academy's website answers on. */
 export const SITE_HOST_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
-/** What the metafield holds, and what the theme blocks read. Public values only. */
+/**
+ * What the metafield holds, and what the theme blocks read. Public values, and the left proof only
+ * sealed (`leftSeal`), which nothing but this Worker can open.
+ */
 export interface StoredConnection {
   v: 1;
   /** The academy website's origin (https), the loader's address. */
@@ -29,6 +36,8 @@ export interface StoredConnection {
   approvedAt: string;
   /** Only when the approver chose to be named. */
   approvedByName?: string;
+  /** The connection's left proof, sealed with the app's client secret (`seal.ts`). */
+  leftSeal?: string;
 }
 
 /** An https origin with a public-looking host, no path, user name, query or fragment; else null. */
@@ -93,12 +102,18 @@ export function parseStored(raw: unknown): StoredConnection | null {
   };
   if (typeof o.approvedByName === "string" && o.approvedByName)
     out.approvedByName = o.approvedByName.slice(0, 120);
+  if (typeof o.leftSeal === "string" && SEAL_PATTERN.test(o.leftSeal)) out.leftSeal = o.leftSeal;
   return out;
 }
 
 export type PollAnswer =
   | { state: "pending" | "declined" | "expired" }
-  | { state: "approved"; connection: StoredConnection }
+  | {
+      state: "approved";
+      connection: StoredConnection;
+      /** The connection's left proof, when Academorix sent one (null from an older API). */
+      leftProof: string | null;
+    }
   | { state: "invalid"; reason: "no_site" | "shape" };
 
 /** One read of the answer (`POST /sites/connect/poll`). A network failure throws. */
@@ -133,23 +148,34 @@ export async function pollAnswer(
     approvedByName: a.approvedByName,
   });
   if (!stored) return { state: "invalid", reason: "shape" };
-  return { state: "approved", connection: stored };
+  const leftProof =
+    typeof a.leftProof === "string" && SECRET_PATTERN.test(a.leftProof) ? a.leftProof : null;
+  return { state: "approved", connection: stored, leftProof };
 }
 
 /**
  * Tell Academorix the shop left (`POST /sites/connect/left`). It only marks the connection for the
- * console; it never removes an address. Best effort: it never throws, the answer is always ok.
+ * console; it never removes an address. With the connection's left proof (opened from its seal) the
+ * console believes it and shows it; without one the mark is recorded unproven. Best effort: it never
+ * throws, the answer is always ok.
  */
 export async function tellLeft(
   f: Fetch,
   apiOrigin: string,
   c: Pick<StoredConnection, "site" | "key" | "shop">,
+  leftProof: string | null = null,
 ): Promise<boolean> {
   try {
+    const body: { host: string; key: string; shop: string; leftProof?: string } = {
+      host: new URL(c.site).hostname,
+      key: c.key,
+      shop: c.shop,
+    };
+    if (leftProof !== null && SECRET_PATTERN.test(leftProof)) body.leftProof = leftProof;
     const res = await f(`${apiOrigin}/sites/connect/left`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ host: new URL(c.site).hostname, key: c.key, shop: c.shop }),
+      body: JSON.stringify(body),
       credentials: "omit",
     } as RequestInit);
     return res.ok;

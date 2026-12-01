@@ -6,6 +6,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { participantColour } from "@/components/dashboard/presence/presence-avatars";
 
 import type { RemotePeer } from "../board-canvas";
+import {
+  liveSyncStatus,
+  loadLiveBinding,
+  type LiveBindingState,
+  type LiveSyncStatus,
+} from "./live-binding";
 import type { LiveBoardSync } from "./live-board-sync";
 import { useLatest } from "@/hooks/use-latest";
 
@@ -34,7 +40,9 @@ export interface RemoteAi {
  *
  * Yjs loads only with a Live Board: the session itself comes from a lazy chunk (realtime.liveDoc),
  * and the binding (live-board-sync.ts, the keyed codec) is imported once a session exists, so a
- * solo editor opens with no Yjs at all (budget audit R6).
+ * solo editor opens with no Yjs at all (budget audit R6). When that import fails, the board is
+ * "Not synced" (live-binding.ts, ACA-2650): nothing is pulled over the editor, so its edits stay,
+ * and `retrySync` loads the binding again, which writes them into the document on its first pull.
  */
 
 /** The document binding and the remote-update origin, from the lazy live chunk. */
@@ -49,6 +57,13 @@ export interface LiveBoard {
   /** Live mode is on and the session exists (even while reconnecting). */
   active: boolean;
   state: DocSessionState | null;
+  /**
+   * The board's sync as the editor shows it; null without a session. `notSynced`: the sync code
+   * failed to load, and the editor's edits stay in it until `retrySync` loads it (ACA-2650).
+   */
+  sync: LiveSyncStatus | null;
+  /** Load the sync code again after a failed load. */
+  retrySync(): void;
   peers: RemotePeer[];
   /** Share our pointer (board metres) and selection. */
   setAwareness(cursor: { x: number; y: number } | null, selection: readonly string[]): void;
@@ -85,6 +100,7 @@ export function useLiveBoard({
   // sync are written into the document then, instead of being replaced by it.
   const [base] = useState(present);
   const [binding, setBinding] = useState<Binding | null>(null);
+  const [bindingState, setBindingState] = useState<LiveBindingState>("loading");
   const sync = binding?.sync ?? null;
   const presentRef = useLatest(present);
   const [tag] = useState(() => Math.random().toString(36).slice(2, 6));
@@ -93,20 +109,25 @@ export function useLiveBoard({
   const selectionRef = useRef<readonly string[]>([]);
   const canEdit = !!state?.canEdit;
 
-  // The binding loads once, when the first session exists.
+  // The binding loads once, when the first session exists. A chunk that fails to load leaves the
+  // board "Not synced" until retrySync loads it again (the session alone can still say synced).
   useEffect(() => {
-    if (!session || binding) return;
+    if (!session || binding || bindingState === "failed") return;
     let gone = false;
-    void loadBinding()
-      .then(({ LiveBoardSync, REMOTE }) => {
-        if (!gone) setBinding({ sync: new LiveBoardSync(base), remote: REMOTE });
-      })
-      // A chunk that fails to load leaves the session unsynced; its state says so.
-      .catch(() => undefined);
+    void loadLiveBinding(loadBinding, ({ LiveBoardSync, REMOTE }) => ({
+      sync: new LiveBoardSync(base),
+      remote: REMOTE,
+    })).then((out) => {
+      if (gone) return;
+      if (out.kind === "ready") {
+        setBinding(out.binding);
+        setBindingState("ready");
+      } else setBindingState("failed");
+    });
     return () => {
       gone = true;
     };
-  }, [session, binding, base]);
+  }, [session, binding, bindingState, base]);
 
   // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
@@ -171,6 +192,10 @@ export function useLiveBoard({
   return {
     active: !!session,
     state,
+    sync: session ? liveSyncStatus(synced, bindingState) : null,
+    retrySync: () => {
+      if (bindingState === "failed") setBindingState("loading");
+    },
     peers,
     setAwareness: (cursor, selection) => {
       cursorRef.current = cursor;

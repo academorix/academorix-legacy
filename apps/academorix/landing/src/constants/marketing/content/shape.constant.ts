@@ -25,18 +25,31 @@ export interface ShapeDoc {
 /**
  * Section fields the redesign added that the landing needs to draw the section in full. An older
  * dataset copy of such a section without them would render half a page (ACA-2344: a `demoBooking`
- * with no `booking` drew the intro only, with no request form), so it is not drawable.
+ * with no `booking` drew the intro only, with no request form), so it is not drawable. A dotted
+ * name is a field inside a field: the store home's search words of wave a3 (ACA-2603: "Try",
+ * "Works with {name}", "Uses {name}") are missing from a copy imported before them, and the search
+ * band would draw an empty label and a line with no words.
  */
 const REQUIRED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   demoBooking: ["booking"],
+  appsStoreHome: ["search.try", "search.worksWith", "search.uses"],
 };
+
+/** The value at a dotted field name of a section, or undefined when a step is missing. */
+function fieldAt(section: object, name: string): unknown {
+  let at: unknown = section;
+  for (const key of name.split(".")) {
+    if (typeof at !== "object" || at === null) return undefined;
+    at = Reflect.get(at, key);
+  }
+  return at;
+}
 
 /** True when a section lacks a field the redesign needs (see `REQUIRED_FIELDS`). */
 function missesRequiredField(section: { _type: string }): boolean {
   const need = REQUIRED_FIELDS[section._type];
   if (!need) return false;
-  const rec = section as unknown as Record<string, unknown>;
-  return need.some((k) => rec[k] == null);
+  return need.some((name) => fieldAt(section, name) == null);
 }
 
 /** The section `_type`s of `doc` the landing cannot draw (empty when it can draw them all). */

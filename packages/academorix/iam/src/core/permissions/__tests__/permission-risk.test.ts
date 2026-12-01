@@ -1,13 +1,19 @@
 import {
   AI_KIND_MAX_RISK,
   generatedToolAllowed,
+  isOrgAction,
   maxRisk,
   riskAllowsAiKind,
   RISK_LEVELS,
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { PERMISSION_RISK, permissionRisk } from "../permission-risk";
+import {
+  ORG_PERMISSION_RISK,
+  orgPermissionRisk,
+  PERMISSION_RISK,
+  permissionRisk,
+} from "../permission-risk";
 import { ACADEMORIX_PERMISSIONS } from "../permissions";
 
 const keys: readonly string[] = ACADEMORIX_PERMISSIONS.keys;
@@ -54,5 +60,41 @@ describe("permission risk (F5)", () => {
       "settings.billing.manage",
     ])
       expect(["L3", "L4"]).toContain(permissionRisk(k));
+  });
+});
+
+describe("organization permission risk (ACA-2720)", () => {
+  it("has a level for every organization action, under its org:<action> key", () => {
+    const orgKeys = Object.keys(ORG_PERMISSION_RISK);
+    expect(orgKeys.length).toBeGreaterThan(0);
+    for (const key of orgKeys) {
+      expect(key.startsWith("org:")).toBe(true);
+      expect(isOrgAction(key.slice("org:".length))).toBe(true);
+    }
+    for (const level of Object.values(ORG_PERMISSION_RISK)) expect(RISK_LEVELS).toContain(level);
+  });
+
+  it("reads org keys through permissionRisk, and an unknown action has no level", () => {
+    expect(permissionRisk("org:manage_sso")).toBe("L3");
+    expect(permissionRisk("org:view")).toBe("L0");
+    expect(orgPermissionRisk("org:move_academy")).toBe("L4");
+    expect(permissionRisk("org:not_an_action")).toBeNull();
+    expect(orgPermissionRisk("athletes.view")).toBeNull();
+    // an academy key never reads the organization table, and the other way round
+    expect(permissionRisk("athletes.view")).toBe("L1");
+    expect(permissionRisk("manage_sso")).toBeNull();
+  });
+
+  it("keeps access, ownership and credentials at L3 or above", () => {
+    for (const k of [
+      "org:manage_sso",
+      "org:mint_scim_token",
+      "org:manage_members",
+      "org:move_academy",
+      "org:create_academy",
+    ])
+      expect(["L3", "L4"]).toContain(permissionRisk(k));
+    expect(permissionRisk("org:mint_scim_token")).toBe("L4");
+    expect(permissionRisk("org:move_academy")).toBe("L4");
   });
 });

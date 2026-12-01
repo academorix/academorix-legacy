@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing, the help centre (apps/academorix/docs) and/or the ops console (apps/academorix/ops) to Cloudflare. .github/workflows/frontends.yml
+# Deploy the console, the landing, the help centre (apps/academorix/docs), the ops console (apps/academorix/ops) and/or Oversight (apps/oversight) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
 # (apps/academorix/docs/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
@@ -21,6 +21,9 @@
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging docs       # help centre only (help.academorix.com)
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging operator   # ops console only (ops. host, ADR-0015)
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging sites      # academy websites (ADR-0021; its own target,
+#   bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh staging oversight  # Oversight only (ACA-2864). STAGING ONLY: it is in
+#                                                             #   `staging all` and nowhere else; prod, dev, staging-aws
+#                                                             #   and preview refuse it (the production entry is off)
 #                                                             #   not in `all`: frontends.yml runs it for staging;
 #                                                             #   routes on the sites zone, checked after: ACA-2095)
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends prod all           # production: asks you to type the commit
@@ -28,6 +31,16 @@
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends dev all            # console + ops console + landing on workers.dev
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends preview console --pr 123   # a version with alias pr-123
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends preview web --pr 123       # (landing; never on a route)
+#   bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh staging edge       # the edge Worker (ACA-2088), not in `all`: bindings
+#                                                             #   check, deploy, then the route step (cf-edge-routes.mjs
+#                                                             #   staging --check-only first, the real run only if it
+#                                                             #   passed)
+#   bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh prod edge          # production edge, DEPLOY ONLY (CTO 29 Nov, ACA-2864):
+#                                                             #   bindings check and `wrangler deploy --env ""`, and NO
+#                                                             #   route step: production's routes wait for ACA-2088
+#                                                             #   step 4 (frontends.yml, behind the owner's approval)
+#   bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh staging all --plan      # list the steps this run would take, in order,
+#                                                             #   and stop: no key lookup, no build, no deploy
 #
 # Public URLs are fixed below (they are not secrets). Optional public keys (Google client id, PostHog,
 # GA, Sentry DSN) and the Cloudflare token come from Infisical `/ci` for that environment and are
@@ -35,10 +48,15 @@
 # key just turns its feature off; `--ensure-keys` creates it as __unset__ in Infisical (the CLI rejects
 # empty values) so a human can fill it; __unset__ is treated as not set.
 #
+# DEPLOY_SECRETS_IN_ENV=1 (box 1's frontends wrapper, packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends, ACA-2864): the
+# Cloudflare token and the optional keys are ALREADY in this process's environment, read by the wrapper from
+# Infisical <env>:/box/deploy with the box's own deploy identity, so no Infisical call is made here (as in GitHub
+# Actions); the typed-commit prompt is replaced by the gates academorix-deploy ran before it started the wrapper.
+#
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|sites|all] [--pr <n>] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|oversight|sites|edge|all] [--pr <n>] [--ensure-keys] [--plan]}"
 target="${2:-all}"
 [[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
@@ -46,8 +64,10 @@ cd "$root"
 
 pr=""
 args=("$@")
+plan=0
 for ((i = 0; i < ${#args[@]}; i++)); do
   [[ "${args[$i]}" == --pr ]] && pr="${args[$((i + 1))]:-}"
+  [[ "${args[$i]}" == --plan ]] && plan=1
 done
 
 # The Cloudflare account's workers.dev subdomain (services/platform/service-kit/env-config.ts WORKERS_DEV).
@@ -56,6 +76,10 @@ ENCORE_APP=academorix-xt52
 # deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview
 # alias, never deployed (previews). same_origin: the console reaches the API through its Worker.
 mode=deploy; same_origin=0; alias=""; var_api=(); sites_apex=""
+# The Apps store's origin (ACA-2603, apps/academorix/landing/src/functions/apps-store/hosts.mjs): staging and prod have their
+# own host (prod: a Custom Domain of the landing Worker; staging: a route of the staging edge to it);
+# elsewhere the store answers at <site>/store.
+apps_store_url=""
 case "$env_name" in
   staging)
     infisical_env=staging; wrangler_env=(--env staging)
@@ -64,7 +88,8 @@ case "$env_name" in
     # into one label; the .online previews only redirect there now)
     sites_apex=-sites-staging.academorix.com
     site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
-    help_url=https://staging.help.academorix.com ;;
+    help_url=https://staging.help.academorix.com
+    apps_store_url=https://apps-staging.academorix.com ;;
   staging-aws)
     # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
     infisical_env=staging; wrangler_env=(--env staging-aws)
@@ -77,7 +102,8 @@ case "$env_name" in
     api=https://api.academorix.com; console_url=https://console.academorix.com
     sites_apex=academorix.site # academy websites <slug>.academorix.site (25 Nov)
     site=https://academorix.com; cookie_domain=.academorix.com; console_apex=academorix.com
-    help_url=https://help.academorix.com ;;
+    help_url=https://help.academorix.com
+    apps_store_url=https://apps.academorix.com ;;
   dev)
     # The Encore Cloud environment that tracks integrate/launch (repo variable DEV_ENCORE_ENV,
     # an environment named `dev`; never `staging`).
@@ -97,7 +123,21 @@ case "$env_name" in
     cookie_domain=""; console_apex=""; same_origin=1; var_api=(--var "API_ORIGIN:$api") ;;
   *) echo "environment must be staging, staging-aws, prod, dev or preview" >&2; exit 1 ;;
 esac
+# The edge Worker (ACA-2088) runs here for staging (deploy + route step) and for production as a DEPLOY ONLY
+# (CTO 29 Nov): production's routes move one host at a time through frontends.yml behind the owner's approval
+# (the cutover, step 4), so this script has no production route step at all (edge_routes refuses anything but
+# staging). Any other environment stops here, before a key is read, with no wrangler and no route command.
+if [[ $target == edge && $env_name != staging && $env_name != prod ]]; then
+  echo "edge: $env_name is not deployed here — only staging (deploy + routes) and prod (deploy only); apps/academorix/docs/src/internal/runbooks/edge.md. Nothing ran." >&2
+  exit 1
+fi
 app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
+# Oversight (ACA-2864) goes to staging only. Its wrangler.jsonc has env dev, staging and production but no
+# staging-aws or preview, and its production entry stays OFF until the owner's pilot decision: asking for it
+# anywhere else stops here, before any key lookup, the typed-commit prompt, a build or a deploy.
+if [[ "$target" == oversight && "$env_name" != staging ]]; then
+  echo "oversight deploys to staging only (ACA-2864); $env_name has no oversight deploy" >&2; exit 1
+fi
 # The web console a flow returns to from the desktop app (src/lib/return-origin.ts): its own
 # default on staging and prod; elsewhere the build names this environment's console.
 web_console=""
@@ -121,7 +161,7 @@ PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is tr
 # In GitHub Actions (frontends.yml) the vault-secrets step has already exported /ci into the env.
 vault() {
   local inject=(infisical run --silent --env="$infisical_env" --path=/ci --)
-  [[ -n "${GITHUB_ACTIONS:-}" ]] && inject=()
+  [[ -n "${GITHUB_ACTIONS:-}" || -n "${DEPLOY_SECRETS_IN_ENV:-}" ]] && inject=()
   ${inject[@]+"${inject[@]}"} sh -c 'for k in '"${OPTIONAL_KEYS[*]}"'; do eval "v=\${$k-}"; [ "$v" = '"$PLACEHOLDER"' ] && unset "$k"; done; exec "$@"' sh "$@"
 }
 # Names whose value is real (placeholders are dropped by vault()).
@@ -129,33 +169,48 @@ present_keys() { vault sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
 # Names that exist in Infisical at all, placeholder or not (for --ensure-keys).
 existing_keys() { infisical run --silent --env="$infisical_env" --path=/ci -- sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
 
-missing=()
-have="$(present_keys)"
-for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); done
-grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in Infisical $infisical_env:/ci" >&2; exit 1; }
+# --plan reads no key and runs nothing: it only lists the steps below.
+if ((!plan)); then
+  missing=()
+  have="$(present_keys)"
+  for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); done
+  if [[ -n "${DEPLOY_SECRETS_IN_ENV:-}" && -z "${GITHUB_ACTIONS:-}" ]]; then
+    token_home="the environment (box wrapper: Infisical $infisical_env:/box/deploy)"
+  else
+    token_home="Infisical $infisical_env:/ci"
+  fi
+  grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in $token_home" >&2; exit 1; }
 
-if [[ " $* " == *" --ensure-keys "* ]]; then
-  exists="$(existing_keys)"
-  for k in ${missing[@]+"${missing[@]}"}; do
-    grep -qx "$k" <<<"$exists" && { echo "exists   $k  (value still $PLACEHOLDER — fill it in Infisical)"; continue; }
-    # Creates the NAME with the placeholder; a human replaces it in Infisical.
-    infisical secrets set "$k=$PLACEHOLDER" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null 2>&1 \
-      && echo "created  $k  = $PLACEHOLDER in Infisical $infisical_env:/ci" \
-      || echo "could not create $k — add it in the Infisical UI ($infisical_env:/ci)" >&2
-  done
-  exit 0
-fi
-if ((${#missing[@]})); then
-  echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them (as __unset__)"
+  if [[ " $* " == *" --ensure-keys "* ]]; then
+    exists="$(existing_keys)"
+    for k in ${missing[@]+"${missing[@]}"}; do
+      grep -qx "$k" <<<"$exists" && { echo "exists   $k  (value still $PLACEHOLDER — fill it in Infisical)"; continue; }
+      # Creates the NAME with the placeholder; a human replaces it in Infisical.
+      infisical secrets set "$k=$PLACEHOLDER" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null 2>&1 \
+        && echo "created  $k  = $PLACEHOLDER in Infisical $infisical_env:/ci" \
+        || echo "could not create $k — add it in the Infisical UI ($infisical_env:/ci)" >&2
+    done
+    exit 0
+  fi
+  if ((${#missing[@]})); then
+    echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them (as __unset__)"
+  fi
 fi
 
 # Ship exactly what is committed.
-dirty="$(git status --porcelain --untracked-files=no)"
-[[ -z "$dirty" ]] || { echo "working tree has changes — use a clean checkout. Changed:" >&2; printf '  %s\n' "$dirty" | head -40 >&2; exit 1; }
+if ((!plan)); then
+  dirty="$(git status --porcelain --untracked-files=no)"
+  [[ -z "$dirty" ]] || { echo "working tree has changes — use a clean checkout. Changed:" >&2; printf '  %s\n' "$dirty" | head -40 >&2; exit 1; }
+fi
 sha="$(git rev-parse --short HEAD)"
-echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
-# In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit.
-if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
+if ((plan)); then
+  echo "plan: $target on $env_name from $sha (nothing runs)"
+else
+  echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
+fi
+# In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit; on box 1 it is
+# the gates academorix-deploy ran before it started the wrapper (DEPLOY_SECRETS_IN_ENV).
+if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" && -z "${DEPLOY_SECRETS_IN_ENV:-}" ]] && ((!plan)); then
   read -r -p "Production needs two-person approval. Type the commit ($sha) to continue: " answer
   [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
 fi
@@ -242,6 +297,7 @@ deploy_web() {
   echo "== landing: build"
   build_workspace_deps @academorix/landing
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN="$cookie_domain" \
+  NEXT_PUBLIC_APPS_STORE_URL="$apps_store_url" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
@@ -316,6 +372,21 @@ deploy_operator() {
   (cd apps/academorix/ops && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
+deploy_oversight() {
+  # Oversight: a Vite SPA behind one Worker (apps/oversight/oversight/src/worker). Staging only (guarded above), so
+  # `wrangler_env` is always `--env staging` (Worker academorix-oversight-staging, workers.dev off, no
+  # routes: authority hosts are Cloudflare for SaaS custom hostnames added later). A PRODUCTION-mode
+  # build: the default is the demo (sample data), and check-no-fixtures --dist fails a build that holds
+  # any of it. The Worker holds no secret; its origins are passed here so they cannot drift from this
+  # environment: the API is staging's, and the sign-in host is the staging console, which serves
+  # /custom-host (services/platform/service-kit/env-config.ts, staging authUrl).
+  echo "== oversight: build"
+  VITE_OVERSIGHT_MODE=production OVERSIGHT_BUILD_ID="$sha" vault pnpm --filter @academorix/oversight build
+  echo "== oversight: deploy"
+  (cd apps/oversight && vault pnpm exec wrangler deploy "${wrangler_env[@]}" \
+    --var "BUILD_ID:$sha" --var "API_ORIGIN:$api" --var "AUTH_ORIGIN:$console_url")
+}
+
 deploy_sites() {
   # Runtime vars (API URL, env) live in apps/sites/sites/wrangler.jsonc per env; the build needs none.
   # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
@@ -324,9 +395,10 @@ deploy_sites() {
   # which its build rewrites), whether the step ends or fails.
   (
     trap 'git -C "$root" checkout --quiet -- apps/sites/sites/wrangler.jsonc; restore_build_outputs apps/sites/sites' EXIT
-    # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
-    # KV namespace and D1 database are created only once the owner turns the page cache on.
-    if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then
+    # On unless SITES_PAGE_CACHE=off, the same rule as the build (apps/sites/sites/open-next.config.ts):
+    # every environment binds the KV namespace and D1 database in wrangler.jsonc (SITE-T37), so a
+    # deploy run by hand fills their ids in exactly as the frontends workflow does.
+    if [ "${SITES_PAGE_CACHE:-}" != "off" ]; then
       echo "== sites: cache bindings"
       vault node apps/sites/sites/scripts/cache-bindings.mjs "$env_name"
     fi
@@ -345,6 +417,49 @@ deploy_sites() {
     cd apps/sites/sites
     vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"}
   )
+}
+
+# The edge Worker (ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md): the same steps as the edge job of frontends.yml, in the
+# same order, with the route step made safe. Staging: bindings check, deploy, route step. Production (CTO 29
+# Nov): bindings check and deploy of the top-level Worker (`--env ""`, as frontends.yml; its `routes` are
+# empty), then it STOPS: no route command, check-only or real, until ACA-2088 step 4. A failed step stops
+# the rest (`|| return 1`: errexit does not hold everywhere a function is called), so a failed bindings check
+# or a failed deploy never reaches the routes, and a refused check-only never reaches the real run.
+# The Cloudflare account id is an id, not a secret: /ci's value when it has one, else the one in
+# workers/platform/edge/wrangler.jsonc (the way ensure_worker reads a Worker's). The token only comes through vault().
+deploy_edge() {
+  local edge_env
+  local edge_wrangler_env=()
+  case "$env_name" in
+    staging) edge_env=staging; edge_wrangler_env=(--env staging) ;;
+    prod) edge_env=production; edge_wrangler_env=(--env "") ;;
+    *) echo "edge: only staging and prod run here" >&2; return 1 ;;
+  esac
+  local account="${CLOUDFLARE_ACCOUNT_ID:-}"
+  [[ -n "$account" ]] || account="$(sed -nE 's/.*"account_id": *"([0-9a-f]{32})".*/\1/p' workers/platform/edge/wrangler.jsonc | head -1)"
+  [[ -n "$account" ]] || { echo "edge: no Cloudflare account id (CLOUDFLARE_ACCOUNT_ID, or account_id in workers/platform/edge/wrangler.jsonc)" >&2; return 1; }
+  echo "== edge: every bound Worker exists"
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs "$edge_env" || return 1
+  echo "== edge: deploy"
+  (cd workers/platform/edge && vault pnpm exec wrangler deploy "${edge_wrangler_env[@]}") || return 1
+  if [[ $env_name == prod ]]; then
+    echo "== edge: production is deploy only: no route step here (ACA-2088 step 4 moves production's routes, through frontends.yml)"
+    return 0
+  fi
+  edge_routes "$account"
+}
+
+# The route step: what the zone would change is checked first (read only; it refuses on any refusal of
+# the plan or on a plan that touches a production pattern), and only a passing check runs the real thing.
+# Staging only: there is no production route step in this script (the guard below refuses one outright).
+edge_routes() {
+  [[ $env_name == staging ]] || { echo "edge: the route step runs on staging only; production's routes wait for ACA-2088 step 4" >&2; return 1; }
+  local account="$1"
+  echo "== edge: routes, check only"
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs staging --check-only \
+    || { echo "== edge: STOPPED — the route plan was refused or could not be read; no route was written." >&2; return 1; }
+  echo "== edge: routes, apply"
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs staging || return 1
 }
 
 # Previews carry the console and the landing; dev has no academy websites (no slug hosts on
@@ -369,15 +484,31 @@ step_work() {
   case "$name" in
     console) deploy_console ;;
     operator) deploy_operator ;;
+    oversight) deploy_oversight ;;
     landing) deploy_web ;;
     "help centre") deploy_docs ;;
     sites) deploy_sites ;;
     "host routes" | "sites routes") vault node packages/academorix/cli/bin/academorix.mjs deploy cf-host-routes "$@" ;;
+    edge) deploy_edge ;;
     *) echo "unknown step: $name" >&2; return 1 ;;
+  esac
+}
+# --plan: what a step is called in the listing (the landing is target web, the help centre target docs).
+plan_target() {
+  case "$1" in
+    landing) echo " (target web)" ;;
+    "help centre") echo " (target docs)" ;;
   esac
 }
 run_step() {
   local name="$1" rc
+  if ((plan)); then
+    echo "plan: $name$(plan_target "$name")"
+    # The staging edge target ends with its own route step (check-only first, then the real run); the
+    # production edge is deploy only and lists none.
+    if [[ $name == edge && $env_name == staging ]]; then echo "plan: edge route step"; fi
+    return 0
+  fi
   # A plain statement (not `( … ) || …`), so errexit holds inside the subshell and its functions.
   set +e
   (
@@ -397,26 +528,34 @@ run_step() {
 }
 
 case "$target" in
-  console | web | docs | operator | sites | all) ;;
-  *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
+  console | web | docs | operator | oversight | sites | edge | all) ;;
+  *) echo "target must be console, web, docs, operator, oversight, sites, edge or all" >&2; exit 1 ;;
 esac
 case "$target" in
   console) run_step console ;;
   web) run_step landing ;;
   docs) run_step "help centre" ;;
   operator) run_step operator ;;
+  oversight) run_step oversight ;;
   sites) run_step sites ;;
+  edge) run_step edge ;;
   all)
     run_step console
     if [[ $env_name != preview ]]; then run_step operator; fi
+    # Oversight (ACA-2864): staging only. Production is deliberately NOT here (off until the owner turns it on).
+    if [[ $env_name == staging ]]; then run_step oversight; fi
     run_step landing
     if [[ $env_name != preview ]]; then run_step "help centre"; fi ;;
 esac
 # Every app host answers with its own app, not the console's catch-all zone routes: ensure each
 # non-console Custom Domain has its no-Worker exclusion route, then check the hosts (ACA-2032).
-case "$env_name" in
-  staging | prod) run_step "host routes" academorix.com ;;
-esac
+# The edge target has its own, check-only-first route step (deploy_edge); the generic zone route write
+# never follows it, so a failed or refused edge step can not be followed by a zone route write (ACA-2088).
+if [[ $target != edge ]]; then
+  case "$env_name" in
+    staging | prod) run_step "host routes" academorix.com ;;
+  esac
+fi
 # The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
 # Worker and a slug host answers from it, not from a console (packages/academorix/cli/src/core/deploy/functions/sites-routes.function.mjs).
 if [[ $target == sites ]]; then
@@ -424,6 +563,10 @@ if [[ $target == sites ]]; then
     staging) run_step "sites routes" academorix.online --sites staging ;;
     prod) run_step "sites routes" academorix.site --sites prod ;;
   esac
+fi
+if ((plan)); then
+  echo "plan: end ($env_name, $sha)"
+  exit 0
 fi
 # One line per step, then the overall result (the box tool and frontends.yml read the exit code).
 echo "== summary ($env_name, $sha): rc=$status"

@@ -126,7 +126,7 @@ describe("settings migration 4: the retired Chatwoot values fall back to the def
   });
 
   it("leaves every other provider value and every other key exactly as it was", async () => {
-    for (const provider of ["none", "intercom"]) {
+    for (const provider of ["none", "selfhosted"]) {
       let before: ValueRow[] = [];
       let after: ValueRow[] = [];
       let history: HistoryRow[] = [];

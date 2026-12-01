@@ -28,6 +28,7 @@ export const ENGINE_FLAG_KEYS = [
   "ai.anthropic.inferenceGeo",
   "ai.anthropic.model",
   "ai.anthropic.smallModel",
+  "ai.assistant.qualityModes",
   "ai.bedrock.region",
   "ai.capabilities.off",
   "ai.credits.contractAllowance",

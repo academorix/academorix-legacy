@@ -1,6 +1,7 @@
+import { attestationOf } from "@academorix/api";
 import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, competition, config, development, safety } from "~encore/clients";
+import { ai, competition, config, development, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
@@ -20,7 +21,25 @@ import { getOrm } from "../database/orm";
  * guardian), a league with our U10 at home, and the same athletes in safety with guardians — P3
  * and P4 consented to video analysis by their guardians, P2 an adult athlete who consented for
  * themself, P0 without consent. The fake result's home tracks wear 1, 4, 6, 8, 10 and 14.
+ * The world's teams are also in scheduling (`WORLD_TEAMS`), as team-changed puts them there in
+ * production: every coach call reads the fixture team's node from scheduling (ACA-2649).
  */
+
+/**
+ * The competition world's teams, as `videoWorld` syncs them into scheduling. Video analysis'
+ * `fixtureCoachedBy` asks `scheduling.teamsInfo` for the fixture team's scope path (ACA-2649); the
+ * competition world builds its teams with tenancy scope nodes only, which publish no
+ * team-changed, so without this every coach call answers not_found.
+ */
+export const WORLD_TEAMS: readonly {
+  key: "u10" | "u12" | "swim";
+  name: string;
+  sportKey: string;
+}[] = [
+  { key: "u10", name: "U10 Boys", sportKey: "football" },
+  { key: "u12", name: "U12 Girls", sportKey: "football" },
+  { key: "swim", name: "Swim Squad", sportKey: "swimming" },
+];
 
 export interface VideoWorld extends World {
   fixtureId: string;
@@ -39,6 +58,18 @@ export const operatorAuth = (): AuthData => ({
   ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
   secondFactor: "totp",
 });
+
+/**
+ * What a global flag write adds so config accepts it (ACA-2587): switching an attestation flag on
+ * (`video.privacy.assessmentSigned`) names the version of the statement in force, as the Ops console
+ * does once the operator has confirmed it. Switching one off or back to its default, and every other
+ * flag, add nothing. The config guard itself is never bypassed: a suite that switches the signed
+ * assessment on goes through the same check an operator does.
+ */
+export function attestedFor(key: string, value: unknown): { attestedVersion?: string } {
+  const attestation = attestationOf(key);
+  return attestation && value === true ? { attestedVersion: attestation.version } : {};
+}
 
 export async function setTenantFlag(
   tenantId: string,
@@ -84,6 +115,9 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
   const o = { authData: w.owner };
   // GPU jobs need the academy's AI on (ai.admitExternal); no cap.
   await setAi(w, true, null);
+  // Scheduling knows the teams too (WORLD_TEAMS): fixtureCoachedBy reads the team's node there.
+  for (const t of WORLD_TEAMS)
+    await scheduling.syncTeam({ teamId: w[t.key].id, name: t.name, sportKey: t.sportKey }, o);
   const p = w.u10.athletes;
   // The competition world builds its teams with their scope path; its `World` type leaves it out.
   const u10 = w.u10 as World["u10"] & { path: string };

@@ -28,7 +28,7 @@ import {
 } from "react";
 
 import { Loading } from "@/components/kit/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { OverlaySheet, usePhone } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";
 import { useI18n, type AppKey } from "@/components/i18n/i18n";

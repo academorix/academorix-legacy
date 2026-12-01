@@ -32,6 +32,7 @@ import { Button, Card, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 
+import { formatDate } from "@/components/dashboard/format";
 import { useI18n, useT } from "@/components/i18n/i18n";
 import { notify } from "@/components/platform/notify";
 
@@ -167,7 +168,7 @@ function CampaignWizard({
       (single
         ? t("marketing.wizard.singleName", { household: single.label })
         : t("marketing.wizard.defaultName", {
-            date: new Intl.DateTimeFormat(uiLocale, { dateStyle: "medium" }).format(new Date()),
+            date: formatDate(new Date().toISOString()),
           })),
     audienceMode: initial?.audienceId ? "saved" : "filters",
     audienceId: initial?.audienceId ?? null,

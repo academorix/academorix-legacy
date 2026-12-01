@@ -8,6 +8,7 @@ import * as z from "zod";
 
 import { db } from "../../../infra/database";
 import { membershipOf } from "../../identity/services/membership-store.service";
+import { guestRoleRefused, heldGuestRole } from "../../identity/actions/org-sso-sign-in";
 
 /*
  * The console's side of "Open in console" (row 4.39; the flow is described in
@@ -19,11 +20,23 @@ export const handoffHash = (token: string) =>
   createHash("sha256").update(token).digest("base64url");
 
 /**
+ * The organization whose guest rule the person (Better Auth user id) breaks, or null; throws when
+ * it can't be read (org-sso-sign-in.ts `heldGuestRole`). Injectable for the test.
+ */
+export type GuestRoleOf = (userUuid: string) => Promise<string | null>;
+
+const liveGuestRoleOf: GuestRoleOf = async (userUuid) =>
+  (await heldGuestRole(userUuid))?.name ?? null;
+
+/**
  * Burns the token and creates the console session; null when it is unknown, used, expired, or
- * the phone's session or membership has ended. Exported for the test.
+ * the phone's session or membership has ended. Refused (and no session left) when the person is a
+ * guest holding a role a strict organization forbids guests, or that can't be read. Exported for
+ * the test.
  */
 export async function redeemHandoff(
   token: string,
+  guestRoleOf: GuestRoleOf = liveGuestRoleOf,
 ): Promise<{ sessionToken: string; userId: string } | null> {
   const used = await db.queryRow<{ session_id: string; tenant_id: string }>`
     UPDATE console_handoff_tokens SET used_at = now()
@@ -31,11 +44,16 @@ export async function redeemHandoff(
     RETURNING session_id, tenant_id`;
   if (!used) return null;
   const sessionToken = randomBytes(24).toString("base64url");
+  // The console session is the phone's sign-in continued, not a new one (ACA-2778): it keeps the
+  // parent's age and last activity, so an academy's lifetime or idle limit can't be restarted by
+  // handing off from another academy (as custom-host-sign-in.ts and the desktop exchange do).
   const row = await db.queryRow<{ userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
-      "userId", "activeTenantId", "secondFactor", "parentSessionId")
-    SELECT ${uuidv7()}, p."expiresAt", ${sessionToken}, now(), now(), NULL, 'academorix-console-handoff',
-      p."userId", ${used.tenant_id}, p."secondFactor", p.id
+      "userId", "activeTenantId", "secondFactor", "parentSessionId", "signInMethod", "providerMfa",
+      "lastActiveAt")
+    SELECT ${uuidv7()}, p."expiresAt", ${sessionToken}, p."createdAt", now(), NULL,
+      'academorix-console-handoff', p."userId", ${used.tenant_id}, p."secondFactor", p.id,
+      p."signInMethod", p."providerMfa", p."lastActiveAt"
     FROM "session" p
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
     RETURNING "userId"`;
@@ -44,6 +62,19 @@ export async function redeemHandoff(
   if (!(await membershipOf(toPublicId("user", row.userId), used.tenant_id))) {
     await db.exec`DELETE FROM "session" WHERE token = ${sessionToken}`;
     return null;
+  }
+  // No sign-in hook runs here either (auth realm r3): a guest holding an owner, admin or forbidden
+  // academy-level role of a strict organization gets no console session, nor when it can't be read.
+  let organization: string | null;
+  try {
+    organization = await guestRoleOf(row.userId);
+  } catch (e) {
+    await db.exec`DELETE FROM "session" WHERE token = ${sessionToken}`;
+    throw e;
+  }
+  if (organization !== null) {
+    await db.exec`DELETE FROM "session" WHERE token = ${sessionToken}`;
+    throw guestRoleRefused(organization);
   }
   return { sessionToken, userId: row.userId };
 }

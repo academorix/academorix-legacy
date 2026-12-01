@@ -10,6 +10,7 @@ import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { roleKeys, rootPathOf, seesAll, wire } from "../services/cases.service";
 import {
+  CASE_STATUSES,
   evaluatePolicy,
   isPartyRole,
   kybRequiredRoles,
@@ -27,6 +28,8 @@ import {
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { openOrReuse } from "./open.action";
+import { REGISTER_DEFAULT_REQUESTER } from "./register-domain";
+import { syncBusinessRequirement } from "./register-kyb";
 import type { KybGate } from "../../cases/functions/policy.function";
 import { verificationPolicy } from "../../cases/services/policy-read.service";
 import type { VerificationCaseWire } from "../services/wire.service";
@@ -231,6 +234,8 @@ export const openBusinessCase = api(
               escalatedAt: null,
             });
             await em.flush();
+            // The register row `business_verification` follows the case (ACA-2586).
+            await syncBusinessRequirement(em, a.tenantID);
             return { c, created: true };
           });
           if (out.created) {
@@ -351,6 +356,10 @@ export const addBusinessParty = api(
  * Internal (17.6): whether the caller's academy has a verified business check — commerce's gate
  * before Academorix Pay is activated. Tenant from AuthData; status only, no parties. A verified
  * business is a precondition for payouts, never a role or permission.
+ *
+ * ACA-2586: it reads the requirements register's row `business_verification` (the same row the
+ * Requirements centre shows), brought up to date from the newest case first, so the gate and the
+ * centre can never disagree. `status` is still the case's, for the callers that show it.
  */
 export const businessVerified = api(
   { expose: false, auth: true, method: "GET", path: "/internal/verification/business-verified" },
@@ -363,15 +372,20 @@ export const businessVerified = api(
     guard(async () => {
       const a = tenantCaller();
       const requiredBefore = [...(await verificationPolicy(a.tenantID)).kybRequiredBefore];
-      const c = await withTenant(await getOrm(), a, (em) =>
-        em.findOne(
-          VerificationCaseRow,
-          { subjectKind: "organization", purpose: "business_payouts" },
-          { orderBy: { createdAt: "desc" } },
-        ),
-      );
-      const status = (c?.status as CaseStatus | undefined) ?? null;
-      return { verified: status === "verified", status, requiredBefore };
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const row = await withTenant(await getOrm(), a, async (em) => {
+        await syncBusinessRequirement(em, a.tenantID);
+        const [r] = await em.execute<{ state: string; status: string | null }[]>(
+          `SELECT r.state, c.status
+             FROM requirements r LEFT JOIN verification_cases c ON c.id = r.case_id
+            WHERE r.tenant_id = ?::uuid AND r.kind = 'business_verification'
+              AND r.requester = ? AND r.is_current`,
+          [tenantUuid, REGISTER_DEFAULT_REQUESTER.business_verification],
+        );
+        return r ?? null;
+      });
+      const status = CASE_STATUSES.find((s) => s === row?.status) ?? null;
+      return { verified: row?.state === "approved", status, requiredBefore };
     }),
 );
 

@@ -1,23 +1,14 @@
 /*
- * Where a fault that was caught is reported (apps/academorix/docs/src/internal/adr/0008-sentry-mobile-errors.md). Oversight has
- * no crash reporting yet: `reportError` does nothing today and exists so the error boundaries
- * (`components/route-error.tsx`) already call the one place that will.
+ * Where a fault that was caught is reported (apps/academorix/docs/src/internal/adr/0008-sentry-mobile-errors.md). The error boundaries
+ * (`components/route-error.tsx`, `components/widget.tsx`) and the faults nobody caught (`installGlobalErrorReporting`,
+ * from `main.tsx`) all call `reportError`, the one place a report leaves from.
  *
- * Wiring Sentry later is one change here, as in the console (`apps/academorix/console/src/functions/error-reporting.function.ts`):
- *   - read the DSN from `config.reporterDsn` (`lib/config.ts`: `VITE_OVERSIGHT_SENTRY_DSN`, public
- *     configuration per build environment; without it nothing starts) and add the `cap-observability`
- *     capability and the DSN host to `connect-src` in `src/worker/headers.ts` (a new binding beside
- *     `OBJECT_STORE_ORIGIN`, `public/_headers` and the README's table follow);
- *   - `main.tsx` already sends the faults nobody caught here (`installGlobalErrorReporting`); the
- *     error boundaries send theirs (`components/route-error.tsx`); the build id (`buildId` in
- *     `lib/mode.ts`) is the release tag;
- *   - load the SDK after the first paint (never in the first load) and call
- *     `setErrorReporter((error, context) => ...)` with a function that tags the event with the
- *     context below and sends it;
- *   - keep ADR 0008's rules: no user, no IP, no cookies, no query strings, no ids or names in a
- *     route, tag or message; no replay; navigation is the only breadcrumb. An official's session
- *     and a record's content (a name, a case, a request) never reach the report. A `requestId` of
- *     an `ApiError` may be a tag: it is the server's id of the call, not a person's.
+ * Without a reporter it does nothing. A build with `VITE_OVERSIGHT_SENTRY_DSN` starts Sentry after the first paint
+ * (`lib/sentry.ts`, ACA-812), which sets the reporter with `setErrorReporter`; every event it sends goes through
+ * `lib/error-scrub.ts` first. ADR 0008's rules hold: no user, no IP, no cookies, no query strings, no ids or names in
+ * a route, tag or message; no replay; navigation is the only breadcrumb. An official's session and a record's content
+ * (a name, a case, a request) never reach a report. A `requestId` of an `ApiError` may be a tag: it is the server's
+ * id of the call, not a person's.
  */
 
 /** Value-free tags only: where the fault was caught, never what the person was looking at. */

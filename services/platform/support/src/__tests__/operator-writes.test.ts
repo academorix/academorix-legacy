@@ -56,6 +56,22 @@ const CAPABILITY_WRITES: [string, Call][] = [
     (a) => support.applyTenantCredit({ ...tenantAction(), amountMinor: 100 }, opts(a)),
   ],
   ["changeTenantPlan", (a) => support.changeTenantPlan({ ...tenantAction(), plan: "x" }, opts(a))],
+  [
+    "decideOperatorFactorReset",
+    (a) =>
+      support.decideOperatorFactorReset(
+        { idempotencyKey: idem(), id: "x", decision: "approve", reason },
+        opts(a),
+      ),
+  ],
+  [
+    "decideOperatorRecovery",
+    (a) =>
+      support.decideOperatorRecovery(
+        { idempotencyKey: idem(), id: "x", decision: "approve", reason },
+        opts(a),
+      ),
+  ],
   ["enterGrant", (a) => support.enterGrant({ idempotencyKey: idem(), id: "x" }, opts(a))],
   ["extendTrial", (a) => support.extendTrial({ ...tenantAction(), days: 1 }, opts(a))],
   ["holdDunning", (a) => support.holdDunning({ ...tenantAction(), until: null }, opts(a))],

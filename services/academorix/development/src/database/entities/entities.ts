@@ -68,7 +68,17 @@ export const DevAthleteRow = defineEntity({
     lastName: p.text(),
     dateOfBirth: p.text(),
     gender: p.text().nullable(),
+    /**
+     * The photo consent every reader uses: the guardians' yes (people) and no Consent Centre
+     * Photos "no" (safety). `effectivePhotoConsent` in internal.ts keeps it in step.
+     */
     photoConsent: p.boolean(),
+    /** people's answer: every linked guardian said yes (athlete-updated `photoConsent`). */
+    guardianPhotoConsent: p.boolean().default(false),
+    /** The Consent Centre's latest Photos answer (safety.consent-changed); null = none seen. */
+    ccPhoto: p.boolean().nullable(),
+    /** When that answer was given (the decision row's own time); orders redeliveries. */
+    ccPhotoAt: ts().nullable(),
     selfUserId: publicIdRef("user").nullable(),
     status: p.text(),
     updatedAt: ts(),

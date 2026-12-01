@@ -30,6 +30,11 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./src/__tests__/support/live/en
  *                 the demo password from ACADEMORIX_DEMO_PASSWORD. Run: `pnpm test:journeys`
  *                 (E2E_ONLY=journeys). See apps/academorix/docs/src/internal/runbooks/testing.md.
  *
+ * oversight      (oversight + oversight-a11y + oversight-a11y-rtl) apps/oversight on the package's mock
+ *                 server, no backend: a `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1` build served by
+ *                 `vite preview` on :4400 (E2E_OVERSIGHT_PORT moves it); the page answers its own calls through
+ *                 the HTTP adapter (apps/e2e/oversight, ACA-819). Run: `pnpm e2e:oversight` (E2E_ONLY=oversight).
+ *
  * api            (api-setup + api) the HTTP API on its own — no browser, no servers started here:
  *                 `encore run` (:4000, seeded) must already be up (packages/academorix/cli/src/core/scripts/api/api-e2e.sh does
  *                 that). Inventory sweeps + scenarios in apps/e2e/src/__tests__/api; findings land in
@@ -45,9 +50,13 @@ const CONSOLE_DEV = process.env.E2E_CONSOLE_DEV === "1";
 const CONSOLE_PORT = Number(process.env.E2E_CONSOLE_PORT) || (CONSOLE_DEV ? 4201 : 4200);
 const LANDING_PORT = Number(process.env.E2E_LANDING_PORT) || 4100;
 const consoleDist = "../../apps/e2e/.cache/console";
+// Oversight on the mock server: its own port and build dir (3400-3407 are the app's dev, Worker and harness ports).
+const OVERSIGHT_PORT = Number(process.env.E2E_OVERSIGHT_PORT) || 4400;
+const oversightDist = "../../apps/e2e/.cache/oversight-mock";
 
 export const CONSOLE_URL = `http://localhost:${CONSOLE_PORT}`;
 export const LANDING_URL = `http://localhost:${LANDING_PORT}`;
+export const OVERSIGHT_URL = `http://localhost:${OVERSIGHT_PORT}`;
 
 const only = process.env.E2E_ONLY; // "console" | "landing" — start just one server; "journeys" — none
 // `playwright test --project=a11y[-rtl]` (figentra verify) and `--project=console-mocked` need the
@@ -80,6 +89,24 @@ const consoleServer = {
         `pnpm --dir ../academorix/console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
       ),
   url: CONSOLE_URL,
+  reuseExistingServer: !CI,
+  timeout: 300_000,
+  stdout: "ignore" as const,
+  stderr: "pipe" as const,
+};
+
+/**
+ * Oversight on the package's mock server (ACA-819): the HTTP adapter with the page answering its own calls
+ * (`VITE_OVERSIGHT_MOCK=1`, apps/oversight/oversight/src/functions/backend.function.ts). A development build flag: the build holds the
+ * fixture, so it is built into apps/e2e/.cache only and never deployed (`check-no-fixtures --dist` would fail it).
+ */
+const oversightServer = {
+  command: timedBuild(
+    "oversight (mock server)",
+    `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1 pnpm --dir ../oversight/oversight exec vite build --outDir ${oversightDist} --emptyOutDir --logLevel warn`,
+    `pnpm --dir ../oversight/oversight exec vite preview --outDir ${oversightDist} --port ${OVERSIGHT_PORT} --strictPort`,
+  ),
+  url: OVERSIGHT_URL,
   reuseExistingServer: !CI,
   timeout: 300_000,
   stdout: "ignore" as const,
@@ -134,6 +161,60 @@ const journeyProjects: Project[] = [
 ];
 
 /** The API projects exist only when asked for (E2E_ONLY=api), so `pnpm academorix e2e all` is unchanged. */
+/** Oversight in Arabic: the locale key the app reads on boot, so every page renders dir=rtl. */
+const oversightArabicStorage = {
+  cookies: [],
+  origins: [
+    {
+      origin: OVERSIGHT_URL,
+      localStorage: [{ name: "academorix.oversight.locale", value: "ar" }],
+    },
+  ],
+};
+
+/**
+ * The Oversight projects exist only when asked for (E2E_ONLY=oversight), so `pnpm e2e` is unchanged:
+ * the journeys over the new screens and the axe scan of `/`, the sign-in and `/register`, in English and
+ * in Arabic, on the mock-server build (apps/e2e/oversight).
+ */
+const oversightProjects: Project[] = [
+  {
+    name: "oversight",
+    testDir: "./src/__tests__/oversight",
+    testIgnore: /a11y\.test\.ts/,
+    timeout: 90_000,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: OVERSIGHT_URL,
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+  {
+    name: "oversight-a11y",
+    testDir: "./src/__tests__/oversight",
+    testMatch: /a11y\.test\.ts/,
+    timeout: 90_000,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: OVERSIGHT_URL,
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+  {
+    name: "oversight-a11y-rtl",
+    testDir: "./src/__tests__/oversight",
+    testMatch: /a11y\.test\.ts/,
+    timeout: 90_000,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: OVERSIGHT_URL,
+      viewport: { width: 1440, height: 900 },
+      locale: "ar",
+      storageState: oversightArabicStorage,
+    },
+  },
+];
+
 const apiProjects: Project[] = [
   {
     name: "api-setup",
@@ -357,6 +438,7 @@ export default defineConfig({
     ...(only === "preview" ? previewProjects : []),
     ...(only === "sites" ? sitesProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
+    ...(only === "oversight" ? oversightProjects : []),
     ...(only === "pilot" ? pilotProjects : []),
     {
       name: "console-setup",
@@ -455,9 +537,11 @@ export default defineConfig({
     only === "preview" ||
     only === "sites"
       ? []
-      : only === "console" || only === "pilot" || only === "screens" || a11yOnly
-        ? [consoleServer]
-        : only === "landing"
-          ? [landingServer]
-          : [consoleServer, landingServer],
+      : only === "oversight"
+        ? [oversightServer]
+        : only === "console" || only === "pilot" || only === "screens" || a11yOnly
+          ? [consoleServer]
+          : only === "landing"
+            ? [landingServer]
+            : [consoleServer, landingServer],
 });

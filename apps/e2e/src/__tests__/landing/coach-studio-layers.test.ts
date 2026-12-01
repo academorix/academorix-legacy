@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { declineConsent, openLanding } from "../support/landing";
 
@@ -15,6 +15,24 @@ const PATH = "/product/coach-studio";
 
 /** The picked sport's stack, drawn for this width (desktop or phone): its seven planes. */
 const planes = (page: Page) => page.locator(".csl-pane:not([hidden]) .csl-drive:visible .csl-pl");
+
+/**
+ * The picked sport's pane as a fixed locator (by its place among the panes), so a test reading
+ * several things from it reads them all from the same pane even if another sport were shown.
+ */
+async function pickedPane(page: Page): Promise<Locator> {
+  const panes = page.locator(".csl-pane");
+  const at = await panes.evaluateAll((els) => els.findIndex((el) => !el.hasAttribute("hidden")));
+  if (at < 0) throw new Error("no sport is picked");
+  return panes.nth(at);
+}
+
+/** A drawn element's box; a missing box (the element is not drawn) fails the test by name. */
+async function boxOf(el: Locator) {
+  const box = await el.boundingBox();
+  if (!box) throw new Error(`not drawn: ${String(el)}`);
+  return box;
+}
 
 /** How far layer `n` (1 to 7; default the AI drafts, 07) stands above the court surface (01), in pixels. */
 async function lift(page: Page, n = 7): Promise<number> {
@@ -46,11 +64,60 @@ async function scrubTo(page: Page, f: number) {
   );
 }
 
+/**
+ * The sport switch is a looped demo (ACA-2385, sport-switch.tsx): 1.2 s after it comes into view it
+ * steps to the next sport, then every 4 s, and the visitor's first press stops it for good. A test
+ * that measures one sport's stack presses the first sport tab first, as a visitor would, so the
+ * picked sport (and the stack it draws) stays put. At phone width the tabs give way to a picker
+ * (`phone-switch`), so only the wide switch is pressed.
+ */
+async function stopTheLoop(page: Page) {
+  const width = page.viewportSize()?.width ?? 0;
+  if (width < 768) return;
+  const first = page.locator(".csl-switch").getByRole("tab").first();
+  await first.click();
+  await expect(first).toHaveAttribute("aria-selected", "true");
+}
+
 async function open(page: Page, path = PATH) {
   await openLanding(page, path);
   await declineConsent(page);
   // the scroll script marks the track once the page has hydrated (never under reduced motion)
   await expect(page.locator(".csl-scrub")).toHaveAttribute("data-scrub", "");
+  await stopTheLoop(page);
+}
+
+/**
+ * The bars above the stage have stopped moving: after a scroll the header slides away or back
+ * (ACA-2449, `--motion-sweep`), and the pinned sport tabs move with the stack. A press during that
+ * slide finds the tab unstable, and Playwright's retry scrolls a `position: sticky` tab to its
+ * unstuck place (the page jumped by the whole pin run). Wait until the header and the first tab
+ * hold still over a few frames.
+ */
+async function barsAtRest(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<boolean>((done) => {
+              const head = document.querySelector(".ld-header");
+              const tab = document.querySelector(".csl-switch [role=tab]");
+              const read = () =>
+                [head, tab].map((el) => (el ? el.getBoundingClientRect().top : 0)).join(",");
+              const first = read();
+              let frames = 0;
+              const tick = () => {
+                if (read() !== first) return done(false);
+                if (++frames < 6) requestAnimationFrame(tick);
+                else done(true);
+              };
+              requestAnimationFrame(tick);
+            }),
+        ),
+      { timeout: 5000 },
+    )
+    .toBe(true);
 }
 
 test.describe("scrolling the hero's layers", () => {
@@ -132,6 +199,8 @@ test.describe("scrolling the hero's layers", () => {
   }) => {
     await open(page);
     await scrubTo(page, 0.5);
+    // the scroll down hid the header; press once it and the pinned tabs have stopped sliding
+    await barsAtRest(page);
     const y = await page.evaluate(() => window.scrollY);
     const sp = await progress(page);
     const liftBefore = await lift(page, 3);
@@ -220,10 +289,12 @@ test.describe("Arabic", () => {
   }) => {
     await open(page, `/ar${PATH}`);
     await scrubTo(page, 1);
-    const stage = page.locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-stage");
-    const box = (await stage.boundingBox())!;
-    const surface = (await planes(page).first().boundingBox())!;
-    const labels = page.locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-lab");
+    // the picked sport's pane, resolved once: every read below is in that one pane
+    const pane = await pickedPane(page);
+    const stage = pane.locator(".csl-hero-desk .csl-stage");
+    const box = await boxOf(stage);
+    const surface = await boxOf(pane.locator(".csl-drive:visible .csl-pl").first());
+    const labels = pane.locator(".csl-hero-desk .csl-lab");
     await expect(labels).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       const lab = (await labels.nth(i).boundingBox())!;
@@ -238,19 +309,18 @@ test.describe("Arabic", () => {
     }
     // the drawing keeps its own direction: the stage stays ltr and its scene is turned, not flipped
     await expect(stage).toHaveAttribute("dir", "ltr");
-    const yaw = await page
-      .locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-iso")
+    const yaw = await pane
+      .locator(".csl-hero-desk .csl-iso")
       .evaluate((el) => getComputedStyle(el).getPropertyValue("--rz"));
     expect(parseFloat(yaw)).toBeGreaterThan(0);
     // the English page keeps the callouts at the right
     await page.goto(PATH);
     await expect(page.locator(".csl-scrub")).toHaveAttribute("data-scrub", "");
+    await stopTheLoop(page);
     await scrubTo(page, 1);
-    const en = (await page
-      .locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-lab")
-      .first()
-      .boundingBox())!;
-    const enSurface = (await planes(page).first().boundingBox())!;
+    const enPane = await pickedPane(page);
+    const en = await boxOf(enPane.locator(".csl-hero-desk .csl-lab").first());
+    const enSurface = await boxOf(enPane.locator(".csl-drive:visible .csl-pl").first());
     expect(en.x).toBeGreaterThan(enSurface.x + enSurface.width - 4);
   });
 

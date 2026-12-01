@@ -7,12 +7,18 @@ import {
 } from "@academorix/oversight-api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@heroui/react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { CodeField, type CodeState } from "@/components/code-field/code-field";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
-import { authRefusalOf, stepUpWhyOf, type StepUpWhy } from "@/functions/auth-errors.function";
+import {
+  authRefusalOf,
+  ssoProviderOf,
+  ssoStepUpOutcomeOf,
+  stepUpWhyOf,
+  type StepUpWhy,
+} from "@/functions/auth-errors.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 
@@ -26,6 +32,11 @@ import { notify } from "@/components/notify/notify";
  *
  * `StepUpHost` listens to every failed read and write of the app: one place, so no screen has to.
  */
+
+// The single sign-on confirmation (board AuthRealmStates F) loads when a named record asks for it.
+const SsoStepUpSheet = lazy(async () => ({
+  default: (await import("@/components/academies-switch/sso-step-up")).SsoStepUpSheet,
+}));
 
 const CODE_FORMAT = "000 000";
 const CODE_LENGTH = 6;
@@ -180,18 +191,33 @@ function StepUpSheet({ why, onClose }: { why: StepUpWhy; onClose: () => void }) 
 
 /**
  * Mounted once, inside the providers: opens the sheet when any call is refused for a step-up or for
- * the authority's second factor. The refusal is read by its shape (`lib/auth-errors.ts`).
+ * the authority's second factor, and the single sign-on confirmation when a record that names a
+ * person is refused for it (board AuthRealmStates F). The refusal is read by its shape
+ * (`lib/auth-errors.ts`).
  */
 export function StepUpHost() {
   const qc = useQueryClient();
+  const { t } = useI18n();
   const why = useSyncExternalStore(
     subscribe,
     () => asked,
     () => null,
   );
+  // The single sign-on confirmation's provider label; `""` = asked, with no label named.
+  const [sso, setSso] = useState<string | null>(null);
+  const closeSso = useCallback(() => setSso(null), []);
+  // A page that went to the provider itself (a blocked tab) comes back with the outcome.
+  useEffect(() => {
+    const back = ssoStepUpOutcomeOf(window.location.hash);
+    if (!back) return;
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    if (back.outcome === "confirmed") notify.success(t("oversight.auth.ssoStepUp.doneShort"));
+    else notify.error(t("oversight.auth.ssoConfirmed.failedBody"));
+  }, [t]);
   useEffect(() => {
     const check = (error: unknown) => {
       const kind = authRefusalOf(error);
+      if (kind === "sso_reauth_required") setSso(ssoProviderOf(error) ?? "");
       if (kind === "step_up_required" || kind === "second_factor_required") set(stepUpWhyOf(error));
     };
     const offQueries = qc.getQueryCache().subscribe((event) => {
@@ -205,5 +231,11 @@ export function StepUpHost() {
       offWrites();
     };
   }, [qc]);
+  if (sso !== null)
+    return (
+      <Suspense fallback={null}>
+        <SsoStepUpSheet provider={sso || null} onClose={closeSso} />
+      </Suspense>
+    );
   return why ? <StepUpSheet why={why} onClose={() => set(null)} /> : null;
 }

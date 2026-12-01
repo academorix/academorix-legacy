@@ -65,6 +65,8 @@ export type AiPermissionId =
   | "answers.ask"
   | "schedule.read"
   | "schedule.drafts"
+  | "attendance.mark"
+  | "leads.act"
   | "athletes.read"
   | "athletes.drafts"
   | "messages.drafts"
@@ -117,6 +119,24 @@ export const AI_PERMISSIONS: readonly AiPermissionDef[] = [
     id: "schedule.drafts",
     group: "schedule",
     kind: "draft",
+    audiences: ["staff"],
+    feature: "chat",
+  },
+  // A coach (or an owner) marks attendance for a session they run, only after they approve the
+  // exact marks on the server-built card (ACA-2716: the connector scope `attendance.write`).
+  {
+    id: "attendance.mark",
+    group: "schedule",
+    kind: "act",
+    audiences: ["staff"],
+    feature: "chat",
+  },
+  // The front desk (role tool set, ACA-2722): register a lead or book a lead into a trial
+  // session, only after the person approves exactly that on the server-built card.
+  {
+    id: "leads.act",
+    group: "schedule",
+    kind: "act",
     audiences: ["staff"],
     feature: "chat",
   },
@@ -266,6 +286,21 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   // Facilities, read-only (agent/tools/venue.ts, ACA-1512); facilities.view is still checked.
   venue_bookings: "schedule.read",
   venue_occupancy: "schedule.read",
+  // The hand-written role tool set (ACA-2722), only with `ai.tools.roleSet` on.
+  today_overview: "reports.drafts",
+  attendance_report: "reports.drafts",
+  trials_pipeline: "schedule.read",
+  athlete_lookup: "athletes.read",
+  credentials_expiring: "reports.drafts",
+  help_search: "answers.ask",
+  todays_sessions: "schedule.read",
+  trials_today: "schedule.read",
+  checkin_list: "schedule.read",
+  book_trial: "leads.act",
+  register_lead: "leads.act",
+  payment_status: "finance.read",
+  revenue_summary: "finance.read",
+  mark_attendance: "attendance.mark",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */
@@ -292,6 +327,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "onboarding.guide": "setup.drafts",
   "workflow.coach-brief": "briefs.scheduled",
   "workflow.family-weekly": "briefs.scheduled",
+  // The morning brief (ACA-2736, assistant brief/runner.ts): a scheduled brief like the two above.
+  "workflow.morning-brief": "briefs.scheduled",
   // Operator-triggered term report drafts for a coach (workflows/term-reports.ts).
   "workflow.term-report": "athletes.drafts",
   // Match Day (plan §16): the coach's half-time talk points and the per-role reports a coach
@@ -501,52 +538,4 @@ export function aiAllows(
 ): boolean {
   const p = map[name];
   return !!p && allowed.has(p);
-}
-
-// --- outside assistants (the billing MCP connector) -----------------------------------------------
-
-/** What an outside assistant may be granted. Paying is never a scope. */
-export type AiConnectorScope = "billing.read" | "bookings.with_confirmation";
-export const AI_CONNECTOR_SCOPES: readonly AiConnectorScope[] = [
-  "billing.read",
-  "bookings.with_confirmation",
-];
-
-/** A grant lasts this long, then the person connects again. */
-export const AI_CONNECTOR_GRANT_DAYS = 90;
-
-/** The billing MCP tools (services/academorix/assistant/src/modules/connectors/actions/mcp.action.ts) → the scope each needs. */
-export const AI_CONNECTOR_TOOL_SCOPE: Readonly<Record<string, AiConnectorScope>> = {
-  child_balances: "billing.read",
-  explain_charges: "billing.read",
-  booking_quote: "billing.read",
-  book_session: "bookings.with_confirmation",
-  cancel_booking: "bookings.with_confirmation",
-};
-
-export const isAiConnectorScope = (v: unknown): v is AiConnectorScope =>
-  typeof v === "string" && (AI_CONNECTOR_SCOPES as readonly string[]).includes(v);
-
-/** Requested scopes: at least one, each known, no repeats. Anything about paying is refused. */
-export function validateConnectorScopes(v: unknown): string | null {
-  if (!Array.isArray(v) || !v.length) return "Choose what the assistant may do";
-  if (v.some((s) => typeof s === "string" && /pay/i.test(s))) return "Paying is never a scope";
-  if (!v.every(isAiConnectorScope)) return "Unknown scope";
-  if (new Set(v).size !== v.length) return "A scope is listed twice";
-  return null;
-}
-
-/** An outside assistant's client id: lower-case letters, digits, dot, dash, underscore. */
-export const CONNECTOR_CLIENT_ID = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-
-/** A client name for the consent screen and Connected apps: one line, at most 60 characters. */
-export function cleanConnectorClientName(v: unknown, fallback: string): string {
-  const s =
-    typeof v === "string"
-      ? v
-          .replace(/[\p{C}<>]/gu, " ")
-          .replace(/\s+/g, " ")
-          .trim()
-      : "";
-  return (s || fallback).slice(0, 60);
 }

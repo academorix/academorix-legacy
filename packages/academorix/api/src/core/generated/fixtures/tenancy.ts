@@ -65,6 +65,8 @@ export const switchTenantFixture: Res<identity.ServiceClient, "switchTenant"> = 
   grantedPaths: ["grantedPaths"],
   consoleRole: null,
   flags: {},
+  setCookie: "setCookie",
+  sessionToken: "sessionToken",
 };
 
 /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */

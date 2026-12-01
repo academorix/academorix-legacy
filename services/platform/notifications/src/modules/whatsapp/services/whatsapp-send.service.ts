@@ -49,6 +49,12 @@ import {
 /** The webhook handshake token (undefined when not set). */
 export const webhookVerifyToken = () => readAppSecret(verifyToken);
 
+/**
+ * The Meta app secret (undefined when not set). One app, one signed webhook: the assistant's own
+ * sender (ACA-2733, whatsapp-interactive.ts) verifies with the same secret.
+ */
+export const whatsappAppSecret = () => readAppSecret(appSecret);
+
 /** The customer-service window: a free-form message is allowed this long after the person wrote. */
 export const SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -74,7 +80,7 @@ export function whatsappCredentials(): WhatsAppCredentials | null {
   if (fakeProviders()) return PREVIEW_CREDS;
   const phoneNumberId = envConfig().whatsapp.phoneNumberId;
   const token = readAppSecret(accessToken);
-  const app = readAppSecret(appSecret);
+  const app = whatsappAppSecret();
   return phoneNumberId && token && app
     ? { accessToken: token, appSecret: app, phoneNumberId }
     : null;

@@ -3,6 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
+import { alertOnLastAttempt } from "../../../../../../platform/service-kit/account-erased-retry";
 import {
   accountErased,
   type AccountErasedV1,
@@ -236,6 +237,8 @@ export async function onAccountErased(
 
 export const _accountErased = new Subscription(accountErased, "people-account-erased", {
   handler: async (msg) => {
-    await onAccountErased(msg);
+    await alertOnLastAttempt("people-account-erased", msg.userId, () => onAccountErased(msg));
   },
+  // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });

@@ -84,7 +84,11 @@ test("every VITE_ variable the deploy builds the console with is listed, and its
   assert.ok(keys.length >= 8, "OPTIONAL_KEYS names the console's public keys");
   for (const name of keys)
     assert.ok(list.publicKeys.includes(name), `${name} (OPTIONAL_KEYS) is not a public key`);
-  for (const name of viteNames(script))
+  // Oversight is its own app with its own build (deploy_oversight sets VITE_OVERSIGHT_MODE, ACA-2864): the console's
+  // deploy-like list covers the console's build and nothing of Oversight's.
+  const consoleScript = script.replace(/deploy_oversight\(\) \{[\s\S]*?\n\}/, "");
+  assert.notEqual(consoleScript, script, "deploy_oversight is found and left out");
+  for (const name of viteNames(consoleScript))
     assert.ok(listed.has(name), `${name} (deploy-frontends.sh) is not listed`);
 });
 
@@ -146,7 +150,7 @@ test("a keyless measurement fails in CI, with what it drops; a deploy and a loca
   const msg = keylessProblem(bad, list, { CI: "true" });
   assert.match(
     msg,
-    /^not a deploy-like build: VITE_POSTHOG_KEY unset, so posthog-js \(about 115 KiB gzip\) is left out/,
+    /^not a deploy-like build: VITE_POSTHOG_KEY unset, so the PostHog adapter and its after-consent loader are left out/,
   );
   assert.match(msg, /packages\/academorix\/cli\/src\/config\/ci\/console-deploy-env\.json/);
   assert.equal(keylessProblem(bad, list, { CI: "1", CONSOLE_BUDGET_DEPLOY: "1" }), null);

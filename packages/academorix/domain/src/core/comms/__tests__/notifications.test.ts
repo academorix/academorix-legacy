@@ -567,6 +567,9 @@ describe("billing-exempt notices (the owner's never-metered list)", () => {
     expect(exempt).toEqual(
       [
         "account.access_changed",
+        // ACA-2768: a member's own recovery notices are account security notices (owner, 15 Nov).
+        "account.member_recovery_completed",
+        "account.member_recovery_requested",
         "account.new_sign_in",
         "account.password_changed",
         "attendance.checked_in",

@@ -3,7 +3,7 @@
 // Boundary: what internal.action declares and nothing the rest of the support_access module owns.
 // Runtime: node
 // Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
-import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -331,14 +331,18 @@ export const operatorSignInGate = { read: readOperatorSignInFlag };
 export const operatorSignInOn = (): Promise<boolean> => operatorSignInGate.read();
 
 /**
- * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their
- * factors): they may enrol a new factor for 7 days. False when they are not on the roster.
+ * Put an operator back in "invited, not yet enrolled" after a second operator approved clearing
+ * their factors (a roster reset: 7 days; an operator recovery: until the approval's usable window
+ * ends): they may enrol a new factor until `until`. False when they are not on the roster.
  */
-export async function reopenEnrolment(userId: string, now = new Date()): Promise<boolean> {
+export async function reopenEnrolment(
+  userId: string,
+  until = new Date(Date.now() + OPERATOR_ENROL_WINDOW_MS),
+): Promise<boolean> {
   return withGlobal(await getOrm(), async (em) => {
     const row = await em.findOne(OperatorRosterRow, { userId: userId as never });
     if (!row) return false;
-    row.enrolUntil = new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS);
+    row.enrolUntil = until;
     await em.flush();
     return true;
   });
@@ -583,6 +587,93 @@ export const recordScheduledOperatorAction = api(
         req.action,
         `${req.body.trim()} (run by the schedule this operator set)`,
         req.key ? { key: req.key } : undefined,
+      );
+      return { recorded: true };
+    }),
+);
+
+/** The ways an operator may confirm it's them (never the emailed code), as the trail words them. */
+const STEP_UP_WAYS: Readonly<Record<string, string>> = {
+  totp: "an authenticator code",
+  backup_code: "a backup code",
+  passkey: "a passkey",
+};
+
+/**
+ * ACA-2769: an operator confirmed it's them ("Confirm it's you" in Ops, or unlocking it): one
+ * `operator.step_up` row in the operator trail, platform-wide (an Ops session has no academy), with
+ * the way only. Called by identity right after the factor was proved, with the operator's own
+ * AuthData. Asks the roster, not the operator authority: the request that unlocks an idle-locked
+ * Ops session still carries the locked state it came in with. Anyone off the roster, an
+ * Impersonation Session or an unknown way records nothing.
+ */
+export const recordOperatorStepUp = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/support/trail/step-up" },
+  async (req: { factor: string }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      const way = STEP_UP_WAYS[req.factor];
+      if (!way || a.actingFor) return { recorded: false };
+      const roster = await isOperator({ userId: a.userID });
+      if (!roster.operator) return { recorded: false };
+      await logOperatorAction(a, null, "operator.step_up", `Confirmed it's them with ${way}.`);
+      return { recorded: true };
+    }),
+);
+
+/** A well-formed `usr_…` id as the rows hold it, or null. */
+function userIdOf(raw: string) {
+  try {
+    return toPublicId("user", fromPublicId("user", raw));
+  } catch {
+    return null;
+  }
+}
+
+/** ACA-2772: an operator's own account changes, as the trail words them (identity account-events.ts). */
+export const ACCOUNT_CHANGE_WORDS: Readonly<Record<string, string>> = {
+  "password.changed": "changed their password",
+  "sign_in.new_country": "signed in from a new country",
+  "totp.enabled": "turned on an authenticator app",
+  "totp.disabled": "turned off their authenticator app",
+  "passkey.added": "added a passkey",
+  "passkey.removed": "removed a passkey",
+  "backup_codes.regenerated": "made new backup codes",
+  "email.changed": "changed their email address",
+  "session.revoked": "signed out a session",
+  "recovery.started": "asked for account recovery",
+  "recovery.finished": "finished account recovery",
+};
+
+/**
+ * ACA-2772: a change to an operator's OWN account (a password, a factor, a session, recovery): one
+ * `operator.account_change` row in the operator trail, platform-wide, with the change's words only
+ * (never a factor, a code, an address, a device or a place). Called by identity's account-change
+ * dispatcher, which runs where there is no AuthData (Better Auth's own routes), so like the
+ * scheduled trail above it names the operator and asks the roster: anyone off it, or a change not in
+ * the list, records nothing. It writes a row ABOUT the named operator's own account, never an action
+ * taken on someone else.
+ */
+export const recordOperatorAccountChange = api(
+  { expose: false, method: "POST", path: "/internal/support/trail/account-change" },
+  async (req: { operatorUserId: string; event: string }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const words = Object.hasOwn(ACCOUNT_CHANGE_WORDS, req.event)
+        ? ACCOUNT_CHANGE_WORDS[req.event]
+        : undefined;
+      if (!words) return { recorded: false };
+      const userId = userIdOf(req.operatorUserId);
+      if (!userId) return { recorded: false };
+      const row = await withGlobal(await getOrm(), (em) =>
+        em.findOne(OperatorRosterRow, { userId }),
+      );
+      if (!row) return { recorded: false };
+      await logOperatorAction(
+        { userID: userId, displayName: row.name || "Operator" },
+        null,
+        "operator.account_change",
+        `Their own account: ${words}.`,
+        { key: req.event },
       );
       return { recorded: true };
     }),

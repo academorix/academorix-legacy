@@ -58,6 +58,49 @@ describe("ops slack (row 20.41)", () => {
     expect(msg?.text).toContain("plan: starter → pro");
   });
 
+  it("ACA-2929: a consistency repair reaches the alerts channel with its counts and nothing else", () => {
+    const target = {
+      type: "consistency_check",
+      id: "safety-dsl-rota-check",
+      label: null,
+      athleteId: null,
+      eventId: null,
+      parent: null,
+    };
+    const rota = opsSlackMessage(
+      {
+        ...base,
+        target,
+        action: "consistency.dsl_rota_repaired",
+        changes: [
+          { field: "added", after: 1, class: "internal" },
+          { field: "removed", after: 2, class: "internal" },
+          { field: "userId", after: "usr_secret", class: "internal" },
+        ],
+      },
+      "prod",
+    );
+    expect(rota?.channel).toBe("#acx-alerts-prod");
+    expect(rota?.text).toContain("consistency_check safety-dsl-rota-check");
+    expect(rota?.text).toContain("added: 1");
+    expect(rota?.text).toContain("removed: 2");
+    expect(rota?.text).not.toContain("usr_secret");
+    const photos = opsSlackMessage(
+      {
+        ...base,
+        target: { ...target, id: "tenancy-staff-photo-leavers" },
+        action: "consistency.staff_photo_leavers_repaired",
+        changes: [
+          { field: "left", after: 3, class: "internal" },
+          { field: "removed", after: 0, class: "internal" },
+        ],
+      },
+      "prod",
+    );
+    expect(photos?.channel).toBe("#acx-alerts-prod");
+    expect(photos?.text).toContain("left: 3");
+  });
+
   it("routes only catalogued actions", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));

@@ -13,8 +13,10 @@ import {
   type RateLimitRule,
 } from "#lib/rate-limit";
 import { db } from "../../../infra/database";
+import { recordAccountChange } from "../../identity/actions/account-change";
 import { failureCode, raceToFloor } from "../../identity/functions/equal-timing.function";
-import { sendAuthEmail } from "../../identity/services/mailer.service";
+import { recordRefusedSignIn } from "./sign-in-alert.service";
+import { wrongPasswordOutcome } from "../../identity/actions/sign-in-history-rule";
 
 /*
  * Per-account lockout (backlog 7.13, gap audit G.30, §10.6). The per-address limits
@@ -66,23 +68,66 @@ export async function recordFailedSignIn(
   }
 }
 
-/** The "sign-in attempts" email, only to an existing, verified account. Never throws. */
+/** Who an account's wrong-password lines name: the system saw it (the typist is unknown). */
+const SIGN_IN_SYSTEM = { system: "Academorix sign-in" } as const;
+
+/**
+ * Password sign-in paused for an account (ACA-2772: `sign_in.locked` in the account-event table):
+ * the security event, the audit lines and the "sign-in attempts" email (verified accounts only, one
+ * per window: keyed by the window). Nothing for an address without an account. Never throws.
+ */
 export async function sendLockoutEmail(email: string, now = Date.now()): Promise<void> {
   try {
-    const user = await db.queryRow<{ email: string; name: string; emailVerified: boolean }>`
-      SELECT email, name, "emailVerified" FROM "user" WHERE email = ${normalizeEmail(email)}`;
-    if (!user?.emailVerified) return;
-    await sendAuthEmail({
-      kind: "sign_in_attempts",
-      to: user.email,
-      attempts: SIGN_IN_LOCKOUT.max,
-      minutes: SIGN_IN_LOCKOUT.windowMs / 60_000,
-      firstName: user.name.trim().split(/\s+/)[0] || null,
+    const user = await db.queryRow<{ id: string; email: string }>`
+      SELECT id, email FROM "user" WHERE email = ${normalizeEmail(email)}`;
+    if (!user) return;
+    await recordAccountChange({
+      event: "sign_in.locked",
+      userUuid: user.id,
       dedupe: rateLimitKey(SIGN_IN_LOCKOUT, user.email, now).window,
+      actor: SIGN_IN_SYSTEM,
+      device: null,
+      details: { attempts: SIGN_IN_LOCKOUT.max },
+      lockout: { attempts: SIGN_IN_LOCKOUT.max, minutes: SIGN_IN_LOCKOUT.windowMs / 60_000 },
     });
   } catch (e) {
     // A value-free code only: a mail provider's error text can carry the address (ACA-1042).
     warn("sign-in lockout email failed", { code: failureCode(e) });
+  }
+}
+
+/**
+ * One wrong password for an account (ACA-2772: `sign_in.password_failed`): the security event and
+ * the audit lines, no email (the lockout's tells the person), and a row of the person's sign-in
+ * history (ACA-2771; the try that paused password sign-in reads "locked"). Keyed by the window and the try's
+ * number, so each wrong try is one line and a retried hook adds none. Nothing for an address without
+ * an account. Never throws.
+ */
+export async function noteWrongPassword(
+  email: string,
+  attempt: number,
+  now = Date.now(),
+): Promise<void> {
+  try {
+    const user = await db.queryRow<{ id: string; email: string }>`
+      SELECT id, email FROM "user" WHERE email = ${normalizeEmail(email)}`;
+    if (!user) return;
+    const window = rateLimitKey(SIGN_IN_LOCKOUT, user.email, now).window;
+    const told = await recordAccountChange({
+      event: "sign_in.password_failed",
+      userUuid: user.id,
+      // The cache down counts nothing (0): each such try is its own line.
+      dedupe: attempt > 0 ? `${window}:${attempt}` : `${window}:uncounted:${now}`,
+      actor: SIGN_IN_SYSTEM,
+      device: null,
+      details: { attempt },
+    });
+    // ACA-2771: the try in the person's own sign-in history (device label, country, outcome), once
+    // (a retried hook finds the try told already and adds no second row).
+    if (told !== "already_told")
+      await recordRefusedSignIn(user.id, wrongPasswordOutcome(attempt, SIGN_IN_LOCKOUT.max));
+  } catch (e) {
+    warn("wrong password not recorded", { code: failureCode(e) });
   }
 }
 
@@ -96,6 +141,7 @@ export function signInLockoutPlugin(
   counter: IntKeyspace<RateLimitKey>,
   enabled: boolean,
   onLocked: (email: string) => Promise<void> = sendLockoutEmail,
+  onWrong: (email: string, attempt: number) => Promise<void> = noteWrongPassword,
 ): BetterAuthPlugin {
   return {
     id: "academorix-sign-in-lockout",
@@ -125,7 +171,11 @@ export function signInLockoutPlugin(
             const email = emailOf(ctx.body);
             if (!email) return;
             const started = Date.now();
-            if ((await recordFailedSignIn(counter, email)) === SIGN_IN_LOCKOUT.max)
+            const attempt = await recordFailedSignIn(counter, email);
+            // ACA-2772: the wrong try's event and audit lines, for an account only. Never waited for
+            // (a floor of 0): the answer must not take longer for an address with an account.
+            await raceToFloor(onWrong(email, attempt), started, 0);
+            if (attempt === SIGN_IN_LOCKOUT.max)
               // The warning email goes to an account only; the fifth wrong try answers at the same floor for a known
               // and an unknown address (equal-timing.ts, ACA-1042), whatever the lookup and the send took.
               await raceToFloor(onLocked(email), started);

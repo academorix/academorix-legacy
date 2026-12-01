@@ -10,6 +10,12 @@
  *
  * Quotes carry the hirer's name, email and phone (personal data): they reach managers only, the reads are `sensitive`
  * (never persisted on the client) and no hook keeps them after the screen closes.
+ *
+ * Events and parties packages (ACA-1498, flag `facilities.eventPackages` on top of `facilities.hireIncome`, and the
+ * `payments` money module): a packaged event or party (spaces, a set length, extras included, a VAT-included price) is
+ * sold as a hire quote (`HireQuoteDraft.packageId`), approved by a second manager when anyone under 18 takes part, and
+ * paid through a guest pay link (the space is held, the deposit rides on the link). The screens wait for their board
+ * (and apps/venue, ACA-2653); this is the contract they will call.
  */
 import type {
   ExtraKind,
@@ -17,6 +23,7 @@ import type {
   HireEnding,
   HireRoute,
   Id,
+  PackageKind,
   Iso,
   QuoteKind,
   QuoteStatus,
@@ -87,6 +94,89 @@ export interface HireExtraDraft {
   spaceIds: readonly Id<"resource">[];
 }
 
+// --- events and parties packages (ACA-1498) -------------------------------------------------------------
+
+export interface HirePackageView {
+  id: Id<"hirePackage">;
+  /** The academy's own word for the offer ("Birthday party"), shown as written. */
+  name: string;
+  /** `event` | `party` (`PackageKind`). */
+  kind: string;
+  /** Quarter hours, up to a day. */
+  durationMinutes: number;
+  /** The whole package, VAT included, integer minor units. */
+  priceMinor: number;
+  currency: string;
+  maxGuests: number;
+  /** null = the space's own deposit. */
+  depositMinor: number | null;
+  /** The spaces it can be held in (one branch). */
+  spaceIds: readonly Id<"resource">[];
+  /** The extras the price includes. */
+  included: readonly { extraId: Id<"hireExtra">; count: number }[];
+  /** Off = no new quote is made from it (quotes already made stand); listed to managers only. */
+  active: boolean;
+  version: number;
+  updatedAt: Iso;
+  canManage: boolean;
+}
+
+export interface HirePackageDraft {
+  name: string;
+  kind: PackageKind;
+  durationMinutes: number;
+  priceMinor: number;
+  maxGuests: number;
+  /** null or left out = the space's own deposit. */
+  depositMinor?: number | null;
+  spaceIds: readonly Id<"resource">[];
+  included?: readonly { extraId: Id<"hireExtra">; count: number }[];
+}
+
+/** The sale of a quote made from a package: ids, counts and minor units only. */
+export interface HirePackageSaleView {
+  packageId: Id<"hirePackage">;
+  /** The package version the quote was priced on. */
+  packageVersion: number;
+  guests: number;
+  /** `quoted` | `awaiting_payment` | `paid` | `withdrawn` (`SaleState`). */
+  state: string;
+  /** Anyone under 18 takes part: a second manager approves before a pay link (the server says who may). */
+  needsApproval: boolean;
+  approvedBy: Id<"user"> | null;
+  approvedAt: Iso | null;
+  /** The booking that holds the space while the pay link is out (confirmed once paid). */
+  bookingId: Id<"facilityBooking"> | null;
+  payLinkCount: number;
+  payLinkSentAt: Iso | null;
+  paidAt: Iso | null;
+  paidMinor: number | null;
+  /** Send it back to approve. */
+  version: number;
+}
+
+/** What a sale move answers: the quote's id, version and status and its sale (the quote itself is reloaded). */
+export interface HirePackageSaleResult {
+  quoteId: Id<"hireQuote">;
+  quoteVersion: number;
+  /** The quote's status (`QuoteStatus`). */
+  quoteStatus: string;
+  packageSale: HirePackageSaleView;
+}
+
+/** A pay link, shown ONCE to the manager who sends it to the hirer: never cached, never stored on the client. */
+export interface PackagePayLinkView {
+  /** `<site>/pay/<token>`. */
+  url: string;
+  token: string;
+  expiresAt: Iso;
+  invoiceNumber: string;
+  /** What the link charges (the package and the refundable deposit), integer minor units. */
+  totalMinor: number;
+  currency: string;
+  sale: HirePackageSaleResult;
+}
+
 // --- quotes -----------------------------------------------------------------------------------------
 
 export interface HireQuoteLineView {
@@ -132,6 +222,11 @@ export interface HireQuoteView {
   hirerOrganisation: string | null;
   hirerEmail: string;
   hirerPhone: string | null;
+  /**
+   * True once the retention job cleared the hirer's contact, 24 months after the hire (ACA-749): show "hirer removed",
+   * never `hirerName` or `hirerEmail`.
+   */
+  hirerRemoved: boolean;
   minorsTakePart: boolean;
   /** Anyone under 18 takes part: the request goes to the academy for approval and nothing is charged. */
   needsApproval: boolean;
@@ -139,6 +234,8 @@ export interface HireQuoteView {
   replacedBy: Id<"hireQuote"> | null;
   /** Set when a quote is made or replaced: where the request goes. */
   route?: HireRoute;
+  /** A quote made from an events and parties package: its sale (null for any other quote). */
+  packageSale: HirePackageSaleView | null;
   version: number;
   createdAt: Iso;
   updatedAt: Iso;
@@ -176,6 +273,13 @@ export interface HireQuoteDraft {
   hirerPhone?: string;
   /** "Will anyone under 18 take part?" Yes: the request goes to the academy for approval, no deposit is taken. */
   minorsTakePart: boolean;
+  /**
+   * A hire only: an events and parties package. The server prices the quote from it (its price, the extras it
+   * includes, `extras` as add-ons) and its `end` follows from the package's length (leave `end` out).
+   */
+  packageId?: Id<"hirePackage">;
+  /** A package quote: how many guests (1 to the package's most). */
+  guests?: number;
 }
 
 /** The moves a manager makes; viewed and accepted are the hirer's, replaced is `replaceHireQuote`. */
@@ -223,4 +327,28 @@ export interface HireApi {
   replaceHireQuote(
     input: Idempotent & HireQuoteDraft & { quoteId: Id<"hireQuote">; version: number },
   ): Promise<HireQuoteView>;
+
+  // events and parties packages
+  /** The catalogue; managers also see the packages that are switched off. */
+  hirePackages(): Promise<readonly HirePackageView[]>;
+  createHirePackage(input: Idempotent & HirePackageDraft): Promise<HirePackageView>;
+  /** Change a package; quotes already made keep their price. */
+  updateHirePackage(
+    input: Idempotent & HirePackageDraft & { packageId: Id<"hirePackage">; version: number },
+  ): Promise<HirePackageView>;
+  setHirePackageActive(
+    input: Idempotent & { packageId: Id<"hirePackage">; version: number; active: boolean },
+  ): Promise<HirePackageView>;
+  /** A second manager approves a package quote anyone under 18 takes part in (`version`: the sale's). */
+  approvePackageQuote(
+    input: Idempotent & { quoteId: Id<"hireQuote">; version: number },
+  ): Promise<HirePackageSaleResult>;
+  /** Hold the space and mint a pay link for a sent package quote: a fresh link each time, the same invoice. */
+  sendPackagePayLink(
+    input: Idempotent & { quoteId: Id<"hireQuote">; acknowledgeWarnings?: boolean },
+  ): Promise<PackagePayLinkView>;
+  /** Take the pay link back (the unpaid invoice voided, the space let go); final for the quote. */
+  withdrawPackagePayLink(
+    input: Idempotent & { quoteId: Id<"hireQuote">; reason: string },
+  ): Promise<HirePackageSaleResult>;
 }

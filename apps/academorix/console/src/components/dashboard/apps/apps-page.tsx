@@ -56,7 +56,12 @@ import {
   type PlatformHints,
 } from "@/functions/apps-page-model.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { isDesktop, openKiosk, openScheduleWindow } from "@/functions/desktop.function";
+import {
+  isDesktop,
+  isTauriShell,
+  openKiosk,
+  openScheduleWindow,
+} from "@/functions/desktop.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { stationOwner } from "@/functions/kiosk-lock.function";
 import { appLinkUrl, desktopDownloadUrl, phoneAppUrl } from "@/functions/landing.function";
@@ -460,7 +465,12 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
   const navigate = useNavigate();
   // The press that opens the station is recorded for this member in this academy (lib/kiosk-lock.ts).
   const owner = stationOwner(useConsoleSession().me);
-  const actions = frontDeskActions({ inDesktopApp, enabled: pathEnabled });
+  // Windows of their own are the Tauri shell's; in the Electron app the schedule is the page.
+  const actions = frontDeskActions({
+    inDesktopApp,
+    ownWindows: isTauriShell(),
+    enabled: pathEnabled,
+  });
   const link = buttonVariants({ size: "sm", variant: "secondary" });
   // The station and the schedule open as windows of their own inside the desktop app.
   const openWindow = (open: () => Promise<void>) =>
@@ -509,7 +519,7 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
                   variant="secondary"
                   onPress={() => {
                     click(APPS_PAGE_CTA.scheduleWindow);
-                    openWindow(openScheduleWindow);
+                    openWindow(() => openScheduleWindow((path) => void navigate(path)));
                   }}
                 >
                   <Calendar aria-hidden className="size-4" />
@@ -530,7 +540,7 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
           {actions.includes("station") || actions.includes("stationWindow") ? (
             <p className="type-caption text-muted">{t("console.appsPage.frontDesk.stationNote")}</p>
           ) : null}
-          {actions.includes("schedule") ? (
+          {actions.includes("schedule") && !inDesktopApp ? (
             <p className="type-caption text-muted">{t("console.appsPage.frontDesk.desktopNote")}</p>
           ) : null}
         </div>

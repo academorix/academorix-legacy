@@ -34,8 +34,7 @@ export const HEAVY = {
     "lazyRequire as in services/id/identity/src/modules/sso/actions/sso.action.ts",
   qrcode:
     "lazyRequire as in services/pay/commerce/src/modules/pdf/functions/invoice-document.function.tsx",
-  jsonwebtoken:
-    "lazyRequire as in services/platform/support/src/modules/support_chat/queries/intercom.query.ts",
+  jsonwebtoken: 'lazyRequire<typeof import("jsonwebtoken")>("jsonwebtoken")',
   "@better-auth/infra":
     "lazyRequire as in services/id/identity/src/modules/identity/services/better-auth.service.ts",
 };

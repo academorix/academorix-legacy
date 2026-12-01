@@ -10,7 +10,7 @@ import {
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { fileHasExpired } from "@/functions/export-job.function";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

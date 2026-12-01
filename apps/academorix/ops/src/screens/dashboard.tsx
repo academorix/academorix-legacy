@@ -1,10 +1,12 @@
 import {
   useOperatorAcademyInvites,
   useOperatorFlags,
+  useOperatorGrants,
   useOperatorGrowth,
   useOperatorHealth,
   useOperatorHealthHistory,
   useOperatorLeads,
+  useOperatorLiveReleases,
   useOperatorSubscriptions,
   useOperatorTenants,
   useOperatorTrail,
@@ -24,6 +26,8 @@ import { Link } from "react-router";
 
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { BillingLabel, LifecycleChip } from "@/components/academy-state/academy-state";
+import { CountChip } from "@/components/count-chip/count-chip";
+import { useEntryWords } from "@/components/code-field/release-words";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { PageActions } from "@/components/page-actions/page-actions";
 import { GrowthChart } from "@/components/growth-chart/growth-chart";
@@ -37,13 +41,14 @@ import {
   overriddenFlags,
   planCounts,
   recentTrail,
-  trialsEnding,
   usageRanking,
   type AttentionItem,
   type HealthSignal,
 } from "@/functions/dashboard.function";
 import { matchesAcademy } from "@/functions/filter.function";
+import { failedPaymentAcademies, recentReleases, SIGNAL_TARGET } from "@/functions/home-figures";
 import { useI18n } from "@/components/i18n/i18n";
+import { supportAccess } from "@/functions/support-view";
 import {
   BILLINGS,
   billingOf,
@@ -60,10 +65,17 @@ import { Empty, LoadError, PageHeader, Section, Trail } from "@/components/ui";
  * block loads, fails and empties on its own, so one slow read never blanks the page. Blocks that
  * belong to a roster capability (invites: `support`, the trail: `roster`) are not rendered, and
  * never requested, without it. Nothing here is estimated: a figure the API does not give is absent.
+ *
+ * Board OpsHome (ACA-2632 client part): the line under the title gives the date, the environment
+ * and when health was checked; the first figures are the drawn ones the API can give (academies
+ * live, failed payments, support access open); "Needs attention" counts its rows and each row has
+ * its own Open action; recent releases come from the same "Live now" read as Releases. Sign-ins,
+ * the period switch, the requests and errors chart, the services table with 30-day uptime and the
+ * Assistant brief need server reads (left on ACA-2632).
  */
 
 export function DashboardScreen() {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const session = useSupportSession().data;
   const caps = session?.capabilities ?? [];
   const displayName = session?.self?.name.trim() || null;
@@ -74,6 +86,18 @@ export function DashboardScreen() {
   const canInvite = caps.includes("support");
   const canTrail = caps.includes("roster");
   const refreshing = [tenants, subs, leads, health].some((q) => q.isFetching);
+  // The date, the environment and the last check, once health is read (board OpsHome).
+  const checked = health.data
+    ? t("ops.dash.dateLine", {
+        date: format.date(new Date(health.dataUpdatedAt).toISOString(), {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        }),
+        environment: health.data.environment,
+        checked: format.relative(health.data.checkedAt),
+      })
+    : null;
   const refresh = () => {
     void tenants.refetch();
     void subs.refetch();
@@ -84,7 +108,9 @@ export function DashboardScreen() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description={displayName ? t("ops.dash.welcome", { name: displayName }) : undefined}
+        description={
+          checked ?? (displayName ? t("ops.dash.welcome", { name: displayName }) : undefined)
+        }
         title={t("ops.nav.dashboard")}
       >
         {/* Quick actions: issue an invite (roster `support`) or go to the academies. */}
@@ -126,7 +152,10 @@ export function DashboardScreen() {
         <Segments />
       </div>
 
-      <OpenAcademy />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <OpenAcademy />
+        <RecentReleases />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Growth />
@@ -175,7 +204,6 @@ function Headline({ canInvite }: { canInvite: boolean }) {
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const leads = useOperatorLeads();
-  const now = useNow(tenants.dataUpdatedAt);
   const stateOf = (q: { isPending: boolean; isError: boolean }) =>
     q.isPending ? "loading" : q.isError ? "error" : "ready";
   const byTenant = useMemo(
@@ -184,36 +212,40 @@ function Headline({ canInvite }: { canInvite: boolean }) {
   );
   // Lifecycle (live / setting up) and billing (trial) are separate counts, as on Academies.
   const counts = stateCounts(tenants.data ?? [], byTenant);
-  const ending = trialsEnding(tenants.data ?? [], now).length;
   const stages = leadCounts(leads.data ?? []);
   const summary = subs.data?.summary;
+  // Measured against the time of the read, so the figure is the same until the next refresh.
+  const failed = failedPaymentAcademies(subs.data?.subscriptions ?? [], subs.dataUpdatedAt);
 
   return (
-    <KpiTiles>
+    <KpiTiles label={t("ops.dash.figures")}>
       <KpiTile
-        label={t("ops.dash.academies")}
-        state={stateOf(tenants)}
-        to="/tenants"
-        value={format.number(tenants.data?.length ?? 0)}
-      />
-      <KpiTile
-        label={t("ops.lifecycle.live")}
+        hint={
+          tenants.data
+            ? t("ops.dash.liveHint", {
+                total: format.number(tenants.data.length),
+                trial: format.number(counts.billing.trial),
+              })
+            : undefined
+        }
+        label={t("ops.dash.academiesLive")}
         state={stateOf(tenants)}
         to="/tenants"
         value={format.number(counts.lifecycle.live)}
       />
       <KpiTile
+        hint={summary ? t("ops.dash.pastDueHint", { count: summary.pastDue }) : undefined}
+        label={t("ops.dash.failedPayments")}
+        state={stateOf(subs)}
+        to="/subscriptions"
+        value={format.number(failed)}
+      />
+      <SupportTile />
+      <KpiTile
         label={t("ops.lifecycle.setup")}
         state={stateOf(tenants)}
         to="/tenants"
         value={format.number(counts.lifecycle.setup)}
-      />
-      <KpiTile
-        hint={tenants.data ? t("ops.subs.trialsEndingSoon", { count: ending }) : undefined}
-        label={t("ops.billing.trial")}
-        state={stateOf(tenants)}
-        to="/subscriptions"
-        value={format.number(counts.billing.trial)}
       />
       <KpiTile
         hint={t("ops.dash.leadsActivated", { count: stages.activated })}
@@ -235,6 +267,26 @@ function Headline({ canInvite }: { canInvite: boolean }) {
         }
       />
     </KpiTiles>
+  );
+}
+
+/** Support grants open now and when the next one ends (board OpsHome "Open support sessions"). */
+function SupportTile() {
+  const { t, format } = useI18n();
+  const grants = useOperatorGrants();
+  const figure = supportAccess(grants.data ?? [], grants.dataUpdatedAt);
+  return (
+    <KpiTile
+      hint={
+        figure.nextEndsAt
+          ? t("ops.support.nextEnds", { when: format.relative(figure.nextEndsAt) })
+          : undefined
+      }
+      label={t("ops.dash.supportOpen")}
+      state={grants.isPending ? "loading" : grants.isError ? "error" : "ready"}
+      to="/support"
+      value={format.number(figure.open)}
+    />
   );
 }
 
@@ -312,8 +364,22 @@ function Severity({ level }: { level: "danger" | "warning" }) {
 
 const ATTENTION_LIMIT = 8;
 
-function Attention() {
+/** A row's own action on "Needs attention" (board OpsHome): opens the page that deals with it. */
+function RowAction({ to, subject }: { to: string; subject: string }) {
   const { t } = useI18n();
+  return (
+    <Link
+      aria-label={t("ops.dash.attention.openOf", { subject })}
+      className={buttonVariants({ variant: "tertiary", size: "sm" })}
+      to={to}
+    >
+      {t("ops.dash.attention.open")}
+    </Link>
+  );
+}
+
+function Attention() {
+  const { t, format } = useI18n();
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const health = useOperatorHealth();
@@ -336,21 +402,20 @@ function Attention() {
           {signals.map((s) => (
             <li key={s.kind} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <Severity level={s.severity} />
-              <Link className="min-w-0 flex-1 text-link hover:underline" to="/health">
-                {signalText(t, s)}
-              </Link>
+              <span className="min-w-0 flex-1">{signalText(t, s)}</span>
+              <RowAction subject={signalText(t, s)} to={SIGNAL_TARGET[s.kind]} />
             </li>
           ))}
           {items.slice(0, ATTENTION_LIMIT).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <Severity level={a.severity} />
-              <Link
-                className="min-w-0 truncate font-medium text-link hover:underline"
-                to={`/tenants/${a.tenantId}`}
-              >
-                {a.name}
-              </Link>
-              <span className="text-muted">{attentionText(t, a)}</span>
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                <span className="min-w-0 truncate font-medium" title={a.name}>
+                  {a.name}
+                </span>
+                <span className="text-muted">{attentionText(t, a)}</span>
+              </span>
+              <RowAction subject={a.name} to={`/tenants/${a.tenantId}`} />
             </li>
           ))}
         </ul>
@@ -372,8 +437,19 @@ function Attention() {
         ) : null}
       </>
     );
+  const total = items.length + signals.length;
   return (
-    <Section title={t("ops.dash.attention")}>
+    <Section
+      actions={
+        total > 0 ? (
+          <span className="flex items-center">
+            <span className="sr-only">{t("ops.dash.attention.count", { count: total })}</span>
+            <CountChip aria-hidden n={format.number(total)} />
+          </span>
+        ) : null
+      }
+      title={t("ops.dash.attention")}
+    >
       {subs.isError && !tenants.isError ? (
         <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
       ) : null}
@@ -741,6 +817,64 @@ function OpenAcademy() {
           ))}
         </ul>
       )}
+    </Section>
+  );
+}
+
+/* ---------------------------------------------------------------- recent releases */
+
+/**
+ * The newest releases across the App Store, Google Play, the web and EAS Update (board OpsHome
+ * "Recent releases"), from the same read-only "Live now" answer as Releases.
+ */
+function RecentReleases() {
+  const { t, format } = useI18n();
+  const live = useOperatorLiveReleases();
+  const words = useEntryWords();
+  let body: ReactNode;
+  if (live.isPending) body = <BlockSkeleton rows={4} />;
+  else if (live.isError) body = <BlockError onRetry={() => void live.refetch()} />;
+  else {
+    const rows = recentReleases(live.data.sources);
+    body =
+      rows.length === 0 ? (
+        <BlockEmpty>{t("ops.dash.releases.empty")}</BlockEmpty>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {rows.map((e, i) => {
+            const status = words.status(e);
+            return (
+              <li
+                key={`${e.kind}-${e.name ?? ""}-${i}`}
+                className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm"
+              >
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="font-medium tabular-nums" dir="ltr">
+                    {e.version}
+                  </span>
+                  <span className="truncate text-muted">{words.label(e)}</span>
+                </span>
+                <span className="text-xs text-muted" dir="auto">
+                  {[status, e.at ? format.relative(e.at) : null]
+                    .filter((x): x is string => !!x)
+                    .join(" · ")}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      );
+  }
+  return (
+    <Section
+      actions={
+        <Link className="text-sm text-link hover:underline" to="/releases">
+          {t("ops.dash.releases.all")}
+        </Link>
+      }
+      title={t("ops.dash.releases.title")}
+    >
+      {body}
     </Section>
   );
 }

@@ -106,11 +106,13 @@ const E = (e: ProcessorEntry): ProcessorEntry => e;
 
 export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
   // --- AI -------------------------------------------------------------------------------------------------
+  // TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent.
   E({
     key: "anthropic",
     name: "Anthropic (Claude API)",
     category: "ai",
-    purpose: "Academorix AI: drafts, answers and summaries for staff and families.",
+    purpose:
+      "Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or, for requests without athlete data, when Amazon Bedrock is unavailable.",
     where: "us",
     location: "us",
     selfHosted: false,
@@ -121,23 +123,25 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     ],
     status: "off",
     turnedOnBy: "academy",
-    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there.",
+    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. The second provider since 26 Nov 2026 (ACA-2391): used when the academy chooses it, for web searches (Amazon Bedrock cannot search), and, for an academy that has not chosen a provider, as the automatic fallback when Amazon Bedrock is unavailable, for requests without athlete data only (ACA-2892).",
     evidence: "services/platform/ai/src/modules/ai/functions/inference-geo.function.ts",
     regionKey: "anthropic",
   }),
+  // TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent.
   E({
     key: "bedrock",
-    name: "Amazon Bedrock (Z.ai GLM-5)",
+    name: "Amazon Bedrock",
     category: "ai",
-    purpose: "A second AI model provider for the same AI features.",
+    purpose: "Academorix AI: the default provider for the same drafts, answers and summaries.",
     where: "eu",
     location: "eu-north-1",
     selfHosted: false,
     personalData: ["the same as Anthropic"],
     status: "off",
-    turnedOnBy: "operator",
-    note: "A platform flag, off; the same recorded exception as Anthropic.",
-    evidence: "services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts",
+    turnedOnBy: "academy",
+    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a call without athlete data that Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic; a call with athlete data never is (ACA-2892). The provider is always on in staging and production (owner ruling, 30 Nov 2026): no academy or user override turns it off; an operator's global off is the incident kill switch, and then a request with athlete data is refused.",
+    evidence:
+      "services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts, services/platform/ai/src/modules/ai/functions/fallback.function.ts, services/platform/ai/src/modules/ai/functions/bedrock-route-gate.function.ts, services/platform/ai/src/modules/provider/functions/provider-policy.function.ts",
     regionKey: "bedrock",
   }),
   E({
@@ -501,6 +505,45 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     note: "Every web request passes through it.",
     evidence:
       "services/platform/tenancy/src/modules/tenancy/services/cloudflare.service.ts, apps/academorix/docs/src/internal/adr/0044 §4",
+  }),
+  // ACA-2952 waves f1 and f4: Cloudflare's bot check and script monitor on our own pages. DPIA addendum:
+  // apps/academorix/docs/src/internal/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md.
+  E({
+    key: "cloudflareTurnstile",
+    name: "Cloudflare Turnstile",
+    category: "cdn",
+    purpose:
+      "Tells people from bots on console sign-up, the web sign-in link, the public AI help chat and Help Centre Assistant, and (an opt-in exception after counsel) academy website forms.",
+    where: "global",
+    location: "global",
+    selfHosted: false,
+    personalData: [
+      "the visitor's IP address and browser signals (in Cloudflare's network; no form content)",
+      "the widget token sent to siteverify (never the IP address)",
+    ],
+    status: "off",
+    turnedOnBy: "operator",
+    note: "Off until both keys are placed and security.turnstile.enforce / ai.publicHelp.turnstile is on; academy forms only after counsel (sites.forms.botCheck). Our server no longer sends the visitor's IP address to siteverify (data minimisation, 1 Dec 2026).",
+    evidence:
+      "infra/cloudflare/turnstile.tf, services/id/identity/src/modules/identity/services/turnstile.service.ts, services/academorix/assistant/src/modules/ai_consent/functions/public-turnstile.ts",
+  }),
+  E({
+    key: "cloudflarePageShield",
+    name: "Cloudflare Page Shield (client-side security)",
+    category: "cdn",
+    purpose: "Lists the scripts our websites and the console run, to catch a script nobody added.",
+    where: "global",
+    location: "global",
+    selfHosted: false,
+    personalData: [
+      "the visitor's IP address and browser (in transit, the browser's report)",
+      "kept: script URLs, the host, and the page URL (with its path) where a script was first and last seen",
+    ],
+    status: "off",
+    turnedOnBy: "operator",
+    note: "Off on academorix.com, which carries production (CTO, 1 Dec 2026; nothing had been collected). Monitor mode on academorix.online only, the staging and internal-tools zone with fake data; connection URL path off; alerts off.",
+    evidence:
+      "infra/cloudflare/page-shield/page-shield.json, infra/cloudflare/page-shield/page-shield.mjs",
   }),
   E({
     key: "cloudflareStream",

@@ -227,7 +227,7 @@ describe("platform-scope setting writes (operators)", () => {
     await reset(op, INT_KEY);
     expect((await settings.platformValues({ keys: [INT_KEY] })).values[INT_KEY]).toBe(30);
     // Only public platform keys are read this way.
-    expect(await outcome(settings.platformValues({ keys: ["support.chat.consent"] }))).toMatch(
+    expect(await outcome(settings.platformValues({ keys: ["privacy.analytics"] }))).toMatch(
       /^invalid_argument\//,
     );
   });

@@ -133,7 +133,7 @@ In dependency order. A step only depends on steps above it.
 | Module smoke on staging with the `SMOKE_*` names exported in your shell | ci-box shell | 15 min | ACA-524 / ACA-488 |
 | Microsoft sign-in Entra app: `MicrosoftClientSecret` (staging + prod), public client id to Claude | Entra | 20 min | ACA-524 / ACA-14 + ACA-266 |
 | Fill the 19 empty secrets per feature | `encore secret set` | per feature | ACA-524 / ACA-497 |
-| Secrets hygiene: delete `IntercomToken`, later `GA4MeasurementApiSecret`; reminders; `secrets-doctor.mjs` | Encore Cloud | 30 min | ACA-524 / ACA-395 |
+| Secrets hygiene: delete the declined support chat's two secret values (`integrations-and-secrets.md`, "Owner step", ACA-2884), later `GA4MeasurementApiSecret`; reminders; `secrets-doctor.mjs` | Encore Cloud | 30 min | ACA-524 / ACA-395 |
 | Bot identities per `apps/academorix/docs/src/internal/runbooks/bots.md` | GitHub, Linear, Slack | 45 min | ACA-524 / ACA-451 |
 | Optional `LHCI_GITHUB_APP_TOKEN` | Infisical `/ci` | 5 min | ACA-524 / ACA-103 |
 | Desktop signing: Tauri keys, Apple Developer ID, Azure Trusted Signing | Infisical; Apple; Azure | 2 h + certificate | ACA-524 / ACA-63 |
@@ -145,7 +145,7 @@ In dependency order. A step only depends on steps above it.
 | Native Arabic and Russian reviewers | external | ~1 week each | ACA-525 / ACA-120 + ACA-480 |
 | AWS move Phase A: enable me-central-1, `staging-aws`, budget, list-A secrets | AWS + Encore | half a day + 48 h | ACA-526 / ACA-508 |
 | AWS move Phase B: `prod-aws` cutover | AWS + Encore | ~1 day | ACA-526 / ACA-508 |
-| Decision 8.7 Intercom identity verification on mobile (recommend YES) | reply yes/no | 20 min | ACA-527 / ACA-78 |
+| ~~Decision 8.7 support chat identity verification on mobile~~ withdrawn: the outside support chat was declined on 23 Nov 2026 (ACA-2884) | — | — | ACA-527 / ACA-78 |
 | Branding acceptance on staging (console, app, email) | staging | 15 min | ACA-527 / ACA-51 |
 | Phase 1 gate sign-off, spec 051 (recommend YES) | reply yes/no | 20 min | ACA-527 / ACA-239 |
 | JSON-LD: drop SearchAction, defer SportsEvent (recommend YES) | reply yes/no | 1 min | ACA-527 / ACA-132 |

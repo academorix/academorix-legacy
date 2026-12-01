@@ -4,7 +4,7 @@
 // ids into wrangler.jsonc of THIS checkout. packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh runs it before a
 // sites deploy and restores the file afterwards, so nothing is committed.
 //
-//   node apps/sites/sites/scripts/cache-bindings.mjs <staging|prod>
+//   node apps/sites/sites/scripts/cache-bindings.mjs <staging|staging-aws|prod>
 //
 // Needs CLOUDFLARE_API_TOKEN in the environment (Workers KV Storage + D1 edit; the deploy
 // already has it) — read only here, never printed. Ids are not secrets. A binding that already
@@ -17,11 +17,24 @@ const API = "https://api.cloudflare.com/client/v4";
 const KV_BINDING = "NEXT_INC_CACHE_KV";
 const D1_BINDING = "NEXT_TAG_CACHE_D1";
 
-/** The text of one environment's block: top level = before `"env"`, staging = after it. */
+/** The Worker of each environment; its KV namespace is `<worker>-cache`. */
+export const WORKERS = {
+  prod: "academorix-sites",
+  staging: "academorix-sites-staging",
+  "staging-aws": "academorix-sites-staging-aws",
+};
+
+/**
+ * The text of one environment's block: top level (prod) = before `"env"`, staging = from `"env"` to
+ * the staging-aws key, staging-aws = from that key to the end. Joined in this order they are the
+ * file again.
+ */
 export function splitConfig(text) {
   const at = text.search(/^\s*"env"\s*:/m);
   if (at < 0) throw new Error('wrangler.jsonc has no "env" block');
-  return { prod: text.slice(0, at), staging: text.slice(at) };
+  const aws = text.search(/^\s*"staging-aws"\s*:/m);
+  if (aws < at) throw new Error('wrangler.jsonc has no "staging-aws" block after "env"');
+  return { prod: text.slice(0, at), staging: text.slice(at, aws), "staging-aws": text.slice(aws) };
 }
 
 /** What one environment's block still needs: `kv` (no id yet) and `d1` (name, no id yet). */
@@ -98,8 +111,8 @@ async function d1Database(token, account, name) {
 
 async function main() {
   const env = process.argv[2];
-  if (env !== "staging" && env !== "prod")
-    throw new Error("usage: cache-bindings.mjs <staging|prod>");
+  if (!Object.hasOwn(WORKERS, env ?? ""))
+    throw new Error("usage: cache-bindings.mjs <staging|staging-aws|prod>");
   const file = join(dirname(fileURLToPath(import.meta.url)), "..", "wrangler.jsonc");
   const text = readFileSync(file, "utf8");
   const blocks = splitConfig(text);
@@ -113,7 +126,7 @@ async function main() {
   if (!token) throw new Error("CLOUDFLARE_API_TOKEN is not set");
   const account = /"account_id":\s*"([0-9a-f]{32})"/.exec(text)?.[1];
   if (!account) throw new Error("wrangler.jsonc has no account_id");
-  const worker = env === "prod" ? "academorix-sites" : "academorix-sites-staging";
+  const worker = WORKERS[env];
 
   const ids = {};
   if (need.kv) {
@@ -129,7 +142,12 @@ async function main() {
   const patched = withIds(block, ids);
   const after = missingIn(patched);
   if (after.kv || after.d1Name) throw new Error("could not write the ids into wrangler.jsonc");
-  writeFileSync(file, env === "prod" ? patched + blocks.staging : blocks.prod + patched);
+  writeFileSync(
+    file,
+    Object.keys(WORKERS)
+      .map((k) => (k === env ? patched : blocks[k]))
+      .join(""),
+  );
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

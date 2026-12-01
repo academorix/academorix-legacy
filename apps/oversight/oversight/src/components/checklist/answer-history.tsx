@@ -1,6 +1,6 @@
 import { Disclosure } from "@heroui/react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { useAnswerSummary } from "@/components/checklist/answer-summary";

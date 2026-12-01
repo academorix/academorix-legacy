@@ -1,4 +1,4 @@
-import { useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
+import { useVenueCameras, useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
 import { choosableSpaces, type VenueModel } from "@academorix/venue";
 import type { Quality, VenueView } from "@academorix/venue/scene";
 import { useTenant } from "@academorix/tenancy";
@@ -16,6 +16,7 @@ import {
   Pencil,
   Plus,
   Square,
+  Video,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Slider, Tooltip } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -124,6 +125,9 @@ export function VenueLiveView() {
     all[0] ??
     null;
   const venueId = summary?.venueId ?? null;
+  // Venue cameras (ACA-2832): the Cameras button shows only when the academy has cameras switched on (the server
+  // answers not_found otherwise, so the button stays hidden).
+  const cameras = useVenueCameras(venueId);
   const pickVenue = (id: string) => {
     setPicked(id);
     setSpace(null);
@@ -479,6 +483,16 @@ export function VenueLiveView() {
             </Button>
             <Tooltip.Content>{t("console.venue.toggleList")}</Tooltip.Content>
           </Tooltip>
+          {cameras.isSuccess ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() => void navigate(`/venue/cameras?venue=${venueId ?? ""}`)}
+            >
+              <Video aria-hidden className="size-4" />
+              {t("console.venueCameras.liveButton")}
+            </Button>
+          ) : null}
           {all.length > 1 ? (
             <Dropdown>
               <Button size="sm" variant="secondary" data-testid="venue-picker">

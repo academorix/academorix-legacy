@@ -218,6 +218,36 @@ describe("ACA-2467: a queued job's input is deleted on completion; a failure kee
   }, 120_000);
 });
 
+describe("the attempt lease on the real table (r7: two runners of one attempt)", () => {
+  it("of two runners of the same attempt at once, one runs the import; the job finishes done", async () => {
+    const { port, rows } = fakeJobs();
+    const jobId = await queued(port);
+    let runs = 0;
+    const handler: JobHandler = async () => {
+      runs += 1;
+      await new Promise((r) => setTimeout(r, 200));
+      return { link: "/athletes" };
+    };
+    await Promise.all([run(port, jobId, handler), run(port, jobId, handler)]);
+    expect(runs).toBe(1);
+    expect(rows.get(jobId)?.status).toBe("done");
+    expect(await stored(jobId)).toBe(0);
+  }, 120_000);
+
+  it("the lease moves the attempt forward only", async () => {
+    const { port } = fakeJobs();
+    const jobId = await queued(port);
+    const key = { tenant: W.tenantId, job: jobId };
+    const input = { op: "importAthletes", body: JSON.stringify({ csv: CSV }), attempt: 1 };
+    const [a, b] = await Promise.all([jobInputs.lease(key, input), jobInputs.lease(key, input)]);
+    expect([a, b].sort()).toEqual([false, true]);
+    expect(await jobInputs.lease(key, { ...input, attempt: 1 })).toBe(false);
+    expect(await jobInputs.lease(key, { ...input, attempt: 2 })).toBe(true);
+    expect(await jobInputs.get(key)).toMatchObject({ attempt: 2 });
+    await jobInputs.delete(key);
+  }, 120_000);
+});
+
 describe("ACA-2467: no input in a log line or an error", () => {
   it("a statement the database refuses throws without the input", async () => {
     // A NUL byte is refused by Postgres; the driver's own error quotes the statement with its

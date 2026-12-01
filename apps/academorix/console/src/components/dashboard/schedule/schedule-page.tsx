@@ -7,9 +7,10 @@ import {
   Ellipsis,
   MapPin,
   Plus,
+  TriangleExclamation,
 } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
-import { Button, Dropdown, Label } from "@heroui/react";
+import { Button, Chip, Dropdown, Label } from "@heroui/react";
 import { useEffectiveSettings, useEvent } from "@academorix/api/react";
 import {
   type CalendarDate,
@@ -34,6 +35,7 @@ import { WORKSPACE_HINT } from "@/functions/workspace-hint.function";
 import { useAllowed } from "../athletes/use-allowed";
 import { useMediaQuery } from "../crud";
 import { ALL } from "../filters";
+import { formatDayRange } from "../format";
 import { DateNav, PageShell, ViewSwitcher, type ViewOption } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AgendaBoard, colorOf, toAgendaEvents } from "./agenda-board";
@@ -49,6 +51,7 @@ import {
   dayBounds,
   formatClockRange,
   fromWall,
+  zoneLabel,
   localPreview,
   minutesBetween,
   toWall,
@@ -81,7 +84,9 @@ const VIEW_LABEL = {
   map: "console.ops.schedule.view.map",
 } as const satisfies Record<View, string>;
 
-const WIDE_VIEWS = ["day", "week", "month", "resources", "list", "map"] as const;
+// Segments choose a layout, two to four of them (ui.md 5e "Tabs or segments"; Calendar board): the
+// day by facility is a chip inside Day, the map a chip beside the segment.
+const WIDE_VIEWS = ["day", "week", "month", "list"] as const;
 const NARROW_VIEWS = ["day", "resources", "list", "map"] as const;
 const viewOptions = (
   views: readonly View[],
@@ -327,13 +332,21 @@ function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: strin
           : d.add({ weeks: dir }),
     );
   const heading = useMemo(() => {
+    // A week reads as its range ("9–15 Nov 2026"), from the week's first day in the person's order.
+    if (view === "week") {
+      const from = startOfWeek(date, locale);
+      return formatDayRange(
+        from.toDate(getLocalTimeZone()),
+        from.add({ days: 6 }).toDate(getLocalTimeZone()),
+      );
+    }
     const f = new Intl.DateTimeFormat(formatLocale, {
       month: "long",
       year: "numeric",
       ...(view === "day" || view === "resources" ? { weekday: "long", day: "numeric" } : {}),
     });
     return f.format(date.toDate(getLocalTimeZone()));
-  }, [date, view, formatLocale]);
+  }, [date, view, formatLocale, locale]);
 
   // The branch is the rail's scope switcher, never a filter of this page: the server already
   // answers for the active scope.
@@ -372,7 +385,11 @@ function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: strin
 
   const dateNavigation = (
     <DateNav
-      label={heading}
+      label={
+        <span className="type-body font-semibold tracking-normal normal-case text-foreground">
+          {heading}
+        </span>
+      }
       onNext={() => step(1)}
       onPrev={() => step(-1)}
       onToday={() => setDate(today(getLocalTimeZone()))}
@@ -382,9 +399,46 @@ function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: strin
     <ViewSwitcher
       ariaLabel={t("console.ops.schedule.viewLabel")}
       options={viewOptions(narrow ? NARROW_VIEWS : WIDE_VIEWS, t)}
-      value={view}
+      value={!narrow && view === "resources" ? "day" : view}
       onChange={setView}
     />
+  );
+  // The range bar's end (Calendar board): the clash count, "By facility" inside Day, the map, then
+  // the layout segment.
+  const rangeEnd = (
+    <div className="flex flex-wrap items-center gap-2">
+      {conflicted ? (
+        <Chip color="danger" size="sm" variant="soft">
+          <TriangleExclamation aria-hidden className="size-3" />
+          <Chip.Label>{t("console.ops.schedule.clashes", { count: conflicted })}</Chip.Label>
+        </Chip>
+      ) : null}
+      {!narrow && (view === "day" || view === "resources") ? (
+        <Button
+          aria-pressed={view === "resources"}
+          className={chipClass(view === "resources")}
+          size="sm"
+          variant="secondary"
+          onPress={() => setView(view === "resources" ? "day" : "resources")}
+        >
+          {view === "resources" ? <Check aria-hidden className="size-3.5" /> : null}
+          {t("console.ops.schedule.byFacility")}
+        </Button>
+      ) : null}
+      {narrow ? null : (
+        <Button
+          aria-pressed={view === "map"}
+          className={chipClass(view === "map")}
+          size="sm"
+          variant="secondary"
+          onPress={() => setView(view === "map" ? "week" : "map")}
+        >
+          <MapPin aria-hidden className="size-3.5" />
+          {t("console.ops.schedule.view.map")}
+        </Button>
+      )}
+      {views}
+    </div>
   );
 
   return (
@@ -440,14 +494,8 @@ function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: strin
           <span className="type-small min-w-0 truncate text-muted">
             <span className="type-data">
               {t("console.ops.schedule.sessionCount", { count: sessions.length })}
-            </span>
-            {conflicted ? (
-              <span className="text-danger">
-                {" "}
-                · {t("console.ops.schedule.withConflicts", { count: conflicted })}
-              </span>
-            ) : null}{" "}
-            · {t("console.ops.schedule.timesIn", { timeZone: data.timeZone.replace("_", " ") })}
+            </span>{" "}
+            · {t("console.ops.schedule.timesIn", { timeZone: zoneLabel(data.timeZone) })}
           </span>
         ) : undefined
       }
@@ -509,7 +557,7 @@ function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: strin
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {dateNavigation}
-                {views}
+                {rangeEnd}
               </div>
             </div>
             <div

@@ -21,6 +21,8 @@ export interface AuditActor {
   role: Role | "system";
   /** Support or a guardian acting for someone else: who they acted for. */
   onBehalfOf?: { userId: Id<"user">; name: string } | null;
+  /** An approved write from a linked chat (`assistant_whatsapp` …); absent = their own session. */
+  via?: string | null;
 }
 
 export interface AuditTarget {

@@ -1,7 +1,7 @@
 import { Globe } from "@gravity-ui/icons";
 import { Chip, Dropdown, Header, Label, Separator, Tooltip } from "@heroui/react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { usePhone } from "@/components/overlay/overlay";
 import { useI18n, useOfferedLocales } from "@/components/i18n/i18n";

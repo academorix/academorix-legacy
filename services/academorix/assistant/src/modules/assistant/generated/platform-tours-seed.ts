@@ -4500,16 +4500,16 @@ export const PLATFORM_TOURS_SEED: readonly PlatformTour[] = [
         "spotlight": "header.help",
         "text": {
           "en": {
-            "title": "Help is one tap away",
-            "body": "The question mark opens help for the page you are on and lets you write to support. The sparkles button asks the assistant."
+            "title": "Help is one click away",
+            "body": "The question mark opens help for the page you are on and lets you write to support. The Assistant mark beside it asks the Assistant."
           },
           "ar": {
             "title": "المساعدة على بُعد نقرة",
-            "body": "تفتح علامة الاستفهام المساعدة للصفحة الحالية وتتيح لك مراسلة الدعم. وزر النجوم يسأل المساعد."
+            "body": "تفتح علامة الاستفهام المساعدة للصفحة الحالية وتتيح لك مراسلة الدعم. وعلامة المساعد بجانبها تسأل المساعد."
           },
           "ru": {
-            "title": "Помощь всегда рядом",
-            "body": "Вопросительный знак открывает справку по текущей странице и обращение в поддержку. Кнопка с искрами обращается к ассистенту."
+            "title": "Помощь в один клик",
+            "body": "Вопросительный знак открывает справку по текущей странице и обращение в поддержку. Значок ассистента рядом с ним обращается к ассистенту."
           }
         },
         "keys": {

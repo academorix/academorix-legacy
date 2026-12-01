@@ -98,6 +98,23 @@ const switchesOf = (rows: Map<string, SiteRow>, teamId: string) => {
 };
 
 /**
+ * The website's two score switches per team, for the other public surfaces (the live scoreboard
+ * link, the reception screen), so every public count follows one rule (`scoreboardAllowed`, which
+ * is `siteScoresHidden`): a team with no row has the defaults, and no "show scores" choice.
+ */
+export async function scoreSwitches(
+  em: Em,
+  tenantId: string,
+  teamIds: readonly string[],
+): Promise<(teamId: string) => { hideScores: boolean; shownByHand: boolean }> {
+  const rows = await readSwitches(em, tenantId, [...new Set(teamIds)]);
+  return (teamId) => {
+    const sw = switchesOf(rows, teamId);
+    return { hideScores: sw.hideScores, shownByHand: sw.shownByHand };
+  };
+}
+
+/**
  * Whether a team's scores stay hidden, and whether that is the under-9 rule (locked: the switch
  * cannot undo it). An unreadable age group hides scores until the academy shows them by hand.
  */

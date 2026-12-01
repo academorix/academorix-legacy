@@ -29,7 +29,7 @@ const SRC = join(app, "src");
 
 /** rule -> [path prefix, why] */
 const ALLOWED = {
-  "info-icons": [["src/components/kit-console/inline-help.tsx", "the InlineHelp primitive itself"]],
+  "info-icons": [],
   notices: [
     ["src/components/notice/notice.tsx", "the Notice primitive itself"],
     [
@@ -123,7 +123,7 @@ for (const f of files) {
 
 let bad = 0;
 const advice = {
-  "info-icons": "Use InlineHelp from components/kit-console/inline-help.tsx (ui.md 5a).",
+  "info-icons": "Use InlineHelp from @academorix/console-kit (ui.md 5a).",
   toggles: "Put X.Control inside X.Content (see scripts/check-toggles.mjs in the console).",
   notices: "Use Notice from @/components/notice.",
   platform:

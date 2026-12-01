@@ -10,9 +10,11 @@ import type { Locale } from "@/src/functions/i18n/locale.function";
 import { isExternal } from "../kit/link-host";
 import { ExternalMark, SiteLink } from "../kit/link";
 import type { BarWords } from "../sections/founding/announcement";
+import { useCurrency } from "../util/preferences/currency";
 import { announcementForPath } from "./announcement-action";
 import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
 import { linksToPage, pageOf } from "./announcement-path";
+import { barWordsIn } from "./announcement-price";
 
 /** Fired in this tab when the bar is closed (the `storage` event covers other tabs). */
 const CHANGED = "ax:announcement";
@@ -55,6 +57,9 @@ const closedHere = new Set<string>();
  * inline script that sets `data-annc-off` on `<html>` (CSS hides it); this component then leaves
  * the markup. On a phone the sentence is visually dropped (still read by screen readers) and the
  * link carries the message.
+ *
+ * A price in the sentence is in the visitor's display currency, the same one and the same table as
+ * the plan cards (ACA-2364); the server render uses the locale's default currency, as the cards do.
  */
 export function AnnouncementBarView({
   home,
@@ -99,6 +104,9 @@ export function AnnouncementBarView({
     () => !bar,
   );
 
+  // The price in the sentence follows the visitor's currency, from the plan cards' table (ACA-2364).
+  const currency = useCurrency(locale);
+
   // The inline script hid the page's bar for a key it knew; a different bar (another page's own
   // promotion, a revision) is not closed, so the stylesheet's hiding must go.
   useEffect(() => {
@@ -106,6 +114,7 @@ export function AnnouncementBarView({
   }, [hidden]);
 
   if (!bar || hidden) return null;
+  const { text, places } = barWordsIn(bar, currency);
 
   const close = () => {
     try {
@@ -124,8 +133,8 @@ export function AnnouncementBarView({
       <p className="ld-annc-in">
         <span className="ld-annc-tag">{bar.tag}</span>
         <span className="ld-annc-text">
-          {bar.text}
-          {bar.places ? <b> {bar.places}</b> : null}
+          {text}
+          {places ? <b> {places}</b> : null}
         </span>
         {/* The link says "See the offer" beside the sentence; on a phone the sentence drops and the
             link carries the message (CSS swaps the two spans, display: none drops the other from the
@@ -139,7 +148,7 @@ export function AnnouncementBarView({
         >
           <span className="ld-annc-l-d">{bar.link.label}</span>
           <span className="ld-annc-l-p">
-            {bar.text}
+            {text}
             <span className="sr-only">, {bar.link.label}</span>
           </span>
           {/* rtl-mirrored: .ld-more svg in land.css / kit-rules.css */}

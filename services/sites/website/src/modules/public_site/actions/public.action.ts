@@ -1,9 +1,5 @@
 import { withGlobal } from "@academorix/db";
-import {
-  CATALOGUE_CURRENCIES,
-  type CatalogueCurrency,
-  type FoundingOffer,
-} from "@academorix/domain";
+import { type FoundingOffer } from "@academorix/domain";
 import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "#lib/errors";
@@ -23,7 +19,13 @@ import {
   productStatus,
   subprocessorOf,
 } from "../../providers/functions/provider-catalogue.function";
-import { placeholderValues } from "../../promotions/functions/placeholders.function";
+import {
+  placeholderValues,
+  promotionCurrencyOf,
+  sentenceByCurrency,
+  type PriceBooksAt,
+  type PromotionCurrency,
+} from "../../promotions/functions/placeholders.function";
 import {
   foundingLive,
   signupInviteOnlyOrOpen,
@@ -33,7 +35,6 @@ import {
   linksToPath,
   normalizePath,
   pickForPath,
-  resolveText,
   type Locale,
   type RankedPromotion,
 } from "../../promotions/functions/promotion-rule.function";
@@ -64,6 +65,23 @@ export interface PublicPromotion {
   endsAt: string | null;
   /** Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one. */
   dismissKey: string;
+  /**
+   * The sentence in each currency the site prices in (ACA-2488), placeholders filled like `text`:
+   * the landing draws the visitor's currency from ONE read. A currency whose sentence cannot be
+   * written (a placeholder with no value there) is absent.
+   */
+  textByCurrency: PromotionTextByCurrency;
+}
+
+/** A promotion's sentence per currency; `text` is the one in the asked currency. */
+export interface PromotionTextByCurrency {
+  AED?: string;
+  SAR?: string;
+  USD?: string;
+  QAR?: string;
+  KWD?: string;
+  BHD?: string;
+  OMR?: string;
 }
 
 export interface PublicPromotions {
@@ -75,16 +93,11 @@ export interface PublicPromotions {
   cacheControl: Header<"Cache-Control">;
 }
 
-const currencyOf = (v: string | undefined): CatalogueCurrency => {
-  const c = (v ?? "AED").toUpperCase();
-  return (CATALOGUE_CURRENCIES as readonly string[]).includes(c) ? (c as CatalogueCurrency) : "AED";
-};
-
 /** Pure-ish builder, exported for the tests: what shows on `path` at `now`. */
 export async function promotionsFor(
   path: string,
   locale: Locale,
-  currency: CatalogueCurrency,
+  currency: PromotionCurrency,
   now: Date,
 ): Promise<PublicPromotion[]> {
   const rows = await withGlobal(await getOrm(), (em) =>
@@ -110,7 +123,13 @@ export async function promotionsFor(
     now,
   );
   if (shown.length === 0) return [];
-  const { book } = await catalogueInForce(now);
+  // AED, SAR and USD from the catalogue in force; QAR, KWD, BHD and OMR from the price books
+  // billing charges from (the same stored versions laid over the code's), read at the same instant.
+  const [{ book }, { versions }] = await Promise.all([
+    catalogueInForce(now),
+    billingCatalogueAt(now),
+  ]);
+  const books: PriceBooksAt = { versions, at: now };
   const lives = new Map<string, Awaited<ReturnType<typeof foundingLive>>>();
   const out: PublicPromotion[] = [];
   for (const s of shown) {
@@ -123,10 +142,10 @@ export async function promotionsFor(
     if (!lives.has(r.offerKey)) lives.set(r.offerKey, await foundingLive(r.offerKey));
     const live = lives.get(r.offerKey) ?? null;
     const left = r.liveSource === "founding_places_left" ? (live?.left ?? null) : null;
-    const text = resolveText(
-      c.text,
-      placeholderValues(book, r.offerKey, useLocale, currency, left, live?.terms ?? null),
+    const textByCurrency = sentenceByCurrency(c.text, (inCurrency) =>
+      placeholderValues(book, r.offerKey, useLocale, inCurrency, left, live?.terms ?? null, books),
     );
+    const text = textByCurrency[currency];
     if (!text) continue;
     const end =
       s.endsAt && (!s.supersededAt || s.endsAt < s.supersededAt)
@@ -145,6 +164,7 @@ export async function promotionsFor(
       ariaLabel: c.ariaLabel ?? "",
       endsAt: end ? end.toISOString() : null,
       dismissKey: `${r.key}:${r.revision}`,
+      textByCurrency,
     });
   }
   return out;
@@ -161,7 +181,7 @@ export const publicWebsitePromotions = api(
     /** The page path, e.g. /pricing (a leading language prefix such as /en /ar /hi /ru, a query and a hash are ignored). */
     path: Query<string>;
     locale?: Query<string>;
-    /** AED (default), SAR or USD: the currency {price} is written in. */
+    /** AED (default), SAR, USD, QAR, KWD, BHD or OMR: the currency `text`'s prices are written in. */
     currency?: Query<string>;
   }): Promise<PublicPromotions> =>
     guard(async () => {
@@ -178,7 +198,7 @@ export const publicWebsitePromotions = api(
         path,
         locale,
         generatedAt: now.toISOString(),
-        promotions: await promotionsFor(path, locale, currencyOf(req.currency), now),
+        promotions: await promotionsFor(path, locale, promotionCurrencyOf(req.currency), now),
         cacheControl: CACHE,
       };
     }),

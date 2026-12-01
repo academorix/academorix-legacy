@@ -38,6 +38,7 @@ import {
   staffUserId,
   type RepointedTeam,
 } from "../../tenancy/actions/structure.action";
+import { gate } from "../../tenancy/actions/gate";
 
 /*
  * Staff assignments and transfers (row 2.13, M8, gap audit G4, blueprint §9.1). A staff member's
@@ -399,6 +400,7 @@ export const staffAssignments = api(
   async (req: { staffId: string }): Promise<StaffAssignmentsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needView(a);
       return read(a, (em, x) => {
         staffOr404(x, req.staffId);
@@ -423,6 +425,7 @@ export const assignStaff = api(
   ): Promise<StaffAssignmentsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       fromPublicId("scope", req.branchScopeId);
       const held = await editableBranch(a, req.branchScopeId);
       return idempotent(
@@ -493,6 +496,7 @@ export const requestStaffTransfer = api(
   ): Promise<StaffAssignmentsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       fromPublicId("scope", req.toBranchScopeId);
       const held = await editableBranch(a, req.toBranchScopeId);
       return idempotent(
@@ -585,6 +589,7 @@ export const decideStaffTransfer = api(
   ): Promise<StaffAssignmentsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       if (!(req.decision in DECISION_STATUS))
         throw coded.invalidArgument(
           "tenancy_decision_is_approve_reject_or_cancel",
@@ -723,6 +728,7 @@ export const staffTransferInbox = api(
   async (): Promise<StaffTransferInboxWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needView(a);
       return read(a, async (em, x) => {
         const rows = await em.execute<TransferRow[]>(

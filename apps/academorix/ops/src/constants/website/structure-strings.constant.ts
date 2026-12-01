@@ -4,6 +4,8 @@ import { defineStrings } from "../../functions/website/i18n.function";
 export const structureStrings = defineStrings(
   {
     title: "Site structure",
+    about:
+      "Menu groups, product bar topics, previous and next links, and the header button of every page.",
     description:
       "Menu groups, product bar topics, previous and next links, and the header button of every page. {count, plural, one {# page} other {# pages}}.",
     what: "The site map",
@@ -148,6 +150,7 @@ export const structureStrings = defineStrings(
   },
   {
     title: "هيكل الموقع",
+    about: "مجموعات القوائم وموضوعات شريط المنتجات وروابط السابق والتالي وزر الترويسة في كل صفحة.",
     description:
       "مجموعات القوائم، ومواضيع شريط المنتج، وروابط السابق والتالي، وزر الترويسة لكل صفحة. {count, plural, zero {لا صفحات} one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}}.",
     what: "خريطة الموقع",

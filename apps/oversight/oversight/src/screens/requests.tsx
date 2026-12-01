@@ -6,7 +6,7 @@ import { ApprovalStateChip } from "@/components/approval-kit/approval-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { Panel } from "@/components/kit/kit";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { PageHeader, PageShell } from "@academorix/console-kit";
 import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
   ResourceTable,

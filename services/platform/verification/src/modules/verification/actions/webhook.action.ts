@@ -31,6 +31,7 @@ import {
   WebhookEventRow,
   type VerificationCaseEntity,
 } from "../../../database/entities/entities";
+import { syncBusinessRequirementAfterCommit } from "./register-kyb";
 import { caseDecided } from "../../cases/events/case-decided.event";
 import { getOrm } from "../../../database/orm";
 import { retentionWindowDays } from "../../cases/services/retention-window.service";
@@ -306,6 +307,10 @@ export async function publishChanges(
         occurredAt: occurredAt.toISOString(),
       });
   }
+  // The academy's business check is a row of the requirements register (ACA-2586): after a change to a
+  // `business_payouts` case (the business case, or one of its people) the row is mirrored again.
+  if (changes.some((ch) => ch.purpose === "business_payouts"))
+    await syncBusinessRequirementAfterCommit(tenantId);
 }
 
 export async function handleVerificationWebhook(

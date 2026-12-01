@@ -685,6 +685,8 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       completedSize: () => Promise.resolve(null),
       stageLocal: () => Promise.reject(new Error("not used")),
       readUrls: () => Promise.resolve([]),
+      readObject: () => Promise.reject(new Error("not used")),
+      writeObject: () => Promise.reject(new Error("not used")),
       remove: async () => void calls.push("remove"),
       removeTenantObjects: async () => (calls.push("tenant"), 0),
       countTenantObjects: async () => 0,
@@ -714,6 +716,8 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       completedSize: () => Promise.resolve(null),
       stageLocal: () => Promise.reject(new Error("not used")),
       readUrls: () => Promise.resolve([]),
+      readObject: () => Promise.reject(new Error("not used")),
+      writeObject: () => Promise.reject(new Error("not used")),
       remove: () => Promise.resolve(),
       removeTenantObjects: () => Promise.resolve(0),
       countTenantObjects: () => Promise.resolve(0),
@@ -726,6 +730,34 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       remove: () => Promise.reject(new Error("s3 delete 500")),
     });
     await expect(broken.remove(keyFor(tenantUuid()), 10, 8 * MIB)).rejects.toThrow("s3 delete 500");
+  });
+
+  it("a session's copy (ACA-2831) reads and writes the primary store only, never the real bucket swept beside it", async () => {
+    const calls: string[] = [];
+    const bytes = (async function* () {
+      yield new Uint8Array([1, 2, 3]);
+    })();
+    // The primary and the real bucket each answer a copy with their own words: only the primary's may come back.
+    const s = withRealBucketDeletion(
+      Object.assign(new LocalFakeVideoStorage(), {
+        readObject: async () => (calls.push("read"), bytes),
+        writeObject: async () => (calls.push("write"), { sizeBytes: 3 }),
+      }),
+      Object.assign(new LocalFakeVideoStorage(), {
+        readObject: async () => (calls.push("real read"), bytes),
+        writeObject: async () => (calls.push("real write"), { sizeBytes: 0 }),
+      }),
+    );
+    const tenant = tenantUuid();
+    expect(await s.readObject(keyFor(tenant), 3, 8 * MIB)).toBe(bytes);
+    expect(
+      await s.writeObject(
+        { objectKey: keyFor(tenant), mime: "video/mp4", tenantId: tenant },
+        bytes,
+        10,
+      ),
+    ).toEqual({ sizeBytes: 3 });
+    expect(calls).toEqual(["read", "write"]);
   });
 
   it("a mapped bucket whose keys are unreadable fails a deletion (retried), it is not 'nothing to delete'", async () => {

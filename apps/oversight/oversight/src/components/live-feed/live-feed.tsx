@@ -3,7 +3,7 @@ import { useChanges, useLiveStatus } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleExclamation, Clock, CloudSlash } from "@gravity-ui/icons";
 import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { useFmt } from "@/functions/format.function";
 import { LiveContext, useLiveSurface, type LiveValue } from "@/functions/live-context.function";
 import { useI18n } from "@/components/i18n/i18n";

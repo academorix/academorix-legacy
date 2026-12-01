@@ -65,6 +65,11 @@
       "academorix-source": "./src/core/ai-states.ts",
       "types": "./dist/ai-states.d.mts",
       "default": "./dist/ai-states.mjs"
+    },
+    "./app-icons": {
+      "academorix-source": "./app-icons.ts",
+      "types": "./dist/app-icons.d.mts",
+      "default": "./dist/app-icons.mjs"
     }
   },
   "main": "./dist/pictograms.mjs",
@@ -72,7 +77,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "node --no-warnings --test __tests__/key-green.test.mjs",
+    "test": "node --no-warnings --test key-green.test.mjs app-icons.test.mjs",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl .",
     "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl .",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",

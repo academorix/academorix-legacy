@@ -8,15 +8,8 @@ import {
   Moon,
   Sun,
 } from "@gravity-ui/icons";
-import {
-  Button,
-  Dropdown,
-  Header,
-  Label,
-  Separator,
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@heroui/react";
+import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
+import { Segment } from "@heroui-pro/react/segment";
 import { useNavigate } from "react-router";
 
 import { PersonAvatar } from "@/components/kit/kit";
@@ -175,26 +168,24 @@ export function ThemeToggle() {
   const { t } = useI18n();
   const { mode, choice, setChoice } = useMode();
   return (
-    <ToggleButtonGroup
+    <Segment
       aria-label={t("oversight.prefs.theme")}
-      disallowEmptySelection
-      selectedKeys={new Set([choice ?? mode])}
-      selectionMode="single"
+      selectedKey={choice ?? mode}
       size="sm"
-      onSelectionChange={(keys) => {
-        const found = MODE_CHOICES.find((m) => m === [...keys][0]);
+      onSelectionChange={(key) => {
+        const found = MODE_CHOICES.find((m) => m === key);
         if (found) setChoice(found);
       }}
     >
       {MODE_CHOICES.map((m) => {
         const Icon = MODE_ICON[m];
         return (
-          <ToggleButton key={m} isIconOnly aria-label={t(MODE_WORD[m])} id={m}>
+          <Segment.Item key={m} aria-label={t(MODE_WORD[m])} id={m}>
             <Icon aria-hidden className="size-4" />
-          </ToggleButton>
+          </Segment.Item>
         );
       })}
-    </ToggleButtonGroup>
+    </Segment>
   );
 }
 

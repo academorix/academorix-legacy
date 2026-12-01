@@ -19,7 +19,7 @@ import {
 import type { ComponentType, SVGProps } from "react";
 
 import { RateValue } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 

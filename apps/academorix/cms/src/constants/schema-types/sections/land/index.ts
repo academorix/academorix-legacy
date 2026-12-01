@@ -26,6 +26,7 @@ import { SECTIONS as ADDONS } from "./addons.constant";
 import { SECTIONS as ADDONS_B } from "./addons-b.constant";
 import { SECTIONS as ADDONS_BRAND } from "./addons-brand.constant";
 import { SECTIONS as ADDONS_STUDIO } from "./addons-studio.constant";
+import { SECTIONS as APPS_STORE } from "./apps-store";
 
 export const LAND_AREA_SECTIONS = [
   ...HOME,
@@ -55,4 +56,5 @@ export const LAND_AREA_SECTIONS = [
   ...ADDONS_B,
   ...ADDONS_BRAND,
   ...ADDONS_STUDIO,
+  ...APPS_STORE,
 ];

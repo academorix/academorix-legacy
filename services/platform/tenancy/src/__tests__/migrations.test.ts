@@ -37,6 +37,8 @@ describe("tenancy migrations", () => {
       "requirement_reviews",
       "org_site_hubs",
       "tenant_add_ons",
+      // Ops stacking exceptions per academy (ACA-2492, migration 73)
+      "add_on_stacking_exceptions",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",
@@ -65,6 +67,8 @@ describe("tenancy migrations", () => {
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
     // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
     // staff_photo_purge_schedule: tenant ids + due dates for the staff photo purge (2026-11-14).
+    // staff_photo_erased_users: erased accounts' user ids only, so no staff photo is added for one
+    // after its erasure (SP-3, ACA-1142; staff-photos.ts).
     // academy_invites: operator-issued sign-up codes (SHA-256 only; academy-invites.ts).
     // tenant_erasure_receipts: one row per (academy, service) with counts — must outlive the
     // tenant-owned rows tenancy's own erasure deletes (tenancy/erasure.ts).
@@ -79,6 +83,8 @@ describe("tenancy migrations", () => {
     // administers, or is the presentation-safe sign-in context (realms.test.ts).
     // starter_policy_versions: Academorix's own starter policy wording, drafts and approved versions
     // (move 6; starter-policies.ts only, behind the Support Service's operator gate): no tenant.
+    // organization_ownership_transfers: an organization's ownership offers (ACA-2774, migration 76),
+    // global like account_members; every read filters on an organization the caller belongs to.
     expect(global).toEqual(
       [
         "academy_invites",
@@ -90,6 +96,8 @@ describe("tenancy migrations", () => {
         "custom_domain_index",
         "demo_seed_runs",
         "founding_offer_grants",
+        "organization_ownership_transfers",
+        "staff_photo_erased_users",
         "staff_photo_purge_schedule",
         "staff_transfer_schedule",
         "starter_policy_versions",

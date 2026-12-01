@@ -123,6 +123,11 @@ export const integrationsDirectory = defineSection(
     str("searchLabel", { required: true }),
     str("allCategories", { required: true }),
     str("categoryLabel", { required: true }),
+    str("categoryTrigger", {
+      required: true,
+      description:
+        '"Show categories": the name and tooltip of the icon-only button that opens the category list.',
+    }),
     str("statusLabel", { required: true }),
     str("allStatus", { required: true, description: "{count}" }),
     str("liveStatus", { required: true, description: "{count}" }),
@@ -385,6 +390,82 @@ export const integrationAlike = defineSection(
   { requireTitle: true },
 );
 
+const HUB_APPS = [
+  { title: "Payments", value: "payments" },
+  { title: "Text messages", value: "text-messages" },
+  { title: "Email delivery", value: "email-delivery" },
+  { title: "WhatsApp", value: "whatsapp" },
+  { title: "Accounting", value: "accounting" },
+  { title: "Calendar", value: "calendar" },
+  { title: "Wearables", value: "wearables" },
+  { title: "Ads connector", value: "ads-connector" },
+  { title: "Sign-in", value: "sign-in" },
+  { title: "Support desk", value: "support-desk" },
+  { title: "Automation", value: "automation" },
+  { title: "Developer API", value: "developer-api" },
+];
+
+const STORE_CLOSED =
+  "Shown instead of the store's link where the store does not serve (How Apps works).";
+
+export const integrationsHub = defineSection(
+  "integrationsHub",
+  "Integrations: hub hero",
+  [
+    str("summary", { required: true, description: "{count} is the number of connections." }),
+    text("body", { required: true }),
+    link("demo", true),
+    str("store", {
+      required: true,
+      description: "Opens the Apps store; drawn only where the store serves.",
+    }),
+    typed("storeClosed", "linkRef", { required: true, description: STORE_CLOSED }),
+    str("liveKey", { required: true, description: "{count} is read from the catalogue." }),
+    str("comingKey", { required: true, description: "{count} is read from the catalogue." }),
+    str("worksWith", { required: true }),
+    str("pause", { required: true, description: "The motion's button while it moves." }),
+    str("play", { required: true, description: "The motion's button once paused." }),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "Every connection, its status, mark and place come from the catalogue in code; only the words are here.",
+  },
+);
+
+export const integrationsApps = defineSection(
+  "integrationsApps",
+  "Integrations: every connection, by what it does",
+  [
+    str("store", {
+      required: true,
+      description: "Opens the Apps store; drawn only where the store serves.",
+    }),
+    typed("storeClosed", "linkRef", { required: true, description: STORE_CLOSED }),
+    str("inApp", { required: true, description: "{app} is the app the connection lives in." }),
+    objList(
+      "apps",
+      "integrationsHubApp",
+      [str("key", { list: HUB_APPS, required: true }), str("name", { required: true })],
+      {
+        required: true,
+        description: "Which connection lives in which app is code; only each app's name is here.",
+      },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const integrationsRequest = defineSection(
+  "integrationsRequest",
+  "Integrations: request an app",
+  [],
+  {
+    description:
+      "The Apps store's lime request slab, with the store's own words; left out where the store does not serve.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   integrationsWords,
   integrationsHero,
@@ -393,6 +474,9 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   integrationsReach,
   integrationsNext,
   integrationsClose,
+  integrationsHub,
+  integrationsApps,
+  integrationsRequest,
   integrationHero,
   integrationBody,
   integrationAlike,

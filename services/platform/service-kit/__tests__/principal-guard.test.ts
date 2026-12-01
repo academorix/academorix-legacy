@@ -93,8 +93,13 @@ describe("session lock (CTO 27 Nov 2026)", () => {
       "POST /identity/me/session-lock",
       "POST /identity/me/step-up",
       "POST /identity/me/step-up/code",
+      // ACA-2707: the page reports a passkey ceremony that failed while unlocking; it changes
+      // nothing for the session and only writes the sign-in trail.
+      "POST /identity/me/step-up/passkey/failed",
       "POST /identity/me/step-up/passkey/options",
       "POST /identity/me/step-up/passkey/verify",
+      // Sign-in by realm: a single sign-on member unlocks by confirming at their provider.
+      "POST /identity/me/step-up/sso",
     ]);
   });
 });

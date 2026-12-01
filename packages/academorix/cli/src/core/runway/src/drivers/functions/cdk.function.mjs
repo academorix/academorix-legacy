@@ -27,6 +27,19 @@ const STACKS_SCRIPT = "infra/platform/scripts/deploy-stacks.sh";
 
 const CTX_LINES = ["infra/platform/scripts/ci-context.sh > ctx.txt", "mapfile -t CTX < ctx.txt"];
 
+/** The production list as infra-platform.yml builds it, line by line: the default stacks, Bedrock and the ops apps only when asked. */
+const PRODUCTION_LIST = [
+  "STACKS=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets)",
+  'if [ "$WITH_BEDROCK" = true ]; then STACKS+=(AcademorixBedrockAccess); fi',
+  "STACKS+=(AcademorixRegistry AcademorixUploadScan-production)",
+  'if [ "$WITH_OPS" = true ]; then STACKS+=(AcademorixOpsData-production AcademorixOpsApps-production); fi',
+  "STACKS+=(AcademorixStatus AcademorixCiCache)",
+];
+/** The stacks of PRODUCTION_LIST that are always deployed (its lines without an `if`), in order. */
+const PRODUCTION_DEFAULT = PRODUCTION_LIST.filter((l) => !l.startsWith("if ")).flatMap((l) =>
+  /\(([^)]*)\)/.exec(l)[1].split(" "),
+);
+
 /** The `cdk diff` / `cdk deploy` lines deploy-stacks.sh runs for each stack, read from its text. */
 function scriptCdkLines(root) {
   const text = readText(root, STACKS_SCRIPT);
@@ -70,8 +83,8 @@ function planInfra({ doc, env, root, rootDoc }) {
           call: 'infra/platform/scripts/deploy-stacks.sh "${stacks[@]}" -- "${CTX[@]}"',
         }
       : {
-          template: null,
-          call: `infra/platform/scripts/deploy-stacks.sh ${stacks.join(" ")} -- "\${CTX[@]}"`,
+          template: PRODUCTION_LIST.join("\n"),
+          call: 'infra/platform/scripts/deploy-stacks.sh "${STACKS[@]}" -- "${CTX[@]}"',
         };
   steps.push(
     literal("infra/platform/scripts/ci-context.sh > ctx.txt", [
@@ -100,10 +113,30 @@ function planInfra({ doc, env, root, rootDoc }) {
       "staging deploys automatically after the tests on a push to main (Environment staging)",
     );
   } else {
+    if (stacks.join(" ") !== PRODUCTION_DEFAULT.join(" "))
+      problems.push(
+        `the production environment's target is not the workflow's default stack list (${PRODUCTION_DEFAULT.join(", ")}): ${e.target}`,
+      );
     steps.push(
-      literal(list.call, [
-        proof(INFRA, list.call, "the production stack list and the deploy-stacks.sh call"),
+      literal(`infra/platform/scripts/deploy-stacks.sh ${stacks.join(" ")} -- "\${CTX[@]}"`, [
+        proof(INFRA, list.template, "the production stack list"),
+        proof(INFRA, list.call, "the deploy-stacks.sh call"),
       ]),
+    );
+    notes.push(
+      "when the input bedrock or the repository variable INFRA_BEDROCK is true the workflow adds AcademorixBedrockAccess after AcademorixBudgets; when the input ops or INFRA_OPS_PRODUCTION is true it adds AcademorixOpsData-production and AcademorixOpsApps-production after AcademorixUploadScan-production",
+    );
+    checks.push(
+      proof(
+        INFRA,
+        "WITH_OPS: ${{ (inputs.ops == true || vars.INFRA_OPS_PRODUCTION == 'true') && 'true' || 'false' }}",
+        "the optional ops stacks",
+      ),
+      proof(
+        INFRA,
+        "WITH_BEDROCK: ${{ (inputs.bedrock == true || vars.INFRA_BEDROCK == 'true') && 'true' || 'false' }}",
+        "the optional Bedrock stack",
+      ),
     );
     notes.push(
       "production runs after deploy-staging and approve-production on the same run (Environment production, a push to main or workflow_dispatch action=deploy)",

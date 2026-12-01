@@ -14,6 +14,8 @@ import { people } from "~encore/clients";
 
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
+import { requireOnNode } from "../../../../../../platform/service-kit/authz";
 import { recordAudit } from "../functions/audit-publish.function";
 import {
   assertModuleOn,
@@ -54,6 +56,20 @@ import { runJobs } from "../services/worker.service";
 const Q_STATUS: ReadonlySet<string> = new Set(PORTRAIT_STATUSES);
 
 const notFound = () => coded.notFound("mediaday_portrait_not_found", "portrait not found");
+const athleteNotFound = () => coded.notFound("mediaday_athlete_not_found", "athlete not found");
+
+/**
+ * The athlete's own node (people's answer), where `mediaday.manage` must be held (ACA-2649): a
+ * grant on one branch never makes or cancels a portrait of another branch's athlete, and such an
+ * athlete is `notFound()` (no existence leak).
+ */
+async function assertAthleteNode(a: AuthData, athleteId: string, nf: () => Error) {
+  const { athletes } = await people.athleteSummaries({ ids: [athleteId] });
+  const athlete = athletes.find((x) => x.id === athleteId);
+  if (!athlete) throw nf();
+  requireOnNode(a, "mediaday.manage", athlete.scopePath, nf);
+  return athlete;
+}
 
 // --- request -------------------------------------------------------------------------------------
 
@@ -94,11 +110,8 @@ export const requestPortrait = api(
           key: req.idempotencyKey,
         },
         async () => {
-          // The athlete must exist in this academy and be active (people's answer; its scope
-          // narrowing for branch staff is a later row).
-          const { athletes } = await people.athleteSummaries({ ids: [req.athleteId] });
-          const athlete = athletes.find((x) => x.id === req.athleteId);
-          if (!athlete) throw coded.notFound("mediaday_athlete_not_found", "athlete not found");
+          // The athlete must exist in this academy, sit inside the caller's grant and be active.
+          const athlete = await assertAthleteNode(a, req.athleteId, athleteNotFound);
           if (athlete.status !== "active")
             throw coded.failedPrecondition(
               "mediaday_athlete_not_active",
@@ -278,6 +291,8 @@ export const cancelPortrait = api(
               { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
             );
             if (!row) throw notFound();
+            // The portrait's athlete must sit inside the caller's grant: another branch's is not found.
+            await assertAthleteNode(a, String(row.athleteId), notFound);
             const from = row.status as PortraitStatus;
             if (!canMovePortrait(from, "cancelled"))
               throw coded.failedPrecondition(

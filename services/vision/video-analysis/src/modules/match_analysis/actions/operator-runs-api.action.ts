@@ -8,7 +8,7 @@ import { toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
-import { settings, tenancy } from "~encore/clients";
+import { ai, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { coded, guard } from "#lib/errors";
@@ -207,6 +207,8 @@ export const videoOperatorRuns = api(
       for (const r of academies) r.name = names.get(r.tenantId) ?? "";
       for (const r of top) r.name = names.get(r.tenantId) ?? "";
       academies.sort((x, y) => y.gpuSeconds - x.gpuSeconds || y.runs - x.runs);
+      // Footage hours per academy this month (ai re-checks the operator); the runs stand without it.
+      const footage = await ai.aiVideoFootageOperator().catch(() => null);
       const failureList: VideoRunFailureWire[] = [...failures]
         .map(([errorCode, count]) => ({ errorCode, count }))
         .sort((x, y) => y.count - x.count);
@@ -229,6 +231,7 @@ export const videoOperatorRuns = api(
         rates,
         failures: failureList,
         recent: top,
+        footage,
       };
     }),
 );

@@ -388,3 +388,49 @@ export interface LadderDetailWire {
   challenges: LadderChallengeWire[];
   canEnterResults: boolean;
 }
+
+// --- live scoreboard links (L-C1, ACA-1452; mirrored by packages/academorix/api/src/core/academy/match.ts) ---
+
+/** One live link as the team's staff see it: never the token or its hash. */
+export interface ScoreboardLinkWire {
+  id: string;
+  fixtureId: string;
+  /** The other club's name is shown on the page. */
+  showOpponent: boolean;
+  createdAt: string;
+  expiresAt: string;
+  createdByYou: boolean;
+}
+
+/** A new link: the raw token and its page, returned this once. */
+export interface ScoreboardLinkCreatedWire {
+  token: string;
+  url: string;
+  link: ScoreboardLinkWire;
+}
+
+export interface PublicScoreboardGoalWire {
+  side: "ours" | "theirs";
+  minute: number;
+  period: number;
+}
+
+/** What the public page shows: counts and team names only, never a person. */
+export interface PublicScoreboardWire {
+  teamName: string;
+  /** The other club's name, only when the coach chose to show it. */
+  opponent: string | null;
+  sportKey: string;
+  startsAt: string;
+  /** Null when the team's age group hides scores in public. */
+  ours: number | null;
+  theirs: number | null;
+  /** not_started | live | break | full_time */
+  phase: string;
+  period: number;
+  minute: number;
+  goals: PublicScoreboardGoalWire[];
+  scoresHidden: boolean;
+  /** When the link stops working. */
+  expiresAt: string;
+}

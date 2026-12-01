@@ -24,6 +24,7 @@ files; the core takes them as an argument and names no locale itself.
 ```bash
 pnpm --filter @academorix/i18n check     # catalog and hard-coded-string check (scripts/check.mjs) + the Oversight catalogues
 pnpm --filter @academorix/i18n oversight:coverage   # regenerate assets/lang/oversight-coverage.json
+pnpm --filter @academorix/i18n review-pack   # native review packs: one CSV per non-native language + a README, in .generated/i18n-review (ACA-2753; git ignores it)
 ```
 
 `assets/lang/<code>/oversight.json` is Oversight's own module catalogue in fifteen languages (`en` is the

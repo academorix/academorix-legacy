@@ -32,9 +32,8 @@ import { CountedText } from "@/components/fields/fields";
 import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit/field-kit";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
 import { Fact, Facts, PersonLine, QueryState } from "@/components/kit/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
   ResourceTable,
   type ResourceColumn,

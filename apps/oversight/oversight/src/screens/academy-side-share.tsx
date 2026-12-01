@@ -30,7 +30,7 @@ import {
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, PersonLine, QueryState } from "@/components/kit/kit";
 import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
-import { PageHeader } from "@/components/kit-console/page-header";
+import { PageHeader } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm, OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";

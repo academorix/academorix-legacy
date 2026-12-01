@@ -45,6 +45,12 @@ const call = async (name: string, body: unknown, headers?: Headers): Promise<Res
   }
 };
 
+/** The `code` of a refusal's body, if it has one. */
+const errorCode = async (r: Response): Promise<unknown> => {
+  const body: unknown = await r.json();
+  return typeof body === "object" && body !== null && "code" in body ? body.code : undefined;
+};
+
 async function account(label: string, name: string, password: string | null) {
   const email = `${testSlug(label)}@example.test`;
   const u = await identity.createUser({
@@ -178,6 +184,19 @@ describe("passwordless Ops sign-in with the kill switch OFF (platform flag ident
       fromOps,
     );
     expect(reset.status).not.toBe(403);
+  });
+
+  it("(c) the console's typed code (/sign-in/email-otp) stays closed to the Ops origin while the switch is off", async () => {
+    expect(await operatorSignInEnabled()).toBe(false);
+    const fromOps = new Headers({ origin: opsOrigin() });
+    const typed = await call(
+      "signInEmailOTP",
+      { email: withPassword.email, otp: "123456" },
+      fromOps,
+    );
+    expect(typed.status).toBe(403);
+    expect(typed.headers.getSetCookie().some((c) => /session_token=/.test(c))).toBe(false);
+    expect(await errorCode(typed)).toBe("OPS_IS_PASSWORDLESS");
   });
 });
 

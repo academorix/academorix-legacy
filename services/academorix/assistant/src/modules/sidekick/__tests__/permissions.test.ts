@@ -16,7 +16,7 @@ import {
 } from "../actions/permissions.action";
 import { agentSession } from "../../chat/services/chat-agent.service";
 import type { ChatOutFrame } from "../../chat/functions/chat-dispatch.function";
-import { handleMcp } from "../../connectors/actions/mcp.action";
+import { handleMcp } from "../../ai_consent/functions/mcp/legacy";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 
 /*

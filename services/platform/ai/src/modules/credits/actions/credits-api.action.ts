@@ -21,6 +21,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { legacyOf } from "../../ai/actions/api.action";
 import { recordAudit } from "../../ai/functions/audit-publish.function";
+import { platformBudgetReading } from "../../ai/services/budget.service";
 import { idempotencyStore } from "../../../infra/cache";
 import { AiMemberCapRow, AiSettingsRow, AiUsageRow } from "../../../database/entities/entities";
 import {
@@ -42,6 +43,7 @@ import { ACADEMY_KEY_SOURCE } from "../../ai/functions/academy-keys.function";
 import { CREDIT_ROWS } from "../../ai/functions/usage-fold.function";
 
 export type {
+  AiPlatformBudgetWire,
   AiSpendBreakdownWire,
   AiSpendMonthWire,
   AiSpendRowWire,
@@ -63,6 +65,8 @@ export type {
  *                                           of one credit, and usage by provider / model /
  *                                           capability across academies (ACA-2268)
  *   ai.callPriceVersions                    internal: the price table each call was charged with
+ *   ai.opsAcademyCredits                    internal: one academy's month in figures, for the ops
+ *                                           console's academy page (ACA-2634; support calls it)
  *
  * With `ai.credits.tokenPriced` off the views answer in the legacy unit (one credit per
  * question; `tokenPriced: false`, no member cap), member caps can't be set and `turnCredits`
@@ -558,7 +562,9 @@ const monthsBack = (n: number, now = new Date()) =>
  * tenant-data service answers an operator `not_found` (impersonationGuard, criterion 3.5):
  * credits and provider cost per academy per month, from the detail rows and the folded monthly
  * totals; the month totals with the cost of one credit; and the usage across academies (plus the
- * platform's own calls for no academy) by provider, model and capability (ACA-2268, A1 piece 5).
+ * platform's own calls for no academy) by provider, model and capability (ACA-2268, A1 piece 5);
+ * and the platform block (ACA-1400, AI-D15): the owner's monthly ceiling read now against this
+ * month's spend, the alerts sent, and the public help chat's daily cap (budget.ts).
  * Counts and money only: no member, question or name of a person.
  */
 export const aiOperatorSpend = api(
@@ -647,7 +653,55 @@ export const aiOperatorSpend = api(
           y.costMicros - x.costMicros ||
           x.name.localeCompare(y.name),
       );
-      return { months, rows, totals: spendTotals(months, lines), breakdown: lines };
+      return {
+        months,
+        rows,
+        totals: spendTotals(months, lines),
+        breakdown: lines,
+        platform: await platformBudgetReading(),
+      };
+    }),
+);
+
+// --- internal: one academy's credits for the ops console (ACA-2634) ---------------------------
+
+/** One academy's AI credits this month, as the ops console's academy page shows them. Counts only. */
+export interface OpsAcademyCreditsWire {
+  /** Credits are priced from tokens; false = one credit per answer (legacy). */
+  tokenPriced: boolean;
+  /** The month the figures are for (`YYYY-MM`, UTC). */
+  month: string;
+  /** Credits the academy used this month. */
+  used: number;
+  /** The plan's monthly allowance (null = unlimited or no plan record). */
+  allowance: number | null;
+  /** What the academy has left: plan left + top-ups, never above its own cap's room. */
+  remaining: number | null;
+  /** When the credits reset (00:00 UTC on the 1st). */
+  resetsAt: string;
+}
+
+/**
+ * Internal (ACA-2634, board OpsAcademy "AI credits used"): the academy's credits this month in the
+ * unit that applies, for the Support Service, which checks the Operator Flag and the second factor
+ * first and calls as the academy (synthetic auth, tenant from the server). The same figures as the
+ * owners' `GET /ai/credits/academy`, without any member, capability or name.
+ */
+export const opsAcademyCredits = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/ops-academy-credits" },
+  async (): Promise<OpsAcademyCreditsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const l = await limitsOf(a);
+      const u = await withTenant(await getOrm(), a, (em) => used(em, null, l.tokenPriced));
+      return {
+        tokenPriced: l.tokenPriced,
+        month: aiCreditMonth(),
+        used: u.academy,
+        allowance: l.allowance,
+        remaining: academyRemaining(u.academy, l),
+        resetsAt: aiCreditResetsAt().toISOString(),
+      };
     }),
 );
 

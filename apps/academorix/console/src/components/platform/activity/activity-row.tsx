@@ -6,6 +6,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { formatDateTime } from "@/components/dashboard/format";
 import { useNotificationLabels } from "@/components/dashboard/notifications/labels";
 import { useI18n } from "@/components/i18n/i18n";
 
@@ -32,7 +33,7 @@ export function ActivityRow({
   needsYou: boolean;
   onGo: () => void;
 }) {
-  const { t, formatLocale } = useI18n();
+  const { t } = useI18n();
   const labels = useNotificationLabels();
   const navigate = useNavigate();
   const mark = useMarkNotifications();
@@ -43,15 +44,8 @@ export function ActivityRow({
   const link = n.deepLink?.console ?? null;
   const [now] = useState(() => Date.now());
   const state = needsYou ? deadlineState(n.deadline, now) : null;
-  const dateWords = useMemo(
-    () =>
-      n.deadline
-        ? new Intl.DateTimeFormat(formatLocale, { dateStyle: "full", timeStyle: "short" }).format(
-            new Date(n.deadline),
-          )
-        : null,
-    [n.deadline, formatLocale],
-  );
+  // The shared formatter: the person's date and time format ("14 Nov 2026, 16:40" in en-GB).
+  const dateWords = useMemo(() => (n.deadline ? formatDateTime(n.deadline) : null), [n.deadline]);
 
   const go = () => {
     if (unread) mark.mutate({ ids: [n.id], action: "read" });

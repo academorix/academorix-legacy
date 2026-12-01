@@ -536,7 +536,7 @@ export type SiteTrialTerms =
   | { kind: "free" }
   | { kind: "priced"; priceMinor: number; currency: string };
 
-/** "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here. */
+/** "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate. */
 export type SiteVatNote = { note: "included"; rateBps: number } | { note: "none" };
 
 /** What a visitor may be told about money, from the academy's records (served with the site). */

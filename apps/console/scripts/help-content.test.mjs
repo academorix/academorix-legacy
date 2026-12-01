@@ -23,10 +23,27 @@ const catalog = (l) =>
     readFileSync(new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url)),
   );
 
+/*
+ * A catalogue that is not approved for legal text (Russian; ACA-2987, CTO fail-closed ruling of
+ * 29 Nov 2026) leaves its legal and consent texts (legal-fallback.keys) to English: such a key is
+ * absent there and the drawer shows the English text.
+ */
+const legalFallback = readFileSync(
+  new URL("../../../packages/figentra/i18n/legal-fallback.keys", import.meta.url),
+  "utf8",
+)
+  .split("\n")
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith("#"));
+const leftToEnglish = (locale, c, k) =>
+  !["en", "ar"].includes(locale) && !(k in c) && legalFallback.includes(k);
+
 for (const locale of ["en", "ar", "ru"]) {
   test(`every help key is present in ${locale}.json`, () => {
     const c = catalog(locale);
-    const missing = allHelpKeys().filter((k) => typeof c[k] !== "string" || !c[k].trim());
+    const missing = allHelpKeys().filter(
+      (k) => (typeof c[k] !== "string" || !c[k].trim()) && !leftToEnglish(locale, c, k),
+    );
     assert.deepEqual(missing, []);
     for (const tab of PAGE_HELP_TABS) assert.ok(c[`help.page.tab.${tab}`], `tab ${tab}`);
   });

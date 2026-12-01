@@ -11,7 +11,10 @@ import { useI18n } from "@/lib/i18n";
  * not in the console's catalogue: only code that runs inside the app imports this module, so a
  * browser's first load never carries them. English ships with the desktop chunk; Arabic and
  * Russian load on demand, like the console's own. `scripts/desktop-strings.test.mjs` keeps the
- * three files in step (same keys, same placeholders).
+ * three files in step (same keys, same placeholders). Russian lacks its legal and consent texts on
+ * purpose (ACA-2987: `desktop:` keys in packages/figentra/i18n/legal-fallback.keys): `catalogs`
+ * always holds English, the default locale's catalogue, so the translator shows the approved
+ * English for them, never the raw key.
  */
 export type DesktopKey = keyof typeof en;
 type Catalog = Readonly<Record<string, string>>;

@@ -27,12 +27,17 @@ const KEYS = [
 const BLUR = /blur|تموي|موّه|مموّه|размы|размыт/i;
 
 describe("photo consent wording promises no blur (M3)", () => {
+  const en = load("en");
   for (const lang of ["en", "ar", "ru"]) {
     const cat = load(lang);
     for (const key of KEYS)
       it(`${lang}: ${key} makes no blur promise`, () => {
-        expect(cat[key], `${key} exists`).toBeTypeOf("string");
-        expect(cat[key]).not.toMatch(BLUR);
+        // What the reader sees. Russian is not approved for consent text, so a consent text it
+        // lacks shows the English (ACA-2987, CTO fail-closed ruling of 29 Nov 2026); Arabic keeps
+        // its own words.
+        const shown = lang === "ru" ? (cat[key] ?? en[key]) : cat[key];
+        expect(shown, `${key} exists`).toBeTypeOf("string");
+        expect(shown).not.toMatch(BLUR);
       });
   }
 
@@ -72,16 +77,21 @@ describe("photo consent says what it covers (M3 part 2)", () => {
     expect(en["mobile.safety.consents.photoOffBody"]).toContain(line);
   });
 
-  it("Arabic and Russian carry the same two decisions and keep the first name", () => {
-    for (const lang of ["ar", "ru"]) {
-      const cat = load(lang);
-      for (const key of [
-        "mobile.cardPhoto.agreeBody",
-        "mobile.cardPhoto.withdrawBody",
-        "mobile.safety.consents.blurredBody",
-        "mobile.safety.consents.photoOffBody",
-      ])
-        expect(cat[key], `${lang} ${key}`).toContain("{first}");
+  it("Arabic carries the same two decisions and keeps the first name; Russian shows the English", () => {
+    const decisions = [
+      "mobile.cardPhoto.agreeBody",
+      "mobile.cardPhoto.withdrawBody",
+      "mobile.safety.consents.blurredBody",
+      "mobile.safety.consents.photoOffBody",
+    ];
+    const ar = load("ar");
+    for (const key of decisions) expect(ar[key], `ar ${key}`).toContain("{first}");
+    // Russian is not approved for consent text (ACA-2987): these texts leave the catalogue and
+    // the reader sees the English, which keeps the first name.
+    const ru = load("ru");
+    for (const key of decisions) {
+      expect(Object.hasOwn(ru, key), `ru ${key}`).toBe(false);
+      expect(load("en")[key], `en ${key}`).toContain("{first}");
     }
   });
 

@@ -62,15 +62,33 @@ test("only the editor's route reads the lazy part, and it wraps the whole route"
   assert.match(strings, /<ErrorState error=\{error\.cause\} onRetry=/);
 });
 
-test("every language has the same editor keys", () => {
+test("every language has the same editor keys, but the texts it leaves to English", () => {
+  const catalogue = (l) => JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`));
   const parts = ["en", "ar", "ru"].map((l) =>
-    Object.keys(
-      catalogPart(JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`)), "website"),
-    ).sort(),
+    Object.keys(catalogPart(catalogue(l), "website")).sort(),
   );
   assert.ok(parts[0].length > 100);
   assert.deepEqual(parts[1], parts[0], "ar");
-  assert.deepEqual(parts[2], parts[0], "ru");
+  // Russian has no native review recorded (ACA-2987, CTO fail-closed ruling of 29 Nov 2026): its
+  // legal and consent texts (legal-fallback.keys) leave the catalogue, and WebsiteStrings fills
+  // them from the English part.
+  const leftToEnglish = new Set(
+    read("../../../packages/figentra/i18n/legal-fallback.keys")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#")),
+  );
+  const ru = new Set(parts[2]);
+  assert.deepEqual(
+    parts[2].filter((k) => !parts[0].includes(k)),
+    [],
+    "ru has no extra key",
+  );
+  assert.deepEqual(
+    parts[0].filter((k) => !ru.has(k) && !leftToEnglish.has(k)),
+    [],
+    "ru",
+  );
 });
 
 test("no screen outside the editor reads a key of the lazy part (it would render as a missing key)", () => {

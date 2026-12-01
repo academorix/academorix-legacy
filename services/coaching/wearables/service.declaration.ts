@@ -157,6 +157,11 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       { export: "confirmFootbarConnect", file: "./connect" },
       { export: "quoteEpts", file: "./epts" },
       { export: "footbarWebhook", file: "./src/modules/wearables/actions/footbar-webhook.action" },
+      // raw, unauthenticated: the webhook with its token in the query (trace leak f2)
+      {
+        export: "footbarWebhookByQuery",
+        file: "./src/modules/wearables/actions/footbar-webhook.action",
+      },
       { export: "demoCoverage", file: "./demo-data" },
       { export: "seedDemoFootbarSandbox", file: "./demo-data" },
       { export: "purgeAll", file: "./src/modules/wearables/actions/demo-purge.action" },

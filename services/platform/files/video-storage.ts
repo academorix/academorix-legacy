@@ -11,6 +11,7 @@ import { config } from "~encore/clients";
 
 import { careFiles } from "./bucket";
 import { uploadSlots } from "./cache";
+import { uploadUrlFor } from "./upload-url";
 import { coded } from "../../lib/errors";
 import {
   GcsResumableVideoStorage,
@@ -42,7 +43,7 @@ import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket";
  * ADR 0041; endpoints in video-upload.ts and skill-clip.ts). Three implementations:
  *
  *  - `LocalFakeVideoStorage`, the one that runs everywhere today: one single-use part URL per part
- *    on our own API (`PUT /file-uploads/:token`, the same 15-minute token scheme as every other
+ *    on our own API (`PUT /file-uploads?t=<token>`, the same 15-minute token scheme as every other
  *    upload), parts kept under `<object key>/p/<n>` in the private `care-files` bucket.
  *  - `S3MultipartVideoStorage`, the real private bucket in me-central-1 for 3 GB browser uploads:
  *    S3 multipart upload with presigned UploadPart links (60 minutes), resumable without a database
@@ -70,7 +71,7 @@ import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket";
  */
 
 export const MATCH_VIDEO_PURPOSE = "match_video";
-/** Part size for the local fake (under the 10 MB body cap of `PUT /file-uploads/:token`). */
+/** Part size for the local fake (under the 10 MB body cap of `PUT /file-uploads`). */
 export const FAKE_PART_BYTES = 8 * 1024 * 1024;
 export const VIDEO_STORAGE_NOT_CONFIGURED =
   "Match video storage is not configured until the video DPIA is signed";
@@ -242,7 +243,7 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
       );
       parts.push({
         partNumber: i,
-        url: `${appMeta().apiBaseUrl.replace(/\/$/, "")}/file-uploads/${token}`,
+        url: uploadUrlFor(appMeta().apiBaseUrl, token),
         sizeBytes: size,
       });
     }

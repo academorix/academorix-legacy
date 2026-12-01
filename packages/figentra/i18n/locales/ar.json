@@ -19764,6 +19764,7 @@
   "mobile.calendar.google": "إضافة إلى تقويم Google",
   "mobile.calendar.intro": "تظهر جلساتك في تقويم Google أو Apple أو Outlook وتتحدّث عند تغيّر المواعيد.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {قيد الاستخدام} other {لم يُفتح بعد}}",
+  "mobile.calendar.oldLink": "حدِّث رابط التقويم: أنشئ رابطًا جديدًا هنا وأضِفه إلى تطبيق التقويم. يتوقف هذا الرابط عن العمل بعد 31 يناير 2027.",
   "mobile.calendar.open": "فتح في التقويم",
   "mobile.calendar.openA11y": "فتح في تطبيق التقويم",
   "mobile.calendar.openFailed": "لم يفتح أي تطبيق تقويم الرابط",

@@ -114,7 +114,7 @@ export const PREVIEW_SIGNING = {
   unifonicWebhookSecret: "preview-unifonic-webhook-fixed-test-value",
   /** Svix `whsec_<base64>` for `/notifications/webhooks/resend` (base64 of a fixed phrase). */
   resendSvix: "whsec_cHJldmlldy1yZXNlbmQtc3ZpeC1maXhlZC10ZXN0LXZhbHVl",
-  /** The Footbar webhook's path token (`/integrations/footbar/webhook/:token`). */
+  /** The Footbar webhook's token (`/integrations/footbar/webhook?token=…`; the path form is legacy). */
   footbarPathToken: "preview-footbar-path-token-fixed-test-value",
 } as const;
 

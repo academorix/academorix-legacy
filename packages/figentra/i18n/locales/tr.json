@@ -2948,6 +2948,7 @@
   "mobile.calendar.google": "Google Takvim'e ekle",
   "mobile.calendar.intro": "Seanslarınız Google, Apple veya Outlook takviminde görünür ve saatler değişince güncellenir.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {kullanımda} other {henüz açılmadı}}",
+  "mobile.calendar.oldLink": "Takvim bağlantınızı güncelleyin: burada yeni bir bağlantı oluşturun ve takvim uygulamanıza ekleyin. Bu bağlantı 31 Ocak 2027'den sonra çalışmayacak.",
   "mobile.calendar.open": "Takvim'de aç",
   "mobile.calendar.openA11y": "Takvim uygulamasında aç",
   "mobile.calendar.openFailed": "Hiçbir takvim uygulaması bağlantıyı açmadı",

@@ -16997,6 +16997,7 @@
   "mobile.calendar.google": "Google कैलेंडर में जोड़ें",
   "mobile.calendar.intro": "आपके सेशन Google, Apple या Outlook कैलेंडर में दिखते हैं और समय बदलने पर अपडेट हो जाते हैं।",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {इस्तेमाल में} other {अभी खोला नहीं गया}}",
+  "mobile.calendar.oldLink": "अपना कैलेंडर लिंक अपडेट करें: यहाँ नया लिंक बनाएँ और उसे अपने कैलेंडर ऐप में जोड़ें। यह लिंक 31 जनवरी 2027 के बाद काम नहीं करेगा।",
   "mobile.calendar.open": "कैलेंडर में खोलें",
   "mobile.calendar.openA11y": "कैलेंडर ऐप में खोलें",
   "mobile.calendar.openFailed": "किसी कैलेंडर ऐप ने लिंक नहीं खोला",

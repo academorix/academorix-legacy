@@ -163,6 +163,24 @@ export function webhookPathToken(url: string | undefined, strict: boolean): stri
   }
 }
 
+/** The query parameter of the webhook URL that carries the token (trace leak f2). */
+export const WEBHOOK_TOKEN_PARAM = "token";
+
+/**
+ * The token of a `POST /integrations/footbar/webhook?token=<token>` request URL (trace leak f2), or
+ * "" when there is none: read from the QUERY only, never a path segment. Footbar offers no
+ * signature (checked 1 Dec 2026), so the URL secret stays, but in the query of this sensitive raw
+ * endpoint, which Encore never records (the recorded path is `uri.path()`, api/endpoint.rs:724; the
+ * payload of a sensitive endpoint is '<redacted>', trace/protocol.rs:262). Any other path than the
+ * webhook's own is no token. Repeated parameters are no token (one value only, so no smuggling).
+ */
+export function webhookQueryToken(url: string | undefined): string {
+  const u = new URL(url ?? "/", "http://webhook.local");
+  if (u.pathname.replace(/\/$/, "") !== "/integrations/footbar/webhook") return "";
+  const values = u.searchParams.getAll(WEBHOOK_TOKEN_PARAM);
+  return values.length === 1 ? values[0]! : "";
+}
+
 /** What the intake answered; the handler logs `outcome` (and the token slot) only. */
 export interface IntakeResult {
   status: 200 | 404;

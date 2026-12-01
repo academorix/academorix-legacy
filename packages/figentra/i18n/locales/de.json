@@ -2947,6 +2947,7 @@
   "mobile.calendar.google": "Zu Google Kalender hinzufügen",
   "mobile.calendar.intro": "Ihre Einheiten erscheinen im Google-, Apple- oder Outlook-Kalender und werden aktualisiert, wenn sich Zeiten ändern.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {in Benutzung} other {noch nicht geöffnet}}",
+  "mobile.calendar.oldLink": "Aktualisiere deinen Kalenderlink: Erstelle hier einen neuen und füge ihn deiner Kalender-App hinzu. Dieser Link funktioniert nach dem 31. Januar 2027 nicht mehr.",
   "mobile.calendar.open": "Im Kalender öffnen",
   "mobile.calendar.openA11y": "In der Kalender-App öffnen",
   "mobile.calendar.openFailed": "Keine Kalender-App hat den Link geöffnet",

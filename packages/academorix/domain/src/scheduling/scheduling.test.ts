@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../ids";
 import {
+  FEED_TOKEN_PARAM,
+  legacyFeedUrl,
   exceptionProblems,
   applySeriesEdit,
   breakOn,
@@ -1130,11 +1132,15 @@ describe("ICS feeds", () => {
     expect(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
   });
 
-  it("puts the token in the path and offers webcal / Google links", () => {
+  it("puts the token in the query, never a path segment, and offers webcal / Google links (trace leak f2)", () => {
     const url = feedUrl("https://cal.academorix.app/", "cal_1" as Id<"calendarFeed">, "tok");
-    expect(url).toBe("https://cal.academorix.app/feeds/cal_1/tok.ics");
-    expect(url).not.toContain("?");
-    expect(webcalUrl(url)).toBe("webcal://cal.academorix.app/feeds/cal_1/tok.ics");
+    expect(url).toBe("https://cal.academorix.app/feeds/cal_1.ics?t=tok");
+    for (const segment of new URL(url).pathname.split("/")) expect(segment).not.toContain("tok");
+    expect(new URL(url).searchParams.get(FEED_TOKEN_PARAM)).toBe("tok");
+    expect(legacyFeedUrl("https://cal.academorix.app", "cal_1" as Id<"calendarFeed">, "tok")).toBe(
+      "https://cal.academorix.app/feeds/cal_1/tok.ics",
+    );
+    expect(webcalUrl(url)).toBe("webcal://cal.academorix.app/feeds/cal_1.ics?t=tok");
     expect(googleSubscribeUrl(url)).toContain("calendar.google.com");
     expect(firstNameOnly("  Layla   Al Mansoori ")).toBe("Layla");
   });

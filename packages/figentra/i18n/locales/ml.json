@@ -1508,6 +1508,7 @@
   "mobile.calendar.google": "Google കലണ്ടറിൽ ചേർക്കുക",
   "mobile.calendar.intro": "നിങ്ങളുടെ സെഷനുകൾ Google, Apple, Outlook കലണ്ടറിൽ വരും, സമയം മാറുമ്പോൾ പുതുക്കപ്പെടും.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {ഉപയോഗത്തിലുണ്ട്} other {ഇതുവരെ തുറന്നിട്ടില്ല}}",
+  "mobile.calendar.oldLink": "നിങ്ങളുടെ കലണ്ടർ ലിങ്ക് പുതുക്കുക: ഇവിടെ പുതിയൊരു ലിങ്ക് ഉണ്ടാക്കി നിങ്ങളുടെ കലണ്ടർ ആപ്പിൽ ചേർക്കുക. 2027 ജനുവരി 31-നു ശേഷം ഈ ലിങ്ക് പ്രവർത്തിക്കില്ല.",
   "mobile.calendar.open": "കലണ്ടറിൽ തുറക്കുക",
   "mobile.calendar.openA11y": "കലണ്ടർ ആപ്പിൽ തുറക്കുക",
   "mobile.calendar.openFailed": "ഒരു കലണ്ടർ ആപ്പും ലിങ്ക് തുറന്നില്ല",

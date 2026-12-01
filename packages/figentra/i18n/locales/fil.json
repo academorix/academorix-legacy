@@ -2948,6 +2948,7 @@
   "mobile.calendar.google": "Idagdag sa Google Calendar",
   "mobile.calendar.intro": "Lalabas ang iyong mga sesyon sa Google, Apple o Outlook calendar at mag-a-update kapag nagbago ang oras.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {ginagamit} other {hindi pa nabubuksan}}",
+  "mobile.calendar.oldLink": "I-update ang link ng iyong kalendaryo: gumawa ng bago rito at idagdag ito sa iyong calendar app. Hindi na gagana ang link na ito pagkatapos ng Enero 31, 2027.",
   "mobile.calendar.open": "Buksan sa Calendar",
   "mobile.calendar.openA11y": "Buksan sa Calendar app",
   "mobile.calendar.openFailed": "Walang calendar app na nagbukas ng link",

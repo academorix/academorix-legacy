@@ -88,7 +88,7 @@ async function stuckUpload() {
     },
   });
   const r = await request();
-  const token = r.uploadUrl!.split("/").pop()!;
+  const token = new URL(r.uploadUrl!).searchParams.get("t")!;
   expect((await storeUpload(token, "application/pdf", pdf)).status).toBe(200);
   const done = await files.completeUpload(
     { idempotencyKey: idem(), fileId: r.file.id },
@@ -128,13 +128,13 @@ describe("uploads without a scanner (ACA-2192)", () => {
     const key = idem();
     const r = await request(key);
     expect(r.file.status).toBe("pending");
-    expect(r.uploadUrl).toMatch(/\/file-uploads\/[A-Za-z0-9_-]{43}$/);
+    expect(r.uploadUrl).toMatch(/\/file-uploads\?t=[A-Za-z0-9_-]{43}$/);
     expect(await rowsFor(key)).toBe(1);
   });
 
   it("a link issued before the scanner went away stores nothing, and completing is refused", async () => {
     const r = await request();
-    const token = r.uploadUrl!.split("/").pop()!;
+    const token = new URL(r.uploadUrl!).searchParams.get("t")!;
     const row = await withTenant(await getOrm(), w.guardian, (em) =>
       em.findOneOrFail(FileRow, { id: r.file.id as never }),
     );

@@ -5,6 +5,8 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { type FootbarClient } from "@academorix/footbar";
+import type { IncomingMessage, ServerResponse } from "node:http";
+
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
@@ -48,6 +50,7 @@ import {
 import {
   runIntake,
   webhookPathToken,
+  webhookQueryToken,
   WEBHOOK_DEDUPE_TTL_DAYS,
   WEBHOOK_MISS_RULE,
   WEBHOOK_RATE_RULE,
@@ -62,6 +65,7 @@ import {
   type RevokeClaimOutcome,
   type RevokeProbeAnswer,
 } from "../functions/revoke-check.function";
+import { legacyOpen } from "../../../../../../lib/legacy-window";
 import { getOrm } from "../../../../orm";
 import { importSession, schedulingEvents, type EventSource } from "../../../../sessions";
 
@@ -169,7 +173,84 @@ async function readBody(req: AsyncIterable<Buffer | string>): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** `POST /integrations/footbar/webhook/:token` — PUBLIC by necessity (Footbar → us), unsigned. */
+/** Reads the token of one delivery: the query form, or the legacy path form inside its window. */
+type TokenOf = (url: string | undefined, authV2: boolean) => string;
+
+/** One delivery (both URL forms share it): limits, token, intake, answer. */
+async function serveFootbarWebhook(
+  req: IncomingMessage,
+  resp: ServerResponse,
+  tokenOf: TokenOf,
+): Promise<void> {
+  let r: IntakeResult;
+  const authV2 = await webhookAuthV2On();
+  // Rate limits (flag on): per client network; the miss-only rule refuses a token guesser.
+  const ip = authV2 ? clientIpFrom(req.headers) : "unknown";
+  const network = authV2 && !skipIp(ip) ? limitNetworkOf(ip) : null;
+  if (network) {
+    if (await spent(publicLimits, WEBHOOK_MISS_RULE, network)) {
+      info("footbar webhook refused", { outcome: "rate_limited_misses" });
+      writeRateLimited(resp, secondsLeft(WEBHOOK_MISS_RULE));
+      return;
+    }
+    const d = await consume(publicLimits, WEBHOOK_RATE_RULE, network);
+    if (!d.allowed) {
+      info("footbar webhook refused", { outcome: "rate_limited" });
+      writeRateLimited(resp, d.retryAfter);
+      return;
+    }
+  }
+  try {
+    const token = tokenOf(req.url, authV2);
+    // Flag on: a body we can't read (too large) is checked as an empty one AFTER the token, so
+    // a wrong token still answers 404 (and counts as a miss) whatever the body; flag off, the
+    // read error answers 200 as before.
+    const body = authV2 ? await readBody(req).catch(() => "") : await readBody(req);
+    r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2, network });
+  } catch (e) {
+    error("footbar webhook intake failed", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    r = { status: 200, outcome: "ignored" };
+  }
+  if (network && r.outcome === "not_found")
+    await countMiss(publicLimits, WEBHOOK_MISS_RULE, network);
+  if (r.outcome !== "queued" && r.outcome !== "duplicate")
+    info("footbar webhook not queued", { outcome: r.outcome, reason: r.reason ?? null });
+  if (r.token === "previous")
+    info("footbar webhook on the previous path token: finish the rotation", {});
+  resp.statusCode = r.status;
+  resp.setHeader("content-type", "application/json");
+  resp.end(JSON.stringify({ ok: r.status === 200 }));
+}
+
+/**
+ * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), unsigned
+ * (Footbar offers no signature and publishes no source ranges; checked 1 Dec 2026). The URL secret
+ * rides the QUERY of this sensitive raw endpoint, never a path segment (ACA-2952 trace leak f2):
+ * Encore records the path (`/integrations/footbar/webhook`) and keeps no query on a sensitive
+ * endpoint (webhookQueryToken). The callback registered with Footbar is
+ * `{API}/integrations/footbar/webhook?token=<FootbarWebhookPathToken>`.
+ */
+export const footbarWebhookByQuery = api.raw(
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/integrations/footbar/webhook",
+    sensitive: true,
+  },
+  (req, resp) => serveFootbarWebhook(req, resp, (url) => webhookQueryToken(url)),
+);
+
+/**
+ * `POST /integrations/footbar/webhook/:token` — LEGACY (trace leak f2): the callback registered with
+ * Footbar before the query form. It keeps taking deliveries (an ack only, never data) through
+ * 2026-12-15 (lib/legacy-window.ts `footbarWebhook`), by which time a person re-registers the
+ * callback in the Footbar developer portal (services/coaching/wearables/README.md); after it every
+ * delivery on this path is 410 and the route is deleted. The path it is called on is recorded by
+ * Encore: its trace sampling is 0% for the window (docs/runbooks/trace-leak-legacy-rows.md).
+ */
 export const footbarWebhook = api.raw(
   {
     expose: true,
@@ -179,46 +260,13 @@ export const footbarWebhook = api.raw(
     sensitive: true,
   },
   async (req, resp) => {
-    let r: IntakeResult;
-    const authV2 = await webhookAuthV2On();
-    // Rate limits (flag on): per client network; the miss-only rule refuses a token guesser.
-    const ip = authV2 ? clientIpFrom(req.headers) : "unknown";
-    const network = authV2 && !skipIp(ip) ? limitNetworkOf(ip) : null;
-    if (network) {
-      if (await spent(publicLimits, WEBHOOK_MISS_RULE, network)) {
-        info("footbar webhook refused", { outcome: "rate_limited_misses" });
-        writeRateLimited(resp, secondsLeft(WEBHOOK_MISS_RULE));
-        return;
-      }
-      const d = await consume(publicLimits, WEBHOOK_RATE_RULE, network);
-      if (!d.allowed) {
-        info("footbar webhook refused", { outcome: "rate_limited" });
-        writeRateLimited(resp, d.retryAfter);
-        return;
-      }
+    if (!legacyOpen("footbarWebhook")) {
+      resp.statusCode = 410;
+      resp.setHeader("content-type", "application/json");
+      resp.end(JSON.stringify({ ok: false }));
+      return;
     }
-    try {
-      const token = webhookPathToken(req.url, authV2);
-      // Flag on: a body we can't read (too large) is checked as an empty one AFTER the token, so
-      // a wrong token still answers 404 (and counts as a miss) whatever the body; flag off, the
-      // read error answers 200 as before.
-      const body = authV2 ? await readBody(req).catch(() => "") : await readBody(req);
-      r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2, network });
-    } catch (e) {
-      error("footbar webhook intake failed", {
-        error: e instanceof Error ? e.name : "unknown",
-      });
-      r = { status: 200, outcome: "ignored" };
-    }
-    if (network && r.outcome === "not_found")
-      await countMiss(publicLimits, WEBHOOK_MISS_RULE, network);
-    if (r.outcome !== "queued" && r.outcome !== "duplicate")
-      info("footbar webhook not queued", { outcome: r.outcome, reason: r.reason ?? null });
-    if (r.token === "previous")
-      info("footbar webhook on the previous path token: finish the rotation", {});
-    resp.statusCode = r.status;
-    resp.setHeader("content-type", "application/json");
-    resp.end(JSON.stringify({ ok: r.status === 200 }));
+    await serveFootbarWebhook(req, resp, webhookPathToken);
   },
 );
 

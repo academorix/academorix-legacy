@@ -37654,6 +37654,8 @@
   "mobile.settings.ownConsentsDescription": "الصور ومشاركة المعلومات الطبية والنقل وذكاء Academorix الاصطناعي وغيرها: القرار لك",
   "mobile.settings.ownConsentsToAnswer": "منذ بلوغك ١٨ عامًا تقرّر موافقاتك بنفسك: بعضها ينتظر إجابتك",
   "error.code.safety_adult_decides_consent": "أصبح هذا الآن قرار الرياضي نفسه.",
+  "error.code.safety_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل.",
+  "error.code.wearables_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل.",
   "error.code.people_trial_video_adult_trialist_decides": "منذ بلوغ المتقدّم ١٨ عامًا يقرّر بنفسه الموافقة على فيديو التجربة، ولم يعد بإمكان وليّ أمره الإجابة عنها.",
   "error.code.people_trial_video_adult_signs_own_form": "منذ بلوغ المتقدّم ١٨ عامًا لا يُحفَظ في الملف إلا نموذج وقّعه المتقدّم بنفسه.",
   "mobile.safety.consentKind.photo.descriptionSelf": "قد تظهر في صور الفريق التي تُشارَك مع عائلات أعضاء الفريق.",

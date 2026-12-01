@@ -148,6 +148,8 @@
         "error.code.people_guest_consent_paper_only",
         "error.code.people_lead_marketing_consent_family_only",
         "error.code.safety_adult_decides_consent",
+        "error.code.safety_consent_age_unreadable",
+        "error.code.wearables_consent_age_unreadable",
         "error.code.people_trial_video_adult_trialist_decides"
       ]
     },

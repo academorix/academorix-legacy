@@ -37012,6 +37012,8 @@
   "mobile.settings.ownConsentsDescription": "Fotos, datos médicos, transporte, Academorix AI y más: decides tú",
   "mobile.settings.ownConsentsToAnswer": "Desde los 18 decides tus consentimientos: algunos esperan tu respuesta",
   "error.code.safety_adult_decides_consent": "Ahora esta decisión le corresponde al propio deportista.",
+  "error.code.safety_consent_age_unreadable": "No pudimos comprobar ahora mismo quién decide este consentimiento. Inténtalo de nuevo en un momento.",
+  "error.code.wearables_consent_age_unreadable": "No pudimos comprobar ahora mismo quién decide este consentimiento. Inténtalo de nuevo en un momento.",
   "error.code.people_trial_video_adult_trialist_decides": "Desde los 18, el deportista de prueba decide su propio consentimiento de vídeo de la prueba. Su tutor ya no puede responderlo.",
   "error.code.people_trial_video_adult_signs_own_form": "Desde los 18, solo se puede archivar un formulario firmado por el propio deportista de prueba.",
   "factor.useAnotherWay": "Usar otro método",

@@ -570,3 +570,148 @@ describe("the demo world's families have given the consent (round-2 review)", ()
     expect(await ledger(D, child)).toEqual([]);
   });
 });
+
+describe("a missing or unreadable birth date is not a child (ACA-2584, fails closed)", () => {
+  let U: CareWorld;
+  beforeAll(async () => {
+    U = await careWorld("sfcu");
+  });
+
+  const born = (years: number) => `${new Date().getUTCFullYear() - years}-03-01`;
+  const withdraw = (g: AuthData) =>
+    safety.withdrawFamilyConsent({ idempotencyKey: idem(), channel: "mobile" }, as(g));
+
+  /** A guardian of their own in world U and one athlete per birth date given. */
+  async function familyBorn(...dates: string[]) {
+    n++;
+    const g = authAs({
+      tenantID: U.tenantId,
+      grants: [grant("guardian", U.rootPath)],
+      name: `Una Family${n}`,
+    });
+    const ids: string[] = [];
+    for (const [i, dateOfBirth] of dates.entries()) {
+      const id = newPublicId("athlete");
+      await syncBorn(g, id, dateOfBirth, i);
+      ids.push(id);
+    }
+    return { g, ids };
+  }
+
+  async function syncBorn(g: AuthData, athleteId: string, dateOfBirth: string, i = 0) {
+    await safety.syncAthlete(
+      {
+        athleteId,
+        scopePath: U.u10.path,
+        firstName: `Noor${n}x${i}`,
+        lastName: `Unknown${n}`,
+        dateOfBirth,
+        athleteUserId: null,
+        guardians: [{ userId: g.userID, name: "Una Family", isPrimary: true }],
+        teams: [{ teamId: U.u10.id, teamName: "U10 Boys", teamPath: U.u10.path }],
+      },
+      as(U.owner),
+    );
+  }
+
+  /** A family consent yes written straight to the ledger, as one recorded before ACA-2584. */
+  async function yesBeforeTheFix(g: AuthData, athleteId: string) {
+    await withTenant(await getOrm(), U.owner, async (em) => {
+      em.create(ConsentRow, {
+        id: newPublicId("consentEntry") as never,
+        tenantId: U.tenantId as never,
+        athleteId: athleteId as never,
+        kind: FAMILY_CONSENT_KIND,
+        granted: true,
+        byUser: g.userID as never,
+        byName: "Una Family",
+        at: new Date(),
+        note: null,
+        textVersion: FAMILY_CONSENT_VERSION,
+        channel: "mobile",
+      });
+      await em.flush();
+    });
+  }
+
+  const off = { ai: [], video: [], skills: [], family: [] };
+  const offFor = async (ids: string[]) => {
+    const r = await gates(U, ids);
+    return { ai: r.ai, video: r.video, skills: r.skills, family: r.family };
+  };
+
+  for (const [label, dateOfBirth] of [
+    ["no birth date", ""],
+    ["an unreadable birth date", "15/01/2015"],
+    ["an impossible birth date", "2015-13-45"],
+  ] as const)
+    it(`${label}: the guardian is refused with safety_consent_age_unreadable, no row, features off`, async () => {
+      const { g, ids } = await familyBorn(dateOfBirth);
+      const [id] = ids as [string];
+      // Not a child: the guardian's gate does not count them, so it never blocks on them.
+      expect(await safety.familyConsentStatus(as(g))).toMatchObject({
+        state: "not_needed",
+        blocking: false,
+        children: [],
+      });
+      expect(await refusal(give(g))).toEqual([
+        "failed_precondition",
+        "safety_consent_age_unreadable",
+      ]);
+      expect(await ledger(U, id)).toEqual([]);
+      expect(await offFor([id])).toEqual(off);
+      // Nor in the console's list of families.
+      const report = await safety.familyConsentReport(as(U.owner));
+      expect(report.rows.find((r) => r.guardianUserId === g.userID)).toBeUndefined();
+    });
+
+  it("a yes recorded before the fix unlocks nothing while the age is unknown, and can still be withdrawn", async () => {
+    const { g, ids } = await familyBorn("");
+    const [id] = ids as [string];
+    await yesBeforeTheFix(g, id);
+    expect(await offFor([id])).toEqual(off);
+    await withdraw(g);
+    expect((await ledger(U, id)).map((r) => r.granted)).toEqual([true, false]);
+    // The demo sweep records nothing for them either.
+    await safety.seedDemoFamilyConsents(as(U.owner));
+    expect((await ledger(U, id)).map((r) => r.granted)).toEqual([true, false]);
+  });
+
+  it("once a readable birth date under 18 arrives, the guardian's family consent works", async () => {
+    const { g, ids } = await familyBorn("");
+    const [id] = ids as [string];
+    await syncBorn(g, id, born(10));
+    expect(await safety.familyConsentStatus(as(g))).toMatchObject({
+      state: "required",
+      blocking: true,
+      children: [{ athleteId: id, unlocked: false, pending: true }],
+    });
+    expect((await give(g)).state).toBe("given");
+    expect((await ledger(U, id)).map((r) => [r.granted, r.byUser])).toEqual([[true, g.userID]]);
+    expect((await offFor([id])).family).toEqual([id]);
+  });
+
+  it("18 or over: adult only, the guardian is refused and records nothing", async () => {
+    const { g, ids } = await familyBorn(born(20));
+    const [id] = ids as [string];
+    expect(await refusal(give(g))).toEqual(["failed_precondition", "safety_adult_decides_consent"]);
+    expect(await ledger(U, id)).toEqual([]);
+    // The adult's own age opens the family gate; no guardian decision is involved.
+    expect((await offFor([id])).family).toEqual([id]);
+  });
+
+  it("a family with a child and an athlete of unknown age: the child is recorded, the other is not", async () => {
+    const { g, ids } = await familyBorn(born(9), "");
+    const [child, unknown] = ids as [string, string];
+    expect((await safety.familyConsentStatus(as(g))).children.map((c) => c.athleteId)).toEqual([
+      child,
+    ]);
+    expect((await give(g)).state).toBe("given");
+    expect((await ledger(U, child)).map((r) => r.granted)).toEqual([true]);
+    expect(await ledger(U, unknown)).toEqual([]);
+    expect((await offFor([child, unknown])).family).toEqual([child]);
+    // The demo sweep leaves the athlete of unknown age alone.
+    await safety.seedDemoFamilyConsents(as(U.owner));
+    expect(await ledger(U, unknown)).toEqual([]);
+  });
+});

@@ -47,7 +47,12 @@
   process the child's data. `GET /safety/family-consent` is the caller's own state (`blocking` is
   the answer the apps rely on); `GET /safety/admin/family-consents` is read-only for console staff
   (`console.access`, scoped by the child's node) and lists the same children the gate counts (every
-  child under 18 not archived, pending ones included). Give and withdraw are not `safety-always`: while
+  child under 18 not archived, pending ones included). A child means a readable birth date under 18
+  (`consentAge`, fails closed, ACA-2584): an athlete whose birth date is missing or unreadable is not
+  in the gate or the report, gets no row (a guardian with no child to record for is refused,
+  `safety_consent_age_unreadable`; adults only, `safety_adult_decides_consent`) and every gated
+  feature answers no for them whatever the ledger holds; withdrawing still covers them.
+  Give and withdraw are not `safety-always`: while
   the academy is read-only they get the read-only answer and the status says `canRecord: false`.
   Consent is the guardian's own act (CTO ruling 28 Nov 2026): inside a support session
   (`actingFor`) give and withdraw are refused (`safety_consent_not_in_support_session`) before

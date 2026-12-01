@@ -37027,6 +37027,8 @@
   "mobile.settings.ownConsentsDescription": "تصاویر، میڈیکل شیئرنگ، نقل و حمل، Academorix AI اور مزید: فیصلہ آپ کا",
   "mobile.settings.ownConsentsToAnswer": "18 سال سے آپ اپنی رضامندیاں طے کرتے ہیں: کچھ آپ کے جواب کی منتظر ہیں",
   "error.code.safety_adult_decides_consent": "اب یہ فیصلہ کھلاڑی کا اپنا ہے۔",
+  "error.code.safety_consent_age_unreadable": "ابھی یہ جانچا نہیں جا سکا کہ اس رضامندی کا فیصلہ کون کرتا ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  "error.code.wearables_consent_age_unreadable": "ابھی یہ جانچا نہیں جا سکا کہ اس رضامندی کا فیصلہ کون کرتا ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   "error.code.people_trial_video_adult_trialist_decides": "18 سال کی عمر سے آزمائشی کھلاڑی ٹرائل ویڈیو کی رضامندی خود طے کرتا ہے۔ اس کا سرپرست اب اس کا جواب نہیں دے سکتا۔",
   "error.code.people_trial_video_adult_signs_own_form": "18 سال کی عمر سے صرف وہی فارم فائل میں رکھا جا سکتا ہے جس پر آزمائشی کھلاڑی نے خود دستخط کیے ہوں۔",
   "console.staffPhoto.approvedOn": "{date} کو منظور",

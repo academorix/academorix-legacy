@@ -933,6 +933,8 @@ export const SERVICE_ERROR_CODES = [
   "wearables_connect_attempt_not_found",
   "wearables_connect_not_allowed_now",
   "wearables_consent_wording_changed",
+  // R6 hotfix (ACA-2584): fail closed on an unreadable age (forward-ported from the main hotfix)
+  "wearables_consent_age_unreadable",
   "wearables_data_sharing_consent_is_required",
   "wearables_family_consent_required",
   "wearables_adult_athlete_decides",

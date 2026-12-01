@@ -31,6 +31,7 @@ import { useSiteCopy } from "../util/site-copy";
 import { LanguageSwitch } from "../util/preferences";
 import { useAfterChange } from "../util/use-after-change";
 import { MobileMenu } from "./mobile-menu";
+import { headerCtaVariant, usePrimaryCtaInView } from "./primary-cta";
 import { useStackTone } from "./top-stack";
 
 const OPEN_DELAY = 80;
@@ -128,6 +129,8 @@ export function LandHeader({
   // the page's action. Server and first client render show the default pair, so hydration matches.
   const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
   const demo = signedIn ? nav.ctas.dashboard : (page?.cta ?? nav.ctas.demo);
+  // Ghost while the page's primary action (the hero's) is on screen, lime once it has gone.
+  const heroCtaInView = usePrimaryCtaInView(pathname);
 
   const close = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -384,14 +387,14 @@ export function LandHeader({
               {nav.ctas.signIn.label}
             </Cta>
           ) : null}
-          {/* The brand's primary action, always (owner, 25 Nov, ACA-2380): never the outline step.
-              A pinned product bar's own action shows only while this header is hidden. */}
+          {/* One lime action in view (ui.md "Floating sub-nav pill", ACA-2939): ghost while the
+              hero's primary action is on screen, lime once it has scrolled out (primary-cta.ts). */}
           <Cta
             className="lk-head-cta max-md:hidden"
             href={demo.href}
             size="sm"
             track={signedIn ? "cta.header.dashboard" : "cta.header.demo"}
-            variant="primary"
+            variant={headerCtaVariant(heroCtaInView)}
             volt={false}
           >
             {demo.label}

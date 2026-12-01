@@ -41,6 +41,7 @@ import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../
 import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+import { LOCALES } from "../../../../i18n/locale";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -443,34 +444,42 @@ const ABOUT: PageDoc = {
       eyebrow: "What we have built so far",
       title: "Where Academorix stands today",
       titleMark: "today",
-      lede: "Building with our first academies in the Gulf.",
+      // ACA-2945 (boards LandAboutToday*): a thumbnail per fact from the brand illustration set, and the
+      // worldwide line: the lede, the languages card (the landing's own count, `LOCALES`) and the
+      // place card, which names the company by its registered name (`LEGAL_ENTITY`).
+      lede: "Built in the UAE, for academies everywhere.",
       items: [
         {
           title: `${REGISTRY_SPORT_COUNT} sports`,
           body: "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.",
+          illustration: "sports",
         },
         {
-          title: "English · العربية · Русский",
+          title: `${LOCALES.length} languages`,
           body: "The app, the console and this site, right to left in Arabic.",
+          illustration: "language",
         },
         {
           title: "Web, desktop, phone",
           body: "Web console, Mac and Windows, iPhone and Android",
+          illustration: "sample-data",
         },
         {
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
+          illustration: "fees",
         },
         {
           title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
+          illustration: "security",
         },
         {
-          title: "United Arab Emirates, Saudi Arabia, across the Gulf",
-          body: "Where our first academies train.",
-          flags: ["AE", "SA"],
+          title: "Academies anywhere in the world",
+          body: `${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
+          illustration: "venue",
         },
       ],
     },

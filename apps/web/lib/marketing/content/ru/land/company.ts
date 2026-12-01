@@ -3,13 +3,27 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { LOCALES } from "../../../../i18n/locale";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
-import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { DATA_LOCATION, LEGAL_NAME } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_RU = DATA_LOCATION.ru;
 
 /** The title of the About facts' sport count: "10 видов спорта" (the registry's count, Russian plural). */
+/** The About facts' language count: "15 языков" (the landing's languages, Russian plural). */
+function ruLanguages(n: number): string {
+  const d10 = n % 10;
+  const d100 = n % 100;
+  const noun =
+    d10 === 1 && d100 !== 11
+      ? "язык"
+      : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)
+        ? "языка"
+        : "языков";
+  return `${n} ${noun}`;
+}
+
 function ruSports(n: number): string {
   const d10 = n % 10;
   const d100 = n % 100;
@@ -40,7 +54,6 @@ export const STRINGS: Record<string, string> = {
     "На английском, арабском и русском с первого дня, с ценами в дирхамах ОАЭ, саудовских риялах или долларах США.",
   "United Arab Emirates, Saudi Arabia, across the Gulf":
     "ОАЭ, Саудовская Аравия, весь регион Залива",
-  "Where our first academies train.": "Там, где тренируются наши первые академии.",
   "The app, the console and this site, right to left in Arabic.":
     "Приложение, панель управления и этот сайт, с письмом справа налево на арабском.",
   "AED, SAR or USD": "AED, SAR или USD",
@@ -450,13 +463,15 @@ export const STRINGS: Record<string, string> = {
     "Автор не может прочитать его снова · каждый просмотр записывается",
   "What we have built so far": "Что мы уже построили",
   "Where Academorix stands today": "Где Academorix сегодня",
-  "Building with our first academies in the Gulf.":
-    "Создаём вместе с первыми академиями в регионе Залива.",
+  // ACA-2945: the worldwide line.
+  "Built in the UAE, for academies everywhere.": "Создано в ОАЭ для академий по всему миру.",
+  [`${LOCALES.length} languages`]: ruLanguages(LOCALES.length),
+  "Academies anywhere in the world": "Академии в любой точке мира",
+  [`${LEGAL_NAME}, United Arab Emirates.`]: `${LEGAL_NAME}, ОАЭ.`,
   // The sport count is the registry's (../../sport-counts.ts), so the title follows it.
   [`${REGISTRY_SPORT_COUNT} sports`]: ruSports(REGISTRY_SPORT_COUNT),
   "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.":
     "Заложены в реестр видов спорта, у каждого своя терминология. Любой другой спорт работает на универсальном профиле.",
-  "English · العربية · Русский": "English · العربية · Русский",
   "Web, desktop, phone": "Веб, компьютер, телефон",
   QA: "QA",
   "Four promises shape every screen": "Четыре обещания определяют каждый экран",

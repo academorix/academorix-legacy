@@ -11867,6 +11867,7 @@ export type CompanyFacts = {
       | "download";
     link?: LinkRef;
     week?: Week;
+    illustration?: string;
     _type: "companyFact";
     _key: string;
   }>;

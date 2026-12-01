@@ -418,6 +418,14 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // press contact line; English, Arabic and Russian rewritten, the twelve languages show English
   // for the changed sentences until their delta. Diff page-contact and page-press first.
   "change-2026-12-01-working-week.ndjson": ["page-contact", "page-press"],
+  // ACA-2945 (boards LandAboutToday*, owner-approved 1 Dec 2026, risk normal): About's "Where Academorix
+  // stands today" cards each name a thumbnail of the brand set (`illustration`) and take the worldwide
+  // line: the lede, the languages card (the landing's count) and the place card (the registered name,
+  // United Arab Emirates); Arabic writes أكاديموريكس in the title. English, Arabic and Russian are
+  // rewritten; the twelve languages show English for the changed sentences until their delta. Deploy
+  // the Studio schema first (`companyFact.illustration`), then diff the live page-about: `--replace`
+  // discards Studio edits made since the last import.
+  "change-2026-12-01-about-today.ndjson": ["page-about"],
   // ACA-2971 (CTO 1 Dec 2026, landing truth, risk normal; follows ACA-2970): production has no
   // WhatsApp number and the Ads connector is off sale, so the landing sells neither as live.
   // WhatsApp is Coming on /product/messaging, /product/enrolment, /product/apps, /integrations

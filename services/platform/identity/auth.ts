@@ -419,13 +419,19 @@ export async function authDataFor(
     !apiKey && !pinnedTenantId && tenantHint && tenantHint !== id.activeTenantId
       ? tenantHint
       : null;
+  // The academy is carried on in its one spelling (ACA-2769 e1v): public ids decode without regard
+  // to case, so a hint or a session row in capitals names the same academy, and every comparison
+  // made with AuthData.tenantID downstream (the removal's lock and session match among them) must
+  // see the same string.
+  const hintUuid = hint ? tryFromPublicId("tenant", hint) : null;
   const hinted =
-    hint && tryFromPublicId("tenant", hint) && (await membershipOf(userID, hint)) ? hint : null;
+    hint && hintUuid && (await membershipOf(userID, hint)) ? toPublicId("tenant", hintUuid) : null;
   const wantedTenant = pinnedTenantId ?? id.activeTenantId;
+  const wantedUuid = wantedTenant ? tryFromPublicId("tenant", wantedTenant) : null;
   let tenantID: string | null = hinted;
-  if (!tenantID && wantedTenant && tryFromPublicId("tenant", wantedTenant)) {
+  if (!tenantID && wantedTenant && wantedUuid) {
     const m = await membershipOf(userID, wantedTenant);
-    tenantID = m ? wantedTenant : null;
+    tenantID = m ? toPublicId("tenant", wantedUuid) : null;
   }
   const sessionLocked = await lockedP;
   // A key whose creator is no longer an active member of its academy is dead.

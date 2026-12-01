@@ -7,6 +7,7 @@ import {
   validateApiKeyPermissions,
   type ApiKeyPermissions,
 } from "@academorix/iam";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -25,6 +26,26 @@ import { recordAudit } from "./audit-publish";
 import { accountHasFactor } from "./member-factor-guard";
 import { getOrm } from "./orm";
 import { operatorName } from "./caller-names";
+
+/**
+ * ACA-2769 e1v: hold the creator's membership of this academy (FOR SHARE) for the rest of the
+ * transaction, or refuse when it is no longer active. A key is made, or rotated, only while its
+ * creator belongs here: a removal ending the membership at the same moment either waits for this
+ * transaction and then revokes the new key with the others, or ended it first and no key is made.
+ * Without it, a key made mid-removal outlived the removal's revocation and came back to life if
+ * the person was ever invited back. Runs inside `withTenant` (RLS keeps it to the academy).
+ */
+async function holdCreatorMembership(em: EntityManager, creatorUuid: string): Promise<void> {
+  const [held] = await em.execute<{ n: number }[]>(
+    `SELECT 1 AS n FROM memberships
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND user_id = ?::uuid AND status = 'active'
+      FOR SHARE`,
+    [creatorUuid],
+  );
+  if (!held)
+    throw coded.unauthenticated("identity_session_ended", "the session ended; sign in again");
+}
 
 /*
  * Academy API keys (Settings → Integrations & API, BL 3.1, S.13).
@@ -340,6 +361,7 @@ export const createApiKey = api(
             "identity_academy_can_have_active_keys_revoke",
             `An academy can have ${MAX_ACTIVE_KEYS} active keys. Revoke one you no longer use.`,
           );
+        await holdCreatorMembership(em, fromPublicId("user", a.userID));
         await em.execute(
           `INSERT INTO api_keys (id, tenant_id, created_by, name, prefix, key_hash, access,
              idempotency_key, scope_path, permissions, expires_at)
@@ -491,6 +513,7 @@ export const rotateApiKey = api(
             "identity_this_key_has_expired_create_new",
             "This key has expired. Create a new key with a new expiry instead.",
           );
+        await holdCreatorMembership(em, current.created_by);
         await em.execute(`UPDATE api_keys SET revoked_at = now(), revoked_by = ? WHERE id = ?`, [
           fromPublicId("user", a.userID),
           oldUuid,

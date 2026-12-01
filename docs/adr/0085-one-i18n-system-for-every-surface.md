@@ -1,13 +1,17 @@
 # 0085 — One i18n system for every surface: one package with an edge entry, one locale list, one `negotiate()`, module namespaces, every surface in fifteen languages
 
-- Status: Proposed (ACA-2963). Nothing is built, moved or translated by this ADR. The build starts after the Window B
-  merge (section 12); the translation track starts only after this ADR is approved (it is proposed in the lane report,
-  not here)
-- Date: 2026-12-01
+- Status: Approved with changes (r2, ACA-2963). The CTO approved r1 with twelve changes on 1 Dec ~07:05Z after an
+  independent review; this revision applies all twelve and waits for the CTO's confirmation. Nothing is built, moved
+  or translated by this ADR. The build starts after the Window B merge (section 12); the translation track (section
+  13) starts only after the CTO confirms r2
+- Date: 2026-12-01 (r1); r2 the same day
 - Deciders: the owner (1 Dec 2026: "We are serving 15 languages. We need a full-fledged system, with the i18n package
   and everything, on day 1."; 19 Nov: languages carry no "Beta" label); the CTO (brief, 1 Dec ~08:45Z: the edge
   entry, `negotiate()`, module namespaces, every surface, the boundary guard, fonts per script, the translation flow,
-  the ratchet, migration after Window B); drafted by Claude
+  the ratchet, migration after Window B; r2 review, 1 Dec ~07:05Z: the done-when, the translation track as section 13,
+  one readiness rule, the `negotiate()` fixes and test vectors, agent rules 10, 2, 4 and 3, the privacy input rule,
+  the edge budget, the guards on edge pages, emails and PDFs, a Cyrillic face, the Arabic product-name check);
+  drafted by Claude
 - Builds on: ADR 0084 ("Module contribution points", section 10 "Locale namespaces"; on
   `docs/adr-ai-per-module-2026-12-01`, not yet on development), ADR 0068 (landing languages, amended here),
   ADR 0014 (academy hosts), ADR 0050 (the action catalogue and its error codes), ADR 0054 (assistant approval cards),
@@ -105,7 +109,7 @@ holds a locale list, a direction list, a language parser or a translation table.
 
 | Entry | Runtime | Holds |
 | --- | --- | --- |
-| `./edge` (new) | Cloudflare Workers, and any code that must not pull Node or a parser | the locale list, `negotiate()`, `dirOf()`, the precompiled-message evaluator, plural rules through `Intl.PluralRules`, number / date / money formatting through `Intl`; **no dependencies, no `node:` imports, no dynamic code** |
+| `./edge` (new) | Cloudflare Workers, and any code that must not pull Node or a parser | the locale list, `negotiate()`, `dirOf()`, the precompiled-message evaluator, plural rules through `Intl.PluralRules`, number / date formatting through `Intl`, and `formatMoney()`, the only money formatter (section 5.5, agent rule 3); **no dependencies, no `node:` imports, no dynamic code, no `@academorix/domain`** |
 | `.` | Encore services, scripts, the email and PDF renderers | everything in `./edge` (re-exported, one implementation) plus the ICU runtime for messages not yet precompiled, the server translator (section 5.3), tenant label overrides |
 | `./react`, `./web` | the web shells (console, Ops, Oversight, desktop, landing, sites, help) | the provider, hooks, the language switcher, the fallback mark |
 | `./native` | the phone apps | the same bindings for React Native |
@@ -115,10 +119,24 @@ holds a locale list, a direction list, a language parser or a translation table.
 **The edge entry's contract.** Gen precompiles every ICU message to a small JSON form at build time (the ICU parser
 runs in gen, never at the edge). `./edge` evaluates that form with `Intl` only and loads one JSON file per
 (namespace, locale) that the surface's generated loader imports statically, so a Worker bundles exactly the edge
-namespaces and nothing else. Its code budget is 6 KiB gzip; a build check bundles `./edge` for `workerd` with no
-Node compatibility and fails on any import outside the entry, any `node:` specifier, `eval` / `new Function`, or a
-budget overrun. The same evaluator serves the other entries for precompiled messages, so a message renders the same
-on the edge, the server and the client.
+namespaces and nothing else. A build check bundles `./edge` for `workerd` with no Node compatibility and fails on any
+import outside the entry, any `node:` specifier, any import of `@academorix/domain` (the edge stays domain-free),
+`eval` / `new Function`, or a budget overrun. The same evaluator serves the other entries for precompiled messages,
+so a message renders the same on the edge, the server and the client.
+
+**The edge budget: two numbers, one named command.**
+
+| Budget | Measures | Limit | Measured by |
+| --- | --- | --- | --- |
+| Code | the gzipped code of `./edge` alone: the minified ESM bundle of `src/edge/index.ts` for `workerd` (no Node compatibility, no message data), then `gzip -9` | 6 KiB | `pnpm --filter @academorix/i18n run size:edge` (added in M1; it prints both numbers and fails on either) |
+| Data | per Worker: the gzipped precompiled messages that Worker's generated loader imports, all fifteen locales of its edge namespaces together | 24 KiB per Worker, recorded per Worker in `packages/figentra/i18n/edge-budget.json`; raising one is a change the CTO reviews | the same command, run against each Worker's dry-run bundle (`wrangler deploy --dry-run --outdir`) |
+
+The data budget is separate on purpose: a Worker that adds a namespace grows its data, never the shared code. M1
+adds two tests that run in `workerd` itself (the Workers Vitest pool), not in Node: `Intl.PluralRules` gives every
+locale the CLDR categories `definitions/locales.ts` declares, and `Intl.NumberFormat` with `style: "currency"`
+formats AED, SAR, QAR, KWD, BHD, OMR, USD and EUR with the expected fraction digits for every locale. A third test
+renders every catalogue message in every locale with the ICU runtime (`intl-messageformat`, the `.` entry) and with
+the precompiled evaluator from the same sample arguments, and fails on any difference (the parity test).
 
 ### 2. One locale list, one generated `Locale` type
 
@@ -133,7 +151,7 @@ on the edge, the server and the client.
 | `plural` | the CLDR categories the language has (`core/plural-rules.ts`); gen refuses a message with others |
 | `formats` | number, date and money defaults per region; **Latin digits by default** for every locale; Arabic-Indic or Persian digits are a per-person setting, never a locale default |
 | `aliases` | the tags that map to this locale (section 3) |
-| `review` | `native` (a named reader signed the catalogue off) or `machine`; legal and consent text fails closed on `machine` (section 9) |
+| `review` | `native` (a named reader signed the catalogue off) or `machine` (the CTO's sign-off is recorded); written from `readiness.config.json` (section 9.1), never by hand; legal and consent text fails closed on `machine` (section 9) |
 | `qa` | `en-XA` (accented, padded) and `ar-XB` (English laid out right to left) are QA pseudo-locales: never in a production picker, never chosen from a header |
 
 Gen writes the `Locale` type from that list as a **written-out union**
@@ -157,17 +175,51 @@ negotiate({
 - **Order:** explicit, then the member's saved language, then the browser or device preferences, then the academy's
   default, then English. The first one that resolves to an `available` locale wins. The member's saved choice beats
   the browser on purpose: someone who picked Arabic in settings on an English laptop gets Arabic. (The issue lists
-  the browser first; that order would ignore a saved choice on every new device.) For server-side messages with no
-  request (emails, push, SMS, WhatsApp, PDFs) the inputs are the recipient's saved language, the academy's default,
-  then English.
-- **Accept-Language:** parsed per RFC 9110 section 12.5.4: weights (`q`) from 0 to 1, `q=0` means "not this one",
-  `*` matches nothing (the chain continues), equal weights keep header order. The header is capped at 1 KiB and 32
-  ranges; anything malformed is skipped, never thrown.
+  the browser first; that order would ignore a saved choice on every new device.) **The CTO accepted this order in
+  the r2 review (1 Dec): the saved language comes before the browser's.** For server-side messages with no request
+  (emails, push, SMS, WhatsApp, PDFs) the inputs are the recipient's saved language, the academy's default, then
+  English.
+- **Where `academy` comes from (agent rule 10).** Only from the session's tenant: `AuthData` on a service,
+  `useTenant()` on a client, or, on an academy host, ADR 0014's host resolution after the membership check (a host
+  for an academy the caller does not belong to gives no academy default). A signed-out public academy site uses the
+  academy its verified host resolves to, the same lookup the site already makes for its content. Never a request
+  parameter, a cookie, a client-set header or `?lang=`: `?lang=` and a path prefix only ever feed `explicit`.
+- **Accept-Language:** parsed per RFC 9110 section 12.5.4: weights (`q`) from 0 to 1, equal weights keep header
+  order, `*` matches nothing (the chain continues). `q=0` means "not this one": that locale is struck from the header
+  step and from the academy step (English, the last resort, is never struck). The header is cut at 1 KiB (at the last
+  comma before byte 1,024; the cut range is dropped) and then at 32 ranges; anything malformed is skipped, never
+  thrown.
 - **Matching a tag:** the exact code, then the alias table, then the language subtag alone. Aliases are written in
   the definitions: `zh`, `zh-CN`, `zh-SG`, `zh-Hans-*` → `zh-Hans`; `pt`, `pt-*` → `pt-BR`; `tl`, `tl-*` → `fil`;
   `ar-*` → `ar`, `fa-*` → `fa`, `ur-*` → `ur`, `en-*` → `en`, and the same for the other languages. `zh-Hant`,
-  `zh-TW`, `zh-HK` and `zh-MO` match nothing and fall through (Traditional readers are not served Simplified text
-  without a decision; revisit when Traditional is added).
+  `zh-Hant-*`, `zh-TW`, `zh-HK` and `zh-MO` match nothing and fall through (Traditional readers are not served
+  Simplified text without a decision; revisit when Traditional is added).
+- **Traditional before a bare `zh`.** A bare `zh` is ignored when a Traditional range (`zh-Hant*`, `zh-TW`,
+  `zh-HK`, `zh-MO`) ranks above it (a higher `q`, or the same `q` earlier in the header): a reader whose first choice
+  is Traditional is not given Simplified through the bare tag. A bare `zh` ranked above every Traditional range keeps
+  its alias to `zh-Hans`.
+
+**Test vectors.** M1's `negotiate()` tests include at least this table (all fifteen `available`; no saved language
+and no academy unless the row says so):
+
+| # | Input | Result | `source` | Why |
+| --- | --- | --- | --- | --- |
+| 1 | `de;q=0, fr` | `fr` | header | `q=0` strikes German |
+| 2 | `ar;q=0`, academy `ar` | `en` | default | `q=0` also strikes the academy step |
+| 3 | `*` | `en` | default | `*` matches nothing |
+| 4 | `*`, academy `ru` | `ru` | academy | the chain continues past `*` |
+| 5 | `ar-AE, en;q=0.5` | `ar` | header | alias `ar-*` |
+| 6 | `pt-PT` | `pt-BR` | header | alias `pt-*` (European readers get Brazilian until `pt-PT` exists) |
+| 7 | `tl` | `fil` | header | alias `tl` |
+| 8 | 1,100 bytes of unknown ranges, then `fr` after byte 1,024 | `en` | default | the 1 KiB cut drops `fr` |
+| 9 | 32 unknown ranges, then `de` as the 33rd | `en` | default | the 32-range cap drops `de` |
+| 10 | `zh-TW, zh;q=0.8, en;q=0.5` | `en` | header | `zh-TW` matches nothing; the bare `zh` is ignored under a higher Traditional range |
+| 11 | `zh;q=0.9, zh-TW;q=0.8` | `zh-Hans` | header | the bare `zh` ranks above Traditional |
+| 12 | `zh-Hant-HK` | `en` | default | Traditional falls through |
+| 13 | `zh-CN, zh-TW;q=0.9` | `zh-Hans` | header | alias `zh-CN` |
+| 14 | saved `ar`, header `en-GB` | `ar` | user | the saved language before the browser's |
+| 15 | explicit `fr`, saved `ar` | `fr` | explicit | the request's own choice first |
+| 16 | `fr;q=abc, ;;, es` | `es` | header | malformed ranges skipped, never thrown |
 - **Pure and edge-safe.** No I/O, no globals; it lives in `./edge` and is re-exported by `.`. The surface reads its
   inputs (header, cookie, session setting, academy row) and hands them in.
 - **Where the result goes.** Web sets `<html lang dir>` and `Content-Language`, and `Vary: Accept-Language` where a
@@ -217,6 +269,28 @@ product name stored per language on the record), and personal data. A name, a da
 always an ICU argument filled at render time. Model-facing text (an AI tool's description) stays English and is not
 a catalogue key (ADR 0084 section 4.1).
 
+#### 5.5 The agent rules this ADR touches (`AGENTS.md`)
+
+- **Rule 10 (tenant and scope from the session).** The academy default `negotiate()` uses comes only from the
+  session's tenant (section 3). A message never contains an academy name or a level word ("Branch" and the rest):
+  both arrive as ICU arguments, the name from the tenant, the level word from `useScopeLabel()` / the tenant label
+  overrides.
+- **Rule 2 (sport-agnostic).** Sport words come from `sport()` / `terminology()` in `@academorix/domain` and reach a
+  message as ICU arguments. Gen refuses an ICU `select` whose argument is a sport key (`{sport, select, football {…}
+  …}`): that would put a sport branch in the catalogue. The glossary (`docs/reviews/lang-native-read/glossary.json`,
+  moving with the catalogues) gains a `terminology` section per sport key per locale, so every translator and checker
+  uses the same pitch, court, pool and lane words that `terminology()` returns. `./edge` stays domain-free: it never
+  imports `@academorix/domain`, and an edge page that needs a sport word takes it as an argument.
+- **Rule 4, amended (writes and errors).** The API sends an error as a code and arguments; clients render
+  `errors::<code>` from the `errors` namespace in the reader's language and show that in the toast. English server
+  prose exists in development only (a `devMessage` the API strips outside the development environment). Migrating
+  today's `ApiError` prose to codes is an M4 item; `AGENTS.md` rule 4 is reworded when M4 lands.
+- **Rule 3 (money).** `formatMoney()` moves into `./edge` as the only implementation. It takes integer minor units,
+  the ISO 4217 currency code and the locale (`formatMoney(amountMinor, currency, locale)`), takes the fraction digits
+  from the currency (AED 2, KWD 3), and never takes a float. Today's two copies
+  (`packages/academorix/domain/src/billing.ts`, `packages/figentra/pdf/src/index.ts`) become re-exports in M1 and
+  are removed by M5.
+
 ### 6. Every surface speaks all fifteen
 
 English is the fallback for a missing entry on every surface, shown as English (never as a key, never empty).
@@ -237,7 +311,7 @@ English is the fallback for a missing entry on every surface, shown as English (
 | WhatsApp templates | the recipient's saved language, among the languages the template is approved in | one template per language at the provider; a missing approval falls back to the English template and is reported |
 | Calendar invites | the recipient's saved language | title and description from the module's namespace |
 | Notification inbox | the reader's current language | stored as key and arguments, rendered when read, so a language change re-renders old items |
-| Errors and validation | the requester's language | the API sends a code and arguments, never prose; clients render from `errors` |
+| Errors and validation | the requester's language | the API sends a code and arguments, never prose (development builds only add English `devMessage`); clients render `errors::<code>` (section 5.5, rule 4) |
 | Exports (CSV, spreadsheets) | the requester's language for the header row | a machine-readable export keeps stable English column ids |
 | The assistant | the member's language | answers in the member's language; approval cards take their words from the approving module's namespace |
 
@@ -257,6 +331,8 @@ ratchet baseline per rule that may only go down and blocks at zero when the migr
 | `i18n-rtl-list` | a list of right-to-left languages, or a direction picked from a locale code, outside the package |
 | `i18n-literal-string` | user-facing literal text in a surface file; today's `check.mjs` shell scope widened to every surface, including Workers, emails, PDFs and server-side message builders |
 | `i18n-hidden-fallback` | a client fallback that hides a missing key in production: `t(key) ?? "…"`, `t(key) \|\| "…"`, a literal `defaultValue`, a `catch` that returns hand-written text, or a key compared with its own output |
+| `i18n-arabic-latin-name` | an Arabic catalogue entry writes the product name in Latin letters, or a variant spelling (`Academorix`, `Academorics`, `Akademorix`, `Academoryx` and any case: one pattern, `academ[oa]ri[xks]+`, case-insensitive), in its running text; أكاديموريكس is the only Arabic form (ACA-2947). A host name, an e-mail address or a URL (`academorix.com`) is not running text and passes. Mechanical, in `./check`; it runs on every Arabic entry, including Oversight |
+| `i18n-beta-label` | a language is marked Beta anywhere: a `beta` list or flag in `readiness.config.json` or the locale definitions, or the word "Beta" beside a language name in `i18n.locales` or a picker (owner, 19 Nov) |
 | `locale-foreign-namespace`, `locale-undeclared` | ADR 0084 section 7: a module reads another module's namespace, or a namespace file has no declaration |
 
 **Missing keys at run time.** In development and CI a key missing from English throws. In production a key missing
@@ -266,14 +342,24 @@ personal data). The `en-XA` pseudo-locale marks every fallback so a screenshot p
 
 **CI renders.** Every web shell renders its route list in `en-XA` (catches literal strings, clipping at 30 to 40 per
 cent longer text, concatenation) and in `ar-XB` with a screenshot pass (catches direction faults). The phone app runs
-the same two locales in its screen tests.
+the same two locales in its screen tests. The same two passes cover the surfaces outside the shells:
+
+| Surface | What renders | How |
+| --- | --- | --- |
+| Edge pages | the state page, maintenance, outage, no-site and the status banner, each in `en-XA` and `ar-XB` | Playwright against the Worker run locally (`wrangler dev`) |
+| Emails | every template with its sample arguments | Playwright on the rendered HTML |
+| PDFs | every document kind with its sample data | the PDF rendered to page images, compared as screenshots |
+
+All of them use Playwright, keep their baselines in the repository
+(`packages/figentra/i18n/qa/baselines/<surface>/<locale>/`), and start **non-blocking**: they report in CI until the
+CTO turns them blocking.
 
 ### 8. Fonts per script
 
 | Script | Locales | Face | Notes |
 | --- | --- | --- | --- |
 | Latin | en, fr, es, pt-BR, de, tr, fil | Barlow / Barlow Condensed (brand) | latin-ext for Turkish ğ ş ı İ and the accents |
-| Cyrillic | ru | the brand Latin face where its build carries Cyrillic; otherwise a matched sans chosen in the font wave | the glyph check decides |
+| Cyrillic | ru | **Roboto** (interface and body) and **Roboto Condensed 800, upright** (display and titles) | Barlow and Barlow Condensed have no Cyrillic (the brand kit's faces carry only latin and latin-ext). Roboto is already the Russian face in Oversight (`apps/oversight/public/fonts/kit-scripts.css`, `ui.md` Oversight row) and in the design book's script table (hub book 5.5). Display follows the non-Latin rule: upright, never italic or capitals. Proposed for the owner's look; the brand-checker agent checks it |
 | Arabic | ar | Changa / Tajawal (brand) | |
 | Arabic (Persian) | fa | Vazirmatn | Persian letters and digits; as Oversight does today |
 | Arabic (Urdu) | ur | Noto Sans Arabic (Naskh) | Tajawal lacks ٹ ڈ ڑ ں ے; a Nastaliq face is the native reader's call, later |
@@ -291,31 +377,108 @@ other face at start or on a switch, with the system face until it is ready. Emai
 (no web fonts in email, `ui.md`). PDFs embed a subset of the script's face per document. Edge pages use system
 stacks only (they must render with nothing else up).
 
+**The Cyrillic face, for the owner's look.** Roboto / Roboto Condensed is proposed now so Russian has a named face on
+every surface, not only Oversight. The brand-checker agent checks it against the brand (weights, the upright display
+rule, a Russian page beside an English one in light and dark), and the owner looks at that board before M6. If the
+owner turns it down, the next candidate is IBM Plex Sans / IBM Plex Sans Condensed (open licence, Cyrillic in both).
+
+**The face map goes into `ui.md` first.** Agent rule 11 says a needed new pattern is added to `docs/standards/ui.md`
+before anyone builds it. The whole script-to-face table above (faces, weights, the upright rule, line heights, the
+fallback stacks for email and edge) is added to `ui.md` before M6 starts, as one change the brand-checker passes.
+
 **Checks.** A glyph-coverage test reads every catalogue and fails when a character is not in its script's face (or
-in the declared fallback). `readiness.config.json` records each language's font check, right-to-left check (ar, fa,
-ur) and named reader; a language is ready only with all three.
+in the declared fallback). The font check and the right-to-left check feed the one readiness rule (section 9.1).
 
 ### 9. How translations are written and reviewed
 
 - **English is the source.** A new or changed English entry enters every language's queue in the tracker
   (`tracker.mjs sync`).
 - **Codex drafts** in batches (200 entries by default) with the glossary, the product terms and the entry's context
-  (namespace, surface, length budget).
+  (namespace, surface, length budget). What a batch may carry is fixed by the privacy input rule (section 9.2).
 - **Claude checks** every batch before it lands: the same keys and the same ICU arguments (the tracker's `accept`),
   plural categories, the glossary and product terms, Arabic running text writes أكاديموريكس (ACA-2947), tone, the
   length budget, and no personal data. A failed entry goes back to the queue.
 - **A native reader** reads Arabic (Qossai) and any other language when a reader is available. Only a native
-  sign-off moves a catalogue's `review` mark to `native` and names the reader in `readiness.config.json`.
+  sign-off moves a catalogue's `review` mark to `native` and names the reader in `readiness.config.json`. Without a
+  reader, a language is `machine` with the CTO's recorded sign-off (section 9.1).
 - **Review marks per entry** are the tracker's statuses: waiting, sent, returned, checked (Claude), reviewed
   (native reader), approved. Per catalogue, `review: native | machine` stays the fail-closed switch.
 - **Legal and consent text** (the `legal` keys of each namespace, ACA-2125's data-hosting claims, the landing's legal
   keys of ACA-2837, the legal-text detector) shows the approved English in every catalogue whose review is not
   `native` until counsel or a native reader signs that language off. The legal-text tests keep it so.
-- **No Beta labels.** A language is either in the picker or not (owner, 19 Nov). A language enters production
-  pickers when its coverage of the surface's namespaces is complete apart from the legal keys and its readiness
-  checks pass.
+- **No Beta labels.** A language is either in the picker or not (owner, 19 Nov); `i18n-beta-label` keeps it so.
+  A language enters production pickers under the one readiness rule (section 9.1) and nothing else; a gap in its
+  coverage shows English through the production fallback (section 7) and is closed by the ratchet (section 10).
 - No runtime machine translation of product words: words are translated, checked and committed, never generated on
   request.
+
+#### 9.1 One readiness rule
+
+The same rule decides readiness everywhere: the readiness report, the pickers, the done-when and the translation
+track. A language is **ready** when all of these hold:
+
+1. **The font check** passed: the glyph-coverage test is green for its script's face and a person looked at a page
+   of it (section 8);
+2. **The right-to-left check** passed, for `ar`, `fa` and `ur` only: mirrored layout, numbers, arrows and the face,
+   in light and dark;
+3. **A review mark**, one of:
+   - `native`, with the named reader who signed it off; or
+   - `machine`, with the CTO's sign-off recorded in `readiness.config.json` (who, when, the Linear reference).
+
+**All fifteen languages are in the production pickers on day one under this rule.** English is the source; Arabic
+goes in as `native` (Qossai); the other thirteen go in as `machine` with the CTO's recorded sign-off once their font
+check (and, for Persian and Urdu, the right-to-left check) passes. A `machine` language moves to `native` when a
+reader signs it off; its legal text stays English until then (above).
+
+`readiness.config.json` (`packages/figentra/i18n`) takes this shape in M1, replacing today's `beta`, `readers`,
+`rtlChecked`, `rtlSweepNext` and `fontsChecked` lists (no `beta` list survives):
+
+```jsonc
+{
+  "languages": {
+    "ar": {
+      "font": { "checked": "2026-12-05", "by": "brand-checker" },
+      "rtl": { "checked": "2026-12-05", "by": "Qossai" },
+      "review": "native",
+      "reader": "Qossai",
+    },
+    "ru": {
+      "font": { "checked": "2026-12-05", "by": "brand-checker" },
+      "review": "machine",
+      "signOff": { "by": "CTO", "date": "2026-12-05", "ref": "ACA-2963" },
+    },
+  },
+  // legal and consent keys held in approved English, per language (done-when, section 12)
+  "legalHeldInEnglish": {
+    "ru": { "count": 0, "owner": "<named person>", "due": "2026-12-31" },
+  },
+}
+```
+
+The dates and counts above show the shape only. `readiness.mjs --strict` reads this file and fails on a language in
+a production picker that is not ready, on a `machine` mark with no `signOff`, on a `native` mark with no `reader`,
+and on a `legalHeldInEnglish` row with no count, owner or date.
+
+#### 9.2 The privacy input rule
+
+The translation track sends **no personal data** to Codex or Claude. A batch carries only, per entry:
+
+- the English entry, its key, its namespace, its surface and its length budget;
+- the glossary (product terms and the per-sport terminology, section 5.5).
+
+Nothing else: no record, no screenshot, no fixture, no translation memory with data in it, no arguments' values (an
+ICU argument travels as its name, `{athleteName}`, never a value). Before a batch leaves, a **pre-send scan** reads
+every field and **fails closed**: a hit holds the whole batch for a person and sends nothing. It hits on:
+
+- an e-mail address or a phone number;
+- a date (a calendar date in any common written form; a format pattern such as `DD/MM/YYYY` is allowed by an
+  explicit list);
+- an `ath_`, `per_` or `usr_` id, or any other person or athlete id prefix the analytics redaction list knows;
+- a fixture name: any person name from the fake cast (`packages/academorix/api/src/generated/fixtures/`, the design
+  cast) appearing in an entry.
+
+So Codex and Claude receive no personal data: English product text, keys and the glossary, nothing about a person.
+The scan's list of patterns lives in `./check` beside the legal-text detector and has its own tests.
 
 ### 10. The coverage ratchet
 
@@ -327,17 +490,21 @@ instead of the flat files:
 - **Scope widens** to every namespace, including the edge, emails, PDFs, push, SMS, WhatsApp templates and
   Oversight.
 - **Only down.** Per namespace and locale, the number of missing entries may not rise, except for English entries
-  added in the last 7 days (a new English entry gives the translation track one week; after that its absence fails
-  like any other). A removed translation always fails.
+  under 7 days old. An entry's age is its **first-seen date in the tracker** (`tracker.mjs sync` records it), not a
+  commit date. A removed translation always fails.
+- **An expiry opens an item, it does not stop trains.** When a new entry passes 7 days untranslated, the ratchet
+  opens (or updates) one Linear item per namespace and locale for the translation track. It does **not** turn
+  unrelated trains red: a train fails the ratchet only for a rise its own commits caused.
 - **Moves are neutral.** A namespace move changes no language's numbers (ADR 0084's parity check).
-- **Readiness.** `readiness.mjs --strict` stays the gate for a language's entry into the production pickers.
+- **Readiness.** `readiness.mjs --strict` checks the one readiness rule (section 9.1) for every language in a
+  production picker.
 
 ### 11. What this ADR does not decide
 
 Which languages come next (Traditional Chinese, Indonesian and others are a product decision), Arabic-Indic digits as
 a default (pending the owner), a Nastaliq face for Urdu (the native reader's call), a hosted translation-management
-service (the files stay the source of truth; a service may later sync to and from them), and the translation track's
-lanes, order, run time and cost (the lane report proposes them for approval).
+service (the files stay the source of truth; a service may later sync to and from them), and the native readers'
+cost and owner for the languages other than Arabic (to be agreed with the owner, section 13).
 
 ### 12. Migration (after the Window B merge)
 
@@ -345,27 +512,99 @@ Nothing moves before Window B merges: its move of `locales/` to `assets/lang/` m
 development's catalogues (Window B's tip still holds the 34,514-entry catalogue of its fork point; development holds
 38,814 with far more translated).
 
-1. **M1, the base.** The `./edge` entry and its build check; `negotiate()` with its tests (q-values, aliases,
-   caps, the order); the generated `Locale` union; the face map; `i18n-boundaries` in ratchet mode with today's
-   counts as the baseline. These do not wait for ADR 0084's waves.
+1. **M1, the base.** The `./edge` entry, its build check and `size:edge` (code and data budgets, section 1); the
+   `workerd` tests (`Intl.PluralRules`, currency `Intl.NumberFormat`) and the ICU-runtime / precompiled-evaluator
+   parity test; `formatMoney()` in `./edge` with the old copies as re-exports; `negotiate()` with its tests (the
+   section 3 vector table at least); the generated `Locale` union; the face map; the new `readiness.config.json`
+   shape (section 9.1); the pre-send privacy scan (section 9.2); `i18n-boundaries` in ratchet mode with today's counts
+   as the baseline, including `i18n-arabic-latin-name` and `i18n-beta-label`. These do not wait for ADR 0084's waves.
 2. **M2, the edge.** The state page, maintenance (ACA-2928), outage, no-site and status banner (ACA-2938) on
-   `./edge` in all fifteen; the edge chrome namespace (ADR 0084 wave E or this step, whichever lands first).
+   `./edge` in all fifteen; the edge chrome namespace (ADR 0084 wave E or this step, whichever lands first); the
+   edge pages' `en-XA` / `ar-XB` Playwright passes (non-blocking).
 3. **M3, one way to choose.** The 10 parsers and the right-to-left lists replaced by `negotiate()` and `dirOf()`;
-   the 103 unions replaced by `Locale`.
+   the 103 unions replaced by `Locale`; every `academy` input read from the session's tenant (section 3).
 4. **M4, server-side text.** Emails, PDFs, push, SMS, WhatsApp templates, calendar invites, errors and export
    headers through the server translator; a sent message records its locale; the emails' copy tables split into
-   the owning modules' namespaces as the templates move.
+   the owning modules' namespaces as the templates move; **`ApiError` prose migrated to codes and arguments**
+   (`errors::<code>`, development-only `devMessage`) and `AGENTS.md` rule 4 reworded; the email and PDF
+   `en-XA` / `ar-XB` passes (non-blocking).
 5. **M5, the surfaces.** One surface per wave, riding ADR 0084's product waves (no separate words wave): console,
-   Ops, phone, Oversight, desktop, landing, sites, help.
-6. **M6, fonts.** The face map on every surface, the glyph-coverage test, the readiness records.
-7. **The translation track** runs beside the waves once approved: staff surfaces first, then Oversight, then the
-   rest. A namespace move and a translation batch for the same keys never ride the same train.
+   Ops, phone, Oversight, desktop, landing, sites, help. **Shipped Beta labels are removed** in each surface's wave
+   (`i18n-beta-label` reaches zero; today's `beta` list in `readiness.config.json` goes in M1); the old
+   `formatMoney()` copies are deleted.
+6. **M6, fonts.** Before it starts, the face map is in `ui.md` (section 8, agent rule 11). Then the face map on every
+   surface (Roboto / Roboto Condensed for Russian once the owner has looked), the glyph-coverage test, the readiness
+   records.
+7. **MA, the Arabic product name.** A sweep of every existing Arabic entry, 38,814 in the catalogue and 9,658 in
+   Oversight (development, 1 Dec), replacing a Latin or variant-spelled product name in running text with
+   أكاديموريكس (ACA-2947), checked by Claude and read by the Arabic reader. A read-only count on development
+   `0538081ba3` finds 482 catalogue and 38 Oversight Arabic entries that carry the Latin name outside a host name
+   (candidates; the sweep decides each). The glossary's `keep` entry that tells readers to keep "Academorix" in Latin
+   inside Arabic is corrected in the same step. `i18n-arabic-latin-name` reaches zero with it. It can run as soon as
+   the Window B merge lands, beside M1.
+8. **The translation track** (section 13) runs beside the waves once the CTO confirms r2. A namespace move and a
+   translation batch for the same keys never ride the same train.
 
-**Done when:** every surface takes its language from `negotiate()` and its direction from `dirOf()`; every Worker
-uses `./edge`; `i18n-boundaries`, `locale-foreign-namespace` and `locale-undeclared` block at zero; `partialTargets`
-is empty and the ratchet covers every namespace; every language has its font check, right-to-left check where it
-applies, and a named reader or a recorded `machine` mark; Oversight speaks all fifteen; and no language's coverage
-went down on the way.
+**Done when** all of these hold:
+
+- every surface takes its language from `negotiate()` and its direction from `dirOf()`; every Worker uses `./edge`
+  within its code and data budgets;
+- `i18n-boundaries` (every rule, including `i18n-arabic-latin-name` and `i18n-beta-label`), `locale-foreign-namespace`
+  and `locale-undeclared` block at zero; `partialTargets` is empty and the ratchet covers every namespace;
+- **zero missing entries per locale and per namespace**, against the measured targets of **92,282 catalogue
+  entries and 125,263 Oversight entries** (development, 1 Dec), with exactly two exceptions:
+  - legal and consent keys held in approved English, each language's held keys recorded with a count, an owner and
+    a date in `readiness.config.json` (`legalHeldInEnglish`, section 9.1);
+  - English entries under 7 days old by their first-seen date in the tracker; an entry past 7 days opens a Linear
+    item (section 10) and does not red-gate unrelated trains;
+- every language meets the one readiness rule (section 9.1) and all fifteen are in the production pickers;
+- Oversight speaks all fifteen; the face map is in `ui.md`; and no language's coverage went down on the way.
+
+### 13. The translation track
+
+The track closes the measured gap: 92,282 catalogue entries and 125,263 Oversight entries, about 1.29 million English
+words, in thirteen languages (Arabic has no backlog: 0 missing). It starts after the CTO confirms r2 and after the
+Window B merge has landed (the catalogues move to `assets/lang/` there), with a tracker sync per language against
+development's English first.
+
+**Lanes.** Six lanes in parallel, each at a planned **2,400 entries per hour per lane** (a 200-entry batch of about
+1,050 words: about 5 minutes for the Codex draft and 4 for the Claude check, pipelined):
+
+| Lane | Languages | Entries (catalogue + Oversight) | Run at 2,400 / h |
+| --- | --- | --- | --- |
+| T1 | Malayalam | 40,962 | about 17 h |
+| T2 | Chinese (Simplified) | 40,975 | about 17 h |
+| T3 | Bengali, Hindi | 32,985 | about 14 h |
+| T4 | Persian, Urdu, Russian | 33,090 | about 14 h |
+| T5 | German, Turkish, French | 36,285 | about 15 h |
+| T6 | Filipino, Spanish, Portuguese (Brazil) | 33,248 | about 14 h |
+
+**About 1.5 days wall-clock** for all six, allowing for plan-limit parking and returned batches.
+
+**Pilot.** Each lane runs a **5-batch pilot** first (1,000 entries). A lane whose pilot runs below half the planned
+rate (under 1,200 entries per hour) stops, and the batch size or the lane split is cut again before it goes on.
+
+**Order in every lane.** Within each language: **mobile and auth first** (what families, athletes and anyone
+signing in read), **then the staff surfaces** (console, Ops, help, settings, marketing), **then Oversight**.
+
+**Plans and cap.** The track runs within the existing Codex and Claude plans; it buys nothing. A parallel cap holds
+it there: at most six lanes, one batch drafting and one batch checking per lane at a time, and a lane parks (it does
+not retry in a loop) when a plan limit answers.
+
+**Gates.**
+
+- Per batch: the pre-send privacy scan (section 9.2); the tracker's accept (the same keys, the same ICU arguments);
+  the Claude check (plural categories, the glossary and per-sport terminology, product terms, أكاديموريكس in Arabic
+  running text, tone, the length budget).
+- Per commit: `scripts/check.mjs`, the legal-text tests and detector, `i18n-boundaries`, the coverage ratchet,
+  commitlint with `Refs: ACA-2963`; about one commit per lane per 2,000 entries per language, landed in trains.
+- Legal and consent text is never translated by the track for a `machine` language (it fails closed, section 9).
+
+**Native readers.** Arabic has one (Qossai). For the other thirteen, the native readers' **cost and owner are to be
+agreed with the owner**; until then those languages are `machine` with the CTO's recorded sign-off (section 9.1).
+
+**After the backlog.** One drip lane syncs all fourteen languages daily, so a new English entry is translated well
+inside the 7-day window.
 
 ## Alternatives considered
 
@@ -377,7 +616,7 @@ went down on the way.
    has typed ICU keys, the fallback mark, the legal-text guards and the tracker; Stackra ADR 0080's layout is what
    Window C converges on. FormatJS stays the parser inside gen.
 4. **Browser preferences before the saved language** (the issue's order). Rejected: a saved choice would lose to
-   every new browser.
+   every new browser. The CTO accepted the saved-first order in the r2 review.
 5. **Store rendered notification text.** Rejected for the inbox: a language change would leave old items in the old
    language. Sent messages (email, SMS, push, WhatsApp) do record the rendered locale.
 6. **Machine translation at request time.** Rejected: legal and consent text must fail closed, quality is unchecked,
@@ -388,6 +627,12 @@ went down on the way.
    the academy default or English until Traditional exists.
 9. **Keep `partialTargets` for the languages with large gaps.** Rejected: it is why the gate reads green today while
    Malayalam and Chinese miss 80 per cent of the catalogue.
+10. **A Beta label until a native read** (the hub book's 18 Oct rule, ADR 0068). Rejected by the owner on 19 Nov; the
+    one readiness rule (section 9.1) replaces it with a recorded `machine` sign-off.
+11. **Expired 7-day entries red-gate every train.** Rejected in r2: one late translation would stop unrelated work;
+    the expiry opens a Linear item for the track instead.
+12. **Send records or screenshots to the drafting model for context.** Rejected: the track sends English text, keys
+    and the glossary only (section 9.2).
 
 ## Consequences
 
@@ -399,10 +644,14 @@ went down on the way.
 - Server-side messages render in the recipient's language and record it, which support and the delivery log need.
 - The gate gets stricter: with every language a full target, a new English entry has one week to be translated.
   This puts a steady load on the translation track; the track's lanes are sized for the backlog and then the drip.
+  An expired entry opens a Linear item and never stops an unrelated train.
 - Fonts add bytes on first load for the non-Latin, non-Arabic scripts on web; unicode-range slicing and per-locale
   preload keep it to the face the page needs.
-- Cost: the build is six steps after Window B; the translation track (about 92,000 catalogue entries and 125,000
-  Oversight entries, measured above) is the larger cost, proposed separately.
+- Cost: the build is six steps after Window B plus the Arabic name sweep; the translation track (92,282 catalogue
+  entries and 125,263 Oversight entries, section 13) is the larger cost, run within the existing Codex and Claude
+  plans; the native readers' cost for the languages other than Arabic is open with the owner.
+- Codex and Claude never receive personal data from the track (section 9.2).
+- Russian gets a named face (Roboto / Roboto Condensed) on every surface, pending the owner's look.
 
 ## Revival trigger
 

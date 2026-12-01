@@ -13,6 +13,7 @@ import {
   icuArguments,
   usedKeys,
 } from "./check";
+import { parseLegalFallbackKeys } from "./legal-detector";
 
 describe("duplicateKeys", () => {
   it("finds a repeated key that JSON.parse would silently drop", () => {
@@ -76,7 +77,15 @@ describe("compareCatalogs", () => {
 
   it("keeps the shipped Russian catalog complete and argument-compatible", () => {
     const r = compareCatalogs(en, ru, { allowIdentical: config.allowIdentical });
-    expect(r.missing).toEqual([]);
+    // Russian has no native review recorded (ACA-2987, CTO fail-closed ruling of 29 Nov 2026): it
+    // lacks exactly its legal and consent texts (legal-fallback.keys), which show the approved English.
+    const legal = new Set(
+      parseLegalFallbackKeys(
+        readFileSync(new URL("../../legal-fallback.keys", import.meta.url), "utf8"),
+      ).keys,
+    );
+    expect(r.missing.filter((k) => !legal.has(k))).toEqual([]);
+    expect(r.missing.length).toBeGreaterThan(200);
     expect(r.extra).toEqual([]);
     expect(r.argumentMismatch).toEqual([]);
     expect(r.invalid).toEqual([]);

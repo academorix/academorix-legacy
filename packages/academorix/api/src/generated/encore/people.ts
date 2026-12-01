@@ -3457,7 +3457,7 @@ export namespace people {
          * masked address. The token travels in the BODY, never the path (ACA-2952 R1: an API path lands in
          * request logs and traces). Public by design (the invitee has no account yet); rate-limited per
          * network; never a child's data. A read: it changes nothing. Unknown, expired, revoked or used →
-         * not_found.
+         * not_found. `sensitive`: the token is redacted from the request's trace (ACA-2952 v2).
          */
         public async previewFamilyInvite(params: {
     token: string

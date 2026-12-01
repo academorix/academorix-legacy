@@ -1194,7 +1194,8 @@ export namespace notifications {
          * `POST /notifications/push-devices/revoke` — revoke the caller's push device (sign-out,
          * spec 050 14.2). The push token travels in the BODY, never the path (ACA-2952 G5: an API path
          * lands in request logs and traces, and push tokens are never logged). Owner-scoped: another
-         * user's token is a silent no-op. Naturally idempotent.
+         * user's token is a silent no-op. Naturally idempotent. `sensitive`: the token is redacted from
+         * the request's trace too (ACA-2952 v2).
          */
         public async unregisterPushDevice(params: {
     token: string

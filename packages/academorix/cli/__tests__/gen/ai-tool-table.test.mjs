@@ -9,6 +9,7 @@ import {
   buildFromDisk,
   buildTable,
   CASES_PATH,
+  countDrift,
   marker,
   PLANTED,
   renderCases,
@@ -293,6 +294,16 @@ test("renderTable is a typed module, one tool per line", () => {
     /export const GENERATED_TOOLS: readonly GeneratedToolSpec\[\] = \[\n  \{"name":/,
   );
   assert.equal(out.split("\n").filter((l) => l.startsWith('  {"name"')).length, 1);
+});
+
+test("countDrift: the table's rows are the manifest's own generated count", () => {
+  const { specs } = table([manifestRow()]);
+  assert.equal(countDrift({ summary: { generated: specs.length } }, specs), null);
+  assert.match(
+    countDrift({ summary: { generated: specs.length + 1 } }, specs),
+    /counts 2 generated tools, the table has 1/,
+  );
+  assert.match(countDrift({}, specs), /no summary\.generated/);
 });
 
 // ---- eval cases ------------------------------------------------------------------------------

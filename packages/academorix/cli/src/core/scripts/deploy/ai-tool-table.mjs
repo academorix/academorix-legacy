@@ -457,6 +457,18 @@ export async function runtimeCheck(repoRoot, specs, cases = null) {
   return errors;
 }
 
+/**
+ * The generated-tool count is derived, never typed: the table's rows must be the manifest's
+ * `summary.generated`. Returns the sentence to fail with, or null when they agree. Pure.
+ */
+export function countDrift(manifest, specs) {
+  const declared = manifest?.summary?.generated;
+  if (typeof declared !== "number") return `${MANIFEST_PATH} has no summary.generated count.`;
+  return declared === specs.length
+    ? null
+    : `the manifest counts ${declared} generated tools, the table has ${specs.length}: run \`pnpm api:mcp-manifest\` and \`pnpm ai:tool-table\`.`;
+}
+
 export function buildFromDisk(repoRoot = root) {
   const manifest = readJson(join(repoRoot, MANIFEST_PATH));
   if (!manifest) throw new Error(`${MANIFEST_PATH} is missing: run \`pnpm api:mcp-manifest\``);
@@ -490,6 +502,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const cur = existsSync(target) ? readFileSync(target, "utf8") : "";
     if (cur !== out) {
       console.error(`${TABLE_PATH} is stale: run \`pnpm ai:tool-table\`.`);
+      process.exit(1);
+    }
+    const drift = countDrift(readJson(join(root, MANIFEST_PATH), null), specs);
+    if (drift) {
+      console.error(drift);
       process.exit(1);
     }
     console.log(`ai tool table up to date (${specs.length} tools)`);

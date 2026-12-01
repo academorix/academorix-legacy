@@ -10,8 +10,16 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { UI_ROUTE_IDS, UI_ROUTES, UI_CREATE_FLOWS, UI_SHEET_KINDS, UI_SHEETS, RECORD_TYPE_KEYS } =
-  await import("@academorix/domain");
+const {
+  UI_ROUTE_IDS,
+  UI_ROUTES,
+  UI_CREATE_FLOWS,
+  UI_SHEET_KINDS,
+  UI_SHEETS,
+  RECORD_TYPE_KEYS,
+  uiRouteCounts,
+  uiRouteIdsFor,
+} = await import("@academorix/domain");
 const { CONSOLE_ROUTES, CONSOLE_SHEETS, CONSOLE_CREATE, listPath, recordPath, routeIdOfPath } =
   await import("../../src/components/platform/ui-tools/registry.ts");
 const { announcementFor, CONSOLE_GLOBAL_ACTIONS, hasUndo, listOnPath, planUiOp, statusOf, undoOp } =
@@ -20,6 +28,11 @@ const { announcementFor, CONSOLE_GLOBAL_ACTIONS, hasUndo, listOnPath, planUiOp, 
 const screen = [...CONSOLE_GLOBAL_ACTIONS, "set_filter", "set_search"];
 const at = { pathname: "/finance/invoices", search: "?q=omar", screen };
 const frame = (action, tier, args = {}) => ({ uiId: "ui1", action, tier, args });
+
+test("the console maps exactly the routes the domain derives for it (no hand-kept count)", () => {
+  assert.deepEqual(Object.keys(CONSOLE_ROUTES).sort(), [...uiRouteIdsFor("console")].sort());
+  assert.equal(Object.keys(CONSOLE_ROUTES).length, uiRouteCounts().console);
+});
 
 test("every console route id has a path; mobile-only ones have none", () => {
   for (const id of UI_ROUTE_IDS)

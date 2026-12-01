@@ -38,6 +38,106 @@ const tiles = (name: string, required = true) =>
     { required, preview: { select: { title: "name" } } },
   );
 
+/** A channel a campaign is sent on today (`MARKETING_CHANNELS`); a Coming one is never listed. */
+const REACH_KINDS = [
+  { title: "Email", value: "email" },
+  { title: "Push", value: "push" },
+  { title: "In the app", value: "inApp" },
+  { title: "Text", value: "sms" },
+] as const;
+
+/**
+ * The Marketing hero's reach stage (ACA-2940, hero A "One yes, every channel"): every word of the
+ * stage; the drawing and the places are the landing's.
+ */
+const reach = obj(
+  "reach",
+  [
+    text("label", {
+      required: true,
+      rows: 3,
+      description: "The whole stage described for a screen reader (it is one picture).",
+    }),
+    str("academy", req),
+    str("now", { required: true, description: 'The short time on the channel tiles ("now").' }),
+    str("draft", { required: true, description: 'The composer\'s status chip ("Draft").' }),
+    str("campaign", {
+      required: true,
+      description: "The campaign's title; also the push, in-app and website banner title.",
+    }),
+    str("when", req),
+    str("yesCount", { required: true, description: 'How many said yes ("412").' }),
+    str("yesLabel", { required: true, description: '"guardians said yes"' }),
+    objList(
+      "checks",
+      "growReachCheck",
+      [
+        str("kind", {
+          required: true,
+          list: [
+            { title: "Done", value: "ok" },
+            { title: "Left out", value: "out" },
+            { title: "Under-18 guard", value: "guard" },
+          ],
+        }),
+        str("text", req),
+      ],
+      { required: true, preview: { select: { title: "text" } } },
+    ),
+    str("approve", {
+      required: true,
+      description: "The composer's own button, part of the frame.",
+    }),
+    obj("push", [str("label", req), str("clock", req), str("date", req), str("body", req)]),
+    obj("email", [
+      str("label", req),
+      str("folder", req),
+      objList(
+        "rows",
+        "growReachMail",
+        [str("from", req), str("time", req), str("subject", req), bool("unread")],
+        { required: true, preview: { select: { title: "subject" } } },
+      ),
+    ]),
+    obj("sms", [str("label", req), text("body", { required: true, rows: 2 })]),
+    obj("inApp", [str("label", req), str("body", req), str("link", req)]),
+    obj("record", [
+      str("label", req),
+      objList(
+        "rows",
+        "growReachRecordRow",
+        [
+          str("kind", { required: true, list: REACH_KINDS }),
+          str("label", req),
+          str("value", { required: true, description: '"Yes · 14 Nov"' }),
+          bool("yes", { description: "A yes (a check) or a no (a minus)." }),
+        ],
+        { required: true, preview: { select: { title: "label", subtitle: "value" } } },
+      ),
+      str("note", req),
+    ]),
+    obj("unsubscribe", [str("label", req), str("body", req), str("chip", req)]),
+    obj("site", [str("label", req), str("host", req), str("link", req)]),
+    obj("results", [
+      str("label", req),
+      str("count", req),
+      str("countLabel", req),
+      str("amount", { required: true, description: "An invented sample figure, never a price." }),
+      str("note", req),
+    ]),
+    str("leftOut", req),
+    str("child", req),
+    str("more", {
+      required: true,
+      description: 'The phone\'s label over the parts it shows as chips ("Also").',
+    }),
+  ],
+  {
+    description:
+      "The reach stage in place of the scene (Marketing). Only channels a campaign is sent on today; a Coming one stays in the works rows.",
+  },
+);
+
 export const growHero = defineSection(
   "growHero",
   "Capability hero (words beside the scene)",
@@ -76,6 +176,7 @@ export const growHero = defineSection(
     }),
     shot("shot", { required: true, description: "The scene beside the words." }),
     shot("phoneShot", { description: "The phone composition of the scene." }),
+    reach,
     shot("wide", { description: "A wide screen under the words, cut by the hero's bottom edge." }),
     status("wideStatus"),
   ],

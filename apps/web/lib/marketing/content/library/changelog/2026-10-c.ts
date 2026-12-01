@@ -98,6 +98,7 @@ export const RELEASES_2026_10_C = [
           "**App:** coaches take the register and run roll-call. Athletes follow their progress, goals, awards and results, and share their cards. Staff actions wait in a queue when the connection drops.",
           "**Website:** English, Arabic and Russian, the five plans and a free trial, the resource library and an enquiry form.",
           "**Safety:** each academy's data stays separate. Two-step verification and passkeys for everyone. A guardian reaches a child's record only after confirming their email. Support staff act inside an academy only with a recorded grant. Sensitive actions are kept in an audit log. Analytics run only after you say yes. Delete your account from inside the app.",
+          "**Correction, 1 December 2026:** Payroll is not available yet.",
         ],
       },
       ar: {
@@ -111,6 +112,7 @@ export const RELEASES_2026_10_C = [
           "**التطبيق:** يسجّل المدرّبون الحضور ويجرون نداء الأسماء. ويتابع الرياضيون تقدّمهم وأهدافهم وجوائزهم ونتائجهم ويشاركون بطاقاتهم. وتنتظر إجراءات الطاقم في قائمة عند انقطاع الاتصال.",
           "**الموقع:** بالإنجليزية والعربية والروسية، مع الباقات الخمس وتجربة مجانية ومكتبة الموارد ونموذج استفسار.",
           "**الأمان:** تبقى بيانات كل أكاديمية منفصلة. التحقق بخطوتين ومفاتيح المرور للجميع. ولا يصل ولي الأمر إلى سجل الطفل إلا بعد تأكيد بريده الإلكتروني. ولا يعمل فريق الدعم داخل أكاديمية إلا بإذن مسجَّل. وتُحفظ الإجراءات الحساسة في سجل تدقيق. ولا تعمل التحليلات إلا بعد موافقتك. واحذف حسابك من داخل التطبيق.",
+          "**تصحيح، 1 ديسمبر 2026:** الرواتب غير متاحة بعد.",
         ],
       },
       ru: {
@@ -124,6 +126,7 @@ export const RELEASES_2026_10_C = [
           "**Приложение:** тренеры отмечают посещаемость и проводят перекличку. Спортсмены следят за прогрессом, целями, наградами и результатами и делятся своими карточками. Действия сотрудников ждут в очереди, когда пропадает связь.",
           "**Сайт:** на английском, арабском и русском, пять тарифов и бесплатный пробный период, библиотека материалов и форма запроса.",
           "**Безопасность:** данные каждой академии хранятся отдельно. Двухэтапная проверка и ключи доступа для всех. Опекун получает доступ к карточке ребёнка только после подтверждения своей почты. Поддержка действует внутри академии только по записанному разрешению. Важные действия попадают в журнал аудита. Аналитика работает только после вашего согласия. Аккаунт можно удалить прямо из приложения.",
+          "**Исправление от 1 декабря 2026 года:** расчёт зарплат пока недоступен.",
         ],
       },
     },

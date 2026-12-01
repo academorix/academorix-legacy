@@ -1,5 +1,6 @@
 /**
- * `/delete-account/<token>` — the page the website's deletion email opens (ACA-2557, Legal v2.2
+ * `/delete-account#token=…` (ACA-2952: the token in the fragment; an older `/delete-account/<token>`
+ * gets one no-store redirect to it) — the page the website's deletion email opens (ACA-2557, Legal v2.2
  * T10: the web request pathway of /legal/delete-account). The visitor asked on the delete-account
  * page; identity mailed a single-use link to the account's own address. Nothing happens on opening
  * it (a mail scanner may open it first): the account is deleted only when the visitor presses
@@ -9,6 +10,8 @@
  * address; its metadata is generic, `noindex`, with no Referer. Board PayLinkPage's shape: the plain
  * public shell, one 520 px column, the eyebrow and the title, then one notice per state.
  */
+import { redirect } from "next/navigation";
+
 import { Eyebrow, Title } from "@/components/land/kit/base";
 import { PlainShell } from "@/components/land/shell/plain-shell";
 import {
@@ -126,7 +129,7 @@ const LABELS: Record<CopyLocale, DeleteAccountLabels> = {
   },
 };
 
-type Params = { params: Promise<{ locale: string; token: string }> };
+type Params = { params: Promise<{ locale: string; token?: string }> };
 
 const localeOf = (raw: string): Locale => (isLocale(raw) ? raw : DEFAULT_LOCALE);
 
@@ -144,6 +147,12 @@ export function deleteAccountRoute() {
     async Page({ params }: Params) {
       const { locale: raw, token } = await params;
       const locale = localeOf(raw);
+      // ACA-2952: an older link's token in the path: ONE redirect to the fragment form (the route's
+      // headers make it no-store, no-referrer; next.config.mjs). Nothing logs it.
+      if (token)
+        redirect(
+          `${localePath("/delete-account", locale)}#${new URLSearchParams({ token }).toString()}`,
+        );
       const labels = LABELS[copyLocale(locale)];
       return (
         <section aria-labelledby="delete-account-title" className="pay">
@@ -159,7 +168,7 @@ export function deleteAccountRoute() {
               home={localePath("/", locale)}
               labels={labels.form}
               requestPage={localePath("/legal/delete-account#request", locale)}
-              token={token}
+              token={null}
             />
           </div>
         </section>

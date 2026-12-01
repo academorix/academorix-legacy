@@ -37,13 +37,13 @@ describe("web deletion link", () => {
   it("opens the page under the request's language prefix, English unprefixed", () => {
     const t = "x".repeat(43);
     expect(webDeletionPageUrl("https://academorix.com", t, "en", SITE_LOCALES)).toBe(
-      `https://academorix.com/delete-account/${t}`,
+      `https://academorix.com/delete-account#token=${t}`,
     );
     expect(webDeletionPageUrl("https://academorix.com/", t, "ar", SITE_LOCALES)).toBe(
-      `https://academorix.com/ar/delete-account/${t}`,
+      `https://academorix.com/ar/delete-account#token=${t}`,
     );
     expect(webDeletionPageUrl("https://academorix.com", t, "zh-Hans", SITE_LOCALES)).toBe(
-      `https://academorix.com/zh-hans/delete-account/${t}`,
+      `https://academorix.com/zh-hans/delete-account#token=${t}`,
     );
   });
 
@@ -51,7 +51,7 @@ describe("web deletion link", () => {
     const t = "y".repeat(43);
     for (const l of [null, undefined, "", "xx", "../admin", "ar/../../x"])
       expect(webDeletionPageUrl("https://staging.academorix.com", t, l, SITE_LOCALES)).toBe(
-        `https://staging.academorix.com/delete-account/${t}`,
+        `https://staging.academorix.com/delete-account#token=${t}`,
       );
   });
 });

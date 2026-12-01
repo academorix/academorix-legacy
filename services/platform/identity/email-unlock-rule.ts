@@ -136,7 +136,7 @@ export const linkIdHash = (linkId: string): string =>
 
 /** The console page a link opens (relative to the console's origin). */
 export const wasntMePath = (token: string): string =>
-  `/security/wasnt-me?token=${encodeURIComponent(token)}`;
+  `/security/wasnt-me#${new URLSearchParams({ token }).toString()}`;
 
 /**
  * A salted hash of the caller's IP or user agent for the audit line (`ipHash` / `uaHash`), or

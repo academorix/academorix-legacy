@@ -46,9 +46,28 @@ const SIGNED_PUBLIC_ID = /^[a-z]{2,4}_[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}$
 /**
  * Top-level routes whose next segment is always a credential or a record reference, whatever it
  * looks like: the staff invite link `/i/<code>` (ACA-2144) and the record link `/r/<ref>` (a
- * display id or a QR token, spec 056 §16).
+ * display id or a QR token, spec 056 §16). ACA-2952 (gap G1): every older link form that put a
+ * token in a path segment too, on the website, the academy sites and the app's routes: a family
+ * invite `/join/<token>`, a share `/s/<token>`, a pay link `/pay/<token>`, a certificate `/c/<token>`,
+ * a live scoreboard `/live/<token>`, an account deletion `/delete-account/<token>`, an authority
+ * invitation `/invitation/<token>` and a site preview `/~preview/<token>`. A language prefix
+ * (`/ar/join/<token>`) is read through.
  */
-const OPAQUE_ROUTES: readonly string[] = ["i", "r"];
+const OPAQUE_ROUTES: readonly string[] = [
+  "i",
+  "r",
+  "join",
+  "s",
+  "pay",
+  "c",
+  "live",
+  "delete-account",
+  "invitation",
+  "~preview",
+];
+
+/** A language prefix a site path may start with (`/ar/…`, `/zh-hans/…`). */
+const LOCALE_SEGMENT = /^[a-z]{2}(?:-[a-z]{2,4})?$/i;
 
 function isIdSegment(seg: string): boolean {
   return (
@@ -64,7 +83,7 @@ function isIdSegment(seg: string): boolean {
 
 /**
  * `/players/ath_12?tab=medical#x` → `/players/:id`. Emails, long numbers, display ids and signed
- * ids become `:id` too, and so does whatever follows `/i/` or `/r/`. The path is normalised before
+ * ids become `:id` too, and so does whatever follows an opaque route (`/i/`, `/r/`, `/join/` …). The path is normalised before
  * it is scrubbed: percent-decoded once (a malformed escape makes the whole path REDACTED) and
  * repeated slashes collapsed, so `//i/<code>` and `/i%2F<code>` are scrubbed like `/i/<code>`.
  */
@@ -78,10 +97,17 @@ export function normalizePath(value: string): string {
   // An escaped `?` or `#` (`%3F`, `%23`) ends the path too once decoded.
   const path = (decoded.split(/[?#]/)[0] ?? "").replace(/\/{2,}/g, "/");
   const raw = path.split("/");
-  const opaque = raw[0] === "" && OPAQUE_ROUTES.includes(raw[1]?.toLowerCase() ?? "");
+  const opaqueAt = (i: number) =>
+    raw[0] === "" && OPAQUE_ROUTES.includes(raw[i]?.toLowerCase() ?? "");
+  // The segment after an opaque route (read through a language prefix), else none.
+  const credentialIndex = opaqueAt(1)
+    ? 2
+    : LOCALE_SEGMENT.test(raw[1] ?? "") && opaqueAt(2)
+      ? 3
+      : -1;
   const segments = raw.map((seg, i) => {
     if (!seg) return seg;
-    if (i === 2 && opaque) return ":id";
+    if (i === credentialIndex) return ":id";
     return isIdSegment(seg) ? ":id" : seg.slice(0, 64);
   });
   return segments.join("/") || "/";

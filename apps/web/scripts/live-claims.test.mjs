@@ -54,7 +54,10 @@
  *      WhatsApp number reads live in staging and development, Coming in production, by the same
  *      `storeAddOnConfig` as its status). The nine Coming partner apps (the Ads connector, Meta,
  *      TikTok, QuickBooks, Xero, Odoo, Zendesk, Freshdesk, Tawk.to) are named so none can drop out;
- *   4g. academies in a country (ACA-2945 re-merge, ACA-2946): nothing on the landing says where
+ *   4g. release notes (lt7, ACA-2971): a release note that names an app Coming in production carries
+ *      a dated correction line that names it; the apps and their names are generated from the
+ *      availability list (`comingInProduction`) and the catalogue's English names, never a hand list;
+ *   4h. academies in a country (ACA-2945 re-merge, ACA-2946): nothing on the landing says where
  *      "our first academies train" with a country or region after it, in English, and no dictionary
  *      (Arabic, Russian, the twelve) keeps such a line; on the About page no served string, in
  *      English, Arabic or Russian, puts academies in a country or region ("academies in Saudi
@@ -820,7 +823,7 @@ function vatInvoiceClaims(roots, dict, lang, registered = VAT_REGISTERED) {
   return out;
 }
 
-/* ─── 4g. academies in a country (ACA-2945 re-merge, ACA-2946) ──────────────────────────────── */
+/* ─── 4h. academies in a country (ACA-2945 re-merge, ACA-2946) ──────────────────────────────── */
 
 /** Every ISO region's name in one language (ICU), longest first; codes ICU cannot name are left out. */
 function regionNames(lang) {
@@ -1179,6 +1182,115 @@ test("e-invoicing: a release note that names ZATCA carries its dated correction 
     ru: e.ru,
   }));
   assert.ok(changelogClaims(ZATCA, planted).length >= 2, "no correction, and ar/ru out of step");
+});
+
+/**
+ * Release notes name store apps (lt7, ACA-2971): every app Coming in production gets a release-note
+ * gate generated from the availability list (`comingInProduction`: the generated catalogue's
+ * production availability, the status source and the not-configured list), never a hand list. Its
+ * names are the app's English name in the catalogue and that name's head before " and " ("Payroll
+ * and WPS" is named "payroll" in a note). A note that names one keeps its history and carries a
+ * dated correction line that names it, in English, Arabic and Russian (`changelogClaims`).
+ */
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function appNamePattern(entry) {
+  const name = entry?.name?.en;
+  if (typeof name !== "string" || !name.trim()) return undefined;
+  const terms = [...new Set([name, name.split(/ and | & /)[0]])].map((t) => escapeRegExp(t.trim()));
+  return new RegExp(`\\b(?:${terms.join("|")})\\b`, "i");
+}
+
+function comingAppNoteGates(catalogue = STORE_CATALOGUE, store = STORE) {
+  const coming = comingInProduction(catalogue, store);
+  const entries = new Map((catalogue.entries ?? []).map((e) => [e.id, e]));
+  return [...coming].map((id) => ({ key: id, names: appNamePattern(entries.get(id)) }));
+}
+
+test("release notes: one that names an app Coming in production carries its dated correction (lt7)", () => {
+  const gates = comingAppNoteGates();
+  for (const gate of gates)
+    assert.ok(gate.names, `${gate.key}: Coming, but no name in the catalogue`);
+  for (const id of [...NINE_COMING, "payroll"])
+    assert.ok(
+      gates.some((g) => g.key === id),
+      `${id} dropped out of the Coming set`,
+    );
+  assert.deepEqual(
+    gates.flatMap((g) => changelogClaims(g)),
+    [],
+  );
+  // The 2026-10-13 note announces Payroll: it carries "Payroll is not available yet."
+  const payroll = CHANGELOG.find((e) => e.en.slug === "payroll-pos-family-invites");
+  assert.ok(
+    payroll.en.body.some((b) =>
+      b.children
+        .map((c) => c.text)
+        .join("")
+        .endsWith("Payroll is not available yet."),
+    ),
+  );
+});
+
+test("release notes: the generated gates fail on planted notes and planted Coming apps (lt7)", () => {
+  const strip = (doc) => ({
+    ...doc,
+    body: doc.body.filter(
+      (b) => !b.children.some((c) => /^Correction|^تصحيح|^Исправление/.test(c.text)),
+    ),
+  });
+  const gates = comingAppNoteGates();
+  const payroll = gates.find((g) => g.key === "payroll");
+  // Planted: the Payroll notes without their correction lines fail (en), and ar/ru fall out of step.
+  const planted = CHANGELOG.filter((e) => payroll.names.test(JSON.stringify(e.en))).map((e) => ({
+    en: strip(e.en),
+    ar: e.ar,
+    ru: e.ru,
+  }));
+  assert.ok(planted.length >= 2, "the 2026-10-13 note and Academorix 1.0 name payroll");
+  const claims = changelogClaims(payroll, planted);
+  assert.ok(claims.some((c) => c.includes("payroll-pos-family-invites") && c.includes("no dated")));
+  assert.ok(claims.some((c) => c.includes("(ar)")) && claims.some((c) => c.includes("(ru)")));
+  // Planted: a correction line that does not name the app does not count.
+  const other = planted.map((e) => ({
+    ...e,
+    en: {
+      ...e.en,
+      body: [
+        ...e.en.body,
+        {
+          children: [
+            { text: "Correction, 1 December 2026:", marks: ["strong"] },
+            { text: " Something else is not available yet." },
+          ],
+        },
+      ],
+    },
+  }));
+  assert.ok(changelogClaims(payroll, other).some((c) => c.includes("no dated correction")));
+  // Planted: an app turns Coming in production in the availability list; its gate is generated
+  // and the notes that name it without a correction fail.
+  const catalogue = {
+    entries: [
+      ...STORE_CATALOGUE.entries,
+      {
+        id: "plant-refunds",
+        name: { en: "Refunds and credit", ar: "x" },
+        availability: { production: { status: "coming" } },
+      },
+    ],
+  };
+  const plantGate = comingAppNoteGates(catalogue).find((g) => g.key === "plant-refunds");
+  assert.ok(plantGate, "a Coming app of the availability list gets a gate");
+  assert.ok(plantGate.names.test("Refunds show clearer states."), "named by its head");
+  assert.ok(changelogClaims(plantGate).length >= 1);
+  // An app with no name in the catalogue is reported, not skipped.
+  assert.equal(
+    comingAppNoteGates({
+      entries: [{ id: "nameless", availability: { production: { status: "coming" } } }],
+    }).find((g) => g.key === "nameless").names,
+    undefined,
+  );
 });
 
 test("the Coming-line check fails on planted lines (lt6)", () => {

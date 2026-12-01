@@ -1,8 +1,9 @@
 import type { BootstrapConfig, Cached } from "@academorix/api";
 
 /*
- * A staff invite being opened (ACA-2144). The emailed link `/i/<code>` (or an older email's
- * `/invite/accept?token=…`) is read ONCE, at boot, by `captureInviteLink` (lib/invite-capture.ts,
+ * A staff invite being opened (ACA-2144). The emailed link `/invite/accept#code=<code>` (ACA-2952: the
+ * code in the fragment, never the path or query; the Worker answers an older email's `/i/<code>` or
+ * `/invite/accept?token=…` with one no-store redirect to the fragment form) is read ONCE, at boot, by `captureInviteLink` (lib/invite-capture.ts,
  * the first import of main.tsx): before the router, analytics or error reporting read the
  * address. The code is held in this module's memory only, the address bar becomes
  * `/invite/accept` (`history.replaceState`, so the history never keeps it) and the page asks for
@@ -38,17 +39,27 @@ const TOKEN = /^[\w.~-]{8,200}$/;
 let held: HeldInvite | null = null;
 let academySlug: string | null = null;
 
-/** The invite in an address (path + query), or null. Pure: tested without a browser. */
-export function inviteFromLocation(pathname: string, search: string): HeldInvite | null {
+/** The code's shape in the fragment (`#code=K7QM-4XPA`). */
+const CODE = /^[0-9A-Za-z-]{4,16}$/;
+
+/**
+ * The invite in an address (path + query + fragment), or null. Pure: tested without a browser. The
+ * fragment form is the one emails carry (ACA-2952); the path and query forms are older links that
+ * reached the page without the Worker's redirect (a local dev server).
+ */
+export function inviteFromLocation(pathname: string, search: string, hash = ""): HeldInvite | null {
   const code = CODE_LINK.exec(pathname)?.[1];
   if (code) return { code };
   if (pathname.replace(/\/+$/, "") !== INVITE_PATH) return null;
-  const token = new URLSearchParams(search).get("token");
+  const frag = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+  const fragCode = frag.get("code");
+  if (fragCode && CODE.test(fragCode)) return { code: fragCode };
+  const token = frag.get("token") ?? new URLSearchParams(search).get("token");
   return token && TOKEN.test(token) ? { token } : null;
 }
 
 interface BootWindow {
-  location: { pathname: string; search: string };
+  location: { pathname: string; search: string; hash?: string };
   history: { replaceState(data: unknown, unused: string, url: string): void };
   document?: Document;
 }
@@ -58,7 +69,7 @@ interface BootWindow {
  * `replaceState` with no state drops the query, the hash and any router state at once.
  */
 export function captureInviteLink(w: BootWindow): boolean {
-  const found = inviteFromLocation(w.location.pathname, w.location.search);
+  const found = inviteFromLocation(w.location.pathname, w.location.search, w.location.hash ?? "");
   // A stored token from a build before ACA-2144 is dropped wherever the app opens.
   dropLegacyCopy();
   if (!found) return false;

@@ -90,7 +90,7 @@ function linkTokenOf(email: string): string {
   expect(entry?.kind).toBe("email_unlock");
   const url = new URL(entry!.url);
   expect(url.pathname).toBe("/security/wasnt-me");
-  return url.searchParams.get("token") ?? "";
+  return new URLSearchParams(url.hash.slice(1)).get("token") ?? "";
 }
 
 const readFlag = emailStepUpGate.read;
@@ -162,7 +162,7 @@ describe("an email unlock by a member with a passkey (flag on)", () => {
       title: "Your console was unlocked with an email code",
     });
     expect((intent.data as { surface: string; link: string }).surface).toBe("step_up");
-    expect((intent.data as { link: string }).link).toMatch(/^\/security\/wasnt-me\?token=wm1\./);
+    expect((intent.data as { link: string }).link).toMatch(/^\/security\/wasnt-me#token=wm1\./);
     // Nothing personal beyond the member's own account: no name, child or address in the words.
     expect(`${intent.title} ${intent.body}`).not.toMatch(/Reem|@|athlete/i);
   });

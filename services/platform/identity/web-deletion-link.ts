@@ -26,8 +26,10 @@ export const webDeletionIdentifier = (token: string): string =>
   `${WEB_DELETION_IDENTIFIER_PREFIX}${createHash("sha256").update(token).digest("hex")}`;
 
 /**
- * The page the link opens: `<site>/delete-account/<token>`, under the language prefix the request
- * was made in (`/ar/…`; English has none). A language the site does not serve gets English.
+ * The page the link opens: `<site>/delete-account#token=<token>` (ACA-2952: the token in the fragment,
+ * never the path or query), under the language prefix the request was made in (`/ar/…`; English has
+ * none). A language the site does not serve gets English. An older `/delete-account/<token>` link is
+ * redirected once by the site.
  */
 export function webDeletionPageUrl(
   siteUrl: string,
@@ -38,5 +40,5 @@ export function webDeletionPageUrl(
   const origin = siteUrl.replace(/\/+$/, "");
   const lang = locale?.toLowerCase();
   const prefix = lang && lang !== "en" && siteLocales.includes(lang) ? `/${lang}` : "";
-  return `${origin}${prefix}/delete-account/${encodeURIComponent(token)}`;
+  return `${origin}${prefix}/delete-account#${new URLSearchParams({ token }).toString()}`;
 }

@@ -52,15 +52,15 @@ describe("account emails (React Email)", () => {
     {
       kind: "verify_email",
       to: "a@example.test",
-      url: "https://x.test/v?token=t1",
+      url: "https://x.test/v#token=t1",
       firstName: "Sara",
     },
-    { kind: "magic_link", to: "a@example.test", url: "https://x.test/m?token=t2" },
+    { kind: "magic_link", to: "a@example.test", url: "https://x.test/m#token=t2" },
     { kind: "account_exists", to: "a@example.test", url: "http://localhost:3200/sign-in" },
     {
       kind: "reset_password",
       to: "a@example.test",
-      url: "http://localhost:3200/reset-password?token=t3",
+      url: "http://localhost:3200/reset-password#token=t3",
     },
     {
       kind: "new_sign_in",
@@ -86,7 +86,7 @@ describe("account emails (React Email)", () => {
 
   it("puts the link in both parts and points account-exists at the console reset page", async () => {
     const reset = await renderAuthEmail(cases[3]!, "en");
-    expect(reset.text).toContain("http://localhost:3200/reset-password?token=t3");
+    expect(reset.text).toContain("http://localhost:3200/reset-password#token=t3");
     const exists = await renderAuthEmail(cases[2]!, "ar");
     expect(exists.html).toContain("http://localhost:3200/forgot-password");
     const alert = await renderAuthEmail(cases[4]!, "ar");
@@ -106,7 +106,7 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     const link = new URL(entry!.url);
     expect(link.origin).toBe("http://localhost:3200");
     expect(link.pathname).toBe("/reset-password");
-    const token = link.searchParams.get("token")!;
+    const token = new URLSearchParams(link.hash.slice(1)).get("token")!;
     expect(token.length).toBeGreaterThan(10);
 
     await expect(identity.resetPassword({ token, newPassword: "short" })).rejects.toMatchObject({
@@ -140,7 +140,7 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     const link = new URL(devOutboxEntry(ops.address)!.url);
     expect(link.origin).toBe(opsOrigin());
     expect(link.pathname).toBe("/reset-password");
-    expect(link.searchParams.get("token")!.length).toBeGreaterThan(10);
+    expect(new URLSearchParams(link.hash.slice(1)).get("token")!.length).toBeGreaterThan(10);
 
     // Any other origin, even a trusted one, falls back to the sign-in host's page.
     const other = await verifiedAccount("reset-other");

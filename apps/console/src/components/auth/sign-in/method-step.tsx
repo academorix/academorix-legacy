@@ -36,6 +36,7 @@ export function MethodStep({
   onPasskey,
   onSocial,
   turnstile,
+  passwordTurnstile,
 }: {
   chosen: Chosen<Workspace>;
   plan: MethodPlan;
@@ -53,6 +54,8 @@ export function MethodStep({
   onSocial: (provider: SocialProvider) => void;
   /** The Turnstile check for the sign-in link (ACA-2170), when the server asks for one. */
   turnstile?: ReactNode;
+  /** The Turnstile check for password sign-in (ACA-2952 wave 2), when the server asks for one. */
+  passwordTurnstile?: ReactNode;
 }) {
   const t = useT();
   const w = chosen.workspace;
@@ -131,6 +134,7 @@ export function MethodStep({
               {t("console.passwordReset.forgotLink")}
             </Link>
           </p>
+          {passwordTurnstile}
           <Button
             fullWidth
             isPending={busy === "password"}

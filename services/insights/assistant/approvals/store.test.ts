@@ -117,7 +117,9 @@ function whatsappIds(out: IssueResult) {
 function emailLink(out: IssueResult, action: string) {
   if (out.kind !== "controls" || out.form.channel !== "email") throw new Error("no links");
   const url = new URL(out.form.email.links.find((l) => l.action === action)?.url ?? "");
-  return { c: url.searchParams.get("c") ?? "", s: url.searchParams.get("s") ?? "" };
+  // ACA-2952: the signature is in the fragment.
+  const s = new URLSearchParams(url.hash.slice(1)).get("s") ?? "";
+  return { c: url.searchParams.get("c") ?? "", s };
 }
 
 const rows = (tenantId: string) =>

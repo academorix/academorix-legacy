@@ -14,8 +14,9 @@
  * - `/contact` (board LandContact, revamped by ACA-2339, design
  *   ui-landing-pages-designs/contact.html): the hero's "I am…" picker leads to the route that fits
  *   (the choice in the URL hash), beside the "Write to us" form; safeguarding and data and privacy
- *   stay in an always-on band; where we are (a drawn plate beside the facts and the working week)
- *   now comes before the help chat band, as in the design.
+ *   stay in an always-on band; where we are (the night-flight map from the visitor's time zone to
+ *   our office in Dubai, ACA-2941, board ContactMap B, its instruments and the facts under it)
+ *   comes before the help chat band, as in the design.
  * - `/careers` (boards LandCareers, LandCareersEmpty): replaces the careers page of
  *   `docs/pages.ts`. Hidden while `siteSettings.careersVisible` is false (the route redirects to
  *   /about), like before. No role is open, so the empty card shows; hiring steps and benefits
@@ -37,11 +38,11 @@ import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { PRESS_FILES } from "../../../press-files";
 import { PRESS_SHEET_HREF } from "../../../press-sheet";
+import { LOCALES } from "../../../../i18n/locale";
 import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../../site";
 import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
-import { LOCALES } from "../../../../i18n/locale";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -804,43 +805,72 @@ const CONTACT: PageDoc = {
       },
     },
     {
+      // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026): the map from the
+      // visitor's time zone to our office in Dubai, its instruments and the facts under it. The map
+      // marks only our office (Dubai) and where academy data is stored (Doha); no country is drawn
+      // as where academies are. The local options sit under "Where we work" (CTO, 1 Dec).
       _type: "companyFacts",
       _key: "facts",
       anchor: "where",
-      layout: "place",
+      layout: "flight",
       eyebrow: "Where we are",
-      title: "From the Emirates to the Gulf's academies",
+      title: "From the Emirates to academies everywhere",
       titleMark: "Emirates",
       place: {
         title: "United Arab Emirates",
         body: `${LEGAL_ENTITY.legalName}. Visits by appointment.`,
         zone: "GMT+4",
       },
+      flight: {
+        screenLabel: "Where we are: a flight map to our office in Dubai",
+        mapHome: "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.",
+        mapRoute:
+          "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.",
+        dubai: "Dubai",
+        office: "Our office",
+        doha: "Doha",
+        stored: "Academy data stored",
+        yourZone: "Your time zone",
+        gulfTime: "Gulf time, GMT+4",
+        working: "Working day in Dubai",
+        weekend: "Weekend in Dubai: we reply on Monday",
+        destination: "Destination",
+        destinationValue: "Dubai, United Arab Emirates",
+        timeIn: "Time in Dubai",
+        zone: "GMT+4",
+        yourTime: "Your time",
+        ahead: "Ahead of you",
+        behind: "Behind you",
+        same: "Same time as you",
+        hours: "{n} h",
+        distance: "Distance",
+        km: "{n} km",
+        reply: "Our reply",
+        replyValue: "Within one working day",
+        week: {
+          label: "Working days: Monday to Friday",
+          // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
+          days: [
+            { name: "Mon", on: true },
+            { name: "Tue", on: true },
+            { name: "Wed", on: true },
+            { name: "Thu", on: true },
+            { name: "Fri", on: true },
+            { name: "Sat" },
+            { name: "Sun" },
+          ],
+        },
+        privacy: "The route starts from your device's time zone. It stays on your device.",
+        write: { label: "Write to us", href: "#routes" },
+      },
       items: [
         {
-          title: "When we reply",
-          body: "Within one working day. Our working week is Monday to Friday.",
-          icon: "clock",
-          week: {
-            label: "Working days: Monday to Friday",
-            // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
-            days: [
-              { name: "Mon", on: true },
-              { name: "Tue", on: true },
-              { name: "Wed", on: true },
-              { name: "Thu", on: true },
-              { name: "Fri", on: true },
-              { name: "Sat" },
-              { name: "Sun" },
-            ],
-          },
-        },
-        {
           title: "Where we work",
-          // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly. Never VAT, tax or
-          // e-invoices here: Figentra is not VAT-registered and ZATCA e-invoicing is Coming.
-          body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
-          flags: ["AE", "SA"],
+          body: `Academies anywhere in the world, with the apps and this site in ${LOCALES.length} languages.`,
+          // ACA-2946 (CTO 1 Dec 2026, lt5) + ACA-2941: the local-options sentence, exactly, under
+          // "Where we work". Never VAT, tax or e-invoices here: Figentra is not VAT-registered and
+          // ZATCA e-invoicing is Coming. No country flags: no country is shown as where academies are.
+          note: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
           icon: "globe",
         },
         {

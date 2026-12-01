@@ -44,11 +44,14 @@ describe("approvalLinkOf", () => {
 });
 
 describe("sign-in round trip", () => {
-  it("comes back to this exact link and nothing else", () => {
+  it("comes back to this exact link and nothing else, never with the signature (ACA-2952)", () => {
     const back = aiApprovePath({ c, s });
-    assert.equal(back, `/ai/approve?c=${c}&s=${s}`);
+    assert.equal(back, `/ai/approve?c=${c}`);
+    assert.ok(!(back ?? "").includes(s));
     assert.equal(aiApproveSignInPath({ c, s }), `/sign-in?next=${encodeURIComponent(back ?? "")}`);
     assert.equal(AI_APPROVE_NEXT.test(back ?? ""), true);
+    // A next that carries the signature is refused.
+    assert.equal(AI_APPROVE_NEXT.test(`/ai/approve?c=${c}&s=${s}`), false);
     assert.equal(AI_APPROVE_NEXT.test(`/ai/approve?c=${c}&s=${s}&x=1`), false);
     assert.equal(AI_APPROVE_NEXT.test(`//evil.example/ai/approve?c=${c}&s=${s}`), false);
     assert.equal(aiApproveSignInPath(null), null);
@@ -56,10 +59,7 @@ describe("sign-in round trip", () => {
 
   it("a family member's session is kept for the page (roleless), by its next", () => {
     assert.equal(roleless("/ai/approve"), true);
-    assert.equal(
-      aiApprovePending(`?next=${encodeURIComponent(`/ai/approve?c=${c}&s=${s}`)}`),
-      true,
-    );
+    assert.equal(aiApprovePending(`?next=${encodeURIComponent(`/ai/approve?c=${c}`)}`), true);
     assert.equal(aiApprovePending("?next=%2Fdashboard"), false);
     // Without browser storage the tab flag is a no-op, never an error.
     rememberAiApprove();

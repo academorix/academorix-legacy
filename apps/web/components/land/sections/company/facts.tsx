@@ -5,7 +5,8 @@
  * brand illustration set (ACA-2945, boards LandAboutToday*). A flag is always beside the
  * country's name. `place` (the contact page, ACA-2339): the drawn plate of where we are beside the facts in rows,
  * the reply time with the working week drawn as seven days (working days by fill AND outline, the
- * week also in words). A flag is always beside the country's name.
+ * week also in words). A flag is always beside the country's name. `flight` (the contact page,
+ * ACA-2941): the night-flight map from the visitor's time zone to our office in Dubai (`flight.tsx`).
  */
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { LEGAL_FORM, LEGAL_NAME } from "@academorix/domain/company-facts";
@@ -21,6 +22,7 @@ import { Roll } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { AboutPlay } from "./about-play";
 import { factRuns, legalNameSplit } from "./facts-text";
+import { CompanyFlightSection } from "./flight";
 import { CompanyIcon, CompanyPicto, Flags } from "./parts";
 import { PlacePlate } from "./place-plate";
 
@@ -69,6 +71,9 @@ function Week({ week }: { week: NonNullable<CompanyFactsSection["items"][number]
 }
 
 export function CompanyFacts({ section, site }: SectionProps<CompanyFactsSection>) {
+  if (section.layout === "flight" && section.flight) {
+    return <CompanyFlightSection flight={section.flight} section={section} site={site} />;
+  }
   const columns = section.layout === "columns";
   // Item titles sit under the section title when there is one, else directly under the h1.
   const H = section.title ? "h3" : "h2";

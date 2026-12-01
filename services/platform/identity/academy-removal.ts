@@ -15,6 +15,9 @@
  *                                                   organization (an owner, or its directory through
  *                                                   single sign-on or SCIM) took away the person's
  *                                                   only way into the academy
+ *   account-deletion-access.ts                      the same removal in every academy the person
+ *                                                   belongs to, when they ask for their account to be
+ *                                                   deleted and again when it is erased (ACA-2769)
  *
  * Every path runs `endAccess`, in this order, each step a no-op the second time:
  *   1. the membership becomes `removed` (or `left`) with who, when and why (migration 47): every
@@ -190,7 +193,12 @@ function refusalError(r: RemovalRefusal) {
     : coded.failedPrecondition(r.code, r.message);
 }
 
-/** The steps 1 to 5 above, for one person in the academy `a` is bound to. */
+/**
+ * The steps 1 to 5 above, for one person in the academy `a` is bound to. Every call it makes to
+ * another service carries `a` itself, never the request's own AuthData: an account deletion runs it
+ * for each of the person's academies from one request (or from the erase cron, with none), each
+ * time with AuthData bound to that academy (account-deletion-access.ts).
+ */
 export async function endAccess(
   a: AuthData & { tenantID: string },
   input: { userId: string; cause: EndCause; via: EndVia; rootPath: string },
@@ -223,16 +231,25 @@ export async function endAccess(
   // 2. Grants and pending staff invites (iam, bound by the same AuthData).
   const account = await db.queryRow<{ email: string }>`
     SELECT email FROM "user" WHERE id = ${userUuid}`;
-  const { grantsRevoked, invitesRevoked } = await iam.endMemberAccess({
-    subjectUserId: userId,
-    email: account ? normalizeEmail(account.email) : null,
-    cause: input.cause,
-  });
+  const { grantsRevoked, invitesRevoked } = await iam.endMemberAccess(
+    {
+      subjectUserId: userId,
+      email: account ? normalizeEmail(account.email) : null,
+      cause: input.cause,
+    },
+    { authData: a },
+  );
 
   // ACA-2919: the academy's stamp, before any session ends (the one mechanism, token-revocation.ts).
   // It throws when it can't be written, so a removal never answers "done" while an old token could
   // still act here. Repeating a removal moves it again; the person has no membership here by then.
-  await revokeTokensBefore({ userId, tenantId, cause: input.cause, actorId: a.userID });
+  // An account deletion moves the person's stamp for every academy at once (a deleted account keeps
+  // no credential anywhere); the stamp names no academy then (token-revocation.ts).
+  await revokeTokensBefore(
+    input.cause === "account_deleted"
+      ? { userId, cause: input.cause, actorId: a.userID }
+      : { userId, tenantId, cause: input.cause, actorId: a.userID },
+  );
 
   // 3. Sessions: ended, or moved to the default academy (the oldest membership still active).
   const sessions = await db.queryAll<{
@@ -267,13 +284,15 @@ export async function endAccess(
       [tryFromPublicId("user", a.userID), userUuid],
     ),
   );
+  // An account deletion names no key: the key's name was chosen by the person who is leaving.
+  const accountDeleted = input.cause === "account_deleted";
   for (const k of keys) {
     const keyId = toPublicId("apiKey", k.id);
     await recordAudit(a, tenantId, {
       action: "api_key.revoked",
       scopePath: input.rootPath,
-      target: { type: "api_key", id: keyId, label: k.name },
-      reason: "creator no longer has access",
+      target: { type: "api_key", id: keyId, label: accountDeleted ? null : k.name },
+      reason: accountDeleted ? "creator deleted their account" : "creator no longer has access",
       dedupeKey: `api_key.revoked:${keyId}`,
     });
   }
@@ -283,10 +302,14 @@ export async function endAccess(
   // guardian grants back), and their calendar feed links (fetched with no sign-in, so the
   // membership check never runs on them). Both services revoke and audit their own rows, bound by
   // the same AuthData; a second call is a no-op.
-  const { invitesRevoked: familyInvitesRevoked } = await people.endFamilyInvites({
-    subjectUserId: userId,
-  });
-  const { feedsRevoked } = await scheduling.endMemberFeeds({ subjectUserId: userId });
+  const { invitesRevoked: familyInvitesRevoked } = await people.endFamilyInvites(
+    { subjectUserId: userId },
+    { authData: a },
+  );
+  const { feedsRevoked } = await scheduling.endMemberFeeds(
+    { subjectUserId: userId },
+    { authData: a },
+  );
 
   // 5. One audit entry, one security event, the owners' notice.
   const membershipId = change ? toPublicId("tenantMember", change.id) : null;
@@ -316,9 +339,9 @@ export async function endAccess(
       details: { cause: input.cause, ...counts, ...held },
     });
   if (keys.length) {
-    const owners = await iam.rootOwners();
+    const owners = await iam.rootOwners({ authData: a });
     await sendIntents(
-      (r, o) => notifications.emitIntents(r, o),
+      (r, o) => notifications.emitIntents(r, o ?? { authData: a }),
       apiKeysRevokedIntents({
         owners: owners.userIds,
         creatorUserId: userId,

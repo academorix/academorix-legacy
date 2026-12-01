@@ -543,9 +543,9 @@ export namespace identity {
     }
 
     /**
-     * Why a membership ended; also the `memberships.end_cause` column (migration 47).
+     * Why a membership ended; also the `memberships.end_cause` column (migrations 47 and 59).
      */
-    export type EndCause = "removed" | "left" | "deprovisioned"
+    export type EndCause = "removed" | "left" | "deprovisioned" | "account_deleted"
 
     export interface ExchangeRequest {
         host: string

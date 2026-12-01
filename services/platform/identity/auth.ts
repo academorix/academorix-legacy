@@ -24,6 +24,7 @@ import {
   type ApiKeyAccess,
   type ResolvedApiKey,
 } from "./api-key-lookup";
+import { accountClosed } from "./account-closed";
 import { getAuth } from "./better-auth";
 import { factorEnrolmentDue } from "./factor-enforcement";
 import { consoleRoleOf } from "./console-role";
@@ -648,6 +649,18 @@ async function supportAccessOf(
   return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
 }
 
+/** account-closed.ts `accountClosed`, where a failed read counts as closed (logged, never open). */
+async function closedAccount(userUuid: string): Promise<boolean> {
+  try {
+    return await accountClosed(userUuid);
+  } catch (e) {
+    warn("account state unreadable; the credential is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    return true;
+  }
+}
+
 /** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */
 export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // An academy website is same-site with the API while it lives under academorix.com, and the
@@ -679,6 +692,12 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // ended, is refused here, within 5 s of the end and closed when it can't be read. An
   // Impersonation Session follows support access's own rule (supportAccessOf).
   const stamps = await checkCredentialLive(id);
+  // ACA-2769: an account that asked for deletion, was erased or was merged away answers to no
+  // credential, whatever the switch above says (account-closed.ts): a JWT minted before the request,
+  // or a session that raced it. An API key is refused by its own lookup (api-key-lookup.ts); an
+  // Impersonation Session follows support access's rule. Closed when it can't be read.
+  if (id.method !== "api_key" && !id.impersonationId && (await closedAccount(id.userUuid)))
+    throw coded.unauthenticated("identity_session_ended", "the session ended; sign in again");
   const a = await authDataFor(
     id,
     p.scopePath?.trim() || null,

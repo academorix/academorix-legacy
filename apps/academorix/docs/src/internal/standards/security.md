@@ -187,6 +187,42 @@ the pay-profile save (the full IBAN) and the academy entity save (its IBAN) are 
 `POST /internal/files/generated`, which receives the bank CSV / WPS SIF as base64 (the repository test
 pins it: a `base64` field is not name-shaped).
 
+### A short-lived bearer link is a sensitive endpoint (ACA-3002)
+
+A link that is live for a few minutes is a bearer credential while it lives: whoever holds it can
+upload, download, pay, authorise or sign in. So every endpoint that hands one out or takes one in says
+`sensitive: true`, as a class: the signed file links (download, status, upload, complete, the
+incident, safeguarding, pickup-photo, support-file, entity, requirement and register document links,
+the deletion confirmation), the Stripe Checkout, billing portal and Connect links, the OAuth
+`authorizeUrl` of the calendar, Footbar and Meta Ads connects, the identity verification `launchUrl`,
+the single sign-on test and sign-in `startUrl`, the raw `GET /public/sso/start` (its test ticket is in
+the query) and the community clip `uploadUrl`.
+
+The check reads a link by name: two words in a row that make `uploadUrl`, `downloadUrl`, `signedUrl`,
+`startUrl`, `checkoutUrl`, `authorizeUrl`, `launchUrl`, `confirmationUrl`, `oauthUrl` or `oauthLink`
+(`BEARER_LINK_PHRASES`) fire on a request or response field, and such a field is never allow-listed. A
+link under a bare `url` (or a raw endpoint's query) is not name-shaped, so the allow-list's
+`bearerLinks` list names its endpoint with the field and the reason; the check fails when a listed
+endpoint is not `sensitive`, and reports it stale when the endpoint is gone. A new signed-link endpoint
+that answers a bare `url` goes in that list the day it is built. A public short link or a feed image
+URL is not a bearer link (it is made to be passed on and carries no authority); the check does not
+read them.
+
+### The two meanings of `sensitive` (ACA-3002)
+
+Two flags share the word. `meta.sensitive` in a service declaration (carried by
+`services/endpoints.json`) means special-category data: the client keeps no read of it (`gcTime: 0`)
+and the endpoint is no AI or MCP tool. Encore's `api({ sensitive: true })` means the request and
+response stay out of traces. They drifted apart: 26 special-category endpoints (a child's
+medical card, safeguarding cases, incidents, marketing consent) were still traced when this was
+checked (the first report counted 66 against an older tree). The rule is one way
+and the check enforces it: **an endpoint the registry calls sensitive is `sensitive: true` in Encore
+too.** The check reads `services/endpoints.json` beside the inventory and fails on a registry-sensitive
+endpoint the inventory does not mark. (The reverse is not a rule: a credential endpoint is Encore
+sensitive without being special-category data, and stays cacheable.) Renaming one of the two flags is
+a separate change: about 300 declaration sites and the generated registries move with it, so it waits
+for the CTO's choice of name.
+
 ### Reviewed, not sensitive
 
 The allow-list's `reviewed` list names an endpoint read by hand and left non-sensitive because

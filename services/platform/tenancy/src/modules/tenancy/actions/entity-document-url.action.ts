@@ -23,6 +23,7 @@ export const entityDocumentUrl = api(
     auth: true,
     method: "GET",
     path: "/account/entities/:entityId/documents/:fileId",
+    sensitive: true,
   },
   async (req: { entityId: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

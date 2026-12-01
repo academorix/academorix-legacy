@@ -27537,6 +27537,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -28603,7 +28604,7 @@
      "assignees"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1658"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1661"
   },
   {
    "service": "commerce",
@@ -30306,7 +30307,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1674"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1677"
   },
   {
    "service": "commerce",
@@ -31050,7 +31051,7 @@
      "stripe"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:1236"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:1237"
   },
   {
    "service": "commerce",
@@ -31257,7 +31258,7 @@
     ],
     "name": "ConnectStatusWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:682"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:683"
   },
   {
    "service": "commerce",
@@ -31273,6 +31274,7 @@
    "tags": [
     "financial"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -31680,7 +31682,7 @@
      "hasMore"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:931"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:932"
   },
   {
    "service": "commerce",
@@ -31719,7 +31721,7 @@
     ],
     "name": "ConnectPayoutsCsvWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:849"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:850"
   },
   {
    "service": "commerce",
@@ -31995,7 +31997,7 @@
      "status"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:825"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:826"
   },
   {
    "service": "commerce",
@@ -32308,7 +32310,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2048"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2051"
   },
   {
    "service": "commerce",
@@ -32469,7 +32471,7 @@
      "discounts"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1925"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1928"
   },
   {
    "service": "commerce",
@@ -32819,7 +32821,7 @@
     ],
     "name": "DiscountWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1964"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1967"
   },
   {
    "service": "commerce",
@@ -33712,7 +33714,7 @@
      "rows"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2349"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2352"
   },
   {
    "service": "commerce",
@@ -37990,7 +37992,7 @@
      "currency"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1887"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1890"
   },
   {
    "service": "commerce",
@@ -46213,7 +46215,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2272"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2275"
   },
   {
    "service": "commerce",
@@ -46411,7 +46413,7 @@
      "plans"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2088"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2091"
   },
   {
    "service": "commerce",
@@ -46669,7 +46671,7 @@
     ],
     "name": "PlanOutWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2115"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2118"
   },
   {
    "service": "commerce",
@@ -46885,7 +46887,7 @@
     ],
     "name": "PlanWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2595"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2598"
   },
   {
    "service": "commerce",
@@ -52876,7 +52878,7 @@
     ],
     "name": "CommerceSettingsWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2418"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2421"
   },
   {
    "service": "commerce",
@@ -53200,7 +53202,7 @@
     ],
     "name": "CommerceSettingsWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2435"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2438"
   },
   {
    "service": "commerce",
@@ -56212,7 +56214,7 @@
     ],
     "name": "WalletActivityRowWire"
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1779"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:1782"
   },
   {
    "service": "commerce",
@@ -58493,7 +58495,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:645"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-connect.action.ts:646"
   },
   {
    "service": "commerce",
@@ -65446,7 +65448,7 @@
      "plans"
     ]
    },
-   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2566"
+   "source": "services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:2569"
   },
   {
    "service": "commerce",
@@ -75761,6 +75763,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -78037,6 +78040,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -78586,6 +78590,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "postId"
    ],
@@ -79266,6 +79271,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -98070,7 +98076,8 @@
     "required": [
      "on",
      "source",
-     "killSwitch"
+     "killSwitch",
+     "academyOff"
     ]
    },
    "source": "services/platform/config/src/modules/flags/actions/internal.action.ts:853"
@@ -139574,6 +139581,7 @@
    "tags": [
     "safety-always"
    ],
+   "sensitive": true,
    "pathParams": [
     "fileId"
    ],
@@ -139656,7 +139664,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:678"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:685"
   },
   {
    "service": "files",
@@ -139670,6 +139678,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "fileId"
    ],
@@ -139768,7 +139777,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:905"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:913"
   },
   {
    "service": "files",
@@ -139784,6 +139793,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "fileId"
    ],
@@ -139857,7 +139867,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:960"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:968"
   },
   {
    "service": "files",
@@ -140154,6 +140164,7 @@
    "tags": [
     "safety-always"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -140627,7 +140638,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1081"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1096"
   },
   {
    "service": "files",
@@ -140678,7 +140689,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1316"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1331"
   },
   {
    "service": "files",
@@ -140948,6 +140959,7 @@
    "expose": false,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -141469,7 +141481,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1380"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1395"
   },
   {
    "service": "files",
@@ -141568,7 +141580,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1272"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1287"
   },
   {
    "service": "files",
@@ -141978,7 +141990,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1555"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1570"
   },
   {
    "service": "files",
@@ -142075,7 +142087,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1628"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1643"
   },
   {
    "service": "files",
@@ -142132,7 +142144,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1290"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1305"
   },
   {
    "service": "files",
@@ -142230,7 +142242,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1177"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1192"
   },
   {
    "service": "files",
@@ -142702,7 +142714,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1206"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1221"
   },
   {
    "service": "files",
@@ -144524,7 +144536,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1499"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1514"
   },
   {
    "service": "files",
@@ -164039,7 +164051,7 @@
      "allowed"
     ]
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:793"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:809"
   },
   {
    "service": "iam",
@@ -164476,7 +164488,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:708"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:724"
   },
   {
    "service": "iam",
@@ -164574,7 +164586,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:256"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:261"
   },
   {
    "service": "iam",
@@ -164713,7 +164725,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:561"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:577"
   },
   {
    "service": "iam",
@@ -164861,7 +164873,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:211"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:216"
   },
   {
    "service": "iam",
@@ -165037,7 +165049,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:284"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:289"
   },
   {
    "service": "iam",
@@ -168406,7 +168418,7 @@
     ],
     "name": "Resolved"
    },
-   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:819"
+   "source": "services/platform/iam/src/modules/grants/actions/endpoints.ts:835"
   },
   {
    "service": "iam",
@@ -169882,6 +169894,7 @@
    "tags": [
     "authority"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -169896,7 +169909,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:986"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:992"
   },
   {
    "service": "identity",
@@ -171669,7 +171682,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1011"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1024"
   },
   {
    "service": "identity",
@@ -171683,6 +171696,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -171697,7 +171711,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1032"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1045"
   },
   {
    "service": "identity",
@@ -172005,7 +172019,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:992"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1005"
   },
   {
    "service": "identity",
@@ -172475,7 +172489,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:998"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1011"
   },
   {
    "service": "identity",
@@ -174159,7 +174173,7 @@
      "removed"
     ]
    },
-   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:259"
+   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:262"
   },
   {
    "service": "identity",
@@ -174315,7 +174329,7 @@
     ],
     "name": "DeviceKeyOptionsResponse"
    },
-   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:135"
+   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:138"
   },
   {
    "service": "identity",
@@ -174409,7 +174423,7 @@
      "keys"
     ]
    },
-   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:241"
+   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:244"
   },
   {
    "service": "identity",
@@ -174583,7 +174597,7 @@
     ],
     "name": "DeviceKeyWire"
    },
-   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:178"
+   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:181"
   },
   {
    "service": "identity",
@@ -180905,7 +180919,7 @@
     ],
     "name": "DeviceProofOptionsResponse"
    },
-   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:307"
+   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:310"
   },
   {
    "service": "identity",
@@ -181056,7 +181070,7 @@
     ],
     "name": "VerifyDeviceProofResponse"
    },
-   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:361"
+   "source": "services/id/identity/src/modules/identity/actions/device-proof-api.ts:364"
   },
   {
    "service": "identity",
@@ -184401,7 +184415,7 @@
      "buttons"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1101"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1114"
   },
   {
    "service": "identity",
@@ -184437,7 +184451,7 @@
      "kept"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1959"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1972"
   },
   {
    "service": "identity",
@@ -184484,7 +184498,7 @@
      "ready"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1120"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1133"
   },
   {
    "service": "identity",
@@ -185750,6 +185764,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -186749,6 +186764,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -186813,7 +186829,7 @@
     ],
     "name": "DiscoverWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1074"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1087"
   },
   {
    "service": "identity",
@@ -186885,6 +186901,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -187214,7 +187231,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academorix/marketing/src/modules/site/actions/api-meta-ads.ts:227"
+   "source": "services/academorix/marketing/src/modules/site/actions/api-meta-ads.ts:233"
   },
   {
    "service": "marketing",
@@ -223347,6 +223364,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "userId"
    ],
@@ -223489,6 +223507,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -225230,7 +225249,7 @@
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/api-meta-ads.ts:247"
+   "source": "services/academorix/marketing/src/modules/site/actions/api-meta-ads.ts:253"
   },
   {
    "service": "marketing",
@@ -225244,6 +225263,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -225517,7 +225537,7 @@
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/api-meta-ads.ts:324"
+   "source": "services/academorix/marketing/src/modules/site/actions/api-meta-ads.ts:330"
   },
   {
    "service": "marketing",
@@ -240125,7 +240145,7 @@
      "unpublished"
     ]
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:836"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:839"
   },
   {
    "service": "marketing",
@@ -252604,7 +252624,7 @@
     ],
     "name": "SitePublishV2Wire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:724"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:727"
   },
   {
    "service": "marketing",
@@ -255263,7 +255283,7 @@
     ],
     "name": "SiteEditorV2Wire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:781"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:784"
   },
   {
    "service": "marketing",
@@ -266970,7 +266990,7 @@
     ],
     "name": "SiteEditorV2Wire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:471"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:474"
   },
   {
    "service": "marketing",
@@ -270353,7 +270373,7 @@
     ],
     "name": "SiteEditorV2Wire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:497"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:500"
   },
   {
    "service": "marketing",
@@ -275895,7 +275915,7 @@
     ],
     "name": "TemplatePreviewResultWire"
    },
-   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-library.action.ts:1069"
+   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-library.action.ts:1072"
   },
   {
    "service": "marketing",
@@ -276791,7 +276811,7 @@
     ],
     "name": "TemplateViewWire"
    },
-   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-library.action.ts:963"
+   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-library.action.ts:966"
   },
   {
    "service": "marketing",
@@ -277676,7 +277696,7 @@
      "items"
     ]
    },
-   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-library.action.ts:931"
+   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-library.action.ts:934"
   },
   {
    "service": "marketing",
@@ -282063,6 +282083,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -282316,6 +282337,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -286919,7 +286941,7 @@
     ],
     "name": "SiteLiveData"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:1362"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-v2.action.ts:1365"
   },
   {
    "service": "marketing",
@@ -293122,7 +293144,7 @@
     ],
     "name": "SitePreviewWire"
    },
-   "source": "services/academorix/marketing/src/modules/site/actions/site-preview.action.ts:739"
+   "source": "services/academorix/marketing/src/modules/site/actions/site-preview.action.ts:734"
   },
   {
    "service": "marketing",
@@ -298987,7 +299009,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1326"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1335"
   },
   {
    "service": "medical",
@@ -299050,6 +299072,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -300204,7 +300227,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:937"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:938"
   },
   {
    "service": "medical",
@@ -300734,7 +300757,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1097"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1098"
   },
   {
    "service": "medical",
@@ -301253,7 +301276,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1029"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1030"
   },
   {
    "service": "medical",
@@ -301269,6 +301292,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "athleteId"
    ],
@@ -302428,7 +302452,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:806"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:807"
   },
   {
    "service": "medical",
@@ -302444,6 +302468,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -302572,7 +302597,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1187"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1188"
   },
   {
    "service": "medical",
@@ -302588,6 +302613,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "teamId"
    ],
@@ -302652,7 +302678,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1270"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1278"
   },
   {
    "service": "messaging",
@@ -306897,6 +306923,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "threadId"
    ],
@@ -319314,6 +319341,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -363322,7 +363350,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1304"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1305"
   },
   {
    "service": "safety",
@@ -366149,7 +366177,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:943"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:946"
   },
   {
    "service": "safety",
@@ -370011,7 +370039,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:889"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:892"
   },
   {
    "service": "safety",
@@ -370172,7 +370200,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:992"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:995"
   },
   {
    "service": "safety",
@@ -370188,6 +370216,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -370431,7 +370460,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1012"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1015"
   },
   {
    "service": "safety",
@@ -370590,7 +370619,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:746"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:749"
   },
   {
    "service": "safety",
@@ -370710,7 +370739,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:1067"
+   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:1082"
   },
   {
    "service": "safety",
@@ -370801,7 +370830,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:1037"
+   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:1052"
   },
   {
    "service": "safety",
@@ -370957,7 +370986,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1174"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1175"
   },
   {
    "service": "safety",
@@ -375528,7 +375557,7 @@
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:493"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:496"
   },
   {
    "service": "safety",
@@ -375681,7 +375710,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:521"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:524"
   },
   {
    "service": "safety",
@@ -376050,7 +376079,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1675"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1679"
   },
   {
    "service": "safety",
@@ -376419,7 +376448,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1480"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1484"
   },
   {
    "service": "safety",
@@ -376800,7 +376829,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1593"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1597"
   },
   {
    "service": "safety",
@@ -377169,7 +377198,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1447"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1451"
   },
   {
    "service": "safety",
@@ -377529,7 +377558,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1401"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1402"
   },
   {
    "service": "safety",
@@ -377869,7 +377898,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1256"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1260"
   },
   {
    "service": "safety",
@@ -378275,7 +378304,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1324"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1328"
   },
   {
    "service": "safety",
@@ -378350,7 +378379,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1174"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1178"
   },
   {
    "service": "safety",
@@ -379145,6 +379174,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -379389,7 +379419,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:913"
+   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:920"
   },
   {
    "service": "safety",
@@ -379405,6 +379435,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "incidentId",
     "fileId"
@@ -379445,7 +379476,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:942"
+   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:956"
   },
   {
    "service": "safety",
@@ -379732,7 +379763,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1046"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1050"
   },
   {
    "service": "safety",
@@ -380010,7 +380041,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1083"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1084"
   },
   {
    "service": "safety",
@@ -380298,7 +380329,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:981"
+   "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts:996"
   },
   {
    "service": "safety",
@@ -380314,6 +380345,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -380929,7 +380961,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:922"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:923"
   },
   {
    "service": "safety",
@@ -382022,7 +382054,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:679"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:680"
   },
   {
    "service": "safety",
@@ -382038,6 +382070,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "caseId",
     "fileId"
@@ -382078,7 +382111,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:312"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:314"
   },
   {
    "service": "safety",
@@ -382299,7 +382332,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:354"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:357"
   },
   {
    "service": "safety",
@@ -382315,6 +382348,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -382462,7 +382496,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:252"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:253"
   },
   {
    "service": "safety",
@@ -382478,6 +382512,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -382660,6 +382695,7 @@
    "tags": [
     "safety-read"
    ],
+   "sensitive": true,
    "pathParams": [
     "eventId",
     "authorisationId"
@@ -383124,7 +383160,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:539"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:540"
   },
   {
    "service": "safety",
@@ -383804,7 +383840,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:707"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:710"
   },
   {
    "service": "safety",
@@ -384098,7 +384134,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:664"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:667"
   },
   {
    "service": "safety",
@@ -384403,7 +384439,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:628"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:631"
   },
   {
    "service": "safety",
@@ -384660,7 +384696,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:617"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:620"
   },
   {
    "service": "safety",
@@ -404095,7 +404131,7 @@
     ],
     "name": "SaveDocumentResult"
    },
-   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:218"
+   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:219"
   },
   {
    "service": "studio",
@@ -404142,7 +404178,7 @@
     ],
     "name": "BoardDocumentWire"
    },
-   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:190"
+   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:191"
   },
   {
    "service": "studio",
@@ -404406,7 +404442,7 @@
     ],
     "name": "RecordAccessWire"
    },
-   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:89"
+   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:90"
   },
   {
    "service": "studio",
@@ -404468,7 +404504,7 @@
      "userIds"
     ]
    },
-   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:313"
+   "source": "services/studio/studio/src/modules/boards/actions/collab.action.ts:314"
   },
   {
    "service": "studio",
@@ -406103,7 +406139,7 @@
      "session"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:220"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:221"
   },
   {
    "service": "studio",
@@ -406203,7 +406239,7 @@
      "recorded"
     ]
    },
-   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:474"
+   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:475"
   },
   {
    "service": "studio",
@@ -407143,7 +407179,7 @@
     ],
     "name": "StudioBoardViewWire"
    },
-   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:127"
+   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:128"
   },
   {
    "service": "studio",
@@ -407820,7 +407856,7 @@
     ],
     "name": "StudioBoardViewWire"
    },
-   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:306"
+   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:307"
   },
   {
    "service": "studio",
@@ -408040,7 +408076,7 @@
     ],
     "name": "CurriculumViewWire"
    },
-   "source": "services/studio/studio/src/modules/library/actions/curricula.action.ts:366"
+   "source": "services/studio/studio/src/modules/library/actions/curricula.action.ts:367"
   },
   {
    "service": "studio",
@@ -408364,7 +408400,7 @@
     ],
     "name": "StudioPlanViewWire"
    },
-   "source": "services/studio/studio/src/modules/library/actions/curricula.action.ts:431"
+   "source": "services/studio/studio/src/modules/library/actions/curricula.action.ts:432"
   },
   {
    "service": "studio",
@@ -409014,7 +409050,7 @@
     ],
     "name": "CurriculumViewWire"
    },
-   "source": "services/studio/studio/src/modules/library/actions/curricula.action.ts:246"
+   "source": "services/studio/studio/src/modules/library/actions/curricula.action.ts:247"
   },
   {
    "service": "studio",
@@ -410190,7 +410226,7 @@
      "archived"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:67"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:68"
   },
   {
    "service": "studio",
@@ -410504,7 +410540,7 @@
     ],
     "name": "StudioLineupViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/lineups.action.ts:78"
+   "source": "services/studio/studio/src/modules/planning/actions/lineups.action.ts:79"
   },
   {
    "service": "studio",
@@ -411108,7 +411144,7 @@
     ],
     "name": "StudioLineupViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/lineups.action.ts:108"
+   "source": "services/studio/studio/src/modules/planning/actions/lineups.action.ts:109"
   },
   {
    "service": "studio",
@@ -411673,7 +411709,7 @@
     ],
     "name": "MyRoleViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:377"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:378"
   },
   {
    "service": "studio",
@@ -411777,7 +411813,7 @@
      "roles"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:316"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:317"
   },
   {
    "service": "studio",
@@ -412275,7 +412311,7 @@
     ],
     "name": "StudioPlanViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/plans.action.ts:101"
+   "source": "services/studio/studio/src/modules/planning/actions/plans.action.ts:102"
   },
   {
    "service": "studio",
@@ -412819,7 +412855,7 @@
     ],
     "name": "StudioPlanViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/plans.action.ts:207"
+   "source": "services/studio/studio/src/modules/planning/actions/plans.action.ts:208"
   },
   {
    "service": "studio",
@@ -413391,7 +413427,7 @@
     ],
     "name": "SessionStudioWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:209"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:210"
   },
   {
    "service": "studio",
@@ -415783,7 +415819,7 @@
     ],
     "name": "StudioSquadWire"
    },
-   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:79"
+   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:80"
   },
   {
    "service": "studio",
@@ -415843,7 +415879,7 @@
      "teams"
     ]
    },
-   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:62"
+   "source": "services/studio/studio/src/modules/boards/actions/boards.action.ts:63"
   },
   {
    "service": "support",
@@ -430334,6 +430370,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -433255,6 +433292,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id",
     "requestId"
@@ -433528,7 +433566,7 @@
     ],
     "name": "SupportTicketMessageWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/tickets.action.ts:441"
+   "source": "services/platform/support/src/modules/support/actions/tickets.action.ts:447"
   },
   {
    "service": "support",
@@ -433647,7 +433685,7 @@
     ],
     "name": "OperatorTicketWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/tickets.action.ts:500"
+   "source": "services/platform/support/src/modules/support/actions/tickets.action.ts:506"
   },
   {
    "service": "support",
@@ -433661,6 +433699,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -436844,6 +436883,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "entityId",
     "fileId"
@@ -445977,7 +446017,7 @@
      "academyName"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/erasure_certificate/actions/erasure-certificate.action.ts:205"
+   "source": "services/platform/tenancy/src/modules/erasure_certificate/actions/erasure-certificate.action.ts:210"
   },
   {
    "service": "tenancy",
@@ -446009,7 +446049,7 @@
      "deleted"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/erasure_certificate/actions/erasure-certificate.action.ts:240"
+   "source": "services/platform/tenancy/src/modules/erasure_certificate/actions/erasure-certificate.action.ts:245"
   },
   {
    "service": "tenancy",
@@ -446023,6 +446063,7 @@
    "expose": false,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -452647,7 +452688,7 @@
      "remaining"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:318"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:324"
   },
   {
    "service": "tenancy",
@@ -452762,7 +452803,7 @@
     ],
     "name": "VideoTopUpExport"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:473"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:479"
   },
   {
    "service": "tenancy",
@@ -452800,7 +452841,7 @@
      "refunded"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:400"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:406"
   },
   {
    "service": "tenancy",
@@ -452847,7 +452888,7 @@
      "spent"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:342"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/video-top-ups.action.ts:348"
   },
   {
    "service": "tenancy",
@@ -463903,6 +463944,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -464029,6 +464071,7 @@
    "tags": [
     "read-only-exempt"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -464053,7 +464096,7 @@
      "url"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/billing/actions/billing.action.ts:717"
+   "source": "services/platform/tenancy/src/modules/billing/actions/billing.action.ts:718"
   },
   {
    "service": "tenancy",
@@ -464069,6 +464112,7 @@
    "tags": [
     "read-only-exempt"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -464877,6 +464921,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -466114,6 +466159,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -469975,6 +470021,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "key",
     "fileId"
@@ -479434,7 +479481,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/tenancy/src/modules/billing/actions/billing.action.ts:1056"
+   "source": "services/platform/tenancy/src/modules/billing/actions/billing.action.ts:1058"
   },
   {
    "service": "verification",
@@ -479620,7 +479667,7 @@
     ],
     "name": "OpsRegisterDetailWire"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/register.ts:1027"
+   "source": "services/platform/verification/src/modules/verification/actions/register.ts:1028"
   },
   {
    "service": "verification",
@@ -479788,7 +479835,7 @@
     ],
     "name": "OpsRegisterDetailWire"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/register.ts:993"
+   "source": "services/platform/verification/src/modules/verification/actions/register.ts:994"
   },
   {
    "service": "verification",
@@ -479856,7 +479903,7 @@
     ],
     "name": "RegisterLedgerWire"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/register.ts:1233"
+   "source": "services/platform/verification/src/modules/verification/actions/register.ts:1234"
   },
   {
    "service": "verification",
@@ -479990,7 +480037,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/verification/src/modules/verification/actions/register.ts:848"
+   "source": "services/platform/verification/src/modules/verification/actions/register.ts:849"
   },
   {
    "service": "verification",
@@ -480097,6 +480144,7 @@
    "expose": false,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "kind",
     "fileId"
@@ -480317,7 +480365,7 @@
     ],
     "name": "RegisterAdoptResult"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/register.ts:1104"
+   "source": "services/platform/verification/src/modules/verification/actions/register.ts:1105"
   },
   {
    "service": "verification",
@@ -481801,6 +481849,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -482795,7 +482844,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:764"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:772"
   },
   {
    "service": "verification",
@@ -483102,7 +483151,7 @@
     ],
     "name": "ReviewCaseWire"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/review.action.ts:315"
+   "source": "services/platform/verification/src/modules/verification/actions/review.action.ts:321"
   },
   {
    "service": "verification",
@@ -483116,6 +483165,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -483644,7 +483694,7 @@
      "total"
     ]
    },
-   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:917"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:925"
   },
   {
    "service": "verification",
@@ -483676,7 +483726,7 @@
      "since"
     ]
    },
-   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:571"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:578"
   },
   {
    "service": "verification",
@@ -483923,7 +483973,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:650"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:658"
   },
   {
    "service": "verification",
@@ -483937,6 +483987,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -483996,7 +484047,7 @@
     ],
     "name": "OpenedDocument"
    },
-   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:496"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:502"
   },
   {
    "service": "verification",
@@ -484010,6 +484061,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -484054,7 +484106,7 @@
      "reference"
     ]
    },
-   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:577"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.action.ts:584"
   },
   {
    "service": "verification",
@@ -484068,6 +484120,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -487389,6 +487442,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -501057,6 +501111,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [

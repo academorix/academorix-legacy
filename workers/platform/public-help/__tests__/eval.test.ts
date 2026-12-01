@@ -22,7 +22,7 @@ import {
   type Embedder,
   type QueryResult,
 } from "../eval/score.ts";
-import { handleEval, MAX_TEXTS, type EvalEnv } from "../eval/worker.ts";
+import { handleEval, MAX_TEXTS, type EvalEnv } from "../eval/handler.ts";
 import { PUBLIC_LOCALES, type PublicLocale } from "../src/locales.ts";
 import { findPersonalData } from "../src/scrub.ts";
 import { urlOfKey } from "../src/sources.ts";

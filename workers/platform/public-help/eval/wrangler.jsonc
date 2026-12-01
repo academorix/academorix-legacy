@@ -8,7 +8,9 @@
   "name": "academorix-public-help-eval",
   "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
   "main": "worker.ts",
-  "compatibility_date": "2026-09-28",
+  // At most 2026-09-15: the wrangler dev the eval runs under on the CTO Mac (4.130) boots only up
+  // to there (ACA-2942). The eval uses only the AI binding, so no later flag is needed.
+  "compatibility_date": "2026-09-15",
   "workers_dev": false,
   "preview_urls": false,
   "routes": [],

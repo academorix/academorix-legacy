@@ -2386,6 +2386,7 @@ export namespace people {
             this.undoAthleteImport = this.undoAthleteImport.bind(this)
             this.undoAthleteImportPreview = this.undoAthleteImportPreview.bind(this)
             this.unsubscribeLeadLink = this.unsubscribeLeadLink.bind(this)
+            this.unsubscribeLeadPage = this.unsubscribeLeadPage.bind(this)
             this.updateAthlete = this.updateAthlete.bind(this)
             this.updateDocument = this.updateDocument.bind(this)
             this.updateLead = this.updateLead.bind(this)
@@ -3575,8 +3576,12 @@ export namespace people {
          * flag `identity.appLinksInFragment` is OFF (production until the app that reads the fragment and
          * calls the POST is out), emails still carry `/join/<token>` and older apps still open it, so this
          * answers as before. Once the flag is ON it answers ONLY a redirect hint (`failed_precondition`,
-         * PREVIEW_MOVED), never the academy or the address. Remove the route 30 days after that app
-         * release (allow-list `removeAfter`, set at release).
+         * PREVIEW_MOVED), never the academy or the address. Trace leak f2: whatever the flag, the window
+         * ends on 2026-12-15 (lib/legacy-window.ts `invitePreview`, policy `tokenPaths.legacy`); after it the
+         * row answers only the hint and the route is deleted. While the flag is OFF in production it still
+         * answers the preview (the released app reads only this path): the flag is the production gate. The
+         * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+         * (docs/runbooks/trace-leak-legacy-rows.md).
          */
         public async previewFamilyInviteByPath(token: string): Promise<InvitePreviewWire> {
             // Now make the actual call to the API
@@ -4453,12 +4458,23 @@ export namespace people {
         }
 
         /**
-         * `GET|POST /people/leads/unsubscribe/:token` — PUBLIC (the link in CRM marketing mail and its
-         * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
-         * scanners must not unsubscribe anyone); POST withdraws the marketing consent. Rate-limited per IP.
+         * `GET|POST /people/leads/unsubscribe/:token` — LEGACY (trace leak f2): the link in mail sent before
+         * the fragment form. GET → one 303 to the fragment form; POST (an old one-click) still withdraws;
+         * through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
          */
         public async unsubscribeLeadLink(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/people/leads/unsubscribe/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `GET|POST /people/leads/unsubscribe` — PUBLIC (the link in CRM marketing mail and its
+         * `List-Unsubscribe` one-click POST, RFC 8058). The token rides the FRAGMENT of the emailed link,
+         * never the path (ACA-2952 trace leak f2): GET only shows a confirmation button (link scanners must
+         * not unsubscribe anyone) whose script moves the token into the form; POST withdraws the marketing
+         * consent (token in the form body, or the query of the one-click header URL). Rate-limited per IP.
+         */
+        public async unsubscribeLeadPage(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/people/leads/unsubscribe`, body, options)
         }
 
         /**

@@ -19664,6 +19664,7 @@
   "mobile.calendar.google": "Добавить в Google Календарь",
   "mobile.calendar.intro": "Ваши занятия появятся в календаре Google, Apple или Outlook и будут обновляться при изменении времени.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {используется} other {ещё не открывали}}",
+  "mobile.calendar.oldLink": "Обновите ссылку на календарь: создайте здесь новую и добавьте её в приложение календаря. Эта ссылка перестанет работать после 31 января 2027 г.",
   "mobile.calendar.open": "Открыть в календаре",
   "mobile.calendar.openA11y": "Открыть в приложении «Календарь»",
   "mobile.calendar.openFailed": "Ни одно приложение календаря не открыло ссылку",

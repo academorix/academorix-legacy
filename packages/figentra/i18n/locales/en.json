@@ -19764,6 +19764,7 @@
   "mobile.calendar.google": "Add to Google Calendar",
   "mobile.calendar.intro": "Your sessions appear in Google, Apple or Outlook calendar and update when times change.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {in use} other {not opened yet}}",
+  "mobile.calendar.oldLink": "Update your calendar link: create a new one here and add it to your calendar app. This link stops working after 31 January 2027.",
   "mobile.calendar.open": "Open in Calendar",
   "mobile.calendar.openA11y": "Open in the Calendar app",
   "mobile.calendar.openFailed": "No calendar app opened the link",

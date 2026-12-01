@@ -1446,6 +1446,7 @@
   "mobile.calendar.google": "Google ক্যালেন্ডারে যোগ করুন",
   "mobile.calendar.intro": "আপনার সেশনগুলো Google, Apple বা Outlook ক্যালেন্ডারে দেখা যায় এবং সময় বদলালে আপডেট হয়।",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {ব্যবহার হচ্ছে} other {এখনো খোলা হয়নি}}",
+  "mobile.calendar.oldLink": "আপনার ক্যালেন্ডার লিংক আপডেট করুন: এখানে একটি নতুন লিংক তৈরি করে আপনার ক্যালেন্ডার অ্যাপে যোগ করুন। এই লিংকটি ৩১ জানুয়ারি ২০২৭-এর পরে আর কাজ করবে না।",
   "mobile.calendar.open": "ক্যালেন্ডারে খুলুন",
   "mobile.calendar.openA11y": "ক্যালেন্ডার অ্যাপে খুলুন",
   "mobile.calendar.openFailed": "কোনো ক্যালেন্ডার অ্যাপ লিঙ্কটি খোলেনি",

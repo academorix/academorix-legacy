@@ -1,6 +1,7 @@
 import {
   isShortenableTarget,
   scanDay,
+  shortTargetCarriesSecret,
   shortLinkStatus,
   withUtm,
   type ShortLinkStatus,
@@ -157,10 +158,13 @@ export const createShortLink = api(
       const a = me();
       await gate.requireModule("marketing", a.tenantID);
       manage(a);
-      if (!isShortenableTarget(req.targetUrl))
+      // Trace leak f2 (the CTO's short-link policy): a marketing code rides the URL path because it is
+      // a NAME — it opens a public page and grants nothing. A target that carries a secret (a token,
+      // a code, a fragment, a pay or invite page) would make it a capability: refused.
+      if (!isShortenableTarget(req.targetUrl) || shortTargetCarriesSecret(req.targetUrl))
         throw coded.invalidArgument(
           "marketing_link_to_http_or_https_page",
-          "Link to an http or https page",
+          "Link to a public http or https page (no sign-in, payment or invite links)",
         );
       let target: string;
       try {
@@ -377,7 +381,9 @@ export function shortLinkHttpStatus(r: ResolveResult): 302 | 404 | 410 {
 
 /**
  * `GET /public/marketing/l/:code` — PUBLIC (no sign-in by design): a scanned or clicked short
- * link. 302 to the target when active; 410 when expired, revoked or the academy has the
+ * link. The code is a NAME, not a credential (trace leak f2, policy `tokenPaths.reviewed`): it
+ * only redirects to a public page (`createShortLink` refuses a target that carries a secret) and
+ * grants no data or session; the answer is a bare 302 (no body, no cookie) or the gone text. 302 to the target when active; 410 when expired, revoked or the academy has the
  * `marketing` module off; 404 otherwise. Never
  * cached, so revocation and scan counts take effect at once. Rate-limited per IP.
  */

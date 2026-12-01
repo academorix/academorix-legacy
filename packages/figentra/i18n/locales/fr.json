@@ -20168,6 +20168,7 @@
   "mobile.calendar.google": "Ajouter à Google Agenda",
   "mobile.calendar.intro": "Vos séances apparaissent dans votre calendrier Google, Apple ou Outlook et se mettent à jour quand les horaires changent.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {utilisé} other {pas encore ouvert}}",
+  "mobile.calendar.oldLink": "Mettez à jour le lien de votre calendrier : créez-en un nouveau ici et ajoutez-le à votre application de calendrier. Ce lien cessera de fonctionner après le 31 janvier 2027.",
   "mobile.calendar.open": "Ouvrir dans Calendrier",
   "mobile.calendar.openA11y": "Ouvrir dans l'application Calendrier",
   "mobile.calendar.openFailed": "Aucune application de calendrier n'a ouvert le lien",

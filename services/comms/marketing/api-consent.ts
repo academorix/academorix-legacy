@@ -8,7 +8,6 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people } from "~encore/clients";
 
@@ -17,7 +16,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { academyRootOf, can } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { hitIp, retryAfterOf } from "../../lib/rate-limit";
+import { serveLegacyLinkPage, serveLinkPage, type LinkPage } from "../../lib/link-page";
+import { hitIp } from "../../lib/rate-limit";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -542,11 +542,46 @@ const page = (title: string, body: string, form: string | null) => `<!doctype ht
 button{font:inherit;padding:.6rem 1.2rem;border-radius:.5rem;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}</style>
 </head><body><h1>${title}</h1><p>${body}</p>${form ?? ""}</body></html>`;
 
+/** The marketing unsubscribe page (fragment form + its legacy path row), lib/link-page.ts. */
+const UNSUBSCRIBE_PAGE: LinkPage = {
+  path: "/marketing/unsubscribe",
+  window: "emailLinks",
+  limit: () => hitIp(sendLimits, UNSUBSCRIBE_LIMIT),
+  render: page,
+  ask: {
+    title: "Unsubscribe / إلغاء الاشتراك",
+    body: "Stop marketing emails from this academy? Service messages about your family continue. — إيقاف الرسائل التسويقية من هذه الأكاديمية؟",
+    button: "Unsubscribe · إلغاء الاشتراك",
+  },
+  act: async (token) =>
+    (await unsubscribeByToken(token)) === "done"
+      ? {
+          status: 200,
+          title: "You're unsubscribed / تم إلغاء الاشتراك",
+          body: "You won't get marketing emails from this academy any more. — لن تصلك رسائل تسويقية من هذه الأكاديمية بعد الآن.",
+        }
+      : { status: 404, title: "Link not recognised", body: "This unsubscribe link is not valid." },
+  failure: "unsubscribe failed",
+};
+
 /**
- * `GET|POST /marketing/unsubscribe/:token` — PUBLIC (the link in every marketing email, and the
- * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
- * scanners must not unsubscribe anyone); POST appends the opt-out. The token is random, stored
- * hashed, and addresses one send; nothing about the person is shown. Rate-limited per IP.
+ * `GET|POST /marketing/unsubscribe` — PUBLIC (the link in every marketing email, and the
+ * `List-Unsubscribe` one-click POST, RFC 8058). The emailed link carries the token in the FRAGMENT
+ * (`#t=`), never the path (ACA-2952 trace leak f2): GET only shows a confirmation button (link
+ * scanners must not unsubscribe anyone) whose script moves the token into the form; POST appends
+ * the opt-out (token in the form body, or the query of the one-click header URL). The token is
+ * random, stored hashed, and addresses one send; nothing about the person is shown. Rate-limited per
+ * IP.
+ */
+export const unsubscribeLink = api.raw(
+  { expose: true, auth: false, method: "*", path: "/marketing/unsubscribe", sensitive: true },
+  (req, resp) => serveLinkPage(req, resp, UNSUBSCRIBE_PAGE),
+);
+
+/**
+ * `GET|POST /marketing/unsubscribe/:token` — LEGACY (trace leak f2): the link in emails sent before
+ * the fragment form. GET → one 303 to `/marketing/unsubscribe#t=…`; POST (an old one-click) still
+ * unsubscribes; through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
  */
 export const unsubscribe = api.raw(
   {
@@ -556,57 +591,7 @@ export const unsubscribe = api.raw(
     path: "/marketing/unsubscribe/:token",
     sensitive: true,
   },
-  async (req, resp) => {
-    const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
-    resp.setHeader("cache-control", "no-store");
-    try {
-      await hitIp(sendLimits, UNSUBSCRIBE_LIMIT);
-    } catch (e) {
-      resp.statusCode = 429;
-      resp.setHeader("Retry-After", String(retryAfterOf(e) ?? 60));
-      resp.setHeader("content-type", "text/html; charset=utf-8");
-      resp.end(page("Try again later", "Too many requests from this network.", null));
-      return;
-    }
-    if (req.method === "GET") {
-      resp.statusCode = 200;
-      resp.setHeader("content-type", "text/html; charset=utf-8");
-      resp.end(
-        page(
-          "Unsubscribe / إلغاء الاشتراك",
-          "Stop marketing emails from this academy? Service messages about your family continue. — إيقاف الرسائل التسويقية من هذه الأكاديمية؟",
-          `<form method="post"><button type="submit">Unsubscribe · إلغاء الاشتراك</button></form>`,
-        ),
-      );
-      return;
-    }
-    if (req.method !== "POST") {
-      resp.statusCode = 405;
-      resp.end();
-      return;
-    }
-    let result: "done" | "unknown" = "unknown";
-    try {
-      result = await unsubscribeByToken(token);
-    } catch (e) {
-      error("unsubscribe failed", { error: e instanceof Error ? e.message : "unknown" });
-      resp.statusCode = 500;
-      resp.setHeader("content-type", "text/html; charset=utf-8");
-      resp.end(page("Something went wrong", "Please try the link again in a minute.", null));
-      return;
-    }
-    resp.statusCode = result === "done" ? 200 : 404;
-    resp.setHeader("content-type", "text/html; charset=utf-8");
-    resp.end(
-      result === "done"
-        ? page(
-            "You're unsubscribed / تم إلغاء الاشتراك",
-            "You won't get marketing emails from this academy any more. — لن تصلك رسائل تسويقية من هذه الأكاديمية بعد الآن.",
-            null,
-          )
-        : page("Link not recognised", "This unsubscribe link is not valid.", null),
-    );
-  },
+  (req, resp) => serveLegacyLinkPage(req, resp, UNSUBSCRIBE_PAGE),
 );
 
 // --- events from notifications -------------------------------------------------------------------

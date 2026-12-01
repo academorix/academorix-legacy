@@ -19822,6 +19822,7 @@
   "mobile.calendar.google": "Añadir a Google Calendar",
   "mobile.calendar.intro": "Tus sesiones aparecen en el calendario de Google, Apple u Outlook y se actualizan cuando cambian los horarios.",
   "mobile.calendar.linkMeta": "••••{hint} · {used, select, true {en uso} other {aún sin abrir}}",
+  "mobile.calendar.oldLink": "Actualiza el enlace de tu calendario: crea uno nuevo aquí y añádelo a tu app de calendario. Este enlace dejará de funcionar después del 31 de enero de 2027.",
   "mobile.calendar.open": "Abrir en Calendario",
   "mobile.calendar.openA11y": "Abrir en la app Calendario",
   "mobile.calendar.openFailed": "Ninguna app de calendario abrió el enlace",

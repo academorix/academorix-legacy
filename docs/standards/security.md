@@ -178,10 +178,29 @@ the server builds for itself names its actor in `actorLabel` ("Calendar sync"), 
 `--only token-paths` fails on any path parameter, exposed or internal, named like a token: one word is
 `token`, `secret`, `signature`, `sig`, `otp`, `password`, `passcode`, `credential`, `jwt`, `bearer`,
 `nonce`, `cookie` or `authorization`, or the last word is `code`, `key`, `pin` or `ticket` (`:codeId`,
-`:keyId` and any name ending in `Id` do not fire). `tokenPaths.baseline` holds the paths known on 1 Dec
-2026, each "removed by trace-leak lane 2 (F3)"; the list only shrinks (the script caps it). A `:key` or
-`:code` that names a thing (a setting, a form, a sport) is `tokenPaths.reviewed` with its reason; a
-`:token`, `:secret` or `:signature` never is.
+`:keyId` and any name ending in `Id` do not fire). The name is read without regard to case and inside
+one run-together word too (`:apikey`, `:accesstoken`, `:urlsig`); the short names `t`, `tok`, `pwd`,
+`passwd` and `hmac` fire as a whole word (`:t`, `:resetTok`; never reviewed); and every wildcard
+(`*path`) counts whatever it is named (trace leak f2, f2v). `tokenPaths.baseline` (the F3 paths of 1 Dec 2026) is **empty**
+since trace-leak lane 2 (f2) and stays empty. A `:key` or `:code` that names a thing (a setting, a form,
+a sport, a public short link) or a wildcard mount is `tokenPaths.reviewed` with its reason; a `:token`,
+`:secret` or `:signature` never is. An old path form kept for a dated window (old app builds, sent
+emails, a provider's registered URL, a calendar subscription) is `tokenPaths.legacy`: it names its
+`window` (`services/lib/legacy-window.ts`), `removeAfter` (no later than 2027-01-31), `replacedBy` and
+what it still `answers` (a hint, 410, its one write, or, with the CTO's `ruling`, its data); past
+`removeAfter` the check fails until the route and the entry are deleted. While a legacy row is still
+called, its path is recorded: each row's trace sampling is 0% in the Encore Platform dashboard for its
+window (`docs/runbooks/trace-leak-legacy-rows.md`).
+
+Where a token goes instead: the request **body** (an API call), the **fragment** of a page link with a
+POST exchange (an emailed link: `services/lib/fragment-link.ts`), or, for a consumer that can only send
+a bare URL (a calendar app, an uploader holding a presigned-style URL, a provider webhook, the RFC 8058
+`List-Unsubscribe` one-click), the **query of a sensitive endpoint**: Encore 1.58.8 records
+`rpc.path = uri.path()` (no query, `runtimes/core/src/api/endpoint.rs:724`) and writes `<redacted>` for
+the whole payload of a sensitive endpoint (`trace/protocol.rs:228`, `:262`); `path_and_query` is never
+written to a trace. A short-link code that only redirects to a public page and grants nothing is a
+name; a code whose target carries a secret is a capability (`shortTargetCarriesSecret` in
+`@academorix/domain`) and rides the fragment (`go.<apex>/#c=<code>`).
 
 ### The check
 

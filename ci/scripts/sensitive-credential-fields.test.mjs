@@ -20,6 +20,7 @@ import {
   CREDENTIAL_WORDS,
   PUBLIC_PROOF_REFUSED_HOSTS,
   TOKEN_PATH_BASELINE_MAX,
+  TOKEN_PATH_LEGACY_LATEST,
   actorLabelFindings,
   canCarrySecret,
   compare,
@@ -880,7 +881,7 @@ test("T2: a new token path fails at once; a baseline or reviewed one passes; a g
     ["POST /planted/reset/:resetCode :resetCode", "POST /internal/planted/:token :token"],
   );
   assert.deepEqual(r.stale, ['tokenPaths.baseline "GET /public/gone/:token" :token (gone)']);
-  assert.deepEqual(r.counted, { tokenPaths: 4, baseline: 1, reviewed: 1 });
+  assert.deepEqual(r.counted, { tokenPaths: 4, baseline: 1, reviewed: 1, legacy: 0 });
 });
 
 test("T2: the policy refuses a reviewed token, an unowned or oversized baseline and a bad shape", () => {
@@ -920,7 +921,8 @@ test("T2: the policy refuses a reviewed token, an unowned or oversized baseline 
           },
         }),
       ),
-    /removed by trace-leak lane 2/,
+    // f2: the baseline is EMPTY (TOKEN_PATH_BASELINE_MAX is 0), so any entry is refused.
+    /only shrinks|removed by trace-leak lane 2/,
   );
   const many = Array.from({ length: TOKEN_PATH_BASELINE_MAX + 1 }, (_, i) =>
     F3(`GET /x${i}/:token`),
@@ -1204,9 +1206,182 @@ test("the repository: no server-built AuthData carries a person's name; the cale
   // Only seeds of the fake demo world may label an AuthData with a (fixture) person's name.
   for (const e of policy.actorLabels.fixtures)
     assert.match(e.file, /\/(demo-|dev-seed)/, `${e.file} is a demo or dev seed`);
+  // f2: the calendar feed's old path form is a dated legacy row (the CTO's window to 2027-01-31).
   assert.ok(
-    policy.tokenPaths.baseline.some(
-      (e) => e.endpoint === "GET /feeds/:feedId/:token" && e.segment === ":token",
+    policy.tokenPaths.legacy.some(
+      (e) =>
+        e.endpoint === "GET /feeds/:feedId/:token" &&
+        e.segment === ":token" &&
+        e.removeAfter === TOKEN_PATH_LEGACY_LATEST,
     ),
   );
+});
+
+// ---- f2: trace leak lane 2 (ACA-2952): the F3 baseline is empty, T2's blind spots closed -------
+
+test("f2 T2: the baseline is EMPTY in the repository and refused when it is not", () => {
+  assert.equal(TOKEN_PATH_BASELINE_MAX, 0);
+  const policy = readPolicy(join(root, "ci/scripts/sensitive-by-default.json"));
+  assert.deepEqual(policy.tokenPaths.baseline, []);
+  const inventory = JSON.parse(readFileSync(join(root, "tests/e2e/api/inventory.json"), "utf8"));
+  const r = compareTokenPaths(inventory, policy, "2026-12-01");
+  assert.deepEqual(r.unlisted, [], JSON.stringify(r.unlisted));
+  assert.deepEqual(r.overdue, []);
+  assert.deepEqual(r.stale, []);
+  assert.equal(r.counted.baseline, 0);
+  // The upload token left the path with no window (a URL lives 15 minutes): no entry at all.
+  const listed = new Set([
+    ...policy.tokenPaths.legacy.map((e) => e.endpoint),
+    ...policy.tokenPaths.reviewed.map((e) => e.endpoint),
+  ]);
+  assert.ok(!listed.has("PUT /file-uploads/:token"), "PUT /file-uploads/:token is deleted");
+  for (const id of ["GET /go/:code", "GET /go/l/:code", "GET /public/marketing/l/:code"])
+    assert.ok(
+      policy.tokenPaths.reviewed.some((e) => e.endpoint === id),
+      `${id} is reviewed as a name`,
+    );
+});
+
+test("f2 T2: one run-together lower-case word and any letter case are read for the words inside", () => {
+  for (const name of [
+    "apikey",
+    "APIKEY",
+    "ApiKEY",
+    "accesstoken",
+    "clientsecret",
+    "urlsig",
+    "sigv4",
+    "emailotp",
+    "authcode",
+    "resetpin",
+    "SECRET",
+    "Token",
+    "refreshtokens",
+    "xsignature",
+  ])
+    assert.equal(isTokenParamName(name), true, name);
+  for (const name of [
+    "tokenid",
+    "credentialid",
+    "codeid",
+    "keyids",
+    "design",
+    "assignment",
+    "locale",
+    "slug",
+    "fontstack",
+    "range",
+    "feedId",
+    "source",
+  ])
+    assert.equal(isTokenParamName(name), false, name);
+});
+
+test("f2 T2: a wildcard route needs an entry whatever it is named; a token-named one is never reviewed", () => {
+  const inventory = {
+    endpoints: [
+      wire({ path: "/auth/*path", auth: false, method: "*" }),
+      wire({ path: "/planted/*rest", auth: false }),
+    ],
+  };
+  const policy = {
+    tokenPaths: {
+      reviewed: [
+        { endpoint: "* /auth/*path", segment: "*path", reason: "the auth mount, reviewed" },
+      ],
+    },
+  };
+  const r = compareTokenPaths(inventory, policy, "2026-12-01");
+  assert.deepEqual(
+    r.unlisted.map((u) => `${u.endpoint} ${u.segment}`),
+    ["GET /planted/*rest *rest"],
+  );
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-wild-"));
+  const p = join(dir, "policy.json");
+  writeFileSync(
+    p,
+    JSON.stringify({
+      tokenPaths: {
+        reviewed: [{ endpoint: "GET /x/*token", segment: "*token", reason: "a wildcard, honest" }],
+      },
+    }),
+  );
+  assert.throws(() => readPolicy(p), /never reviewed/);
+});
+
+test("f2 T2: a legacy row is dated, capped at 2027-01-31, names its replacement, and fails once overdue", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-legacy-"));
+  const write = (data) => {
+    const p = join(dir, `policy-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  const ok = {
+    endpoint: "DELETE /notifications/push-devices/:token",
+    segment: ":token",
+    window: "pushDeviceRevoke",
+    removeAfter: "2026-12-15",
+    replacedBy: "POST /notifications/push-devices/revoke",
+    answers: "action",
+    reason: "old app builds revoke here on sign-out",
+  };
+  assert.doesNotThrow(() => readPolicy(write({ tokenPaths: { legacy: [ok] } })));
+  const bad = [
+    [{ ...ok, removeAfter: "soon" }, /YYYY-MM-DD/],
+    [{ ...ok, removeAfter: "2027-02-01" }, /past 2027-01-31/],
+    [{ ...ok, replacedBy: "POST /x/:token/revoke" }, /still carries a token/],
+    [{ ...ok, replacedBy: "nope" }, /replacedBy/],
+    [{ ...ok, answers: "data" }, /answers/],
+    [{ ...ok, answers: "serve" }, /ruling/],
+    [{ ...ok, window: undefined }, /window/],
+  ];
+  for (const [entry, re] of bad)
+    assert.throws(() => readPolicy(write({ tokenPaths: { legacy: [entry] } })), re);
+  assert.doesNotThrow(() =>
+    readPolicy(
+      write({
+        tokenPaths: { legacy: [{ ...ok, answers: "serve", ruling: "CTO 1 Dec 2026 window" }] },
+      }),
+    ),
+  );
+  const inventory = {
+    endpoints: [wire({ method: "DELETE", path: "/notifications/push-devices/:token" })],
+  };
+  const policy = { tokenPaths: { legacy: [ok] } };
+  assert.deepEqual(compareTokenPaths(inventory, policy, "2026-12-15").overdue, []);
+  assert.deepEqual(compareTokenPaths(inventory, policy, "2026-12-16").overdue, [
+    {
+      endpoint: "DELETE /notifications/push-devices/:token",
+      segment: ":token",
+      removeAfter: "2026-12-15",
+    },
+  ]);
+  assert.equal(compareTokenPaths(inventory, policy, "2026-12-16").counted.legacy, 1);
+});
+
+test("f2v T2: a short secret name fires as a whole word only, and is never reviewed", () => {
+  for (const name of ["t", "T", "tok", "resetTok", "pwd", "userPwd", "passwd", "hmac", "urlHmac"])
+    assert.equal(isTokenParamName(name), true, name);
+  for (const name of ["theme", "tokyo", "target", "type", "hmacro", "x", "tId"])
+    assert.equal(isTokenParamName(name), false, name);
+  const inventory = { endpoints: [wire({ path: "/planted/open/:t", auth: false })] };
+  assert.deepEqual(
+    compareTokenPaths(inventory, { tokenPaths: { reviewed: [] } }, "2026-12-01").unlisted.map(
+      (u) => `${u.endpoint} ${u.segment}`,
+    ),
+    ["GET /planted/open/:t :t"],
+  );
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-whole-"));
+  const p = join(dir, "policy.json");
+  writeFileSync(
+    p,
+    JSON.stringify({
+      tokenPaths: {
+        reviewed: [
+          { endpoint: "GET /planted/open/:t", segment: ":t", reason: "a short name, honest" },
+        ],
+      },
+    }),
+  );
+  assert.throws(() => readPolicy(p), /never reviewed/);
 });

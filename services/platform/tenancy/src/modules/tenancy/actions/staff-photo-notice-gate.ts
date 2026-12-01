@@ -16,7 +16,9 @@ import { holdsStaffRole } from "../../../../../service-kit/staff-role";
  * staff member with no photo.
  *
  * Staff and console views follow the existing rules: a viewer who holds a staff role here sees an
- * approved photo as before. A person always sees their own photo.
+ * approved photo as before. A person always sees their own photo. Behind the platform flag
+ * `staffPhoto.viewerStaffByGrantDates` (ACA-2956, off everywhere), "holds a staff role" is iam's
+ * answer only (grant start and end dates applied), not the session's built-in role.
  *
  * Fail safe: an academy setting that can't be read counts as "asked for", an acknowledgement that
  * can't be read counts as "not acknowledged", and a viewer whose staff role can't be confirmed
@@ -45,6 +47,12 @@ export interface StaffPhotoNoticeReaders {
    * never staff (the public website).
    */
   viewerIsStaff?: () => Promise<boolean>;
+  /**
+   * The platform flag `staffPhoto.viewerStaffByGrantDates` (ACA-2956): on, the session's built-in
+   * staff role no longer counts by itself and only `viewerIsStaff` (iam, grant dates applied)
+   * decides. Absent, or throwing, counts as off (the earlier rule).
+   */
+  viewerStaffByGrantDates?: () => Promise<boolean>;
 }
 
 /** The viewer of a read: their user id (null for the public website) and their session grants. */
@@ -118,18 +126,30 @@ async function acknowledgedOwners(
 }
 
 /**
- * Whether the viewer is staff here: a built-in staff role in the session, else iam's answer (a
- * custom staff role reaches the session as plain permissions). Unknown counts as not staff.
+ * Whether the viewer is staff here. Flag off: a built-in staff role in the session, else iam's
+ * answer (a custom staff role reaches the session as plain permissions). Flag
+ * `staffPhoto.viewerStaffByGrantDates` on (ACA-2956): iam's answer only, because the session's role
+ * ignores a grant's start and end dates. Unknown counts as not staff.
  */
 async function viewerIsStaff(
   viewer: StaffPhotoNoticeViewer,
   readers: StaffPhotoNoticeReaders,
 ): Promise<boolean> {
   if (!viewer.userId) return false;
-  if (holdsStaffRole(viewer.grants ?? [])) return true;
+  if (holdsStaffRole(viewer.grants ?? []) && !(await grantDatesOn(readers))) return true;
   if (!readers.viewerIsStaff) return false;
   try {
     return (await readers.viewerIsStaff()) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether iam alone decides who is staff (the flag); an unreadable flag is off. */
+async function grantDatesOn(readers: StaffPhotoNoticeReaders): Promise<boolean> {
+  if (!readers.viewerStaffByGrantDates) return false;
+  try {
+    return (await readers.viewerStaffByGrantDates()) === true;
   } catch {
     return false;
   }

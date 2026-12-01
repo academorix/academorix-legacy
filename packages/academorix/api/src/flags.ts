@@ -2508,6 +2508,59 @@ export const CAPABILITY_FLAGS = {
    * turns it on for an academy.
    */
   "desktop.launcher": onInStagingOnly("Desktop app: launcher shortcut and menu bar", true),
+  /*
+   * The Apps store's pilot switches (ACA-2603, CTO ruling 3, 29 Nov 2026): the one status source of
+   * the store (apps/web `lib/apps-store/store-status.ts`) shows an app Coming wherever its switch is
+   * off and Live once it is on, with no list of Coming apps in code. A Coming app never carries a
+   * price or an install card. On in development and staging so testers see the app; OFF in
+   * production and in no all-on list until the owner turns each one on. Platform only (one answer
+   * for the public store, never per academy).
+   */
+  "apps.payments.live": {
+    label: "Apps store: Payments is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "Payments (card payments through Stripe Connect) shows Coming in the Apps store while this is off.",
+  },
+  "apps.adsConnector.live": {
+    label: "Apps store: The Ads connector is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "The Ads connector (trial bookings reported to the ad platforms) shows Coming in the Apps store while this is off.",
+  },
+  "apps.liveStreaming.live": {
+    label: "Apps store: Live streaming is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "Live streaming (sessions and matches streamed to the academy community) shows Coming in the Apps store while this is off.",
+  },
+  "apps.payrollWps.live": {
+    label: "Apps store: Payroll and WPS is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "Payroll and WPS (pay runs and WPS salary files) shows Coming in the Apps store while this is off.",
+  },
+  "apps.brandedStoreApp.live": {
+    label: "Apps store: The Branded store app is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "The Branded store app (the academy's own app in the Apple and Google stores) shows Coming in the Apps store while this is off.",
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

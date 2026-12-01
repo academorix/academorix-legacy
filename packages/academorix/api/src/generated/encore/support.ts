@@ -140,6 +140,13 @@ export namespace support {
         meter: ApiKeyRequestMeterWire
     }
 
+    export interface AppRequestReceipt {
+        /**
+         * "AR-…": what the sender may quote when they write to us.
+         */
+        reference: string
+    }
+
     export interface ApproveWrite {
         /**
          * The draft version the operator was looking at.
@@ -495,6 +502,27 @@ export namespace support {
          * Newest first, 1–200 (default 50).
          */
         limit?: number
+    }
+
+    export interface MemberAppRequestBody {
+        idempotencyKey: string
+        /**
+         * Attach the session's academy (the dialog's academy row); false when the member removed it.
+         */
+        withAcademy: boolean
+
+        tool: string
+        purpose: string
+        email: string
+        /**
+         * "search" (an empty search) or "store" (the header, the footer, the slab).
+         */
+        source: string
+
+        /**
+         * The page's language: "en", "ar" or "ru".
+         */
+        locale: string
     }
 
     /**
@@ -2179,6 +2207,26 @@ export namespace support {
         fileRefs?: string[] | null
     }
 
+    export interface PublicAppRequestBody {
+        /**
+         * Honeypot: people never fill it. A filled one is accepted and dropped.
+         */
+        website?: string
+
+        tool: string
+        purpose: string
+        email: string
+        /**
+         * "search" (an empty search) or "store" (the header, the footer, the slab).
+         */
+        source: string
+
+        /**
+         * The page's language: "en", "ar" or "ru".
+         */
+        locale: string
+    }
+
     export interface RecoveryRequestView {
         id: string
         status: "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
@@ -2841,6 +2889,8 @@ export namespace support {
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
+            this.requestApp = this.requestApp.bind(this)
+            this.requestAppPublic = this.requestAppPublic.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
             this.resetOperatorFactor = this.resetOperatorFactor.bind(this)
@@ -4732,6 +4782,39 @@ export namespace support {
             return await resp.json() as {
     removed: boolean
 }
+        }
+
+        /**
+         * A signed-in member's request: their user and (unless removed) their session's academy.
+         */
+        public async requestApp(params: MemberAppRequestBody): Promise<AppRequestReceipt> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email:       params.email,
+                locale:      params.locale,
+                purpose:     params.purpose,
+                source:      params.source,
+                tool:        params.tool,
+                withAcademy: params.withAcademy,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/app-requests`, JSON.stringify(body), {headers})
+            return await resp.json() as AppRequestReceipt
+        }
+
+        /**
+         * A signed-out visitor's request: never tied to a session, even when the call carries one.
+         */
+        public async requestAppPublic(params: PublicAppRequestBody): Promise<AppRequestReceipt> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/support/app-requests`, JSON.stringify(params))
+            return await resp.json() as AppRequestReceipt
         }
 
         /**

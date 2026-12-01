@@ -664,6 +664,8 @@ export const ID_PREFIX = {
   // --- Ops sales leads (ACA-2636) ---
   /** Support: a school or club the sales team talks to before an academy exists (Ops leads board). */
   salesLead: "sld",
+  /** Tenancy: a staff member's request that the owners add an app of the Apps store (ACA-2606). */
+  addOnRequest: "aor",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

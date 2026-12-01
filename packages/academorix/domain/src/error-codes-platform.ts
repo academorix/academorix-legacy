@@ -560,6 +560,9 @@ export const PLATFORM_ERROR_CODES = [
   "settings_unknown_setting",
   "settings_user_scope_value_cannot_be_locked",
   // support
+  // requesting an app from the Apps store (support/app-requests.ts, ACA-2607)
+  "support_app_request_invalid",
+  "support_app_requests_closed",
   "support_academy_has_no_root_scope",
   "support_academy_not_found",
   "support_operator_invite_is_off",
@@ -1237,6 +1240,17 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_add_on_not_bought",
   "tenancy_add_on_not_sold_here",
   "tenancy_choose_paid_plan_before_buying_add_on",
+  // installing an app of the Apps store from the console (tenancy/add-on-install.ts, ACA-2606)
+  "tenancy_add_on_billing_pending",
+  "tenancy_add_on_coming",
+  "tenancy_add_on_not_sold",
+  "tenancy_add_on_request_decided",
+  "tenancy_add_on_request_not_found",
+  "tenancy_add_on_request_not_needed",
+  "tenancy_add_on_staff_only",
+  "tenancy_add_on_status_unavailable",
+  "tenancy_add_on_unpriced",
+  "tenancy_apps_store_closed",
   // starter policy texts as versioned records (tenancy/starter-policies.ts)
   "tenancy_starter_policy_approver_must_differ",
   "tenancy_starter_policy_body_invalid",

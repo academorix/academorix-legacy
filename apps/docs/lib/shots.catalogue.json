@@ -73,5 +73,155 @@
       "en": "The console's Invoices page for Elite Sports Academy.",
       "ar": "صفحة الفواتير في لوحة التحكم لأكاديمية إيليت الرياضية."
     }
+  },
+  "store-payments": {
+    "app": "console",
+    "path": "/settings/payments",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Payment settings in the console, where the academy connects Stripe.",
+      "ar": "إعدادات المدفوعات في لوحة التحكم، حيث تربط الأكاديمية حساب Stripe."
+    },
+    "alt": {
+      "en": "The console's payment settings page for Elite Sports Academy.",
+      "ar": "صفحة إعدادات المدفوعات في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-sms": {
+    "app": "console",
+    "path": "/settings/integrations/sms/settings",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "The SMS provider settings in the console.",
+      "ar": "إعدادات مزوّد الرسائل النصية في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's SMS provider settings page for Elite Sports Academy.",
+      "ar": "صفحة إعدادات مزوّد الرسائل النصية في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-email-sender": {
+    "app": "console",
+    "path": "/settings/branding/email",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Email branding in the console.",
+      "ar": "هوية البريد الإلكتروني في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's email branding page for Elite Sports Academy.",
+      "ar": "صفحة هوية البريد الإلكتروني في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-calendar": {
+    "app": "console",
+    "path": "/settings/calendar",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Calendar sync in the console.",
+      "ar": "مزامنة التقويم في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's calendar sync page for Elite Sports Academy.",
+      "ar": "صفحة مزامنة التقويم في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-footbar": {
+    "app": "console",
+    "path": "/settings/integrations/footbar/settings",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Footbar settings in the console.",
+      "ar": "إعدادات Footbar في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's Footbar settings page for Elite Sports Academy.",
+      "ar": "صفحة إعدادات Footbar في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-webhooks": {
+    "app": "console",
+    "path": "/settings/integrations/webhooks/settings",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Webhooks in the console.",
+      "ar": "خطافات الويب في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's webhooks settings page for Elite Sports Academy.",
+      "ar": "صفحة إعدادات خطافات الويب في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-domains": {
+    "app": "console",
+    "path": "/settings/domains",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "The academy's domains in the console.",
+      "ar": "نطاقات الأكاديمية في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's domains settings page for Elite Sports Academy.",
+      "ar": "صفحة إعدادات النطاقات في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-branding": {
+    "app": "console",
+    "path": "/settings/branding",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Branding in the console: the academy's crest, colours and fonts.",
+      "ar": "الهوية البصرية في لوحة التحكم: شعار الأكاديمية وألوانها وخطوطها."
+    },
+    "alt": {
+      "en": "The console's branding page for Elite Sports Academy.",
+      "ar": "صفحة الهوية البصرية في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-payroll": {
+    "app": "console",
+    "path": "/finance/payroll",
+    "as": "karim@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Payroll in the console: pay runs and WPS files.",
+      "ar": "الرواتب في لوحة التحكم: مسيرات الرواتب وملفات نظام حماية الأجور."
+    },
+    "alt": {
+      "en": "The console's Payroll page for Elite Sports Academy.",
+      "ar": "صفحة الرواتب في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  },
+  "store-streaming": {
+    "app": "console",
+    "path": "/apps/streaming",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Live streaming in the console.",
+      "ar": "البث المباشر في لوحة التحكم."
+    },
+    "alt": {
+      "en": "The console's live streaming page for Elite Sports Academy.",
+      "ar": "صفحة البث المباشر في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
   }
 }

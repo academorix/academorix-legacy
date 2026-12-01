@@ -747,6 +747,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "support-app-request-mail",
+    title: "Mail app requests from the Apps store that the support mailbox does not have yet",
+    schedule: "every 15m",
+    service: "platform/support",
+  },
+  {
+    name: "support-app-request-retention",
+    title: "Delete app requests older than 90 days",
+    schedule: "40 3 * * *",
+    service: "platform/support",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",

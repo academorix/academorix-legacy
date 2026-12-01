@@ -28,6 +28,7 @@ import * as integrations from "./integrations";
 import * as helpChat from "./help-chat";
 import * as addons from "./addons";
 import * as publicPages from "./public-pages";
+import * as appsStore from "./apps-store";
 
 export const LAND_PARTS: DictionaryPart[] = [
   shell,
@@ -57,4 +58,5 @@ export const LAND_PARTS: DictionaryPart[] = [
   helpChat,
   addons,
   publicPages,
+  appsStore,
 ];

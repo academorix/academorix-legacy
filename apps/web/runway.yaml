@@ -35,6 +35,13 @@ paths:
     - ci/scripts/check-pressables.mjs
     - ci/scripts/check-state-illustrations.mjs
     - tools/scripts/legal-v22.mjs
+    # ACA-2603: the Apps store host test reads the edge table, its owned routes and the wrangler parser.
+    - apps/edge/src/table.ts
+    - tools/scripts/edge-domain-check.mjs
+    - apps/edge/src/owned.ts
+    # ACA-2603 (a2): the Apps store catalogue reads the docs screenshot catalogue and its manifest.
+    - apps/docs/lib/shots.catalogue.json
+    - apps/docs/lib/shots.generated.json
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]
@@ -57,6 +64,8 @@ environments:
   staging:
     trigger: push to main, or workflow_dispatch env=staging (frontends.yml), while STAGING_ENCORE_ENV is not staging-aws
     target: academorix-web-staging
+    # The staging Apps store (apps-staging.academorix.com, ACA-2603) is a route of the staging edge to
+    # this Worker, not a route of its own (apps/edge/src/owned.ts).
     hosts: [staging.academorix.com]
     region: edge
     data: none
@@ -73,7 +82,7 @@ environments:
   production:
     trigger: workflow_dispatch env=prod on main only (frontends.yml), after approve-production
     target: academorix-web
-    hosts: [academorix.com, www.academorix.com]
+    hosts: [academorix.com, www.academorix.com, apps.academorix.com] # apps.: the Apps store (ACA-2603)
     region: edge
     data: none
     approval: approve-production

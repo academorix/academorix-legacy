@@ -139,15 +139,15 @@ const BASE_COPY: Record<EntitlementCopyKey, Record<"en" | "ar" | "ru", Copy>> = 
   "schedule.booking_confirmed#credits": {
     en: {
       title: "Booking confirmed",
-      body: "Paid with {{units}} session credit(s). Cancel before {{deadline}} to get them back.",
+      body: "Paid with {{units}} pack session(s). Cancel before {{deadline}} to get them back.",
     },
     ar: {
       title: "تم تأكيد الحجز",
-      body: "مدفوع برصيد حصص ({{units}}). ألغِ قبل {{deadline}} لاستعادته.",
+      body: "مدفوع من حصص الباقة ({{units}}). ألغِ قبل {{deadline}} لاستعادتها.",
     },
     ru: {
       title: "Бронирование подтверждено",
-      body: "Оплачено кредитами занятий ({{units}}). Отмените до {{deadline}}, чтобы вернуть.",
+      body: "Оплачено занятиями из пакета ({{units}}). Отмените до {{deadline}}, чтобы вернуть.",
     },
   },
   "schedule.booking_confirmed#payg": {
@@ -203,11 +203,11 @@ const BASE_COPY: Record<EntitlementCopyKey, Record<"en" | "ar" | "ru", Copy>> = 
   "schedule.booking_changed#make_up": {
     en: {
       title: "Session cancelled by the academy",
-      body: "The booked session won't run. Its units ({{units}}) are back, plus a make-up credit.",
+      body: "The booked session won't run. Its units ({{units}}) are back, plus a make-up session.",
     },
     ar: {
       title: "ألغت الأكاديمية الحصة",
-      body: "لن تُقام الحصة المحجوزة. عادت حصصها ({{units}}) مع رصيد تعويضي.",
+      body: "لن تُقام الحصة المحجوزة. عادت حصصها ({{units}}) مع حصة تعويضية.",
     },
     ru: {
       title: "Академия отменила занятие",
@@ -249,7 +249,7 @@ const BASE_COPY: Record<EntitlementCopyKey, Record<"en" | "ar" | "ru", Copy>> = 
     },
     ar: {
       title: "الموافقة على حصة إضافية؟",
-      body: "حُضرت حصة دون رصيد يغطيها ({{amount}}). لن يُخصم أي مبلغ قبل موافقتك.",
+      body: "حُضرت حصة دون حصص متبقية تغطيها ({{amount}}). لن يُخصم أي مبلغ قبل موافقتك.",
     },
     ru: {
       title: "Подтвердить дополнительное занятие?",

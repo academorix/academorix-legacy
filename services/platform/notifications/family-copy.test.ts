@@ -161,19 +161,19 @@ describe("family copy: built-in wording", () => {
       expiresOn: "2026-12-01",
     });
     expect(familyCopy("payments", "session_units_expiring", d(1, 1), ctx("en"))!.title).toBe(
-      "1 unused session credit expires tomorrow",
+      "1 unused session expires tomorrow",
     );
     expect(familyCopy("payments", "session_units_expiring", d(3, 5), ctx("en"))!.title).toBe(
-      "3 unused session credits expire in 5 days",
+      "3 unused sessions expire in 5 days",
     );
     expect(familyCopy("payments", "session_units_expiring", d(2, 3), ctx("ar"))!.title).toBe(
-      "ينتهي رصيد حصتين غير مستخدمتين بعد 3 أيام",
+      "تنتهي صلاحية حصتين غير مستخدمتين بعد 3 أيام",
     );
     expect(familyCopy("payments", "session_units_expiring", d(4, 5), ctx("ru"))!.title).toBe(
-      "Истекают 4 неиспользованных кредита на занятия через 5 дн.",
+      "Истекают 4 неиспользованных занятия через 5 дн.",
     );
     expect(familyCopy("payments", "session_units_expiring", d(5, 2), ctx("ru"))!.title).toContain(
-      "5 неиспользованных кредитов",
+      "5 неиспользованных занятий",
     );
   });
 

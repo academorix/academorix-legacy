@@ -5,7 +5,7 @@ import { FAMILY_COPY_MORE, FAMILY_WORDS_MORE, MORE_LOCALES } from "./family-copy
 
 /*
  * Backlog U3: built-in wording for the family notifications (invoices, payments, refunds, wallet,
- * session credits, sessions, RSVP, attendance, fixtures), rendered per recipient. en / ar / ru are
+ * session units, sessions, RSVP, attendance, fixtures), rendered per recipient. en / ar / ru are
  * written here; the other twelve of the fifteen live in `family-copy-languages.ts` (LANG-L04,
  * ACA-1353) and are merged into the catalogue, so every entry carries all fifteen.
  *
@@ -320,8 +320,8 @@ const BASE_COPY = {
   "payments.session_units_expiring": {
     en: {
       title: {
-        one: "{{count}} unused session credit expires {{when}}",
-        other: "{{count}} unused session credits expire {{when}}",
+        one: "{{count}} unused session expires {{when}}",
+        other: "{{count}} unused sessions expire {{when}}",
       },
       body: {
         one: "Book a session by {{expiresOn}} to use it.",
@@ -330,18 +330,18 @@ const BASE_COPY = {
     },
     ar: {
       title: {
-        one: "ينتهي رصيد حصة واحدة غير مستخدمة {{when}}",
-        two: "ينتهي رصيد حصتين غير مستخدمتين {{when}}",
-        few: "ينتهي رصيد {{count}} حصص غير مستخدمة {{when}}",
-        other: "ينتهي رصيد {{count}} حصة غير مستخدمة {{when}}",
+        one: "تنتهي صلاحية حصة واحدة غير مستخدمة {{when}}",
+        two: "تنتهي صلاحية حصتين غير مستخدمتين {{when}}",
+        few: "تنتهي صلاحية {{count}} حصص غير مستخدمة {{when}}",
+        other: "تنتهي صلاحية {{count}} حصة غير مستخدمة {{when}}",
       },
-      body: "احجز حصة قبل {{expiresOn}} للاستفادة من الرصيد.",
+      body: "احجز حصة قبل {{expiresOn}} للاستفادة منها.",
     },
     ru: {
       title: {
-        one: "Истекает {{count}} неиспользованный кредит на занятие {{when}}",
-        few: "Истекают {{count}} неиспользованных кредита на занятия {{when}}",
-        other: "Истекают {{count}} неиспользованных кредитов на занятия {{when}}",
+        one: "Истекает {{count}} неиспользованное занятие {{when}}",
+        few: "Истекают {{count}} неиспользованных занятия {{when}}",
+        other: "Истекают {{count}} неиспользованных занятий {{when}}",
       },
       body: {
         one: "Запишитесь на занятие до {{expiresOn}}, чтобы использовать его.",

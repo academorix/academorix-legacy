@@ -108,14 +108,14 @@ describe("integrations hub: every connection of the catalogue, once", () => {
 
   it("draws all 18 connections, in the directory's order, and counts them", () => {
     const all = hubConnections(dev);
-    assert.equal(all.length, 18);
+    assert.equal(all.length, 19);
     assert.deepEqual(
       all.map((c) => c.slug),
       slugs,
     );
     const counts = hubCounts(all);
-    assert.equal(counts.all, 18);
-    assert.equal(counts.live + counts.coming, 18);
+    assert.equal(counts.all, 19);
+    assert.equal(counts.live + counts.coming, 19);
     assert.equal(counts.live, all.filter((c) => c.status === "live").length);
   });
 

@@ -65,6 +65,7 @@ import type {
   RecorderUploadLinksWire,
   RecorderWindowWire,
 } from "./recorder-wire";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The venue recorder, the box's side (ACA-2832, Cameras 3; DPIA addendum 2026-11-29). The box calls these over
@@ -135,6 +136,7 @@ export const pairRecorder = api(
         );
         if (!codeRow) throw badCode();
         const auth = recorderCaller(tenantId, codeRow.createdBy);
+        await gate.requireModuleForAcademy("facilities", tenantId);
         if (!(await camerasOn(auth))) throw badCode();
         const now = Date.now();
         const { places } = await placesAndSessions(auth, now, now + 60_000);
@@ -246,6 +248,7 @@ export const recorderReport = api(
   async (req: RecorderReportRequest): Promise<RecorderReportWire> =>
     guard(async () => {
       const { tenantId, rec, auth } = await recorderOf(req.credential);
+      await gate.requireModuleForAcademy("facilities", tenantId);
       const now = Date.now();
       const orm = await getOrm();
       const found = (req.found ?? []).slice(0, FOUND_MAX).filter((f) => isDeviceKey(f.deviceKey));
@@ -355,16 +358,16 @@ export const recorderReport = api(
           out.push({ ...w, leaseId: null, leaseValidUntil: null, hold: "upcoming" });
           continue;
         }
-        let gate = gates.get(w.sessionId);
-        if (!gate) {
-          gate = await gateNow(auth, w.sessionId, true, switchesOn);
-          gates.set(w.sessionId, gate);
+        let verdict = gates.get(w.sessionId);
+        if (!verdict) {
+          verdict = await gateNow(auth, w.sessionId, true, switchesOn);
+          gates.set(w.sessionId, verdict);
         }
-        if (!gate.arm) {
-          out.push({ ...w, leaseId: null, leaseValidUntil: null, hold: gate.hold });
+        if (!verdict.arm) {
+          out.push({ ...w, leaseId: null, leaseValidUntil: null, hold: verdict.hold });
           continue;
         }
-        const checkedIn = gate.checkedIn;
+        const checkedIn = verdict.checkedIn;
         const lease = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           const live = await em.findOne(
             ArmLeaseRow,
@@ -485,6 +488,7 @@ export const announceRecording = api(
   async (req: AnnounceRecordingRequest): Promise<RecorderRecordingWire> =>
     guard(async () => {
       const { tenantId, rec, auth } = await recorderOf(req.credential);
+      await gate.requireModuleForAcademy("facilities", tenantId);
       const now = Date.now();
       if (
         !tryFromPublicId("venueCamera", req.cameraId) ||
@@ -549,7 +553,7 @@ export const announceRecording = api(
           };
         },
       );
-      const gate = await gateNow(auth, req.sessionId, recordingOn, switchesOn);
+      const verdict = await gateNow(auth, req.sessionId, recordingOn, switchesOn);
       const decision: RecordingUploadDecision = recordingUploadDecision({
         switchesOn,
         cameraActive: camera !== null,
@@ -559,7 +563,7 @@ export const announceRecording = api(
         startedAt: req.startedAt,
         endedAt: req.endedAt,
         sizeBytes: req.sizeBytes,
-        gate,
+        gate: verdict,
         now,
       });
       if (decision.decision === "later")
@@ -690,6 +694,7 @@ export const recordingUploaded = api(
   }): Promise<{ recordingId: string; stored: boolean }> =>
     guard(async () => {
       const { tenantId, rec, auth } = await recorderOf(req.credential);
+      await gate.requireModuleForAcademy("facilities", tenantId);
       if (!tryFromPublicId("cameraRecording", req.recordingId))
         throw coded.notFound("facilities_recording_not_found", "recording not found");
       const orm = await getOrm();

@@ -61,6 +61,7 @@ import type {
 import { getOrm } from "../../../database/orm";
 import { afterStreamCameraRemoved } from "./stream-gate";
 import { actorIdOf, supportReason } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The venue recorder, staff side (ACA-2832, Cameras 3; boards VenueCameraAdd "Pair a recorder" and VenueCameras).
@@ -138,6 +139,7 @@ export const createRecorderCode = api(
   async (req: { venueId: string; idempotencyKey: string }): Promise<NewRecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -210,6 +212,7 @@ export const recorderCode = api(
   async (req: { codeId: string }): Promise<RecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.manage", null);
       return codeWire(await codeOr404(a, req.codeId), Date.now());
@@ -222,6 +225,7 @@ export const cancelRecorderCode = api(
   async (req: { codeId: string; idempotencyKey: string }): Promise<RecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -312,6 +316,7 @@ export const venueCameras = api(
   async (req: { venueId: string }): Promise<VenueCamerasWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.view", null);
       const now = Date.now();
@@ -500,6 +505,7 @@ export const addRecorderCameras = api(
   }): Promise<{ cameras: { id: string; name: string; spaceId: string }[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -661,6 +667,7 @@ export const updateVenueCamera = api(
   }): Promise<{ id: string; name: string; spaceId: string; version: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -747,6 +754,7 @@ export const removeVenueCamera = api(
   }): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -803,6 +811,7 @@ export const unpairRecorder = api(
   }): Promise<{ unpaired: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -859,6 +868,7 @@ export const setSessionRecording = api(
   }): Promise<SessionRecordingWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,

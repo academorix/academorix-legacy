@@ -30,12 +30,14 @@ function webauthnError(e: unknown): Error {
   return err;
 }
 
+/** The ceremony's options and result cross the identity package as plain records; the native module owns their shape. */
+const typed = <T>(value: unknown): T => value as T;
+
 export const nativePasskeyCeremony: NativePasskeyCeremony = async (options) => {
   try {
-    return (await Passkey.create(options as unknown as PasskeyCreateRequest)) as unknown as Record<
-      string,
-      unknown
-    >;
+    return typed<Record<string, unknown>>(
+      await Passkey.create(typed<PasskeyCreateRequest>(options)),
+    );
   } catch (e) {
     throw webauthnError(e);
   }
@@ -44,10 +46,7 @@ export const nativePasskeyCeremony: NativePasskeyCeremony = async (options) => {
 /** Sign-in: the platform's passkey sheet (discoverable credentials for the app's RP id). */
 export const nativePasskeyAssertion: NativePasskeyCeremony = async (options) => {
   try {
-    return (await Passkey.get(options as unknown as PasskeyGetRequest)) as unknown as Record<
-      string,
-      unknown
-    >;
+    return typed<Record<string, unknown>>(await Passkey.get(typed<PasskeyGetRequest>(options)));
   } catch (e) {
     throw webauthnError(e);
   }

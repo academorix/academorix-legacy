@@ -149,6 +149,8 @@ interface KeyedHold {
   open: boolean;
   /** Whether it is the caller's own hold. */
   self: boolean;
+  /** The earlier end's category as stored (decides who may confirm a return that closes it). */
+  endCause: string;
   /** The candidate it matched. */
   matched: AddressKeyCandidate;
 }
@@ -171,11 +173,12 @@ async function liveKeyedHolds(
       live: boolean;
       open: boolean;
       self: boolean;
+      end_cause: string;
     }[]
   >(
     `SELECT user_id::text AS user_id, address_key, address_key_version,
             address_key_expires_at > now() AS live, cleared_at IS NULL AS open,
-            user_id = ?::uuid AS self
+            user_id = ?::uuid AS self, end_cause
        FROM guardian_return_holds
       WHERE tenant_id = ?::uuid AND address_key = ANY(?::text[])
         AND address_key_expires_at > now()
@@ -193,7 +196,14 @@ async function liveKeyedHolds(
       },
       candidates,
     );
-    if (matched) out.push({ userUuid: r.user_id, open: r.open, self: r.self, matched });
+    if (matched)
+      out.push({
+        userUuid: r.user_id,
+        open: r.open,
+        self: r.self,
+        endCause: r.end_cause,
+        matched,
+      });
   }
   return out;
 }
@@ -244,6 +254,36 @@ export async function carryReturnHoldByAddress(
      ON CONFLICT (tenant_id, user_id) DO NOTHING`,
     [userUuid, tenantUuid, carryFrom],
   );
+}
+
+/**
+ * ACA-2769 k1v: the categories of every OPEN hold of another account whose live key the address
+ * matches: exactly the holds a confirmed return of `userId` with this address closes too
+ * (`clearAddressKeysOnReturn`). Staff confirming the return must be allowed to confirm each of
+ * them (invites.ts `requireReturnConfirmer`), so a person whose own hold is a weaker category (say
+ * `left`) can't close a deleted account's `removed` hold behind a front-desk confirmation.
+ * Categories only, never a key or an address.
+ *
+ * @param em - Inside the caller's tenant transaction.
+ * @param tenantId - The academy (`ten_…`).
+ * @param userId - The person whose return is being confirmed (`usr_…`).
+ * @param email - The invite's address, or null (no other hold can be closed).
+ * @returns The matched open holds' categories (empty when none).
+ */
+export async function addressMatchedReturnCauses(
+  em: EntityManager,
+  tenantId: string,
+  userId: string,
+  email: string | null,
+): Promise<string[]> {
+  if (!email) return [];
+  const holds = await liveKeyedHolds(
+    em,
+    fromPublicId("tenant", tenantId),
+    fromPublicId("user", userId),
+    guardianReturnKeysOf(tenantId, email),
+  );
+  return holds.filter((h) => h.open && !h.self).map((h) => h.endCause);
 }
 
 /**

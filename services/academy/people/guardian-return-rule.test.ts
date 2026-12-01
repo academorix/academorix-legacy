@@ -16,6 +16,7 @@ import {
   returnConfirmTier,
   returnGateOpen,
   SAFEGUARDING_CONFIRM_PERMISSIONS,
+  STANDARD_CONFIRM_CAUSES,
 } from "./guardian-return-rule";
 
 describe("categories", () => {
@@ -90,6 +91,23 @@ describe("returnConfirmTier (ACA-2769 k1 ADDITION 2)", () => {
     expect(returnConfirmTier("left", "removed")).toBe("safeguarding");
     expect(returnConfirmTier("removed", "left")).toBe("safeguarding");
     expect(returnConfirmTier("left", "account_deleted")).toBe("standard");
+  });
+
+  it("k1v: a held person's own weaker category never hides a removed hold the return also closes", () => {
+    // The invite's snapshot, the person's own open hold, then the deleted account's hold the
+    // invite's address matches (invites.ts requireReturnConfirmer).
+    expect(returnConfirmTier("left", "left", "removed")).toBe("safeguarding");
+    expect(returnConfirmTier("left", "left", "account_deleted")).toBe("standard");
+  });
+
+  it("k1v: the standard list is exactly every category but removed (the merge reads it too)", () => {
+    for (const c of GUARDIAN_END_CAUSES)
+      expect(returnConfirmTier(c) === "standard").toBe(
+        (STANDARD_CONFIRM_CAUSES as readonly string[]).includes(c),
+      );
+    expect([...STANDARD_CONFIRM_CAUSES].sort()).toEqual(
+      GUARDIAN_END_CAUSES.filter((c) => c !== "removed").sort(),
+    );
   });
 });
 

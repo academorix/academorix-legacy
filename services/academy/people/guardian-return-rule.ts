@@ -89,6 +89,17 @@ export const SAFEGUARDING_CONFIRM_PERMISSIONS = [
 ] as const;
 
 /**
+ * The categories a `standard` confirmation covers (`returnConfirmTier`); every other value (`removed`,
+ * unknown, missing) needs the safeguarding tier. Also read by the account merge (account-merge.ts),
+ * so a merge keeps the stricter of two open holds' categories.
+ */
+export const STANDARD_CONFIRM_CAUSES = [
+  "left",
+  "account_deleted",
+  "deprovisioned",
+] as const satisfies readonly GuardianEndCause[];
+
+/**
  * The tier of a return's confirmation: `safeguarding` for `removed` or an unknown category,
  * `standard` for `left`, `account_deleted` and `deprovisioned`. With several categories (the
  * invite's snapshot and the hold open now) the strictest wins.
@@ -98,9 +109,9 @@ export const SAFEGUARDING_CONFIRM_PERMISSIONS = [
  */
 export function returnConfirmTier(...causes: readonly (string | null)[]): ReturnConfirmTier {
   if (!causes.length) return "safeguarding";
-  return causes.some((c) => !isGuardianEndCause(c) || c === "removed")
-    ? "safeguarding"
-    : "standard";
+  return causes.every((c) => (STANDARD_CONFIRM_CAUSES as readonly (string | null)[]).includes(c))
+    ? "standard"
+    : "safeguarding";
 }
 
 /** What gates an invite while its person's return is held. */

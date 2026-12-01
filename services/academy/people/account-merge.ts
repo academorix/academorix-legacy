@@ -14,6 +14,7 @@ import {
 import { auditRecorded } from "../../platform/audit/events";
 import { accountMerged, type AccountMergedV1 } from "../../platform/identity/events";
 import { PEOPLE_GLOBAL_MOVES, PEOPLE_MERGE_MOVES } from "./account-merge-moves";
+import { STANDARD_CONFIRM_CAUSES } from "./guardian-return-rule";
 import { getOrm } from "./orm";
 
 /*
@@ -87,10 +88,18 @@ export async function mergeIn(em: EntityManager, pair: MergedPair): Promise<Move
  */
 const KEEP_A_KEY = `guardian_return_holds.address_key IS NOT NULL OR EXCLUDED.address_key IS NULL`;
 
+/*
+ * ACA-2769 k1v: the categories a front-desk confirmation covers, as SQL (fixed values from the rule,
+ * never input). With both holds open, B's stricter category (`removed`) replaces A's weaker one.
+ */
+const STANDARD_SQL = `(${STANDARD_CONFIRM_CAUSES.map((c) => `'${c}'`).join(", ")})`;
+
 /**
  * B's return hold in this academy becomes A's (ACA-2769 b1v): copied onto A where A has none, made
  * A's open hold where B's is open and A's was closed (B's end's time and category), then B's row
- * goes. A's open hold is never replaced, and a closed one of B's never closes A's. Ids, a time and a
+ * goes. A's open hold is never weakened, and a closed one of B's never closes A's; with both open,
+ * B's end replaces A's only when B's category needs the safeguarding tier and A's does not
+ * (ACA-2769 k1v: a merge must not turn a staff removal into a front-desk return). Ids, a time and a
  * category only (and, ACA-2769 c1 + k1, the address key of a deleted account's hold with its
  * version and expiry as they are: a merge never extends a key's life). Idempotent: a
  * redelivery finds no hold of B. Returns 1 when B had one, else 0.
@@ -115,7 +124,10 @@ export async function mergeReturnHold(em: EntityManager, pair: MergedPair): Prom
            address_key_expires_at = CASE WHEN ${KEEP_A_KEY}
                                          THEN guardian_return_holds.address_key_expires_at
                                          ELSE EXCLUDED.address_key_expires_at END
-     WHERE guardian_return_holds.cleared_at IS NOT NULL AND EXCLUDED.cleared_at IS NULL`,
+     WHERE EXCLUDED.cleared_at IS NULL
+       AND (guardian_return_holds.cleared_at IS NOT NULL
+            OR (guardian_return_holds.end_cause IN ${STANDARD_SQL}
+                AND EXCLUDED.end_cause NOT IN ${STANDARD_SQL}))`,
     [pair.to.uuid, pair.from.uuid],
   );
   return countRows(

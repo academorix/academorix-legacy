@@ -53,7 +53,7 @@ import {
   type EarlierEndView,
   type GuardianEndCause,
 } from "./guardian-return-rule";
-import { clearAddressKeysOnReturn } from "./return-hold-address-key";
+import { addressMatchedReturnCauses, clearAddressKeysOnReturn } from "./return-hold-address-key";
 import { holdWhileNotLive } from "./held-rule";
 import {
   acceptOwnLoginInTx,
@@ -157,7 +157,9 @@ async function closeReturnHold(
  * (`SAFEGUARDING_CONFIRM_PERMISSIONS`: `safeguarding.cases.manage` or `messages.oversee`) on every
  * child. Owner / admin hold them only through a `dsl` grant; front desk alone never does. This is
  * the one endpoint that sets `readmissionConfirmedAt`; the paper confirmation and the acceptance
- * only follow it.
+ * only follow it. ACA-2769 k1v: the tier also counts every other open hold the confirmed return
+ * will close (a deleted account's hold the invite's address matches, `clearAddressKeysOnReturn`),
+ * so a weaker hold of the person's own never closes a `removed` one behind it.
  */
 async function requireReturnConfirmer(
   em: EntityManager,
@@ -166,7 +168,17 @@ async function requireReturnConfirmer(
   athletes: readonly { scopePath: string }[],
 ): Promise<void> {
   const open = await openReturnHold(em, inv.guardianUserId as string);
-  const tier = returnConfirmTier(inv.readmissionCause ?? null, ...(open ? [open.endCause] : []));
+  const closedWithIt = await addressMatchedReturnCauses(
+    em,
+    inv.tenantId as string,
+    inv.guardianUserId as string,
+    inv.guardianEmail ?? null,
+  );
+  const tier = returnConfirmTier(
+    inv.readmissionCause ?? null,
+    ...(open ? [open.endCause] : []),
+    ...closedWithIt,
+  );
   if (tier === "standard") return;
   const ok =
     athletes.length > 0 &&

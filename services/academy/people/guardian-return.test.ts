@@ -477,5 +477,33 @@ describe("a removed guardian comes back only through a fresh invite staff confir
       expect(entries[0]!.reason).toBeNull();
       expect(JSON.stringify(entries[0]!.changes)).not.toMatch(/removed|left|deprovisioned|deleted/);
     });
+
+    it("k1v: a merge of a removed account into one that left keeps the removal's tier", async () => {
+      const left = await claimedGuardian();
+      await people.endGuardianLinks(
+        { subjectUserId: left.userId, cause: "left" },
+        { authData: A.owner },
+      );
+      const removed = await claimedGuardian();
+      await removeFromA(removed.userId);
+      await merge(left.userId, removed.userId);
+      expect(await holdsOf(left.userId)).toEqual([{ open: true }]);
+      const inviteId = await waitingInvite(left.address);
+      expect(
+        (await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk })).earlierEnd
+          .category,
+      ).toBe("removed");
+      await expect(
+        people.confirmGuardianReturn(
+          { id: inviteId, idempotencyKey: idem() },
+          { authData: A.frontDesk },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+      const out = await people.confirmGuardianReturn(
+        { id: inviteId, idempotencyKey: idem() },
+        { authData: dslAt() },
+      );
+      expect(out.confirmedAt).not.toBeNull();
+    });
   });
 });

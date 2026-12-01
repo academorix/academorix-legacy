@@ -173,6 +173,17 @@ export type PickupPresentation =
 
 export type PickupMethod = "code" | "list" | "unknown";
 
+/**
+ * The gate's one neutral refusal for a code that no longer stands: cancelled, or issued by (or for
+ * a person added by) someone who is no longer a linked guardian of the child (ACA-2769). It names
+ * no person and gives no reason. Clients show their catalogue's
+ * `mobile.safety.verify.codeNoLongerValid` / `console.rest.reception.codeNoLongerValid` for it.
+ */
+export const PICKUP_CODE_NO_LONGER_VALID = "Code no longer valid";
+
+/** The gate's neutral refusal for a list release that no longer stands (no name, no reason). */
+export const PICKUP_NOT_ON_LIST = "Not on this athlete's pickup list";
+
 export interface PickupDecision {
   outcome: "released" | "blocked";
   reason: string;
@@ -249,7 +260,7 @@ export function decidePickup(input: {
   }
 
   const auth = mine.find((a) => a.id === presented.authorisationId);
-  if (!auth) return blocked("Not on this athlete's pickup list", "list");
+  if (!auth) return blocked(PICKUP_NOT_ON_LIST, "list");
   const state = authorisationState(auth, now);
   if (state !== "active")
     return blocked(`${auth.name}'s authorisation is ${state.replace("_", " ")}`, "list", auth);

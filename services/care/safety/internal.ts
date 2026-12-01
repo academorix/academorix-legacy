@@ -71,6 +71,7 @@ import {
   type Athlete,
 } from "./entities";
 import { getOrm } from "./orm";
+import { cancelCodesIssuedBy } from "./pickup-standing";
 import {
   CREDENTIAL_KINDS,
   consentEntries,
@@ -172,7 +173,7 @@ export async function upsertAthlete(
     const keep = new Set(req.guardians.map((g) => g.userId));
     if (!opts.addGuardiansOnly)
       for (const g of await em.find(GuardianRow, { athleteId: x.id as never }))
-        if (!keep.has(g.userId)) await unlinkGuardian(em, x.id, g.userId);
+        if (!keep.has(g.userId)) await unlinkGuardian(em, tenantId, x.id, g.userId);
     for (const g of req.guardians)
       await linkGuardian(em, tenantId, x, g.userId, g.isPrimary, g.name ?? null);
   }
@@ -267,7 +268,13 @@ async function linkGuardian(
     });
 }
 
-async function unlinkGuardian(em: Em, athleteId: string, userId: string) {
+/**
+ * A guardian removed (or suspended) from one athlete: the link goes, their own pickup row is
+ * revoked, and every live code they issued for that athlete is cancelled (ACA-2769). The pickup
+ * people they added stay on record but are suspended (`isSuspendedPerson`, pickup-standing.ts)
+ * until a guardian who still stands saves them again. One audit entry, ids and counts only.
+ */
+async function unlinkGuardian(em: Em, tenantId: string, athleteId: string, userId: string) {
   const cur = await em.findOne(GuardianRow, {
     athleteId: athleteId as never,
     userId: userId as never,
@@ -278,6 +285,27 @@ async function unlinkGuardian(em: Em, athleteId: string, userId: string) {
     guardianUserId: userId as never,
   });
   if (row && !row.revokedAt) row.revokedAt = new Date();
+  const cancelled = await cancelCodesIssuedBy(em, athleteId, userId);
+  const suspended = await em.count(AuthorisationRow, {
+    athleteId: athleteId as never,
+    isGuardian: false,
+    addedBy: userId as never,
+    revokedAt: null,
+  });
+  // A redelivered "unlinked" finds no link and no live code: nothing new to record.
+  if ((cur || cancelled.length > 0) && (cancelled.length > 0 || suspended > 0))
+    await recordSystemAudit(tenantId, "Guardian removal", {
+      action: "pickup_codes.issuer_unlinked",
+      scopePath: "",
+      target: { type: "athlete", id: athleteId, label: null, athleteId },
+      changes: [
+        { field: "guardianUserId", after: userId, class: "internal" },
+        { field: "pickupCodesCancelled", after: cancelled.length, class: "internal" },
+        { field: "pickupCodeIds", after: cancelled.join(","), class: "internal" },
+        { field: "pickupPeopleSuspended", after: suspended, class: "internal" },
+      ],
+      dedupeKey: `safety.unlink-codes:${tenantId}:${athleteId}:${userId}:${cancelled.join(",")}`,
+    });
 }
 
 async function upsertDirectory(
@@ -1119,7 +1147,7 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
     const x = await em.findOne(AthleteRow, { id: msg.athleteId as never });
     if (!x) return; // the athlete arrives with athlete-registered; its guardians come with it
     if (msg.kind === "linked") await linkGuardian(em, msg.tenantId, x, msg.userId, false, null);
-    else await unlinkGuardian(em, x.id, msg.userId);
+    else await unlinkGuardian(em, msg.tenantId, x.id, msg.userId);
   });
 }
 

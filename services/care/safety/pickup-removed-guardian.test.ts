@@ -1,0 +1,289 @@
+/**
+ * ACA-2769 (child safety): a pickup code, or a pickup person, stands only on the word of a guardian
+ * who is STILL linked to the child. Removal, suspension and account erasure cancel the guardian's
+ * live codes; the people they added are suspended until a standing guardian saves them again; the
+ * gate checks again against people (the owner of guardian links), so a racing, late, lost or stale
+ * event cannot release a child; and the refusal is neutral (no reason, no name).
+ */
+import { newPublicId, withTenant } from "@academorix/db";
+import { PICKUP_CODE_NO_LONGER_VALID, PICKUP_NOT_ON_LIST } from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { safety } from "~encore/clients";
+
+import { GuardianLinkRow } from "../../academy/people/entities";
+import { getOrm as peopleOrm } from "../../academy/people/orm";
+import { linkFamily } from "../../academy/people/testing";
+import { soonSession } from "../../academy/scheduling/test-world";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem } from "../../lib/testing";
+import { CodeRow } from "./entities";
+import { onGuardianLinked } from "./internal";
+import { onAccountErased } from "./member-erasure";
+import { getOrm } from "./orm";
+import { careWorld, code, type CareWorld } from "./test-world";
+
+let w: CareWorld;
+beforeAll(async () => {
+  w = await careWorld("prg");
+});
+
+/** A new guardian of `athleteId`, named in safety and linked in both safety and people. */
+async function newGuardian(athleteId: string, name: string): Promise<AuthData> {
+  const g = authAs({ tenantID: w.tenantId, grants: [grant("guardian", w.rootPath)], name });
+  await safety.syncPerson({ userId: g.userID, name, kind: "guardian" }, { authData: w.owner });
+  await safetyEvent(g.userID, athleteId, "linked");
+  await linkFamily(w.tenantId, g.userID, [athleteId]);
+  return g;
+}
+
+/** people's guardian-linked event as safety's subscription receives it. */
+const safetyEvent = (userId: string, athleteId: string, kind: "linked" | "unlinked") =>
+  onGuardianLinked({
+    version: 1,
+    dedupeKey: newPublicId("event"),
+    tenantId: w.tenantId,
+    athleteId,
+    userId,
+    kind,
+    childCount: 0,
+    occurredAt: new Date().toISOString(),
+  });
+
+/** The link in people: removed (null) or set to a status. */
+async function peopleLink(userId: string, athleteId: string, status: "suspended" | null) {
+  await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+    const row = await em.findOne(GuardianLinkRow, {
+      userId: userId as never,
+      athleteId: athleteId as never,
+    });
+    if (!row) return;
+    if (status === null) em.remove(row);
+    else row.status = status;
+    await em.flush();
+  });
+}
+
+const issue = (g: AuthData, athleteId: string, authorisationId: string | null = null) =>
+  safety.issuePickupCode({ idempotencyKey: idem(), athleteId, authorisationId }, { authData: g });
+
+const codeRow = async (codeId: string | undefined) =>
+  withTenant(await getOrm(), w.owner, (em) => em.findOneOrFail(CodeRow, { id: codeId as never }));
+
+/** A session starting soon with these athletes arrived (the desk records the arrivals). */
+async function arrivedSession(athleteIds: string[]): Promise<string> {
+  const eventId = await soonSession(w, 25);
+  await safety.advanceSession(
+    { idempotencyKey: idem(), eventId, athleteIds, stage: "arrived" },
+    { authData: w.frontDesk },
+  );
+  return eventId;
+}
+
+const verify = (
+  eventId: string,
+  presented: { kind: string; code?: string; authorisationId?: string },
+  athleteId?: string,
+) =>
+  safety.verifyPickup(
+    { idempotencyKey: idem(), eventId, ...(athleteId ? { athleteId } : {}), presented },
+    { authData: w.headCoach },
+  );
+
+/** The neutral refusal: blocked, alerted, no collector, no name, no reason beyond the one line. */
+function expectNeutral(
+  r: Awaited<ReturnType<typeof verify>>,
+  reason: string,
+  names: readonly string[],
+) {
+  expect(r).toMatchObject({ outcome: "blocked", reason, collector: null, alerted: true });
+  expect(r.pickupEvent?.reason).toBe(reason);
+  expect(r.pickupEvent?.authorisationId).toBeNull();
+  const text = JSON.stringify(r);
+  for (const n of names) expect(text).not.toContain(n);
+  expect(text).not.toMatch(/removed|unlinked|suspended|erased|revoked|guardian/i);
+}
+
+describe("pickup codes from a removed guardian (ACA-2769)", () => {
+  it("removing a guardian cancels their codes and suspends the people they added; the other guardian's code still works; a re-confirmed person works again", async () => {
+    const kid = w.u10.athletes[2]!;
+    const removed = await newGuardian(kid, "Rana Removed");
+    const stays = await newGuardian(kid, "Hadi Stays");
+    const nanny = await safety.savePickupPerson(
+      {
+        idempotencyKey: idem(),
+        athleteId: kid,
+        name: "Noura Nanny",
+        relationship: "nanny",
+        phone: null,
+        photoRef: null,
+        validFrom: "2020-01-01",
+        validUntil: null,
+        days: null,
+      },
+      { authData: removed },
+    );
+    const own = await issue(removed, kid);
+    const mine = await issue(stays, kid);
+    const forNanny = await issue(stays, kid, nanny.id);
+
+    await peopleLink(removed.userID, kid, null);
+    await safetyEvent(removed.userID, kid, "unlinked");
+    expect((await codeRow(own.codeId)).cancelledAt).not.toBeNull();
+    // Only the removed guardian's codes are cancelled.
+    expect((await codeRow(mine.codeId)).cancelledAt).toBeNull();
+    // A standing guardian can't issue a new code for a suspended person.
+    expect(await code(issue(stays, kid, nanny.id))).toBe("failed_precondition");
+
+    const eventId = await arrivedSession([kid]);
+    // The suspended person is off the release list the coach and the desk read.
+    const view = await safety.sessionSafety({ eventId }, { authData: w.headCoach });
+    const list = view.roster.find((r) => r.athleteId === kid)!.pickupList;
+    expect(list.map((p) => p.authorisationId)).not.toContain(nanny.id);
+
+    const names = ["Rana", "Noura", "Hadi"];
+    // The removed guardian's code, typed at the gate without choosing the child.
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: own.code }),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    // A code the remaining guardian issued for the suspended person.
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: forNanny.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    // The suspended person chosen from a stale list.
+    expectNeutral(
+      await verify(eventId, { kind: "person", authorisationId: nanny.id }, kid),
+      PICKUP_NOT_ON_LIST,
+      names,
+    );
+    // The guardian who stays: their own code still releases.
+    const ok = await verify(eventId, { kind: "code", code: mine.code }, kid);
+    expect(ok).toMatchObject({ outcome: "released", athleteId: kid });
+
+    // Re-confirmation: the remaining guardian saves the person again; their code then works.
+    await safety.savePickupPerson(
+      {
+        idempotencyKey: idem(),
+        athleteId: kid,
+        id: nanny.id,
+        name: "Noura Nanny",
+        relationship: "nanny",
+        phone: null,
+        photoRef: null,
+        validFrom: "2020-01-01",
+        validUntil: null,
+        days: null,
+      },
+      { authData: stays },
+    );
+    const again = await issue(stays, kid, nanny.id);
+    const next = await arrivedSession([kid]);
+    const released = await verify(next, { kind: "code", code: again.code }, kid);
+    expect(released).toMatchObject({ outcome: "released" });
+    expect(released.collector?.name).toBe("Noura Nanny");
+  });
+
+  it("a code issued at the same moment as the unlink is refused at the gate", async () => {
+    const kid = w.u10.athletes[3]!;
+    const g = await newGuardian(kid, "Racing Rami");
+    const c = await issue(g, kid);
+    await peopleLink(g.userID, kid, null);
+    await safetyEvent(g.userID, kid, "unlinked");
+    // The racing code committed after the unlink's cancel scan: still live in the table.
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      const r = await em.findOneOrFail(CodeRow, { id: c.codeId as never });
+      r.cancelledAt = null;
+      await em.flush();
+    });
+    expect((await codeRow(c.codeId)).cancelledAt).toBeNull();
+    const eventId = await arrivedSession([kid]);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: c.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      ["Rami"],
+    );
+    // Refused once, cancelled for good.
+    expect((await codeRow(c.codeId)).cancelledAt).not.toBeNull();
+
+    // issuePickupCode and the unlink are ordered by the athlete lock: whichever commits first,
+    // no live code of the removed guardian is left.
+    const g2 = await newGuardian(kid, "Racing Rula");
+    await peopleLink(g2.userID, kid, null);
+    const [issued] = await Promise.allSettled([
+      issue(g2, kid),
+      safetyEvent(g2.userID, kid, "unlinked"),
+    ]);
+    const outcome =
+      issued.status === "fulfilled"
+        ? (await codeRow(issued.value.codeId)).cancelledAt
+          ? "issued, then cancelled"
+          : "issued and still live"
+        : ((issued.reason as { code?: string }).code ?? "error");
+    expect(["issued, then cancelled", "not_found"]).toContain(outcome);
+  });
+
+  it("a lost or overtaken unlinked event: people decides at the gate", async () => {
+    const kid = w.u10.athletes[4]!;
+    const g = await newGuardian(kid, "Lost Lina");
+    const c = await issue(g, kid);
+    // Removed in people; the "unlinked" event never reaches safety.
+    await peopleLink(g.userID, kid, null);
+    const eventId = await arrivedSession([kid]);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: c.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      ["Lina"],
+    );
+    expect((await codeRow(c.codeId)).cancelledAt).not.toBeNull();
+
+    // A stale "linked" delivered after the "unlinked": safety re-links, people still says no.
+    await safetyEvent(g.userID, kid, "unlinked");
+    await safetyEvent(g.userID, kid, "linked");
+    const fresh = await issue(g, kid);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: fresh.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      ["Lina"],
+    );
+    // Nor does the guardian's own row release them from the list.
+    const ov = await safety.pickupOverview({ athleteId: kid }, { authData: g });
+    const ownRow = ov.people.find((p) => p.isGuardian && p.name === "Lost Lina")!;
+    expectNeutral(
+      await verify(eventId, { kind: "person", authorisationId: ownRow.id }, kid),
+      PICKUP_NOT_ON_LIST,
+      ["Lina"],
+    );
+  });
+
+  it("a suspended guardian's live code is refused", async () => {
+    const kid = w.u10.athletes[1]!;
+    const g = { ...w.otherGuardian };
+    const c = await issue(g, kid);
+    // people's suspension publishes guardian-linked "unlinked" (invites.ts).
+    await peopleLink(g.userID, kid, "suspended");
+    await safetyEvent(g.userID, kid, "unlinked");
+    expect((await codeRow(c.codeId)).cancelledAt).not.toBeNull();
+    const eventId = await arrivedSession([kid]);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: c.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      ["Khalid"],
+    );
+  });
+
+  it("account erasure cancels the erased guardian's live codes", async () => {
+    const kid = w.u10.athletes[0]!;
+    const c = await issue(w.guardian, kid);
+    await onAccountErased({ version: 1, userId: w.guardian.userID });
+    expect((await codeRow(c.codeId)).cancelledAt).not.toBeNull();
+    const eventId = await arrivedSession([kid]);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: c.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      ["Sara"],
+    );
+  });
+});

@@ -5,7 +5,7 @@ import {
 } from "@academorix/api/react";
 import type { VerifyPickupResult } from "@academorix/api";
 import { isApiError } from "@academorix/api";
-import { PICKUP_CODE_LENGTH, type Id } from "@academorix/domain";
+import { PICKUP_CODE_LENGTH, PICKUP_CODE_NO_LONGER_VALID, type Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import { Button, Label } from "heroui-native";
 import { CloudOff, QrCode, ShieldX } from "lucide-react-native";
@@ -157,6 +157,11 @@ export default function DeskPickupScreen() {
 
   if (result) {
     const released = result.outcome === "released";
+    // safety's one neutral refusal (ACA-2769) in the desk's language; any other reason as sent.
+    const reason =
+      result.reason === PICKUP_CODE_NO_LONGER_VALID
+        ? t("mobile.safety.verify.codeNoLongerValid")
+        : result.reason;
     const state = t(released ? "mobile.safety.verify.released" : "mobile.safety.verify.blocked");
     return (
       <ScrollView
@@ -170,7 +175,7 @@ export default function DeskPickupScreen() {
           accessibilityLabel={t("mobile.safety.verify.resultA11y", {
             state,
             athlete: result.athleteName ?? "",
-            reason: result.reason,
+            reason,
           })}
           className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
         >
@@ -188,7 +193,7 @@ export default function DeskPickupScreen() {
           {result.athleteName ? (
             <DataNum className="text-center text-xl">{result.athleteName}</DataNum>
           ) : null}
-          <Text className="text-center font-body text-base text-foreground">{result.reason}</Text>
+          <Text className="text-center font-body text-base text-foreground">{reason}</Text>
         </View>
         {!released ? (
           <Text className="text-center font-body-semibold text-base text-foreground">

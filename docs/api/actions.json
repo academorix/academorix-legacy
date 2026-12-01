@@ -73600,6 +73600,7 @@
    "risk": null,
    "idempotency": "required",
    "audit": [
+    "pickup_person.confirmed",
     "pickup_person.saved"
    ],
    "resource": null,
@@ -74188,7 +74189,9 @@
    "roleGates": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "pickup_codes.issuer_unlinked"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,

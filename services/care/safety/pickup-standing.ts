@@ -1,0 +1,97 @@
+/**
+ * Whose say still stands on a child's pickup (ACA-2769, child safety).
+ *
+ * A pickup code, or a pickup person, carries the word of the guardian who issued or added it. Once
+ * that guardian is removed, suspended or erased, their word no longer stands:
+ *   - `unlinkGuardian` (internal.ts) and the account erasure cancel the codes they issued;
+ *   - the people they added are SUSPENDED (not deleted): off the desk's release list, no photo,
+ *     their codes refused, until a guardian who still stands saves them again (`savePickupPerson`);
+ *   - the gate (`verifyPickup`) checks again at release, against safety's own read model AND
+ *     people (the owner of guardian links): an "unlinked" event that is late, lost or overtaken by
+ *     a stale "linked" must not leave a removed guardian able to collect. If people does not answer,
+ *     the gate refuses (fail closed) and the lead is alerted, as for an unknown code.
+ * Ids only cross service lines here; never a name.
+ */
+import { people } from "~encore/clients";
+
+import type { Em } from "./core";
+import { AuthorisationRow, CodeRow, GuardianRow, type Authorisation, type Code } from "./entities";
+
+/**
+ * Per athlete, the guardians who still stand in safety's read model: linked (`athlete_guardians`)
+ * AND their own always-authorised pickup row unrevoked (an erased guardian's row is revoked while
+ * the link is kept).
+ */
+export async function standingGuardians(
+  em: Em,
+  athleteIds: readonly string[],
+): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  const ids = [...new Set(athleteIds)];
+  if (ids.length === 0) return out;
+  const linked = new Set(
+    (await em.find(GuardianRow, { athleteId: { $in: ids as never[] } })).map(
+      (g) => `${g.athleteId}:${g.userId}`,
+    ),
+  );
+  const own = await em.find(AuthorisationRow, {
+    athleteId: { $in: ids as never[] },
+    isGuardian: true,
+    revokedAt: null,
+  });
+  for (const r of own)
+    if (r.guardianUserId && linked.has(`${r.athleteId}:${r.guardianUserId}`))
+      out.set(r.athleteId, (out.get(r.athleteId) ?? new Set()).add(r.guardianUserId));
+  return out;
+}
+
+/**
+ * A pickup person (not a guardian's own row) whose adder no longer stands. Only guardians add
+ * pickup people (`savePickupPerson`), so an adder outside the standing set is a removed, suspended
+ * or erased guardian: the person is suspended until a standing guardian saves them again.
+ */
+export function isSuspendedPerson(
+  row: Pick<Authorisation, "isGuardian" | "addedBy">,
+  standing: ReadonlySet<string> | undefined,
+): boolean {
+  return !row.isGuardian && !(standing?.has(row.addedBy) ?? false);
+}
+
+/**
+ * Does people (the owner of guardian links) hold an ACTIVE guardian link between this user and
+ * this athlete right now? Throws when people does not answer: the caller refuses (fail closed).
+ */
+export async function linkedInPeople(
+  tenantId: string,
+  userId: string,
+  athleteId: string,
+): Promise<boolean> {
+  const { links } = await people.guardianChildrenInternal({ tenantId, userId });
+  return links.some((l) => l.athleteId === athleteId && l.userId === userId);
+}
+
+/** A code that can still be presented: unused, uncancelled, unexpired. */
+export function isLiveCode(c: Pick<Code, "usedAt" | "cancelledAt" | "expiresAt">, at: Date) {
+  return !c.usedAt && !c.cancelledAt && c.expiresAt > at;
+}
+
+/**
+ * Cancel every live code this user issued for this athlete (`cancelledAt` = now). Returns the
+ * cancelled codes' ids (for an ids-and-count audit entry).
+ */
+export async function cancelCodesIssuedBy(
+  em: Em,
+  athleteId: string,
+  userId: string,
+  at = new Date(),
+): Promise<string[]> {
+  const rows = await em.find(CodeRow, {
+    athleteId: athleteId as never,
+    issuedBy: userId as never,
+    usedAt: null,
+    cancelledAt: null,
+    expiresAt: { $gt: at },
+  });
+  for (const c of rows) c.cancelledAt = at;
+  return rows.map((c) => c.id as string);
+}

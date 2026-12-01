@@ -65,7 +65,9 @@ import {
   type Incident,
 } from "./entities";
 import { unversionedPhotoPolicy } from "./consent-policy";
+import { lockAthlete } from "./internal";
 import { getOrm } from "./orm";
+import { isSuspendedPerson, standingGuardians } from "./pickup-standing";
 import {
   alertView,
   codeView,
@@ -300,8 +302,24 @@ export const savePickupPerson = api(
             relationship: cur.relationship,
             validUntil: cur.validUntil,
           };
+          // A person added by a guardian who no longer stands is suspended (ACA-2769); a guardian
+          // who still stands saving them again is the re-confirmation: their word now carries it.
+          const standing = (await standingGuardians(em, [x.id])).get(x.id);
+          const confirming = isSuspendedPerson(cur, standing) && !!standing?.has(a.userID);
           if (req.photoRef !== cur.photoRef) await attachPhoto(em, x.id, cur.id, req.photoRef);
-          Object.assign(cur, { ...draft, days: req.days, photoRef: req.photoRef });
+          Object.assign(cur, {
+            ...draft,
+            days: req.days,
+            photoRef: req.photoRef,
+            ...(confirming ? { addedBy: a.userID } : {}),
+          });
+          if (confirming)
+            await recordAudit(a, a.tenantID, {
+              action: "pickup_person.confirmed",
+              scopePath: x.scopePath,
+              target: { type: "pickup_person", id: cur.id, label: null, athleteId: x.id },
+              idempotencyKey: req.idempotencyKey,
+            });
           await recordAudit(a, a.tenantID, {
             action: "pickup_person.saved",
             scopePath: x.scopePath,
@@ -425,6 +443,10 @@ export const issuePickupCode = api(
     guard(async () => {
       const a = tenantCaller();
       return write(a, "issuePickupCode", req.idempotencyKey, async (em) => {
+        fromPublicId("athlete", req.athleteId);
+        // Ordered with the guardian-link events (ACA-2769): a code issued while the issuer is
+        // being unlinked either commits first (and the unlink cancels it) or finds no link.
+        await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
         let forName: string | null = null;
         if (req.authorisationId) {
@@ -439,6 +461,11 @@ export const issuePickupCode = api(
             throw coded.failedPrecondition(
               "safety_s_authorisation_is_today",
               `${p.name}'s authorisation is ${state.replace("_", " ")} today`,
+            );
+          if (isSuspendedPerson(p, (await standingGuardians(em, [x.id])).get(x.id)))
+            throw coded.failedPrecondition(
+              "safety_failed_precondition",
+              "Save this person again to confirm them before issuing a code",
             );
           forName = p.name;
         }

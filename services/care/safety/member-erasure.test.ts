@@ -265,6 +265,7 @@ describe("safety: account erased, the member's own pickup photo", () => {
       { field: "pickupRowsCleared", after: 1, class: "internal" },
       { field: "pickupPhotosRemoved", after: 1, class: "internal" },
       { field: "pickupRowsRevoked", after: 1, class: "internal" },
+      { field: "pickupCodesCancelled", after: 0, class: "internal" },
     ]);
     expect(a.reason).toBe(REVOKE_REASON);
     expect(JSON.stringify(a)).not.toMatch(/Pia|Nasser|\+971/);

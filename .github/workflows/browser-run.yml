@@ -59,7 +59,7 @@ permissions:
 jobs:
   snapshots:
     name: Browser Run ${{ inputs.env || 'staging' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }} # CI trim t5: our self-hosted runners only
     timeout-minutes: 15
     env:
       CLOUDFLARE_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}

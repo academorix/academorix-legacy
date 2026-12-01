@@ -24,8 +24,9 @@ import {
   parseFallbackIsolation,
   plainListedCalls,
 } from "../check/fallback-isolation";
-import { parseLegalFallbackKeys } from "../check/legal-detector";
-import { I18nProvider, T, useI18n, useMarkFallback, useTn } from "../react/context";
+import { parseLegalFallbackKeys, splitLegalFallbackKey } from "../check/legal-detector";
+import { createI18n } from "../core/i18n";
+import { I18nProvider, markFallback, T, useI18n, useMarkFallback, useTn } from "../react/context";
 import { markFallbackWeb } from "./fallback";
 
 const PKG = fileURLToPath(new URL("../../", import.meta.url));
@@ -37,7 +38,7 @@ const inventory = parseFallbackIsolation(JSON.parse(read("fallback-isolation.jso
 const en: Catalog = ACADEMORIX_CATALOGS.en ?? {};
 const english = createTranslator({ locale: "en", messages: en });
 const RTL_UNAPPROVED = ["ur", "fa"] as const;
-const BIDI_CONTROLS = /[‎‏‪-‮⁦-⁩]/;
+const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const OPEN = '<bdi lang="en" dir="ltr">';
 
 /** HTML the server renderer writes for a text node. */
@@ -231,5 +232,45 @@ describe("a key the list gains is marked with no code change", () => {
       for (const cell of cells ?? [])
         expect(cell, code).toBe(`${OPEN}${escapeHtml(en[fresh] ?? "")}</bdi>`);
     }
+  });
+});
+
+describe("the desktop app's own catalogue: its listed keys (desktop:<key>) on the welcome's privacy page", () => {
+  // The welcome draws them through `useDesktopT().node` (apps/console/src/lib/desktop-i18n.ts):
+  // createI18n over the desktop catalogues, then markFallback with the console's markFallbackWeb.
+  const dir = join(ROOT, "apps/console/src/desktop-strings");
+  const desk = (code: string): Catalog =>
+    JSON.parse(readFileSync(join(dir, `${code}.json`), "utf8"));
+  const deskCatalogs: Record<string, Catalog> = { en: desk("en"), ar: desk("ar"), ru: desk("ru") };
+  const keys = legal.keys
+    .map(splitLegalFallbackKey)
+    .filter((e) => e.ns === "desktop")
+    .map((e) => e.key);
+  const draw = (locale: string, key: string): string => {
+    const i18n = createI18n({ locales: ACADEMORIX_LOCALES, catalogs: deskCatalogs, locale });
+    return renderToStaticMarkup(<p>{markFallback(i18n.t, markFallbackWeb, key, i18n.t(key))}</p>);
+  };
+
+  it("the list names the welcome's privacy texts", () => {
+    expect(keys).toContain("console.desktop.welcome.privacy.title");
+    expect(keys.length).toBeGreaterThan(10);
+  });
+
+  it.each(["ru", "ur", "fa"])(
+    "%s: each is <bdi lang=en dir=ltr> around the approved English",
+    (code) => {
+      for (const key of keys) {
+        const html = draw(code, key);
+        expect(html, `${code} ${key}`).toBe(
+          `<p>${OPEN}${escapeHtml(deskCatalogs.en?.[key] ?? "")}</bdi></p>`,
+        );
+        expect(html).not.toMatch(BIDI_CONTROLS);
+      }
+    },
+  );
+
+  it("Arabic (approved) draws them unmarked", () => {
+    for (const key of keys)
+      expect(draw("ar", key)).toBe(`<p>${escapeHtml(deskCatalogs.ar?.[key] ?? "")}</p>`);
   });
 });

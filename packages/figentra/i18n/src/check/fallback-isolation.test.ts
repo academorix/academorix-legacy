@@ -36,7 +36,7 @@ const legal = parseLegalFallbackKeys(read("legal-fallback.keys"));
 const listed: ReadonlySet<string> = new Set(legal.keys);
 const inventory = parseFallbackIsolation(JSON.parse(read("fallback-isolation.json")));
 /** Every bidi control a translator could inject: LRM, RLM, LRE … RLO, LRI … PDI. */
-const BIDI_CONTROLS = /[‎‏‪-‮⁦-⁩]/;
+const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 /** Repo-relative paths of the scanned source files (tests excluded). */
 function sourceFiles(folder: string): string[] {

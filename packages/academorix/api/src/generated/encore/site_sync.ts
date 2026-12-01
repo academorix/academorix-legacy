@@ -63,6 +63,11 @@ export namespace site_sync {
          * Admission and the minute-by-minute re-admission are marketing's, called as the member; a member
          * who is not admitted (no `site.content.edit`, `sites.builder` or `sites.coedit` off) gets
          * `not_found` and the stream closes.
+         * 
+         * ACA-2769: the connection ends after 30 minutes (the client reconnects, the authHandler reads the
+         * credential again), and identity is asked before admission, before each frame (every write
+         * batch) and once a minute while quiet, at most every 60 s, whether the credential still stands
+         * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
          */
         public async websiteSync(): Promise<StreamInOut<SiteInFrame, SiteOutFrame>> {
             return await this.baseClient.createStreamInOut(`/website/sync`)

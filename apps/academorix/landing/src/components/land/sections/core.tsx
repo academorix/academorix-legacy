@@ -24,6 +24,7 @@ import type {
   TestimonialsSection,
 } from "@/src/constants/marketing/content";
 import { faqLd } from "@/src/functions/marketing/ld.function";
+import { publishableTestimonials } from "@/src/functions/marketing/testimonial-consent.function";
 
 import { SportPattern } from "../brand/sport-pattern";
 import { Bars, Checks, Eyebrow, More, MoreLabel, Picto, Section, Status, Title } from "../kit/base";
@@ -544,15 +545,26 @@ export function Comparison({ section, site }: SectionProps<ComparisonSection>) {
   );
 }
 
-/** `testimonials` — quotes, shown only when the document carries real, permitted words. */
-export function Testimonials({ section }: SectionProps<TestimonialsSection>) {
-  if (!section.items.length) return null;
+/**
+ * `testimonials` — quotes, behind the publishing guard (ACA-124): an item is drawn only with its
+ * signed consent on file or marked illustrative, and an illustrative one carries the visible
+ * "Illustrative" label (words, not colour alone). The section is left out when nothing passes.
+ */
+export function Testimonials({ section, site }: SectionProps<TestimonialsSection>) {
+  const shown = publishableTestimonials(section.items);
+  if (!shown.length) return null;
+  const sample = site.settings.labels.library.illustrative;
   return (
     <Section section={section}>
       <ul className="ld-fgrid">
-        {section.items.map((q) => (
+        {shown.map(({ item: q, illustrative }) => (
           <li key={q.quote} className="contents">
             <figure className="ld-quote">
+              {illustrative ? (
+                <Status kind="sample" className="mb-3 self-start">
+                  {sample}
+                </Status>
+              ) : null}
               <blockquote>{q.quote}</blockquote>
               <figcaption>
                 <span className="text-sm">

@@ -1300,4 +1300,36 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "on in staging (K2, ACA-1201); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
     removal: "ACA-1201, then onFromLaunch with the Electron cutover",
   },
+  "apps.payments.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Payments live",
+    removal: "ACA-2603",
+  },
+  "apps.adsConnector.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason:
+      "Apps store pilot switch: off in production until the owner turns the Ads connector live",
+    removal: "ACA-2603",
+  },
+  "apps.liveStreaming.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Live streaming live",
+    removal: "ACA-2603",
+  },
+  "apps.payrollWps.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Payroll and WPS live",
+    removal: "ACA-2603",
+  },
+  "apps.brandedStoreApp.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason:
+      "Apps store pilot switch: off in production until the owner turns the Branded store app live",
+    removal: "ACA-2603",
+  },
 };

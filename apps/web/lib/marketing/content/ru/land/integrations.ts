@@ -703,6 +703,22 @@ export const STRINGS: Record<string, string> = {
   "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
     "Рекламный коннектор пока не продаётся, и до запуска мы ничего не списываем. Подключения, которые работают сейчас, есть в каталоге.",
   "No VAT is charged on Academorix prices.": "НДС на цены Academorix не начисляется.",
+  // The integrations hub (ACA-2609, boards AppsStoreHub v94). Drafted.
+  "{count} connections": "Подключений: {count}",
+  "Yes, and each connection says what it does with your data. Connect your own accounts inside the apps, free on every plan, and see what is live today and what is coming.":
+    "Да, и для каждого подключения указано, что оно делает с вашими данными. Подключайте свои аккаунты внутри приложений, бесплатно на любом тарифе, и смотрите, что работает сейчас, а что скоро появится.",
+  "Every connection, by what it does": "Все подключения по назначению",
+  "Each one lives inside an app of the store, with its price and what it reads.":
+    "Каждое находится внутри приложения магазина, с его ценой и тем, какие данные оно читает.",
+  "In the app: {app}.": "В приложении: {app}.",
+  "Email delivery": "Доставка email",
+  "Sign-in, every plan": "Вход, на любом тарифе",
+  "Support desk": "Служба поддержки",
+  // The hub's "not in the list" boxes, each drawn only where true (ACA-2609 r3). Drafted.
+  "Keys and a requests meter, to read your own data from your own tools. Included from Business, with 100,000 requests a month.":
+    "Ключи и счётчик запросов, чтобы читать свои данные из своих инструментов. Входит в тариф Business: 100,000 запросов в месяц.",
+  "Write to hello@academorix.com with the tool you need.":
+    "Напишите на hello@academorix.com, какой инструмент вам нужен.",
 };
 
 export const MARKS: Record<string, string> = {

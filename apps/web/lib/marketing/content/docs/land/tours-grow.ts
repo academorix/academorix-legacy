@@ -9,7 +9,9 @@
  * `moduleSays`, `moduleFaq`, `moduleRelated`, `moduleClosing`; guide at the top
  * of docs/land/modules.ts) and this area's own types where the boards draw more
  * (`schema/land/tours-grow.ts`). `anchor` = the topic id in canvas-v21-4/kit/pages.json. Each page
- * ends with `growNext` (the previous / next cards from the product bar's data) above the closing.
+ * ends with `growNext` (the previous / next cards from the product bar's data) above the closing,
+ * except /product/apps: since ACA-2608 it is one `appsLanding` section (boards AppsStoreLanding,
+ * canvas v94), a short overview that ends with the store band.
  *
  * The earlier tours this file held are gone: product-families (now /product/messaging, the
  * messaging page's own area) and product-ai (now the /ai page).
@@ -21,30 +23,16 @@ import {
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
-  METERS,
-  PLAN_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
-  isAddOnComing,
   type AcademyPlanId,
   type AddOnId,
   type AddOnOnPlan,
 } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { price } from "../../../prices/tokens";
-import { NOT_ON_SALE } from "./addons-prices";
-import type {
-  AnyDoc,
-  Cta,
-  GrowPriceCell,
-  GrowPricesSection,
-  PageDoc,
-  ProductShot,
-} from "../../schema";
-import { DATA_LOCATION } from "@academorix/domain/company-facts";
-
-const DL_EN = DATA_LOCATION.en;
+import { CURRENCY, price } from "../../../prices/tokens";
+import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -58,7 +46,6 @@ const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-const count = (n: number) => n.toLocaleString("en");
 
 /** A shot captured from a canvas-v21-4 board (`scripts/land-shot.mjs grab … tours-grow/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {
@@ -103,11 +90,6 @@ const DOMAIN_LINE = [
 
 /** "Pro+": the plan chip on parts sold from a plan. */
 const PLUS = (plan: AcademyPlanId) => `${ACADEMY_PLANS[plan].name}+`;
-
-/** Developer API requests on a plan, from the plan catalogue. */
-const API_REQUESTS = (plan: AcademyPlanId) =>
-  count(PLAN_CATALOGUE[plan].allowances["api.requests"]);
-const API_FROM = ACADEMY_PLANS[ADD_ONS.developer_api.minimumPlan ?? "business"].name;
 
 /* ===================================================================================== WEBSITES */
 
@@ -630,7 +612,7 @@ const MARKETING: PageDoc = {
       _type: "growWorks",
       _key: "works",
       title: "Works with",
-      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.",
+      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts. Works with, not endorsed by.",
       tiles: [
         { name: "Meta" },
         { name: "Instagram" },
@@ -1064,264 +1046,15 @@ const REPORTS: PageDoc = {
 
 /* ========================================================================================= APPS */
 
-const INCLUDED = "Included";
-const NOT_SOLD = "Not sold";
-
 /**
- * One plan's cell for an add-on, from the price book, with the row's own quiet line. An add-on that
- * is not on sale (the Ads connector, CTO 28 Nov) shows "Not on sale yet" on every plan: no price
- * and no "Included".
+ * The Apps page (ACA-2608; boards AppsStoreLanding, Dark and Phone P1-P2, canvas v94;
+ * docs/standards/ui.md "Landing Apps page"): a short overview that sends people to the store at
+ * apps.academorix.com, one `appsLanding` section. Words only: the shelf's prices and total, the cards'
+ * fragments, the strip's partners and the band's counts come from the catalogue and the price book
+ * when the page renders, and the apps' names, status words and price lines are the store home's.
+ * Every add-on's price stays on the pricing page (`/pricing/add-ons`, D4); the links to the store
+ * follow the store's production switch.
  */
-function cell(
-  id: AddOnId,
-  plan: AcademyPlanId,
-  sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
-): GrowPriceCell {
-  if (isAddOnComing(id)) return { kind: "not_sold", text: NOT_ON_SALE };
-  const on = ADD_ONS[id].perPlan[plan];
-  const s = sub?.(on, plan);
-  switch (on.kind) {
-    case "included":
-      return { kind: "included", text: INCLUDED, sub: s };
-    case "price":
-      return {
-        kind: "price",
-        text: price(
-          on.amount.AED || !on.perUnit ? `addon.${id}.${plan}` : `addon.${id}.${plan}.unit`,
-        ),
-        sub: s,
-      };
-    case "contract":
-      return { text: "By contract", sub: s };
-    default:
-      return { kind: "not_sold", text: NOT_SOLD };
-  }
-}
-
-const cells = (id: AddOnId, sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined) =>
-  ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined));
-
-/**
- * The status chip of an add-on row. Every add-on was day one (owner, 2026-11-16), so a row is Live,
- * the same list as `OWNER_LIVE_SLUGS` (the site's own record), except an add-on the price book marks
- * Coming (`isAddOnComing`: the Ads connector, off sale since 28 Nov, CTO), which is Coming whatever
- * the row passes. A row the price book does not hold keeps what its own definition says.
- */
-const LIVE = { kind: "live", label: "Live" } as const;
-const COMING: GrowPricesSection["groups"][number]["rows"][number]["status"] = {
-  kind: "coming",
-  label: "Coming",
-};
-const STATUS = (id: AddOnId) => (isAddOnComing(id) ? COMING : LIVE);
-
-const row = (
-  id: AddOnId,
-  name: string,
-  note: string | undefined,
-  sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
-  more: { statusNote?: string; status?: GrowPricesSection["groups"][0]["rows"][0]["status"] } = {},
-) => ({
-  name,
-  note,
-  cells: cells(id, sub),
-  status: isAddOnComing(id) ? COMING : (more.status ?? STATUS(id)),
-  statusNote: isAddOnComing(id) ? undefined : more.statusNote,
-});
-
-const setupOnce = (id: AddOnId): string | undefined => {
-  const plan = ACADEMY_PLAN_IDS.find((p) => {
-    const on = ADD_ONS[id].perPlan[p];
-    return on.kind === "price" && on.setup;
-  });
-  return plan ? `Set-up ${price(`addon.${id}.${plan}.setup`)} once` : undefined;
-};
-
-const streamUnits = (plan: AcademyPlanId) => {
-  const a = PLAN_CATALOGUE[plan].allowances;
-  return `${count(a["stream.minutes_stored"])} stored, ${count(a["stream.minutes_delivered"])} delivered`;
-};
-const STREAM_ADDON = ADD_ONS.live_streaming.includedUnits ?? {};
-
-const VIDEO = METERS["video.footage_minutes"];
-const videoHours = (plan: AcademyPlanId) =>
-  PLAN_CATALOGUE[plan].allowances["video.footage_minutes"] / VIDEO.per;
-const VIDEO_HOUR = VIDEO.overage ? price("meter.video.footage_minutes") : "";
-
-const PRICE_TABLE: GrowPricesSection = {
-  _type: "growPrices",
-  _key: "add-ons",
-  anchor: "add-ons",
-  eyebrow: "Add-ons and prices",
-  title: "Priced once, in AED, before you switch it on",
-  titleMark: "before you switch it on",
-  lede: "Your plan decides what is included. Everything else is an add-on, and the price here is the price in Apps.",
-  columns: ["Add-on", ...ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name), "Status"],
-  groups: [
-    {
-      title: "Your brand",
-      rows: [
-        row("basic_look", "Basic academy look", "Crest, colours and a readability check"),
-        row("own_domain", "Own domain", "Your site and sign-up on your own address. A month"),
-        row("white_label", "White label", "No Powered by Academorix, your own fonts"),
-        row("email_sender", "Own email sender", "Email from your own address"),
-        row(
-          "branded_app",
-          "Branded store app",
-          "Your own Apple and Google accounts",
-          (on) => (on.kind === "price" ? "a month, billed yearly" : undefined),
-          { statusNote: setupOnce("branded_app") },
-        ),
-      ],
-    },
-    {
-      title: "Reach families",
-      rows: [
-        row(
-          "whatsapp_number",
-          "Own WhatsApp number",
-          "On Academorix's WhatsApp account",
-          undefined,
-          {
-            statusNote: `${setupOnce("whatsapp_number")}. Your own WhatsApp account stays a free connection`,
-          },
-        ),
-        row(
-          "live_streaming",
-          "Live streaming",
-          `${count(STREAM_ADDON["stream.minutes_stored"] ?? 0)} minutes stored, ${count(STREAM_ADDON["stream.minutes_delivered"] ?? 0)} delivered`,
-          (on, p) => (on.kind === "included" ? streamUnits(p) : undefined),
-        ),
-        row("e_signatures", "E-signatures", ADD_ONS.e_signatures.fairUse),
-      ],
-    },
-    {
-      title: "Run the people and the money",
-      rows: [
-        row(
-          "payroll",
-          "Payroll and WPS",
-          "Pay runs, payslips and the WPS file",
-          (on, p) =>
-            on.kind === "price" && on.includedUnits && on.perUnit
-              ? `${on.includedUnits} employees, then ${price(`addon.payroll.${p}.unit`)} each`
-              : on.kind === "included" && on.quantity && on.perUnit
-                ? `${on.quantity}, then ${price(`addon.payroll.${p}.unit`)} each`
-                : undefined,
-          { status: LIVE },
-        ),
-        row("extra_branch", "Extra branch", undefined, (on, p) =>
-          on.kind === "included" && ACADEMY_PLANS[p].limits.branches === null
-            ? "unlimited"
-            : undefined,
-        ),
-        row("extra_academy", "Extra academy", undefined, (on, p) =>
-          on.kind === "contract" ? `${PLAN_CATALOGUE[p].capacity.academies} included` : undefined,
-        ),
-        row("extra_staff_login", "Extra staff login", undefined),
-      ],
-    },
-    {
-      title: "On the pitch",
-      rows: [
-        {
-          ...row("wearables", "Wearables", "Footbar, with guardian consent. Football athletes"),
-          // Owner decision of 15 Nov: Wearables (Footbar) is built, no Coming chip.
-          status: LIVE,
-          cells: ACADEMY_PLAN_IDS.map((p) => {
-            const on = ADD_ONS.wearables.perPlan[p];
-            if (on.kind === "included")
-              return {
-                kind: "included" as const,
-                text: `${count(on.quantity ?? 0)} included`,
-                sub: on.perUnit ? `then ${price(`addon.wearables.${p}.unit`)}` : undefined,
-              };
-            return cell("wearables", p, () => "a connected athlete");
-          }),
-        },
-        {
-          name: "Video analysis",
-          note: "Match video review, in beta",
-          cells: ACADEMY_PLAN_IDS.map((p) => ({
-            text: `${videoHours(p)} hours`,
-            sub: `then ${VIDEO_HOUR} an hour`,
-          })),
-          status: { kind: "beta", label: "Beta" },
-        },
-        {
-          name: "Showcase studio",
-          note: "Cuts and collages from match video",
-          // Owner decision of 15 Nov: not priced yet.
-          cells: ACADEMY_PLAN_IDS.map(() => ({ text: "Price shown at checkout" })),
-          status: LIVE,
-        },
-      ],
-    },
-    {
-      title: "Room and support",
-      rows: [
-        row(
-          "premium_support",
-          "Premium support",
-          "4 hour response, WhatsApp line, quarterly review",
-        ),
-        row(
-          "guided_onboarding",
-          "Guided onboarding",
-          "Data import and two trainings. Priced once",
-          (on, p) =>
-            on.kind === "price"
-              ? ADD_ONS.guided_onboarding.variants?.[p]
-              : on.kind === "included"
-                ? `${PLAN_CATALOGUE[p].minimumTermMonths} month minimum term`
-                : undefined,
-          { statusNote: `Included on ${enterprise.name}` },
-        ),
-        row(
-          "identity_checks",
-          "Identity checks",
-          "Optional, for adults. Checks a safeguarding rule requires are free",
-          () => "a check",
-        ),
-        row(
-          "background_checks",
-          "Background checks",
-          "UAE, adults. Staff can upload their own certificate free",
-          () => "a check",
-        ),
-      ],
-    },
-    {
-      title: "For developers and growth",
-      rows: [
-        row(
-          "developer_api",
-          "Developer API",
-          "API keys and a requests meter",
-          (on, p) => (on.kind === "included" ? `${API_REQUESTS(p)} requests` : undefined),
-          { statusNote: "Live where included" },
-        ),
-        row("ads_connector", "Ads connector", "Accounts, hashed audiences, lead forms"),
-      ],
-    },
-    {
-      title: "Connections",
-      rows: [
-        {
-          name: "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link",
-          note: "Never metered, never counted against a plan",
-          cells: ACADEMY_PLAN_IDS.map(() => ({ kind: "included" as const, text: "Free" })),
-          status: LIVE,
-          statusNote: "Your provider bills you for its own service",
-        },
-      ],
-    },
-  ],
-  notes: [
-    `Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is ${DOMAIN_LINE}.`,
-    "Included means it is part of the plan.",
-  ],
-};
-
 const APPS: PageDoc = {
   _type: "page",
   _id: "page.product-apps",
@@ -1335,301 +1068,67 @@ const APPS: PageDoc = {
   },
   sections: [
     {
-      _type: "growHero",
-      _key: "hero",
-      eyebrow: "Apps and add-ons",
-      eyebrowNote: "One store, one bill",
-      title: "Every extra tool is another login and another bill",
-      titleMark: "and another bill",
-      markStyle: "ink",
-      body: "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.",
-      ctas: [
-        { ...TRIAL, variant: "secondary" },
-        { label: "See every price", href: "#add-ons" },
-      ],
-      note: "The store front lists every app with its price. Connections to Stripe and your own Unifonic or Twilio account are free.",
-      shot: shot(
-        "apps-hero",
-        1600,
-        1332,
-        "The Apps shelf: add-ons with a switch and a price each, and the line each one adds to the Academorix invoice",
-      ),
-      phoneShot: shot(
-        "apps-hero-phone",
-        1050,
-        1623,
-        "The Apps shelf with three add-ons and the lines they add to the Academorix invoice",
-      ),
-      wide: shot(
-        "apps-store",
-        1600,
-        828,
-        "The Apps store front in the console: categories, a recommended app and the apps the academy already uses",
-      ),
-    },
-    {
-      _type: "growCards",
-      _key: "marketplace",
-      anchor: "marketplace",
-      eyebrow: "How Apps works",
-      title: "Find it, choose the service, approve it",
-      titleMark: "approve it",
-      lede: "Buying software for an academy should not mean a new tool for every need. Apps turns every extra into a switch in one place.",
-      variant: "shots",
-      rail: {
-        region: "How Apps works, in three screens",
-        previous: "Previous screens",
-        next: "Next screens",
+      _type: "appsLanding",
+      _key: "apps",
+      hero: {
+        eyebrow: "Apps and integrations",
+        title: "Add what you need, on one bill",
+        titleMark: "one bill",
+        lede: `Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in ${CURRENCY}.`,
+        demo: { label: "Book a demo", href: DEMO_HREF },
+        store: "Open the Apps store",
+        notes: { price: `Priced once, in ${CURRENCY}`, ask: "Staff ask, an owner decides" },
       },
-      items: [
-        {
-          title: "Find it by what you need to do",
-          body: "Eight categories, from Grow your academy to Room and support, and a search that knows services by name: type Odoo or Meta and see which app they live in.",
-          shot: shot(
-            "apps-how-1",
-            1170,
-            747,
-            "The Apps store front with its categories and a few apps",
-          ),
+      shelf: {
+        plan: "pro",
+        apps: [
+          { _key: "own-domain", app: "own-domain", on: true },
+          { _key: "email-sender", app: "email-sender", on: true },
+          { _key: "white-label", app: "white-label" },
+          { _key: "google-calendar", app: "google-calendar" },
+          { _key: "unifonic", app: "unifonic" },
+          { _key: "live-streaming", app: "live-streaming" },
+        ],
+        total: "Your add-ons, a month on {plan}",
+        label: "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.",
+        labelNone: "{count} apps on the shelf.",
+      },
+      cards: {
+        anchor: "marketplace",
+        title: "How Apps works",
+        lede: "The store is in your console. Every app shows its price and what it reads before anyone adds it.",
+        search: {
+          title: "Find it by what you need",
+          body: "Categories, and a search that knows services by name.",
+          query: "Odoo",
+          foot: "Search knows the services inside each app",
         },
-        {
-          title: "Pick the service, keep the app",
-          body: "Text messages is one app. Send through Academorix's account, or connect your own Unifonic or Twilio account and families see your name as the sender.",
-          shot: shot(
-            "apps-how-2",
-            1170,
-            747,
-            "Text messages shown as one app with three services to choose from",
-          ),
-        },
-        {
-          title: "Staff ask, an owner decides",
-          body: "Anyone on staff can ask for an app. The request waits in Requests with the price and where the data is processed, and nothing is bought until an owner says yes.",
-          shot: shot(
-            "apps-how-3",
-            1170,
-            747,
-            "A request from a finance colleague waiting for the owner",
-          ),
-        },
-      ],
-    },
-    PRICE_TABLE,
-    {
-      _type: "growProviders",
-      _key: "works",
-      eyebrow: "Works with",
-      title: "Choose the service inside each app",
-      titleMark: "each app",
-      lede: "An app is the job. The service is who does it. Connecting your own account is free and never metered, and your provider bills you directly for its own service.",
-      rows: [
-        {
-          icon: "card",
-          title: "Payments",
-          body: "Families pay by card, you get paid out",
-          providers: [{ name: "Stripe" }],
-        },
-        {
-          icon: "comments",
-          title: "Text messages",
-          body: "Free to connect your own account",
-          providers: [{ name: "Academorix" }, { name: "Unifonic" }, { name: "Twilio" }],
-        },
-        {
-          icon: "phone",
-          title: "WhatsApp",
-          body: "Your own account, billed by Meta",
-          providers: [{ name: "WhatsApp" }],
-        },
-        {
-          icon: "receipt",
-          title: "Accounting",
-          body: "Invoices and payments into your books",
-          providers: [
-            { name: "QuickBooks", coming: true },
-            { name: "Xero", coming: true },
-            { name: "Odoo", coming: true },
-          ],
-        },
-        {
-          icon: "calendar",
-          title: "Calendar",
-          body: "Sessions in the calendars people open",
-          providers: [{ name: "Google Calendar" }],
-        },
-        {
-          icon: "pulse",
-          title: "Wearables",
-          body: "Measured session data, with a guardian's yes",
-          providers: [{ name: "Footbar" }],
-        },
-        {
-          icon: "megaphone",
-          title: "Ads and social",
-          body: "Audiences and lead forms from one place, when the Ads connector opens",
-          // The Ads connector is off sale until it connects something (CTO 28 Nov).
-          providers: [
-            { name: "Meta", coming: true },
-            { name: "TikTok", coming: true },
-          ],
-        },
-        {
-          icon: "bolt",
-          title: "Automation",
-          body: "Signed events to the tools you already use",
-          providers: [{ name: "Zapier" }],
-        },
-        {
-          icon: "fingerprint",
-          title: "Sign-in",
-          body: "Adults sign in with their national ID",
-          providers: [{ name: "UAE PASS" }],
-        },
-        {
-          icon: "comments",
-          title: "Support desks",
-          body: "Answer families from the help desk you already use",
-          providers: [
-            { name: "Zendesk", coming: true },
-            { name: "Freshdesk", coming: true },
-            { name: "Tawk.to", coming: true },
-          ],
-        },
-      ],
-      link: { label: "Browse all integrations", href: "/integrations" },
-    },
-    {
-      _type: "growSplit",
-      _key: "governance",
-      eyebrow: "Upgrade governance",
-      title: "You stay in charge of every change",
-      titleMark: "every change",
-      steps: [
-        {
+        price: {
           title: "The price comes first",
-          body: "Every app shows what it costs a month, in AED, before you add it. A paid app joins the invoice you already get on the 1st.",
+          body: `A month, in ${CURRENCY}, before you add it, for the plan you are on.`,
+          app: "email-sender",
         },
-        {
+        request: {
           title: "Staff ask, an owner decides",
-          body: `Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data ${DL_EN.outside}.`,
+          body: "Paid apps wait for an owner. No app reads medical, safeguarding or messages.",
+          app: "email-sender",
+          photo: "img-035",
+          name: "Mariam",
+          asks: "{name} asks for {app}",
+          who: "Mariam Saleh, admin · today 10:12",
+          waiting: "Waiting for you",
+          priceOn: "Price on {plan}",
+          review: "Review and add",
+          decline: "Decline",
         },
-        {
-          title: "Each app says what it reads and changes",
-          body: "Read and change are listed in plain words, with the reason. An app can never read medical, safeguarding or messages, and can never move money.",
-        },
-        {
-          title: "More access means another yes",
-          body: "If an app asks for more later, it keeps today's access until you decide. An app unused for 90 days stops, and you are asked again.",
-        },
-        {
-          title: "Going down a plan shows what changes first",
-          body: "Before a move you see which apps become paid, which end and when, and what you can export. Nothing changes before the date you confirm.",
-        },
-      ],
-      scene: "tray",
-      flip: true,
-      shot: shot(
-        "apps-governance",
-        1600,
-        1547,
-        `Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps ${DL_EN.outside}`,
-      ),
+      },
+      band: {
+        eyebrow: "The Apps store",
+        title: "Every app, with its price and permissions",
+        body: `Browse the store before you sign in. {apps} apps in {categories} categories, priced in ${CURRENCY}.`,
+        action: "Open the Apps store",
+      },
     },
-    {
-      _type: "growCards",
-      _key: "developers",
-      anchor: "developer-api",
-      eyebrow: "For developers",
-      title: "Your own tools can listen, and ask",
-      titleMark: "and ask",
-      lede: `Webhooks are live. The developer API is included from ${API_FROM}, with ${API_REQUESTS("business")} requests, and ${API_REQUESTS("enterprise")} on ${enterprise.name}.`,
-      variant: "dev",
-      items: [
-        {
-          icon: "bolt",
-          title: "Signed outbound webhooks",
-          body: "Events on your academy's records go to your endpoint, signed, with retries and a delivery log you can read. Pause an endpoint any time.",
-          codeLabel: "A signed webhook delivery",
-          code: 'POST https://hooks.example/academorix\nAcademorix-Signature: t=1763188320,v1=9c1f…\n{\n  "type": "invoice.paid",\n  "academy": "acd_…",\n  "data": { "invoice": "INV-2026-0412", "amount": 125000 }\n}',
-        },
-        {
-          icon: "key",
-          title: "Developer API and keys",
-          body: "Create keys in Developer, see the requests meter against your plan, and get 14 days' notice before a key stops.",
-          checks: [
-            "Keys by name, with an expiry and who made them",
-            `A requests meter: ${API_REQUESTS("business")} on ${business.name}, ${API_REQUESTS("enterprise")} on ${enterprise.name}`,
-            "Private apps your academy built, with their own approval screen",
-            "Tenant and scope come from the session, never from a request",
-          ],
-        },
-      ],
-    },
-    {
-      _type: "growCards",
-      _key: "everything",
-      eyebrow: "Everything in Apps",
-      title: "Twelve things the store takes care of",
-      titleMark: "takes care of",
-      variant: "grid",
-      items: [
-        {
-          title: "A store front inside the console",
-          body: "Discover, Your apps, Requests and Developer in one place.",
-        },
-        {
-          title: "Eight categories and a search",
-          body: "Search by app or by the service inside it, like Odoo or Meta.",
-        },
-        {
-          title: "Works-with rows",
-          body: "Each app lists the services it works with, so you choose a service, not another tool.",
-        },
-        {
-          title: "Price before you add",
-          body: "Monthly price in AED, what it adds to your invoice, and the first partial month.",
-        },
-        {
-          title: "Add-ons billed with your plan",
-          body: "On the invoice of the 1st. One bill, in AED.",
-        },
-        {
-          title: "Your apps, with health",
-          body: "Connected, waiting for DNS, needs attention: one list, with this month's use.",
-        },
-        {
-          title: "Requests and approvals",
-          body: "Staff ask, an owner reviews, the audit log records who allowed what.",
-        },
-        {
-          title: `Apps ${DL_EN.outside} need an owner's yes`,
-          body: "Each names its country and what it receives. Off by default.",
-        },
-        {
-          title: "Access you can read",
-          body: "What an app reads, what it changes, where, for how long, and what it costs.",
-        },
-        {
-          title: "Usage meters and spending caps",
-          body: "Watch use against your plan and set a limit before an overage.",
-        },
-        {
-          title: "Plan moves explained first",
-          body: "What becomes paid, what ends, what stays, before you confirm.",
-        },
-        {
-          title: "Developer API and webhooks",
-          body: "Keys, a requests meter, signed events with retries and a delivery log.",
-        },
-      ],
-    },
-    { _type: "growNext", _key: "next" },
-    closing(
-      "Apps and add-ons",
-      "One store. One bill.",
-      "One bill.",
-      "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.",
-    ),
   ],
 };
 

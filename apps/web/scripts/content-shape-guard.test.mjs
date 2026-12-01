@@ -167,3 +167,20 @@ test("a demo page whose booking section has no booking words is rejected (ACA-23
   assert.equal(isRenderableDoc(old, "page", twin), false);
   assert.equal(isRenderableDoc(twin, "page", twin), true);
 });
+
+test("an apps store page imported before the search words of wave a3 is rejected (ACA-2603)", () => {
+  const twin = landTwin("page", "apps-store");
+  assert.ok(twin, "the snapshot has the apps store page");
+  assert.equal(isRenderableDoc(twin, "page", twin), true);
+  for (const word of ["try", "worksWith", "uses"]) {
+    const old = structuredClone(twin);
+    const home = old.sections.find((s) => s._type === "appsStoreHome");
+    assert.ok(home?.search, "the apps store page holds the search band");
+    delete home.search[word];
+    assert.equal(isRenderableDoc(old, "page", twin), false, word);
+  }
+  const noSearch = structuredClone(twin);
+  const home = noSearch.sections.find((s) => s._type === "appsStoreHome");
+  delete home.search;
+  assert.equal(isRenderableDoc(noSearch, "page", twin), false, "no search band at all");
+});

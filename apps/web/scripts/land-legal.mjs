@@ -59,11 +59,13 @@ export async function legalFilter() {
 }
 
 /**
- * The file text of a dictionary asset, `{ strings, marks }` (every language of `public/i18n` reads
+ * The file text of a dictionary asset, `{ strings, marks, scoped? }` (`scoped`, a section's own
+ * words by section type, only when the dictionary has any; every language of `public/i18n` reads
  * the same; `gen-dictionary-assets.mjs` writes Arabic and Russian with it).
  */
 export function renderAsset(dict) {
-  return `${JSON.stringify({ strings: dict.strings, marks: dict.marks }, null, 2)}\n`;
+  const scoped = dict.scoped && Object.keys(dict.scoped).length ? { scoped: dict.scoped } : {};
+  return `${JSON.stringify({ strings: dict.strings, marks: dict.marks, ...scoped }, null, 2)}\n`;
 }
 
 /** Where an asset language's dictionary is. */

@@ -187,7 +187,17 @@ export function withoutLegalEntries(
     Object.fromEntries(
       Object.entries(entries).filter(([en]) => !isLegalEntry(en, legalOnly, hosting)),
     );
-  return { strings: keep(dict.strings), marks: keep(dict.marks) };
+  // A section's own words (`scoped`, the Apps store's) pass the same filter, section by section.
+  const scoped = Object.fromEntries(
+    Object.entries(dict.scoped ?? {})
+      .map(([type, entries]) => [type, keep(entries)] as const)
+      .filter(([, entries]) => Object.keys(entries).length > 0),
+  );
+  return {
+    strings: keep(dict.strings),
+    marks: keep(dict.marks),
+    ...(Object.keys(scoped).length ? { scoped } : {}),
+  };
 }
 
 /**

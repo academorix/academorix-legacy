@@ -16,6 +16,7 @@ export default defineConfig({
     "ai-mark.ts",
     "ai-states.ts",
     "key-green.ts",
+    "app-icons.ts",
   ],
   format: "esm",
   platform: "neutral",

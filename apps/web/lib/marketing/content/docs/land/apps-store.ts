@@ -166,7 +166,8 @@ const HOME: AppsStoreHomeSection = {
           {
             icon: "lock",
             title: "No medical or safeguarding detail in a message",
-            body: "Texts, WhatsApp and email never carry them.",
+            // No WhatsApp here: production has no WhatsApp number yet (landing truth, ACA-2971).
+            body: "Texts and email never carry them.",
           },
           {
             icon: "log",

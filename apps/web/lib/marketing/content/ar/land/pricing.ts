@@ -120,8 +120,8 @@ export const STRINGS: Record<string, string> = {
   Registers: "سجلات الحضور",
   "Check-in and out": "تسجيل الوصول والمغادرة",
   "Emergency alerts": "تنبيهات الطوارئ",
-  "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.":
-    "الرسائل التي ترسلها هذه الميزات، عبر الإشعارات أو البريد أو الرسائل النصية أو WhatsApp، لا تُحتسب أبدا من أي حصة.",
+  "The messages these send, by push, email or SMS, are never counted against an allowance.":
+    "الرسائل التي ترسلها هذه الميزات، عبر الإشعارات أو البريد أو الرسائل النصية، لا تُحتسب أبدا من أي حصة.",
 
   // Enterprise
   "Enterprise starts at 2,000 athletes and five academies under one organization, with a named manager and terms agreed with you.":

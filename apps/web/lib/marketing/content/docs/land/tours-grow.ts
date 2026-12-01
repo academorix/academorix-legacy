@@ -422,7 +422,7 @@ const MARKETING: PageDoc = {
   seo: {
     title: "Marketing",
     description:
-      "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.",
+      "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.",
   },
   sections: [
     {
@@ -432,8 +432,11 @@ const MARKETING: PageDoc = {
       title: "Stop messaging families who never said yes",
       titleMark: "never said yes",
       markStyle: "ink",
-      body: "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.",
+      body: "Academorix sends campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.",
       ctas: [DEMO, { label: "See pricing", href: "/pricing" }],
+      // Landing truth (ACA-2970, CTO 1 Dec): Marketing sends by email, push, text and in-app
+      // (MARKETING_CHANNELS). WhatsApp marketing is phase 2 and is not named; Meta and TikTok are
+      // the Ads connector, off sale until it connects something, so they are Coming.
       works: [
         {
           label: "Works with",
@@ -441,14 +444,15 @@ const MARKETING: PageDoc = {
             { name: "Resend" },
             { name: "Unifonic" },
             { name: "Twilio" },
-            { name: "WhatsApp" },
-            { name: "Meta" },
             { name: "Analytics" },
           ],
         },
         {
           label: "Coming",
-          tiles: [{ name: "TikTok", coming: true }],
+          tiles: [
+            { name: "Meta", coming: true },
+            { name: "TikTok", coming: true },
+          ],
         },
       ],
       shot: shot(
@@ -570,22 +574,15 @@ const MARKETING: PageDoc = {
     },
     {
       _type: "moduleOverview",
-      _key: "social",
-      anchor: "social",
+      // No social posting here (ACA-2970): Marketing does not post to social channels. The one
+      // social share is Community's, through the academy's own Buffer key, and it is not Marketing.
+      _key: "numbers",
+      anchor: "numbers",
       eyebrow: "Overview",
-      title: "Social, ads and website numbers, next to your campaigns",
+      title: "Website and ad numbers, next to your campaigns",
       lede: "Each one is read-only next to your enquiries, so you see what brought a family in.",
+      layout: "two",
       figures: [
-        {
-          title: "Social posting and numbers",
-          body: "Plan posts and see each channel next to your enquiries.",
-          shot: shot(
-            "marketing-next-1",
-            1563,
-            825,
-            "From a post to a trial: visits from social, trials booked and registrations, with visits for Instagram, Facebook and TikTok",
-          ),
-        },
         {
           title: "Website and sign-up analytics",
           body: "Cookieless visit counts, from the first visit to a paid member.",
@@ -612,12 +609,11 @@ const MARKETING: PageDoc = {
       _type: "growWorks",
       _key: "works",
       title: "Works with",
-      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts. Works with, not endorsed by.",
+      lede: "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.",
       tiles: [
-        { name: "Meta" },
-        { name: "Instagram" },
-        { name: "TikTok" },
         { name: "Google Analytics" },
+        { name: "Meta", coming: true },
+        { name: "TikTok", coming: true },
       ],
     },
     {
@@ -699,7 +695,6 @@ const MARKETING: PageDoc = {
             { text: "English, Arabic and Russian wording" },
             { text: "Text cost shown in message parts" },
             { text: "In-app messages: inbox card, app banner, website bar" },
-            { text: "WhatsApp promotions" },
           ],
         },
         {
@@ -715,10 +710,9 @@ const MARKETING: PageDoc = {
           ],
         },
         {
-          title: "Social, ads and reviews",
+          title: "Ads, reviews and search",
           icon: "megaphone",
           items: [
-            { text: "Posting to your social channels from Academorix" },
             { text: "The Ads app and hashed audiences", status: "coming" },
             { text: "Website and sign-up analytics" },
             { text: "Reviews inbox and reply drafts" },

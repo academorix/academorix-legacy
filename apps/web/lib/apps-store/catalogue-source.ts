@@ -523,7 +523,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       ],
       ar: ["واتساب", "واتس اب", "رقم", "رقم خاص", "رقم واتساب", "رقم تجاري"],
     },
-    screens: { none: "noConsoleScreen" },
+    // Coming in every environment while production has no WhatsApp number (landing truth, ACA-2971:
+    // `NOT_CONFIGURED_ADD_ONS` in lib/marketing/production-config.ts, read through `statusOf`), so
+    // the store shows no screen for it. Back to "noConsoleScreen" when the id leaves that list.
+    screens: { none: "notBuilt" },
     worksWith: ["whatsapp"],
     permission: BILLING_PERMISSION,
     access: {

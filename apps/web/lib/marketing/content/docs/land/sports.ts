@@ -140,10 +140,12 @@ interface SportPage {
   cta: { eyebrow: string; title: string; body: string };
 }
 
-/** The written names of the providers on the "Works with" lines. */
+/**
+ * The written names of the providers on the "Works with" lines. Only what works in production today:
+ * WhatsApp left the lines while production has no WhatsApp number (ACA-2971).
+ */
 const PROVIDERS = {
   stripe: "Stripe",
-  whatsapp: "WhatsApp",
   resend: "Resend",
   unifonic: "Unifonic",
   footbar: "Footbar",
@@ -383,7 +385,7 @@ const FOOTBALL: SportPage = {
         { text: "Pitch bookings without double-booking between squads" },
         { text: "Term fees and match-kit invoices in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -647,7 +649,7 @@ const SWIMMING: SportPage = {
         { text: "A waiting list when a session is full" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -909,7 +911,7 @@ const TENNIS: SportPage = {
         { text: "A capacity on every session, so a court never overbooks" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -1164,7 +1166,7 @@ const BASKETBALL: SportPage = {
         { text: "A capacity on every session, so a court never overbooks" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -1422,7 +1424,7 @@ const KARATE: SportPage = {
         { text: "Grading fees invoiced to families, like any other fee" },
         { text: "Class capacity per dojo and time slot" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -1684,7 +1686,7 @@ const VOLLEYBALL: SportPage = {
         { text: "A capacity on every session, so a court never overbooks" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -1943,7 +1945,7 @@ const HANDBALL: SportPage = {
         { text: "A capacity on every session, so a court never overbooks" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -2206,7 +2208,7 @@ const PADEL: SportPage = {
         { text: "A capacity on every session, so a court never overbooks" },
         { text: "Memberships and term fees billed on their own" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -2464,7 +2466,7 @@ const ATHLETICS: SportPage = {
         { text: "A capacity on every session, so a squad never overfills" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",
@@ -2722,7 +2724,7 @@ const GYMNASTICS: SportPage = {
         { text: "A capacity on every session, so the apparatus never queues" },
         { text: "Term fees and receipts in one ledger" },
       ],
-      works: ["stripe", "whatsapp", "resend", "unifonic"],
+      works: ["stripe", "resend", "unifonic"],
       flip: true,
       shot: {
         frame: "stage",

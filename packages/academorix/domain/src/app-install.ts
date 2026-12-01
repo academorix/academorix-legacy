@@ -1,5 +1,5 @@
 import type { AcademyPlanId } from "./academy-plans";
-import { isAddOnComing } from "./add-on-availability";
+import { isAddOnComing, isAddOnNotConfigured } from "./add-on-availability";
 import { ADD_ONS, type AddOnDefinition, type AddOnId } from "./pricing-catalogue";
 
 /*
@@ -152,7 +152,8 @@ export const ADD_ON_PILOT_SWITCH: Readonly<Partial<Record<AddOnId, string>>> = {
 export const addOnPilotSwitch = (id: AddOnId): string | null => ADD_ON_PILOT_SWITCH[id] ?? null;
 
 /**
- * An add-on's status. Order: Coming while the price book has it off sale (`isAddOnComing`), then the Ops status chip of its landing page when one is set, then the
+ * An add-on's status. Order: Coming while the price book has it off sale (`isAddOnComing`) or
+ * production is not configured for it (`isAddOnNotConfigured`), then the Ops status chip of its landing page when one is set, then the
  * owner's Live list (every add-on with a landing page, 16 Nov), then the price book's launch
  * state; then its pilot switch (`switchOn`: false wherever `addOnPilotSwitch` names a switch that
  * is off, true for an add-on with none), which makes it Coming. Null: unlisted, never shown. The
@@ -173,8 +174,9 @@ export function addOnStoreStatus(
 function addOnLandingStoreStatus(id: AddOnId, chip: string | null): AddOnStoreStatus | null {
   // An add-on the price book has off sale (the Ads connector, CTO 28 Nov) is Coming whatever its
   // Ops chip or switch says, first, as the landing's `statusOf` reads it: the server never offers
-  // what the store shows as Coming.
-  if (isAddOnComing(id)) return "coming";
+  // what the store shows as Coming. So is an add-on production is not configured for yet (Own
+  // WhatsApp number, ACA-2971: `NOT_CONFIGURED_ADD_ONS`), the list the landing's `statusOf` reads.
+  if (isAddOnComing(id) || isAddOnNotConfigured(id)) return "coming";
   if (ADD_ON_STATUS_SLUG[id] !== null) {
     if (isChip(chip)) return chip === "live" ? "live" : chip === "beta_invite" ? "beta" : "coming";
     return "live";

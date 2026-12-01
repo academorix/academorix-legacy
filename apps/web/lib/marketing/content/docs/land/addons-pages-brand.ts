@@ -500,19 +500,60 @@ function planText(slug: AddOnSlug): string {
 /** The set-up price line of the capsule ("Set-up AED 399.00 once"), when the add-on has one. */
 const setupLine = (slug: AddOnSlug) => capsuleOf(slug).lines.find((l) => l.startsWith("Set-up"));
 
+/** Own WhatsApp number: the steps after "Add it in Apps" (the first is written with its set-up price). */
+const WA_STEPS = [
+  {
+    title: "Send your business details",
+    text: "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.",
+  },
+  {
+    title: "Wait for the checks, then go live",
+    text: "WhatsApp checks the business and the name. We switch your messages over at a quiet hour and tell you. Until then, messages keep going from Academorix's number.",
+  },
+];
+
+/** Own WhatsApp number: who can do what. */
+const WA_WHO: NonNullable<AddOnNeedsSection["third"]> = {
+  title: "Who can do what",
+  rows: [
+    { what: "Switch the sending number", who: "Owners only" },
+    { what: "Fill in the request and templates", who: "Owners and admins" },
+    { what: "Send a message", who: "Coaches use approved templates in messages" },
+    { what: "Safety messages", who: "Push and email first, and never counted" },
+  ],
+};
+
 /**
  * The boxes of "What you need" for this group: the plan sentence always from the price book; own
  * domain draws its three steps in its own section, so its box holds the plan and what you bring;
  * the add-ons of the content files that quote a price in a step get a step that says where the
  * price shows instead.
+ *
+ * @param slug - The add-on page.
+ * @param needs - The shared "What you need" section of the page.
+ * @param coming - The page is Coming: Own WhatsApp number then says what happens when it opens,
+ *   with no step that switches it on (ACA-2971).
+ * @returns The section as this group draws it.
  */
-export function brandNeeds(slug: AddOnSlug, needs: AddOnNeedsSection): AddOnNeedsSection {
+export function brandNeeds(
+  slug: AddOnSlug,
+  needs: AddOnNeedsSection,
+  coming = false,
+): AddOnNeedsSection {
   if (!OWN_PAGES_BRAND[slug]) return needs;
   const out: AddOnNeedsSection = { ...needs, plan: { ...needs.plan, text: planText(slug) } };
   if (slug === "own-domain") {
     delete out.steps;
     out.title = "Four things before you start";
     out.titleMark = "before you start";
+    return out;
+  }
+  if (slug === "whatsapp-number" && coming) {
+    // Coming (production has no WhatsApp number yet, ACA-2971): it stays listed with its price, but
+    // nothing switches it on, so the steps say what happens when it opens, without "Add it in Apps".
+    out.plan = { ...out.plan, text: `${planText(slug)} Nothing is charged before it opens.` };
+    out.steps = { title: "When it opens", items: WA_STEPS };
+    out.third = WA_WHO;
     return out;
   }
   if (slug === "whatsapp-number") {
@@ -526,25 +567,10 @@ export function brandNeeds(slug: AddOnSlug, needs: AddOnNeedsSection): AddOnNeed
           title: "Add it in Apps",
           text: `The owner switches on Own WhatsApp number.${setup ? ` ${setup}.` : ""}`,
         },
-        {
-          title: "Send your business details",
-          text: "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.",
-        },
-        {
-          title: "Wait for the checks, then go live",
-          text: "WhatsApp checks the business and the name. We switch your messages over at a quiet hour and tell you. Until then, messages keep going from Academorix's number.",
-        },
+        ...WA_STEPS,
       ],
     };
-    out.third = {
-      title: "Who can do what",
-      rows: [
-        { what: "Switch the sending number", who: "Owners only" },
-        { what: "Fill in the request and templates", who: "Owners and admins" },
-        { what: "Send a message", who: "Coaches use approved templates in messages" },
-        { what: "Safety messages", who: "Push and email first, and never counted" },
-      ],
-    };
+    out.third = WA_WHO;
     return out;
   }
   // white-label and email-sender: the first step quoted a price; say where it shows instead.

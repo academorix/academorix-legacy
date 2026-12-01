@@ -181,8 +181,7 @@ export const STRINGS: Record<string, string> = {
   Sorted: "الترتيب",
   "Staff see the last digits of an IBAN. The full number leaves only inside a bank file.":
     "يرى الموظفون آخر أرقام IBAN فقط، ولا يخرج الرقم الكامل إلا داخل ملف مصرفي.",
-  "Texts, WhatsApp and email never carry them.":
-    "لا تحملها الرسائل النصية ولا WhatsApp ولا البريد الإلكتروني أبدًا.",
+  "Texts and email never carry them.": "لا تحملها الرسائل النصية ولا البريد الإلكتروني أبدًا.",
   "The API answers with the records your key's scopes allow.":
     "تجيب الواجهة البرمجية بالسجلات التي تسمح بها صلاحيات مفتاحك.",
   "The ads connector sends hashes and click ids, never a name or a home address.":

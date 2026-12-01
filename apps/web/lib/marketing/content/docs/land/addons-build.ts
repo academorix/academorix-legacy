@@ -25,6 +25,7 @@ import type {
 import {
   ADDON_OF,
   ADDON_SLUGS,
+  NOT_CONFIGURED_SLUGS,
   capsuleOf,
   statusOf,
   tableOf,
@@ -237,10 +238,12 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
             ...(w.needs.third ? { third: w.needs.third } : {}),
           }),
     };
-    sections.push(needsB(slug, brandNeeds(slug, needs)));
+    sections.push(needsB(slug, brandNeeds(slug, needs, coming)));
     // A Coming add-on has no price on any plan (every cell would say "Not on sale yet"), so its page
-    // shows no price table; its page navigation leaves Pricing out too (`AddOnSubnav`).
-    if (!coming)
+    // shows no price table; its page navigation leaves Pricing out too (`AddOnSubnav`). An add-on that
+    // is Coming only because production is not configured for it yet (`NOT_CONFIGURED_SLUGS`,
+    // ACA-2971) keeps its price table: the owner kept it listed with its price.
+    if (!coming || NOT_CONFIGURED_SLUGS.includes(slug))
       sections.push({
         _type: "addOnPricing",
         _key: "pricing",

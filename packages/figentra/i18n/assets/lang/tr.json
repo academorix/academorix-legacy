@@ -35399,5 +35399,10 @@
   "status.banner.open": "Sistem durumu",
   "status.banner.close": "Durum bandını kapat",
   "status.banner.postedOn": "Durum sayfasında",
-  "status.banner.details": "Ayrıntılar durum sayfasında"
+  "status.banner.details": "Ayrıntılar durum sayfasında",
+  "console.settings.webhooks.api.title": "API başvurusu",
+  "console.settings.webhooks.api.helper": "Herkese açık API ile geliştirin. Başvuruda her çağrı için kopyalamaya hazır bir istek bulunur; bir API anahtarı kullanın.",
+  "console.settings.webhooks.api.open": "API başvurusunu aç",
+  "console.settings.webhooks.api.events": "Webhook olayları",
+  "console.settings.webhooks.api.base": "API temel adresi"
 }

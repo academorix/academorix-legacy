@@ -35399,5 +35399,10 @@
   "status.banner.open": "Status ng system",
   "status.banner.close": "Isara ang status banner",
   "status.banner.postedOn": "Sa status page",
-  "status.banner.details": "Mga detalye sa status page"
+  "status.banner.details": "Mga detalye sa status page",
+  "console.settings.webhooks.api.title": "Sanggunian ng API",
+  "console.settings.webhooks.api.helper": "Bumuo gamit ang pampublikong API. May handang kopyahing request ang sanggunian para sa bawat tawag; gumamit ng API key.",
+  "console.settings.webhooks.api.open": "Buksan ang sanggunian ng API",
+  "console.settings.webhooks.api.events": "Mga event ng webhook",
+  "console.settings.webhooks.api.base": "Base address ng API"
 }

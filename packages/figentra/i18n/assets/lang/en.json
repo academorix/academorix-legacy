@@ -39082,5 +39082,10 @@
   "status.banner.open": "System status",
   "status.banner.close": "Close the status banner",
   "status.banner.postedOn": "On the status page",
-  "status.banner.details": "Details on the status page"
+  "status.banner.details": "Details on the status page",
+  "console.settings.webhooks.api.title": "API reference",
+  "console.settings.webhooks.api.helper": "Build against the public API. The reference has a copy-ready request for each call; use an API key.",
+  "console.settings.webhooks.api.open": "Open the API reference",
+  "console.settings.webhooks.api.events": "Webhook events",
+  "console.settings.webhooks.api.base": "API base address"
 }

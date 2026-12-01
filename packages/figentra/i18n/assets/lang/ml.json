@@ -7526,5 +7526,10 @@
   "status.banner.open": "സിസ്റ്റം നില",
   "status.banner.close": "നില ബാനർ അടയ്ക്കുക",
   "status.banner.postedOn": "നില പേജിൽ",
-  "status.banner.details": "വിശദാംശങ്ങൾ നില പേജിൽ"
+  "status.banner.details": "വിശദാംശങ്ങൾ നില പേജിൽ",
+  "console.settings.webhooks.api.title": "API റഫറൻസ്",
+  "console.settings.webhooks.api.helper": "പബ്ലിക് API ഉപയോഗിച്ച് നിർമ്മിക്കുക. ഓരോ കോളിനും പകർത്താൻ തയ്യാറായ അഭ്യർഥന റഫറൻസിലുണ്ട്; ഒരു API കീ ഉപയോഗിക്കുക.",
+  "console.settings.webhooks.api.open": "API റഫറൻസ് തുറക്കുക",
+  "console.settings.webhooks.api.events": "വെബ്ഹുക്ക് ഇവന്റുകൾ",
+  "console.settings.webhooks.api.base": "API അടിസ്ഥാന വിലാസം"
 }

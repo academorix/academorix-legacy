@@ -35399,5 +35399,10 @@
   "status.banner.open": "Systemstatus",
   "status.banner.close": "Statusbanner schließen",
   "status.banner.postedOn": "Auf der Statusseite",
-  "status.banner.details": "Details auf der Statusseite"
+  "status.banner.details": "Details auf der Statusseite",
+  "console.settings.webhooks.api.title": "API-Referenz",
+  "console.settings.webhooks.api.helper": "Entwickle gegen die öffentliche API. Die Referenz enthält zu jedem Aufruf eine kopierfertige Anfrage; nutze dafür einen API-Schlüssel.",
+  "console.settings.webhooks.api.open": "API-Referenz öffnen",
+  "console.settings.webhooks.api.events": "Webhook-Ereignisse",
+  "console.settings.webhooks.api.base": "Basisadresse der API"
 }

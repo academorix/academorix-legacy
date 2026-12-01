@@ -38488,5 +38488,10 @@
   "status.banner.open": "سسٹم کی صورتحال",
   "status.banner.close": "صورتحال کا بینر بند کریں",
   "status.banner.postedOn": "صورتحال کے صفحے پر",
-  "status.banner.details": "تفصیلات صورتحال کے صفحے پر"
+  "status.banner.details": "تفصیلات صورتحال کے صفحے پر",
+  "console.settings.webhooks.api.title": "API حوالہ",
+  "console.settings.webhooks.api.helper": "عوامی API پر ڈیولپمنٹ کریں۔ حوالے میں ہر کال کے لیے نقل کے لیے تیار درخواست موجود ہے؛ API کلید استعمال کریں۔",
+  "console.settings.webhooks.api.open": "API حوالہ کھولیں",
+  "console.settings.webhooks.api.events": "ویب ہک ایونٹس",
+  "console.settings.webhooks.api.base": "API کا بنیادی پتہ"
 }

@@ -38488,5 +38488,10 @@
   "status.banner.open": "सिस्टम की स्थिति",
   "status.banner.close": "स्थिति बैनर बंद करें",
   "status.banner.postedOn": "स्थिति पेज पर",
-  "status.banner.details": "स्थिति पेज पर विवरण"
+  "status.banner.details": "स्थिति पेज पर विवरण",
+  "console.settings.webhooks.api.title": "API संदर्भ",
+  "console.settings.webhooks.api.helper": "सार्वजनिक API पर निर्माण करें। संदर्भ में हर कॉल के लिए कॉपी करने योग्य अनुरोध है; API कुंजी का उपयोग करें।",
+  "console.settings.webhooks.api.open": "API संदर्भ खोलें",
+  "console.settings.webhooks.api.events": "वेबहुक इवेंट",
+  "console.settings.webhooks.api.base": "API का आधार पता"
 }

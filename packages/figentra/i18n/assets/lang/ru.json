@@ -38752,5 +38752,10 @@
   "status.banner.open": "Состояние системы",
   "status.banner.close": "Закрыть баннер состояния",
   "status.banner.postedOn": "На странице состояния",
-  "status.banner.details": "Подробности на странице состояния"
+  "status.banner.details": "Подробности на странице состояния",
+  "console.settings.webhooks.api.title": "Справочник API",
+  "console.settings.webhooks.api.helper": "Стройте интеграции на открытом API. Для каждого вызова в справочнике есть готовый запрос; используйте ключ API.",
+  "console.settings.webhooks.api.open": "Открыть справочник API",
+  "console.settings.webhooks.api.events": "События вебхуков",
+  "console.settings.webhooks.api.base": "Базовый адрес API"
 }

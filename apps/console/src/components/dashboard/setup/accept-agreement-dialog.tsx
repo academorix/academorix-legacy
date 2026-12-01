@@ -26,7 +26,7 @@ import { notify } from "@/components/platform/notify";
 import { landingUrl } from "@/lib/landing";
 import { useI18n, useTn } from "@/lib/i18n";
 
-import { formatDate } from "../format";
+import { formatDateIn } from "../format";
 import { AcceptAgreementPanel } from "./accept-agreement-panel";
 import { acceptInput, documentFor, documentHref } from "./requirements-centre-model";
 
@@ -187,7 +187,11 @@ function AgreementPanel({
                   <ArrowsRotateRight aria-hidden className="mt-0.5 size-4 shrink-0" />
                   {tn("console.setup.requirements.centre.accept.changedBody", {
                     previous: agreement.renewal.previousVersion,
-                    date: formatDate(agreement.renewal.previousAcceptedAt),
+                    // In the approved English, an English date (ACA-3020): an Urdu one reorders the line.
+                    date: formatDateIn(
+                      agreement.renewal.previousAcceptedAt,
+                      t.langOf("console.setup.requirements.centre.accept.changedBody"),
+                    ),
                     version,
                   })}
                 </span>

@@ -44,7 +44,7 @@ import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n, useTn } from "@/lib/i18n";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
-import { formatDate } from "../format";
+import { formatDate, formatDateIn } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
@@ -453,7 +453,11 @@ function rowLine(row: CentreRow, t: Translate, tn: ReturnType<typeof useTn>): Re
       return tn("console.setup.requirements.centre.acceptedBy", {
         name: a.acceptance.signerName,
         version: a.acceptance.version,
-        date: formatDate(a.acceptance.acceptedAt),
+        // In the approved English, an English date: one in Urdu would reorder the line (ACA-3020).
+        date: formatDateIn(
+          a.acceptance.acceptedAt,
+          t.langOf("console.setup.requirements.centre.acceptedBy"),
+        ),
       });
     if (!a.available) return t("console.setup.requirements.centre.unavailable");
     if (a.renewal)

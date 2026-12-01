@@ -300,6 +300,15 @@ export function SettingField({
             ) : (
               <Field
                 field={field}
+                // ACA-3020: the setting's name and help drawn in the approved English are marked
+                // where they show (a legal or consent setting in Urdu); accessible names stay plain.
+                text={(text, part) =>
+                  part === "label"
+                    ? mark(meta.label, text)
+                    : meta.description
+                      ? mark(meta.description, text)
+                      : text
+                }
                 value={(draft ?? null) as FieldValue}
                 onBlur={() => undefined}
                 onChange={(v) =>

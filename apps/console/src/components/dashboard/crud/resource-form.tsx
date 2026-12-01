@@ -2,7 +2,7 @@ import type { FieldDef, FieldOption } from "@academorix/forms";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { FieldControl } from "@academorix/forms/web";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { mapFieldErrors, takeFieldErrors } from "@/components/platform/errors";
 import { useT } from "@/lib/i18n";
@@ -209,6 +209,10 @@ export function ResourceForm<V extends FormValues>({
 
 type SlotOptions = readonly FieldOption[];
 
+/** How a field's own words are drawn (`Field`'s `text`); plain text by default. */
+type DrawText = (text: string, part: "label" | "description") => ReactNode;
+const plainText: DrawText = (text) => text;
+
 // Slot renderers (the form kit calls them as plain functions): module-level, taking what each read.
 function renderSelect<V extends FormValues>(
   f: FormField<V>,
@@ -217,6 +221,7 @@ function renderSelect<V extends FormValues>(
   error: string | undefined,
   onChange: (v: FieldValue) => void,
   onBlur: () => void,
+  text: DrawText,
 ) {
   return f.kind === "select" && f.teams ? (
     <TeamCombobox
@@ -233,7 +238,7 @@ function renderSelect<V extends FormValues>(
     />
   ) : (
     <EnumCombobox
-      description={f.description}
+      description={f.description ? text(f.description, "description") : undefined}
       errorMessage={error}
       isRequired={f.required}
       label={f.label}
@@ -254,6 +259,7 @@ function renderMultiselect<V extends FormValues>(
   error: string | undefined,
   onChange: (v: FieldValue) => void,
   onBlur: () => void,
+  text: DrawText,
 ) {
   return f.kind === "multiselect" && f.teams ? (
     <TeamCombobox
@@ -271,7 +277,7 @@ function renderMultiselect<V extends FormValues>(
     />
   ) : (
     <EnumCombobox
-      description={f.description}
+      description={f.description ? text(f.description, "description") : undefined}
       errorMessage={error}
       isRequired={f.required}
       label={f.label}
@@ -321,9 +327,15 @@ export function Field<V extends FormValues>({
   onChange,
   onBlur,
   guideId,
+  text = plainText,
 }: {
   /** The field's guide anchor (plan ai-full-scope §15); wraps it in a box guides can find. */
   guideId?: string;
+  /**
+   * Draws the field's label and description where they show (a settings row marks a text shown in
+   * the approved English, ACA-3020). Accessible names keep the plain string. Default: plain text.
+   */
+  text?: DrawText;
   field: FormField<V>;
   value: FieldValue;
   error?: string;
@@ -337,10 +349,11 @@ export function Field<V extends FormValues>({
         field={f as unknown as FieldDef}
         slots={{
           // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
-          select: ({ options }) => renderSelect(f, options, value, error, onChange, onBlur),
+          select: ({ options }) => renderSelect(f, options, value, error, onChange, onBlur, text),
           multiselect: ({ options }) =>
-            renderMultiselect(f, options, value, error, onChange, onBlur),
+            renderMultiselect(f, options, value, error, onChange, onBlur, text),
           scope: () => renderScope(f, value, error, onChange, onBlur),
+          text,
         }}
         value={value}
         onBlur={onBlur}

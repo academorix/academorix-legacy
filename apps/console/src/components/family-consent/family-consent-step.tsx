@@ -14,6 +14,7 @@ import { Button, Card, Checkbox } from "@heroui/react";
 import { useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
 
+import { formatDateIn } from "@/components/dashboard/format";
 import { notify, Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useConsoleSession } from "@/lib/console-session";
@@ -238,7 +239,10 @@ export function FamilyConsentStep({
         {status.given ? (
           <p className="type-caption text-muted">
             {tn("familyConsent.given.on", {
-              date: format.date(status.given.at, "long"),
+              // In the approved English, an English date (ACA-3020): an Urdu one reorders the line.
+              date: t.langOf("familyConsent.given.on")
+                ? formatDateIn(status.given.at, t.langOf("familyConsent.given.on"))
+                : format.date(status.given.at, "long"),
               version: status.given.version,
             })}
           </p>

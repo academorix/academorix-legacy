@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /*
  * The one option shape every console picker takes. `group` puts the option under a section
  * header ("Branches", "Teams"), `description` is the muted second line, `depth` indents a
@@ -19,7 +21,8 @@ export interface PickerFieldProps {
   label: string;
   /** Keep the label for assistive tech only (toolbars, table filters). */
   hideLabel?: boolean;
-  description?: string;
+  /** The muted line under the field; a node so a text in the approved English is marked (ACA-3020). */
+  description?: ReactNode;
   placeholder?: string;
   errorMessage?: string;
   isRequired?: boolean;

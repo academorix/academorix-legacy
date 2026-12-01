@@ -6,7 +6,12 @@ import type { AppEnv, ModuleKey } from "@academorix/api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AuthData } from "../auth-data";
-import { coreModules, FLAG_UNREADABLE_CODE, type FlagUnreadableSink } from "../flag-answer";
+import {
+  coreModules,
+  FLAG_UNREADABLE_CODE,
+  type FlagUnreadableSink,
+  type ModuleFlagAnswer,
+} from "../flag-answer";
 import {
   FlagStoreUnreadable,
   GENERIC_MODULE_OFF_CODE,
@@ -38,14 +43,8 @@ class ConfigDown extends Error {
   override name = "ConfigDown";
 }
 
-type Answer =
-  | {
-      on: boolean;
-      source: "store" | "defaults";
-      killSwitch?: "engaged" | "clear" | "unknown";
-      academyOff?: boolean;
-    }
-  | "down";
+/** What a scripted read answers: a complete module answer (ACA-2909), or config being down. */
+type Answer = ModuleFlagAnswer | "down";
 
 /** A config read scripted per academy and key; counts the calls. */
 function scripted(initial: Record<string, Answer> = {}) {
@@ -62,12 +61,22 @@ function scripted(initial: Record<string, Answer> = {}) {
   return { read, set, calls };
 }
 
-const STORE_OFF: Answer = { on: false, source: "store", killSwitch: "clear" };
-const STORE_ON: Answer = { on: true, source: "store", killSwitch: "clear" };
+const STORE_OFF: Answer = { on: false, source: "store", killSwitch: "clear", academyOff: false };
+const STORE_ON: Answer = { on: true, source: "store", killSwitch: "clear", academyOff: false };
 /** A stored global OFF over the academy's own ON: config's layering answers on. */
-const KILLED_ON: Answer = { on: true, source: "store", killSwitch: "engaged" };
+const KILLED_ON: Answer = {
+  on: true,
+  source: "store",
+  killSwitch: "engaged",
+  academyOff: false,
+};
 /** What config's moduleFlag answers when its store can't be read: forced off. */
-const DEFAULTS: Answer = { on: false, source: "defaults", killSwitch: "unknown" };
+const DEFAULTS: Answer = {
+  on: false,
+  source: "defaults",
+  killSwitch: "unknown",
+  academyOff: false,
+};
 
 /** The academy a warm-up reads for: never one a test asks about. */
 const T = "ten_gaterulest";

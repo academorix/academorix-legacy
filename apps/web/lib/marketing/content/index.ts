@@ -74,7 +74,9 @@ import type {
   SITE_SETTINGS_QUERY_RESULT,
 } from "@/lib/sanity/sanity.types";
 
+import { storeOpen } from "@/lib/apps-store/hosts.mjs";
 import { localizeHrefs } from "@/lib/i18n/content";
+import { withoutClosedStore, withoutLinks } from "./nav-filter";
 import {
   DEFAULT_LOCALE,
   copyLocale,
@@ -410,10 +412,10 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
   ]);
   // The product bars' Live / Beta / Coming chips follow the website endpoint when it answers.
   const chipped = applyStatuses(nav, chips, settings.land?.status.invitation);
-  return withSignupGate(
-    withoutPaths(localizeHrefs(chipped, locale), hiddenPaths(settings)),
-    locale,
-  );
+  // A link to the Apps store leaves the menus where the store does not serve (ACA-2608), before the
+  // store links that stay are resolved to the store's address.
+  const open = withoutClosedStore(chipped, storeOpen(process.env.NEXT_PUBLIC_APP_ENV));
+  return withSignupGate(withoutPaths(localizeHrefs(open, locale), hiddenPaths(settings)), locale);
 }
 
 /**
@@ -432,25 +434,7 @@ export function isHiddenPath(href: string, paths: readonly string[]): boolean {
 
 function withoutPaths(nav: NavigationDoc, paths: readonly string[]): NavigationDoc {
   if (!paths.length) return nav;
-  const keep = <I extends { href: string }>(items: I[]) =>
-    items.filter((i) => !isHiddenPath(i.href, paths));
-  return {
-    ...nav,
-    menus: nav.menus.map((m) => ({
-      ...m,
-      groups: m.groups?.map((g) => ({ ...g, items: keep(g.items) })),
-    })),
-    footer: nav.footer.map((c) => ({ ...c, items: keep(c.items) })),
-    footerLinks: keep(nav.footerLinks),
-    phoneFooter: nav.phoneFooter && {
-      ...nav.phoneFooter,
-      groups: nav.phoneFooter.groups.map((g) => ({
-        ...g,
-        items: keep(g.items),
-        more: keep(g.more),
-      })),
-    },
-  };
+  return withoutLinks(nav, (href) => isHiddenPath(href, paths));
 }
 
 /** Site-wide copy for `locale`. Cached per request: every section and the chrome read it. */

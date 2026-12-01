@@ -42,6 +42,7 @@ import { AiSpendScreen } from "./screens/ai-spend";
 import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { MaintenanceScreen } from "./screens/maintenance";
+import { StatusNoticeScreen } from "./screens/status-notice";
 import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
@@ -116,6 +117,7 @@ const SCREENS: Record<string, ReactNode> = {
   health: <HealthScreen />,
   incidents: <IncidentsScreen />,
   maintenance: <MaintenanceScreen />,
+  statusEmail: <StatusNoticeScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
   support: <SupportScreen />,

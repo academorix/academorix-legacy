@@ -76,6 +76,10 @@ ENCORE_APP=academorix-xt52
 # deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview
 # alias, never deployed (previews). same_origin: the console reaches the API through its Worker.
 mode=deploy; same_origin=0; alias=""; var_api=(); sites_apex=""
+# The Apps store's origin (ACA-2603, apps/web/lib/apps-store/hosts.mjs): staging and prod have their
+# own host (prod: a Custom Domain of the landing Worker; staging: a route of the staging edge to it);
+# elsewhere the store answers at <site>/store.
+apps_store_url=""
 case "$env_name" in
   staging)
     infisical_env=staging; wrangler_env=(--env staging)
@@ -84,7 +88,8 @@ case "$env_name" in
     # into one label; the .online previews only redirect there now)
     sites_apex=-sites-staging.academorix.com
     site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
-    help_url=https://staging.help.academorix.com ;;
+    help_url=https://staging.help.academorix.com
+    apps_store_url=https://apps-staging.academorix.com ;;
   staging-aws)
     # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
     infisical_env=staging; wrangler_env=(--env staging-aws)
@@ -97,7 +102,8 @@ case "$env_name" in
     api=https://api.academorix.com; console_url=https://console.academorix.com
     sites_apex=academorix.site # academy websites <slug>.academorix.site (25 Nov)
     site=https://academorix.com; cookie_domain=.academorix.com; console_apex=academorix.com
-    help_url=https://help.academorix.com ;;
+    help_url=https://help.academorix.com
+    apps_store_url=https://apps.academorix.com ;;
   dev)
     # The Encore Cloud environment that tracks integrate/launch (repo variable DEV_ENCORE_ENV,
     # an environment named `dev`; never `staging`).
@@ -291,6 +297,7 @@ deploy_web() {
   echo "== landing: build"
   build_workspace_deps @academorix/web
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN="$cookie_domain" \
+  NEXT_PUBLIC_APPS_STORE_URL="$apps_store_url" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \

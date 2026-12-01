@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Writes the Arabic and Russian dictionaries as static assets: `public/i18n/ar.json` and
- * `public/i18n/ru.json`, `{ strings, marks }`, from their TypeScript sources
+ * `public/i18n/ru.json`, `{ strings, marks, scoped? }`, from their TypeScript sources
  * (`lib/marketing/content/{ar,ru}`), which stay the place they are written (and what
  * `apps/studio/scripts/seed.ts` reads).
  *
@@ -42,7 +42,10 @@ export const DICTIONARY_ASSETS = [
 /** Where a locale's asset is written. */
 export const assetPath = (locale) => join(WEB, "public", "i18n", `${locale}.json`);
 
-/** The file text of a dictionary asset (same layout as the twelve on-demand languages). */
+/**
+ * The file text of a dictionary asset (same layout as the twelve on-demand languages), plus the
+ * section words (`scoped`, by section type) when the dictionary has any (`land-legal.mjs`).
+ */
 export { renderAsset };
 
 /** `{ locale, path, text }` for every dictionary asset, from the TypeScript dictionaries. */

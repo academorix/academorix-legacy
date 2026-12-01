@@ -34,8 +34,10 @@ const count = (re, dir = src) =>
 const RAW_TEXT_SIZES = 0;
 // Corner classes (docs/plans/radius-and-field-unification.md, section 5). A screen writes only
 // `rounded-control`, `rounded-surface`, `rounded-full`, their side forms, `rounded-none` and
-// `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left
-// out, the files of ALLOW_LIST in radius-codemod.mjs skipped) is counted. Measured with
+// `rounded-inherit`; the app tile component alone also writes the bare `rounded-app-tile`, kept
+// uncounted and held to that file by app-tile-corner.test.mjs. Every other corner class in `.ts` /
+// `.tsx` under `src` (tests and comments left out, the files of ALLOW_LIST in radius-codemod.mjs
+// skipped) is counted. Measured with
 // `node scripts/radius-codemod.mjs --summary` on 2026-11-16 (R1-02): 475 other classes, 101
 // `rounded-full`. After the sweep (R1-03, 2026-11-17): 1 other class (the kept `rounded-b-[inherit]`),
 // 54 `rounded-full` (pills, counts, avatars kept by the pill review). A PR that removes classes lowers

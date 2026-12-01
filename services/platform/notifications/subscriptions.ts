@@ -360,7 +360,7 @@ export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> 
       createdAt: m.occurredAt,
       dedupeKey: m.dedupeKey,
       // No child name: the athlete id rides in the intent, the app shows whose lot it is.
-      title: `${m.units} unused session ${m.units === 1 ? "credit expires" : "credits expire"} ${when}`,
+      title: `${m.units} unused ${m.units === 1 ? "session expires" : "sessions expire"} ${when}`,
       body: `Book a session by ${m.expiresOn} to use ${m.units === 1 ? "it" : "them"}.`,
       data: {
         grantId: m.grantId,

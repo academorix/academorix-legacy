@@ -326,6 +326,11 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_academy_added_questions_reload",
   "people_academy_not_found",
   "people_under_13_paused",
+  // ACA-2550: guardian 18+ and authority attestation (enrollment/guardian-attestation.ts)
+  "people_guardian_attestation_required",
+  "people_guardian_must_be_adult",
+  "people_guardian_authority_required",
+  "people_guardian_attestation_outdated",
   "people_action_is_suspend_reactivate_or_archive",
   "people_action_kind_is_status_or_enroll",
   "people_already_invited_to_this_session",

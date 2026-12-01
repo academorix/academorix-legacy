@@ -102,6 +102,16 @@ function undeclared(src: string, known: Set<string>): string[] {
  * Reserve a flag when intentionally unread (e.g., a future capability).
  */
 const RESERVED: Record<string, string> = {
+  "apps.payments.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.adsConnector.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.liveStreaming.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.payrollWps.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
+  "apps.brandedStoreApp.live":
+    "Apps store pilot switch (ACA-2603): read by apps/web lib/apps-store/store-status.ts through the catalogue defaults (a computed key).",
   // services/platform/ai/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
   "ai.anthropic.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
   "ai.anthropic.smallModel":

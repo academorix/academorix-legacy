@@ -2,7 +2,8 @@
  * @file dsl-rota-source.ts
  * @description The source of truth for safety's safeguarding lead rota (ACA-2929): who holds a
  * `dsl` grant in force in the caller's academy right now (not revoked, started, not expired), the
- * same set the drawer and the accept path read (`dslHolders`). Safety's rota check compares its
+ * same set the drawer and the accept path read (`dslHolders`: academy-wide and unconditioned since
+ * ACA-2910, so the academy root path is read from tenancy). Safety's rota check compares its
  * `dsl_rota` with this answer and repairs any drift.
  *
  * Purpose: let the rota be rebuilt from iam whatever happened to an event.
@@ -13,6 +14,7 @@
  */
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -25,7 +27,11 @@ export const safeguardingLeadHolders = api(
   async (): Promise<{ userIds: string[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      const held = await withTenant(await getOrm(), a, (em) => dslHolders(em, new Date()));
+      // ACA-2910: only an academy-wide, unconditioned `dsl` grant is a holder, read on the root.
+      const root = await tenancy.rootScope();
+      const held = await withTenant(await getOrm(), a, (em) =>
+        dslHolders(em, root.path, new Date()),
+      );
       return { userIds: [...held].sort() };
     }),
 );

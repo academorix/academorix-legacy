@@ -1577,6 +1577,8 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       name: "Platform overview",
       address: "/product",
     },
+    // ACA-2608: the page is a short overview (board AppsStoreLanding); the add-on prices and the
+    // developer API live on their own pages now, so those topics link there.
     topics: [
       {
         label: "Marketplace",
@@ -1584,7 +1586,8 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         label: "Add-ons",
-        id: "add-ons",
+        href: "/pricing/add-ons",
+        external: true,
       },
       {
         label: "Integrations",
@@ -1593,7 +1596,8 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         label: "Developer API",
-        id: "developer-api",
+        href: "/pricing/add-ons/developer-api",
+        external: true,
       },
     ],
     active: "Product",

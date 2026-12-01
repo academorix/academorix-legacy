@@ -5,7 +5,7 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3056,
+  "catalogue": 3069,
   "tools": 426,
   "generated": 421,
   "hand": 5,
@@ -54,10 +54,10 @@
    "document": 8,
    "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1336,
+   "not_member_endpoint": 1343,
    "pickup": 1,
-   "risk_never": 536,
-   "risk_unread": 514,
+   "risk_never": 540,
+   "risk_unread": 516,
    "secret": 5,
    "sensitive": 20,
    "service_never": 73,
@@ -1170,7 +1170,7 @@
    "actors": [
     "user"
    ],
-   "description": "Each child's session balance: sessions available and reserved, this cycle's allowance, credit lots with expiry, and upcoming reservations with their cancellation deadlines.",
+   "description": "Each child's session balance: sessions available and reserved, this cycle's allowance, pack sessions with expiry, and upcoming reservations with their cancellation deadlines.",
    "descriptionSource": "hand",
    "input": {
     "type": "object",

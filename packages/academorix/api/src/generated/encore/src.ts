@@ -58,6 +58,16 @@ export namespace src {
      */
     export type AbVariantKey = "a" | "b" | "c"
 
+    export type AcademyPlanId = "starter" | "pro" | "business" | "enterprise"
+
+    /**
+     * Where an academy stands with its plan.
+     * trialing  — inside the 15-day trial (Pro features and limits).
+     * active    — a plan has been chosen.
+     * read_only — the trial ended without a plan: reads work, writes are refused.
+     */
+    export type AcademyPlanStatus = "trialing" | "active" | "read_only"
+
     /**
      * The authority the member accepted with, as the server knew it at that moment:
      * console_role      their owner or admin role in the academy (the role word is kept beside it)
@@ -89,6 +99,11 @@ export namespace src {
     export type AccountModel = "managed" | "byo"
 
     export type AddOnId = "basic_look" | "e_signatures" | "own_domain" | "white_label" | "email_sender" | "whatsapp_number" | "payroll" | "live_streaming" | "developer_api" | "branded_app" | "ads_connector" | "extra_academy" | "extra_branch" | "extra_staff_login" | "premium_support" | "guided_onboarding" | "identity_checks" | "background_checks" | "wearables" | "sms_sender_ae" | "sms_sender_sa"
+
+    /**
+     * What the store, the landing and the console say about an add-on's availability.
+     */
+    export type AddOnStoreStatus = "live" | "beta" | "coming"
 
     /**
      * The agreement an item records (the item's key is the agreement's kind).
@@ -530,6 +545,11 @@ export namespace src {
          */
         dismissible: boolean
     }
+
+    /**
+     * Why the drawer offers neither Install nor Request.
+     */
+    export type InstallRefusal = "coming" | "unlisted" | "included" | "not_sold" | "unpriced" | "running" | "not_staff" | "billing_pending"
 
     /**
      * ISO-8601 timestamp (UTC).
@@ -4752,6 +4772,12 @@ export namespace src {
      * What a step asks of the member — the renderer picks the screen shape from it.
      */
     export type StepType = "choice" | "form" | "action" | "info"
+
+    /**
+     * The kinds of data an app's disclosure names. The words for each are each surface's own (the
+     * store's catalogue in en and ar, the console's i18n); the ids are one list here.
+     */
+    export type StoreDataKind = "academy_name" | "academy_records" | "academy_address" | "ad_click_ids" | "api_records" | "app_listing" | "brand_look" | "busy_times" | "calendar_entries" | "card_numbers" | "check_result" | "check_subject" | "children_data" | "chosen_events" | "community_posts" | "domain_records" | "email_recipients" | "email_text" | "hashed_contacts" | "home_addresses" | "identity_document" | "imported_records" | "invoices" | "leads" | "medical" | "message_text" | "names" | "national_id_number" | "passwords" | "pay_runs" | "payer_billing" | "payments" | "phone_numbers" | "player_stats" | "powered_by" | "provider_account" | "safeguarding" | "sender_address" | "sender_name" | "staff_credentials" | "staff_pay" | "stream_video" | "support_conversations" | "verified_identity" | "wearable_sessions"
 
     /**
      * One line of "What changes". `changed`: something that was there is different; `added`: a section

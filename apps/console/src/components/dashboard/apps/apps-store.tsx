@@ -1,6 +1,7 @@
 import { isApiError } from "@academorix/api";
 import type { ConnectorGrant } from "@academorix/api";
 import {
+  useAddOnRequests,
   useConnectorConsent,
   useConnectorGrants,
   useCreateConnectorGrant,
@@ -20,6 +21,7 @@ import {
   Receipt,
   TriangleExclamation,
 } from "@gravity-ui/icons";
+import { appsStoreOpen } from "@academorix/domain";
 import { Button, Card, Label, SearchField, Switch, Tabs } from "@heroui/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useMemo, useState } from "react";
@@ -35,11 +37,14 @@ import { CopyValue } from "@/components/platform/copy-value";
 import { EmptyState } from "@/components/platform/empty-state";
 import { Notice } from "@/components/platform/notice";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
+import { APP_ENV } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import { formatWhen } from "../audit/kit";
 import { SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
+
+import { AppRequests } from "./install-requests";
 
 import {
   chosenScopes,
@@ -69,8 +74,9 @@ import {
  * driven by the address so a link opens it: the store front (shelves, search), a category
  * (`?category=`), "your apps" (`?tab=yours`: apps in use and the outside apps with access) and
  * the approval of an outside app (`?client=&name=`, a review of exactly what it may read or
- * change). Price, plan and the add-on purchase are the server's to answer and the catalogue has
- * no such answer yet, so nothing here shows one. One app's own page is the connector detail page,
+ * change). Price, plan and the add-on purchase are the server's to answer: an app is added from its
+ * install drawer (`/apps/<appId>`, install-drawer.tsx, ACA-2606), and staff requests to add one sit
+ * in the Requests tab (`?tab=requests`, owners only). One app's own page is the connector detail page,
  * which adds "what it provides" from `AppProvides`.
  */
 
@@ -180,7 +186,17 @@ export function AppsStore({ apps }: { apps: readonly AppEntry[] }) {
   const [q, setQ] = useState("");
   const consent = parseConsentParams(params);
   const category = parseCategory(params.get("category"));
-  const tab = params.get("tab") === "yours" ? "yours" : "discover";
+  // Requests (ACA-2606): staff asked the owners to add an app. Only whoever the server lets read
+  // the list sees the tab (`settings.billing.manage`); anyone else gets no tab, not an error. Not
+  // asked at all in a production build while the Apps store is closed there.
+  const requests = useAddOnRequests(appsStoreOpen(APP_ENV === "production"));
+  const seesRequests = requests.isSuccess;
+  const asked = params.get("tab");
+  const tab =
+    asked === "yours" ? "yours" : asked === "requests" && seesRequests ? "requests" : "discover";
+  const tabs = seesRequests
+    ? (["discover", "yours", "requests"] as const)
+    : (["discover", "yours"] as const);
 
   const go = (next: Record<string, string | null>) => {
     const p = new URLSearchParams(params);
@@ -199,13 +215,28 @@ export function AppsStore({ apps }: { apps: readonly AppEntry[] }) {
       ) : null}
       <Tabs
         selectedKey={tab}
-        onSelectionChange={(key) => go({ tab: key === "yours" ? "yours" : null, category: null })}
+        onSelectionChange={(key) =>
+          go({
+            tab: key === "yours" ? "yours" : key === "requests" ? "requests" : null,
+            category: null,
+          })
+        }
       >
         <Tabs.ListContainer>
           <Tabs.List aria-label={t(k("title"))}>
-            {(["discover", "yours"] as const).map((id) => (
+            {tabs.map((id) => (
               <Tabs.Tab key={id} id={id}>
-                {t(k(`tab.${id}`))}
+                {id === "requests" ? t("console.apps.install.requests.title") : t(k(`tab.${id}`))}
+                {id === "requests" && requests.data && requests.data.requests.length > 0 ? (
+                  <span
+                    aria-label={t("console.apps.install.requests.count", {
+                      count: requests.data.requests.length,
+                    })}
+                    className="type-caption ms-1.5 rounded-full bg-surface-secondary px-1.5 tabular-nums"
+                  >
+                    {requests.data.requests.length}
+                  </span>
+                ) : null}
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}
@@ -221,6 +252,11 @@ export function AppsStore({ apps }: { apps: readonly AppEntry[] }) {
         <Tabs.Panel className="space-y-5 pt-4" id="yours">
           <YourApps apps={apps} />
         </Tabs.Panel>
+        {requests.data ? (
+          <Tabs.Panel className="space-y-5 pt-4" id="requests">
+            <AppRequests requests={requests.data.requests} />
+          </Tabs.Panel>
+        ) : null}
       </Tabs>
     </SettingsPage>
   );

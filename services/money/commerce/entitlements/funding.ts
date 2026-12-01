@@ -942,7 +942,7 @@ export const reserveFunding = api(
               if (!billing)
                 throw coded.failedPrecondition(
                   "commerce_payg_unavailable_while_paused",
-                  "This academy can't take payments for sessions right now; book with plan sessions or credits",
+                  "This academy can't take payments for sessions right now; book with plan or pack sessions",
                 );
               const policy = bookingPolicy(existing.policy_terms);
               if (!(req.clientCaps ?? []).includes(PAY_SHEET)) throw PAYG_BLOCK_ERROR.update_app();

@@ -88,9 +88,9 @@ const PERMISSION_VERB: Record<CommercePermission, string> = {
   "payment_plans.manage": "manage payment plans",
   "tax.manage": "change tax settings",
   "pricing.manage": "manage prices",
-  "entitlements.view": "view session credits",
-  "entitlements.adjust": "adjust session credits",
-  "entitlements.exception": "fund sessions past zero credits",
+  "entitlements.view": "view athletes' sessions",
+  "entitlements.adjust": "adjust athletes' sessions",
+  "entitlements.exception": "fund sessions when none are left",
   "extras.decide": "decide extra sessions",
 };
 

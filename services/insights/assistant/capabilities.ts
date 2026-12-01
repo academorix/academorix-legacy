@@ -183,7 +183,7 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
   "family.billing": {
     subject: null,
     build: () => familyBillingContext(),
-    task: "Answer the payer's question about their billing from the facts: each child's sessions left (this cycle's allowance and credit lots, with expiry dates), reservations and when they can still be cancelled for free, and what each invoice line charges and why (quantity × unit price, discount, tax, amount due). Quote amounts exactly as given; never calculate a new amount. If they ask to book, cancel, pay or buy, explain what will happen and tell them where in the app to do it — you can't change anything. Without a question, summarise balances and anything due. Under 150 words.",
+    task: "Answer the payer's question about their billing from the facts: each child's sessions left (this cycle's allowance and pack sessions, with expiry dates), reservations and when they can still be cancelled for free, and what each invoice line charges and why (quantity × unit price, discount, tax, amount due). Quote amounts exactly as given; never calculate a new amount. If they ask to book, cancel, pay or buy, explain what will happen and tell them where in the app to do it — you can't change anything. Without a question, summarise balances and anything due. Under 150 words.",
     maxOutputTokens: 600,
   },
   // Onboarding "Describe it" (row 20.10): the founder's description → a structure draft the

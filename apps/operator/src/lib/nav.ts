@@ -285,6 +285,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "health",
         cap: "support",
       },
+      // Status email (ACA-2938): the owner-approved status texts to academies' owners and admins for
+      // a SEV1 / SEV2 incident or planned maintenance. `support` sends; the API refuses anyone else.
+      {
+        id: "statusEmail",
+        to: "/status-email",
+        labelKey: "ops.nav.statusEmail",
+        icon: "health",
+        cap: "support",
+      },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
     ],
   },

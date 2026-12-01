@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 138,
-  "subscriptions": 327,
-  "cronJobs": 158,
+  "subscriptions": 328,
+  "cronJobs": 160,
   "services": 50
  },
  "topics": [
@@ -140,6 +140,11 @@
      "name": "showcase-account-erased",
      "service": "showcase",
      "source": "services/comms/showcase/member-erasure.ts"
+    },
+    {
+     "name": "support-app-requests-account-erased",
+     "service": "support",
+     "source": "services/platform/support/app-requests.ts"
     },
     {
      "name": "tenancy-domain-account-erased",
@@ -4450,6 +4455,20 @@
    "name": "support-api-request-log-retention",
    "service": "support",
    "schedule": "35 3 * * *",
+   "every": null,
+   "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "support-app-request-mail",
+   "service": "support",
+   "schedule": null,
+   "every": "15m",
+   "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "support-app-request-retention",
+   "service": "support",
+   "schedule": "40 3 * * *",
    "every": null,
    "source": "services/platform/support/jobs.ts"
   },

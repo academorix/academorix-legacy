@@ -96,7 +96,7 @@ export const MCP_TOOLS = [
   {
     name: "child_balances",
     description:
-      "Each child's session balance: sessions available and reserved, this cycle's allowance, credit lots with expiry, and upcoming reservations with their cancellation deadlines.",
+      "Each child's session balance: sessions available and reserved, this cycle's allowance, pack sessions with expiry, and upcoming reservations with their cancellation deadlines.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },

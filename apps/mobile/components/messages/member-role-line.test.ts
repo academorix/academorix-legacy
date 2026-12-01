@@ -58,4 +58,32 @@ describe("the new-message preview follows the same rule (M5)", () => {
     expect(src).not.toContain("{m.detail}");
     expect(src).not.toContain("m.detail ?");
   });
+
+  it("reads the viewer as staff by the thread header rule, from the preview's own members", () => {
+    expect(src).toContain("viewerIsStaff(");
+    expect(src).toContain("members: preview.data?.members ?? []");
+    expect(src).toContain("oversight: false");
+    // The session's staff profile is not the thread's answer (a coach writing about their own child).
+    expect(src).not.toContain("staffId");
+  });
+
+  it("a coach writing about their own child is a guardian in the preview and reads no other child", () => {
+    const self = member("usr_coachparent", "guardian", "Adam's guardian");
+    const preview = { members: [self, coach, dad, kid], oversight: false };
+    const staffViewer = viewerIsStaff(preview, "usr_coachparent");
+    expect(staffViewer).toBe(false);
+    const seen = [coach, dad, kid].map((m) => memberRoleLine(m, "usr_coachparent", staffViewer));
+    expect(seen).toEqual([{ kind: "none" }, { kind: "guardian" }, { kind: "none" }]);
+    expect(JSON.stringify(seen)).not.toMatch(/Noor|Adam/);
+    expect(memberRoleLine(self, "usr_coachparent", staffViewer)).toEqual({
+      kind: "detail",
+      text: "Adam's guardian",
+    });
+  });
+
+  it("a staff member planned as staff reads every line; no preview yet reads as family", () => {
+    const preview = { members: [coach, mum, kid], oversight: false };
+    expect(viewerIsStaff(preview, "usr_coach")).toBe(true);
+    expect(viewerIsStaff({ members: [], oversight: false }, "usr_coach")).toBe(false);
+  });
 });

@@ -556,7 +556,8 @@ describe("events and parties packages", () => {
       expect(link.totalMinor).toBe(dueNow);
       expect(link.currency).toBe("AED");
       expect(link.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(link.url.endsWith(`/pay/${link.token}`)).toBe(true);
+      // ACA-2952 u5: the token in the fragment, never the path.
+      expect(link.url.endsWith(`/pay#token=${link.token}`)).toBe(true);
       expect(link.sale.packageSale).toMatchObject({ state: "awaiting_payment", payLinkCount: 1 });
       bookingId = link.sale.packageSale?.bookingId ?? "";
       const held = await bookingOf(w, bookingId);

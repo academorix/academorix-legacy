@@ -1285,15 +1285,19 @@ export namespace competition {
         }
 
         /**
-         * PUBLIC BY DESIGN: the landing's `/live/<token>` page reads it without credentials, every few
-         * seconds while the match runs. The token in the path is the credential (256 bits, hashed at rest,
-         * expiring, revocable); the answer is the person-free view or null, never a reason.
+         * PUBLIC BY DESIGN: the landing's `/live#token=…` page reads it without credentials, every few
+         * seconds while the match runs. The token is the credential (256 bits, hashed at rest, expiring,
+         * revocable) and travels in the BODY, never the path (ACA-2952 u5: an API path lands in request
+         * logs and traces). The answer is the person-free view or null, never a reason. A read: it
+         * changes nothing but the miss counter.
          */
-        public async publicScoreboardLink(token: string): Promise<{
+        public async publicScoreboardLink(params: {
+    token: string
+}): Promise<{
     scoreboard: PublicScoreboardWire | null
 }> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/public/scoreboard/${encodeURIComponent(token)}`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/scoreboard`, JSON.stringify(params))
             return await resp.json() as {
     scoreboard: PublicScoreboardWire | null
 }

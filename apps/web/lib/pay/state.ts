@@ -71,3 +71,17 @@ export function cardStep(facts: {
   if (facts.failed) return "loadFailed";
   return facts.mounted ? "ready" : "loading";
 }
+
+/**
+ * What the pay page draws for a live link (ACA-2952 u5): the site's `POST /api/pay/view` turns
+ * commerce's answer into it on the server (the amount formatted, the crest's initials), so the
+ * browser page bundles no money or domain code. The amount and the academy only: no names, no lines.
+ */
+export interface PayLinkDisplay {
+  invoiceNumber: string;
+  /** `YYYY-MM-DD`. */
+  dueOn: string;
+  /** The amount due, formatted (`formatPrice`). */
+  amountLabel: string;
+  academy: { name: string | null; logoUrl: string | null; initials: string | null };
+}

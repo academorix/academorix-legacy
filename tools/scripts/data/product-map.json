@@ -127,7 +127,7 @@
    "files": 738,
    "source": 445,
    "tests": 110,
-   "lines": 120841,
+   "lines": 121030,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3031,
-   "source": 1094,
-   "tests": 162,
-   "lines": 304123,
+   "files": 3038,
+   "source": 1100,
+   "tests": 163,
+   "lines": 304827,
    "database": null,
    "tables": []
   },
@@ -324,10 +324,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 733,
+   "files": 734,
    "source": 344,
-   "tests": 106,
-   "lines": 89575,
+   "tests": 107,
+   "lines": 89740,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 697,
    "source": 399,
    "tests": 286,
-   "lines": 162308,
+   "lines": 162321,
    "database": null,
    "tables": []
   },
@@ -436,7 +436,7 @@
    "files": 399,
    "source": 274,
    "tests": 119,
-   "lines": 124207,
+   "lines": 124215,
    "database": null,
    "tables": []
   },
@@ -845,7 +845,7 @@
    "files": 66,
    "source": 44,
    "tests": 14,
-   "lines": 11725,
+   "lines": 11728,
    "database": "competition",
    "tables": [
     "comp_athletes",
@@ -876,7 +876,7 @@
    "files": 139,
    "source": 85,
    "tests": 38,
-   "lines": 37645,
+   "lines": 37647,
    "database": "facilities",
    "tables": [
     "camera_arm_leases",
@@ -954,7 +954,7 @@
    "files": 184,
    "source": 90,
    "tests": 64,
-   "lines": 43840,
+   "lines": 43904,
    "database": "people",
    "tables": [
     "athlete_consents",
@@ -1366,7 +1366,7 @@
    "files": 67,
    "source": 47,
    "tests": 14,
-   "lines": 9753,
+   "lines": 9854,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1573,7 +1573,7 @@
    "files": 416,
    "source": 217,
    "tests": 146,
-   "lines": 90676,
+   "lines": 90681,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -1649,7 +1649,7 @@
    "files": 236,
    "source": 127,
    "tests": 88,
-   "lines": 36542,
+   "lines": 36543,
    "database": null,
    "tables": []
   },
@@ -1666,7 +1666,7 @@
    "files": 331,
    "source": 159,
    "tests": 112,
-   "lines": 74309,
+   "lines": 74380,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -1978,7 +1978,7 @@
    "files": 110,
    "source": 56,
    "tests": 39,
-   "lines": 20330,
+   "lines": 20331,
    "database": "iam",
    "tables": [
     "custom_roles",
@@ -2006,7 +2006,7 @@
    "files": 437,
    "source": 218,
    "tests": 159,
-   "lines": 90687,
+   "lines": 90791,
    "database": "identity",
    "tables": [
     "account",
@@ -2098,7 +2098,7 @@
    "files": 217,
    "source": 104,
    "tests": 81,
-   "lines": 45209,
+   "lines": 45253,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2500,10 +2500,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8061,
-    "source": 4081,
-    "tests": 1653,
-    "lines": 1208357
+    "files": 8066,
+    "source": 4084,
+    "tests": 1655,
+    "lines": 1209252
    },
    "care": {
     "files": 496,
@@ -2521,7 +2521,7 @@
     "files": 166,
     "source": 122,
     "tests": 32,
-    "lines": 28703
+    "lines": 28720
    },
    "desk": {
     "files": 342,
@@ -2539,13 +2539,13 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249595
+    "lines": 249818
    },
    "pay": {
-    "files": 103,
-    "source": 44,
+    "files": 106,
+    "source": 47,
     "tests": 13,
-    "lines": 12139
+    "lines": 12349
    },
    "planner": {
     "files": 16,
@@ -2557,7 +2557,7 @@
     "files": 4877,
     "source": 2572,
     "tests": 1377,
-    "lines": 716662
+    "lines": 716790
    },
    "shop": {
     "files": 69,
@@ -2593,7 +2593,7 @@
     "files": 371,
     "source": 236,
     "tests": 92,
-    "lines": 90214
+    "lines": 90216
    },
    "vision": {
     "files": 420,
@@ -2613,19 +2613,19 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 169027
+    "lines": 169098
    },
    "notify": {
     "files": 458,
     "source": 269,
     "tests": 134,
-    "lines": 97921
+    "lines": 97965
    },
    "os:access": {
     "files": 128,
     "source": 67,
     "tests": 41,
-    "lines": 21778
+    "lines": 21779
    },
    "os:analytics-reports": {
     "files": 62,
@@ -2673,13 +2673,13 @@
     "files": 479,
     "source": 241,
     "tests": 172,
-    "lines": 95486
+    "lines": 95590
    },
    "os:integrations": {
     "files": 67,
     "source": 47,
     "tests": 14,
-    "lines": 9753
+    "lines": 9854
    },
    "os:marketing": {
     "files": 233,
@@ -2691,19 +2691,19 @@
     "files": 292,
     "source": 134,
     "tests": 100,
-    "lines": 67286
+    "lines": 67357
    },
    "os:scheduling-calendar": {
     "files": 268,
     "source": 146,
     "tests": 81,
-    "lines": 61640
+    "lines": 61642
    },
    "os:security-center": {
     "files": 437,
     "source": 218,
     "tests": 159,
-    "lines": 90687
+    "lines": 90791
    },
    "os:settings": {
     "files": 143,
@@ -2730,10 +2730,10 @@
     "lines": 82340
    },
    "os:unknown": {
-    "files": 14366,
-    "source": 7471,
-    "tests": 2905,
-    "lines": 2115984
+    "files": 14374,
+    "source": 7477,
+    "tests": 2907,
+    "lines": 2117180
    },
    "os:verification": {
     "files": 58,
@@ -2763,7 +2763,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153758
+    "lines": 153763
    },
    "ui": {
     "files": 144,
@@ -27056,8 +27056,8 @@
    "line": 35,
    "lines": [
     35,
-    1059,
-    1214
+    1060,
+    1215
    ],
    "from": "services/academy/facilities",
    "to": "services/money/commerce",
@@ -27084,9 +27084,9 @@
   },
   {
    "path": "services/academy/facilities/hire-packages.ts",
-   "line": 1496,
+   "line": 1497,
    "lines": [
-    1496
+    1497
    ],
    "from": "services/academy/facilities",
    "to": "services/academy/scheduling",
@@ -39589,7 +39589,7 @@
    "lines": [
     108,
     110,
-    1114
+    1141
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/people",
@@ -39614,9 +39614,9 @@
   },
   {
    "path": "services/platform/notifications/api.ts",
-   "line": 1009,
+   "line": 1036,
    "lines": [
-    1009
+    1036
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/scheduling",
@@ -108394,6 +108394,30 @@
    ]
   },
   {
+   "path": "apps/web/app/api/pay/view/route.ts",
+   "line": 3,
+   "lines": [
+    3
+   ],
+   "from": "apps/web",
+   "to": "apps/web",
+   "via": "relative",
+   "fromProduct": "pay",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "formatPrice"
+   ],
+   "toPaths": [
+    "apps/web/lib/marketing/prices/money"
+   ]
+  },
+  {
    "path": "apps/web/components/account-deletion/confirm-form.tsx",
    "line": 9,
    "lines": [
@@ -110702,16 +110726,14 @@
    ]
   },
   {
-   "path": "apps/web/components/pay/pay-route.tsx",
-   "line": 19,
+   "path": "apps/web/components/pay/pay-open.tsx",
+   "line": 5,
    "lines": [
-    19,
-    20,
-    21,
-    22,
-    31,
-    32,
-    39
+    5,
+    6,
+    7,
+    8,
+    9
    ],
    "from": "apps/web",
    "to": "apps/web",
@@ -110728,17 +110750,51 @@
     "Eyebrow",
     "Title",
     "Cta",
-    "PlainShell",
-    "joinRoute",
-    "DEFAULT_LOCALE",
-    "copyLocale",
-    "intlTag"
+    "BrandIllustration",
+    "dropHeldToken",
+    "heldFragmentToken",
+    "Locale"
    ],
    "toPaths": [
     "apps/web/components/land/kit/base",
     "apps/web/components/land/kit/cta",
+    "apps/web/components/site/spot-illustration",
+    "apps/web/lib/fragment-token"
+   ]
+  },
+  {
+   "path": "apps/web/components/pay/pay-route.tsx",
+   "line": 22,
+   "lines": [
+    22,
+    23,
+    32
+   ],
+   "from": "apps/web",
+   "to": "apps/web",
+   "via": "relative",
+   "fromProduct": "pay",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "PlainShell",
+    "joinRoute",
+    "DEFAULT_LOCALE",
+    "copyLocale",
+    "intlTag",
+    "isLocale",
+    "localePath",
+    "CopyLocale"
+   ],
+   "toPaths": [
     "apps/web/components/land/shell/plain-shell",
-    "apps/web/components/join/join-route"
+    "apps/web/components/join/join-route",
+    "apps/web/lib/i18n/locale"
    ]
   },
   {
@@ -117486,8 +117542,7 @@
    ],
    "names": [
     "EndpointMutationOptions",
-    "useEndpointMutation",
-    "useEndpointQuery"
+    "useEndpointMutation"
    ],
    "toPaths": [
     "packages/academorix/api/src/react/endpoint-hooks"
@@ -122180,6 +122235,34 @@
    ],
    "toPaths": [
     "packages/academorix/api/src/react/api-context"
+   ]
+  },
+  {
+   "path": "packages/academorix/api/src/react/family-invites.tsx",
+   "line": 1,
+   "lines": [
+    1,
+    2
+   ],
+   "from": "packages/academorix/api",
+   "to": "packages/academorix/api",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "endpointKey",
+    "EndpointSpec",
+    "useEndpointQuery"
+   ],
+   "toPaths": [
+    "packages/academorix/api/src/endpoint-registry",
+    "packages/academorix/api/src/react/endpoint-hooks"
    ]
   },
   {
@@ -139496,7 +139579,7 @@
   {
    "processor": "stripe",
    "path": "apps/web/scripts/analytics-rules.test.mjs",
-   "line": 928,
+   "line": 930,
    "inSeam": false,
    "test": true,
    "text": "\"Stripe.js (`next/script`, https://js.stripe.com/v3/): the payment processor's required library, only on the token pay page, never analytics"
@@ -139504,7 +139587,7 @@
   {
    "processor": "stripe",
    "path": "apps/web/scripts/analytics-rules.test.mjs",
-   "line": 931,
+   "line": 933,
    "inSeam": false,
    "test": true,
    "text": "\"components/pay/pay-form.tsx\": [\"https://js.stripe.com/\"],"
@@ -139512,7 +139595,7 @@
   {
    "processor": "stripe",
    "path": "apps/web/scripts/analytics-rules.test.mjs",
-   "line": 982,
+   "line": 984,
    "inSeam": false,
    "test": true,
    "text": "assert.deepEqual(srcs, [\"https://js.stripe.com/v3/\"]);"

@@ -131,6 +131,8 @@ const tenancyShared = {
 const inviteeSide = {
   previewFamilyInvite:
     "The invite link's preview (nobody signed in yet): how a guardian joins the academy.",
+  previewFamilyInviteByPath:
+    "The invite preview's legacy path form for older app builds (ACA-2952 R1): how a guardian joins.",
   myFamilyInvites:
     "The signed-in account's open invites across academies (none chosen yet): how a guardian joins.",
   acceptFamilyInvite:
@@ -173,6 +175,8 @@ const memberInbox = {
   updateNotificationPreferences: "A member's own notification preferences: a privacy choice.",
   registerPushDevice: "A member's own device registration for every module's alerts.",
   unregisterPushDevice: "A member removes their own device: a privacy choice.",
+  unregisterPushDeviceByPath:
+    "A member removes their own device from an app build before the body form (ACA-2952 G5): a privacy choice.",
 } as const;
 
 /** Why each core module is never closed by the server gate. */

@@ -52,7 +52,7 @@ const PUBLIC_GET = {
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
   "GET /commerce/pay-links/:token": [
     "READ",
-    "shows the amount due; the payment is a POST intent + signed webhook",
+    "LEGACY (ACA-2952 u5; the body form is POST /commerce/pay-links/view): shows the amount due; the payment is a POST intent + signed webhook",
   ],
   "GET /dev/demo-accounts": ["TEST_ENV", "the seed account list of the Dev tools drawer"],
   "GET /dev/signup-outbox": ["DEV", "the last emailed link, for local tests"],
@@ -93,12 +93,12 @@ const PUBLIC_GET = {
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
   "GET /people/invites/preview/:token": [
     "READ",
-    "invite preview; accepting is PUT/POST with a session",
+    "LEGACY invite preview for older app builds (ACA-2952 R1: the body form is POST /people/invites/preview); a hint only once identity.appLinksInFragment is on; accepting is PUT with a session",
   ],
   "GET /people/public/:tenantId/registration-options": ["READ", "public registration form options"],
   "GET /public/authority/invitations/:token": [
     "READ",
-    "invitation lookup; accepting is POST with a session",
+    "LEGACY invitation lookup (ACA-2952 u5; the body form is POST /public/authority/invitations/lookup); accepting is POST with a session",
   ],
   "GET /public/marketing/l/:code": [
     "READ",

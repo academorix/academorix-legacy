@@ -35,7 +35,7 @@ export interface AuthEnv {
 export const AUTH_HOST_PAGE = "/custom-host";
 /**
  * ASSUMED, not built on the sign-in host yet (apps/console has no such page): where a new official
- * accepts an invitation. `POST /authority/invitations/accept` is a *personal* endpoint: it needs the
+ * accepts an invitation. It gets the token in its FRAGMENT (`#token=…`, ACA-2952 u5), never the query. `POST /authority/invitations/accept` is a *personal* endpoint: it needs the
  * account's own sign-in on the sign-in host (the invited address, verified), because the invitee has no
  * session on an authority host until the invitation is accepted. That page accepts, then sends the
  * browser to `https://<return>/auth/start`.
@@ -126,20 +126,73 @@ export async function finishSignIn(
   return redirect(pkce.next, [clear, session]);
 }
 
-/** `/auth/invitation?token=`: hand a new official to the sign-in host to accept the invitation there. */
+/** An invitation token's shape (32 random bytes, base64url; a little room either side). */
+const INVITATION_TOKEN = /^[\w-]{16,256}$/;
+
+/**
+ * `POST /auth/invitation` (a form post of this host's own invitation page, the token in the BODY):
+ * hand a new official to the sign-in host to accept the invitation there. ACA-2952 u5: the token
+ * never rides a URL of ours or the sign-in host's: this answers ONE 303 to the sign-in host's page
+ * with the token in the FRAGMENT (`/authority-invitation?return=<host>#token=…`), no-store and
+ * no-referrer. A post from another origin, a malformed token or a host that is no authority's is a
+ * 404, the same for each.
+ */
 export async function startInvitation(
+  req: Request,
   url: URL,
   env: AuthEnv,
   f: typeof fetch = fetch,
 ): Promise<Response> {
   const host = cleanHost(url.hostname);
-  const token = url.searchParams.get("token") ?? "";
+  const notFound = () =>
+    new Response("Not found", {
+      status: 404,
+      headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" },
+    });
+  const origin = req.headers.get("origin");
+  if (origin !== null && origin !== url.origin) return notFound();
+  const form = await req.formData().catch(() => null);
+  const raw = form?.get("token");
+  const token = typeof raw === "string" ? raw : "";
   if (
     !host ||
-    !/^[\w-]{16,256}$/.test(token) ||
+    !INVITATION_TOKEN.test(token) ||
     !(await resolveAuthorityHost(host, env.API_ORIGIN, f))
   )
-    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-  const q = new URLSearchParams({ token, return: host });
-  return redirect(`${env.AUTH_ORIGIN}${AUTH_HOST_INVITATION_PAGE}?${q}`);
+    return notFound();
+  const q = new URLSearchParams({ return: host });
+  // 303: the browser follows a form post with a GET; the page reads the token from the fragment.
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `${env.AUTH_ORIGIN}${AUTH_HOST_INVITATION_PAGE}?${q}#${new URLSearchParams({ token })}`,
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}
+
+/**
+ * An older invitation link's page (`/invitation/<token>`): ONE redirect to the fragment form
+ * (`/invitation#token=…`), no-store and no-referrer, before the app (or anything it loads) sees the
+ * address. Null for any other path. ACA-2952 u5. In any letter case (v2): the app's router matches
+ * `/Invitation/<token>` too, so the Worker must not let that form reach the page with its token.
+ */
+export function legacyInvitationRedirect(pathname: string): Response | null {
+  const m = /^\/invitation\/([^/]+)\/?$/i.exec(pathname);
+  if (!m) return null;
+  let token = m[1]!;
+  try {
+    token = decodeURIComponent(token);
+  } catch {
+    // a broken escape: the page says the link is not known
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: `/invitation#${new URLSearchParams({ token })}`,
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+    },
+  });
 }

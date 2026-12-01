@@ -12,7 +12,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, outcomeOf, testSlug } from "../../lib/testing";
+import { SESSION_ROTATION_DUE } from "../../lib/principal-guard-rule";
+import { authAs, grant, idem, outcomeOf, refusalCode, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
 import { overrideEmailSender, type EmailInput } from "../notifications/channels";
 import { accountChangesGate } from "./account-changes-flag";
@@ -95,20 +96,38 @@ async function person(label: string, academy?: Academy, role?: string): Promise<
   });
   const uuid = fromPublicId("user", u.userId);
   await db.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${uuid}`;
-  let token = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+  // The role first, then the sign-in: a grant marks the member's live sessions for a new token
+  // (ACA-2769, `sessionRotationGate` is on in these tests).
   if (academy && role) {
     await identity.addMembership({ userId: u.userId, tenantId: academy.tenantId, personas: [] });
     await iam.createGrant(
       { idempotencyKey: idem(), subjectUserId: u.userId, role, scopeId: academy.rootScopeId },
       { authData: academy.owner },
     );
-    const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-    const switched = await identity.switchTenant(
-      { idempotencyKey: idem(), tenantId: academy.tenantId },
-      { authData: signedIn },
-    );
-    token = switched.sessionToken ?? token;
   }
+  let token = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+  if (academy && role) {
+    // A mark that lands after the sign-in is answered the way the API client does: rotate, try again.
+    for (let attempt = 0; ; attempt++) {
+      const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
+      try {
+        const switched = await identity.switchTenant(
+          { idempotencyKey: idem(), tenantId: academy.tenantId },
+          { authData: signedIn },
+        );
+        // The switch itself gives the session a new token (ACA-2769).
+        token = switched.sessionToken ?? token;
+        break;
+      } catch (e) {
+        if (attempt >= 2 || refusalCode(e) !== SESSION_ROTATION_DUE) throw e;
+        const rotated = await identity.rotateMySession({}, { authData: signedIn });
+        token = rotated.sessionToken ?? token;
+      }
+    }
+  }
+  // createUser with a password is a Better Auth sign-up, which mails its own verification link:
+  // setup, not the case under test, so the mail asserts below never count it.
+  for (let i = sent.length - 1; i >= 0; i--) if (sent[i]!.to === email) sent.splice(i, 1);
   const current = token;
   return {
     userId: u.userId,
@@ -322,8 +341,11 @@ describe("the person's own change: nothing changes until the new address's code"
     expect(await outcomeOf(ask(support, address("ec-refuse-2")))).toBe(
       "identity_not_available_in_support_session",
     );
+    // An academy API key never reaches the handler: identity's `humanOnly` middleware (lib/read-only.ts,
+    // mounted on the whole service long before this endpoint) refuses every identity endpoint to a key
+    // first. The handler's own `refuseNonPerson` api_key branch is the second line behind it.
     expect(await outcomeOf(ask({ ...a, method: "api_key" }, address("ec-refuse-3")))).toBe(
-      "identity_account_change_person_only",
+      "api_key_not_allowed",
     );
     accountChangesGate.flag = async () => false;
     expect(await outcomeOf(ask(a, address("ec-refuse-4")))).toBe(
@@ -654,8 +676,11 @@ describe("an owner's or admin's proposal: never set silently", () => {
     expect(await outcomeOf(propose(fresh(await admin.auth()), owner.userId, address("x3")))).toBe(
       "identity_email_propose_owner_needs_owner",
     );
+    // An API key is refused by identity's `humanOnly` middleware before the handler (see above).
     const keyed = { ...fresh(await admin.auth()), method: "api_key" as const };
-    expect(await outcomeOf(propose(keyed, coach.userId, address("x4")))).toBe("missing_permission");
+    expect(await outcomeOf(propose(keyed, coach.userId, address("x4")))).toBe(
+      "api_key_not_allowed",
+    );
     // An owner may propose for an admin.
     expect(await outcomeOf(propose(fresh(await owner.auth()), admin.userId, address("x5")))).toBe(
       "ok",

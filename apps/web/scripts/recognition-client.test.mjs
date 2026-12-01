@@ -324,6 +324,9 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
   ])
     assert.equal(P.isPrivatePath(p), true, p);
   assert.equal(P.isPrivatePath("/Pay/abc"), true);
+  // ACA-2952 u5: the pay link's fragment form is a private page too.
+  for (const p of ["/pay", "/pay#token=abc", "/ar/pay?redirect_status=succeeded"])
+    assert.equal(P.isPrivatePath(p), true, p);
   for (const p of [
     "",
     "/",
@@ -333,7 +336,6 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
     "/check",
     "/check/",
     "/ar/check",
-    "/pay",
     "/s",
     "/c",
     "/documents/sign",
@@ -394,14 +396,15 @@ test("isPrivatePath and maskPrivatePath: the way a path is written does not make
   assert.equal(P.isPrivatePath("//auth//magic?token=abcdefgh12"), true);
   assert.equal(P.maskPrivatePath("//%61uth/magic?token=abcdefgh12"), "/auth/magic");
   assert.equal(P.isPrivatePath("/./auth/magic/"), true);
+  // ACA-2952 u5: `/pay` alone is the pay link's fragment form, a private page however it is written.
+  for (const p of ["/a/../pay", "/pay%2F", "//pay", "/%70ay#token=x"])
+    assert.equal(P.isPrivatePath(p), true, p);
   // Public paths stay public and come back unchanged, however they are written.
   for (const p of [
     "//pricing",
     "/%70ricing",
     "/pay/../pricing",
-    "/a/../pay",
     "/%zz",
-    "/pay%2F",
     "//check",
     "/payroll//abc",
     "/%70ayroll/abc",

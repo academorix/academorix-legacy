@@ -55,7 +55,11 @@
       "simple": { "limit": 10, "period": 60 },
     },
   ],
-  "observability": { "enabled": true },
+  // ACA-2952 R2 (CTO 1 Dec): Workers Logs keep this Worker's own log lines, but no invocation log:
+  // that per-request record holds the full request URL, which an older credential link or a
+  // capability address (/pay, /s, /c, /~preview) carries. ci/scripts/workers-invocation-logs.test.mjs
+  // pins it. Old records age out; nothing is deleted.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   // academorix.com is attached to this Worker (owner, 2026-09-30); declared here so a deploy
   // keeps it rather than detaching a dashboard-only domain.
   // www.academorix.com is attached too; the app redirects it to the apex (next.config.mjs).

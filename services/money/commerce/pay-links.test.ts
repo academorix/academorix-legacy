@@ -63,7 +63,8 @@ async function openOrder(): Promise<{ orderId: string; invoiceId: string }> {
   return { orderId: o.id, invoiceId: o.invoice!.id };
 }
 
-const tokenOf = (url: string) => decodeURIComponent(url.split("/pay/")[1]!);
+// ACA-2952 u5: the pay link carries its token in the fragment (`/pay#token=…`).
+const tokenOf = (url: string) => new URLSearchParams(new URL(url).hash.slice(1)).get("token")!;
 
 function succeeded(providerRef: string, amount: number, invoiceId: string) {
   const body = JSON.stringify({
@@ -89,7 +90,12 @@ function succeeded(providerRef: string, amount: number, invoiceId: string) {
 describe("pay-link helpers", () => {
   it("hashes, builds the site URL and checks expiry / revocation", () => {
     expect(hashPayToken("abc")).toMatch(/^[0-9a-f]{64}$/);
-    expect(payLinkUrl("https://academorix.com/", "t-1")).toBe("https://academorix.com/pay/t-1");
+    // ACA-2952 u5: the token in the fragment, never the path or the query.
+    expect(payLinkUrl("https://academorix.com/", "t-1")).toBe(
+      "https://academorix.com/pay#token=t-1",
+    );
+    const u = new URL(payLinkUrl("https://academorix.com", "Ab-_x"));
+    expect([u.pathname, u.search]).toEqual(["/pay", ""]);
     const now = new Date("2026-10-17T00:00:00Z");
     expect(linkLive({ revokedAt: null, expiresAt: new Date("2026-10-18T00:00:00Z") }, now)).toBe(
       true,

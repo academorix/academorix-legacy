@@ -5,6 +5,8 @@
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 import { posix } from "node:path";
 
+import { fingerprintSpans } from "./gitleaks-fingerprint.function.mjs";
+
 const { dirname, join, normalize, relative } = posix;
 
 const SCHEME = /^[a-zA-Z][\w+.-]*:/;
@@ -126,6 +128,9 @@ export function rewriteReferences({ text, file, newFile = file, exists, mapper, 
     if (!taken(start, end)) spans.push({ start, end, value });
   };
   const dropPointer = (value) => keep === "live" && isPointer(value, removedAt);
+  // a gitleaks fingerprint pinned to a commit names the path AT that commit: its commit and path fields are claimed as
+  // written, so no rewrite below lands in them
+  for (const s of fingerprintSpans(text)) spans.push({ ...s, value: text.slice(s.start, s.end) });
 
   /** The new repo path for an old one (prefix-mapped), or undefined when nothing changes, or null when it cannot be mapped. */
   const mapRepoPath = (p) => {

@@ -331,3 +331,11 @@ test("the replay records are never rewritten: they hold each step's exact text, 
     ),
   );
 });
+
+test("a gitleaks fingerprint pinned to a commit keeps its historical docs path; the comment above it moves", () => {
+  const fp = `${"c3".repeat(20)}:docs/standards/ui.md:generic-api-key:12`;
+  assert.equal(
+    run(`# docs/standards/ui.md\n${fp}\n`, ".gitleaksignore"),
+    `# apps/docs/src/internal/standards/ui.md\n${fp}\n`,
+  );
+});

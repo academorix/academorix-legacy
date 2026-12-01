@@ -32,6 +32,7 @@ import {
   editKind,
   stepEdits,
 } from "./replay-record.function.mjs";
+import { isPinnedFingerprint } from "./gitleaks-fingerprint.function.mjs";
 import { relativeSpecifiers, resolveSpecifier, specifierFor } from "./move-engine.function.mjs";
 
 /** The repository the CLI runs from: its TypeScript parses, its oxfmt formats (the tree carried into may have no install). */
@@ -659,7 +660,8 @@ export function developmentLines(base, theirs) {
 /**
  * Rewrites, on the lines development wrote, the repo paths of files that moved. `place(path)` names where a path is
  * now (a moved file, or a path below a folder that moved: see `pathPlacer`); without it, only the exact paths of
- * `moves` are rewritten.
+ * `moves` are rewritten. A gitleaks fingerprint pinned to a commit (.gitleaksignore) names the path at that commit and
+ * is never rewritten.
  * @param {string} text
  * @param {Set<string>} devLines
  * @param {Map<string, string>} moves  old path -> new path
@@ -675,7 +677,7 @@ export function rewritePathTokens(text, devLines, moves, place) {
   const out = text
     .split("\n")
     .map((line) => {
-      if (!devLines.has(line)) return line;
+      if (!devLines.has(line) || isPinnedFingerprint(line)) return line;
       // a repo path written as the string parts of a call after its first argument: join(hub, "apps", "mobile")
       let l = line.replace(PARTS_CALL, (call, list, quote) => {
         const parts = [...list.matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
@@ -731,9 +733,10 @@ export function pathToken(tok, offset, line) {
   return { lead: tok.slice(0, cut), bare, tail: body.slice(bare.length) };
 }
 
-/** The repo paths a line names in any of the forms `rewritePathTokens` rewrites. */
+/** The repo paths a line names in any of the forms `rewritePathTokens` rewrites (none on a pinned gitleaks fingerprint: its path is history). */
 export function linePaths(line) {
   const found = [];
+  if (isPinnedFingerprint(line)) return found;
   for (const m of line.matchAll(PARTS_CALL)) {
     const parts = [...m[1].matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
     if (parts.length >= 2 && !parts.some((x) => x === "" || x.includes("/") || x.includes("${")))

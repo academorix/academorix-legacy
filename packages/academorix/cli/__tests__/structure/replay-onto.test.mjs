@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, and the transplant refuses a dirty tree or the wrong commit.
+// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, a gitleaks fingerprint pinned to a commit survives a replay byte for byte, and the transplant refuses a dirty tree or the wrong commit.
 // Boundary: builds throwaway git repositories under the OS temp directory; never touches the real repository.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -38,6 +38,10 @@ import {
   checkRecordPath,
   editKind,
 } from "../../src/core/structure/functions/replay-record.function.mjs";
+import {
+  fingerprintSpans,
+  isPinnedFingerprint,
+} from "../../src/core/structure/functions/gitleaks-fingerprint.function.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
@@ -697,4 +701,74 @@ test("the committed m1 transplant record is well formed: text edits with a reaso
   assert.deepEqual(verbatimPaths(record), [
     "packages/academorix/cli/__tests__/gen/check-backend-closure.test.mjs",
   ]);
+});
+
+const FP_PRICE = `${"a1".repeat(20)}:app/src/lib/price.test.ts:generic-api-key:3`;
+const FP_RATE = `${"b2".repeat(20)}:app/src/lib/rate.ts:generic-api-key:1`;
+
+test("a gitleaks fingerprint pinned to a commit is never re-pointed and never read as a stale path", () => {
+  const moves = new Map([
+    ["app/src/lib/price.test.ts", "app/src/functions/__tests__/price.test.ts"],
+  ]);
+  const text = `# app/src/lib/price.test.ts\n${FP_PRICE}\n`;
+  const r = rewritePathTokens(text, new Set(text.split("\n")), moves);
+  assert.equal(
+    r.text,
+    `# app/src/functions/__tests__/price.test.ts\n${FP_PRICE}\n`,
+    "the comment follows the move; the fingerprint stays byte for byte",
+  );
+  assert.deepEqual(linePaths(FP_PRICE), []);
+  assert.equal(isPinnedFingerprint(FP_PRICE), true);
+  assert.equal(
+    isPinnedFingerprint("app/src/lib/price.test.ts:generic-api-key:3"),
+    false,
+    "a commit-less fingerprint names the scanned tree, not history",
+  );
+  assert.deepEqual(fingerprintSpans(`x\n${FP_PRICE}`), [
+    { start: 2, end: 2 + 41 + "app/src/lib/price.test.ts".length },
+  ]);
+});
+
+test("transplant: a planted .gitleaksignore fingerprint survives a replay unchanged", () => {
+  const repo = join(root, `r${(n += 1)}`);
+  mkdirSync(repo, { recursive: true });
+  git(repo, "init", "-q");
+  git(repo, "config", "user.name", "replay test");
+  git(repo, "config", "user.email", "replay-test@example.invalid");
+  const IGNORE = `# fixture in app/src/lib/price.test.ts\n${FP_PRICE}\n`;
+  write(repo, {
+    "app/src/lib/price.test.ts": TEST,
+    "app/src/lib/price.ts": PRICE,
+    "app/src/lib/rate.ts": "export const rate = 2;\n",
+    ".gitleaksignore": IGNORE,
+  });
+  git(repo, "commit", "-q", "-m", "base");
+  const base = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "dev");
+  const DEV = `${IGNORE}# fixture in app/src/lib/rate.ts\n${FP_RATE}\n`;
+  write(repo, { ".gitleaksignore": DEV });
+  git(repo, "commit", "-q", "-m", "development");
+  const to = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "restructured", base);
+  mkdirSync(join(repo, "app/src/functions/__tests__"), { recursive: true });
+  git(repo, "mv", "app/src/lib/price.ts", "app/src/functions/price.ts");
+  git(repo, "mv", "app/src/lib/rate.ts", "app/src/functions/rate.ts");
+  git(repo, "mv", "app/src/lib/price.test.ts", "app/src/functions/__tests__/price.test.ts");
+  git(repo, "commit", "-q", "-m", "restructure");
+  const onto = git(repo, "rev-parse", "HEAD");
+  const r = transplant({ repoRoot: repo, onto, from: base, to });
+  const got = readFileSync(join(repo, ".gitleaksignore"), "utf8");
+  const fingerprints = (t) => t.split("\n").filter((l) => isPinnedFingerprint(l));
+  assert.deepEqual(
+    fingerprints(got),
+    [FP_PRICE, FP_RATE],
+    "every fingerprint exactly as development wrote it",
+  );
+  assert.match(
+    got,
+    /^# fixture in app\/src\/functions\/rate\.ts$/m,
+    "a comment line says where the file lives now",
+  );
+  assert.deepEqual(r.stale, []);
+  assert.deepEqual(r.missing, []);
 });

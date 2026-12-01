@@ -14,7 +14,7 @@ import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
 import { Screen } from "@/src/components/ui/screen";
-import { takeHeldBackupCodes } from "@/src/functions/backup-codes-hold";
+import { takeHeldBackupCodes } from "@/src/functions/backup-codes-hold.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { identity } from "@/src/functions/identity.function";
 import { useFactorsChanged } from "@/src/functions/security.function";
@@ -25,7 +25,7 @@ import { useToast } from "@/src/functions/toast.function";
  * account with a passkey or an authenticator app has ten single-use codes. This screen shows how
  * many are left (the server's count), nudges at two or fewer, and makes a new set: a native confirm
  * first (the old set stops working), then the codes, shown once behind "I saved these codes". A
- * passkey just added hands its codes here in memory (lib/backup-codes-hold.ts) and they are shown
+ * passkey just added hands its codes here in memory (functions/backup-codes-hold.function.ts) and they are shown
  * the same way. New codes need a second step proved in the last few minutes (the server's rule):
  * when the session has none the screen says to sign in again with a passkey or the app.
  */

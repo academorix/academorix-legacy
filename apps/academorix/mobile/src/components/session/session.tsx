@@ -34,7 +34,7 @@ import { clearToursStore } from "../../functions/tours-store.function";
 import { resetPerUserState } from "../../functions/session-reset.function";
 import { dropPendingAppIcon } from "../../functions/app-icon.function";
 import { secureKV } from "../../functions/appearance.function";
-import { forgetCameraCredential } from "../../functions/camera-phone";
+import { forgetCameraCredential } from "../../functions/camera-phone.function";
 import { wipeDeskBoard } from "../../functions/desk-board-device.function";
 import { forgetRequestKeys } from "../../functions/request-keys.function";
 import { wipeOfflineQueue } from "../../functions/queue-device.function";

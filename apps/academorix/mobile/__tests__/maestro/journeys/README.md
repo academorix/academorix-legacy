@@ -124,7 +124,7 @@ display name does (edit `NAME:` in the flow).
   signs in by typed e-mail through `subflows/sign-in-persona.yaml` (never `sign-in-live.yaml` or
   `launch-live.yaml` directly, which need the dev account list and Metro), reads each persona as
   `EMAIL_X` with the `MAESTRO_EMAIL_X` fallback, and every such persona is passed and required by
-  `mobile-e2e.yml` and listed for the EAS `preview` environment. `scripts/lib/maestro-staging.test.ts`
+  `mobile-e2e.yml` and listed for the EAS `preview` environment. `scripts/functions/__tests__/maestro-staging.test.ts`
   fails on a journey or workflow that breaks one of these.
 
 ## Generated: coming-soon sweep and screenshot tours

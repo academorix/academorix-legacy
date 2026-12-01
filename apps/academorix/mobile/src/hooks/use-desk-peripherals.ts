@@ -8,7 +8,7 @@ import type { Peripherals } from "@academorix/peripherals";
 import type { OrderId } from "@academorix/domain";
 import { useMemo } from "react";
 
-import { useSavedDeskDevices } from "@/src/functions/desk-devices";
+import { useSavedDeskDevices } from "@/src/functions/desk-devices.function";
 import { academySwitchesOf, createDeskPeripherals, type DeskTerminalServer } from "@/peripherals";
 
 /** An order id as the server mints it (`ord_…`); the card terminal never starts a payment for anything else. */

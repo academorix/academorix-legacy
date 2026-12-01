@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
-import type { PublishTarget } from "./camera-phone-words";
+import type { PublishTarget } from "./camera-phone-words.function";
 
 /*
  * The phone's video sender (ACA-2830): sends the phone camera's picture to the academy's streaming provider over RTMPS

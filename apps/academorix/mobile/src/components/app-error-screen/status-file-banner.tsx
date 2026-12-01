@@ -20,13 +20,13 @@ import {
   statusView,
   type StatusFetch,
   type StatusView,
-} from "@/src/functions/status-file";
+} from "@/src/functions/status-file.function";
 
 /*
  * System status in the app (ACA-2938, promotion #10). `useStatusFile()` runs in the root stack next
  * to the remote-config gate and reads the edge's status file from the console's origin (the host
  * the app already links to) while the app is in the foreground, at most once a minute
- * (lib/status-file.ts decides everything; this file only wires AppState, fetch and the screen).
+ * (functions/status-file.function.ts decides everything; this file only wires AppState, fetch and the screen).
  *
  *   maintenance under way   the root renders the existing <MaintenanceScreen>
  *   incident / maintenance  <StatusFileBanner>: the existing feedback banner (BannerBar). The first
@@ -36,7 +36,7 @@ import {
  *                           (bb3, CTO 1 Dec 2026); a close control
  *   anything unreadable     nothing: the app behaves exactly as it did before, except that
  *                           maintenance under way already on screen is kept through up to two
- *                           failed reads in a row (lib/status-file.ts `holdStatusFile`)
+ *                           failed reads in a row (functions/status-file.function.ts `holdStatusFile`)
  *
  * The banner's visual is the existing feedback banner until the status banner board is approved
  * (ACA-2938 "board needed"). A closed banner stays closed for this app run, for that report and

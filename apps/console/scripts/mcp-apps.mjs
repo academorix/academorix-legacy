@@ -11,7 +11,9 @@
  *                                                             the last build (the sources, the card model,
  *                                                             the CSS layers, the words, the versions of
  *                                                             the parts) or a bundle's CSP no longer
- *                                                             matches its inline script or style
+ *                                                             matches its inline script or style, or
+ *                                                             its base64 spells a form the
+ *                                                             company-name rule refuses (ACA-2952)
  *
  * Each bundle is one HTML file: one inline script (an IIFE), one inline style (fonts as data: URIs), and a
  * meta CSP that allows exactly those two by hash and nothing from anywhere else: default-src 'none',
@@ -24,6 +26,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } fr
 import { dirname, join, relative, sep } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+
+import { FORBIDDEN } from "../../web/scripts/company-name-rule.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const consoleDir = join(here, "..");
@@ -256,9 +260,38 @@ async function buildCard(kind, catalogues) {
   return cardHtml(chunks[0].code, css);
 }
 
-/** A bundle as the generated file keeps it: gzip (level 9, no timestamp) in base64, and its digest. */
-const packed = (html) => gzipSync(Buffer.from(html, "utf8"), { level: 9 }).toString("base64");
-const unpacked = (gz) => gunzipSync(Buffer.from(gz, "base64")).toString("utf8");
+/** The gzip levels a bundle may be packed at, best first (no timestamp at any of them). */
+export const PACK_LEVELS = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+
+/**
+ * A bundle as the generated file keeps it: gzip in base64. Level 9 first; when its base64 happens to
+ * spell something the company-name rule refuses (`FORBIDDEN`, apps/web/scripts/company-name-rule.mjs,
+ * ACA-2952: three letters between a slash and a plus read as a former form of the name), the next
+ * level down, so the generated file passes the rule as written and the same HTML always gives the
+ * same text. The level changes only the compression, never the HTML (its digest and size stay the
+ * HTML's own).
+ *
+ * @param html - the card's single-file HTML
+ * @param forbidden - what the base64 may never spell (the rule's `FORBIDDEN`; a test passes its own)
+ * @returns the gzip of `html`, in base64, at the first level whose text `forbidden` does not match
+ * @throws when every level spells something `forbidden` matches
+ */
+export function packed(html, forbidden = FORBIDDEN) {
+  const raw = Buffer.from(html, "utf8");
+  for (const level of PACK_LEVELS) {
+    const gz = gzipSync(raw, { level }).toString("base64");
+    if (!forbidden.test(gz)) return gz;
+  }
+  throw new Error("mcp-apps: every gzip level spells a form the company-name rule refuses");
+}
+
+/**
+ * The HTML of a packed bundle.
+ *
+ * @param gz - the bundle as `packed` wrote it (gzip in base64)
+ * @returns the card's HTML
+ */
+export const unpacked = (gz) => gunzipSync(Buffer.from(gz, "base64")).toString("utf8");
 
 function write(bundles, inputs) {
   const lines = [
@@ -306,6 +339,8 @@ async function main() {
       ).exec(current);
       const html = m ? unpacked(m[1]) : "";
       if (m && sha256(html) !== m[2]) problems.push(`${k}: the bundle's digest doesn't match it`);
+      if (m && FORBIDDEN.test(m[1]))
+        problems.push(`${k}: the bundle's base64 spells a form the company-name rule refuses`);
       if (!html || !cspMatches(html))
         problems.push(`${k}: the bundle is missing or its CSP doesn't match it`);
     }

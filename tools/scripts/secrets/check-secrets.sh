@@ -75,7 +75,13 @@ check_format() {
     PhoneHashKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[^,:[:space:]]{32,}(,[A-Za-z0-9_-]+:[^,:[:space:]]{32,})*$ ]] ||
         echo "must be <kid>:<32+ random characters>[,…]" ;;
-    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|DeployGuardToken|FootbarWebhookPathToken|EdgeWorkerSharedSecret|OpsClaimSecret|SitesRevalidateToken|SitesFormsToken|SitesFormSigningKey|VideoWorkerCallbackSecret)
+    # The Footbar webhook URL's path segment (ACA-2981 F2): hex only, since a base64 "/" breaks the
+    # path and "+" bends it. One value, or <new>,<old> while rotating (flag wearables.webhookAuthV2);
+    # each part 32+ hex characters (with the flag on a shorter part counts as unset).
+    FootbarWebhookPathToken)
+      [[ "$v" =~ ^[0-9a-fA-F]{32,}(,[0-9a-fA-F]{32,})?$ ]] ||
+        echo "must be hex, 32+ characters (or <new>,<old> while rotating, each 32+ hex); generate with: openssl rand -hex 32" ;;
+    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|DeployGuardToken|EdgeWorkerSharedSecret|OpsClaimSecret|SitesRevalidateToken|SitesFormsToken|SitesFormSigningKey|VideoWorkerCallbackSecret)
       (( len >= 32 )) || echo "too short ($len chars); generate with: openssl rand -base64 32" ;;
     # Cloudflare Turnstile (academy site forms): both keys start with a digit and "x" (0x… live, 1x/2x/3x… the test keys).
     TurnstileSiteKey|TurnstileSecretKey)

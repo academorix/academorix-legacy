@@ -33,7 +33,7 @@
    "files": 2507,
    "source": 1826,
    "tests": 563,
-   "lines": 443630,
+   "lines": 443698,
    "database": null,
    "tables": []
   },
@@ -79,7 +79,7 @@
    "files": 32,
    "source": 10,
    "tests": 8,
-   "lines": 5103,
+   "lines": 5301,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 3029,
    "source": 1093,
    "tests": 161,
-   "lines": 303454,
+   "lines": 303536,
    "database": null,
    "tables": []
   },
@@ -1363,10 +1363,10 @@
     "os:integrations"
    ],
    "shell": false,
-   "files": 64,
-   "source": 46,
-   "tests": 13,
-   "lines": 8654,
+   "files": 67,
+   "source": 47,
+   "tests": 14,
+   "lines": 9753,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8056,
-    "source": 4079,
-    "tests": 1651,
-    "lines": 1206502
+    "files": 8059,
+    "source": 4080,
+    "tests": 1652,
+    "lines": 1207751
    },
    "care": {
     "files": 496,
@@ -2556,7 +2556,7 @@
     "files": 4868,
     "source": 2570,
     "tests": 1372,
-    "lines": 713580
+    "lines": 713778
    },
    "shop": {
     "files": 69,
@@ -2675,10 +2675,10 @@
     "lines": 95486
    },
    "os:integrations": {
-    "files": 64,
-    "source": 46,
-    "tests": 13,
-    "lines": 8654
+    "files": 67,
+    "source": 47,
+    "tests": 14,
+    "lines": 9753
    },
    "os:marketing": {
     "files": 233,
@@ -2732,7 +2732,7 @@
     "files": 14361,
     "source": 7469,
     "tests": 2902,
-    "lines": 2114577
+    "lines": 2114925
    },
    "os:verification": {
     "files": 58,
@@ -2774,6 +2774,10 @@
  },
  "matrix": {
   "academorix": {
+   "academorix": {
+    "links": 1797,
+    "sites": 2456
+   },
    "platform": {
     "links": 2469,
     "sites": 3759
@@ -2781,10 +2785,6 @@
    "unplaced": {
     "links": 99,
     "sites": 107
-   },
-   "academorix": {
-    "links": 1795,
-    "sites": 2454
    },
    "care": {
     "links": 123,

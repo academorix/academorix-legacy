@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: The raw unsigned Footbar webhook endpoint (path token, dedupe, queue, ack; with wearables.webhookAuthV2 also token rotation, replay window and rate limits) and the worker that re-fetches the session through the API and imports it.
+// Purpose: The raw unsigned Footbar webhook endpoint (path token, dedupe, queue, ack; with wearables.webhookAuthV2 also token rotation, replay window and rate limits) and the worker that re-fetches the session through the API and imports it (and, flag on, checks a revoke claim with Footbar before any purge).
 // Boundary: what footbar-webhook.action declares and nothing the rest of the wearables module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
@@ -19,7 +19,12 @@ import {
   writeRateLimited,
 } from "../../../../../../lib/rate-limit";
 import { recordSystemAudit } from "../../../../audit-publish";
-import { footbarWebhookToken } from "../services/footbar-config.service";
+import {
+  footbarClientSecret,
+  footbarConfig,
+  footbarFetch,
+  footbarWebhookToken,
+} from "../services/footbar-config.service";
 import { webhookAuthV2On } from "../services/webhook-auth-flag.service";
 import { purgeConnection } from "../../../../connect";
 import { ConnectionRow, EptsRow, SessionRow, type Connection } from "../../../../entities";
@@ -29,7 +34,7 @@ import {
   wearableConnectionChanged,
   type FootbarWebhookReceived,
 } from "../events/wearable-events.event";
-import { budget, clientFor } from "../services/footbar-client.service";
+import { advisoryLock, budget, clientFor, tokenStore } from "../services/footbar-client.service";
 import { familyConsented } from "../services/family-consent.service";
 import {
   consentAnswerFrom,
@@ -48,6 +53,15 @@ import {
   WEBHOOK_RATE_RULE,
   type IntakeResult,
 } from "../functions/webhook-auth.function";
+import {
+  probeStoredToken,
+  retryRevokeClaim,
+  revokeStepMode,
+  runRevokeClaim,
+  type RevokeCheckMark,
+  type RevokeClaimOutcome,
+  type RevokeProbeAnswer,
+} from "../functions/revoke-check.function";
 import { getOrm } from "../../../../orm";
 import { importSession, schedulingEvents, type EventSource } from "../../../../sessions";
 
@@ -60,8 +74,11 @@ import { importSession, schedulingEvents, type EventSource } from "../../../../s
  * With `wearables.webhookAuthV2` on (ACA-2952): the token may be a rotation pair `<new>,<old>`,
  * a value under 32 characters counts as unset, events outside the replay window are dropped, the
  * dedupe keys expire after WEBHOOK_DEDUPE_TTL_DAYS, and each client network is rate limited.
- * `authorized: "false"` revokes the connection and purges its tokens.
- * Logs carry outcomes only: never the token, the body or a value from it.
+ * `authorized: "false"` revokes the connection and purges its tokens: flag off on the body's word
+ * (as before); flag on (ACA-2981) only once the Footbar API refuses the stored token (401 or
+ * invalid_grant). Unreachable: "check pending" and a bounded retry; a valid token: the claim is
+ * refused and counted as a path-token miss (revoke-check.function.ts).
+ * Logs carry outcomes and ids only: never the token, the body or a value from it.
  */
 
 export type { IntakeResult };
@@ -71,6 +88,11 @@ export interface IntakeOptions {
   authV2: boolean;
   /** The clock the replay window is read at (tests pin it). */
   now?: number;
+  /**
+   * The sender's rate-limit network (flag on): carried on a deauthorization only, so the worker
+   * can count a refused revoke claim as a path-token miss on the network that sent it.
+   */
+  network?: string | null;
 }
 
 /** The intake's logic (exported for tests: the configured token is passed in). */
@@ -107,6 +129,7 @@ export async function acceptFootbarWebhook(
           sessionId: e.kind === "session" ? e.sessionId : null,
           userId: e.userId,
           eventTime: e.eventTime,
+          ...(authV2 && e.kind === "deauthorized" ? { network: options.network ?? null } : {}),
         });
       },
     },
@@ -180,7 +203,7 @@ export const footbarWebhook = api.raw(
       // a wrong token still answers 404 (and counts as a miss) whatever the body; flag off, the
       // read error answers 200 as before.
       const body = authV2 ? await readBody(req).catch(() => "") : await readBody(req);
-      r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2 });
+      r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2, network });
     } catch (e) {
       error("footbar webhook intake failed", {
         error: e instanceof Error ? e.name : "unknown",
@@ -206,6 +229,25 @@ export type WorkerClient = (tenantId: string, connectionId: string) => FootbarCl
 /** One academy's result, for tests (each connection holding the Footbar user reports once). */
 export type AcademyReport = (tenantId: string, result: AcademyResult) => void;
 
+/** Probes a connection's stored token with Footbar (tests pass a fake; never a real call). */
+export type RevokeProbe = (tenantId: string, connectionId: string) => Promise<RevokeProbeAnswer>;
+
+/** The worker's injections (tests); the handler passes none. */
+export interface WorkerDeps {
+  client?: WorkerClient;
+  events?: EventSource;
+  onAcademy?: AcademyReport;
+  /** `wearables.webhookAuthV2` for this delivery; omitted = the flag's answer. */
+  authV2?: boolean;
+  /** The revoke check's probe (flag on); omitted = `probeStoredToken` against Footbar. */
+  probe?: RevokeProbe;
+  /** Each revoke claim's outcome (flag on), for tests. */
+  onRevokeClaim?: (tenantId: string, connectionId: string, outcome: RevokeClaimOutcome) => void;
+}
+
+/** The delivery outcome while a revoke check waits for Footbar; the handler then throws (retry). */
+export const REVOKE_CHECK_PENDING = "revoke_check_pending";
+
 /**
  * Process one delivery for every connection holding that Footbar user (exported for tests).
  * Every academy is planned before anything is imported: the family consent is asked per academy,
@@ -214,7 +256,7 @@ export type AcademyReport = (tenantId: string, result: AcademyResult) => void;
  */
 export async function processFootbarWebhook(
   msg: FootbarWebhookReceived,
-  deps: { client?: WorkerClient; events?: EventSource; onAcademy?: AcademyReport } = {},
+  deps: WorkerDeps = {},
 ): Promise<string> {
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) =>
@@ -238,14 +280,24 @@ export async function processFootbarWebhook(
   for (const [tenantId, athleteIds] of consentQuestions(msg, targets))
     allowed.set(tenantId, await familyConsented(tenantId, athleteIds));
   const steps = planFanout(msg, targets, consentAnswerFrom(allowed));
+  // A revoke is checked with Footbar first when the flag is on (ACA-2981).
+  const authV2 = steps.includes("revoke") ? (deps.authV2 ?? (await webhookAuthV2On())) : false;
 
   const results: AcademyResult[] = [];
+  let pending = false;
   for (const [i, t] of targets.entries()) {
-    const result = await runStep(steps[i] ?? "none", t, msg, deps);
+    const step = steps[i] ?? "none";
+    let result: AcademyResult;
+    if (step === "revoke" && revokeStepMode(authV2) === "check_with_footbar" && t.row) {
+      const claim = await checkRevokeClaim(t.tenantId, t.connectionId, msg, deps);
+      deps.onRevokeClaim?.(t.tenantId, t.connectionId, claim);
+      pending ||= retryRevokeClaim(claim);
+      result = "none";
+    } else result = await runStep(step, t, msg, deps);
     deps.onAcademy?.(t.tenantId, result);
     results.push(result);
   }
-  const outcome = deliveryOutcome(targets.length, results);
+  const outcome = pending ? REVOKE_CHECK_PENDING : deliveryOutcome(targets.length, results);
   await withGlobal(orm, (em) =>
     em.execute(
       "UPDATE webhook_deliveries SET processed_at = now(), outcome = ? WHERE idempotency_key = ?",
@@ -296,15 +348,27 @@ async function runStep(
   return "processed";
 }
 
-async function revokeFromWebhook(tenantId: string, connectionId: string) {
+/**
+ * The purge for a revoke: status revoked, tokens gone, the global user row deleted, the
+ * "revoked" event and the audit line. With `checkStartedAt` (flag on, Footbar confirmed the
+ * revoke) a connection reconnected after the check began is kept: false, nothing purged.
+ */
+async function revokeFromWebhook(
+  tenantId: string,
+  connectionId: string,
+  checkStartedAt?: Date,
+): Promise<boolean> {
   const orm = await getOrm();
   const now = new Date();
   const c = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const row = await em.findOneOrFail(ConnectionRow, { id: connectionId as never });
+    if (checkStartedAt && row.connectedAt && row.connectedAt > checkStartedAt) return null;
     await purgeConnection(em, row, "The player removed Academorix from Footbar", now);
+    row.revokeCheck = null;
     await em.flush();
     return row;
   });
+  if (!c) return false;
   await withGlobal(orm, (em) =>
     em.execute("DELETE FROM footbar_users WHERE connection_id = ?", [
       fromPublicId("connection", connectionId),
@@ -333,9 +397,106 @@ async function revokeFromWebhook(tenantId: string, connectionId: string) {
     },
     reason: c.statusReason ?? null,
   });
+  return true;
 }
 
-/** The `wearables-webhook-worker` handler. */
+// --- the revoke check (flag on, ACA-2981) ---------------------------------------------------------
+
+/** One connection's `revoke_check` mark, or null. */
+async function readRevokeMark(
+  tenantId: string,
+  connectionId: string,
+): Promise<RevokeCheckMark | null> {
+  const orm = await getOrm();
+  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ revoke_check: RevokeCheckMark | null }[]>(
+      "SELECT revoke_check FROM connections WHERE id = ?",
+      [fromPublicId("connection", connectionId)],
+    ),
+  );
+  return rows[0]?.revoke_check ?? null;
+}
+
+/** Compare-and-set of the mark on a live connection (jsonb equality); false when it moved. */
+async function swapRevokeMark(
+  tenantId: string,
+  connectionId: string,
+  expected: RevokeCheckMark | null,
+  next: RevokeCheckMark | null,
+): Promise<boolean> {
+  const orm = await getOrm();
+  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE connections SET revoke_check = ?::jsonb
+       WHERE id = ? AND status = 'connected' AND revoke_check IS NOT DISTINCT FROM ?::jsonb
+       RETURNING id`,
+      [
+        next ? JSON.stringify(next) : null,
+        fromPublicId("connection", connectionId),
+        expected ? JSON.stringify(expected) : null,
+      ],
+    ),
+  );
+  return rows.length > 0;
+}
+
+/**
+ * The real probe: one read-only call with the stored token, metered against the weekly budget.
+ * A spent budget is "unreachable" (nothing purged; the check retries, then gives up).
+ */
+async function probeWithFootbar(
+  tenantId: string,
+  connectionId: string,
+): Promise<RevokeProbeAnswer> {
+  if (!(await budget().canSpend(1))) return "unreachable";
+  const store = tokenStore(tenantId);
+  const cfg = footbarConfig();
+  return probeStoredToken({
+    connectionId,
+    readTokens: () => store.get(connectionId),
+    saveTokens: (t) => store.save(connectionId, t),
+    lock: advisoryLock,
+    fetch: footbarFetch,
+    baseUrl: cfg.baseUrl,
+    clientId: cfg.clientId,
+    clientSecret: footbarClientSecret(),
+    onRequest: async () => {
+      await budget().record(1);
+    },
+  });
+}
+
+/** One academy's revoke claim, checked with Footbar (revoke-check.function.ts). */
+async function checkRevokeClaim(
+  tenantId: string,
+  connectionId: string,
+  msg: FootbarWebhookReceived,
+  deps: WorkerDeps,
+): Promise<RevokeClaimOutcome> {
+  const probe = deps.probe ?? probeWithFootbar;
+  const outcome = await runRevokeClaim(msg.idempotencyKey, {
+    now: () => Date.now(),
+    readMark: () => readRevokeMark(tenantId, connectionId),
+    swapMark: (expected, next) => swapRevokeMark(tenantId, connectionId, expected, next),
+    probe: () => probe(tenantId, connectionId),
+    purge: (checkStartedAt) => revokeFromWebhook(tenantId, connectionId, checkStartedAt),
+    refused: async (reason) => {
+      warn("footbar webhook: revoke claim refused", { tenantId, connectionId, reason });
+      // The path-token miss and abuse rule, on the network that sent the claim (flag-on intake).
+      if (msg.network)
+        await countMiss(publicLimits, WEBHOOK_MISS_RULE, msg.network).catch(() => undefined);
+    },
+  });
+  info("footbar webhook: revoke check", { tenantId, connectionId, outcome });
+  return outcome;
+}
+
+/**
+ * The `wearables-webhook-worker` handler. A revoke check still waiting for Footbar throws, so the
+ * subscription redelivers the delivery on its retry policy (the check's bounded schedule).
+ */
 export async function handleWebhookDelivery(msg: FootbarWebhookReceived): Promise<void> {
-  await processFootbarWebhook(msg);
+  const outcome = await processFootbarWebhook(msg);
+  if (outcome === REVOKE_CHECK_PENDING)
+    throw new Error("footbar revoke check pending: Footbar unreachable, retried");
 }

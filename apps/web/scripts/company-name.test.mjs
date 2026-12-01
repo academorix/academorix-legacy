@@ -56,6 +56,7 @@ import {
   LEGAL_FORM,
   LEGAL_TEXT_PATHS,
   LICENCE_DETAILS,
+  NEGATIVE_TEST_LINES,
   PLACE_ONLY,
   SCOPE,
   SWITCH_POINT,
@@ -69,6 +70,7 @@ import {
   isHistory,
   isLegalTextDocument,
   isLegalTranslation,
+  isNegativeTestLine,
   isPlaceOnly,
   legalTextStrings,
   violations,
@@ -839,6 +841,47 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
   assert.equal(isPlaceOnly("docs/adr/0006-research-pay-go-live-checks.md.orig"), false);
   assert.equal(isPlaceOnly("packages/academorix/domain/src/company-facts.ts"), false);
   assert.equal(isPlaceOnly(undefined), false);
+});
+
+test("ACA-2952: a negative test may spell a licence detail on its exact pinned lines only", () => {
+  const PATH = "services/insights/assistant/security/legal-wording.test.ts";
+  assert.deepEqual(Object.keys(NEGATIVE_TEST_LINES), [PATH]);
+  const licence = new RegExp(LICENCE_DETAILS.source, "giu");
+  const other = "services/insights/assistant/security/other.test.ts";
+  for (const [path, { reason, lines }] of Object.entries(NEGATIVE_TEST_LINES)) {
+    assert.ok(reason.length > 40, path);
+    assert.match(path, /\.test\.(?:ts|mts|mjs)$/, `${path}: only a test file`);
+    // Read, never skipped whole, and no other carve-out.
+    for (const is of [isAllowlisted, isPlaceOnly, isHistory, isEmirateOnly, holdsLegalText])
+      assert.equal(is(path), false, `${path}: ${is.name}`);
+    const source = readFileSync(resolve(ROOT, path), "utf8");
+    const own = source.split("\n");
+    assert.deepEqual(violations(source, LEGAL, path), [], path);
+    for (const line of lines) {
+      assert.ok(own.includes(line), `${path}: the pinned line still stands: ${line}`);
+      // It spells a licence detail (else it needs no exemption), and nothing else of the rule.
+      assert.match(line, LICENCE_DETAILS, line);
+      assert.doesNotMatch(line.replace(licence, ""), FORBIDDEN, line);
+      assert.equal(isNegativeTestLine(path, line), true, line);
+      // The same line in any other file, or changed by a character, fails.
+      assert.equal(isNegativeTestLine(other, line), false, line);
+      assert.deepEqual(violations(line, LEGAL, other), [1], line);
+      assert.deepEqual(violations(`${line} `, LEGAL, path), [1], line);
+    }
+    // Planted in the same file: a name form, another licence detail, the authority on a new line.
+    for (const bad of [
+      `const company = "${UNREGISTERED_NAME}";`,
+      "      expect(text, where).not.toMatch(/47034892|Al Hulaila/);",
+      '  it("names no RAKEZ", () => {',
+    ])
+      assert.deepEqual(
+        violations(`${source}\n${bad}\n`, LEGAL, path),
+        [own.length + 1],
+        `${path}: ${bad}`,
+      );
+  }
+  assert.equal(isNegativeTestLine(undefined, NEGATIVE_TEST_LINES[PATH].lines[0]), false);
+  assert.equal(isNegativeTestLine("constructor", "x"), false);
 });
 
 test("r2c: a place carve-out may name a place or a third party's free zone, never the name or a licence detail", () => {

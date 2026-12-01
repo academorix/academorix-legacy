@@ -70,7 +70,7 @@ monitoring no; cookie monitoring no; page attribution no. [S6, S7] So today:
 - connections are not monitored at all, and the path setting has nothing to act on yet (it matters on a paid plan);
 - cookie names are not collected (cookie monitoring is not on Free; the README no longer says they are kept);
 - the dashboard does not show the page a script was seen on. The documentation **does not say** whether Cloudflare
-  still collects and stores page URLs for a Free zone, or only hides them. **Unclear; to verify** (section 8).
+  still collects and stores page URLs for a zone on the Free plan, or only hides them. **Unclear; to verify** (section 8).
 
 **Query strings.** The documentation does not say whether `first_page_url` and `page_urls` keep a query string.
 The examples show none. **Unclear; to verify.** Under the browser reporting standard, the fragment (after `#`) is
@@ -212,7 +212,7 @@ the pages read; the Turnstile Privacy Addendum is the source. **For counsel.**
 
 ## 8. Unverified
 
-- Whether Cloudflare collects and stores `first_page_url` / `page_urls` for a Free zone, or only hides them (the
+- Whether Cloudflare collects and stores `first_page_url` / `page_urls` for a zone on the Free plan, or only hides them (the
   read-only check is re-run on `academorix.online` 24 hours after 1 Dec 2026; section 0).
 - Whether a kept page URL includes the query string. (Fragment: not sent under the reporting standard; general
   knowledge, not a Cloudflare page.)

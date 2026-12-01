@@ -12,7 +12,7 @@
   "services": 46,
   "servicesWithClasses": 10,
   "entities": 446,
-  "fields": 5301,
+  "fields": 5302,
   "classed": 1246,
   "missing": 0,
   "unknown": 0,
@@ -1575,7 +1575,7 @@
   "coaching/wearables": {
    "file": null,
    "entities": 5,
-   "fields": 69
+   "fields": 70
   },
   "comms/community": {
    "file": null,

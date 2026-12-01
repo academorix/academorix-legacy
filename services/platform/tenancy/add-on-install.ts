@@ -29,6 +29,7 @@ import { config, identity, website } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, requirePermission, tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertFakesAllowed } from "../../lib/provider-mode";
@@ -45,7 +46,9 @@ import { planOf } from "./plans";
  * switching goes through identity's `switchTenant`), the plan is the academy's own, the price is the
  * price book's for that plan, the status is the one status source (the Ops chip of the add-on's
  * landing page, then the owner's Live list, then the price book, then the app's pilot switch:
- * `addOnStoreStatus` with `pilotSwitchOn`), and who may
+ * `addOnStoreStatus` with `pilotSwitchOn`, and this environment's own configuration, `envConfig()`:
+ * staging, with Meta's test WhatsApp number, can add Own WhatsApp number; production cannot until
+ * its number is set, ACA-2971), and who may
  * add it is the caller's permission at the academy's root (billing is academy-wide). A body that
  * carries a tenant, a price or a plan is ignored (the request types hold none of them).
  *
@@ -320,7 +323,7 @@ export async function buildQuote(
   // elsewhere); its status is the one status source's, its pilot switch included.
   const listed = storeCategoryOfAddOn(id) !== null;
   const status = listed
-    ? addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id))
+    ? addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig())
     : null;
   const tenant = fromPublicId("tenant", a.tenantID);
   const { plan, pending } = await withTenant(await getOrm(), a, async (em) => ({

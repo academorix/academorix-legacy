@@ -184,6 +184,41 @@ export function reviewHoldChange(held: boolean, underReview: boolean): "hold" | 
 }
 
 /**
+ * Should a published output be hidden from families now for a staff photo notice (ACA-683
+ * promotion #8c, ACA-2964)? Hidden while any picture it carries is a staff photo whose staff member
+ * has not acknowledged the notice line (or a copy held for one): `pending` is the library's
+ * `noticePending` for the carried pictures. Hide, never delete; it comes back by itself once
+ * nothing it carries waits.
+ *
+ * `null` = no change this run: an output that isn't published (an unpublished render reaches no
+ * family; a take-down is final and already hides everything), the flag unreadable, or the library
+ * not answering. Flag off: never hidden (so every hidden output is restored).
+ */
+export function noticeHideWanted(
+  o: { state: string },
+  carriedFileIds: readonly string[],
+  pending: ReadonlySet<string> | null,
+  flagOn: boolean | null,
+): boolean | null {
+  if (o.state !== "published") return null;
+  if (flagOn === null) return null;
+  if (!flagOn) return false;
+  if (pending === null) return null;
+  return carriedFileIds.some((id) => pending.has(id));
+}
+
+/** The change a published output needs: hide it, restore it, or nothing (also on no answer). */
+export function noticeHideChange(
+  hidden: boolean,
+  wanted: boolean | null,
+): "hide" | "restore" | null {
+  if (wanted === null) return null;
+  if (wanted && !hidden) return "hide";
+  if (!wanted && hidden) return "restore";
+  return null;
+}
+
+/**
  * Is a taken-down output's row due for deletion (requirement 9.1)? Never while it is held for a
  * review; once the review closes, 30 days from the close (closing starts the window, CD-19),
  * otherwise 30 days from the take-down.

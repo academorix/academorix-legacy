@@ -516,9 +516,10 @@ bar's "Ask the Assistant" on the article boards. Code: `apps/academorix/docs/src
   own line. None of these show "Written by Academorix AI".
 - **MUST NOT** Helpful / Not helpful buttons: the board draws them, but the Help Centre keeps no analytics and no
   store, so a vote would go nowhere. They wait for a place that keeps them (counts only).
-- **The kit.** The Stackra chat kit (`@stackra/ai` chat surface) is not yet released and pinned in this repository,
-  and the Help Centre's stack is Fumadocs (section 2), so the view is built from the Help Centre's own parts and the
-  shared rules above; it moves onto the kit's renderers when `@stackra/ai` is pinned (ACA-2729, ACA-2730).
+- **Our own assistant, not the kit.** The Help Centre view stays on `@academorix/assistant` and the Help Centre's own
+  parts (Fumadocs, section 2) with the shared rules above, per ADR 0083: one answer in the search dialog, numbered
+  citations, Turnstile. It does not move onto the Stackra chat kit's renderers (`@stackra/ai` is not pinned in the
+  docs Worker; ACA-2732, closed 1 Dec 2026).
 
 ### Base components: copied one at a time (console; ADR 0052 decision 3)
 

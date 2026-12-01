@@ -1,0 +1,21 @@
+{
+  "name": "@academorix/public-help-worker",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "description": "The public help Worker (ACA-2942 S4, ADR 0083): signed-out answers from public pages only, on Cloudflare AI Search and Claude through AI Gateway, behind ai.publicHelp + ai.publicHelp.turnstile.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test __tests__/*.test.ts",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc .",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
+    "corpus:build": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/build-corpus.ts",
+    "check:deploy": "wrangler deploy --dry-run --outdir .wrangler/dry-run && wrangler deploy --dry-run --env staging --outdir .wrangler/dry-run-staging"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

@@ -1,0 +1,88 @@
+// The public help Worker (ACA-2942 S4, ADR 0083 section 6 and the S4 addendum). FLAG-OFF: it
+// answers only when the flag mirror has ai.publicHelp AND ai.publicHelp.turnstile AND
+// ai.widget.publicSearch on; ai.publicHelp.turnstile is off everywhere until Turnstile is live.
+//
+// No route and no workers.dev: the landing's /api/help and the Help Centre reach it through a
+// service binding only, so the browser never reaches AI Search or the model directly.
+//
+// PLACEHOLDERS the CTO fills before the first deploy (README.md "Apply steps"; no agent makes a
+// cloud write): the KV namespace ids (FLAGS), the AI Gateway id inside AI_GATEWAY_URL, the AI
+// Search instance names (each must exist at deploy time), and the three secrets
+// (`wrangler secret put`): TURNSTILE_SECRET_KEY (owner), AI_GATEWAY_TOKEN, VISITOR_SALT.
+// The rate-limit namespace ids are ours to choose (unique on the account; apps/web uses 2001-2005).
+//
+// wrangler does not inherit vars, bindings, observability or secrets into an env: staging repeats
+// every block.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "academorix-public-help",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-28",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  // Logging off: the visitor's question is never written to our logs (A7).
+  "observability": { "enabled": false },
+  "vars": {
+    "PUBLIC_HELP_ENV": "production",
+    // PLACEHOLDER gateway id: https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/anthropic
+    "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/8c6048c0174bc3ae148c88792e7db5a9/PLACEHOLDER-public-help-gateway/anthropic",
+    // The CTO confirms the model and its prices against the measured test run (ACA-2942).
+    "CLAUDE_MODEL": "claude-opus-5-5",
+    "CLAUDE_INPUT_USD_PER_MTOK": "4",
+    "CLAUDE_OUTPUT_USD_PER_MTOK": "20",
+    // A7: at most 24 hours; 0 skips the cache.
+    "AI_GATEWAY_CACHE_TTL": "86400",
+    // Section 6: the reserve per answer starts at 3 credits; set from the measured test run.
+    "RESERVE_CREDITS": "3",
+    // PLACEHOLDER: the Turnstile widget's public site key (owner creates the widget).
+    "TURNSTILE_SITE_KEY": "PLACEHOLDER-turnstile-site-key",
+  },
+  "secrets": { "required": ["TURNSTILE_SECRET_KEY", "AI_GATEWAY_TOKEN", "VISITOR_SALT"] },
+  // A5: the flag mirror the config service writes (key `public-help/flags`). PLACEHOLDER id.
+  "kv_namespaces": [{ "binding": "FLAGS", "id": "00000000000000000000000000000001" }],
+  // A1: retrieval only, over the R2 corpus (scripts/build-corpus.ts). Must exist at deploy time.
+  "ai_search": [{ "binding": "SEARCH", "instance_name": "academorix-public-help" }],
+  // Section 6 step 3: the bursts (per visitor, and for all visitors, per 60 seconds).
+  "ratelimits": [
+    { "name": "RL_VISITOR", "namespace_id": "2101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_GLOBAL", "namespace_id": "2102", "simple": { "limit": 60, "period": 60 } },
+  ],
+  // Section 6 steps 3 and 4: hourly questions and the credit caps (src/counters.ts).
+  "durable_objects": {
+    "bindings": [{ "name": "COUNTERS", "class_name": "PublicHelpCounters" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PublicHelpCounters"] }],
+  "env": {
+    "staging": {
+      "name": "academorix-public-help-staging",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
+      "observability": { "enabled": false },
+      "vars": {
+        "PUBLIC_HELP_ENV": "staging",
+        "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/8c6048c0174bc3ae148c88792e7db5a9/PLACEHOLDER-public-help-gateway-staging/anthropic",
+        "CLAUDE_MODEL": "claude-opus-5-5",
+        "CLAUDE_INPUT_USD_PER_MTOK": "4",
+        "CLAUDE_OUTPUT_USD_PER_MTOK": "20",
+        "AI_GATEWAY_CACHE_TTL": "86400",
+        "RESERVE_CREDITS": "3",
+        "TURNSTILE_SITE_KEY": "PLACEHOLDER-turnstile-site-key-staging",
+      },
+      "secrets": { "required": ["TURNSTILE_SECRET_KEY", "AI_GATEWAY_TOKEN", "VISITOR_SALT"] },
+      "kv_namespaces": [{ "binding": "FLAGS", "id": "00000000000000000000000000000002" }],
+      "ai_search": [{ "binding": "SEARCH", "instance_name": "academorix-public-help-staging" }],
+      "ratelimits": [
+        { "name": "RL_VISITOR", "namespace_id": "2111", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RL_GLOBAL", "namespace_id": "2112", "simple": { "limit": 60, "period": 60 } },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "COUNTERS", "class_name": "PublicHelpCounters" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PublicHelpCounters"] }],
+    },
+  },
+}

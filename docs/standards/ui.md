@@ -2782,7 +2782,10 @@ ragged columns.
 - **MUST** No black band in dark: the strip above an open menu is the header's glass, and a band inside the panel (the
   Oversight band) is the lifted `--surface-tertiary` with a hairline, never Night on the panel.
 - **MUST** The panel fits the page column at 1280 and 1440 px with no horizontal scroll: four item columns on the page
-  grid, no title wrapping; the Product panel drops its featured card to make room (board `LandMegaTiles`).
+  grid, no title wrapping (board `LandMegaTiles`).
+- **MUST** The featured card shows only when every title fits on one line at 1280; otherwise it drops and its product
+  keeps a normal tile. Today the Product panel drops it: Studio keeps its normal tile in "Coaching and the app" (CTO, 1 Dec
+  2026, ACA-2939).
 
 ### The record timeline
 

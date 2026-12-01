@@ -47,6 +47,10 @@ const CREDENTIAL_PATHS = [
   // ACA-2952: the fragment forms' pages (the token never reaches the server; still no Referer).
   "/join",
   "/delete-account",
+  // ACA-2952 u5: the pay link's and the live score's fragment forms, and the live score's older path.
+  "/pay",
+  "/live",
+  "/live/live-token",
 ];
 
 describe("referrer policy response headers", () => {
@@ -86,9 +90,18 @@ describe("referrer policy response headers", () => {
     }
   });
 
+  it("an older pay or live score link's one redirect is never cached (ACA-2952 v2)", () => {
+    for (const root of ROOTS) {
+      for (const path of ["/pay/tok_123", "/live/live-token", "/pay", "/live"]) {
+        assert.equal(headerFor(`${root}${path}`, "Cache-Control"), "private, no-store, max-age=0");
+        assert.equal(headerFor(`${root}${path}`, "X-Robots-Tag"), "noindex, nofollow");
+      }
+    }
+  });
+
   it("marketing routes do not get the header by accident", () => {
     for (const root of ROOTS) {
-      for (const path of ["", "/pricing", "/pay", "/product", "/documents"]) {
+      for (const path of ["", "/pricing", "/product", "/documents"]) {
         assert.equal(
           headerFor(`${root}${path}` || "/", "Referrer-Policy"),
           undefined,

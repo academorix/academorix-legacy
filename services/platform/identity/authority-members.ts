@@ -40,12 +40,14 @@ import { authPage } from "./mailer";
  *   POST   /authority/invitations                 invite an official (admins)        [authority]
  *   PATCH  /authority/members/:userId             role, admin, reach, status         [authority]
  *   DELETE /authority/members/:userId             remove an official                 [authority]
- *   GET    /public/authority/invitations/:token   what an invitation is for (public)
+ *   POST   /public/authority/invitations/lookup   what an invitation is for (public; token in the body)
+ *   GET    /public/authority/invitations/:token   LEGACY path form of the lookup (deploy window)
  *   POST   /authority/invitations/accept          join with the signed-in account   [personal]
  *   internal inviteAuthorityAdmin                 Ops invites the first administrator
  *
  * An authority always keeps an active administrator. Tokens and addresses are stored as SHA-256;
- * the token travels once, in the emailed link.
+ * the token travels once, in the emailed link, in its FRAGMENT (ACA-2952 u5), and every read of it
+ * takes it in a body, never a path or a query.
  */
 
 const INVITE_LIMIT_IP = {
@@ -382,7 +384,8 @@ export async function createAuthorityInvitation(
       inviteeFirstName: "",
       role: "admin",
       roleName: AUTHORITY_ROLE_LABELS[input.role as AuthorityRole],
-      acceptUrl: authPage(`/authority-invite?token=${encodeURIComponent(token)}`),
+      // ACA-2952 u5: the token in the fragment, never the path or the query.
+      acceptUrl: authPage(`/authority-invite#${new URLSearchParams({ token }).toString()}`),
       expiresInDays: policy.invitations.expiresDays,
     });
     const r = await notifications.sendTransactionalEmail({
@@ -493,8 +496,56 @@ const UNKNOWN: InvitationLookupWire = {
   expiresAt: null,
 };
 
-/** `GET /public/authority/invitations/:token` — what an invitation is for (the token is the secret). */
+/** What an invitation is for, by its token; a token nobody made is `unknown` (never a 404). */
+async function invitationLookupOf(token: string): Promise<InvitationLookupWire> {
+  await hitIp(signupAttempts, INVITE_LIMIT_IP);
+  const row = await db.queryRow<{
+    authority_id: string;
+    role: string;
+    email_domain: string;
+    expires_at: Date;
+    used_at: Date | null;
+  }>`
+    SELECT authority_id, role, email_domain, expires_at, used_at
+    FROM authority_invitations WHERE token_hash = ${sha(token ?? "")}`;
+  if (!row) return UNKNOWN;
+  const facts = await authorityFacts(toPublicId("authority", row.authority_id));
+  if (facts?.status !== "active") return UNKNOWN;
+  const authority = { shortName: facts.shortName, name: facts.name };
+  if (row.used_at) return { ...UNKNOWN, state: "used", authority };
+  if (row.expires_at.getTime() <= Date.now())
+    return { ...UNKNOWN, state: "expired", authority, expiresAt: row.expires_at.toISOString() };
+  return {
+    state: "open",
+    authority,
+    role: row.role,
+    emailDomain: row.email_domain,
+    expiresAt: row.expires_at.toISOString(),
+  };
+}
+
+/**
+ * `POST /public/authority/invitations/lookup` — what an invitation is for (the token is the secret).
+ * The token travels in the BODY, never the path (ACA-2952 u5: an API path lands in request logs and
+ * traces). A read: it changes nothing but the per-network limit.
+ */
 export const authorityInvitation = api(
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/public/authority/invitations/lookup",
+    sensitive: true,
+  },
+  async (req: { token: string }): Promise<InvitationLookupWire> =>
+    guard(() => invitationLookupOf(req.token)),
+);
+
+/**
+ * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5) for an Oversight build from before
+ * the body form, during the deploy window only. Remove after 2026-12-15 (allow-list `removeAfter`).
+ */
+export const authorityInvitationByPath = api(
   {
     expose: true,
     auth: false,
@@ -503,32 +554,7 @@ export const authorityInvitation = api(
     sensitive: true,
   },
   async (req: { token: string }): Promise<InvitationLookupWire> =>
-    guard(async () => {
-      await hitIp(signupAttempts, INVITE_LIMIT_IP);
-      const row = await db.queryRow<{
-        authority_id: string;
-        role: string;
-        email_domain: string;
-        expires_at: Date;
-        used_at: Date | null;
-      }>`
-        SELECT authority_id, role, email_domain, expires_at, used_at
-        FROM authority_invitations WHERE token_hash = ${sha(req.token ?? "")}`;
-      if (!row) return UNKNOWN;
-      const facts = await authorityFacts(toPublicId("authority", row.authority_id));
-      if (facts?.status !== "active") return UNKNOWN;
-      const authority = { shortName: facts.shortName, name: facts.name };
-      if (row.used_at) return { ...UNKNOWN, state: "used", authority };
-      if (row.expires_at.getTime() <= Date.now())
-        return { ...UNKNOWN, state: "expired", authority, expiresAt: row.expires_at.toISOString() };
-      return {
-        state: "open",
-        authority,
-        role: row.role,
-        emailDomain: row.email_domain,
-        expiresAt: row.expires_at.toISOString(),
-      };
-    }),
+    guard(() => invitationLookupOf(req.token)),
 );
 
 /**

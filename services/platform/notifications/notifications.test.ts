@@ -208,6 +208,23 @@ describe("intents → inbox + delivery log", () => {
     expect((await notifications.unregisterPushDevice({ token }, { authData: u })).devices).toBe(0);
     expect((await notifications.notificationPreferences({ authData: u })).pushDevices).toBe(0);
   });
+
+  it("ACA-2952 G5: the revoke takes the token in the body; the legacy path form still revokes for older apps", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const token = "ExponentPushToken[unregisterlegacy01]";
+    await notifications.registerPushDevice(
+      { idempotencyKey: idem(), platform: "ios", token },
+      { authData: u },
+    );
+    // The legacy DELETE /notifications/push-devices/:token answers like the body form.
+    expect(
+      (await notifications.unregisterPushDeviceByPath({ token }, { authData: u })).devices,
+    ).toBe(0);
+    expect((await notifications.notificationPreferences({ authData: u })).pushDevices).toBe(0);
+    await expect(
+      notifications.unregisterPushDeviceByPath({ token: "not a token" }, { authData: u }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
 });
 
 describe("events → intents", () => {

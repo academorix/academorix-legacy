@@ -25,19 +25,8 @@ export const declineFamilyInviteFixture: Res<people.ServiceClient, "declineFamil
   declined: false,
 };
 
-/** `GET /people/invites/preview/:token` (people.previewFamilyInvite) */
-export const previewFamilyInviteFixture: Res<people.ServiceClient, "previewFamilyInvite"> = {
-  inviteId: "inviteId",
-  academyName: "academyName",
-  academyLogoUrl: null,
-  maskedEmail: "maskedEmail",
-  kind: "kind",
-  expiresAt: "expiresAt",
-};
-
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const familyInvitesFixtures = {
   "people.acceptFamilyInvite": { method: "PUT", path: "/people/invites/:id/accept", response: acceptFamilyInviteFixture },
   "people.declineFamilyInvite": { method: "PUT", path: "/people/invites/:id/decline", response: declineFamilyInviteFixture },
-  "people.previewFamilyInvite": { method: "GET", path: "/people/invites/preview/:token", response: previewFamilyInviteFixture },
 } as const;

@@ -1767,8 +1767,8 @@
     }
    }
   },
-  "/public/authority/invitations/{token}": {
-   "get": {
+  "/public/authority/invitations/lookup": {
+   "post": {
     "operationId": "getInvitation",
     "tags": [
      "session",
@@ -1778,12 +1778,7 @@
     "description": "the authority, the role, the **domain** of the invited address and when it ends, with the state `open`, `expired`, `used` or `unknown` (a token nobody made is a state, never a 404); names nobody\n\nContract: What an invitation link says, before anything is accepted. Public. A token nobody made is the state `unknown`; an expired or used one is a state too, so the page can say so and offer a new link. Names no one but the authority: the invited address is only its domain.\n\nWho: public. Levels: A.",
     "parameters": [
      {
-      "name": "token",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
+      "$ref": "#/components/parameters/OversightRequest"
      },
      {
       "$ref": "#/components/parameters/RequestId"
@@ -1792,6 +1787,25 @@
       "$ref": "#/components/parameters/AcceptLanguage"
      }
     ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "The call's result, no envelope.",
@@ -1806,8 +1820,11 @@
      "400": {
       "$ref": "#/components/responses/Error400"
      },
-     "404": {
-      "$ref": "#/components/responses/Error404"
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -58990,7 +59007,7 @@
       "additionalProperties": false
      }
     ],
-    "description": "What an invitation link says before anything is accepted (`GET /public/authority/invitations/:token`,\nidentity). It names nobody: the authority, the role and the **domain** of the invited address.\n`expired` and `used` are states of the answer so the page can say so; a token nobody made is\n`unknown` (a state, never a 404 that says whether a token exists)."
+    "description": "What an invitation link says before anything is accepted (`POST /public/authority/invitations/lookup`,\nidentity; the token in the body, ACA-2952 u5). It names nobody: the authority, the role and the **domain** of the invited address.\n`expired` and `used` are states of the answer so the page can say so; a token nobody made is\n`unknown` (a state, never a 404 that says whether a token exists)."
    },
    "InviteOfficialInput": {
     "type": "object",

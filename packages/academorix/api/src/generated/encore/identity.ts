@@ -1986,6 +1986,7 @@ export namespace identity {
             this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
             this.addDeviceKey = this.addDeviceKey.bind(this)
             this.authorityInvitation = this.authorityInvitation.bind(this)
+            this.authorityInvitationByPath = this.authorityInvitationByPath.bind(this)
             this.authorityMe = this.authorityMe.bind(this)
             this.authorityMembers = this.authorityMembers.bind(this)
             this.authorityScim = this.authorityScim.bind(this)
@@ -2184,9 +2185,23 @@ export namespace identity {
         }
 
         /**
-         * `GET /public/authority/invitations/:token` — what an invitation is for (the token is the secret).
+         * `POST /public/authority/invitations/lookup` — what an invitation is for (the token is the secret).
+         * The token travels in the BODY, never the path (ACA-2952 u5: an API path lands in request logs and
+         * traces). A read: it changes nothing but the per-network limit.
          */
-        public async authorityInvitation(token: string): Promise<InvitationLookupWire> {
+        public async authorityInvitation(params: {
+    token: string
+}): Promise<InvitationLookupWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/authority/invitations/lookup`, JSON.stringify(params))
+            return await resp.json() as InvitationLookupWire
+        }
+
+        /**
+         * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5) for an Oversight build from before
+         * the body form, during the deploy window only. Remove after 2026-12-15 (allow-list `removeAfter`).
+         */
+        public async authorityInvitationByPath(token: string): Promise<InvitationLookupWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/public/authority/invitations/${encodeURIComponent(token)}`)
             return await resp.json() as InvitationLookupWire

@@ -381,8 +381,8 @@ export interface BeginSignInInput {
 /* ----------------------------------------------------------------------- invitations */
 
 /**
- * What an invitation link says before anything is accepted (`GET /public/authority/invitations/:token`,
- * identity). It names nobody: the authority, the role and the **domain** of the invited address.
+ * What an invitation link says before anything is accepted (`POST /public/authority/invitations/lookup`,
+ * identity; the token in the body, ACA-2952 u5). It names nobody: the authority, the role and the **domain** of the invited address.
  * `expired` and `used` are states of the answer so the page can say so; a token nobody made is
  * `unknown` (a state, never a 404 that says whether a token exists).
  */

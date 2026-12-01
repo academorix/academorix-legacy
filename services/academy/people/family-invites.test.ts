@@ -1,14 +1,14 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { beforeAll, describe, expect, it } from "vitest";
-import { iam, people, settings, tenancy } from "~encore/clients";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { config, iam, people, settings, tenancy } from "~encore/clients";
 
 import { verifyReplyTo } from "../../lib/reply-to-testing";
 import { replyToFor } from "../../platform/notifications/providers/email";
 import { envConfig } from "../../lib/env-config";
 import { fakeEmail } from "../../platform/notifications/providers/fake-email";
 import { FamilyInviteRow } from "./entities";
-import { devInviteToken } from "./invites";
+import { devInviteToken, PREVIEW_MOVED } from "./invites";
 import { getOrm } from "./orm";
 import { quickAddGuardian } from "./quick-add";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
@@ -211,6 +211,33 @@ describe("family invites", () => {
       code: "not_found",
     });
     expect((await people.previewFamilyInvite({ token: fresh })).inviteId).toBe(inv.inviteId);
+  });
+
+  it("ACA-2952 R1: the legacy GET answers the preview only while identity.appLinksInFragment is off, then a hint, never the data", async () => {
+    const r = await childOf(email());
+    const inv = (await openInvite(r.guardians[0]!.userId))!;
+    const token = devInviteToken(inv.inviteId)!;
+    // The body form is the one every current client calls.
+    expect((await people.previewFamilyInvite({ token })).inviteId).toBe(inv.inviteId);
+    const flag = vi.spyOn(config, "platformCapabilityFlag");
+    try {
+      flag.mockResolvedValue({ on: false, source: "store" });
+      expect((await people.previewFamilyInviteByPath({ token })).inviteId).toBe(inv.inviteId);
+      flag.mockResolvedValue({ on: true, source: "store" });
+      const refused = await people.previewFamilyInviteByPath({ token }).then(
+        (v) => ({ answered: v }),
+        (e: unknown) => ({ error: e as { code?: string; message?: string } }),
+      );
+      expect(refused).not.toHaveProperty("answered");
+      expect((refused as { error: { code?: string } }).error.code).toBe("failed_precondition");
+      expect(String((refused as { error: { message?: string } }).error.message)).toContain(
+        PREVIEW_MOVED,
+      );
+      // The hint names nothing of the invite.
+      expect(JSON.stringify(refused)).not.toContain(inv.inviteId);
+    } finally {
+      flag.mockRestore();
+    }
   });
 
   it("the invite email is academy mail: the academy sender class (ACA-2163)", async () => {

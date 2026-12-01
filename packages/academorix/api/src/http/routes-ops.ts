@@ -104,8 +104,9 @@ export const OPS_ROUTES: HttpRoutes = {
   },
   unregisterPushDevice: {
     service: "notifications",
-    endpoint: "DELETE /notifications/push-devices/:token",
-    impl: (c) => (i) => wire(c.enc.notifications.unregisterPushDevice(i.token)),
+    // ACA-2952 G5: the push token in the body, never the path.
+    endpoint: "POST /notifications/push-devices/revoke",
+    impl: (c) => (i) => wire(c.enc.notifications.unregisterPushDevice({ token: i.token })),
   },
   adminNotificationSettings: {
     service: "notifications",

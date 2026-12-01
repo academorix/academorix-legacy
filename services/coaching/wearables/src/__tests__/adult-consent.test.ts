@@ -14,9 +14,9 @@ import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-c
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 /*
- * R6 (ACA-2584, main hotfix h3): the "Share Footbar data" consent from 18. A guardian's consent
- * is taken only for a child by a readable birth date (people's `consentDecider`, read at connect
- * time); the adult athlete connects for themself; people not answering refuses (fails closed). A
+ * R6 (ACA-2584, main hotfix h3, staff folded in by h4): the "Share Footbar data" consent from 18.
+ * A guardian's or staff's consent is taken only for a child by a readable birth date (people's
+ * `consentDecider`, read at connect time); the adult athlete connects for themself; people not answering refuses (fails closed). A
  * refused connect writes no consent row. People's answer is stubbed here (`consentDecider` itself
  * runs the shared rule tested in lib/adult-consent.test.ts).
  */
@@ -122,12 +122,33 @@ describe("Footbar consent from 18 (R6)", () => {
     expect(rows.some((c) => c.grantedBy === guardian.userID)).toBe(true);
   });
 
-  it("staff holding wearables.connect unconditionally are unchanged (no age read)", async () => {
+  it("staff recording it for an athlete aged 18 or over are refused, and no row is written", async () => {
+    setConsentDeciderForTests(async () => ADULT);
+    const before = (await consentRows()).length;
+    const r = await failure(connect(w.owner));
+    expect(r.code).toBe("permission_denied");
+    expect(r.message).toBe(ADULT_DECIDES_CONSENT);
+    expect(r.detail ?? "wearables_adult_decides_consent").toBe("wearables_adult_decides_consent");
+    expect((await consentRows()).length).toBe(before);
+  });
+
+  it("staff: no readable birth date or people down refuses (fails closed), no row", async () => {
+    const before = (await consentRows()).length;
+    setConsentDeciderForTests(async () => NO_BIRTH_DATE);
+    expect((await failure(connect(w.owner))).code).toBe("permission_denied");
     setConsentDeciderForTests(async () => {
-      throw new Error("must not be asked");
+      throw new Error("people unreachable");
     });
+    expect((await failure(connect(w.owner))).code).toBe("failed_precondition");
+    expect((await consentRows()).length).toBe(before);
+  });
+
+  it("staff recording it for a child is unchanged", async () => {
+    setConsentDeciderForTests(async () => CHILD);
     const r = await connect(w.owner);
     expect(r.authorizeUrl).toBeTruthy();
+    const rows = await consentRows();
+    expect(rows.some((c) => c.grantedBy === w.owner.userID)).toBe(true);
   });
 
   it("an outsider still learns nothing (not_found before any age read)", async () => {

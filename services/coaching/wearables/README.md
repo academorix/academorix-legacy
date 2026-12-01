@@ -21,12 +21,11 @@ suggestions), `wearable-cost-incurred` (money posts the pass-through fee). Inter
 `connectFootbar` reads the athlete's age from people at connect time (`people.consentDecider`: two
 booleans, never the birth date), on UTC calendar days (`services/lib/adult-consent.ts`):
 
-- a guardian records the "Share Footbar data" consent only while the athlete is under 18 by a
-  readable birth date; from the 18th birthday, or with no readable birth date, they get
-  `wearables_adult_decides_consent` ("This is now the athlete's own decision.") and no consent row
-  is written;
+- a guardian, or staff holding `wearables.connect` (owner, admin, a branch grant), records the
+  "Share Footbar data" consent only while the athlete is under 18 by a readable birth date; from
+  the 18th birthday, or with no readable birth date, they get `wearables_adult_decides_consent`
+  ("This is now the athlete's own decision.") and no consent row is written;
 - the athlete, from their own login, records it from 18; under 18 their login still can't;
-- staff holding `wearables.connect` unconditionally are unchanged;
 - people not answering refuses with `wearables_consent_age_unreadable` (fails closed).
 
 The rule is `src/modules/wearables/access/adult-consent.policy.ts`.

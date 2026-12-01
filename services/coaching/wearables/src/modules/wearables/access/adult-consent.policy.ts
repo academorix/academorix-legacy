@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: Decides whose "Share Footbar data" consent is taken for an athlete under the from-18 rule (R6, ACA-2584): a guardian's only for a child, the athlete's own from 18, fail closed.
+// Purpose: Decides whose "Share Footbar data" consent is taken for an athlete under the from-18 rule (R6, ACA-2584): a guardian's or staff's only for a child, the athlete's own from 18, fail closed.
 // Boundary: what adult-consent.policy declares and nothing the rest of the wearables module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
@@ -13,7 +13,6 @@ import { coded } from "../../../../../../lib/errors";
 import { isTest } from "../services/footbar-config.service";
 import {
   allowedForAthlete,
-  heldUnconditionally,
   relationsOf,
   requireForAthlete,
   type AthleteAccess,
@@ -21,7 +20,7 @@ import {
 
 /*
  * The from-18 rule for the "Share Footbar data with <academy>" consent (R6, ACA-2584; main hotfix
- * h3). The athlete's age is read from people at connect time (`consentDecider`: two booleans, the
+ * h3, staff folded in by h4). The athlete's age is read from people at connect time (`consentDecider`: two booleans, the
  * birth date never leaves people), on UTC calendar days, the rule safety's Consent Centre and
  * people's guardian links use (`services/lib/adult-consent.ts`):
  *
@@ -32,12 +31,14 @@ import {
  *   the athlete          from their own login, records it from 18 (their own decision); under 18
  *                        as before (the athlete role holds no `wearables.connect`: refused).
  *   staff                holding `wearables.connect` unconditionally (owner, admin, a branch grant):
- *                        unchanged.
+ *                        the same as a guardian (CTO ruling, h4): only for a child by a readable
+ *                        birth date; for an athlete aged 18 or over, or with no readable birth
+ *                        date, refused with the same words and no row. The adult records it.
  *   age unreadable       people does not answer: refused with `wearables_consent_age_unreadable`
  *                        (fails closed; never falls back to the permission alone).
  *
- * Who the caller is comes from people's `relationships` feed, the age from `consentDecider`;
- * neither is ever taken from the request.
+ * Who the caller is comes from people's `relationships` feed (only to tell the athlete themself
+ * apart), the age from `consentDecider`; neither is ever taken from the request.
  */
 
 /** Words for a refusal because people did not answer (a transient failure, not a decision). */
@@ -89,13 +90,8 @@ export async function requireFootbarConsentDecider(
     return requireForAthlete(a, "wearables.connect", access);
   }
   await requireForAthlete(a, "wearables.connect", access);
-  // Staff holding the permission unconditionally decide as before. A guardian (the permission
-  // came from `own-children`, or the caller is linked to the athlete as a guardian at all) records
-  // it only for a child.
-  const asGuardian =
-    !heldUnconditionally(a, "wearables.connect", access) ||
-    (rel.childIds ?? []).includes(access.athleteId);
-  if (!asGuardian) return;
+  // Anyone else recording it (a guardian through `own-children`, or staff holding the permission
+  // unconditionally) does so only for a child by a readable birth date (h4: staff folded in).
   if (!(await decider(access.athleteId)).guardianDecides)
     throw coded.permissionDenied("wearables_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }

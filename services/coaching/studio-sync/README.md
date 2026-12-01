@@ -25,7 +25,10 @@ batch) and while quiet on each expiry, `identity.connectionLive` is asked, as th
 session or API key, the account and the membership in the academy still stand; the answer is kept
 at most 60 s (`lib/realtime/sync-socket.ts`). Revoked: the frame is not applied, `error:
 signed_out`, and the stream closes; the client stops for good, like a sign-out. Identity
-unreachable: `error: unavailable`, closed, the client reconnects. Behind
+unreachable (an error or no answer in 15 s): a connection whose last answer was live keeps working
+for at most 2 minutes from that answer's question (asked again every 5 s, never past the 30-minute
+cap, never over a revocation); then, or with no live answer yet, `error: unavailable`, closed, the
+client reconnects. Behind
 `identity.socketRevocationCheck` (off in production until its verify).
 
 **Persistence (4.4).** Every 2 s while dirty (from an editor's own frames / heartbeats) and on

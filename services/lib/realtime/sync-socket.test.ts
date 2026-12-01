@@ -3,8 +3,10 @@
  * trusted for at most 60 s, the next frame after a revocation is refused with `signed_out` and the
  * socket closes, an unanswered (or too slow) check fails closed (`unavailable`), a quiet socket is
  * asked again the moment its last answer runs out (w1v), a valid caller's frames keep flowing
- * across the window, and every socket closes at 30 minutes with no error frame. Pure: no Encore
- * runtime.
+ * across the window, and every socket closes at 30 minutes with no error frame. An identity outage
+ * (error or timeout) is ridden out for at most 2 minutes from the last live answer, never past a
+ * revocation or the 30-minute cap, and never for a socket that had no live answer (g1). Pure: no
+ * Encore runtime.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +15,8 @@ import {
   ASK_TIMEOUT_MS,
   ConnectionGuard,
   MAX_LIFETIME_MS,
+  OUTAGE_GRACE_MS,
+  OUTAGE_RETRY_MS,
   REVALIDATE_MS,
   guardFrames,
   serveGuarded,
@@ -375,5 +379,230 @@ describe("serveGuarded", () => {
     expect(seen).toEqual([]);
     expect(gf.ended()).toBe("signed_out");
     expect(sock.refusals).toEqual(["signed_out"]);
+  });
+});
+
+/** identity that never answers (a hung call: the guard's own timeout is the only way out). */
+function hungIdentity() {
+  let asked = 0;
+  let mode: "live" | "hang" | "revoked" = "live";
+  return {
+    set: (m: "live" | "hang" | "revoked") => (mode = m),
+    asked: () => asked,
+    ask: (): Promise<ConnectionVerdict> => {
+      asked++;
+      if (mode === "hang") return new Promise<ConnectionVerdict>(() => undefined);
+      return Promise.resolve(mode);
+    },
+  };
+}
+
+describe("outage grace (ACA-2769 g1)", () => {
+  it("repeated failures never move the grace's end: 2 min from the last live question", async () => {
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    expect(await g.verify()).toBeNull();
+    id.set("throw");
+    vi.advanceTimersByTime(REVALIDATE_MS);
+    for (let t = REVALIDATE_MS; t < OUTAGE_GRACE_MS; t += 1_000) {
+      expect(await g.verify()).toBeNull();
+      vi.advanceTimersByTime(1_000);
+    }
+    expect(await g.verify()).toBe("unavailable");
+    // Rate-limited inside the grace: one question per OUTAGE_RETRY_MS, none at the end.
+    expect(id.asked()).toBe(1 + (OUTAGE_GRACE_MS - REVALIDATE_MS) / OUTAGE_RETRY_MS);
+    // Final, even once identity is back.
+    id.set("live");
+    expect(await g.verify()).toBe("unavailable");
+  });
+
+  it("a revoked answer inside the grace is final", async () => {
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    expect(await g.verify()).toBeNull();
+    id.set("unavailable");
+    vi.advanceTimersByTime(REVALIDATE_MS);
+    expect(await g.verify()).toBeNull();
+    id.set("revoked");
+    vi.advanceTimersByTime(OUTAGE_RETRY_MS);
+    expect(await g.verify()).toBe("signed_out");
+    id.set("live");
+    vi.advanceTimersByTime(REVALIDATE_MS);
+    expect(await g.verify()).toBe("signed_out");
+  });
+
+  it("an outage keeps a live socket open at most 2 min from its last live answer, then closes it", async () => {
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f));
+    sock.push("t0");
+    await settle();
+    id.set("throw");
+    for (let t = 10; t < 120; t += 10) {
+      vi.advanceTimersByTime(10_000);
+      await settle();
+      sock.push(`t${t}`);
+      await settle();
+    }
+    expect(handled).toHaveLength(12);
+    expect(sock.closes()).toBe(0);
+    vi.advanceTimersByTime(OUTAGE_GRACE_MS - 110_000 - 1);
+    await settle();
+    expect(sock.closes()).toBe(0);
+    vi.advanceTimersByTime(1);
+    await settle();
+    expect(sock.refusals).toEqual(["unavailable"]);
+    expect(sock.closes()).toBe(1);
+    sock.push("late");
+    await settle();
+    expect(handled).toHaveLength(12);
+    expect(await done).toBe("unavailable");
+  });
+
+  it("a hung identity (the 15 s timeout) gets the same grace, and no question waits past its end", async () => {
+    const id = hungIdentity();
+    const g = new ConnectionGuard(id.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f));
+    sock.push("t0");
+    await settle();
+    id.set("hang");
+    // The quiet check at 60 s hangs; a frame at 62 s waits behind it until the timeout at 75 s.
+    vi.advanceTimersByTime(62_000);
+    await settle();
+    sock.push("t62");
+    await settle();
+    expect(handled).toEqual(["t0"]);
+    vi.advanceTimersByTime(ASK_TIMEOUT_MS - 2_000);
+    await settle();
+    expect(handled).toEqual(["t0", "t62"]);
+    // Just before the end a frame still passes; at 2 min the socket closes (no wait past it).
+    vi.advanceTimersByTime(119_000 - 75_000);
+    await settle();
+    sock.push("t119");
+    await settle();
+    vi.advanceTimersByTime(999);
+    await settle();
+    expect(handled).toEqual(["t0", "t62", "t119"]);
+    expect(sock.closes()).toBe(0);
+    vi.advanceTimersByTime(1);
+    await settle();
+    expect(sock.refusals).toEqual(["unavailable"]);
+    expect(await done).toBe("unavailable");
+  });
+
+  it("a revocation that landed before the outage closes the socket at the first check that answers", async () => {
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f));
+    sock.push("before");
+    await settle();
+    // Revoked at 10 s (nobody asks yet), identity down from 20 s: the quiet check at 60 s fails.
+    vi.advanceTimersByTime(20_000);
+    id.set("throw");
+    vi.advanceTimersByTime(REVALIDATE_MS - 20_000);
+    await settle();
+    expect(sock.closes()).toBe(0);
+    // Identity answers again at 80 s, and its answer is the revocation: the first check that
+    // answers (the next retry, by 85 s, well inside the grace) closes the socket for good.
+    vi.advanceTimersByTime(20_000);
+    await settle();
+    id.set("revoked");
+    vi.advanceTimersByTime(OUTAGE_RETRY_MS);
+    await settle();
+    expect(sock.refusals).toEqual(["signed_out"]);
+    expect(sock.closes()).toBe(1);
+    sock.push("after recovery");
+    await settle();
+    expect(handled).toEqual(["before"]);
+    expect(await done).toBe("signed_out");
+  });
+
+  it("recovery resumes the normal 60 s checks", async () => {
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f));
+    sock.push("t0");
+    await settle();
+    id.set("throw");
+    vi.advanceTimersByTime(80_000);
+    await settle();
+    // Back at 80 s: the next retry (by 85 s) answers live and opens a fresh 60 s window.
+    id.set("live");
+    vi.advanceTimersByTime(OUTAGE_RETRY_MS);
+    await settle();
+    const afterRecovery = id.asked();
+    vi.advanceTimersByTime(REVALIDATE_MS - OUTAGE_RETRY_MS - 1);
+    await settle();
+    expect(id.asked()).toBe(afterRecovery);
+    // Well past the old grace's end, frames keep flowing and the socket stays open.
+    vi.advanceTimersByTime(200_000 - 140_000);
+    await settle();
+    sock.push("t200");
+    await settle();
+    expect(handled).toEqual(["t0", "t200"]);
+    expect(sock.closes()).toBe(0);
+    // And a revocation is again caught within 60 s.
+    id.set("revoked");
+    vi.advanceTimersByTime(REVALIDATE_MS);
+    await settle();
+    expect(sock.refusals).toEqual(["signed_out"]);
+    expect(await done).toBe("signed_out");
+  });
+
+  it("a socket that never had a live answer gets no grace", async () => {
+    const down = identity();
+    down.set("throw");
+    expect(await new ConnectionGuard(down.ask).verify()).toBe("unavailable");
+
+    const hung = hungIdentity();
+    hung.set("hang");
+    const g = new ConnectionGuard(hung.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f), {
+      quietCheckMs: MAX_LIFETIME_MS,
+    });
+    sock.push("first");
+    await settle();
+    vi.advanceTimersByTime(ASK_TIMEOUT_MS);
+    await settle();
+    expect(handled).toEqual([]);
+    expect(sock.refusals).toEqual(["unavailable"]);
+    expect(await done).toBe("unavailable");
+  });
+
+  it("the grace never extends the 30-minute lifetime cap", async () => {
+    const id = identity();
+    const g = new ConnectionGuard(id.ask);
+    const sock = socket<string>();
+    const handled: string[] = [];
+    // Frames drive the questions here (quiet check out of the way) so the last live one is late.
+    const done = serveGuarded(sock.s, g, async (f) => void handled.push(f), {
+      quietCheckMs: MAX_LIFETIME_MS,
+    });
+    sock.push("t0");
+    await settle();
+    vi.advanceTimersByTime(1_700_000);
+    sock.push("t1700");
+    await settle();
+    id.set("throw");
+    vi.advanceTimersByTime(70_000);
+    sock.push("t1770 (grace)");
+    await settle();
+    expect(handled).toEqual(["t0", "t1700", "t1770 (grace)"]);
+    // The grace would run to 1820 s; the lifetime ends the socket at 1800 s, with no error frame.
+    vi.advanceTimersByTime(MAX_LIFETIME_MS - 1_770_000);
+    await settle();
+    expect(sock.closes()).toBe(1);
+    expect(sock.refusals).toEqual([]);
+    expect(await done).toBe("lifetime");
   });
 });

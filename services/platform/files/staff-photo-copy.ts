@@ -14,6 +14,8 @@ import { FileRow } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
+import { ORIGINAL } from "./staff-photo-hash";
+import { noteStaffPhotoHash } from "./staff-photo-hashes";
 import { REMOVING_STATUS } from "./storage-retry";
 
 /*
@@ -169,6 +171,9 @@ export const copyStaffPhoto = api(
         await discardCopy(a, requestKey).catch(() => undefined);
         throw e;
       }
+      // ACA-683 #8d: the copy is a staff photo of this academy: its content hash is kept here (flag
+      // on only, #8d d4: off, nothing is decoded or written).
+      await noteStaffPhotoHash(a.tenantID, id, ORIGINAL, bytes, src.mime);
       return { fileId: id };
     }),
 );

@@ -34617,6 +34617,7 @@
   "console.website.blocks.picture.title": "تصویر",
   "console.website.resize.end": "ترتیبات کے پینل کا سائز بدلیں",
   "error.code.files_media_takedown_reason_required": "بتائیں کہ یہ تصویر کیوں ہٹائی جا رہی ہے۔",
+  "error.code.files_upload_matches_staff_photo": "یہ عملے کے کسی رکن کی سرکاری تصویر ہے جسے ابھی خاندانوں کے لیے منظوری نہیں ملی، اس لیے اسے یہاں استعمال نہیں کیا جا سکتا۔",
   "ops.templates.versions": "ورژنز",
   "ops.words.sendForApproval": "منظوری کے لیے بھیجیں",
   "console.video.events.filterAll": "سب",

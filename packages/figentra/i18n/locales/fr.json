@@ -17575,6 +17575,7 @@
   "error.code.files_media_purpose_not_in_library": "La médiathèque ne contient que les photos de la communauté, des objectifs et du personnel.",
   "error.code.files_media_staff_photo_notice_pending": "Cette photo ne peut pas aller là où les familles la voient tant que le membre du personnel qui y figure n'a pas accepté l'avis sur les photos.",
   "error.code.files_media_takedown_reason_required": "Indiquez pourquoi cette photo est retirée.",
+  "error.code.files_upload_matches_staff_photo": "Cette photo est la photo officielle d'un membre du personnel qui n'est pas encore autorisée pour les familles ; elle ne peut donc pas être utilisée ici.",
   "nav.item.media-library": "Médiathèque",
   "nav.desc.media-library": "Photos avec consentement, et leur retrait",
   "console.media.intro": "Les photos que l'académie détient déjà avec consentement : publications de la communauté, suivis d'objectifs et photos du personnel approuvées. Seuls les propriétaires et les administrateurs voient cette page.",

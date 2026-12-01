@@ -86,6 +86,10 @@ permissions:
 
 env:
   DEPLOY_TARGET: ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }}
+  # ACA-2546: arms the landing's content-source guard; a production build then fails when landing
+  # content resolves from the code snapshot (src/functions/sanity/content-source.function.ts). Inert
+  # ('0') until the Sanity seed import has run; Lukas or the CTO sets the repository variable after it.
+  LANDING_SANITY_CONTENT_REQUIRED: ${{ vars.LANDING_SANITY_CONTENT_REQUIRED || '0' }}
 
 jobs:
   # ACA-2013 (landing blocker, 20 Nov), widened by ACA-2101 (owner, 22 Nov: "doha fine"): production refuses

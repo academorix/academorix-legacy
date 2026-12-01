@@ -8,7 +8,12 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { trialRefusal } from "./add-on-trial-rule";
-import { quotedAdding, startRefusal, startRefusalMessage } from "./add-on-sale-rule";
+import {
+  quotedAdding,
+  selfServeStartRefusal,
+  startRefusal,
+  startRefusalMessage,
+} from "./add-on-sale-rule";
 
 /*
  * The start rule for an add-on that is off sale (CTO 28 Nov), pure: no new stretch of a Coming
@@ -62,7 +67,14 @@ describe("starting a Coming add-on", () => {
     for (const plan of ["starter", "pro", "business", "enterprise", null])
       for (const everTried of [false, true])
         expect(
-          trialRefusal({ app: "ads_connector", plan, running: false, everTried, config: STAGING }),
+          trialRefusal({
+            app: "ads_connector",
+            plan,
+            running: false,
+            everTried,
+            config: STAGING,
+            storeStatus: "coming",
+          }),
         ).toBe("not_launched");
   });
 });
@@ -128,6 +140,7 @@ describe("an add-on this environment is not configured to run (Own WhatsApp numb
       plan: "starter",
       running: false,
       everTried: false,
+      storeStatus: null,
     };
     expect(trialRefusal({ ...base, config: PROD })).toBe("not_available");
     expect(trialRefusal({ ...base, config: STAGING })).toBeNull();
@@ -148,5 +161,83 @@ describe("an add-on this environment is not configured to run (Own WhatsApp numb
     for (const trick of ["WhatsApp_Number", "whatsapp-number", " whatsapp_number", "whatsapp"])
       expect(ADD_ON_IDS.some((id) => id === trick)).toBe(false);
     expect(quotedAdding(["WHATSAPP_NUMBER"], PROD)).toEqual(["WHATSAPP_NUMBER"]);
+  });
+});
+
+/*
+ * The adversarial wave (ACA-2971 s2): an academy's OWN start (its trial, its purchase on the Billing
+ * page) also honours the Apps store's status here, its Ops chip and its pilot switch. Before it, in
+ * production, a direct POST of a trial started Payroll and WPS (Starter, Pro), the Branded store app
+ * (Business, Enterprise) or Wearables (Starter to Business) while the store showed them Coming
+ * (pilot switch off), and the Billing page sold an add-on whose Ops chip said Coming.
+ */
+describe("an academy's own start honours what the store shows Coming here", () => {
+  const NOT_AVAILABLE = "tenancy_add_on_not_available";
+
+  it("the store's Coming (Ops chip or pilot switch off) refuses a self-serve start", () => {
+    for (const addOn of ["payroll", "branded_app", "wearables", "own_domain"] as const)
+      expect(
+        selfServeStartRefusal({ addOn, holding: false, config: STAGING, storeStatus: "coming" }),
+      ).toBe(NOT_AVAILABLE);
+  });
+
+  it("live, beta and not listed in the store start as the one start rule says", () => {
+    for (const storeStatus of ["live", "beta", null] as const) {
+      expect(
+        selfServeStartRefusal({ addOn: "own_domain", holding: false, config: PROD, storeStatus }),
+      ).toBeNull();
+      // The one start rule still answers first: Own WhatsApp number in production, the Ads connector.
+      expect(
+        selfServeStartRefusal({
+          addOn: "whatsapp_number",
+          holding: false,
+          config: PROD,
+          storeStatus,
+        }),
+      ).toBe(NOT_AVAILABLE);
+      expect(
+        selfServeStartRefusal({
+          addOn: "ads_connector",
+          holding: false,
+          config: PROD,
+          storeStatus,
+        }),
+      ).toBe("tenancy_add_on_not_launched");
+    }
+  });
+
+  it("staging config + Own WhatsApp number shown Live in the store is allowed", () => {
+    expect(
+      selfServeStartRefusal({
+        addOn: "whatsapp_number",
+        holding: false,
+        config: STAGING,
+        storeStatus: "live",
+      }),
+    ).toBeNull();
+  });
+
+  it("an academy that already holds it keeps it (a stopping purchase resumed)", () => {
+    expect(
+      selfServeStartRefusal({
+        addOn: "payroll",
+        holding: true,
+        config: PROD,
+        storeStatus: "coming",
+      }),
+    ).toBeNull();
+  });
+
+  it("the trial: a store Coming here is not tried, on any plan that sells it", () => {
+    for (const [app, plan] of [
+      ["payroll", "starter"],
+      ["payroll", "pro"],
+      ["branded_app", "business"],
+      ["wearables", "pro"],
+    ] as const) {
+      const base = { app, plan, running: false, everTried: false, config: PROD };
+      expect(trialRefusal({ ...base, storeStatus: "coming" })).toBe("not_available");
+      expect(trialRefusal({ ...base, storeStatus: "live" })).toBeNull();
+    }
   });
 });

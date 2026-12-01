@@ -5,6 +5,7 @@ import {
   addOnStartBlock,
   type AddOnEnvConfig,
   type AddOnId,
+  type AddOnStoreStatus,
   type AvailabilityBook,
 } from "@academorix/domain";
 
@@ -49,6 +50,33 @@ export function startRefusal(input: {
   if (block === "coming") return "tenancy_add_on_not_launched";
   if (block === "not_configured") return "tenancy_add_on_not_available";
   return null;
+}
+
+/**
+ * Why an academy's OWN start (its purchase on the Billing page, its trial) is refused, or null
+ * (ACA-2971 s2, the adversarial wave). It is `startRefusal` first, then the Apps store's status of
+ * the add-on in this environment (`storeStatusHere`, add-on-install.ts: its Ops chip and its pilot
+ * switch, the one status source the console's install already reads): what the store shows Coming
+ * here (Payroll and WPS, the Branded store app or Wearables while their switch is off in
+ * production, or an add-on whose Ops chip says Coming) is not started by the academy itself through
+ * the trial or the Billing page either. An academy that already holds it keeps it, as above.
+ *
+ * Only these self-serve paths read the store: an Ops grant is an operator's decision on its own
+ * grantable list (support ops-add-ons-rule.ts), and the internal `startAddOn` reads code only.
+ *
+ * @param input.storeStatus - The store's status here, or null when the store does not list it.
+ * @returns The stable refusal code, or null when the academy may start it.
+ */
+export function selfServeStartRefusal(input: {
+  addOn: AddOnId;
+  holding: boolean;
+  config: AddOnEnvConfig;
+  storeStatus: AddOnStoreStatus | null;
+  addOns?: AvailabilityBook;
+}): StartRefusal | null {
+  const base = startRefusal(input);
+  if (base !== null || input.holding) return base;
+  return input.storeStatus === "coming" ? "tenancy_add_on_not_available" : null;
 }
 
 /**

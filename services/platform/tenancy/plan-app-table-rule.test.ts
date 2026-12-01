@@ -116,6 +116,7 @@ describe("the add-on rules read the table in force", () => {
       running: false,
       everTried: false,
       config: addOnEnvConfig("staging"),
+      storeStatus: null,
     };
     expect(trialRefusal(input)).toBeNull();
     expect(trialRefusal({ ...input, kindOn: kindOnFrom(t) })).toBe("included");

@@ -7,6 +7,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { storeStatusHere } from "./add-on-install";
 import { academyAddOnList, endAddOn, startAddOn, type AcademyAddOnWire } from "./add-ons";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -104,8 +105,17 @@ export const startAddOnTrial = api(
           }));
           const running = (await academyAddOnList(a.tenantID)).find((x) => x.id === app)!.active;
           const kindOn = kindOnFrom(await planAppTable());
-          // Before anything starts: the one start rule for this environment, then the trial's own.
-          const why = trialRefusal({ app, plan, running, everTried, kindOn, config: envConfig() });
+          // Before anything starts: the one start rule for this environment and the store's status
+          // here (what the store shows Coming is not tried either, ACA-2971 s2), then the trial's own.
+          const why = trialRefusal({
+            app,
+            plan,
+            running,
+            everTried,
+            kindOn,
+            config: envConfig(),
+            storeStatus: await storeStatusHere(app),
+          });
           if (why) {
             const [code, message] = MESSAGES[why];
             throw coded.failedPrecondition(code as never, message);

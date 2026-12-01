@@ -1,12 +1,13 @@
 import {
   ADD_ONS,
-  addOnStartBlock,
   isAcademyPlanId,
   type AcademyPlanId,
   type AddOnEnvConfig,
   type AddOnId,
+  type AddOnStoreStatus,
 } from "@academorix/domain";
 
+import { selfServeStartRefusal } from "./add-on-sale-rule";
 import type { PlanAppKind } from "./plan-app-table-rule";
 
 /*
@@ -16,7 +17,9 @@ import type { PlanAppKind } from "./plan-app-table-rule";
  * on the plan or only by contract is arranged with sales, an app the catalogue has not launched
  * (or that needs a signed DPIA) cannot be opened at all (the app gate refuses it anyway), and one
  * the environment is not configured to run (Own WhatsApp number in production, ACA-2971) is not
- * available there: the domain's one start rule (`addOnStartBlock`) decides both.
+ * available there: the domain's one start rule (`addOnStartBlock`) decides both. Nor is one the
+ * Apps store shows Coming here (its Ops chip, or its pilot switch off): a trial is the academy's own
+ * start (`selfServeStartRefusal`, add-on-sale-rule.ts; ACA-2971 s2).
  */
 
 /** The code's trial length: the seed and fallback of the platform setting `billing.addOns.trialDays`. */
@@ -56,7 +59,11 @@ export const trialDaysError = (v: unknown): string | null =>
  * plan record, provisioned by sales: no self-serve trial, sales gives the app). `kindOn` is the
  * plan-to-app table in force (plan-app-table-rule.ts, PL-5c); without it the code's table decides.
  * `config` is the configuration of the environment the server runs in (`envConfig()`): a trial is
- * a start, so it asks the one start rule first (ACA-2971).
+ * a start, so it asks the one start rule first (ACA-2971). `storeStatus` is the Apps store's status
+ * of the add-on here (`storeStatusHere`; null when the store does not list it): a trial is the
+ * academy's own start, so what the store shows Coming here (its Ops chip, or its pilot switch off,
+ * as Payroll and WPS, the Branded store app and Wearables in production) is not tried either
+ * (`selfServeStartRefusal`, ACA-2971 s2).
  */
 export function trialRefusal(input: {
   app: AddOnId;
@@ -65,12 +72,22 @@ export function trialRefusal(input: {
   everTried: boolean;
   kindOn?: (app: AddOnId, plan: AcademyPlanId) => PlanAppKind;
   config: AddOnEnvConfig;
+  storeStatus: AddOnStoreStatus | null;
 }): TrialRefusal | null {
   const def = ADD_ONS[input.app];
-  const block = addOnStartBlock({ addOn: input.app, holding: false, config: input.config });
-  if (block === "coming" || def.launchState !== "live" || def.needsDpia === true)
+  const refusal = selfServeStartRefusal({
+    addOn: input.app,
+    holding: false,
+    config: input.config,
+    storeStatus: input.storeStatus,
+  });
+  if (
+    refusal === "tenancy_add_on_not_launched" ||
+    def.launchState !== "live" ||
+    def.needsDpia === true
+  )
     return "not_launched";
-  if (block === "not_configured") return "not_available";
+  if (refusal === "tenancy_add_on_not_available") return "not_available";
   if (input.plan === null || !isAcademyPlanId(input.plan)) return "no_plan";
   const kind = input.kindOn?.(input.app, input.plan) ?? def.perPlan[input.plan].kind;
   if (kind === "included") return "included";

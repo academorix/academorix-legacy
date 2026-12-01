@@ -15,7 +15,8 @@ import {
   type AcademyAddOnWire,
   type AddOnSource,
 } from "./add-ons";
-import { startRefusal } from "./add-on-sale-rule";
+import { storeStatusHere } from "./add-on-install";
+import { selfServeStartRefusal, startRefusalMessage } from "./add-on-sale-rule";
 import {
   addOnSettlements,
   addOnTerms,
@@ -54,7 +55,11 @@ import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
  * start rule (`assertAddOnStartable`, add-ons.ts): an add-on Coming in the price book, or one this
  * environment is not configured to run (Own WhatsApp number in production), is refused with no
  * Stripe call and no entitlement row. One the academy already holds (a trial, or a purchase that
- * is stopping) keeps going as before. `canBuy` reads the same rule. Add-on subscription events
+ * is stopping) keeps going as before. Buying is the academy's own start, so it then asks the Apps
+ * store's status here too (`storeStatusHere`, add-on-install.ts: the Ops chip and the pilot switch;
+ * `selfServeStartRefusal`, ACA-2971 s2): what the store shows Coming is not sold from this page
+ * either, and a status that can't be read sells nothing. `canBuy` reads the same rules (an
+ * unreadable status offers no Buy). Add-on subscription events
  * reach the billing webhook too: `applyAddOnSubscriptionEvent` ends a bought add-on whose
  * subscription Stripe ended, and they never touch the plan's own state or unpaid clock.
  */
@@ -142,6 +147,12 @@ interface BillingState {
   book: string;
   version: number;
   held: AcademyAddOnWire[];
+  /**
+   * The add-ons this academy could buy now but the Apps store shows Coming here, or whose status
+   * can't be read (ACA-2971 s2): `canBuy` is false for them. Read only for an add-on sold on the
+   * plan that the academy does not hold (or holds as a trial only), while a plan subscription runs.
+   */
+  storeComing: ReadonlySet<AddOnId>;
 }
 
 async function billingState(tenantId: string): Promise<BillingState> {
@@ -156,7 +167,33 @@ async function billingState(tenantId: string): Promise<BillingState> {
       version: quote.version,
     };
   });
-  return { ...st, held: await academyAddOnList(tenantId) };
+  const base: BillingState = {
+    ...st,
+    held: await academyAddOnList(tenantId),
+    storeComing: new Set(),
+  };
+  return { ...base, storeComing: await storeComingOf(base) };
+}
+
+/**
+ * The candidates to buy (sold on the plan, not held, a plan subscription running) that the Apps
+ * store shows Coming here. A status that can't be read counts as Coming: no Buy on a guess.
+ */
+async function storeComingOf(st: BillingState): Promise<ReadonlySet<AddOnId>> {
+  if (!liveSubscription(st.row)) return new Set();
+  const candidates = st.held
+    .filter((h) => !(h.active && h.source !== "trial") && termsOf(st, h.id).sold)
+    .map((h) => h.id);
+  const coming = await Promise.all(
+    candidates.map(async (id) => {
+      try {
+        return (await storeStatusHere(id)) === "coming";
+      } catch {
+        return true;
+      }
+    }),
+  );
+  return new Set(candidates.filter((_, i) => coming[i]));
 }
 
 function termsOf(st: BillingState, id: AddOnId): AddOnTerms {
@@ -188,7 +225,13 @@ function wiresOf(st: BillingState): BillingAddOnsWire {
           subscribed &&
           t.sold &&
           open &&
-          startRefusal({ addOn: h.id, holding: h.active, config }) === null,
+          selfServeStartRefusal({
+            addOn: h.id,
+            // A trial is replaced by a new purchase stretch: a new start (see `buyAddOn`).
+            holding: h.active && h.source !== "trial",
+            config,
+            storeStatus: st.storeComing.has(h.id) ? "coming" : null,
+          }) === null,
         canCancel: h.active && h.source === "purchase" && !h.endsAt,
       };
     }),
@@ -246,8 +289,26 @@ export const buyAddOn = api(
         async () => {
           const st = await billingState(a.tenantID);
           const held = heldOf(st, addOn);
+          // Only a running purchase is kept by buying (the resume below goes on with its stretch). A
+          // trial is ended and a NEW purchase stretch starts in its place, which `startAddOn` checks
+          // as a new start: asked as a holder here, a trial of an add-on that may not start would be
+          // charged and then refused, a charge with no add-on (ACA-2971 s2).
+          const keeps = held.active && held.source !== "trial";
           // First, before any charge: never sell what this environment can't deliver (ACA-2971).
-          assertAddOnStartable(addOn, held.active);
+          assertAddOnStartable(addOn, keeps);
+          // Then, as the academy's own start, the Apps store's status here, read fresh (ACA-2971 s2):
+          // what the store shows Coming (Ops chip, pilot switch) is not sold here either; a status
+          // that can't be read refuses (`tenancy_add_on_status_unavailable`). A holder keeps it.
+          if (!keeps) {
+            const refusal = selfServeStartRefusal({
+              addOn,
+              holding: false,
+              config: envConfig(),
+              storeStatus: await storeStatusHere(addOn),
+            });
+            if (refusal)
+              throw coded.failedPrecondition(refusal, startRefusalMessage(addOn, refusal));
+          }
           const live = liveSubscription(st.row);
           if (!live)
             throw coded.failedPrecondition(

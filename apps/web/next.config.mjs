@@ -214,6 +214,9 @@ const nextConfig = {
         // for no Referer and no caching).
         "/delete-account",
         "/auth/magic",
+        // ACA-2952 u5: the live score's fragment form and its older path link (one redirect).
+        "/live",
+        "/live/:token",
       ].map((path) => ({ source: `${l}${path}`, headers: private_ })),
       { source: `${l}/s/:token`, headers: tokenHeaders },
       { source: `${l}/pay/:token`, headers: tokenHeaders },

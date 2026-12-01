@@ -84,3 +84,103 @@ test("the fragment-form pages are private: no destination boots there (v1)", asy
   for (const p of ["/joinery", "/join-us", "/delete-accounts", "/legal/delete-account"])
     assert.equal(isPrivatePath(p), false, p);
 });
+
+/** A fake browser: an address with a fragment, a history that records replaceState, a sessionStorage. */
+function fakeBrowser(hash, store = new Map()) {
+  const calls = [];
+  globalThis.window = {
+    location: { pathname: "/live", search: "", hash },
+    history: { state: null, replaceState: (_s, _u, url) => calls.push(url) },
+    sessionStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+  };
+  return { calls, store };
+}
+
+/*
+ * ACA-2952 u5: the live score keeps its token past a reload (it refreshes for a whole match) and the
+ * pay page past Stripe's return trip, for THIS TAB only: never in the address, a cookie or a URL.
+ */
+test("heldFragmentToken takes the fragment out of the address, holds it for the tab, and expires", async () => {
+  const { heldFragmentToken, dropHeldToken } = await import("../lib/fragment-token.ts");
+  let now = 1_000;
+  const clock = () => now;
+  try {
+    const { calls, store } = fakeBrowser("#token=abc");
+    assert.equal(heldFragmentToken("k", 60_000, "token", clock), "abc");
+    assert.deepEqual(calls, ["/live"]);
+    // A reload: no fragment any more, the held token answers.
+    globalThis.window.location.hash = "";
+    assert.equal(heldFragmentToken("k", 60_000, "token", clock), "abc");
+    // A newer link wins over the held one.
+    globalThis.window.location.hash = "#token=def";
+    assert.equal(heldFragmentToken("k", 60_000, "token", clock), "def");
+    globalThis.window.location.hash = "";
+    // Past its time: gone, and the stale entry is dropped.
+    now += 60_001;
+    assert.equal(heldFragmentToken("k", 60_000, "token", clock), null);
+    assert.equal(store.has("k"), false);
+    // Dropped on purpose (a dead link).
+    globalThis.window.location.hash = "#token=ghi";
+    assert.equal(heldFragmentToken("k", 60_000, "token", clock), "ghi");
+    dropHeldToken("k");
+    globalThis.window.location.hash = "";
+    assert.equal(heldFragmentToken("k", 60_000, "token", clock), null);
+  } finally {
+    delete globalThis.window;
+  }
+});
+
+test("heldFragmentToken without storage still takes the fragment's token for this view", async () => {
+  const { heldFragmentToken } = await import("../lib/fragment-token.ts");
+  const calls = [];
+  globalThis.window = {
+    location: { pathname: "/pay", search: "", hash: "#token=abc" },
+    history: { state: null, replaceState: (_s, _u, url) => calls.push(url) },
+    get sessionStorage() {
+      throw new Error("blocked");
+    },
+  };
+  try {
+    assert.equal(heldFragmentToken("k", 60_000), "abc");
+    assert.deepEqual(calls, ["/pay"]);
+  } finally {
+    delete globalThis.window;
+  }
+});
+
+test("the live score: fragment link, the token POSTed in a body, an old path link redirects once (u5)", async () => {
+  const route = read("components/scoreboard/scoreboard-route.tsx");
+  // One redirect to the fragment form, and the metadata never reads a token.
+  assert.match(
+    route,
+    /redirect\(`\$\{localePath\("\/live", locale\)\}#\$\{new URLSearchParams\(\{ token \}\)\.toString\(\)\}`\)/,
+  );
+  assert.doesNotMatch(route, /resolveScoreboard/);
+  assert.match(route, /path: "\/live",/);
+  assert.doesNotMatch(route, /path: `\/live\/\$\{token\}`/);
+  // The browser part takes the fragment first, then POSTs the token in the body.
+  const open = read("components/scoreboard/live-scoreboard.tsx");
+  assert.match(open, /heldFragmentToken\(LIVE_HOLD_KEY, LIVE_HOLD_MS\)/);
+  assert.match(open, /f\("\/api\/live", \{\s*method: "POST",/);
+  assert.match(open, /body: JSON\.stringify\(\{ token \}\)/);
+  assert.doesNotMatch(open, /\/api\/live\/\$\{|\?token=/);
+  // The site's route forwards it to the API in a body as well, never a path.
+  const api = read("app/api/live/route.ts");
+  assert.match(api, /export async function POST/);
+  assert.doesNotMatch(api, /export async function GET/);
+  const resolve = read("lib/scoreboard/resolve.ts");
+  assert.match(resolve, /`\$\{mode\.baseURL\}\/public\/scoreboard`, \{\s*method: "POST",/);
+  assert.match(resolve, /body: JSON\.stringify\(\{ token \}\)/);
+  // The fragment form and the old path are private: no destination boots, no Referer, no caching.
+  const { isPrivatePath, maskPrivatePath } = await import("../lib/recognition/private-path.ts");
+  for (const p of ["/live#token=abc", "/live", "/ar/live#token=abc", "/live/abc"])
+    assert.equal(isPrivatePath(p), true, p);
+  assert.equal(maskPrivatePath("/ru/live#token=abc"), "/ru/live");
+  assert.equal(isPrivatePath("/lively"), false);
+  const cfg = read("next.config.mjs");
+  assert.ok(cfg.includes('"/live",') && cfg.includes('"/live/:token",'));
+});

@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { BaseClient } from "../generated/encore/base";
+import { competition } from "../generated/encore/competition";
 import { notifications } from "../generated/encore/notifications";
 import { people } from "../generated/encore/people";
 import type { RouteContext } from "./routes";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
+import { MATCH_ROUTES } from "./routes-match";
 import { OPS_ROUTES } from "./routes-ops";
 
 /*
@@ -79,5 +81,29 @@ describe("R1: the family invite preview", () => {
     await FAMILY_INVITE_ROUTES.previewFamilyInvite!.impl(c)(INVITE);
     expect(calls.map((x) => x.method)).toEqual(["POST"]);
     expectBodyOnly(calls[0]!, INVITE);
+  });
+});
+
+describe("u5: the live score link", () => {
+  const LIVE = "fake-live-score-token-0000000000000000000001";
+
+  it("the generated client POSTs the live score token in the body, never the path", async () => {
+    const { base, calls } = transport();
+    await new competition.ServiceClient(base).publicScoreboardLink({ token: LIVE });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.method).toBe("POST");
+    expect(calls[0]!.path).toBe("/public/scoreboard");
+    expectBodyOnly(calls[0]!, LIVE);
+  });
+
+  it("the contract call reaches the body form", async () => {
+    const { base, calls } = transport();
+    const c = {
+      enc: { competition: new competition.ServiceClient(base) },
+    } as unknown as RouteContext;
+    expect(MATCH_ROUTES.publicScoreboard!.endpoint).toBe("POST /public/scoreboard");
+    await MATCH_ROUTES.publicScoreboard!.impl(c)(LIVE);
+    expect(calls.map((x) => x.method)).toEqual(["POST"]);
+    expectBodyOnly(calls[0]!, LIVE);
   });
 });

@@ -1207,7 +1207,7 @@ export const CONTRACT_METHODS = {
   proposeStaffEmail: { part: "SecurityApi", service: "identity", endpoint: "POST /identity/staff/:userId/email/propose", encore: ["identity.proposeStaffEmail"], idempotent: true, resource: "security", sensitive: false },
   proposeStudioBoardChanges: { part: "StudioApi", service: "studio", endpoint: "POST /studio/ai/proposals", encore: ["studio.proposeStudioBoardChanges"], idempotent: true, resource: "studioAi", sensitive: false },
   proveWorkforcePresence: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/presence/proof", encore: ["workforce.provePresence"], idempotent: true, resource: "workforcePresence", sensitive: true },
-  publicScoreboard: { part: "MatchApi", service: "competition", endpoint: "GET /public/scoreboard/:token", encore: ["competition.publicScoreboardLink"], idempotent: false, resource: null, sensitive: false },
+  publicScoreboard: { part: "MatchApi", service: "competition", endpoint: "POST /public/scoreboard", encore: ["competition.publicScoreboardLink"], idempotent: false, resource: null, sensitive: false },
   publicShare: { part: "SharesApi", service: "shares", endpoint: "GET /public/shares/:token", encore: ["development.publicShare"], idempotent: false, resource: "shares", sensitive: false },
   publicWebsiteCatalogue: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/catalogue", encore: ["website.publicWebsiteCatalogue"], idempotent: false, resource: "websitePublic", sensitive: false },
   publicWebsitePrivacyLead: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/privacy-lead", encore: ["website.publicWebsitePrivacyLead"], idempotent: false, resource: "websitePublic", sensitive: false },

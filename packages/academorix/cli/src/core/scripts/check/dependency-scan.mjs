@@ -3,7 +3,7 @@
  * dependency-scan — known vulnerabilities in every lockfile the repository tracks, through OSV-Scanner
  * (Legal v2.2 T15, ACA-2562; Stackra ADR 0174). Run by .github/workflows/security-scans.yml and by hand:
  *
- *   node packages/academorix/cli/src/core/scripts/check/dependency-scan.mjs                  # check osv-scanner.toml, then scan (pnpm deps:scan)
+ *   node packages/academorix/cli/src/core/scripts/check/dependency-scan.mjs                  # check osv-scanner.toml, then scan (pnpm academorix check dependency-scan)
  *   node packages/academorix/cli/src/core/scripts/check/dependency-scan.mjs --check-ignores  # only the rules of osv-scanner.toml
  *   node packages/academorix/cli/src/core/scripts/check/dependency-scan.mjs --print          # the osv-scanner command it would run, nothing else
  *

@@ -54,7 +54,7 @@ old links working and no flag is needed.
 
 ### The check
 
-`node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs` (also `pnpm url-credentials:check`) lists every route
+`node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs` (also `pnpm academorix check url-credentials`) lists every route
 param, file-system route segment and query key named `code`, `token`, `secret`, `key`, `otp`, `pin`,
 `password` or `signature` (alone, or as the last word of a longer name such as `inviteToken`,
 `api_key`) in the console, website, sites, mobile and oversight routes and Workers, the services and
@@ -135,7 +135,7 @@ token): the link is the credential.
 
 ### The check
 
-`node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs` (also `pnpm sensitive-credentials:check`) reads
+`node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs` (also `pnpm academorix check sensitive-credentials`) reads
 the endpoint inventory (`apps/e2e/src/__tests__/api/inventory.json`, which `pnpm api:inventory --check` keeps fresh)
 and walks every request field and every response field at any depth. A field is credential-shaped when
 one word of its name (split at camelCase humps and `_` / `-`) is `token`, `password`, `secret`, `code`,
@@ -152,7 +152,7 @@ When the check fails:
 
 - **It is a credential**: add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`
   (and `pnpm api:catalogue`). Never list it. A `sensitive` row is never an AI or MCP tool (the
-  assistant's safety lines refuse it), so regenerate `pnpm api:mcp-manifest` and `pnpm ai:tool-table`.
+  assistant's safety lines refuse it), so regenerate `pnpm academorix gen mcp-manifest` and `pnpm academorix gen ai-tool-table`.
 - **It is not a credential**: add the field to the allow-list with its reason. `fields` holds a name or
   path suffix that is never a credential anywhere in the API (`idempotencyKey`, `sportKey`,
   `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`

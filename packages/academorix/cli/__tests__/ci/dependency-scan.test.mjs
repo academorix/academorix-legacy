@@ -231,8 +231,13 @@ test("security-scans.yml: read-only, each tool = mise.toml's pin and checksum-ch
   ])
     assert.ok(wf.includes(`- "${path}"`), `pull_request paths include ${path}`);
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(
-    pkg.scripts["deps:scan"],
-    "node packages/academorix/cli/src/core/scripts/check/dependency-scan.mjs",
+  // ACA-2999: a command, not a root script
+  assert.equal(pkg.scripts["deps:scan"], undefined);
+  assert.match(
+    readFileSync(
+      join(root, "packages/academorix/cli/src/core/commands/check/dependency-scan.command.mjs"),
+      "utf8",
+    ),
+    /check\/dependency-scan\.mjs/,
   );
 });

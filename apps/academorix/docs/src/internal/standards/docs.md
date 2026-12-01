@@ -5,7 +5,7 @@ How to write a Help Centre article (`apps/academorix/docs/src/content/docs/<prod
 section 7 of the docs plan (ACA-2680, ACA-2685). The fields at the top of a page are in
 [docs-frontmatter.md](docs-frontmatter.md). How the site looks is in [ui.md](ui.md).
 
-`pnpm docs:lint` checks what a script can see (see [What the lint checks](#what-the-lint-checks)).
+`pnpm academorix check docs-lint` checks what a script can see (see [What the lint checks](#what-the-lint-checks)).
 The Docs checker reads the rest against the code. A page that fails either does not merge.
 
 ## Write from the code
@@ -111,7 +111,7 @@ frontmatter ([docs-frontmatter.md](docs-frontmatter.md)). A "Coming" product get
 
 ## What the lint checks
 
-`pnpm docs:lint` (`apps/academorix/docs/scripts/docs-lint.mjs`, rules in `apps/academorix/docs/src/functions/style-lint.ts`) reads
+`pnpm academorix check docs-lint` (`apps/academorix/docs/scripts/docs-lint.mjs`, rules in `apps/academorix/docs/src/functions/style-lint.ts`) reads
 every article and fails on a new finding. It also runs inside `pnpm --filter @academorix/docs lint`,
 so CI runs it.
 
@@ -136,7 +136,7 @@ Arabic and Russian banned-word lists wait for a native reader.
 Run it on your pages while you write:
 
 ```bash
-pnpm docs:lint                                         # every article
+pnpm academorix check docs-lint                                         # every article
 node apps/academorix/docs/scripts/docs-lint.mjs apps/academorix/docs/src/content/docs/pay/refunds/refunds.mdx
 node apps/academorix/docs/scripts/docs-lint.mjs --all             # also the known debt
 ```
@@ -147,7 +147,7 @@ only comes down:
 
 - A new page has no entry: it must be clean.
 - An older page may not get worse. One more finding of a rule fails.
-- When you fix an older page, run `pnpm docs:lint --write-baseline` and commit the lower numbers.
+- When you fix an older page, run `pnpm academorix check docs-lint --write-baseline` and commit the lower numbers.
   The script refuses while any page is over its numbers.
 
 ## Keeping pages true
@@ -164,7 +164,7 @@ GitHub workflow (GitHub is for deploy and distribution only). Until Phase 1 of t
 (owner decision 11): a pull request that changes the console, the app or a catalogue and has no
 valid line gets a warning, never a red gate. After Phase 1 it blocks for those paths (`--strict`).
 
-**Every night,** `pnpm docs:check` (`apps/academorix/docs/scripts/docs-check.mjs`, `apps/academorix/docs/src/functions/drift.ts`)
+**Every night,** `pnpm academorix check docs-check` (`apps/academorix/docs/scripts/docs-check.mjs`, `apps/academorix/docs/src/functions/drift.ts`)
 compares each article with the code as it is now. It is built on `guides:check` and runs in the
 nightly full run (`packages/academorix/cli/src/core/scripts/ci/full-checks.sh`). It never fails the run: it is a report.
 
@@ -187,10 +187,10 @@ the Linear ledger, and each page with a broken finding becomes one "new issue" l
 never two. docs:check never writes to Linear itself.
 
 ```bash
-pnpm docs:check                                        # the report
-pnpm docs:check --ledger <file> [--review]             # append new-issue lines
-pnpm docs:check --strict                               # exit 1 on a broken finding
+pnpm academorix check docs-check                                        # the report
+pnpm academorix check docs-check --ledger <file> [--review]             # append new-issue lines
+pnpm academorix check docs-check --strict                               # exit 1 on a broken finding
 ```
 
 To clear an entry, fix the page (and set its `updated` day) or fix the code, then run
-`pnpm docs:check` again.
+`pnpm academorix check docs-check` again.

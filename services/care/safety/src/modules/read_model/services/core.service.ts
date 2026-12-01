@@ -217,10 +217,7 @@ export async function requireConsentDecider(
     // self branch below). Safety's copy of the login is null for an athlete under 13 or who has
     // left (a login linked while archived never reached it), so people is asked too, from the
     // stored login itself; if people does not answer, nothing is decided (fails closed).
-    if (
-      kind !== null &&
-      (athlete.athleteUserId === a.userID || (await isOwnLoginInPeople(a, athleteId)))
-    )
+    if (kind !== null && (await isAthleteOwnLogin(a, athlete)))
       return requireSelfDecider(em, a, athleteId, kind);
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
     if (kind === "ai" && !guardianDecides(ageOf(athlete)))
@@ -257,6 +254,21 @@ async function isOwnLoginInPeople(a: Caller, athleteId: string): Promise<boolean
     });
     throw e;
   }
+}
+
+/**
+ * Hotfix #6 (ACA-2584): whether the caller is this athlete's own login. Safety's copy of the login
+ * first (null for an athlete under 13 or who has left), else people's answer from the stored login
+ * itself (any status, any age). People not answering throws, so the caller's decision is refused
+ * (fails closed). The one check every consent writer uses: `requireConsentDecider`,
+ * `recordOwnConsents` (people's `setConsents`), `giveFamilyConsent` and `recordPaperConsentForm`.
+ */
+export async function isAthleteOwnLogin(
+  a: Caller,
+  athlete: Pick<Athlete, "id" | "athleteUserId">,
+): Promise<boolean> {
+  if (athlete.athleteUserId != null && athlete.athleteUserId === a.userID) return true;
+  return isOwnLoginInPeople(a, athlete.id as string);
 }
 
 /** The athlete themself, from their own login: reads and decides only from 18, else not_found. */

@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BaseClient } from "../generated/encore/base";
 import { notifications } from "../generated/encore/notifications";
+import { people } from "../generated/encore/people";
 import type { RouteContext } from "./routes";
+import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { OPS_ROUTES } from "./routes-ops";
 
 /*
@@ -55,5 +57,27 @@ describe("G5: revoking a push device", () => {
     await OPS_ROUTES.unregisterPushDevice!.impl(c)({ token: TOKEN });
     expect(calls.map((x) => x.method)).toEqual(["POST"]);
     expectBodyOnly(calls[0]!, TOKEN);
+  });
+});
+
+describe("R1: the family invite preview", () => {
+  const INVITE = "ten_0000000000000000000001.fake-invite-secret-0001";
+
+  it("the generated client POSTs the invite token in the body, never the path", async () => {
+    const { base, calls } = transport();
+    await new people.ServiceClient(base).previewFamilyInvite({ token: INVITE });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.method).toBe("POST");
+    expect(calls[0]!.path).toBe("/people/invites/preview");
+    expectBodyOnly(calls[0]!, INVITE);
+  });
+
+  it("the join screen's contract call (useFamilyInvitePreview) reaches the body form", async () => {
+    const { base, calls } = transport();
+    const c = { enc: { people: new people.ServiceClient(base) } } as unknown as RouteContext;
+    expect(FAMILY_INVITE_ROUTES.previewFamilyInvite!.endpoint).toBe("POST /people/invites/preview");
+    await FAMILY_INVITE_ROUTES.previewFamilyInvite!.impl(c)(INVITE);
+    expect(calls.map((x) => x.method)).toEqual(["POST"]);
+    expectBodyOnly(calls[0]!, INVITE);
   });
 });

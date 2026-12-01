@@ -131,6 +131,8 @@ const tenancyShared = {
 const inviteeSide = {
   previewFamilyInvite:
     "The invite link's preview (nobody signed in yet): how a guardian joins the academy.",
+  previewFamilyInviteByPath:
+    "The invite preview's legacy path form for older app builds (ACA-2952 R1): how a guardian joins.",
   myFamilyInvites:
     "The signed-in account's open invites across academies (none chosen yet): how a guardian joins.",
   acceptFamilyInvite:

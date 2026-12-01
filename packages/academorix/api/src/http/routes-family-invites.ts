@@ -5,8 +5,9 @@ import type { HttpRoute } from "./routes";
 export const FAMILY_INVITE_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
   previewFamilyInvite: {
     service: "people",
-    endpoint: "GET /people/invites/preview/:token",
-    impl: (c) => (token) => c.enc.people.previewFamilyInvite(token),
+    // ACA-2952 R1: the token in the body, never the path.
+    endpoint: "POST /people/invites/preview",
+    impl: (c) => (token) => c.enc.people.previewFamilyInvite({ token }),
   },
   myFamilyInvites: {
     service: "people",

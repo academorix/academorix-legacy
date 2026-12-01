@@ -93,7 +93,7 @@ const PUBLIC_GET = {
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
   "GET /people/invites/preview/:token": [
     "READ",
-    "invite preview; accepting is PUT/POST with a session",
+    "LEGACY invite preview for older app builds (ACA-2952 R1: the body form is POST /people/invites/preview); a hint only once identity.appLinksInFragment is on; accepting is PUT with a session",
   ],
   "GET /people/public/:tenantId/registration-options": ["READ", "public registration form options"],
   "GET /public/authority/invitations/:token": [

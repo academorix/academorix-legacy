@@ -11,6 +11,7 @@ import {
   moduleRows,
   moduleSettingKeys,
   moduleState,
+  requirementHref,
 } from "../model.ts";
 
 describe("K3 module settings (ACA-1202)", () => {
@@ -90,5 +91,47 @@ describe("K3 module settings (ACA-1202)", () => {
     const ids = new Set([...registry.matchAll(/^\s{4}id: "([^"]+)",$/gm)].map((m) => m[1]));
     for (const [module, list] of Object.entries(MODULE_SETTINGS_ITEMS))
       for (const id of list ?? []) assert.ok(ids.has(id), `${module}: ${id} is not a registry id`);
+  });
+});
+
+describe("installed by default (ACA-2564)", () => {
+  it("reads the install state when there is one, else the switch and the plan", () => {
+    assert.equal(moduleState("payments", true, ["payments"], "needs_setup"), "needsSetup");
+    assert.equal(moduleState("community", false, ["athletes"], "coming"), "coming");
+    assert.equal(moduleState("payments", true, null, "active"), "on");
+    assert.equal(moduleState("payments", false, ["athletes"], "not_in_plan"), "notInPlan");
+    assert.equal(moduleState("payments", true, null, null), "on");
+  });
+
+  it("lists what runs, then what needs setup, then what is coming, then the rest", () => {
+    const states = { a: "off", b: "coming", c: "needsSetup", d: "on" } as const;
+    const rows = moduleRows(
+      ["a", "b", "c", "d"] as const,
+      (k) => k,
+      (k) => states[k],
+      "en",
+    );
+    assert.deepEqual(
+      rows.map((r) => r.key),
+      ["d", "c", "b", "a"],
+    );
+  });
+
+  it("links a requirement to its centre row only while the academy owes it", () => {
+    const req = {
+      id: "payout_details",
+      type: "provider",
+      source: "register",
+      register: "payout_details",
+      blocks: true,
+    } as const;
+    assert.equal(
+      requirementHref({ requirement: req, status: "to_do" }),
+      "/settings/requirements#payout_details",
+    );
+    assert.equal(requirementHref({ requirement: req, status: "met" }), null);
+    assert.equal(requirementHref({ requirement: req, status: "unknown" }), null);
+    const platform = { ...req, source: "platform", type: "platform", register: null } as const;
+    assert.equal(requirementHref({ requirement: platform, status: "coming" }), null);
   });
 });

@@ -1,5 +1,6 @@
 # plumbing-tests — the CI plumbing's own stub tests (follow-ups 2, 12 and 18 of the lead's file): the shell tests next to the
-# actions (.github/actions/*/__tests__/*.test.sh) and next to the CI tools (packages/academorix/cli/__tests__/*/*.test.sh) prove the slot lock, the daemon
+# actions (.github/actions/*/__tests__/*.test.sh) and every shell test of the CLI (packages/academorix/cli/**/*.test.sh, wherever its
+# __tests__ folder sits: __tests__/<area>/ or src/core/scripts/<area>/__tests__/) prove the slot lock, the daemon
 # check, the Encore install, the container clean-up and the lock helpers with stubs, and nothing ran them. They run here when
 # the plumbing changes, on a GitHub-hosted runner (one job per VM: the tests' fixed local ports and /tmp locks cannot clash
 # with another job). This is a visible check, not a merge gate: it is not listed as required.
@@ -11,8 +12,10 @@ on:
       - .github/actions/**
       - .github/workflows/backend.yml
       - .github/workflows/plumbing-tests.yml
-      - packages/academorix/cli/__tests__/*/*.test.sh
+      - packages/academorix/cli/**/*.test.sh
       - packages/academorix/cli/src/core/scripts/ci/ci-*.sh
+      - packages/academorix/cli/src/core/scripts/deploy/cost-gate.sh
+      - packages/academorix/cli/src/core/scripts/deploy/encore-test-db-reset.sh
   workflow_dispatch:
 
 permissions:
@@ -29,13 +32,24 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+      - name: Every tracked shell test of the actions and the CLI is in the loop below (an orphan fails)
+        # ACA-2958 wb2: Window B moved encore-test-db-reset.test.sh to src/core/scripts/deploy/__tests__/, outside the old
+        # __tests__/*/ glob, and it ran nowhere. The same check runs as packages/academorix/cli/__tests__/ci/plumbing-tests-coverage.test.mjs.
+        shell: bash
+        run: |
+          set -u
+          shopt -s globstar nullglob
+          picked=$(printf '%s\n' .github/actions/*/__tests__/*.test.sh packages/academorix/cli/**/*.test.sh | sort -u)
+          orphans=$(git ls-files -- '.github/actions/*.test.sh' 'packages/academorix/cli/*.test.sh' | sort -u | comm -23 - <(echo "$picked"))
+          if [ -n "$orphans" ]; then echo "::error::shell tests the loop never runs: $orphans"; exit 1; fi
+          echo "every tracked shell test is picked up ($(echo "$picked" | grep -c .))"
       - name: Run every shell test of the CI plumbing
         shell: bash
         run: |
           set -u
           failed=()
-          shopt -s nullglob
-          for t in .github/actions/*/__tests__/*.test.sh packages/academorix/cli/__tests__/*/*.test.sh; do
+          shopt -s globstar nullglob
+          for t in .github/actions/*/__tests__/*.test.sh packages/academorix/cli/**/*.test.sh; do
             echo "::group::$t"
             if bash "$t"; then echo "PASS $t"; else echo "::error::$t failed"; failed+=("$t"); fi
             echo "::endgroup::"

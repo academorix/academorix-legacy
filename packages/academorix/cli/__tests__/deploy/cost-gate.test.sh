@@ -3,7 +3,7 @@
 # the 80% rule, Expo's own usage, single-use owner approvals (never from an agent session), failed builds charged, unpriced commands.
 #   bash packages/academorix/cli/__tests__/deploy/cost-gate.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/../../src/core/scripts/deploy" && pwd) # the script under test (Window B keeps tests in __tests__)
 work=$(mktemp -d /tmp/cg.XXXXXX); trap 'rm -rf "$work"' EXIT
 fail=0; ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; fail=1; }
 

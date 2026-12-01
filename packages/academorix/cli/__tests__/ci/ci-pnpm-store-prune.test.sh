@@ -3,7 +3,7 @@
 # pnpm through PNPM_CONFIG_STORE_DIR, and keeps pnpm's exit code.
 #   bash packages/academorix/cli/__tests__/ci/ci-pnpm-store-prune.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/../../src/core/scripts/ci" && pwd) # the script under test (Window B keeps tests in __tests__)
 work=$(mktemp -d /tmp/ps.XXXXXX); trap 'rm -rf "$work"' EXIT
 fail=0; ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; fail=1; }
 mkdir -p "$work/store"; head -c 100000 /dev/zero >"$work/store/blob"

@@ -8,6 +8,7 @@
  * `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import "../../../tools/scripts/ts-resolve.mjs";
@@ -34,6 +35,11 @@ const { ogAddOnFrame } = await import("../lib/marketing/og/addon-frame.ts");
 const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.ts`);
 const { integrationBySlug } = await import("../components/land/sections/integrations/catalogue.ts");
 const { DEMO_HREF, START_TRIAL_HREF } = await import("../lib/marketing/site.ts");
+const { storeAppStatus } = await import("../lib/apps-store/store-status.ts");
+const { addOnStoreStatus } = await import("../../../packages/academorix/domain/src/app-install.ts");
+const STORE_CATALOGUE = JSON.parse(
+  readFileSync(new URL("../lib/apps-store/catalogue.generated.json", import.meta.url), "utf8"),
+);
 
 /** Off sale (CTO 28 Nov): the price book marks it Coming. */
 const COMING = ["ads-connector"];
@@ -431,19 +437,24 @@ test("Own WhatsApp number is Coming until production has a WhatsApp number, and 
     );
   }
 
-  // /product/apps: the row is Coming with its price, and the WhatsApp service tile is Coming.
-  const apps = GROW_DOCS.find((d) => d.slug === "product-apps");
-  const row = apps.sections
-    .find((s) => s._type === "growPrices")
-    .groups.flatMap((g) => g.rows)
-    .find((r) => r.name === "Own WhatsApp number");
-  assert.deepEqual(row.status, { kind: "coming", label: "Coming" });
-  assert.ok(
-    row.cells.some((c) => c.kind === "price"),
-    "keeps its price",
-  );
-  assert.ok(!/free connection/.test(row.statusNote ?? ""));
-  const works = apps.sections.find((s) => s._type === "growProviders");
-  const tile = works.rows.find((r) => r.title === "WhatsApp").providers[0];
-  assert.equal(tile.coming, true);
+  // The Apps store (which /product/apps sends people to since ACA-2608) reads the same answer: Own
+  // WhatsApp number and the WhatsApp connection are Coming in every environment, whatever the Ops
+  // record says, in the status source and in the generated catalogue the store serves; the
+  // console's server says the same (`addOnStoreStatus`).
+  for (const env of ["development", "staging", "production"]) {
+    for (const chip of [null, "live"]) {
+      const record = chip ? new Map([[addOnChipKey("whatsapp-number"), chip]]) : null;
+      assert.equal(
+        storeAppStatus({ kind: "addOn", id: "whatsapp_number" }, env, { record }),
+        "coming",
+        `${env} ${chip}`,
+      );
+      assert.equal(addOnStoreStatus("whatsapp_number", chip, true), "coming", String(chip));
+    }
+    assert.equal(storeAppStatus({ kind: "connection", slug: "whatsapp" }, env), "coming", env);
+    for (const id of ["whatsapp-number", "whatsapp"]) {
+      const entry = STORE_CATALOGUE.entries.find((e) => e.id === id);
+      assert.equal(entry.availability[env].status, "coming", `${id} ${env}`);
+    }
+  }
 });

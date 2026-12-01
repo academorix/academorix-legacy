@@ -1151,6 +1151,10 @@ export const SERVICE_ERROR_CODES = [
   "assistant_connector_invalid_input",
   "assistant_connector_token_already_shown",
   "assistant_connector_token_retired",
+  // ACA-2952: Cloudflare Turnstile on the public AI (public-turnstile.ts)
+  "assistant_turnstile_failed",
+  "assistant_turnstile_required",
+  "assistant_turnstile_unavailable",
   // AI data residency (services/insights/assistant/residency.ts, ACA-2747): one per refusal
   "assistant_residency_region_unknown",
   "assistant_residency_region_not_open",
@@ -1310,6 +1314,7 @@ export const SERVICE_ERROR_CODES = [
   "showcase_alt_text_required",
   "showcase_piece_rendering",
   "showcase_version_conflict",
+  "showcase_staff_photo_notice_pending",
   // video analysis: the season in review reel for families (L-C1, ACA-1452, video.seasonReel)
   "video_season_reel_ask_a_guardian",
   "video_season_reel_consent_text_changed",

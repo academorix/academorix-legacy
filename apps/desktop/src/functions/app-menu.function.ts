@@ -2,7 +2,10 @@
 // Purpose: the Electron app's window menu, a port of the Tauri shell's (native.rs `window_menu`, `on_menu_event`): the same
 //          ids, order and rules, the words the console sends, the accelerators of the console's one shortcut table.
 // Boundary: pure; main turns the rows into Electron menu items and runs the commands. Items Electron has no window or
-//           updater for yet (check-in station, schedule window, updates) are not offered.
+//           updater for yet (check-in station, schedule window, updates) are not offered. The module items (File's "new"
+//           part, most of Go, the menu bar's and the Dock's commands) come from the list the console's modules declare
+//           (`menu.set_commands`, ACA-2856); the shell keeps About, Settings, Hide, Quit, Sign in / out, the Edit roles,
+//           View, Window and Help.
 // Runtime: Electron main process.
 // Governing contract: README "The desktop layer"; src-tauri/src/native.rs; docs/standards/ui.md "Desktop shell feel".
 
@@ -19,7 +22,15 @@ import {
   ZOOM_MIN,
   ZOOM_STEP,
 } from "../constants/menu.constant.ts";
-import type { MenuCommand, MenuRole, MenuRow, MenuState, TopMenu } from "../types/shell.type.ts";
+import type {
+  MenuCommand,
+  MenuRole,
+  MenuRow,
+  MenuState,
+  ShellCommand,
+  TopMenu,
+} from "../types/shell.type.ts";
+import { commandAccelerator, isListedCommand, placed } from "./command-list.function.ts";
 
 export interface MenuModel {
   /** `process.platform`. */
@@ -33,6 +44,8 @@ export interface MenuModel {
   typing: boolean;
   /** A build that is not production: Help offers "Show welcome again". */
   testing: boolean;
+  /** The commands the console's modules declared (`menu.set_commands`), already checked; shown only while signed in. */
+  commands: readonly ShellCommand[];
 }
 
 export const SIGNED_OUT: MenuState = Object.freeze({
@@ -48,8 +61,6 @@ const words = (m: MenuModel, raw: string) => (mac(m) ? raw.replaceAll("&", "") :
 
 const label = (m: MenuModel, id: string, fallback: string) => words(m, m.labels[id] ?? fallback);
 
-const allows = (m: MenuModel, id: string) => m.state.signedIn && m.state.enabled.includes(id);
-
 function accelerator(m: MenuModel, id: string): string | null {
   if (m.typing && !WHILE_TYPING.includes(id)) return null;
   return MENU_ACCELERATORS[id] ?? null;
@@ -64,6 +75,17 @@ function item(m: MenuModel, id: string, enabled = true): MenuRow {
     enabled,
     accelerator: accelerator(m, id),
   };
+}
+
+/**
+ * A command row: the console's word, the accelerator from main's own table, shown once (a command placed in File and Go
+ * carries its keys on the first only, so one chord never names two items).
+ */
+function commandItem(m: MenuModel, c: ShellCommand, keys: Set<string>): MenuRow {
+  const chord = commandAccelerator(c.shortcut, m.typing);
+  const first = chord !== null && !keys.has(chord) ? chord : null;
+  if (first !== null) keys.add(first);
+  return { kind: "item", id: c.id, label: words(m, c.label), enabled: true, accelerator: first };
 }
 
 /** An OS item; its words come from the console (`os-<name>`), else Electron's own. */
@@ -129,6 +151,7 @@ function academies(m: MenuModel): MenuRow | null {
 /** The window menu in the order of native.rs `window_menu`; a menu with nothing to offer is left out. */
 export function appMenu(m: MenuModel): TopMenu[] {
   const signedIn = m.state.signedIn;
+  const keys = new Set<string>();
   const app: MenuRow[] = [];
   if (mac(m)) app.push(role(m, "about"), SEP);
   // Settings needs the console; signed out it is there, greyed, where people look for it.
@@ -145,7 +168,9 @@ export function appMenu(m: MenuModel): TopMenu[] {
   app.push(role(m, "quit"));
 
   const file: MenuRow[] = [];
-  if (allows(m, "new-athlete")) file.push(item(m, "new-athlete"), SEP);
+  // File's "new" part: what the modules declared (register an athlete …), first, as before.
+  for (const c of placed(m.commands, "file.new", signedIn)) file.push(commandItem(m, c, keys));
+  file.push(SEP);
   file.push(signedIn ? item(m, "sign-out") : item(m, "sign-in"), SEP, role(m, "close"));
 
   const edit: MenuRow[] = [
@@ -196,13 +221,13 @@ export function appMenu(m: MenuModel): TopMenu[] {
     top("menu-view", view),
   ];
   if (signedIn) {
-    // Everything in Go needs a session, so signed out the menu is not there at all.
-    const go: MenuRow[] = [item(m, "palette"), item(m, "search"), item(m, "assistant"), SEP];
-    for (const id of ["today", "reception"]) if (allows(m, id)) go.push(item(m, id));
+    // Everything in Go needs a session, so signed out the menu is not there at all; a Go with nothing in it neither.
+    const go: MenuRow[] = placed(m.commands, "go", signedIn).map((c) => commandItem(m, c, keys));
     go.push(SEP);
     const switcher = academies(m);
     if (switcher) go.push(switcher);
-    menus.push(top("menu-go", go));
+    const goMenu = top("menu-go", go);
+    if (goMenu.rows.length) menus.push(goMenu);
   }
   menus.push(top("menu-window", windowRows), top("menu-help", help));
   // Off a Mac the first menu (Settings, Quit) joins File, as native.rs does: no menu named after the app.
@@ -252,7 +277,20 @@ export function menuCommand(id: string, m: MenuModel): MenuCommand {
       ? { kind: "page", id }
       : { kind: "none" };
   }
+  // A command the console's modules declared: only its id goes back (`menu:command`); main runs nothing for it.
+  if (isListedCommand(m.commands, id, signedIn)) return { kind: "command", id };
   return Object.hasOwn(PAGE_ITEMS, id) ? { kind: "page", id } : { kind: "none" };
+}
+
+/** The macOS Dock menu: the commands placed there, signed in only (no accelerators: the Dock shows none). */
+export function dockRows(m: MenuModel): MenuRow[] {
+  return placed(m.commands, "dock", m.state.signedIn).map((c) => ({
+    kind: "item",
+    id: c.id,
+    label: words(m, c.label),
+    enabled: true,
+    accelerator: null,
+  }));
 }
 
 /** The page's zoom after a View → zoom item: reset, or a 10% step within half and double. */

@@ -16,7 +16,7 @@ import { useGuardedSignOut } from "@/components/inspector-status";
 import { BoundDevicesBlock } from "@/components/presence/bound-devices";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { OverlayConfirm } from "@/components/overlay";
 import { MyOfficialPhotoBlock } from "@/components/settings/official-photo";
 import { ActionLink } from "@/components/pressable";

@@ -136,7 +136,7 @@ function bookingTool(runs: unknown[]): WriteTool {
     preview: async (i) => {
       const { session, athlete } = i as { session: string; athlete: string };
       return {
-        preview: { title: "Book U10 training for Maya?", lines: ["Paid from credits"] },
+        preview: { title: "Book U10 training for Maya?", lines: ["Paid from pack sessions"] },
         subject: { sessionId: `evt_${session}`, athleteId: `ath_${athlete}` },
       };
     },

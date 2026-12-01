@@ -24,8 +24,11 @@ export const OUTPUTS = {
 };
 
 const KEY_SHAPE = /^[a-z]+(?:\.[a-z_]+)+$/;
-/** A shell event (`desktop:menu`) or a desk hardware event (`peripherals.scan`, ACA-2792). */
-const EVENT_SHAPE = /^(?:desktop:[a-z-]+|peripherals\.[a-z_]+)$/;
+/**
+ * `desktop:` for the shell's events, `menu:` for a click on a command the console's modules declared (`menu:command`,
+ * ACA-2856), or a desk hardware event (`peripherals.scan`, ACA-2792).
+ */
+const EVENT_SHAPE = /^(?:(?:desktop|menu):[a-z-]+|peripherals\.[a-z_]+)$/;
 
 /**
  * The keys registered apart from the shell's: each group's keys (by prefix) get their own generated register function,

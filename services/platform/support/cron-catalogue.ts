@@ -654,6 +654,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-dsl-rota-delivery-check",
+    title:
+      "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
+    schedule: "every 1m",
+    service: "care/safety",
+  },
+  {
     name: "safety-emergency-betterstack-heartbeat",
     title:
       "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
@@ -747,6 +754,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "support-app-request-mail",
+    title: "Mail app requests from the Apps store that the support mailbox does not have yet",
+    schedule: "every 15m",
+    service: "platform/support",
+  },
+  {
+    name: "support-app-request-retention",
+    title: "Delete app requests older than 90 days",
+    schedule: "40 3 * * *",
+    service: "platform/support",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
@@ -828,6 +847,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-realm-host-sweep",
     title: "Re-check organization and authority sign-in hosts",
     schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-staff-photo-leaver-check",
+    title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
+    schedule: "every 15m",
     service: "platform/tenancy",
   },
   {

@@ -7,7 +7,7 @@ import { isTokenPage } from "@/lib/recognition/token-pages";
 
 import { AiMark } from "../brand/ai-mark";
 import { useSiteCopy } from "../util/site-copy";
-import { HELP_OPEN_EVENT, helpEnabled } from "./ask";
+import { HELP_OPEN_EVENT, helpStatus } from "./ask";
 
 /*
  * The site assistant "Ask Academorix AI" (board LandHelpChat), on every page: the launcher at the
@@ -37,6 +37,8 @@ function HelpChatDock() {
   const { locale, settings } = useSiteCopy();
   const copy = settings.helpChat;
   const [enabled, setEnabled] = useState(false);
+  // The public Turnstile site key, only while the backend asks for the check (ACA-2952).
+  const [siteKey, setSiteKey] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   // The panel was asked for once: it stays mounted (hidden while closed) so the conversation
   // survives a close for as long as the page is open.
@@ -49,8 +51,10 @@ function HelpChatDock() {
     if (!copy) return;
     const ctl = new AbortController();
     const check = () => {
-      void helpEnabled(ctl.signal).then((on) => {
-        if (!ctl.signal.aborted) setEnabled(on);
+      void helpStatus(ctl.signal).then((status) => {
+        if (ctl.signal.aborted) return;
+        setEnabled(status.enabled);
+        setSiteKey(status.siteKey);
       });
     };
     const w = window as IdleWindow;
@@ -97,7 +101,14 @@ function HelpChatDock() {
     <div className="hc-dock" data-open={open && ready ? "" : undefined}>
       {wanted ? (
         <Suspense fallback={null}>
-          <Panel copy={copy} locale={locale} open={open} onClose={close} onReady={onReady} />
+          <Panel
+            copy={copy}
+            locale={locale}
+            open={open}
+            siteKey={siteKey}
+            onClose={close}
+            onReady={onReady}
+          />
         </Suspense>
       ) : null}
       {/* states: hover, pressed, focus-visible and loading are in styles/land/help-chat.css (.hc-btn) */}

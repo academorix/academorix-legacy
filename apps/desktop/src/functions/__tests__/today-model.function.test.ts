@@ -128,3 +128,18 @@ test("the rows: launcher (with its shortcut), show, then each section under its 
   });
   assert.deepEqual(empty.at(-1), { kind: "note", label: "No sessions today" });
 });
+
+test("menu bar commands sit after Show, each acting by its id alone (ACA-2856)", () => {
+  const rows = trayEntries(
+    { ...LAUNCHER_OFF, enabled: true, openLauncher: "Open the launcher", openApp: "Show" },
+    [{ id: "today", label: "Today's schedule" }],
+  );
+  assert.deepEqual(rows[2], {
+    kind: "item",
+    id: "command:today",
+    label: "Today's schedule",
+    action: { kind: "command", id: "today" },
+    shortcut: false,
+  });
+  assert.deepEqual(trayEntries(LAUNCHER_OFF, [{ id: "today", label: "Today's schedule" }]), []);
+});

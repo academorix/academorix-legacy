@@ -1099,6 +1099,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Guardian attestation (ACA-2550, Legal v2.2 T04; `services/academy/people/guardian-attestation.ts`):
+   * a guardian states they are 18 or older and the child's parent or legal guardian, or act with
+   * that person's authority (`GUARDIAN_ATTESTATION_TEXT`, `@academorix/domain`), before asking for a
+   * place in the family app or on the public link, and before accepting a family invite. On, a
+   * request without it is refused; off, nothing is refused. A valid attestation is stored as
+   * evidence (who, when, text version) whatever this says. OFF everywhere until the apps show the
+   * attestation step (owner law, FIG-88 30 Nov: HIGH items ship with their flag off; turning it on
+   * before the apps send it would refuse every registration), then on in staging, then production by
+   * a Platform Operator. Read per request by people; a read that fails keeps the last value read,
+   * else off. Global only.
+   */
+  "people.guardianAttestation": {
+    label: "Guardians confirm they are 18+ and can act for the child",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.
@@ -1815,6 +1835,20 @@ export const CAPABILITY_FLAGS = {
    */
   "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
   /**
+   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/insights/assistant/
+   * public-turnstile.ts): while on, `POST /assistant/public/help` and `POST /assistant/public/docs-help`
+   * need a Turnstile token (actions `public-help`, `docs-help`), checked before the per-visitor
+   * limit and any model call. FAIL CLOSED: a missing token, a failed check, another host or form, an
+   * unreachable Cloudflare or an unset key refuse, and an unreadable flag counts as on. The status
+   * endpoints hide the AI while a key is missing. Off in every environment (inert) until the CTO
+   * has applied infra/cloudflare and the owner has placed `TurnstileSecretKey` and
+   * `TurnstileSiteKey`. Global only.
+   */
+  "ai.publicHelp.turnstile": offEverywhere(
+    "Academorix AI: the public AI asks for a Cloudflare Turnstile check",
+    false,
+  ),
+  /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
    * approved catalogue versions (the code stays the seed and the fallback). Global; one flag so a
@@ -2508,6 +2542,59 @@ export const CAPABILITY_FLAGS = {
    * turns it on for an academy.
    */
   "desktop.launcher": onInStagingOnly("Desktop app: launcher shortcut and menu bar", true),
+  /*
+   * The Apps store's pilot switches (ACA-2603, CTO ruling 3, 29 Nov 2026): the one status source of
+   * the store (apps/web `lib/apps-store/store-status.ts`) shows an app Coming wherever its switch is
+   * off and Live once it is on, with no list of Coming apps in code. A Coming app never carries a
+   * price or an install card. On in development and staging so testers see the app; OFF in
+   * production and in no all-on list until the owner turns each one on. Platform only (one answer
+   * for the public store, never per academy).
+   */
+  "apps.payments.live": {
+    label: "Apps store: Payments is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "Payments (card payments through Stripe Connect) shows Coming in the Apps store while this is off.",
+  },
+  "apps.adsConnector.live": {
+    label: "Apps store: The Ads connector is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "The Ads connector (trial bookings reported to the ad platforms) shows Coming in the Apps store while this is off.",
+  },
+  "apps.liveStreaming.live": {
+    label: "Apps store: Live streaming is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "Live streaming (sessions and matches streamed to the academy community) shows Coming in the Apps store while this is off.",
+  },
+  "apps.payrollWps.live": {
+    label: "Apps store: Payroll and WPS is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "Payroll and WPS (pay runs and WPS salary files) shows Coming in the Apps store while this is off.",
+  },
+  "apps.brandedStoreApp.live": {
+    label: "Apps store: The Branded store app is live",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+    note: "The Branded store app (the academy's own app in the Apple and Google stores) shows Coming in the Apps store while this is off.",
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

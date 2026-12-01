@@ -1,10 +1,12 @@
 import { normalizePath } from "@academorix/analytics";
 import { useTrack } from "@academorix/analytics/native";
 import { useHelpForRoute, useSupportGrants } from "@academorix/api/react";
+import { STATUS_URL } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ListGroup, Skeleton } from "heroui-native";
 import {
+  Activity,
   BookOpen,
   KeyRound,
   LifeBuoy,
@@ -29,7 +31,8 @@ type Entry = "settings" | "profile" | "panel";
 
 /**
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6): the articles for the screen the person came
- * from (`?from=`), the Help Centre, "Contact support", "Grant support access" and the list of
+ * from (`?from=`), the Help Centre, "Contact support", "Grant support access", "System status"
+ * (ACA-2938, the public status page) and the list of
  * support access given. Support is in the app and runs on Zoho Desk: there is no chat. Reached from Settings, every persona's profile and the support-access
  * notification (which links to `/help` with no `from`).
  */
@@ -155,6 +158,14 @@ export default function Help() {
               grants.data ? t("support.mobile.help.activeGrants", { count: active }) : undefined
             }
             href="/help/access"
+          />
+          {/* ACA-2938: the public status page (one shared address, STATUS_URL). */}
+          <NavRow
+            icon={Activity}
+            title={t("support.help.systemStatus")}
+            external
+            testID="help.systemStatus"
+            onPress={() => open(STATUS_URL)}
           />
         </ListGroup>
       </Rise>

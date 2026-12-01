@@ -12,7 +12,7 @@ import { ChoiceCards } from "@/components/fields";
 import { useFieldWords } from "@/components/checklist/use-words";
 import { useInspectorHandshake } from "@/components/handshake/use-handshake";
 import { Loading, PersonAvatar } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { OverlaySheet } from "@/components/overlay";
 import { offerOf, publicLinkOf, SKIP_REASONS, type InspectorPhase } from "@/lib/handshake";

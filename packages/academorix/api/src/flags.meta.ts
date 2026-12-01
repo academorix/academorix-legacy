@@ -339,6 +339,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "people.guardianAttestation": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "guardian 18+ and authority attestation (ACA-2550): off until the apps show the step, then on in staging and production; then on everywhere and the flag removed",
+    removal: "services/academy/people/AGENTS.md (Guardian attestation)",
+  },
   "identity.operatorSignIn": {
     owner: "platform",
     permanent: true,
@@ -878,6 +885,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "off in production until the AI day-1 switch-on gates; the Help Centre Assistant's own switch beside ai.publicHelp (ACA-2732)",
   },
+  "ai.publicHelp.turnstile": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "ACA-2952 (HIGH, Cloudflare-first wave 1): the public AI asks for a Cloudflare Turnstile token, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
+  },
   "ai.publicHelp.dailyCapCredits": {
     owner: "ai",
     permanent: true,
@@ -1293,5 +1306,37 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "on in staging (K2, ACA-1201); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
     removal: "ACA-1201, then onFromLaunch with the Electron cutover",
+  },
+  "apps.payments.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Payments live",
+    removal: "ACA-2603",
+  },
+  "apps.adsConnector.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason:
+      "Apps store pilot switch: off in production until the owner turns the Ads connector live",
+    removal: "ACA-2603",
+  },
+  "apps.liveStreaming.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Live streaming live",
+    removal: "ACA-2603",
+  },
+  "apps.payrollWps.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Payroll and WPS live",
+    removal: "ACA-2603",
+  },
+  "apps.brandedStoreApp.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason:
+      "Apps store pilot switch: off in production until the owner turns the Branded store app live",
+    removal: "ACA-2603",
   },
 };

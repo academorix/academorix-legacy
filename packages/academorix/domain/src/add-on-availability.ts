@@ -43,6 +43,21 @@ export function addOnAvailability(
 export const isAddOnComing = (id: AddOnId, addOns: AvailabilityBook = ADD_ONS): boolean =>
   addOnAvailability(id, addOns) === "coming";
 
+/**
+ * The add-ons on sale that production cannot run yet, because their production configuration is
+ * not set (landing truth, ACA-2971, CTO 1 Dec 2026). Own WhatsApp number: `WHATSAPP_PHONE_NUMBER_ID`
+ * has no production value in `services/lib/env-config.ts`. Each stays listed with its price (owner
+ * decision) and reads Coming wherever a status is decided: the landing (`statusOf`), the Apps store
+ * and the console's server (`addOnStoreStatus`), so nothing offers or installs what production
+ * cannot deliver. The landing's guard (apps/web `scripts/live-claims.test.mjs`) holds this list
+ * against the production values. Take an id off once its production value is set.
+ */
+export const NOT_CONFIGURED_ADD_ONS: readonly AddOnId[] = ["whatsapp_number"];
+
+/** True for an add-on on `NOT_CONFIGURED_ADD_ONS`: Coming until production is configured for it. */
+export const isAddOnNotConfigured = (id: string | null | undefined): boolean =>
+  typeof id === "string" && (NOT_CONFIGURED_ADD_ONS as readonly string[]).includes(id);
+
 /** An entry of the integrations registry, as far as these rules read it (`INTEGRATIONS`). */
 export interface RegisteredIntegration {
   id: string;

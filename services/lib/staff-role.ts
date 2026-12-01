@@ -1,5 +1,7 @@
-/** Roles that are a family, not staff (guardians and athletes) — iam/founder.ts keeps the same set. */
-const FAMILY_ROLES = new Set(["guardian", "parent_guardian", "athlete"]);
+/** Role keys that are a family, not staff (guardians and athletes) — iam/founder.ts keeps the same set. */
+export const FAMILY_ROLE_KEYS: readonly string[] = ["guardian", "parent_guardian", "athlete"];
+
+const FAMILY_ROLES = new Set(FAMILY_ROLE_KEYS);
 
 /** Whether a role key is a family role (guardian, parent / guardian, athlete). */
 export const isFamilyRole = (role: string): boolean => FAMILY_ROLES.has(role);

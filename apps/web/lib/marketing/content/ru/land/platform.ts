@@ -23,7 +23,9 @@ export const STRINGS: Record<string, string> = {
   Leads: "Заявки",
   Trials: "Пробные",
   Registered: "Записаны",
-  Paid: "Оплатили",
+  // The invoice status (the hero's "Term 1 fees" row and the rest of the site); the money bento's
+  // fees board says its column «Оплатили» through `SCOPED` below (ACA-2604 r6).
+  Paid: "Оплачено",
   "Rahman family": "Семья Рахман",
   "Collected this month": "Собрано за месяц",
   "Ledger in step": "Учёт сходится",
@@ -322,7 +324,7 @@ export const STRINGS: Record<string, string> = {
   "The day's numbers are waiting": "Цифры дня уже готовы",
   "Also here": "Также здесь",
   "Term 1 fees by family, sample data: Due, Reminded and Paid; the Rahman family moves to Paid at 16:52":
-    "Оплата за 1-й семестр по семьям, пример данных: к оплате, напомнили и оплачено; семья Рахман переходит в «Оплачено» в 16:52",
+    "Оплата за 1-й семестр по семьям, пример данных: к оплате, напомнили и оплатили; семья Рахман переходит в «Оплатили» в 16:52",
   Due: "К оплате",
   "Saleh family": "Семья Салех",
   "Due today": "Срок сегодня",
@@ -425,6 +427,18 @@ export const STRINGS: Record<string, string> = {
   "Open any one on its own page": "Откройте любую на её странице",
   "Every part of Academorix, by area.": "Все части Academorix по разделам.",
   "Filter by area": "Фильтр по разделу",
+};
+
+/**
+ * The platform page's own words for English the rest of the site translates for another meaning
+ * (ACA-2604 r6, CTO ruling, 30 Nov): read inside the money bento (`platformBento`) before the
+ * shared dictionary. Its fees board moves families from «К оплате» through «Напомнили» to the
+ * families who paid, «Оплатили»; the shared "Paid" stays the invoice status, «Оплачено».
+ */
+export const SCOPED: Record<string, Record<string, string>> = {
+  platformBento: {
+    Paid: "Оплатили",
+  },
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

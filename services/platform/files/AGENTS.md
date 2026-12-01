@@ -126,6 +126,11 @@
   `files.media.takedownDays` (default 30). `copyLibraryMedia` copies the derived WebP into a
   `community_media` or `activity_attachment` slot for the caller with `media_source_id`, so a
   take-down of the source reaches the copy. Never add a purpose to the library without a ruling.
+  Showcase's uses reach families (ACA-683 promotion #8b): `showcaseLibrary` leaves out a staff
+  photo whose staff member has not acknowledged the photo notice line (tenancy's
+  `staffPhotosShown` with `forFamilies`), `libraryMediaShown` names it in `noticePending` (kept in
+  `items` so Showcase's take-down sweep never reads the wait as a take-down) and
+  `libraryMediaContent` refuses its bytes.
 
 ## PII
 

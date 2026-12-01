@@ -8,9 +8,8 @@ import { createPortal } from "react-dom";
 
 import { AuthorityMark } from "@/components/authority-mark";
 import { ExportStatusSheet, useExportRun } from "@/components/export-run";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, StatusChip, PageShell } from "@academorix/console-kit";
 import { useCaseWords } from "@/components/case-kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
   BandsBar,
@@ -26,8 +25,7 @@ import {
   VisitChip,
 } from "@/components/kit";
 import { useMode } from "@/lib/brand";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { SubPageHeader } from "@/components/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";

@@ -25,11 +25,12 @@ import {
   type Page,
 } from "./authz";
 import { idempotencyStore } from "./cache";
-import { evaluatePiece, pieceFormats } from "./checks";
+import { evaluatePiece, pieceFormats, staffPhotoNoticeRefused } from "./checks";
 import { PieceRow, RenderJobRow, type RenderJobEntity, type RenderSpecJson } from "./entities";
 import { pid } from "./ids";
 import { monthWire } from "./month";
 import { getOrm } from "./orm";
+import { noticeBlocks } from "./rules";
 import { jobWire, type JobWire, type MonthWire } from "./wire";
 
 /*
@@ -73,6 +74,15 @@ export const renderPiece = api(
           const orm = await getOrm();
           const { piece, sources } = await withTenant(orm, a, (em) => loadPiece(em, req.id));
           const ev = await evaluatePiece(piece, sources);
+          // A staff photo waiting for its notice acknowledgement: refused with its own code
+          // (ACA-683 promotion #8b), even when a stale client still offers it.
+          if (
+            noticeBlocks(
+              sources.map((s) => s.fileId),
+              ev.noticePending,
+            )
+          )
+            throw staffPhotoNoticeRefused();
           if (!ev.check.ok) {
             const n = ev.check.refusals.reduce((s, r) => s + r.count, 0);
             throw coded.failedPrecondition("showcase_refused", refusedMessage(Math.max(n, 1)));

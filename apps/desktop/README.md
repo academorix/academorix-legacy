@@ -124,6 +124,7 @@ mechanical (NOTICE).
 | `badge.set` | main | `{ count }`: the Dock / taskbar badge (0 clears; only while the badge preference is on) |
 | `menu.set_text` | main | `{ entries: [{ id, label }] }`: the window menu in the person's language |
 | `menu.set_state` | main | `{ signedIn, enabled, academies }`: the window menu follows the session |
+| `menu.set_commands` | main | `{ items: [{ id, label, placement, shortcut }] }`: the modules' commands (ACA-2856, "Commands from modules" below); at most 80, labels of at most 64 characters, all or nothing |
 | `menu.set_typing` | main | `{ typing }`: a text field has the focus (accelerators not marked `whileTyping` lift) |
 | `notify.state` | main | `"prompt"` until the person presses "Turn on notifications" here, then `"granted"`; `"unavailable"` when the OS has none |
 | `notify.allow` | main | `{ title, body? }`: the press; records the empty `notify-asked` marker and shows this first notification at once (macOS asks then); answers `"granted"` or `"unavailable"` |
@@ -139,6 +140,7 @@ mechanical (NOTICE).
 | `desktop:palette` | none: open the K1 palette |
 | `desktop:navigate` | `{ path }`: show this console route |
 | `desktop:menu` | a menu item's id (string) the page acts on, as the Tauri shell sends it |
+| `menu:command` | a command's id (string) and nothing else: a click on a command the console's modules declared |
 | `desktop:welcome` | `true`: show the welcome again (non-production builds; Help → "Show welcome again") |
 | `peripherals.scan` | `{ code }`: a scan, to the focused main window only (desk hardware, below) |
 
@@ -244,6 +246,16 @@ shell is unchanged.
   academies) with the console's words and the accelerators of its one shortcut table (`src-tauri/shortcuts.json`, kept
   in step by a test). Items Electron has no window or updater for yet (check-in station, schedule window, updates) are
   not offered.
+- **Commands from modules (ACA-2856):** the module items (File's "new" part, most of Go, the menu bar's and the Dock
+  menu's commands) are no longer the shell's: each console module declares its commands with `defineCommand`
+  (`@academorix/domain` `commands.ts`) in its manifest entry, the console's command registry keeps those the person's
+  server-given access allows, and sends their native part in the person's words with `menu.set_commands`. Main checks
+  the list (`functions/command-list.function.ts`, the same rules as the contract's zod schema; a parity test runs both):
+  at most 80 items, labels 1–64 characters with no control, bidi or link text, ids of one shape that never name a shell
+  item, placements only `file.new` / `go` / `tray` / `dock`, shortcuts only by id of main's own table
+  (`COMMAND_ACCELERATORS`: ⌘K, ⌘N, ⌘J), no other field. A click sends back only `menu:command` with the id; main runs
+  nothing for it. Commands show only while signed in and are dropped at sign-out. The shell keeps About, Settings, Hide,
+  Quit, Sign in / out, the Edit roles, View, Window and Help. The Dock menu is macOS's (`app.dock.setMenu`).
 - **Badge and notifications:** `app.setBadgeCount` (macOS, Linux), native `Notification`s; the console decides when
   (a growing unread count while the window is in the background), and the text names no one. Like the Tauri shell,
   the app never asks on its own: nothing is shown until the person presses "Turn on notifications" (the empty
@@ -257,8 +269,8 @@ shell is unchanged.
   reloads or after a crash the latest route waits and `shell.ready` hands it over.
 - **Front desk:** the schedule's own window is the Tauri shell's; in Electron the Apps page offers the schedule page and
   the reception's "Schedule window" opens it in this window (main denies every new window).
-- **Sign-out:** main clears the launcher, sets the window menu back to signed out and clears the badge, so a reload
-  while signed out shows no academy.
+- **Sign-out:** main clears the launcher, sets the window menu back to signed out, drops the modules' commands and
+  clears the badge, so a reload while signed out shows no academy.
 
 ## Desk hardware (ACA-2792, plan R2)
 

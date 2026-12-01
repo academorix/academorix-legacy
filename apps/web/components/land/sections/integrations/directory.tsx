@@ -1,8 +1,8 @@
 /**
  * The directory page `/integrations` (board LandIntegrations, canvas v21-4): the hero with the
- * hub of real logos, the filterable directory, the controls every connection shares and what to
- * do when a tool is not listed. Providers, categories and statuses come from the catalogue
- * (./catalogue.ts); the words from the page document.
+ * hub of real logos, the filterable directory and the controls every connection shares (what to do
+ * when a tool is not listed is the hub's `integrationsReach`, ./hub.tsx). Providers, categories and
+ * statuses come from the catalogue (./catalogue.ts); the words from the page document.
  */
 import type { CSSProperties } from "react";
 
@@ -10,11 +10,9 @@ import type {
   IntegrationsControlsSection,
   IntegrationsDirectorySection,
   IntegrationsHeroSection,
-  IntegrationsReachSection,
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { More, Picto } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
@@ -271,45 +269,6 @@ export function IntegrationsControls({ section, site }: SectionProps<Integration
           sizes="(max-width: 899px) 92vw, 680px"
           words={site.settings.land.status}
         />
-      </div>
-    </section>
-  );
-}
-
-/** `integrationsReach` — when a tool is not listed: webhooks, the API, or ask. */
-export function IntegrationsReach({ section, doc }: SectionProps<IntegrationsReachSection>) {
-  const words = wordsOf(doc);
-  const id = section.anchor ?? section._key;
-  return (
-    <section aria-labelledby={`${id}-heading`} className="ig-sec" id={id}>
-      <div className="ld-wrap">
-        <div className="ig-sechead">
-          {section.eyebrow ? (
-            <SlashLabel>
-              <b>{section.eyebrow}</b>
-            </SlashLabel>
-          ) : null}
-          <MarkedHeading
-            className="ig-h2"
-            id={`${id}-heading`}
-            mark={section.titleMark}
-            title={section.title}
-          />
-        </div>
-        <div className="ig-three">
-          {section.items.map((item) => {
-            const entry = item.statusOf ? integrationBySlug(item.statusOf) : undefined;
-            return (
-              <div key={item.title} className="ig-box">
-                <Picto icon={item.icon} />
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-                {entry ? <EntryStatus entry={entry} words={words} /> : null}
-                {item.link ? <More href={item.link.href}>{item.link.label}</More> : null}
-              </div>
-            );
-          })}
-        </div>
       </div>
     </section>
   );

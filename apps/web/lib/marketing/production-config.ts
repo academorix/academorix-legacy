@@ -11,16 +11,16 @@
  *
  * Such an add-on stays listed with its price (owner decision, ACA-2971): every place that draws it
  * shows the Coming chip, never Live, whatever an Ops status record says, and nothing removes it.
- * Pure, with no app imports, so the documents, the share pictures and the tests can all read it.
+ * Pure, with no app imports (only the domain package), so the documents, the share pictures and
+ * the tests can all read it.
  */
-import type { AddOnId } from "./plan-facts";
 
-/** Own WhatsApp number: `WHATSAPP_PHONE_NUMBER_ID.production` is empty. */
-export const NOT_CONFIGURED_ADD_ONS: readonly AddOnId[] = ["whatsapp_number"];
-
-/** True for a price book add-on the landing shows as Coming until production is configured for it. */
-export const isAddOnNotConfigured = (id: string | null | undefined): boolean =>
-  typeof id === "string" && (NOT_CONFIGURED_ADD_ONS as readonly string[]).includes(id);
+/**
+ * The add-on list is the domain's (`@academorix/domain` add-on-availability.ts), so the landing, the
+ * Apps store and the console's server (`addOnStoreStatus`) read one list. Own WhatsApp number:
+ * `WHATSAPP_PHONE_NUMBER_ID.production` is empty.
+ */
+export { NOT_CONFIGURED_ADD_ONS, isAddOnNotConfigured } from "@academorix/domain";
 
 /**
  * Message channels production cannot send on yet. WhatsApp: no production phone number id. Every

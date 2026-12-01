@@ -362,14 +362,13 @@ export function FamiliesView() {
         secondary={
           canLink ? (
             <ShortcutButton
-              shortcut="pageImport"
               className="max-sm:flex-1"
+              icon={<ArrowUpFromLine aria-hidden className="size-4" />}
+              label={t("console.guardians.import.action")}
+              shortcut="pageImport"
               variant="secondary"
               onPress={() => void navigate("import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.guardians.import.action")}
-            </ShortcutButton>
+            />
           ) : undefined
         }
         status="live"

@@ -227,6 +227,7 @@
       "grace": 3600
     },
     {
+      "$comment": "ACA-2933 promotion #7 r2: the canary pings only when BOTH hold: the canary reached its subscriber on time AND safety-dsl-rota (the Designated Safeguarding Lead rota) has no routing delay, retrying message or dead letter past its limit (platform/config/pubsub-canary.ts, care/safety/dsl-rota-delivery.ts). Down = Pub/Sub delivery OR safeguarding routing: check the DSL rota first (docs/runbooks/incident.md §5b).",
       "name": "Academorix Pub/Sub delivery canary",
       "secret": "BetterStackHeartbeatPubsubCanary",
       "period": 300,

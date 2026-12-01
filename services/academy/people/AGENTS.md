@@ -42,6 +42,7 @@
 | The website lead (parent name, email, phone; the child's first name only when typed; the session asked for) | `leads` (source `website`, `crm/website-lead.ts`) | PII | made only after the family confirmed the code, by the internal call marketing makes with the tenant it resolved from the host (never client input); never an account, guardian, athlete or child record, no marketing consent; staff with `leads.manage` / `registrations.review`; unconverted website leads are purged after 12 months (the daily cron `people-website-leads-purge`, with their activity and the child's name on trial bookings; one audit line before the commit); what the family answered on the academy's own questions sits in `leads.website_answers` (never in the activity text) and is copied into `registrations.form_answers` when a request comes from that lead; it is stored only when the email was proved with the code (a registration finds its lead by email), with an unverified email nothing is stored and the lead's first line says so; one request is one lead: the lead's id is derived from tenant + request id and the transaction takes an advisory lock on it first (`websiteLeadId`) |
 | Queued background-job input (ACA-2467): an import's CSV rows (athletes, guardians: names, contacts, dates of birth) and import options, the starter's AuthData; table `job_inputs` (migration 21, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | PII (may be a child's) | the owning job's worker only, as the member who started it, in that job's academy; never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `people-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |
 | Registration kit put-back outbox (ACA-1912): the registration id, a derived Idempotency-Key, the deciding member's public user id, attempt counts and the last error code; table `registration_kit_outbox` (migration 25, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | ids only (no name, contact or kit detail) | the relay only (`crm/registration-kit-outbox.ts`), in the row's academy; never returned by an endpoint (the retry answers counts only); logs and the dead-letter alert (`people.kit_reversal_dead_letter`) carry ids, counts and codes only; a done row is deleted 30 days after it finished (the every-minute `people-registration-kit-relay`); a dead letter stays until the kit is put back or someone re-queues it (`crm/registration-kit-retry.ts`: an academy admin with `workflows.manage`, or a platform operator through the Support Service; audited `registration.kit_put_back_retried`, ids and counts only). Migration 26 adds the hand-out's guard rows (phase `hand_out_guard`) and `registrations.kit_state` (none / attempted / issued, NULL = unknown and the column default; create sets none explicitly; no personal data) |
+| Guardian attestation evidence (ACA-2550, migration 30): `registrations.guardian_attestation`, `family_invites.guardian_attestation` (text version, adult + authority both true, server time, the attesting `usr_` id or null on the public link, where: family app / public link / family invite) | PII (a decision) | server-side only (no read returns it today); the audit line carries the text version only |
 
 ## Retention (what is true today)
 
@@ -84,6 +85,35 @@ deletes a row because it is old, and there is no academy retention setting yet. 
 Deleting an archived child's record after a period needs the DPO decision and an academy policy;
 until both exist, do not promise a retention period for people data anywhere (UI, help, policy
 text). Build it as a setting plus a sweep here, and update this section.
+
+## Guardian attestation (ACA-2550, Legal v2.2 T04)
+
+- Before a guardian asks for a place (family app `submitRegistration`, public link
+  `submitPublicRegistration`) or accepts a family invite that claims a guardian link
+  (`acceptFamilyInvite`: a guardian invite, or an own-login invite with guardian links pending),
+  they state they are 18 or older and the child's parent or legal guardian, or act with that
+  person's authority: `GUARDIAN_ATTESTATION_TEXT` at `GUARDIAN_ATTESTATION_VERSION`
+  (`@academorix/domain` enrollment/guardian-attestation.ts). The wire field is
+  `guardianAttestation: { adult, authority, version }`.
+- Flag `people.guardianAttestation` (global, default OFF everywhere; HIGH ships flag-off). On: a
+  missing or invalid attestation is refused before anything is written
+  (`people_guardian_attestation_required`, `people_guardian_must_be_adult`,
+  `people_guardian_authority_required`: invalid_argument; `people_guardian_attestation_outdated`:
+  failed_precondition, the app reloads). On the invite it is refused after `not_found`, so nothing
+  leaks. Off: nothing is refused. A flag read that fails keeps the last value read, else off.
+- Evidence: a valid attestation is stored whatever the flag says, once, with the row it was given
+  for (`registrations.guardian_attestation` on create; `family_invites.guardian_attestation` on
+  every invite that acceptance claims): who (`usr_` id, null on the public link, whose request
+  names the guardian), when (server time), the text version and where. Never changed after. The
+  audit line records the text version only.
+- Not asked: the front desk (the guardian attests when they accept the family invite that links
+  them, as every staff-added guardian does) and an own login that claims no guardian link. Each
+  guardian attests for themselves: one co-guardian's attestation never marks another's invite.
+- Turning it on: only after the family app and the public form show the step and send the field
+  (no board has the step yet; filed frozen). Then staging, then production by a Platform
+  Operator; then on everywhere and the flag removed (`flags.meta.ts`).
+- A wording change needs a new version: stored evidence names the version agreed to, and an app
+  still showing the older text is refused `outdated` while the flag is on.
 
 ## Session settings (who sets what)
 

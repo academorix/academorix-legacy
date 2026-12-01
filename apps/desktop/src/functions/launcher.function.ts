@@ -5,7 +5,7 @@
 // Governing contract: ACA-1201 (K2), ACA-703 ruling (the shortcut opens the same K1 palette); README "The launcher".
 
 import type { DesktopEvent } from "../bridges/generated/allow-list.constant.ts";
-import type { TodayModel, TrayAction, TrayEntry } from "../types/today.type.ts";
+import type { TodayModel, TrayAction, TrayCommand, TrayEntry } from "../types/today.type.ts";
 import { trayEntries } from "./today-model.function.ts";
 
 /** ⌥ Space on a Mac (the board); Ctrl+Alt+Space elsewhere, where Alt+Space is the window menu. */
@@ -39,6 +39,11 @@ export interface Launcher {
    * enabled model also delivers the event a new window was opened for.
    */
   setToday(model: TodayModel): { shortcut: boolean };
+  /**
+   * The commands the console's modules placed in the menu bar (`menu.set_commands`, checked); a menu bar that is shown
+   * is drawn again with them. An empty list takes them away.
+   */
+  setCommands(commands: readonly TrayCommand[]): void;
   /** A row of the menu was clicked. */
   run(action: TrayAction): void;
   /**
@@ -63,6 +68,9 @@ export function createLauncher(ports: LauncherPorts): Launcher {
   /** A console that sent an enabled model is subscribed in the main window. */
   let listening = false;
   let held: Held | null = null;
+  /** The model the menu bar shows now (an enabled one), and the commands placed in it. */
+  let shown: TodayModel | null = null;
+  let commands: readonly TrayCommand[] = [];
 
   const deliver = (event: DesktopEvent, payload: unknown) => {
     ports.reveal();
@@ -93,6 +101,7 @@ export function createLauncher(ports: LauncherPorts): Launcher {
         // The flag is off or the console left the signed-in shell: nothing listens for the launcher.
         // A waiting event stays (until it expires): the flag may still be loading in a new window.
         listening = false;
+        shown = null;
         release();
         ports.hideTray();
         return { shortcut: false };
@@ -103,13 +112,20 @@ export function createLauncher(ports: LauncherPorts): Launcher {
         // Another app holds the keys: the menu bar row still opens the launcher.
         if (!holding) ports.warn(`launcher: ${accelerator} is taken by another app`);
       }
-      ports.showTray(trayEntries(model), model.tooltip, accelerator);
+      shown = model;
+      ports.showTray(trayEntries(model, commands), model.tooltip, accelerator);
       flush();
       return { shortcut: holding };
+    },
+    setCommands(next) {
+      commands = next;
+      if (shown) ports.showTray(trayEntries(shown, commands), shown.tooltip, accelerator);
     },
     run(action) {
       if (action.kind === "palette") return openPalette();
       if (action.kind === "navigate") return deliver("desktop:navigate", { path: action.path });
+      // A command: only its id goes back; the console runs it (or does nothing for an id it no longer has).
+      if (action.kind === "command") return deliver("menu:command", action.id);
       ports.reveal();
     },
     detach() {
@@ -118,6 +134,8 @@ export function createLauncher(ports: LauncherPorts): Launcher {
     clear() {
       listening = false;
       held = null;
+      shown = null;
+      commands = [];
       release();
       ports.hideTray();
     },

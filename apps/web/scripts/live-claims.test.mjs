@@ -23,6 +23,12 @@
  *      description) stays allowed, each with its reason; a release note keeps its history and
  *      carries a dated correction line instead;
  *   4. the Ads connector page says what it will do, never what it does today;
+ *   4a. the Apps store and the integrations hub (dev43 re-merge, ACA-2971): their documents name an
+ *      app by its store id and draw its status from the catalogue when the page renders, so the
+ *      guard reads that status too. Every add-on and provider of such a gate is Coming in the
+ *      store's production status, whatever the Ops record says, and in the generated catalogue the
+ *      store serves; a store node (an app's name, sample message or "Also useful" id) or a hub
+ *      app's name counts as Coming only while the store says Coming for it;
  *   5. the guard fails on planted claims, and passes once production is configured or the owner
  *      allows a gate.
  *
@@ -51,6 +57,14 @@ const { ADD_ONS } = await import("../lib/marketing/plan-facts.ts");
 const { NOT_CONFIGURED_ADD_ONS, NOT_CONFIGURED_CHANNELS } =
   await import("../lib/marketing/production-config.ts");
 const { integrationBySlug } = await import("../components/land/sections/integrations/catalogue.ts");
+const { addOnChipKey } = await import(`${P}/addons-prices.ts`);
+const { storeAppStatus } = await import("../lib/apps-store/store-status.ts");
+const { STORE_APP_SOURCES } = await import("../lib/apps-store/catalogue-source.ts");
+const { storeAppId } = await import("../lib/apps-store/catalogue.ts");
+const { HUB_APP_OF } = await import("../lib/apps-store/hub.ts");
+const STORE_CATALOGUE = JSON.parse(
+  readFileSync(resolve(WEB, "lib/apps-store/catalogue.generated.json"), "utf8"),
+);
 
 const TWELVE = ["hi", "ur", "bn", "ml", "fil", "fa", "zh-hans", "fr", "es", "pt-br", "de", "tr"];
 const ENV_CONFIG = readFileSync(resolve(ROOT, "services/lib/env-config.ts"), "utf8");
@@ -177,6 +191,69 @@ function statusClaims(gate, roots = ROOTS) {
   return out;
 }
 
+/* ─── the Apps store and the hub ──────────────────────────────────────────────────────────── */
+
+/** An Ops record that says Live for every add-on page: the worst case for a status. */
+const ALL_LIVE_RECORD = new Map(ADDON_SLUGS.map((s) => [addOnChipKey(s), "live"]));
+
+/**
+ * True when the store shows the app as Coming in production whatever the Ops record says: its
+ * status source (`storeAppStatus`) with no record and with a record that says Live everywhere, and
+ * the generated catalogue the store serves.
+ */
+function storeComingInProduction(ref) {
+  const id = storeAppId(ref);
+  const entry = STORE_CATALOGUE.entries.find((e) => e.id === id);
+  return (
+    [null, ALL_LIVE_RECORD].every(
+      (record) => storeAppStatus(ref, "production", { record }) === "coming",
+    ) && entry?.availability.production.status === "coming"
+  );
+}
+
+/**
+ * What the store and the hub show as Coming in production: `apps`, the store ids; `hubApps`, the
+ * hub's apps whose every connection is Coming (the hub writes "In the app: <name>" only under its
+ * connections' cards, each with the connection's own status).
+ */
+function storeComing() {
+  const apps = new Set(
+    STORE_APP_SOURCES.filter((row) => storeComingInProduction(row.ref)).map((row) =>
+      storeAppId(row.ref),
+    ),
+  );
+  const hubApps = new Set();
+  for (const key of new Set(Object.values(HUB_APP_OF)))
+    if (Object.entries(HUB_APP_OF).every(([slug, app]) => app !== key || apps.has(slug)))
+      hubApps.add(key);
+  return { apps, hubApps };
+}
+const STORE = storeComing();
+
+/** The store's claims of a gate: an add-on or provider the store does not show as Coming. */
+function storeClaims(gate, store = STORE) {
+  const out = [];
+  for (const id of gate.addOns) {
+    const sid = storeAppId({ kind: "addOn", id });
+    if (STORE_APP_SOURCES.some((r) => storeAppId(r.ref) === sid) && !store.apps.has(sid))
+      out.push(`store: ${sid} is not Coming in production`);
+  }
+  for (const slug of gate.providers)
+    if (STORE_APP_SOURCES.some((r) => storeAppId(r.ref) === slug) && !store.apps.has(slug))
+      out.push(`store: ${slug} is not Coming in production`);
+  return out;
+}
+
+/** A store or hub node whose words the page draws beside the store's Coming status. */
+const isStoreComingNode = (o, store) =>
+  (typeof o.addOn === "string" && store.apps.has(o.addOn)) ||
+  (typeof o.app === "string" && store.apps.has(o.app)) ||
+  // A hub app's name (`integrationsApps.apps`): { key, name } and nothing else.
+  (typeof o.key === "string" &&
+    typeof o.name === "string" &&
+    store.hubApps.has(o.key) &&
+    Object.keys(o).every((k) => k === "_key" || k === "key" || k === "name"));
+
 /* ─── words ───────────────────────────────────────────────────────────────────────────────── */
 
 /**
@@ -193,10 +270,6 @@ const MENTIONS = [
   {
     en: "Share on WhatsApp",
     why: "a share link on a library page: it opens the visitor's own WhatsApp, nothing of ours",
-  },
-  {
-    en: "4 hour response, WhatsApp line, quarterly review",
-    why: "Premium support's line to Academorix's own team (the price book's name for the add-on), not the product's WhatsApp channel; CTO to confirm (finding of ACA-2971)",
   },
   {
     en: /^Own email sender, own WhatsApp number, /,
@@ -237,7 +310,8 @@ const NOT_WORDS = new Set([
 ]);
 
 /** True when this node marks its own words, and everything under it, as Coming. */
-const isComingNode = (o) =>
+const isComingNode = (o, store = STORE) =>
+  isStoreComingNode(o, store) ||
   o.status === "coming" ||
   o.status?.kind === "coming" ||
   o.coming === true ||
@@ -275,7 +349,16 @@ function comingFeatures(doc) {
  * English source. Coming is read from the English (the same shape), so a translation counts as
  * Coming like its source.
  */
-function served(shown, en, features, path = "", coming = false, key = undefined, out = []) {
+function served(
+  shown,
+  en,
+  features,
+  path = "",
+  coming = false,
+  key = undefined,
+  out = [],
+  store = STORE,
+) {
   if (typeof shown === "string") {
     const source = typeof en === "string" ? en : shown;
     if (!coming && !features.has(source)) out.push({ path, text: shown, en: source });
@@ -284,28 +367,41 @@ function served(shown, en, features, path = "", coming = false, key = undefined,
   if (Array.isArray(shown)) {
     // A list of provider ids ("providers": ["twilio", "whatsapp"]) is marks, not words.
     if (key === "providers" && shown.every((x) => typeof x === "string")) return out;
-    shown.forEach((v, i) => served(v, en?.[i], features, `${path}[${i}]`, coming, key, out));
+    shown.forEach((v, i) => {
+      // An "Also useful" id the store shows as Coming is drawn as that app's Coming card.
+      if (key === "also" && typeof v === "string" && store.apps.has(v)) return;
+      served(v, en?.[i], features, `${path}[${i}]`, coming, key, out, store);
+    });
     return out;
   }
   if (shown && typeof shown === "object") {
     const source = en ?? shown;
     // A comparison row whose feature carries the Coming chip: its cells are Coming too.
-    const here = coming || isComingNode(source) || features.has(source.feature);
+    const here = coming || isComingNode(source, store) || features.has(source.feature);
     for (const [k, v] of Object.entries(shown)) {
       if (NOT_WORDS.has(k)) continue;
-      served(v, en?.[k], features, path ? `${path}.${k}` : k, here, k, out);
+      served(v, en?.[k], features, path ? `${path}.${k}` : k, here, k, out, store);
     }
   }
   return out;
 }
 
 /** The word claims of one gate in one rendering of the documents: `<lang> <doc> <path>: <text>`. */
-function wordClaims(gate, roots, dict, lang) {
+function wordClaims(gate, roots, dict, lang, store = STORE) {
   const out = [];
   for (const doc of roots) {
     if (isComingDoc(doc)) continue;
     const shown = dict ? translate(doc, dict).value : doc;
-    for (const { path, text, en } of served(shown, doc, comingFeatures(doc)))
+    for (const { path, text, en } of served(
+      shown,
+      doc,
+      comingFeatures(doc),
+      "",
+      false,
+      undefined,
+      [],
+      store,
+    ))
       // A price token names its add-on ({{price:addon.whatsapp_number.pro}}): that is a price, not words.
       if (
         gate.names.test(text.replace(/\{\{[^}]*\}\}/g, "")) &&
@@ -401,6 +497,16 @@ test("each gate's production values are read from env-config.ts; the allow-list 
 test("status: a gate production cannot run is Coming everywhere it is listed", () => {
   for (const gate of GATES.filter((g) => !isLive(g)))
     assert.deepEqual(statusClaims(gate), [], gate.key);
+});
+
+test("status: the Apps store and the hub show it Coming in production too, whatever the Ops record says", () => {
+  for (const gate of GATES.filter((g) => !isLive(g))) {
+    assert.deepEqual(storeClaims(gate), [], gate.key);
+    for (const p of gate.providers)
+      if (HUB_APP_OF[p]) assert.ok(STORE.apps.has(p), `hub: ${p} is not Coming`);
+  }
+  // The hub's WhatsApp app is Coming: its one connection is.
+  assert.ok(STORE.hubApps.has("whatsapp"));
 });
 
 test("the landing's not-configured list matches production: every unrun add-on on sale, nothing else", () => {
@@ -522,6 +628,29 @@ test("the guard fails on planted claims and passes Coming, a configured producti
     ).length,
     0,
   );
+
+  // The Apps store and the hub: their names count as Coming only while the store says Coming.
+  const NONE = { apps: new Set(), hubApps: new Set() };
+  const store = page([
+    {
+      _type: "appsStoreHome",
+      addOnNames: [{ addOn: "whatsapp-number", name: "Own WhatsApp number" }],
+      categories: {
+        items: [
+          {
+            also: ["whatsapp-number"],
+            stages: [{ app: "whatsapp-number", fragment: { via: "WhatsApp" } }],
+          },
+        ],
+      },
+    },
+    { _type: "integrationsApps", apps: [{ key: "whatsapp", name: "WhatsApp" }] },
+  ]);
+  // the add-on id and name, the also id, the stage id and its words, the hub name
+  assert.equal(wordClaims(whatsapp, [store], null, "en", NONE).length, 6);
+  assert.equal(wordClaims(whatsapp, [store], null, "en").length, 0);
+  assert.ok(storeClaims(whatsapp, NONE).length > 0, "a store that says Live fails");
+  assert.deepEqual(storeClaims(whatsapp), []);
 
   // Status: a Live pricing card, a Live related card.
   const card = page([

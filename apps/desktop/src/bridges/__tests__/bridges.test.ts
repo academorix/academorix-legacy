@@ -29,7 +29,9 @@ import {
   welcomeMarker,
   type DataFilePort,
 } from "../../functions/shell-state.function.ts";
-import type { MenuState, ShellPrefs } from "../../types/shell.type.ts";
+import type { MenuState, ShellCommand, ShellPrefs } from "../../types/shell.type.ts";
+import { admitSender, type SenderFacts } from "../../functions/check-sender.function.ts";
+import { APP_ORIGIN } from "../../constants/origin.constant.ts";
 
 const MAIN: BridgeContext = { window: "main" };
 
@@ -76,6 +78,7 @@ function fakeShell() {
     badge: number[];
     labels: Readonly<Record<string, string>>[];
     states: MenuState[];
+    commands: (readonly ShellCommand[])[];
     typing: boolean[];
     shown: [string, string][];
     login: boolean;
@@ -88,6 +91,7 @@ function fakeShell() {
     badge: [],
     labels: [],
     states: [],
+    commands: [],
     typing: [],
     shown: [],
     login: false,
@@ -119,6 +123,7 @@ function fakeShell() {
       setText: (labels) => seen.labels.push(labels),
       setState: (state) => seen.states.push(state),
       setTyping: (typing) => seen.typing.push(typing),
+      setCommands: (commands) => seen.commands.push(commands),
     },
     notify: {
       supported: () => seen.supported,
@@ -169,6 +174,7 @@ test("the shell's bridges are exactly the shell's part of the allow-list, each w
     "desktop:navigate",
     "desktop:palette",
     "desktop:welcome",
+    "menu:command",
     "peripherals.scan",
   ]);
   // Every key and event serves the main window only (the kiosk and schedule windows are plan R2).
@@ -349,4 +355,88 @@ test("the page says it listens and gets the links main held while it loaded, onc
   assert.deepEqual(await w.call("shell.ready"), { navigate: ["/invite/accept"] });
   assert.deepEqual(await w.call("shell.ready"), { navigate: [] });
   assert.equal(w.shell.seen.listening, 2);
+});
+
+test("menu.set_commands (ACA-2856): main window only, checked, all or nothing; nothing reaches main for a refused list", async () => {
+  assert.deepEqual(BRIDGE_WINDOWS["menu.set_commands"], ["main"]);
+  assert.deepEqual(DESKTOP_EVENTS["menu:command"], ["main"]);
+  const w = all();
+  const good = {
+    items: [
+      {
+        id: "new-athlete",
+        label: "Register an athlete",
+        placement: ["file.new"],
+        shortcut: "create",
+      },
+      { id: "today", label: "Today's schedule", placement: ["go", "tray"], shortcut: null },
+    ],
+  };
+  assert.equal(await w.call("menu.set_commands", good), null);
+  assert.deepEqual(w.shell.seen.commands, [good.items]);
+  const tooMany = {
+    items: Array.from({ length: 81 }, (_, i) => ({
+      id: `cmd-${i}`,
+      label: "Item",
+      placement: ["go"],
+      shortcut: null,
+    })),
+  };
+  for (const input of [
+    tooMany,
+    { items: [{ ...good.items[1], label: "x".repeat(65) }] },
+    { items: [{ ...good.items[1], id: "Bad id" }] },
+    { items: [{ ...good.items[1], placement: ["launcher"] }] },
+    { items: [{ ...good.items[1], shortcut: "CmdOrCtrl+Q" }] },
+    { items: [{ ...good.items[1], url: "https://evil.example" }] },
+    undefined,
+  ])
+    await assert.rejects(w.call("menu.set_commands", input), BridgeInputError);
+  assert.equal(w.shell.seen.commands.length, 1, "a refused list changes nothing");
+});
+
+test("menu.set_commands is admitted only from our main window's main frame on app://console", () => {
+  const ours: SenderFacts = {
+    frameUrl: `${APP_ORIGIN}/schedule`,
+    isMainFrame: true,
+    window: "main",
+  };
+  assert.deepEqual(admitSender(ours, "menu.set_commands", BRIDGE_WINDOWS), { window: "main" });
+  // A page we did not create (no window label: another window, a devtools page), a sub-frame, a foreign origin.
+  assert.equal(admitSender({ ...ours, window: null }, "menu.set_commands", BRIDGE_WINDOWS), null);
+  assert.equal(
+    admitSender({ ...ours, isMainFrame: false }, "menu.set_commands", BRIDGE_WINDOWS),
+    null,
+  );
+  assert.equal(
+    admitSender(
+      { ...ours, frameUrl: "https://academorix.com/" },
+      "menu.set_commands",
+      BRIDGE_WINDOWS,
+    ),
+    null,
+  );
+  assert.equal(admitSender({ ...ours, frameUrl: null }, "menu.set_commands", BRIDGE_WINDOWS), null);
+  // A window the key does not list is refused (the allow-list names the windows; today only main exists).
+  assert.equal(admitSender(ours, "menu.set_commands", { "menu.set_commands": [] }), null);
+});
+
+test("the dispatch refuses menu.set_commands from a foreign sender before the bridge runs", async () => {
+  const w = all();
+  const handlers = new Map<string, (event: string, input: unknown) => Promise<unknown>>();
+  const refusedKeys: string[] = [];
+  registerBridges<string>(
+    { handle: (channel, listener) => handlers.set(channel, listener) },
+    w.bridges,
+    (event) => (event === "ours" ? MAIN : null),
+    (key) => refusedKeys.push(key),
+  );
+  const setCommands = handlers.get("bridge:menu.set_commands");
+  assert.ok(setCommands);
+  const input = { items: [{ id: "today", label: "Today", placement: ["go"], shortcut: null }] };
+  await assert.rejects(setCommands("someone-else", input), /refused/);
+  assert.deepEqual(w.shell.seen.commands, []);
+  assert.deepEqual(refusedKeys, ["menu.set_commands"]);
+  assert.equal(await setCommands("ours", input), null);
+  assert.equal(w.shell.seen.commands.length, 1);
 });

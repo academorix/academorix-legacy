@@ -40,4 +40,12 @@ export type TrayEntry =
 export type TrayAction =
   | { kind: "navigate"; path: string }
   | { kind: "palette" }
-  | { kind: "show" };
+  | { kind: "show" }
+  /** A command the console's modules placed in the menu bar (ACA-2856): only its id goes back, as `menu:command`. */
+  | { kind: "command"; id: string };
+
+/** A command placed in the menu bar: its id and the console's word (from `menu.set_commands`, already checked). */
+export interface TrayCommand {
+  id: string;
+  label: string;
+}

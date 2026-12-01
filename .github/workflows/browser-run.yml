@@ -1,0 +1,110 @@
+# browser-run — screenshots, live shots and smoke checks of our public pages through Cloudflare Browser Run
+# (ACA-2952 f3). Box agents stop running browsers; a page check runs here.
+#
+#   schedule           staging, every day 05:17 UTC: every page of infra/cloudflare/browser-run/browser-run.json
+#                      on desktop and phone.
+#   workflow_dispatch  env staging or prod; `only` = page names (comma separated); `url` = one live shot of one
+#                      of that environment's hosts (https, no query string).
+#   workflow_call      the same as a step of another workflow (a deploy calls it with `secrets: inherit`).
+#
+# What it reads: public pages of our own hosts only (the landing, the Help Centre, the console's sign-in and
+# sign-up pages), as any visitor does, with GET. No sign-in, no cookies, no academy page. The screenshots stay
+# in this run's artifact for 7 days; nothing is stored on Cloudflare.
+#
+# Secrets (names only; values set by a human): CLOUDFLARE_BROWSER_RUN_TOKEN, a repository secret whose one job
+# is Account > Browser Rendering > Edit on the Academorix account; CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID, a
+# repository variable (the Academorix account id). Without the token the job says so and stops green: the
+# workflow is inert until the CTO places it (infra/cloudflare/README.md, wave f3).
+#
+# No pull_request trigger: the token never reaches a fork's code. Read-only repository permission.
+name: browser-run
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment
+        type: choice
+        options: [staging, prod]
+        default: staging
+      only:
+        description: Page names, comma separated (empty = every page)
+        type: string
+        default: ""
+      url:
+        description: A live shot of one address on that environment's hosts (empty = the pages)
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      env:
+        type: string
+        default: staging
+      only:
+        type: string
+        default: ""
+    secrets:
+      CLOUDFLARE_BROWSER_RUN_TOKEN:
+        required: false
+
+concurrency:
+  group: browser-run-${{ inputs.env || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  snapshots:
+    name: Browser Run ${{ inputs.env || 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID }}
+      # Inputs reach the script as environment values, never pasted into the shell.
+      RUN_ENV: ${{ inputs.env || 'staging' }}
+      RUN_ONLY: ${{ inputs.only || '' }}
+      RUN_URL: ${{ inputs.url || '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The plan (no network)
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=("$RUN_ENV")
+          [ -n "$RUN_ONLY" ] && args+=(--only "$RUN_ONLY")
+          [ -n "$RUN_URL" ] && args+=(--url "$RUN_URL")
+          node infra/cloudflare/browser-run/browser-run.mjs "${args[@]}"
+      - id: guard
+        shell: bash
+        run: |
+          if [ -n "${CLOUDFLARE_BROWSER_RUN_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CLOUDFLARE_BROWSER_RUN_TOKEN or the CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID variable is not set: Browser Run skipped (infra/cloudflare/README.md, wave f3)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.guard.outputs.ok == 'true'
+        name: Snapshots and smoke checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=("$RUN_ENV" --run --out "$RUNNER_TEMP/browser-run")
+          [ -n "$RUN_ONLY" ] && args+=(--only "$RUN_ONLY")
+          [ -n "$RUN_URL" ] && args+=(--url "$RUN_URL")
+          node infra/cloudflare/browser-run/browser-run.mjs "${args[@]}"
+      - if: always() && steps.guard.outputs.ok == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-run-${{ inputs.env || 'staging' }}
+          path: ${{ runner.temp }}/browser-run
+          if-no-files-found: warn
+          retention-days: 7

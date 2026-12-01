@@ -332,6 +332,80 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // already shows English there whatever the dataset holds (`withLegalEnglish` in the loader); this
   // brings the dataset in line. Diff each live document first: `--replace` discards Studio edits.
   "change-2026-11-29-legal-english.ndjson": LEGAL_ENGLISH_IDS,
+  // ACA-2603: the Apps store home (apps.academorix.com), a new document: words only, the shelves,
+  // statuses and prices come from the catalogue at render time. Deploy the Studio schema first
+  // (`appsStoreHome`), then import this file with `--missing` (nothing to replace yet). The landing
+  // serves the repo's copy until it is imported.
+  "change-apps-store.ndjson": ["page-apps-store"],
+  // ACA-2603 wave a5: the store home drawn from the AppsStoreHome boards (v94): the header's Request
+  // an app, plan and Book a demo, the ink band's picture and sample panel, the category note and
+  // counts, the card words, the spotlights, the partners strip, the request slab and the footer
+  // columns; "On the pitch" is "Sessions and events". Deploy the Studio schema first, then import this
+  // file with `--replace` (it carries the Arabic and Russian twins).
+  "change-apps-store-a5.ndjson": ["page-apps-store"],
+  // ACA-2604: the store's category pages (board AppsStoreCategory, v94): each category's "Also useful"
+  // title and apps, its rules panel and its cards' sample messages; the category page's words (eyebrow,
+  // menu, fact chips, filter row, empty line) and the header search's short placeholder. Deploy the
+  // Studio schema first, then import this file with `--replace` (it carries the Arabic and Russian
+  // twins); it supersedes change-apps-store-a5.ndjson.
+  "change-apps-store-a5-category.ndjson": ["page-apps-store"],
+  // ACA-2605: the store's app pages (board AppsStoreApp, v94, example Own domain): the page's shared
+  // words (price card, gallery, reads and changes, reviews row, related apps, price by plan, who
+  // processes its data, before you add it) and Own domain's own words. Deploy the Studio schema first,
+  // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
+  // change-apps-store-a5-category.ndjson.
+  "change-apps-store-a5-app.ndjson": ["page-apps-store"],
+  // ACA-2607: the request dialog and the empty search's category chips (board AppsStoreRequest, v94);
+  // the slab's action moves from the hello@ mail link to "#request". Deploy the Studio schema first,
+  // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
+  // change-apps-store-a5-app.ndjson. r3 (ACA-2605, CTO ruling, 30 Nov): the app page's price card
+  // gains "soon", "ask" and "askNamed" (while paid apps can't be charged it says they are coming and
+  // offers Ask for it in place of Add). r5 (ACA-2605, CTO ruling, 30 Nov): every plan of the card has
+  // one primary action, free connections and included plans hand off too, so the card gains "setUp"
+  // (after "Opens your console." on a plan with no price).
+  "change-apps-store-a5-request.ndjson": ["page-apps-store"],
+  // ACA-2608: the landing's Apps page becomes a short overview (board AppsStoreLanding, v94): one
+  // `appsLanding` section (the intro with the app shelf, three cards, the store band) replaces the
+  // seven sections, and the Product menu gains "Apps store" (a `store:/` link, left out where the
+  // store is closed). Deploy the Studio schema first (`appsLanding`, the `store:/` link rule), then
+  // import this file with `--replace` (it carries every language's twin). Diff page-product-apps and
+  // navigation-en first: `--replace` discards Studio edits made since the last import.
+  "change-apps-landing-a5.ndjson": ["page-product-apps", "navigation-en"],
+  // ACA-2609: the landing's Integrations page becomes the integrations hub (boards AppsStoreHub, v94):
+  // `integrationsHub` (the hero beside the drift-and-connect drawing), `integrationsApps` ("Every
+  // connection, by what it does", with the app each lives in) and `integrationsRequest` (the store's
+  // request slab, in the store's words) replace the hero, directory, controls, reach, next and closing
+  // sections; Marketing's "Works with" band says "Works with, not endorsed by" beside its partner tiles.
+  // r3 (CTO ruling, 30 Nov): `integrationsReach` ("Not in the list": Zapier, the developer API, writing
+  // to us) is back between the directory and the request slab, each box drawn only where it is true.
+  // Deploy the Studio schema first (the three sections), then import this file with `--replace` (it
+  // carries every language's twin). Diff page-integrations and page-product-marketing first:
+  // `--replace` discards Studio edits made since the last import.
+  "change-integrations-hub-a5.ndjson": ["page-integrations", "page-product-marketing"],
+  // ACA-2604 r5 (CTO ruling, 30 Nov): three Russian words, English unchanged. The breadcrumb's name is
+  // «Навигационная цепочка» on every page (pricing, library, store; was «Хлебные крошки»), the invoice
+  // status "Paid" is «Оплачено» (was «Оплатили»), and the store's category page pairs «Бесплатные»
+  // with «Платные» in its price filter and chip (one app's price stays «Бесплатно»). These are the
+  // documents whose Russian twin changed; import this file with `--replace` (no schema change). It
+  // supersedes change-apps-store-a5-request.ndjson for page-apps-store. Diff each live document
+  // first: `--replace` discards Studio edits made since the last import.
+  "change-ru-words-r5.ndjson": [
+    "page-about",
+    "page-add-on-payroll-wps",
+    "page-add-on-shop",
+    "page-apps-store",
+    "page-integration-stripe",
+    "page-pricing-add-ons",
+    "page-product",
+    "page-resources",
+  ],
+  // ACA-2604 r6 (CTO ruling, 30 Nov): one Russian word, English unchanged. The platform page's fees
+  // board names its column of families who paid «Оплатили» again (beside «К оплате» and «Напомнили»),
+  // through the money bento's own words; the invoice status stays «Оплачено» everywhere else. Only
+  // page-product's Russian twin changed; import this file with `--replace` (no schema change). It
+  // supersedes change-ru-words-r5.ndjson for page-product. Diff the live document first: `--replace`
+  // discards Studio edits made since the last import.
+  "change-ru-words-r6.ndjson": ["page-product"],
   // ACA-2970 (CTO 1 Dec 2026, landing truth, risk normal): the Marketing page names the channels a
   // campaign really uses (email, push, text and in-app) and no longer offers WhatsApp marketing,
   // Meta or social posting as Marketing; Meta and TikTok are the Ads connector's, Coming. English,
@@ -351,12 +425,16 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // works-with line; Own WhatsApp number and the plans' WhatsApp allowance stay listed with their
   // price and a Coming chip. The Ads connector page speaks in the future tense. English, Arabic
   // and Russian are rewritten; the twelve languages carry the translation delta. The changelog's
-  // dated correction lines are in library.ndjson. Diff each live document first: `--replace`
-  // discards Studio edits made since the last import.
+  // dated correction lines are in library.ndjson. The re-merge with the Apps store (dev43): the
+  // store's Reach families rule no longer names WhatsApp (page-apps-store; after the store's own
+  // change sets above), and Marketing's Works with lede keeps "Works with, not endorsed by" with
+  // the ad channels Coming (page-product-marketing, after change-integrations-hub-a5). Diff each
+  // live document first: `--replace` discards Studio edits made since the last import.
   "change-2026-12-01-whatsapp-ads.ndjson": [
     "page-add-on-ads-connector",
     "page-add-on-sms-sender",
     "page-add-on-whatsapp-number",
+    "page-apps-store",
     "page-integration-footbar",
     "page-integration-freshdesk",
     "page-integration-google-calendar",
@@ -380,6 +458,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-pricing-add-ons",
     "page-product-apps",
     "page-product-enrolment",
+    "page-product-marketing",
     "page-product-messaging",
     "sport-athletics",
     "sport-basketball",

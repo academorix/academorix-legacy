@@ -216,7 +216,7 @@ describe("one notice per booking (seat notice vs funded-booking notice)", () => 
     expect(confirmed.data.title).toBeTruthy();
     expect(confirmed.data.startsAt).toBeTruthy();
     expect(confirmed.title).toBe("Booking confirmed");
-    expect(confirmed.body).toContain("session credit");
+    expect(confirmed.body).toContain("pack session");
     const gone = mine.find((n) => n.kind === "booking_cancelled")!;
     expect(gone.data).toMatchObject({ bookingId, eventId: session, outcome: "released" });
   });

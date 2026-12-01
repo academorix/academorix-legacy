@@ -25,13 +25,13 @@ export interface QuoteForText {
 
 export const quoteText = (q: QuoteForText): string => {
   if (!q.funded || !q.quote)
-    return "This academy takes bookings without session credits: booking only takes a place.";
+    return "This academy takes bookings without using plan or pack sessions: booking only takes a place.";
   const c = q.quote;
   const deadline = `Cancel before ${c.cancelDeadline} to get it back.`;
   if (c.source === "none")
     return c.reason === "payg_not_allowed"
-      ? "No plan sessions or credits cover it; it can be booked pay-as-you-go only if the payer agrees."
-      : "No plan sessions or credits cover this session, and it can't be paid as you go.";
+      ? "No plan or pack sessions cover it; it can be booked pay-as-you-go only if the payer agrees."
+      : "No plan or pack sessions cover this session, and it can't be paid as you go.";
   if (c.source === "payg" && c.amountMinor !== null && c.currency) {
     const parts = [`Pay as you go: ${formatMoney(money(c.amountMinor, c.currency))}`];
     if (c.listMinor !== null && c.listMinor !== c.amountMinor)
@@ -39,7 +39,7 @@ export const quoteText = (q: QuoteForText): string => {
     if (c.promotionMessage) parts.push(`— code not applied: ${c.promotionMessage}`);
     return `${parts.join(" ")}. ${deadline}`;
   }
-  return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "credits"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
+  return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "pack sessions"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
 };
 
 /** What a payg booking would charge, in integer minor units (null when nothing is charged). */

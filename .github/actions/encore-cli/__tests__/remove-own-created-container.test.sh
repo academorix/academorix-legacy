@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Proof of remove-own-created-container.sh with a stub `docker` and a manifest: only a created container named
 # sqldb-<this app's local id>-* is removed; another app's, a running one, a stopped one and another name are left alone.
-#   bash .github/actions/encore-cli/remove-own-created-container.test.sh
+#   bash .github/actions/encore-cli/__tests__/remove-own-created-container.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/oc.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 fail=0

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Proof of machine-lock.sh with the real flock (no Docker, no Encore): `bash apps/e2e/scripts/ci/machine-lock.test.sh`.
+# Proof of machine-lock.sh with the real flock (no Docker, no Encore): `bash apps/e2e/scripts/ci/__tests__/machine-lock.test.sh`.
 # Several "jobs" are several runner temp folders on one lock directory.
 # Every check is `<test> && ok ... || bad ...`: ok only prints, so bad runs only when the test failed.
 # shellcheck disable=SC2015
 set -uo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 lock="$here/machine-lock.sh"
 work="$(mktemp -d)"
 export MACHINE_LOCK_DIR="$work/locks" MACHINE_LOCK_FORCE=1 GITHUB_WORKFLOW=test

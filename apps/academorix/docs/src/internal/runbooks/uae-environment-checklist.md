@@ -1424,7 +1424,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G13. Secrets Manager count in `prod-aws` is unknown.** 86 declared secrets would be 86 entries (US$34 a
   month) if Encore keeps one entry per secret; Encore's docs don't say.
 - **G14. Two stacks are outside me-central-1 by design.** The status page is in eu-west-1 and the budgets in
-  us-east-1. Neither holds personal data (tested in `infra/platform/test`).
+  us-east-1. Neither holds personal data (tested in `infra/platform/src/__tests__`).
 - **G15. Runway is not on `main` or the launch branch.** `packages/academorix/cli/src/core/scripts/runway`, `packages/academorix/cli/src/core/scripts/ci/last-deployed-sha.script.mjs`,
   `.github/workflows/deploy-plan.yml` and the `runway.yaml` files exist only on
   `backup/feat--deploy-units-2026-11-16`. Runway is report-only (shadow): it plans and explains, it deploys

@@ -1,5 +1,5 @@
 # `terraform test` for infra/gcp-vision with a MOCKED google provider: no credentials, no API call, no
-# project touched. Plans only. Run: terraform init -backend=false && terraform test (infra-gcp-vision.yml).
+# project touched. Plans only. Run: terraform init -backend=false && terraform test -test-directory=__tests__ (infra-gcp-vision.yml).
 
 mock_provider "google" {
   # The IAM resources parse policy_data as JSON; the policies' bindings themselves are asserted below.

@@ -1,7 +1,7 @@
-// node --test .agents/hooks/guard/decide.test.ts   (Node >= 23.6 strips the types; no network)
+// node --test .agents/hooks/guard/__tests__/decide.test.ts   (Node >= 23.6 strips the types; no network)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decidePath, decideShell, type ShellContext } from "./decide.ts";
+import { decidePath, decideShell, type ShellContext } from "../decide.ts";
 
 const ROOT = "/Users/me/Projects/academorix";
 const mac: ShellContext = { cwd: ROOT, repoRoot: ROOT, home: "/Users/me", platform: "darwin" };

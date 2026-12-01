@@ -156,11 +156,11 @@ jobs:
       - name: Restore proof (audit_events stays append-only)
         # A real Postgres with the real audit migrations, 3 seconds: the restore function passes and a plain DELETE / UPDATE /
         # TRUNCATE of audit_events is still refused afterwards (red item 41). One throw-away container, removed at the end.
-        run: bash apps/e2e/scripts/ci/restore-append-only.test.sh
+        run: bash apps/e2e/scripts/ci/__tests__/restore-append-only.test.sh
       - name: Port proof (two demo-world jobs on one machine, ACA-1931)
         # Two backend.sh `start`s at the same moment against stub programs: each gets a free port of its own, each cleanup frees
         # only its own port and process tree, nothing is killed by pattern. About 10 seconds, no Encore, no Docker.
-        run: bash apps/e2e/scripts/ci/backend-port.test.sh
+        run: bash apps/e2e/scripts/ci/__tests__/backend-port.test.sh
       - name: Start the backend, seed the demo world, dump it
         run: |
           apps/e2e/scripts/ci/backend.sh start

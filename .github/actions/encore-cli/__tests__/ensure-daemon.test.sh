@@ -2,7 +2,7 @@
 # Proof of ensure-daemon.sh without the real daemon (the build box's own daemon holds 9400 to 9900): a stub `encore`
 # that behaves like the measured real one where it matters: it serves its socket, binds fixed ports (here 19400 and
 # 19500) and, when one is taken, keeps serving for a moment and then exits with an error.
-#   bash .github/actions/encore-cli/ensure-daemon.test.sh
+#   bash .github/actions/encore-cli/__tests__/ensure-daemon.test.sh
 # Cases: (1) no daemon: one is started and answers; a second call changes nothing; (2) eight jobs at the same
 # moment: one daemon, every call exits 0; (3) an idle daemon of another socket holds the ports (the second-daemon
 # failure): it is ended and a daemon answers on our socket (the checks are plain conjunctions: they fail when a condition
@@ -15,7 +15,7 @@
 # answers, no client) is replaced; (23) a freshly started daemon that gained a client before it owned every port is not
 # killed after START_WAIT.
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/ed.XXXXXX)
 trap 'pkill -f "$work" 2>/dev/null; rm -rf "$work"' EXIT
 fail=0

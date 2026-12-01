@@ -677,7 +677,7 @@ test("external HTTPS load balancer: serverless NEG and Cloud Armor per serving a
 });
 
 test("terraform test covers the LB path with a mocked provider: the refusals and the happy path", () => {
-  const t = read("tests/lb.tftest.hcl");
+  const t = read("__tests__/lb.tftest.hcl");
   assert.match(t, /mock_provider "google" \{\}/);
   assert.doesNotMatch(t, /command\s*=\s*apply/, "plan only");
   for (const v of ["run_ingress", "load_balancer_enabled", "cloudflare_ip_ranges"])

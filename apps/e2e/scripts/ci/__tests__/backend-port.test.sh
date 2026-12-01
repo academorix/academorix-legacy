@@ -4,9 +4,9 @@
 # port registry), against stub `encore` / `docker` programs: the stub backend is a real process tree (a shell with a Python
 # server under it) that answers GET /health on the port it was given. Nothing here needs Encore, Docker or the network.
 #
-#   bash apps/e2e/scripts/ci/backend-port.test.sh
+#   bash apps/e2e/scripts/ci/__tests__/backend-port.test.sh
 set -u
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 backend="$here/backend.sh"
 work="$(mktemp -d)"
 decoy_pid=""

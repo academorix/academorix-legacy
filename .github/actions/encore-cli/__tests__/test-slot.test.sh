@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Proof of test-slot.sh: at most SLOTS jobs hold a slot at the same time, the others wait and then run, and a slot is
 # free again when its job's worker dies without calling release.
-#   bash .github/actions/encore-cli/test-slot.test.sh
+#   bash .github/actions/encore-cli/__tests__/test-slot.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/ts.XXXXXX)
 trap 'pkill -f "$work" 2>/dev/null; rm -rf "$work"' EXIT
 fail=0

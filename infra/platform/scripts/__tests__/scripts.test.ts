@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * picked) and the owner-secret readiness gate.
  */
 
-const scripts = join(import.meta.dirname, "..", "scripts");
+const scripts = join(import.meta.dirname, "..");
 
 const STUB = `#!/usr/bin/env bash
 d="$STUB_DIR"
@@ -166,7 +166,7 @@ describe("secrets-ready.sh", { timeout: 120_000 }, () => {
 describe("sync-secrets.sh", () => {
   it("maps every owner-filled secret, in the region its stack lives in", async () => {
     const { readFileSync } = await import("node:fs");
-    const { ownerFilledSecrets } = await import("../src/config.ts");
+    const { ownerFilledSecrets } = await import("../../src/config.ts");
     const text = readFileSync(join(scripts, "sync-secrets.sh"), "utf8");
     const rows = [...text.matchAll(/^([A-Z_]+)\|([a-z0-9-]+)\|([a-z0-9/-]+)$/gm)].map((m) => ({
       region: m[2],
@@ -271,7 +271,7 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
 describe("flag names", () => {
   it("ci-context.sh reads the SSM flags config.ts names", async () => {
     const { readFileSync } = await import("node:fs");
-    const { registryVerifiedParam, accessReadyParam } = await import("../src/config.ts");
+    const { registryVerifiedParam, accessReadyParam } = await import("../../src/config.ts");
     const text = readFileSync(join(scripts, "ci-context.sh"), "utf8");
     expect(text).toContain(registryVerifiedParam);
     expect(text).toContain(accessReadyParam("$stage" as never));

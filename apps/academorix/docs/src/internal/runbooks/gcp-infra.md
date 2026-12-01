@@ -227,7 +227,7 @@ accept PDF and images only; a `.txt` is refused before any scan) through the sta
 minute or two it must end `infected` ("Failed the virus scan and was removed"), never downloadable.
 Upload a normal PDF: it must become `clean` ("Ready") and open. A password-protected PDF:
 `unscannable` ("Couldn't be checked for viruses (password-protected?) and was removed").
-The container smoke test (`infra/gcp-app/scan/image/test/smoke.mjs`) runs the same checks against
+The container smoke test (`infra/gcp-app/scan/image/__tests__/smoke.mjs`) runs the same checks against
 a fake bucket in every CI run.
 
 ## 8. Signatures and rate limits
@@ -398,7 +398,7 @@ policy admits Cloudflare's published ranges only (`cloudflare_ip_ranges` in the 
 <https://www.cloudflare.com/ips/>, never fetched at plan time) → a serverless NEG per serving app. Each host has a
 Google-managed certificate (Certificate Manager, DNS authorization). Variable validation refuses any serving or
 public app unless the ingress is LB-only, the load balancer is on and the Cloudflare list is not empty, and
-`terraform test` (`infra/figentra-ops/tests/lb.tftest.hcl`, mocked provider, run in CI's `test` job) proves both
+`terraform test` (`infra/figentra-ops/__tests__/lb.tftest.hcl`, mocked provider, run in CI's `test` job) proves both
 the refusals and the happy path. DNS and certificate records: `figentra-ops-cloudflare-access.md` §5.
 
 ### 13.2 CI (`infra-gcp.yml`)

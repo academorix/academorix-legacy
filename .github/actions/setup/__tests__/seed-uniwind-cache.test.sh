@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Proof of seed-uniwind-cache.sh with a stub gh: it downloads into a temp folder and moves the files in with the .tgz last, leaves
 # an existing copy alone, and says so when the release is missing.
-#   bash .github/actions/setup/seed-uniwind-cache.test.sh
+#   bash .github/actions/setup/__tests__/seed-uniwind-cache.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/su.XXXXXX); trap 'rm -rf "$work"' EXIT
 fail=0; ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; fail=1; }
 export HOME="$work/home" GITHUB_REPOSITORY=o/r UNIWIND_VERSION=9.9.9 GH_TOKEN=x; mkdir -p "$HOME"

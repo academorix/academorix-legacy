@@ -441,7 +441,7 @@ no job exists, every runner flag stays `"fake"` and both new switches stay off.
 gives the GPU job's account `roles/storage.objectCreator` on the Doha video bucket's `derived/` prefix ("gpu job
 writes job outputs only"), and `gpu.tf`'s header says it writes `result.json` there. The worker never uses it: in
 signed-url mode everything it uploads goes through the API's signed PUT URLs to the job's outputs, and its own
-identity writes nothing. The grant is removable (with its check in `tests/vision.tftest.hcl`) on the infra branch;
+identity writes nothing. The grant is removable (with its check in `__tests__/vision.tftest.hcl`) on the infra branch;
 this branch changes no Terraform.
 
 **Weights in images: none.** No image ships model weights. The generic RF-DETR Small COCO checkpoint

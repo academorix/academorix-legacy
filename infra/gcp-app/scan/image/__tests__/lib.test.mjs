@@ -1,5 +1,5 @@
 /* academorix-scan: request rules, size cap, stale signatures and the verdict mapping (no cloud,
-   no clamd: GCS and clamd are stubbed). Run: node --test infra/gcp-app/scan/image/test/ */
+   no clamd: GCS and clamd are stubbed). Run: node --test infra/gcp-app/scan/image/__tests__/ */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

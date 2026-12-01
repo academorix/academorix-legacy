@@ -112,7 +112,7 @@ jobs:
       - name: terraform test (mocked provider, no cloud)
         if: matrix.root == 'figentra-ops'
         working-directory: infra/${{ matrix.root }}
-        run: terraform test -var-file=envs/production.tfvars
+        run: terraform test -test-directory=__tests__ -var-file=envs/production.tfvars
       - name: shellcheck
         run: shellcheck infra/gcp-bootstrap.sh infra/gcp-app/scripts/ci.sh infra/figentra-ops/scripts/ci.sh infra/gcp-app/scan/image/entrypoint.sh
       - name: bootstrap dry run (prints the commands only)
@@ -122,12 +122,12 @@ jobs:
           infra/gcp-bootstrap.sh --root figentra-ops --env production --dry-run > /dev/null
       - name: scanner unit tests (GCS and clamd stubbed)
         if: matrix.root == 'gcp-app'
-        run: node --test infra/gcp-app/scan/image/test/lib.test.mjs
+        run: node --test infra/gcp-app/scan/image/__tests__/lib.test.mjs
       - name: scanner image build + smoke (real clamd, fake bucket; EICAR → infected)
         if: matrix.root == 'gcp-app'
         run: |
           docker build --pull -t academorix-scan:ci infra/gcp-app/scan/image
-          node infra/gcp-app/scan/image/test/smoke.mjs academorix-scan:ci
+          node infra/gcp-app/scan/image/__tests__/smoke.mjs academorix-scan:ci
 
   plan:
     name: plan (${{ matrix.root }}, ${{ matrix.env }})

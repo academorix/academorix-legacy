@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { App, type Stack } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 
-import { buildApp, type PlatformStacks } from "../src/app.ts";
+import { buildApp, type PlatformStacks } from "../app.ts";
 
 export const BASE_CTX: Record<string, string> = {
   alertEmail: "alerts@example.test",
@@ -12,7 +12,7 @@ export const BASE_CTX: Record<string, string> = {
 };
 
 /** The feature flags from cdk.json, so tests synthesise exactly what `cdk synth` does. */
-const FLAGS = JSON.parse(readFileSync(new URL("../cdk.json", import.meta.url), "utf8"))
+const FLAGS = JSON.parse(readFileSync(new URL("../../cdk.json", import.meta.url), "utf8"))
   .context as Record<string, unknown>;
 
 export function synth(over: Record<string, string> = {}): PlatformStacks & {

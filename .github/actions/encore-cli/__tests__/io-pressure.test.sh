@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Proof of io-pressure.sh: it records once a second, stops, reports a peak and the last samples, and never fails.
-#   bash .github/actions/encore-cli/io-pressure.test.sh
+#   bash .github/actions/encore-cli/__tests__/io-pressure.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/ip.XXXXXX)
 trap 'bash "$here/io-pressure.sh" stop "$work/p.log" >/dev/null 2>&1; rm -rf "$work"' EXIT
 fail=0

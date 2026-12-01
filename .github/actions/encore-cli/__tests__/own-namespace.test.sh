@@ -2,9 +2,9 @@
 # Proof of own-namespace.sh with a stub `encore` and `docker`: `start` creates and switches to a namespace of this run and
 # job; `stop` removes only the containers named sqldb-<this app's local id>-*-<this job's namespace id> (another job's
 # namespace, another app's local id, the default namespace and other names stay), then deletes the namespace.
-#   bash .github/actions/encore-cli/own-namespace.test.sh
+#   bash .github/actions/encore-cli/__tests__/own-namespace.test.sh
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/on.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 fail=0

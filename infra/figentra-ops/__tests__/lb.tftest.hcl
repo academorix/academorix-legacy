@@ -1,5 +1,5 @@
 # The load-balancer path (CTO, 27 Nov), planned with a mocked google provider: no cloud, no credentials.
-# Run from infra/figentra-ops:  terraform init -backend=false && terraform test -var-file=envs/production.tfvars
+# Run from infra/figentra-ops:  terraform init -backend=false && terraform test -test-directory=__tests__ -var-file=envs/production.tfvars
 # (CI's test job does the same). Each run starts from the committed production tfvars.
 
 mock_provider "google" {}

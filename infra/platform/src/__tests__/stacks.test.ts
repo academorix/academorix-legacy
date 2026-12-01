@@ -20,11 +20,11 @@ import {
   ownerFilledSecrets,
   scanUserName,
   secretNames,
-} from "../src/config.ts";
-import { dockerHubCredentialArns } from "../src/ci-stack.ts";
-import { IMAGES } from "../src/constructs/images.ts";
-import { DB_INIT_SCRIPT } from "../src/ops-apps-stack.ts";
-import { gatusConfig } from "../src/status-stack.ts";
+} from "../config.ts";
+import { dockerHubCredentialArns } from "../ci-stack.ts";
+import { IMAGES } from "../constructs/images.ts";
+import { DB_INIT_SCRIPT } from "../ops-apps-stack.ts";
+import { gatusConfig } from "../status-stack.ts";
 import { allResources, BASE_CTX, resources, synth } from "./helpers.ts";
 
 /*
@@ -44,7 +44,7 @@ const app = synth({
 const { t } = app;
 const templates = app.all.map((s) => ({ name: s.stackName, stack: s, tpl: t(s) }));
 const json = (s: (typeof templates)[number]) => JSON.stringify(s.tpl.toJSON());
-const repoRoot = join(import.meta.dirname, "..", "..", "..");
+const repoRoot = join(import.meta.dirname, "..", "..", "..", "..");
 
 describe("region pins", () => {
   it("pins every stack to the KS account and the decided region", () => {
@@ -946,7 +946,7 @@ describe("CI roles (bootstrap stack)", () => {
 });
 
 describe("status page", () => {
-  const raw = readFileSync(join(import.meta.dirname, "..", "config", "gatus.yaml"), "utf8");
+  const raw = readFileSync(join(import.meta.dirname, "..", "..", "config", "gatus.yaml"), "utf8");
 
   it("checks the API, apps, website, support tools, certificates and DNS", () => {
     for (const url of [
@@ -1146,7 +1146,7 @@ describe("review fixes (#887)", () => {
   it("H2: the CloudFormation execution policy denies keys, unnamed users and secret values; its users are ours", () => {
     const policy = JSON.parse(
       readFileSync(
-        join(import.meta.dirname, "..", "bootstrap", "cdk-execution-policy.json"),
+        join(import.meta.dirname, "..", "..", "bootstrap", "cdk-execution-policy.json"),
         "utf8",
       ),
     );
@@ -1197,7 +1197,7 @@ describe("review fixes (#887)", () => {
 describe("permissions boundary and the CloudFormation execution policy (#887 re-review)", () => {
   const BOUNDARY = "academorix-cdk-boundary";
   const load = (f: string) =>
-    JSON.parse(readFileSync(join(import.meta.dirname, "..", "bootstrap", f), "utf8")) as {
+    JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "bootstrap", f), "utf8")) as {
       Statement: any[];
     };
   const exec = load("cdk-execution-policy.json");
@@ -1404,7 +1404,9 @@ describe("permissions boundary and the CloudFormation execution policy (#887 re-
   });
 
   it("cdk.json sets the boundary for every CDK-made role", () => {
-    const cdkJson = JSON.parse(readFileSync(join(import.meta.dirname, "..", "cdk.json"), "utf8"));
+    const cdkJson = JSON.parse(
+      readFileSync(join(import.meta.dirname, "..", "..", "cdk.json"), "utf8"),
+    );
     expect(cdkJson.context["@aws-cdk/core:permissionsBoundary"]).toEqual({ name: BOUNDARY });
   });
 });

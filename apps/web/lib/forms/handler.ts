@@ -1,7 +1,11 @@
 /**
  * The one POST handler behind `/api/forms/{demo,dpa,beta,enterprise,contact,newsletter,oversight}`:
- * size cap → rate limit (per client network, per form) → JSON → honeypot → zod → rate limit
- * (per email, per form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
+ * size cap → rate limit (per client network, per form) → JSON → honeypot → Turnstile (the contact
+ * form only, while `CONTACT_TURNSTILE` is on; turnstile.ts) → zod → rate limit (per email, per
+ * form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
+ *
+ * Cloudflare Turnstile (ACA-2952 wave 2): a refusal answers `400 turnstile_required`,
+ * `403 turnstile_failed` or `503 turnstile_unavailable` (fail closed); the token is never kept.
  *
  * Responses: `200 { ok: true, ref }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
  * `Retry-After` · `502` (Resend failed) · `503` (email not configured in production). Before a
@@ -35,6 +39,13 @@ import { PAGE_LOCALE_HEADER, pageLocale } from "./acknowledge";
 import { acknowledge, deliver } from "./deliver";
 import { handOffLead, persistLead } from "./persist";
 import { EMAIL_RULE, edgeBinding, IP_RULE, limitBoth } from "./rate-limit";
+import {
+  checkFormTurnstile,
+  TURNSTILE_ANSWERS,
+  TURNSTILE_BODY_FIELD,
+  withoutToken,
+  type TurnstileEnv,
+} from "./turnstile";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
 
 import { FORM_SCHEMAS, HONEYPOT, type FormKind, type FormValues } from "./schemas";
@@ -117,7 +128,23 @@ export function formHandler(kind: FormKind) {
       return json({ ok: true, ref: randomUUID().slice(0, 8) });
     }
 
-    const parsed = FORM_SCHEMAS[kind].safeParse(body);
+    // ACA-2952 wave 2: the Turnstile check (the contact form, while its switch is on), after the
+    // honeypot (whose answer stays the same) and before anything is validated or emailed.
+    const refused = await checkFormTurnstile({
+      kind,
+      token:
+        body && typeof body === "object"
+          ? (body as Record<string, unknown>)[TURNSTILE_BODY_FIELD]
+          : undefined,
+      env: process.env as TurnstileEnv,
+    });
+    if (refused) {
+      console.warn(`[forms] ${kind} ${ref}: refused (turnstile ${refused})`);
+      const answer = TURNSTILE_ANSWERS[refused];
+      return json({ ok: false, error: answer.error }, answer.status);
+    }
+
+    const parsed = FORM_SCHEMAS[kind].safeParse(withoutToken(body));
     if (!parsed.success)
       return json(
         { ok: false, error: "invalid", errors: zodIssuesToFieldErrors(parsed.error.issues) },

@@ -27,6 +27,7 @@ export function Cta({
   track,
   block,
   volt = true,
+  primary,
   download,
   rel,
   "aria-label": ariaLabel,
@@ -47,6 +48,12 @@ export function Cta({
    * buttons (the header's, the product bar's) pass `false`: they step down for the page's.
    */
   volt?: boolean;
+  /**
+   * The page's primary call to action (`data-primary-cta`): the hero's. While it is on screen the
+   * header's action is the ghost button (shell/primary-cta.ts; ui.md "Floating sub-nav pill").
+   * Unmarked, the first lime action in the hero stands for it.
+   */
+  primary?: boolean;
   /** A file download: the browser saves the target instead of opening it. */
   download?: ComponentProps<"a">["download"];
   /** Link relation, for a link that must send no Referer (`noreferrer`). */
@@ -70,6 +77,7 @@ export function Cta({
     className: cls,
     "data-cta": track ?? `cta${href.replace(/[^a-z0-9]+/gi, ".").replace(/\.$/, "")}`,
     "data-volt": variant === "primary" && volt ? "" : undefined,
+    "data-primary-cta": primary ? "" : undefined,
     onClick,
     download,
     rel,

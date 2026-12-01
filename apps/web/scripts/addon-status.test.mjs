@@ -37,6 +37,7 @@ const { integrationBySlug } = await import("../components/land/sections/integrat
 const { DEMO_HREF, START_TRIAL_HREF } = await import("../lib/marketing/site.ts");
 const { storeAppStatus } = await import("../lib/apps-store/store-status.ts");
 const { addOnStoreStatus } = await import("../../../packages/academorix/domain/src/app-install.ts");
+const { storeAddOnConfig } = await import("../lib/marketing/content/apps-store.ts");
 const STORE_CATALOGUE = JSON.parse(
   readFileSync(new URL("../lib/apps-store/catalogue.generated.json", import.meta.url), "utf8"),
 );
@@ -437,24 +438,35 @@ test("Own WhatsApp number is Coming until production has a WhatsApp number, and 
     );
   }
 
-  // The Apps store (which /product/apps sends people to since ACA-2608) reads the same answer: Own
-  // WhatsApp number and the WhatsApp connection are Coming in every environment, whatever the Ops
-  // record says, in the status source and in the generated catalogue the store serves; the
-  // console's server says the same (`addOnStoreStatus`).
+  // The landing is Coming whatever the environment: it reads production's configuration.
+  for (const record of [null, "live", "beta_invite", "coming"])
+    assert.equal(statusOf("whatsapp-number", "live", record), "coming", String(record));
+
+  // The Apps store (which /product/apps sends people to since ACA-2608) and the console's server
+  // (`addOnStoreStatus`) read their OWN environment's configuration (ACA-2971 lt5): Own WhatsApp
+  // number is Coming in production, whatever the Ops record says, and Live in staging and
+  // development, whose WhatsApp phone number id is set (Meta's test number), in the status source
+  // and in the generated catalogue the store serves. The WhatsApp connection (the integrations
+  // directory) stays Coming everywhere.
+  const want = { development: "live", staging: "live", production: "coming" };
   for (const env of ["development", "staging", "production"]) {
     for (const chip of [null, "live"]) {
       const record = chip ? new Map([[addOnChipKey("whatsapp-number"), chip]]) : null;
       assert.equal(
         storeAppStatus({ kind: "addOn", id: "whatsapp_number" }, env, { record }),
-        "coming",
+        want[env],
         `${env} ${chip}`,
       );
-      assert.equal(addOnStoreStatus("whatsapp_number", chip, true), "coming", String(chip));
+      assert.equal(
+        addOnStoreStatus("whatsapp_number", chip, true, storeAddOnConfig(env)),
+        want[env],
+        `${env} ${chip}`,
+      );
     }
     assert.equal(storeAppStatus({ kind: "connection", slug: "whatsapp" }, env), "coming", env);
-    for (const id of ["whatsapp-number", "whatsapp"]) {
-      const entry = STORE_CATALOGUE.entries.find((e) => e.id === id);
-      assert.equal(entry.availability[env].status, "coming", `${id} ${env}`);
-    }
+    const number = STORE_CATALOGUE.entries.find((e) => e.id === "whatsapp-number");
+    assert.equal(number.availability[env].status, want[env], `whatsapp-number ${env}`);
+    const connection = STORE_CATALOGUE.entries.find((e) => e.id === "whatsapp");
+    assert.equal(connection.availability[env].status, "coming", `whatsapp ${env}`);
   }
 });

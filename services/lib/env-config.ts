@@ -1,6 +1,7 @@
 import {
   DATA_REGION_REGISTRY,
   regionForEncoreEnv,
+  WHATSAPP_PHONE_NUMBER_ID,
   type DataRegion,
   type ProviderTier,
 } from "@academorix/domain";
@@ -578,12 +579,12 @@ const STRIPE_PUBLISHABLE_KEY = {
     "pk_live_51ULBRTDmTrZ35PgoichSV4gSxKY7DI0VfLPg7ePaEqBnIsb9B76qtTWoXOTXSGWqaRfqkHyZfBT4MMMChYBv2amK009jkdJ9sS",
 } as const;
 
-/**
- * WhatsApp Cloud API Phone Number IDs (public Meta ids, not secrets), per environment. Staging is
- * Meta's test number (owner, 27 Nov). Production stays "" ("not configured") until the real number
- * is registered.
+/*
+ * WhatsApp Cloud API Phone Number IDs (public Meta ids, not secrets), per environment:
+ * `WHATSAPP_PHONE_NUMBER_ID` in `@academorix/domain` (add-on-availability.ts), imported above, so
+ * the Apps store and the add-on rules read the very values this file selects (ACA-2971 lt5).
+ * Staging is Meta's test number; production stays "" until the real number is registered.
  */
-const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" } as const;
 /**
  * The Academorix Assistant's own WhatsApp Phone Number IDs (ACA-2733; public Meta ids, not
  * secrets), per environment. The owner sets each value: staging gets a number added to the test

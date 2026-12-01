@@ -593,6 +593,12 @@ export namespace identity {
          * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
          */
         origin?: string
+
+        /**
+         * The Cloudflare Turnstile token (action `password-reset`). Required from a browser while
+         * `identity.turnstile.passwordForms` is on; the native apps send none.
+         */
+        turnstileToken?: string
     }
 
     export interface ForgotPasswordResponse {
@@ -1444,6 +1450,16 @@ export namespace identity {
         token: string
 
         newPassword: string
+        /**
+         * The Cloudflare Turnstile token (action `password-reset-confirm`). Required from a browser
+         * while `identity.turnstile.passwordForms` is on.
+         */
+        turnstileToken?: string
+
+        /**
+         * The browser's origin: a request with one is asked for the token (the Ops origin is not).
+         */
+        origin?: string
     }
 
     export interface ResetPasswordResponse {
@@ -1603,6 +1619,13 @@ export namespace identity {
          * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
          */
         captcha: boolean
+
+        /**
+         * true while the password forms ask for Turnstile (flag `identity.turnstile.passwordForms`,
+         * ACA-2952 wave 2): the console's password sign-in, "Forgot password?" and the reset page render
+         * the widget and send its token as `turnstileToken`.
+         */
+        passwordCaptcha: boolean
     }
 
     export interface SignupOutboxRequest {
@@ -2657,8 +2680,9 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                email:  params.email,
-                locale: params.locale,
+                email:          params.email,
+                locale:         params.locale,
+                turnstileToken: params.turnstileToken,
             }
 
             // Now make the actual call to the API
@@ -3357,8 +3381,20 @@ export namespace identity {
         }
 
         public async resetPassword(params: ResetPasswordRequest): Promise<ResetPasswordResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin: params.origin,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                newPassword:    params.newPassword,
+                token:          params.token,
+                turnstileToken: params.turnstileToken,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(body), {headers})
             return await resp.json() as ResetPasswordResponse
         }
 

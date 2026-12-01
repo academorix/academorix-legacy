@@ -10,6 +10,12 @@
       "where": "stripe, one line"
     },
     {
+      "key": "app.stripe.comingTagline",
+      "en": "Coming: card payments, paid out to your bank.",
+      "ar": "قريباً: مدفوعات بالبطاقات تُحوَّل إلى حسابك المصرفي.",
+      "where": "stripe, one line where it is Coming"
+    },
+    {
       "key": "app.stripe.search",
       "en": "card payments · credit card · debit card · online payments · pay online · payouts · checkout · take payments",
       "ar": "دفع · مدفوعات · بطاقة · بطاقات · بطاقة ائتمان · دفع إلكتروني · تحويلات",
@@ -46,6 +52,12 @@
       "where": "whatsapp, one line"
     },
     {
+      "key": "app.whatsapp.comingTagline",
+      "en": "Coming: messages to families on WhatsApp from your own number.",
+      "ar": "قريباً: رسائل إلى العائلات على واتساب من رقمك الخاص.",
+      "where": "whatsapp, one line where it is Coming"
+    },
+    {
       "key": "app.whatsapp.search",
       "en": "messaging · chat · message families · business messaging",
       "ar": "رسائل · محادثة · مراسلة العائلات · مراسلة",
@@ -70,6 +82,12 @@
       "where": "quickbooks, one line"
     },
     {
+      "key": "app.quickbooks.comingTagline",
+      "en": "Coming: your invoices and payments sent to QuickBooks.",
+      "ar": "قريباً: إرسال فواتيرك ومدفوعاتك إلى QuickBooks.",
+      "where": "quickbooks, one line where it is Coming"
+    },
+    {
       "key": "app.quickbooks.search",
       "en": "accounting · accounts · books · bookkeeping · invoices · intuit",
       "ar": "محاسبة · حسابات · دفاتر · فواتير · مسك الدفاتر",
@@ -82,6 +100,12 @@
       "where": "xero, one line"
     },
     {
+      "key": "app.xero.comingTagline",
+      "en": "Coming: your invoices and payments sent to Xero.",
+      "ar": "قريباً: إرسال فواتيرك ومدفوعاتك إلى Xero.",
+      "where": "xero, one line where it is Coming"
+    },
+    {
       "key": "app.xero.search",
       "en": "accounting · accounts · books · bookkeeping · invoices",
       "ar": "محاسبة · حسابات · دفاتر · فواتير · مسك الدفاتر",
@@ -92,6 +116,12 @@
       "en": "Send your invoices and payments to Odoo.",
       "ar": "أرسل فواتيرك ومدفوعاتك إلى Odoo.",
       "where": "odoo, one line"
+    },
+    {
+      "key": "app.odoo.comingTagline",
+      "en": "Coming: your invoices and payments sent to Odoo.",
+      "ar": "قريباً: إرسال فواتيرك ومدفوعاتك إلى Odoo.",
+      "where": "odoo, one line where it is Coming"
     },
     {
       "key": "app.odoo.search",
@@ -118,6 +148,12 @@
       "where": "footbar, one line"
     },
     {
+      "key": "app.footbar.comingTagline",
+      "en": "Coming: match and training data from Footbar wearables.",
+      "ar": "قريباً: بيانات المباريات والتدريب من أجهزة Footbar القابلة للارتداء.",
+      "where": "footbar, one line where it is Coming"
+    },
+    {
       "key": "app.footbar.search",
       "en": "wearable · wearables · tracker · fitness tracker · sensor · player data",
       "ar": "جهاز قابل للارتداء · أجهزة قابلة للارتداء · تتبع · حساسات · بيانات اللاعب",
@@ -130,6 +166,12 @@
       "where": "meta, one line"
     },
     {
+      "key": "app.meta.comingTagline",
+      "en": "Coming: trial bookings reported to your Meta ads.",
+      "ar": "قريباً: إبلاغ إعلاناتك على Meta بحجوزات الحصص التجريبية.",
+      "where": "meta, one line where it is Coming"
+    },
+    {
       "key": "app.meta.search",
       "en": "ads · advertising · campaign · pixel · conversions · social ads",
       "ar": "إعلانات · اعلان · حملة · حملات · بكسل · تحويلات",
@@ -140,6 +182,12 @@
       "en": "Report trial bookings to your TikTok ads.",
       "ar": "أبلغ إعلاناتك على TikTok بحجوزات الحصص التجريبية.",
       "where": "tiktok, one line"
+    },
+    {
+      "key": "app.tiktok.comingTagline",
+      "en": "Coming: trial bookings reported to your TikTok ads.",
+      "ar": "قريباً: إبلاغ إعلاناتك على TikTok بحجوزات الحصص التجريبية.",
+      "where": "tiktok, one line where it is Coming"
     },
     {
       "key": "app.tiktok.search",
@@ -166,6 +214,12 @@
       "where": "zendesk, one line"
     },
     {
+      "key": "app.zendesk.comingTagline",
+      "en": "Coming: answers to families from your own Zendesk desk.",
+      "ar": "قريباً: الرد على العائلات من مكتب الدعم الخاص بك في Zendesk.",
+      "where": "zendesk, one line where it is Coming"
+    },
+    {
       "key": "app.zendesk.search",
       "en": "help desk · helpdesk · support desk · support · tickets · customer support",
       "ar": "مكتب مساعدة · دعم · دعم فني · تذاكر · خدمة العملاء",
@@ -178,6 +232,12 @@
       "where": "freshdesk, one line"
     },
     {
+      "key": "app.freshdesk.comingTagline",
+      "en": "Coming: answers to families from your own Freshdesk desk.",
+      "ar": "قريباً: الرد على العائلات من مكتب الدعم الخاص بك في Freshdesk.",
+      "where": "freshdesk, one line where it is Coming"
+    },
+    {
       "key": "app.freshdesk.search",
       "en": "help desk · helpdesk · support desk · support · tickets · customer support",
       "ar": "مكتب مساعدة · دعم · دعم فني · تذاكر · خدمة العملاء",
@@ -188,6 +248,12 @@
       "en": "Answer families from your own Tawk.to chat.",
       "ar": "أجب العائلات من محادثة Tawk.to الخاصة بك.",
       "where": "tawk-to, one line"
+    },
+    {
+      "key": "app.tawk-to.comingTagline",
+      "en": "Coming: answers to families from your own Tawk.to chat.",
+      "ar": "قريباً: الرد على العائلات من محادثة Tawk.to الخاصة بك.",
+      "where": "tawk-to, one line where it is Coming"
     },
     {
       "key": "app.tawk-to.search",
@@ -286,6 +352,12 @@
       "where": "whatsapp-number, one line"
     },
     {
+      "key": "app.whatsapp-number.comingTagline",
+      "en": "Coming: messages to families on WhatsApp from your academy's own number.",
+      "ar": "قريباً: رسائل إلى العائلات على واتساب من رقم أكاديميتك الخاص.",
+      "where": "whatsapp-number, one line where it is Coming"
+    },
+    {
       "key": "app.whatsapp-number.search",
       "en": "whatsapp · whats app · number · own number · business number · business messaging",
       "ar": "واتساب · واتس اب · رقم · رقم خاص · رقم واتساب · رقم تجاري",
@@ -304,6 +376,12 @@
       "where": "payroll, one line"
     },
     {
+      "key": "app.payroll.comingTagline",
+      "en": "Coming: pay runs and WPS salary files.",
+      "ar": "قريباً: تشغيل الرواتب وتصدير ملفات نظام حماية الأجور.",
+      "where": "payroll, one line where it is Coming"
+    },
+    {
       "key": "app.payroll.search",
       "en": "salaries · salary · wages · wps · pay staff · payslips · pay run · mol",
       "ar": "رواتب · راتب · مسير الرواتب · نظام حماية الأجور · أجور · كشف الرواتب",
@@ -320,6 +398,12 @@
       "en": "Stream sessions and matches to your academy community.",
       "ar": "بث الحصص والمباريات مباشرة إلى مجتمع أكاديميتك.",
       "where": "live-streaming, one line"
+    },
+    {
+      "key": "app.live-streaming.comingTagline",
+      "en": "Coming: sessions and matches streamed to your academy community.",
+      "ar": "قريباً: بث الحصص والمباريات مباشرة إلى مجتمع أكاديميتك.",
+      "where": "live-streaming, one line where it is Coming"
     },
     {
       "key": "app.live-streaming.search",
@@ -358,6 +442,12 @@
       "where": "branded-app, one line"
     },
     {
+      "key": "app.branded-app.comingTagline",
+      "en": "Coming: your academy's own app in the Apple and Google stores.",
+      "ar": "قريباً: تطبيق أكاديميتك الخاص في متجري Apple وGoogle.",
+      "where": "branded-app, one line where it is Coming"
+    },
+    {
       "key": "app.branded-app.search",
       "en": "own app · mobile app · your app · app store · play store · ios · android",
       "ar": "تطبيق خاص · تطبيق · تطبيق جوال · متجر التطبيقات · آيفون · أندرويد",
@@ -374,6 +464,12 @@
       "en": "Report trial bookings to Meta and Google, only with an adult's own yes.",
       "ar": "أبلغ Meta وGoogle بحجوزات الحصص التجريبية، فقط بموافقة الشخص البالغ نفسه.",
       "where": "ads-connector, one line"
+    },
+    {
+      "key": "app.ads-connector.comingTagline",
+      "en": "Coming: trial bookings reported to Meta and Google, only with an adult's own yes.",
+      "ar": "قريباً: إبلاغ Meta وGoogle بحجوزات الحصص التجريبية، فقط بموافقة الشخص البالغ نفسه.",
+      "where": "ads-connector, one line where it is Coming"
     },
     {
       "key": "app.ads-connector.search",
@@ -464,6 +560,12 @@
       "en": "Footbar data for each connected athlete, with a guardian's consent.",
       "ar": "بيانات Footbar لكل رياضي متصل، بموافقة وليّ الأمر.",
       "where": "wearables, one line"
+    },
+    {
+      "key": "app.wearables.comingTagline",
+      "en": "Coming: Footbar data for each connected athlete, with a guardian's consent.",
+      "ar": "قريباً: بيانات Footbar لكل رياضي متصل، بموافقة وليّ الأمر.",
+      "where": "wearables, one line where it is Coming"
     },
     {
       "key": "app.wearables.search",

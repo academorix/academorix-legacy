@@ -29,6 +29,7 @@ import { config, identity, website } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, requirePermission, tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertFakesAllowed } from "../../lib/provider-mode";
@@ -45,7 +46,9 @@ import { planOf } from "./plans";
  * switching goes through identity's `switchTenant`), the plan is the academy's own, the price is the
  * price book's for that plan, the status is the one status source (the Ops chip of the add-on's
  * landing page, then the owner's Live list, then the price book, then the app's pilot switch:
- * `addOnStoreStatus` with `pilotSwitchOn`), and who may
+ * `addOnStoreStatus` with `pilotSwitchOn`, and this environment's own configuration, `envConfig()`:
+ * staging, with Meta's test WhatsApp number, can add Own WhatsApp number; production cannot until
+ * its number is set, ACA-2971), and who may
  * add it is the caller's permission at the academy's root (billing is academy-wide). A body that
  * carries a tenant, a price or a plan is ignored (the request types hold none of them).
  *
@@ -275,6 +278,23 @@ async function pilotSwitchOn(id: AddOnId): Promise<boolean> {
   }
 }
 
+/**
+ * The Apps store's status of an add-on in THIS environment, the one status source (`addOnStoreStatus`
+ * with its Ops chip, its pilot switch and `envConfig()`), or null when the store does not list it.
+ * The console's install reads it, and so do the academy's other own starts, its trial and its
+ * purchase on the Billing page (`selfServeStartRefusal`, ACA-2971 s2), so what the store shows
+ * Coming here is never started by the academy through another door.
+ *
+ * @param id - The price book id.
+ * @returns `live`, `beta` or `coming`, or null for an add-on the store does not list.
+ * @throws ApiError `failed_precondition` `tenancy_add_on_status_unavailable` when the Ops record or
+ *   the pilot switch can't be read (never a start on a guess).
+ */
+export async function storeStatusHere(id: AddOnId): Promise<AddOnStoreStatus | null> {
+  if (storeCategoryOfAddOn(id) === null) return null;
+  return addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig());
+}
+
 function offerWire(o: InstallOffer): InstallOfferWire {
   const none = {
     currency: null,
@@ -318,10 +338,7 @@ export async function buildQuote(
 ): Promise<InstallQuoteWire> {
   // Only an app of the store can be added here (an extra academy, branch or login is bought
   // elsewhere); its status is the one status source's, its pilot switch included.
-  const listed = storeCategoryOfAddOn(id) !== null;
-  const status = listed
-    ? addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id))
-    : null;
+  const status = await storeStatusHere(id);
   const tenant = fromPublicId("tenant", a.tenantID);
   const { plan, pending } = await withTenant(await getOrm(), a, async (em) => ({
     plan: await planOf(em, now),

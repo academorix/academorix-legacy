@@ -191,14 +191,51 @@ export const STRINGS: Record<string, string> = {
     "Academorix отправляет рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, никогда не пишет детям и хранит каждое «да» и «нет» в журнале. Вы планируете, утверждаете и отправляете, а система дважды проверяет согласие.",
   "Website and ad numbers, next to your campaigns":
     "Цифры сайта и рекламы рядом с вашими кампаниями",
-  "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.":
-    "Каждое подключение называет поставщика, а аккаунты остаются вашими. Рекламные каналы появятся вместе с рекламным коннектором. Работает с этими сервисами, но не одобрен ими.",
+  "Each connection names the provider; you keep your own accounts. Google Analytics and the ad channels are coming. Works with, not endorsed by.":
+    "Каждое подключение называет поставщика, а аккаунты остаются вашими. Google Analytics и рекламные каналы появятся позже. Работает с этими сервисами, но не одобрен ими.",
   "Ads, reviews and search": "Реклама, отзывы и поиск",
   Unifonic: "Unifonic",
   Twilio: "Twilio",
   WhatsApp: "WhatsApp",
   Meta: "Meta",
   TikTok: "TikTok",
+  // ACA-2940: the Marketing hero's reach stage (hero A, "One yes, every channel").
+  "One campaign, Holiday camp is back, waiting to be sent for approval to the 412 guardians who said yes. Lines run from it to push, email, text and a message in the app, then to the academy website and a results card with 14 places booked for AED 17,640.00. Beside them, one guardian's consent on record and the unsubscribe every message carries. 38 people are left out, and it never goes to a child.":
+    "Одна кампания, «Каникулярный лагерь снова открыт», ждёт отправки на утверждение 412 опекунам, которые дали согласие. От неё идут линии к push-уведомлению, письму, СМС и сообщению в приложении, затем к сайту академии и карточке результатов: 14 мест забронировано на AED 17,640.00. Рядом согласие одного опекуна в журнале и ссылка для отписки, которая есть в каждом сообщении. 38 человек исключены, и кампания никогда не уходит ребёнку.",
+  "Holiday camp is back": "Каникулярный лагерь снова открыт",
+  "21 to 31 Dec · ages 6 to 14": "С 21 по 31 декабря · от 6 до 14 лет",
+  "guardians said yes": "опекунов дали согласие",
+  "Checked now, and again at send time": "Проверено сейчас и ещё раз при отправке",
+  "38 left out: no yes on this channel": "38 исключены: нет согласия на этот канал",
+  "Never to a child, on any channel": "Никогда ребёнку, ни по одному каналу",
+  Push: "Push",
+  "Tuesday 1 December": "Вторник, 1 декабря",
+  "Nine days, Monday to Friday, 08:30 to 13:00.":
+    "Девять дней, с понедельника по пятницу, с 08:30 до 13:00.",
+  "Holiday camp is back: 21 to 31 Dec": "Каникулярный лагерь снова открыт: с 21 по 31 декабря",
+  "Your November invoice is ready": "Ваш счёт за ноябрь готов",
+  Text: "СМС",
+  "Elite Sports Academy: Holiday camp 21-31 Dec, 08:30-13:00, ages 6-14. Book: go.academorix.com/h7Kc2":
+    "Elite Sports Academy: каникулярный лагерь 21-31 дек., 08:30-13:00, 6-14 лет. Запись: go.academorix.com/h7Kc2",
+  "Nine days, Monday to Friday, for ages 6 to 14.":
+    "Девять дней, с понедельника по пятницу, для детей от 6 до 14 лет.",
+  "Book a place": "Забронировать место",
+  "Consent on record": "Согласие в журнале",
+  "Yes · 14 Nov": "Да · 14 нояб.",
+  "No · 2 Oct": "Нет · 2 окт.",
+  "One guardian's record. Append-only: the latest answer wins.":
+    "Журнал одного опекуна. Записи только добавляются: действует последний ответ.",
+  Unsubscribe: "Отписаться",
+  "In every message: a link in email, STOP in a text, a setting in the app.":
+    "В каждом сообщении: ссылка в письме, STOP в СМС, настройка в приложении.",
+  "One tap, on the record": "Одно касание, с записью в журнале",
+  "Academy website": "Сайт академии",
+  "places booked": "мест забронировано",
+  "AED 17,640.00": "AED 17,640.00",
+  "within 14 days of a message": "в течение 14 дней после сообщения",
+  "38 left out": "38 исключены",
+  "Under 18: never": "До 18 лет: никогда",
+  Also: "А также",
   "A campaign composer for the Autumn term offer, sent to 412 guardians who said yes to email with 38 left out, the campaign email on a phone and the Campaigns page behind":
     "Конструктор кампании «Предложение осеннего сезона»: рассылка на 412 опекунов, согласившихся на почту, 38 исключены; письмо на телефоне и страница кампаний позади",
   "The Autumn term offer campaign with its audience and consent count, and the email on a phone":
@@ -1170,7 +1207,7 @@ export const STRINGS: Record<string, string> = {
   "Wallet credit first, then card": "Сначала бонусы кошелька, затем карта",
   "Or added to the family's next invoice": "Или добавляется в следующий счёт семьи",
   "Family prices with VAT included": "Цены для семей с учётом НДС",
-  "A tax invoice for every order": "Налоговый счёт на каждый заказ",
+  "An invoice for every order": "Счёт на каждый заказ",
   "Refunds go back the way they paid": "Возвраты идут тем же способом, которым платили",
   "Guests pay by card and become enquiries": "Гости платят картой и становятся заявками",
   "Not in the first version": "Не в первой версии",

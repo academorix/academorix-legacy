@@ -7508,5 +7508,6 @@
   "status.banner.affected.app": "Academorix ആപ്പ്",
   "status.banner.open": "സിസ്റ്റം നില",
   "status.banner.close": "നില ബാനർ അടയ്ക്കുക",
-  "status.banner.postedOn": "നില പേജിൽ"
+  "status.banner.postedOn": "നില പേജിൽ",
+  "status.banner.details": "വിശദാംശങ്ങൾ നില പേജിൽ"
 }

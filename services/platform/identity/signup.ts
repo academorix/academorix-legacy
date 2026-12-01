@@ -27,7 +27,12 @@ import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
 import { isLocal } from "./secrets";
-import { checkTurnstile, takeNewAccountSlot, turnstilePolicy } from "./turnstile";
+import {
+  checkTurnstile,
+  passwordTurnstileEnforced,
+  takeNewAccountSlot,
+  turnstilePolicy,
+} from "./turnstile";
 import {
   issueSignupNonce,
   NO_NONCE_COOKIE,
@@ -234,6 +239,12 @@ export interface SignupAvailabilityResponse {
    * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
    */
   captcha: boolean;
+  /**
+   * true while the password forms ask for Turnstile (flag `identity.turnstile.passwordForms`,
+   * ACA-2952 wave 2): the console's password sign-in, "Forgot password?" and the reset page render
+   * the widget and send its token as `turnstileToken`.
+   */
+  passwordCaptcha: boolean;
 }
 
 export const signupAvailability = api(
@@ -242,6 +253,7 @@ export const signupAvailability = api(
   async (): Promise<SignupAvailabilityResponse> => ({
     open: await signupAllowed(),
     captcha: (await turnstilePolicy({ whenUnknown: "default" })).enforce,
+    passwordCaptcha: await passwordTurnstileEnforced(),
   }),
 );
 
@@ -342,7 +354,6 @@ async function registerAccountNow(req: RegisterAccountRequest): Promise<Register
   await checkTurnstile({
     token: req.turnstileToken,
     action: "signup",
-    remoteIp: signupIp(),
     hostAllowed: isTrustedHostname,
     policy,
   });

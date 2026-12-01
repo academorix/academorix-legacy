@@ -11,6 +11,10 @@
         "en": "Take card payments and get paid out to your bank.",
         "ar": "استقبل المدفوعات بالبطاقات واستلم أموالك في حسابك المصرفي."
       },
+      "comingTagline": {
+        "en": "Coming: card payments, paid out to your bank.",
+        "ar": "قريباً: مدفوعات بالبطاقات تُحوَّل إلى حسابك المصرفي."
+      },
       "searchWords": {
         "en": [
           "card payments",
@@ -62,6 +66,7 @@
         "en": "Send text messages through your own Unifonic account.",
         "ar": "أرسل الرسائل النصية عبر حسابك الخاص في Unifonic."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "sms",
@@ -109,6 +114,7 @@
         "en": "Send text messages through your own Twilio account.",
         "ar": "أرسل الرسائل النصية عبر حسابك الخاص في Twilio."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "sms",
@@ -156,6 +162,10 @@
         "en": "Message families on WhatsApp from your own number.",
         "ar": "راسل العائلات على واتساب من رقمك الخاص."
       },
+      "comingTagline": {
+        "en": "Coming: messages to families on WhatsApp from your own number.",
+        "ar": "قريباً: رسائل إلى العائلات على واتساب من رقمك الخاص."
+      },
       "searchWords": {
         "en": [
           "messaging",
@@ -198,6 +208,7 @@
         "en": "Every Academorix email is delivered through Resend.",
         "ar": "تُرسل كل رسائل أكاديموريكس الإلكترونية عبر Resend."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "email",
@@ -244,6 +255,10 @@
         "en": "Send your invoices and payments to QuickBooks.",
         "ar": "أرسل فواتيرك ومدفوعاتك إلى QuickBooks."
       },
+      "comingTagline": {
+        "en": "Coming: your invoices and payments sent to QuickBooks.",
+        "ar": "قريباً: إرسال فواتيرك ومدفوعاتك إلى QuickBooks."
+      },
       "searchWords": {
         "en": [
           "accounting",
@@ -289,6 +304,10 @@
         "en": "Send your invoices and payments to Xero.",
         "ar": "أرسل فواتيرك ومدفوعاتك إلى Xero."
       },
+      "comingTagline": {
+        "en": "Coming: your invoices and payments sent to Xero.",
+        "ar": "قريباً: إرسال فواتيرك ومدفوعاتك إلى Xero."
+      },
       "searchWords": {
         "en": [
           "accounting",
@@ -328,6 +347,10 @@
       "tagline": {
         "en": "Send your invoices and payments to Odoo.",
         "ar": "أرسل فواتيرك ومدفوعاتك إلى Odoo."
+      },
+      "comingTagline": {
+        "en": "Coming: your invoices and payments sent to Odoo.",
+        "ar": "قريباً: إرسال فواتيرك ومدفوعاتك إلى Odoo."
       },
       "searchWords": {
         "en": [
@@ -369,6 +392,7 @@
         "en": "Put sessions in each coach's own calendar.",
         "ar": "أضف الحصص إلى تقويم كل مدرب الخاص."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "calendar",
@@ -419,6 +443,10 @@
         "en": "Bring match and training data from Footbar wearables.",
         "ar": "اجلب بيانات المباريات والتدريب من أجهزة Footbar القابلة للارتداء."
       },
+      "comingTagline": {
+        "en": "Coming: match and training data from Footbar wearables.",
+        "ar": "قريباً: بيانات المباريات والتدريب من أجهزة Footbar القابلة للارتداء."
+      },
       "searchWords": {
         "en": [
           "wearable",
@@ -467,6 +495,10 @@
       "tagline": {
         "en": "Report trial bookings to your Meta ads.",
         "ar": "أبلغ إعلاناتك على Meta بحجوزات الحصص التجريبية."
+      },
+      "comingTagline": {
+        "en": "Coming: trial bookings reported to your Meta ads.",
+        "ar": "قريباً: إبلاغ إعلاناتك على Meta بحجوزات الحصص التجريبية."
       },
       "searchWords": {
         "en": [
@@ -520,6 +552,10 @@
         "en": "Report trial bookings to your TikTok ads.",
         "ar": "أبلغ إعلاناتك على TikTok بحجوزات الحصص التجريبية."
       },
+      "comingTagline": {
+        "en": "Coming: trial bookings reported to your TikTok ads.",
+        "ar": "قريباً: إبلاغ إعلاناتك على TikTok بحجوزات الحصص التجريبية."
+      },
       "searchWords": {
         "en": [
           "ads",
@@ -567,6 +603,7 @@
         "en": "Sign in with the UAE's national digital identity.",
         "ar": "سجّل الدخول بالهوية الرقمية الوطنية لدولة الإمارات."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "sign in",
@@ -619,6 +656,10 @@
         "en": "Answer families from your own Zendesk desk.",
         "ar": "أجب العائلات من مكتب الدعم الخاص بك في Zendesk."
       },
+      "comingTagline": {
+        "en": "Coming: answers to families from your own Zendesk desk.",
+        "ar": "قريباً: الرد على العائلات من مكتب الدعم الخاص بك في Zendesk."
+      },
       "searchWords": {
         "en": [
           "help desk",
@@ -662,6 +703,10 @@
       "tagline": {
         "en": "Answer families from your own Freshdesk desk.",
         "ar": "أجب العائلات من مكتب الدعم الخاص بك في Freshdesk."
+      },
+      "comingTagline": {
+        "en": "Coming: answers to families from your own Freshdesk desk.",
+        "ar": "قريباً: الرد على العائلات من مكتب الدعم الخاص بك في Freshdesk."
       },
       "searchWords": {
         "en": [
@@ -707,6 +752,10 @@
         "en": "Answer families from your own Tawk.to chat.",
         "ar": "أجب العائلات من محادثة Tawk.to الخاصة بك."
       },
+      "comingTagline": {
+        "en": "Coming: answers to families from your own Tawk.to chat.",
+        "ar": "قريباً: الرد على العائلات من محادثة Tawk.to الخاصة بك."
+      },
       "searchWords": {
         "en": [
           "live chat",
@@ -751,6 +800,7 @@
         "en": "Send the events you choose to your other tools through Zapier.",
         "ar": "أرسل الأحداث التي تختارها إلى أدواتك الأخرى عبر Zapier."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "automation",
@@ -797,6 +847,7 @@
         "en": "Connect your own systems with signed webhooks and the API.",
         "ar": "اربط أنظمتك الخاصة عبر خطافات الويب الموقّعة والواجهة البرمجية."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "webhook",
@@ -840,6 +891,7 @@
         "en": "Serve your academy at your own web address.",
         "ar": "اعرض أكاديميتك على عنوان الويب الخاص بك."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "domain",
@@ -876,6 +928,7 @@
         "en": "Hide “Powered by Academorix” and use your own fonts.",
         "ar": "أخفِ عبارة «بدعم من أكاديموريكس» واستخدم خطوطك الخاصة."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "whitelabel",
@@ -913,6 +966,7 @@
         "en": "Send emails from your academy's own address.",
         "ar": "أرسل الرسائل الإلكترونية من عنوان أكاديميتك الخاص."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "email",
@@ -948,6 +1002,10 @@
       "tagline": {
         "en": "Message families on WhatsApp from your academy's own number.",
         "ar": "راسل العائلات على واتساب من رقم أكاديميتك الخاص."
+      },
+      "comingTagline": {
+        "en": "Coming: messages to families on WhatsApp from your academy's own number.",
+        "ar": "قريباً: رسائل إلى العائلات على واتساب من رقم أكاديميتك الخاص."
       },
       "searchWords": {
         "en": [
@@ -1000,6 +1058,10 @@
         "en": "Run pay and export WPS salary files.",
         "ar": "شغّل الرواتب وصدّر ملفات نظام حماية الأجور."
       },
+      "comingTagline": {
+        "en": "Coming: pay runs and WPS salary files.",
+        "ar": "قريباً: تشغيل الرواتب وتصدير ملفات نظام حماية الأجور."
+      },
       "searchWords": {
         "en": [
           "salaries",
@@ -1038,6 +1100,10 @@
         "en": "Stream sessions and matches to your academy community.",
         "ar": "بث الحصص والمباريات مباشرة إلى مجتمع أكاديميتك."
       },
+      "comingTagline": {
+        "en": "Coming: sessions and matches streamed to your academy community.",
+        "ar": "قريباً: بث الحصص والمباريات مباشرة إلى مجتمع أكاديميتك."
+      },
       "searchWords": {
         "en": [
           "stream",
@@ -1073,6 +1139,7 @@
         "en": "Read and write your academy's records from your own code.",
         "ar": "اقرأ سجلات أكاديميتك واكتبها من شيفرتك الخاصة."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "api",
@@ -1115,6 +1182,10 @@
         "en": "Your academy's own app in the Apple and Google stores.",
         "ar": "تطبيق أكاديميتك الخاص في متجري Apple وGoogle."
       },
+      "comingTagline": {
+        "en": "Coming: your academy's own app in the Apple and Google stores.",
+        "ar": "قريباً: تطبيق أكاديميتك الخاص في متجري Apple وGoogle."
+      },
       "searchWords": {
         "en": [
           "own app",
@@ -1155,6 +1226,10 @@
       "tagline": {
         "en": "Report trial bookings to Meta and Google, only with an adult's own yes.",
         "ar": "أبلغ Meta وGoogle بحجوزات الحصص التجريبية، فقط بموافقة الشخص البالغ نفسه."
+      },
+      "comingTagline": {
+        "en": "Coming: trial bookings reported to Meta and Google, only with an adult's own yes.",
+        "ar": "قريباً: إبلاغ Meta وGoogle بحجوزات الحصص التجريبية، فقط بموافقة الشخص البالغ نفسه."
       },
       "searchWords": {
         "en": [
@@ -1235,6 +1310,7 @@
         "en": "Answers within 4 hours and a quarterly review.",
         "ar": "ردود خلال 4 ساعات ومراجعة كل ثلاثة أشهر."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "support",
@@ -1269,6 +1345,7 @@
         "en": "We import your data and train your team in two sessions.",
         "ar": "نستورد بياناتك وندرّب فريقك في جلستين."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "onboarding",
@@ -1306,6 +1383,7 @@
         "en": "Check a person's identity document and selfie.",
         "ar": "تحقق من وثيقة هوية الشخص وصورته الذاتية."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "id check",
@@ -1343,6 +1421,7 @@
         "en": "Background checks for the people who work with you in the UAE.",
         "ar": "التحقق من سجل من يعملون معك في الإمارات."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "background",
@@ -1378,6 +1457,10 @@
       "tagline": {
         "en": "Footbar data for each connected athlete, with a guardian's consent.",
         "ar": "بيانات Footbar لكل رياضي متصل، بموافقة وليّ الأمر."
+      },
+      "comingTagline": {
+        "en": "Coming: Footbar data for each connected athlete, with a guardian's consent.",
+        "ar": "قريباً: بيانات Footbar لكل رياضي متصل، بموافقة وليّ الأمر."
       },
       "searchWords": {
         "en": [
@@ -1429,6 +1512,7 @@
         "en": "Texts in the UAE arrive under your academy's name.",
         "ar": "تصل رسائلك النصية في الإمارات باسم أكاديميتك."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "sms",
@@ -1479,6 +1563,7 @@
         "en": "Texts in Saudi Arabia arrive under your academy's name.",
         "ar": "تصل رسائلك النصية في السعودية باسم أكاديميتك."
       },
+      "comingTagline": null,
       "searchWords": {
         "en": [
           "sms",

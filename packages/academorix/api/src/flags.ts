@@ -1012,6 +1012,23 @@ export const CAPABILITY_FLAGS = {
    * rate-limited, always told; "This wasn't me" in the notice only while this flag is on). Global
    * only.
    */
+  /**
+   * Cloudflare Turnstile on password sign-in and password reset (ACA-2952 wave 2;
+   * `services/platform/identity/password-turnstile-rule.ts`): while on, a browser's password
+   * sign-in (`/auth/sign-in/email`), reset request (`POST /identity/password/forgot`, Better Auth's
+   * `/request-password-reset` and `/forget-password`) and reset confirm (`POST /identity/password/reset`,
+   * `/reset-password`) need a Turnstile token (actions `password-sign-in`, `password-reset`,
+   * `password-reset-confirm`). FAIL CLOSED once asked: no token, a failed check, another form or
+   * host, an unreachable Cloudflare or an unset `TurnstileSecretKey` refuse. Asked only of a request
+   * with an `Origin` that is not the Ops origin (the native apps send none and are bounded by the
+   * per-address and per-network limits, as for the sign-in link). An unreadable flag keeps the last
+   * reading, else off, so a config outage never stops sign-in. Off in every environment (inert)
+   * until the CTO has applied infra/cloudflare and the owner has placed the keys. Global only.
+   */
+  "identity.turnstile.passwordForms": offEverywhere(
+    "Cloudflare Turnstile on password sign-in and password reset",
+    false,
+  ),
   "identity.emailStepUpForEnrolled": {
     label: "Code by email for members with a passkey or app",
     kind: "capability",
@@ -1110,6 +1127,26 @@ export const CAPABILITY_FLAGS = {
    */
   "wearables.footbarConsentFromEighteen": {
     label: "Footbar consent: from 18 only the athlete gives it",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The Footbar webhook's hardened intake (ACA-2952, HIGH; `services/coaching/wearables/src/modules/
+   * wearables/functions/webhook-auth.function.ts`). Footbar offers no signed webhooks and publishes
+   * no source IP ranges (developer guide, checked 1 Dec 2026), so with it on: the path token
+   * `FootbarWebhookPathToken` may hold a rotation pair `<new>,<old>` (both accepted, compared in
+   * constant time) and a value under 32 characters counts as unset; an event outside the replay
+   * window (older than 24 h, or 5 min ahead) is acked and dropped; dedupe keys expire after 8 days;
+   * each client network is rate limited (every request, and wrong tokens on their own). Off, the
+   * intake is as before: one token compared whole, no window, no limit. A flag store that can't
+   * be read keeps the last answer. On in development and staging; OFF in production until it is
+   * verified there, then a Platform Operator turns it on. Global only.
+   */
+  "wearables.webhookAuthV2": {
+    label: "Footbar webhook: token rotation, replay window and rate limits",
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
@@ -2477,6 +2514,21 @@ export const CAPABILITY_FLAGS = {
    * with `workforce_status_off` while this flag is off, whatever a client shows.
    */
   "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
+  /**
+   * Staff photo notice, the two remaining leaks (ACA-683 promotion #8c, ACA-2964 / ACA-2965): while
+   * a staff member has not acknowledged the photo notice line (`staff.photo.requireAcknowledgement`,
+   * on by default), (a) a published Showcase output carrying their photo is hidden from families
+   * (its community copy is signed for nobody; never deleted) and comes back by itself once they
+   * acknowledge, and (b) the media library refuses to copy their photo into a slot families see
+   * (a community post), while posts already copied are hidden the same way. Hide and restore are
+   * audited with ids only. OFF everywhere, platform only (crons read it, no member behind them):
+   * HIGH risk, it stays off until the adversarial verify passes. Off releases every hold within
+   * one sweep (5 minutes).
+   */
+  "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
+    "Staff photos: hide published family-visible copies until the notice is acknowledged",
+    false,
+  ),
   /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.

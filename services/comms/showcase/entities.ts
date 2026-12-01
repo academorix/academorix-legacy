@@ -161,6 +161,11 @@ export const OutputRow = defineEntity({
     reviewHeldAt: ts().nullable(),
     /** When the last review hold was released; the 30-day window runs from here (CD-19). */
     reviewClosedAt: ts().nullable(),
+    /**
+     * ACA-683 #8c: a published output hidden from families (its community copies held in files)
+     * while it carries a staff photo whose notice is not acknowledged; cleared by itself after.
+     */
+    noticeHiddenAt: ts().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),

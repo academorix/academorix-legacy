@@ -4,7 +4,8 @@
  * on its tile; `grid`: About's cards with the title in display type. A flag is always beside the
  * country's name. `place` (the contact page, ACA-2339): the drawn plate of where we are beside the facts in rows,
  * the reply time with the working week drawn as seven days (working days by fill AND outline, the
- * week also in words). A flag is always beside the country's name.
+ * week also in words). A flag is always beside the country's name. `flight` (the contact page,
+ * ACA-2941): the night-flight map from the visitor's time zone to our office in Dubai (`flight.tsx`).
  */
 import { cn } from "@heroui/styles";
 
@@ -13,6 +14,7 @@ import type { CompanyFactsSection } from "@/lib/marketing/content";
 import { More, Section } from "../../kit/base";
 import { Roll } from "../../kit/motion";
 import type { SectionProps } from "../types";
+import { CompanyFlightSection } from "./flight";
 import { CompanyIcon, CompanyPicto, Flags } from "./parts";
 import { PlacePlate } from "./place-plate";
 
@@ -31,7 +33,10 @@ function Week({ week }: { week: NonNullable<CompanyFactsSection["items"][number]
   );
 }
 
-export function CompanyFacts({ section }: SectionProps<CompanyFactsSection>) {
+export function CompanyFacts({ section, site }: SectionProps<CompanyFactsSection>) {
+  if (section.layout === "flight" && section.flight) {
+    return <CompanyFlightSection flight={section.flight} section={section} site={site} />;
+  }
   const columns = section.layout === "columns";
   // Item titles sit under the section title when there is one, else directly under the h1.
   const H = section.title ? "h3" : "h2";

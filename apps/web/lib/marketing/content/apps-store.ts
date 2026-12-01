@@ -39,7 +39,15 @@ import {
   type AppEnv,
   type OverrideMap,
 } from "@academorix/api";
-import { ADD_ON_IDS, STORE_CATEGORY_OF_ADD_ON, type AppStoreCategoryId } from "@academorix/domain";
+import {
+  ADD_ON_IDS,
+  PRODUCTION_ADD_ON_CONFIG,
+  STORE_CATEGORY_OF_ADD_ON,
+  addOnEnvConfig,
+  providerEnvOf,
+  type AddOnEnvConfig,
+  type AppStoreCategoryId,
+} from "@academorix/domain";
 
 import {
   INTEGRATION_DIRECTORY,
@@ -171,15 +179,29 @@ function heldBySwitch(ref: StoreAppRef, at: StoreAt): boolean {
 }
 
 /**
- * The landing's own answer for an add-on, before its switch: the add-on page's status (Ops record
- * first) for an add-on with a page, else the price book's launch state. `null`: unlisted.
+ * The add-on configuration of the environment the store is read in (ACA-2971 lt5): the values
+ * `services/lib/env-config.ts` selects there (`addOnEnvConfig` of `providerEnvOf`), so staging's
+ * store offers what staging can run (Own WhatsApp number on Meta's test number) and production's
+ * only what production can. The public landing never reads this: it reads production's.
  */
-export function addOnLandingStatus(id: AddOnId, record: StatusRecord | null): StoreStatus | null {
+export const storeAddOnConfig = (env: AppEnv): AddOnEnvConfig => addOnEnvConfig(providerEnvOf(env));
+
+/**
+ * The landing's own answer for an add-on, before its switch: the add-on page's status (Ops record
+ * first) for an add-on with a page, else the price book's launch state. `null`: unlisted. `config`:
+ * the environment whose configuration decides "not configured" (production's, the landing's, by
+ * default; the store passes its own, `storeAddOnConfig`).
+ */
+export function addOnLandingStatus(
+  id: AddOnId,
+  record: StatusRecord | null,
+  config: AddOnEnvConfig = PRODUCTION_ADD_ON_CONFIG,
+): StoreStatus | null {
   const state = ADD_ONS[id].launchState;
   const slug = slugOfAddOn(id);
   if (slug) {
     const fallback = state === "live" ? "live" : "coming";
-    return fromShip(statusOf(slug, fallback, record?.get(addOnChipKey(slug)) ?? null));
+    return fromShip(statusOf(slug, fallback, record?.get(addOnChipKey(slug)) ?? null, config));
   }
   if (state === "live") return "live";
   if (state === "soon" || state === "after_launch") return "coming";
@@ -191,15 +213,16 @@ export const connectionLandingStatus = (e: IntegrationEntry): StoreStatus =>
   e.status === "live" ? "live" : "coming";
 
 /**
- * An add-on's status where the store is read: the landing's answer, then its pilot switch
- * (Coming wherever the switch is off). `null`: unlisted, never shown.
+ * An add-on's status where the store is read: the landing's answer with that environment's own
+ * configuration (`storeAddOnConfig`), then its pilot switch (Coming wherever the switch is off).
+ * `null`: unlisted, never shown.
  */
 export function addOnStatus(
   id: AddOnId,
   record: StatusRecord | null,
   at: StoreAt,
 ): StoreStatus | null {
-  const landing = addOnLandingStatus(id, record);
+  const landing = addOnLandingStatus(id, record, storeAddOnConfig(at.env));
   if (landing === null) return null;
   return heldBySwitch({ kind: "addOn", id }, at) ? "coming" : landing;
 }

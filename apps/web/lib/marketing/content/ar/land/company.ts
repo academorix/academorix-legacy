@@ -34,7 +34,9 @@ export const STRINGS: Record<string, string> = {
     "بالإنجليزية والعربية والروسية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
   "United Arab Emirates, Saudi Arabia, across the Gulf":
     "الإمارات العربية المتحدة والسعودية وعموم الخليج",
-  "Where our first academies train.": "حيث تتدرّب أولى أكاديمياتنا.",
+  "Built in the UAE, for academies everywhere": "بُني في الإمارات، لأكاديميات في كل مكان",
+  "Our first academies train in the United Arab Emirates and Saudi Arabia.":
+    "تتدرّب أولى أكاديمياتنا في الإمارات العربية المتحدة والمملكة العربية السعودية.",
   "The app, the console and this site, right to left in Arabic.":
     "التطبيق ولوحة التحكم وهذا الموقع، من اليمين إلى اليسار بالعربية.",
   "AED, SAR or USD": "AED أو SAR أو USD",
@@ -58,8 +60,6 @@ export const STRINGS: Record<string, string> = {
     "يبني لوحة التحكم والتطبيقات وفحوصات السلامة التي تقف وراءها.",
   "Imports your families and sets up your first branch with you.":
     "يستورد عائلاتك ويجهّز معك فرعك الأول.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج. والبيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر.",
   Russian: "Русский",
   Places: "المناطق",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -109,17 +109,9 @@ export const STRINGS: Record<string, string> = {
   "How concerns are handled": "كيف نتعامل مع المخاوف",
   "Interviews, partnerships and pictures of the product for articles.":
     "المقابلات والشراكات وصور المنتج للمقالات.",
-  "Quick questions": "أسئلة سريعة",
-  "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.":
-    "أسئلة عن المنتج أو الخطط أو طريقة عمل أي ميزة، تُجاب من صفحاتنا العامة مع روابط إلى مصدر كل إجابة. ولا يطّلع أبداً على بيانات أكاديميتك.",
-  "Ask a question": "اطرح سؤالاً",
-  "Health or safeguarding questions get a fixed answer that points you to the right person.":
-    "أسئلة الصحة أو حماية الأطفال لها إجابة ثابتة توجّهك إلى الشخص المناسب.",
-  'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.':
-    "محادثة المساعدة «أسئلة عن Academorix» وهي تجيب عن سؤال «هل تدفع العائلات مقابل التطبيق؟»: لا، الأكاديميات هي التي تشترك، وأولياء الأمور والرياضيون يستخدمون التطبيق مجاناً بالإنجليزية أو العربية أو الروسية. والإجابة موسومة بأنها كتبها ذكاء Academorix الاصطناعي من صفحاتنا العامة.",
   "Where we work": "أين نعمل",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
+  "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
+    "خيارات محلية للإمارات والسعودية: الفوترة بالدرهم الإماراتي أو الريال السعودي، مع إضافة ضريبة القيمة المضافة حيث يفرضها القانون.",
   [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_AR.long} ${DL_AR.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
@@ -486,6 +478,35 @@ export const STRINGS: Record<string, string> = {
   "Within one working day. Our working week is Monday to Friday.":
     "خلال يوم عمل واحد. أسبوع عملنا من الاثنين إلى الجمعة.",
   "Working days: Monday to Friday": "أيام العمل: من الاثنين إلى الجمعة",
+  // ACA-2941: the night-flight map on the Contact page (board ContactMap B).
+  "From the Emirates to academies everywhere": "من الإمارات إلى أكاديميات العالم",
+  "Academies anywhere in the world, with the apps and this site in 15 languages.":
+    "أكاديميات في أي مكان في العالم، والتطبيقات وهذا الموقع بـ 15 لغة.",
+  "Where we are: a flight map to our office in Dubai": "أين نحن: خريطة رحلة إلى مكتبنا في دبي",
+  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
+    "خريطة الخليج: مكتبنا في دبي، وبيانات الأكاديميات المخزّنة في الدوحة بقطر.",
+  "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
+    "خريطة رحلة من {origin}، منطقتك الزمنية، إلى مكتبنا في دبي، على بُعد {distance} كم.",
+  "Our office": "مكتبنا",
+  Doha: "الدوحة",
+  "Academy data stored": "تُخزَّن هنا بيانات الأكاديميات",
+  "Your time zone": "منطقتك الزمنية",
+  "Gulf time, GMT+4": "توقيت الخليج، GMT+4",
+  "Working day in Dubai": "يوم عمل في دبي",
+  "Weekend in Dubai: we reply on Monday": "عطلة نهاية الأسبوع في دبي: نردّ يوم الاثنين",
+  Destination: "الوجهة",
+  "Dubai, United Arab Emirates": "دبي، الإمارات العربية المتحدة",
+  "Time in Dubai": "الوقت في دبي",
+  "Your time": "وقتك",
+  "Ahead of you": "نسبقك بـ",
+  "Behind you": "نتأخر عنك بـ",
+  "Same time as you": "التوقيت نفسه",
+  "{n} h": "{n} س",
+  "{n} km": "{n} كم",
+  "Our reply": "ردّنا",
+  "Within one working day": "خلال يوم عمل واحد",
+  "The route starts from your device's time zone. It stays on your device.":
+    "يبدأ المسار من المنطقة الزمنية في جهازك، ولا يغادر جهازك.",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
   Night: "ليلي",
@@ -597,6 +618,7 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "From the Emirates to academies everywhere": "الإمارات",
   "Safety and privacy, whatever you asked": "أياً كان",
   "From the Emirates to the Gulf's academies": "الإمارات",
   "Building with our first academies in the Gulf": "الخليج",

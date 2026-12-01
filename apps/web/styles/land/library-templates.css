@@ -64,3 +64,45 @@
 [data-shot="library/tpl-fee-schedule"] > .axl .rs-tray .pp-g :is(td, th):last-child {
   padding-inline-end: 0;
 }
+
+/* ONE frame on a template card (ACA-2939, owner 30 Nov: "a frame inside a frame"). On a card the
+   card's tray (`.rs-tpl > .rs-tray`, styles/land/library.css: radius 14, hairline) is the only frame;
+   the shot inside draws no ground, outline or fade of its own, so no second outline and no grey side
+   bands in dark. Where the shot stands alone (a template page's hero and pages) its own tray stays
+   the frame (the rules above).
+   - The hairline and the foot fade are drawn OVER the preview (the card tray's ::after, above the
+     picture's own stacking context), so the card's own bottom edge does the cutting (DH-0084), never
+     the section below.
+   - The fade ends in the card tray's ground, resolved in the page's theme: `--rs-tray-ground` is set
+     on the card tray, outside the shot, so a shot token can never turn it grey.
+   - The paper itself stays white in dark (a printed page); everything around it follows the theme. */
+.rs-tpl > .rs-tray {
+  --rs-tray-ground: var(--surface);
+}
+.rs-tpl > .rs-tray > .rs-pic {
+  z-index: 0;
+}
+.rs-tpl > .rs-tray::after {
+  --ld-fade-size: 24%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--separator);
+  background-image: linear-gradient(
+    to top,
+    var(--rs-tray-ground),
+    color-mix(in oklab, var(--rs-tray-ground) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+.rs-tpl > .rs-tray [data-shot^="library/tpl-"] > .axl,
+.rs-tpl > .rs-tray [data-shot^="library/tpl-"] > .axl .rs-tray {
+  background: transparent;
+  box-shadow: none;
+}
+.rs-tpl > .rs-tray [data-shot^="library/tpl-"] > .axl .rs-tray::after {
+  content: none;
+}

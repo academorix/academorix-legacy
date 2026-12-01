@@ -14,8 +14,9 @@
  * - `/contact` (board LandContact, revamped by ACA-2339, design
  *   ui-landing-pages-designs/contact.html): the hero's "I am…" picker leads to the route that fits
  *   (the choice in the URL hash), beside the "Write to us" form; safeguarding and data and privacy
- *   stay in an always-on band; where we are (a drawn plate beside the facts and the working week)
- *   now comes before the help chat band, as in the design.
+ *   stay in an always-on band; where we are (the night-flight map from the visitor's time zone to
+ *   our office in Dubai, ACA-2941, board ContactMap B, its instruments and the facts under it)
+ *   comes before the help chat band, as in the design.
  * - `/careers` (boards LandCareers, LandCareersEmpty): replaces the careers page of
  *   `docs/pages.ts`. Hidden while `siteSettings.careersVisible` is false (the route redirects to
  *   /about), like before. No role is open, so the empty card shows; hiring steps and benefits
@@ -37,6 +38,7 @@ import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { PRESS_FILES } from "../../../press-files";
 import { PRESS_SHEET_HREF } from "../../../press-sheet";
+import { LOCALES } from "../../../../i18n/locale";
 import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../../site";
 import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
@@ -458,6 +460,12 @@ const ABOUT: PageDoc = {
           body: "Web console, Mac and Windows, iPhone and Android",
         },
         {
+          // Kept as written (lt6, ACA-2971): the product bills academies in USD today. A billing
+          // country outside the listed markets, and MA, TN, DZ, IQ and PK, is quoted and charged in
+          // USD: packages/academorix/domain/src/price-books.ts:55-63 (MARKET_CURRENCY,
+          // FOREIGN_CURRENCY), :127 and :156 (the low and Gulf books' USD prices), :278-280
+          // (priceQuote picks USD); services/platform/tenancy/plans.ts:273 (the academy's quote);
+          // services/platform/tenancy/billing.ts:456-463 (the Stripe price in quote.currency).
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
         },
@@ -468,8 +476,10 @@ const ABOUT: PageDoc = {
           link: { label: "Trust centre", href: "/trust#data-residency" },
         },
         {
-          title: "United Arab Emirates, Saudi Arabia, across the Gulf",
-          body: "Where our first academies train.",
+          // ACA-2946 worldwide line (lt6, ACA-2971): no Gulf-only claim; the card names where the
+          // first academies train, not where Academorix serves.
+          title: "Built in the UAE, for academies everywhere",
+          body: "Our first academies train in the United Arab Emirates and Saudi Arabia.",
           flags: ["AE", "SA"],
         },
       ],
@@ -553,7 +563,9 @@ const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.",
+        // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly (the data location
+        // stays in the details below).
+        body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
         languages: ["English", "Arabic", "Russian"],
         details: [
@@ -784,41 +796,72 @@ const CONTACT: PageDoc = {
       },
     },
     {
+      // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026): the map from the
+      // visitor's time zone to our office in Dubai, its instruments and the facts under it. The map
+      // marks only our office (Dubai) and where academy data is stored (Doha); no country is drawn
+      // as where academies are. The local options sit under "Where we work" (CTO, 1 Dec).
       _type: "companyFacts",
       _key: "facts",
       anchor: "where",
-      layout: "place",
+      layout: "flight",
       eyebrow: "Where we are",
-      title: "From the Emirates to the Gulf's academies",
+      title: "From the Emirates to academies everywhere",
       titleMark: "Emirates",
       place: {
         title: "United Arab Emirates",
         body: `${LEGAL_ENTITY.legalName}. Visits by appointment.`,
         zone: "GMT+4",
       },
+      flight: {
+        screenLabel: "Where we are: a flight map to our office in Dubai",
+        mapHome: "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.",
+        mapRoute:
+          "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.",
+        dubai: "Dubai",
+        office: "Our office",
+        doha: "Doha",
+        stored: "Academy data stored",
+        yourZone: "Your time zone",
+        gulfTime: "Gulf time, GMT+4",
+        working: "Working day in Dubai",
+        weekend: "Weekend in Dubai: we reply on Monday",
+        destination: "Destination",
+        destinationValue: "Dubai, United Arab Emirates",
+        timeIn: "Time in Dubai",
+        zone: "GMT+4",
+        yourTime: "Your time",
+        ahead: "Ahead of you",
+        behind: "Behind you",
+        same: "Same time as you",
+        hours: "{n} h",
+        distance: "Distance",
+        km: "{n} km",
+        reply: "Our reply",
+        replyValue: "Within one working day",
+        week: {
+          label: "Working days: Monday to Friday",
+          // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
+          days: [
+            { name: "Mon", on: true },
+            { name: "Tue", on: true },
+            { name: "Wed", on: true },
+            { name: "Thu", on: true },
+            { name: "Fri", on: true },
+            { name: "Sat" },
+            { name: "Sun" },
+          ],
+        },
+        privacy: "The route starts from your device's time zone. It stays on your device.",
+        write: { label: "Write to us", href: "#routes" },
+      },
       items: [
         {
-          title: "When we reply",
-          body: "Within one working day. Our working week is Monday to Friday.",
-          icon: "clock",
-          week: {
-            label: "Working days: Monday to Friday",
-            // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
-            days: [
-              { name: "Mon", on: true },
-              { name: "Tue", on: true },
-              { name: "Wed", on: true },
-              { name: "Thu", on: true },
-              { name: "Fri", on: true },
-              { name: "Sat" },
-              { name: "Sun" },
-            ],
-          },
-        },
-        {
           title: "Where we work",
-          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.",
-          flags: ["AE", "SA"],
+          body: `Academies anywhere in the world, with the apps and this site in ${LOCALES.length} languages.`,
+          // ACA-2946 (CTO 1 Dec 2026, lt5) + ACA-2941: the local-options sentence, exactly, under
+          // "Where we work". Never VAT, tax or e-invoices here: Figentra is not VAT-registered and
+          // ZATCA e-invoicing is Coming. No country flags: no country is shown as where academies are.
+          note: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
           icon: "globe",
         },
         {
@@ -835,25 +878,6 @@ const CONTACT: PageDoc = {
           link: { label: "About us", href: "/about" },
         },
       ],
-    },
-    {
-      _type: "helpChatBand",
-      _key: "ask",
-      anchor: "ask",
-      tone: "muted",
-      eyebrow: "Quick questions",
-      title: "Ask Academorix AI",
-      lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
-      button: "Ask a question",
-      href: HELP,
-      note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
-      shot: {
-        frame: "stage",
-        src: "/shots/company/help-chat.webp",
-        width: 1422,
-        height: 987,
-        alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
-      },
     },
   ],
 };
@@ -1285,7 +1309,6 @@ const PRESS: PageDoc = {
       items: [
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-console.webp",
           width: 1008,
           height: 783,
@@ -1294,7 +1317,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-academy-site.webp",
           width: 1008,
           height: 675,
@@ -1305,7 +1327,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "phone",
-          theme: "light",
           src: "/shots/company/press-family-week.webp",
           width: 963,
           height: 2079,
@@ -1314,7 +1335,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "tablet",
-          theme: "light",
           src: "/shots/company/press-coach-studio.webp",
           width: 1008,
           height: 783,
@@ -1323,7 +1343,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-station.webp",
           width: 1008,
           height: 783,
@@ -1332,7 +1351,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-coach-register.webp",
           width: 1008,
           height: 783,

@@ -38,6 +38,7 @@ import { defaultCurrencyFor } from "@/lib/marketing/prices/currency";
 import type { PriceContext } from "@/lib/marketing/prices/resolve";
 import { appPageHref } from "@/lib/apps-store/app-page";
 import { storePageApps } from "@/lib/apps-store/catalogue";
+import { storeTagline } from "@/lib/apps-store/catalogue-model";
 import {
   OUR_ACCOUNT,
   alsoUseful,
@@ -188,7 +189,7 @@ export async function AppsStoreCategory({
         more={fill(section.appPage.see, { name: kit.appName(a.entry) })}
         name={kit.appName(a.entry)}
         status={a.status === "live" ? undefined : kit.statusOf(a.status)}
-        tagline={a.entry.tagline[locale === "ar" ? "ar" : "en"]}
+        tagline={storeTagline(a.entry, a.status)[locale === "ar" ? "ar" : "en"]}
         tile={kit.tileOf(a.entry, 48)}
         worksWith={<WorksWith label={section.cards.worksWith} partners={kit.partnersOf(a.entry)} />}
       />

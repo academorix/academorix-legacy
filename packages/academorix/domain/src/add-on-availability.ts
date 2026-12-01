@@ -43,20 +43,143 @@ export function addOnAvailability(
 export const isAddOnComing = (id: AddOnId, addOns: AvailabilityBook = ADD_ONS): boolean =>
   addOnAvailability(id, addOns) === "coming";
 
-/**
- * The add-ons on sale that production cannot run yet, because their production configuration is
- * not set (landing truth, ACA-2971, CTO 1 Dec 2026). Own WhatsApp number: `WHATSAPP_PHONE_NUMBER_ID`
- * has no production value in `services/lib/env-config.ts`. Each stays listed with its price (owner
- * decision) and reads Coming wherever a status is decided: the landing (`statusOf`), the Apps store
- * and the console's server (`addOnStoreStatus`), so nothing offers or installs what production
- * cannot deliver. The landing's guard (apps/web `scripts/live-claims.test.mjs`) holds this list
- * against the production values. Take an id off once its production value is set.
+/*
+ * Whether an environment is configured to run an add-on (landing truth, ACA-2971; CTO 1 Dec 2026,
+ * lt5). Each environment reads its OWN configuration: the Apps store and the console's server
+ * (`addOnStoreStatus`, tenancy's add-on install) answer for the environment they run in, so
+ * staging, which has Meta's test WhatsApp number, can install Own WhatsApp number for testing. The
+ * public landing always reads PRODUCTION's (`NOT_CONFIGURED_ADD_ONS`): it sells what production
+ * runs.
+ *
+ * The values are the ones `services/lib/env-config.ts` selects per environment: the constants below
+ * live here and env-config.ts imports them, so the services, the store and the landing read one
+ * source, never a copy. An add-on not configured where it is read stays listed with its price
+ * (owner decision) and reads Coming there.
  */
-export const NOT_CONFIGURED_ADD_ONS: readonly AddOnId[] = ["whatsapp_number"];
 
-/** True for an add-on on `NOT_CONFIGURED_ADD_ONS`: Coming until production is configured for it. */
-export const isAddOnNotConfigured = (id: string | null | undefined): boolean =>
-  typeof id === "string" && (NOT_CONFIGURED_ADD_ONS as readonly string[]).includes(id);
+/**
+ * The environments whose provider values differ, as `services/lib/env-config.ts` selects them:
+ * `production`, and `staging` for every other cloud environment (staging, staging-aws, dev,
+ * previews). A local run and `encore test` have no provider values at all (env-config's sandbox).
+ */
+export type ProviderEnv = "staging" | "production";
+
+/** Every provider environment, in the order the parity tests walk them. */
+export const PROVIDER_ENVS = ["staging", "production"] as const satisfies readonly ProviderEnv[];
+
+/**
+ * WhatsApp Cloud API Phone Number IDs (public Meta ids, not secrets), per environment; read by
+ * `services/lib/env-config.ts` (`whatsapp.phoneNumberId`). Staging is Meta's test number (owner,
+ * 27 Nov). Production stays "" ("not configured") until the real number is registered.
+ */
+export const WHATSAPP_PHONE_NUMBER_ID: Readonly<Record<ProviderEnv, string>> = {
+  staging: "1544926162031118",
+  production: "",
+};
+
+/**
+ * The part of an environment's configuration the add-on rules read: a slice of env-config's
+ * `EnvConfig`, so a service passes `envConfig()` itself.
+ */
+export interface AddOnEnvConfig {
+  readonly whatsapp: { readonly phoneNumberId: string };
+}
+
+/** An environment's add-on configuration, from the per-environment values above. */
+export function addOnEnvConfig(env: ProviderEnv): AddOnEnvConfig {
+  return { whatsapp: { phoneNumberId: WHATSAPP_PHONE_NUMBER_ID[env] } };
+}
+
+/**
+ * The provider environment of an app environment (`production` | `staging` | `development`, the
+ * store's and the console's `NEXT_PUBLIC_APP_ENV`): production's for production, staging's for
+ * every other, as env-config.ts selects them. Never a check in a screen: the store and the
+ * console's server ask here.
+ */
+export const providerEnvOf = (appEnv: string): ProviderEnv =>
+  appEnv === "production" ? "production" : "staging";
+
+/** Production's add-on configuration: what the public landing reads, whatever the environment. */
+export const PRODUCTION_ADD_ON_CONFIG: AddOnEnvConfig = addOnEnvConfig("production");
+
+/**
+ * What each add-on needs configured to run, as a check of the environment's configuration. Own
+ * WhatsApp number: a WhatsApp phone number id. An add-on not listed needs nothing here.
+ */
+const ADD_ON_NEEDS: Readonly<Partial<Record<AddOnId, (c: AddOnEnvConfig) => boolean>>> = {
+  whatsapp_number: (c) => c.whatsapp.phoneNumberId !== "",
+};
+
+/** The add-ons on sale an environment is not configured to run, in the price book's order. */
+export function notConfiguredAddOns(config: AddOnEnvConfig): AddOnId[] {
+  return (Object.keys(ADD_ONS) as AddOnId[]).filter((id) => {
+    const needs = ADD_ON_NEEDS[id];
+    return needs !== undefined && !needs(config);
+  });
+}
+
+/**
+ * The add-ons on sale that PRODUCTION cannot run yet (Own WhatsApp number: no production
+ * `WHATSAPP_PHONE_NUMBER_ID`). The public landing reads this list in every environment (its
+ * `statusOf`), and its guard (apps/web `scripts/live-claims.test.mjs`) holds it against the
+ * production values. It empties itself once production's value is set.
+ */
+export const NOT_CONFIGURED_ADD_ONS: readonly AddOnId[] =
+  notConfiguredAddOns(PRODUCTION_ADD_ON_CONFIG);
+
+/**
+ * True for an add-on the given environment is not configured to run: Coming there. The default is
+ * production's configuration, the landing's; the store and the console's server pass their own.
+ */
+export const isAddOnNotConfigured = (
+  id: string | null | undefined,
+  config: AddOnEnvConfig = PRODUCTION_ADD_ON_CONFIG,
+): boolean =>
+  typeof id === "string" && (notConfiguredAddOns(config) as readonly string[]).includes(id);
+
+/*
+ * Starting an add-on for an academy (ACA-2971, CTO 1 Dec 2026: never sell what we can't deliver).
+ * The ONE rule every entry point asks before any charge, entitlement, quote acceptance or state
+ * change: tenancy's `startAddOn` (the entitlement store) and, ahead of it, the add-on purchase
+ * (before the charge), the trial, the console install, checkout's stacking quote and the Ops
+ * grant. An add-on is not started for an academy that does not already hold it while it is
+ * Coming in the price book (`isAddOnComing`) or while the environment the server runs in is not
+ * configured to run it (`isAddOnNotConfigured` with that environment's own configuration, the
+ * same list the Apps store reads there through `storeAddOnConfig`): Own WhatsApp number in
+ * production until its number is set, while staging, with Meta's test number, can start it.
+ *
+ * An academy that already holds the add-on keeps it (CTO 28 Nov, no silent removal): a replay or
+ * a renewal of its running stretch is not refused here. The rule reads code only (the price book
+ * and the environment's configuration), so no request field can lift it, and the caller passes
+ * its environment's configuration: there is no default that would forget it.
+ */
+
+/** Why an add-on may not be started here: Coming in the price book, or not configured here. */
+export type AddOnStartBlock = "coming" | "not_configured";
+
+/**
+ * Why this academy may not start `addOn` now, or null when it may.
+ *
+ * @param input.addOn - The price book id, already checked against the catalogue by the caller.
+ * @param input.holding - The academy has a running stretch of the add-on (it keeps it).
+ * @param input.config - The configuration of the environment the caller runs in (`envConfig()`).
+ * @param input.addOns - The price book to read (a test's copy); the code's by default.
+ * @returns `coming`, `not_configured`, or null.
+ */
+export function addOnStartBlock(input: {
+  addOn: AddOnId;
+  holding: boolean;
+  config: AddOnEnvConfig;
+  addOns?: AvailabilityBook;
+}): AddOnStartBlock | null {
+  if (input.holding) return null;
+  if (isAddOnComing(input.addOn, input.addOns)) return "coming";
+  if (isAddOnNotConfigured(input.addOn, input.config)) return "not_configured";
+  return null;
+}
+
+/** The plain sentence an add-on this environment can't run is refused with (ACA-2971). */
+export const ADD_ON_NOT_AVAILABLE_MESSAGE = "This add-on isn't available yet.";
 
 /** An entry of the integrations registry, as far as these rules read it (`INTEGRATIONS`). */
 export interface RegisteredIntegration {

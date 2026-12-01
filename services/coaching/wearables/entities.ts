@@ -13,6 +13,7 @@ import {
   tenantFilters,
 } from "@academorix/db";
 import type { SessionMatch, WearableMetrics } from "@academorix/domain";
+import type { RevokeCheckMark } from "./src/modules/wearables/functions/revoke-check.function";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -76,6 +77,8 @@ export const ConnectionRow = defineEntity({
     tokenKeyId: p.text().nullable(),
     tokenBlob: p.text().nullable(),
     tokenExpiresAt: ts().nullable(),
+    /** A Footbar revoke claim being checked with the API (ACA-2981): ids, counts, times only. */
+    revokeCheck: p.json<RevokeCheckMark>().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },

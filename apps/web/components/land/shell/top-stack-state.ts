@@ -55,17 +55,45 @@ export function stackVar(name: "--ld-stack-h"): number {
 }
 
 /**
+ * The gap (px) above and below a floating sub-nav pill (`--ld-pill-gap`, land/top-nav.css; ui.md
+ * "Floating sub-nav pill (landing)", ACA-2939): 0 for a bar that is not a pill.
+ */
+export function pillGap(bar: Element): number {
+  const v = parseFloat(getComputedStyle(bar).getPropertyValue("--ld-pill-gap"));
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+/**
+ * The room a sub-nav takes under the stack (px): the floating pill floats `gap` under the header and
+ * a section lands `gap` under the pill (the scroll margin), so the pill's height plus both gaps; 0
+ * with no sub-nav. Pure, pinned by scripts/subnav-pill.test.mjs.
+ */
+export function barRoom(barH: number, gap: number): number {
+  return barH > 0 ? barH + 2 * Math.max(0, gap) : 0;
+}
+
+/**
+ * Where the visible bars end (px from the top of the window), from the stack's state: the banner
+ * and header while they show (`stackH`), plus the room of the sub-nav (`barRoom`). Pure, pinned by
+ * scripts/subnav-pill.test.mjs.
+ */
+export function barsLine(shown: boolean, stackH: number, barH: number, gap: number): number {
+  return (shown ? stackH : 0) + barRoom(barH, gap);
+}
+
+/**
  * Where the visible bars end (px from the top of the window): the banner and header while they
- * show, plus the sub-nav when it is pinned (or resting right under the header at the top). Read from
- * the stack's state, not from the bars' boxes, so a bar in the middle of its slide never moves it.
+ * show, plus the sub-nav's room when it is pinned (or resting under the header at the top): the
+ * floating pill and its gaps (ACA-2939). Read from the stack's state, not from the bars' boxes, so a
+ * bar in the middle of its slide never moves it.
  */
 export function stackLine(): number {
   const html = document.documentElement;
   const shown = html.dataset.head !== "hide";
   const pinned = document.querySelector<HTMLElement>(".lk-pbar.is-stuck:not([aria-hidden])");
   const resting = pinned ? null : document.querySelector<HTMLElement>(".lk-pbar[data-pbar]");
-  const bar = (pinned ?? resting)?.offsetHeight ?? 0;
-  return (shown ? stackVar("--ld-stack-h") : 0) + bar;
+  const bar = pinned ?? resting;
+  return barsLine(shown, stackVar("--ld-stack-h"), bar?.offsetHeight ?? 0, bar ? pillGap(bar) : 0);
 }
 
 /**

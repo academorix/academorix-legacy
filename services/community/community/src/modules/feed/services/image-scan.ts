@@ -9,6 +9,12 @@ import { authAs } from "../../../../../../platform/service-kit/synthetic-auth";
 import { recordSystemAudit } from "../../../../../../academorix/messaging/src/modules/messaging/functions/audit-publish.function";
 import { PostRow, type Post } from "../../../database/entities/entities";
 import { announce } from "../../realtime/listeners/fanout.listener";
+import {
+  awaitsNoticeRecheck,
+  NOTICE_HELD_CODE,
+  overridesHoldReason,
+  recheckOutcome,
+} from "./image-hold-lift";
 import { imageModerationProvider } from "./image-scan/registry";
 import { ImageScanUnavailable, type ImageModerationProvider } from "./image-scan/provider";
 import { knownTenants } from "../../data_lifecycle/actions/lifecycle.action";
@@ -33,6 +39,11 @@ import { MEDIA_PURPOSE, MEDIA_VARIANT } from "./views.service";
  *
  * `createPost` checks at once when the photos are ready (virus scan done); otherwise the sweep
  * below picks the post up every two minutes.
+ *
+ * A photo held for a staff photo notice (files' `notice_held_at`, ACA-683 #8c / #8d d2) answers
+ * `notice_held`, not "not ready". At the deadline the post is held as before, but the same sweep
+ * checks such posts again (`sweepNoticeHeldPosts`), and the hold lifts by itself once the photo
+ * hold has lifted and the check passes (`image-hold-lift.ts`): holds clear when their reason does.
  *
  * `posts.image_scan`: null (no photos, or posted before this existed) · `pending` · `clear` ·
  * `held` (the provider flagged a photo) · `failed` (no verdict: held) · `skipped` (the post or its
@@ -100,6 +111,7 @@ export async function checkPostImages(
   if (fileIds.length === 0) return { state: "clear", code: "clear" };
   if (!provider) return { state: "failed", code: "no_provider" };
   let urls: Map<string, string>;
+  let held: Set<string>;
   try {
     const r = await files.ownedFileUrls(
       {
@@ -110,9 +122,12 @@ export async function checkPostImages(
       as,
     );
     urls = new Map(r.urls.map((u) => [u.fileId, u.url]));
+    held = new Set(r.held ?? []);
   } catch {
     return { state: "pending", code: "files_unavailable" };
   }
+  // ACA-683 #8d d2: a photo held for a staff photo notice waits for that hold, not for a scan.
+  if (fileIds.some((id) => held.has(id))) return { state: "pending", code: NOTICE_HELD_CODE };
   // Still being virus-scanned or sized: decided later. (An infected file never gets a link, so
   // its post is held when the deadline passes.)
   const ready = fileIds.flatMap((fileId) => {
@@ -157,7 +172,12 @@ export function applyImageCheck(
     p.holdReason = "image_scan";
     return { held: true, flagged: true };
   }
-  if (p.state === "held" && (p.holdReason === "pre_moderation" || p.holdReason === "minor_author"))
+  // A notice hold's missing verdict never takes over: lifting it must never skip pre-moderation.
+  if (
+    p.state === "held" &&
+    (p.holdReason === "pre_moderation" || p.holdReason === "minor_author") &&
+    overridesHoldReason(check.code)
+  )
     p.holdReason = "image_scan";
   return { held: false, flagged: true };
 }
@@ -227,6 +247,87 @@ export async function sweepImageScans(
   return out;
 }
 
+/**
+ * One academy's posts whose check waited on a staff photo notice hold (ACA-683 #8d d2), checked
+ * again: once the photo hold has lifted and the check passes, a post held for the image check is
+ * published again (audited `community_post.released`, ids only) and its photos are signed; a
+ * flagged photo holds it for a moderator as usual; anything else waits for the next sweep. The
+ * oldest re-check first (`imageScannedAt` marks the last re-check), so no post is starved.
+ */
+export async function sweepNoticeHeldPosts(
+  tenantId: string,
+  now = new Date(),
+  provider: ImageModerationProvider | null = imageModerationProvider(),
+): Promise<{ checked: number; released: number; held: number }> {
+  const out = { checked: 0, released: 0, held: 0 };
+  const orm = await getOrm();
+  const as = system(tenantId);
+  const waiting = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.find(
+      PostRow,
+      {
+        imageScan: "failed",
+        imageScanCode: NOTICE_HELD_CODE,
+        state: { $ne: "removed" },
+        mediaPurgedAt: null,
+      },
+      { limit: SWEEP_BATCH, orderBy: { imageScannedAt: "asc" } },
+    ),
+  );
+  for (const row of waiting) {
+    if (!awaitsNoticeRecheck(row)) continue;
+    out.checked++;
+    const check = await checkPostImages(row, as, provider);
+    const outcome = recheckOutcome(row, check);
+    const applied = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      const p = await em.findOne(PostRow, { id: row.id });
+      // Changed meanwhile (removed, re-checked, purged): nothing to do.
+      if (!p || !awaitsNoticeRecheck(p)) return null;
+      const r = { lifted: false, held: false, flagged: false };
+      if (outcome === null) p.imageScannedAt = now;
+      else if (outcome === "flag") Object.assign(r, applyImageCheck(p, check, now));
+      else {
+        p.imageScan = "clear";
+        p.imageScanCode = "clear";
+        p.imageScannedAt = now;
+        // Recomputed under the lock: only a hold whose reason is the image check lifts.
+        if (p.state === "held" && p.holdReason === "image_scan") {
+          p.state = "published";
+          p.holdReason = null;
+          r.lifted = true;
+        }
+      }
+      await em.flush();
+      return { p, ...r };
+    });
+    if (!applied || outcome === null) continue;
+    if (applied.flagged) {
+      out.held += applied.held ? 1 : 0;
+      await afterFlagged(tenantId, applied.p, check.code, applied.held, as);
+      continue;
+    }
+    if (applied.lifted) {
+      out.released++;
+      await recordSystemAudit(tenantId, "Community image check", {
+        action: "community_post.released",
+        scopePath: applied.p.scopePath,
+        target: { type: "community_post", id: applied.p.id, label: null },
+        changes: [
+          { field: "imageScan", after: "clear", class: "internal" },
+          { field: "liftedHold", after: "image_scan", class: "internal" },
+          { field: "cause", after: NOTICE_HELD_CODE, class: "internal" },
+        ],
+        reason: "Automatic image check",
+        dedupeKey: `community.image_scan_released:${applied.p.id}:${now.getTime()}`,
+      });
+    }
+    // The photos are now signed for members: open streams refresh the post.
+    if (applied.p.state === "published")
+      await announce(tenantId, [postEvent(applied.p, undefined)]);
+  }
+  return out;
+}
+
 /** The audit record, the notices and the stream refresh for a post the check flagged. */
 export async function afterFlagged(
   tenantId: string,
@@ -275,8 +376,10 @@ export const imageScanSweep = api(
     for (const tenantId of await knownTenants()) {
       try {
         const r = await sweepImageScans(tenantId, new Date(), provider);
-        out.checked += r.checked;
-        out.held += r.held;
+        // ACA-683 #8d d2: posts whose check waited on a staff photo notice hold, checked again.
+        const again = await sweepNoticeHeldPosts(tenantId, new Date(), provider);
+        out.checked += r.checked + again.checked;
+        out.held += r.held + again.held;
         out.tenants++;
       } catch (e) {
         error("community image check failed for a tenant", {

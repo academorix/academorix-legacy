@@ -440,12 +440,14 @@ export async function limitedScoreboard(
 }
 
 /**
- * PUBLIC BY DESIGN: the landing's `/live/<token>` page reads it without credentials, every few
- * seconds while the match runs. The token in the path is the credential (256 bits, hashed at rest,
- * expiring, revocable); the answer is the person-free view or null, never a reason.
+ * PUBLIC BY DESIGN: the landing's `/live#token=…` page reads it without credentials, every few
+ * seconds while the match runs. The token is the credential (256 bits, hashed at rest, expiring,
+ * revocable) and travels in the BODY, never the path (ACA-2952 u5: an API path lands in request
+ * logs and traces). The answer is the person-free view or null, never a reason. A read: it
+ * changes nothing but the miss counter.
  */
 export const publicScoreboardLink = api(
-  { expose: true, auth: false, method: "GET", path: "/public/scoreboard/:token", sensitive: true },
+  { expose: true, auth: false, method: "POST", path: "/public/scoreboard", sensitive: true },
   async ({ token }: { token: string }): Promise<{ scoreboard: PublicScoreboardWire | null }> =>
     guard(async () => ({ scoreboard: await limitedScoreboard(token, clientIp()) })),
 );

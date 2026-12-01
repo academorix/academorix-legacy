@@ -34,7 +34,7 @@ import { typeGateSink } from "#lib/module-gate";
 import { reasonRule, validOperatorReason } from "#lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { readType, typeVerdict } from "#lib/type-gate";
-import { killSwitchOf } from "../../../../../service-kit/flag-answer";
+import { academyCapabilityOn, killSwitchOf } from "../../../../../service-kit/flag-answer";
 import { publishOverrideChanged, recordAudit } from "../../config/functions/audit-publish.function";
 import { INCIDENT_ONLY_OFF_REFUSAL, incidentOnlyOffRefused } from "../../../../incident-only-off";
 import { idempotencyStore } from "../../../infra/cache";
@@ -758,6 +758,51 @@ export const platformCapabilityFlag = api(
         );
       const { source, values } = await effectiveFlags(null);
       return { on: values[req.key as keyof typeof values] === true, source };
+    }),
+);
+
+/**
+ * A per-academy boolean capability flag for a NAMED academy (ACA-683 #8d d4b, CTO 1 Dec), for work
+ * with no member behind it (a cron, a sweep) as well as a caller in that academy: files' and
+ * Showcase's `staffPhoto.hideUnacknowledgedPublished`, which an operator turns on for a pilot
+ * academy first. The catalogue default, then the global layer, then the academy's own layer, and
+ * OFF at either level is OFF (`academyCapabilityOn`): a stored global OFF is a kill switch no
+ * academy ON overrides, and an academy's stored OFF beats a global ON. `on` is false whenever the
+ * store could not be read (`source: "defaults"`). A key that is not a boolean capability an
+ * academy can override (and a member can't) is invalid_argument; so is a tenantId that is no
+ * `ten_…` id. Internal only: it answers a flag's value, nothing about the academy.
+ */
+export const academyCapabilityFlag = api(
+  { expose: false, method: "POST", path: "/internal/config/academy-capability" },
+  async (req: {
+    key: string;
+    tenantId: string;
+  }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (
+        def?.kind !== "capability" ||
+        def.type !== "boolean" ||
+        !def.tenantOverridable ||
+        def.userOverridable
+      )
+        throw coded.invalidArgument(
+          "config_is_not_capability_flag",
+          `${req.key} is not a per-academy capability flag`,
+        );
+      if (!req.tenantId || !tryFromPublicId("tenant", req.tenantId))
+        throw coded.invalidArgument(
+          "config_tenantid_ten_is_required_for_tenant",
+          "tenantId (ten_…) is required for the tenant layer",
+        );
+      const seen: SeenGlobal = { global: null };
+      const { source, values } = await effectiveFlags(
+        { tenantID: req.tenantId, userID: null },
+        seen,
+      );
+      if (source !== "store") return { on: false, source };
+      const layered = values[req.key as keyof typeof values];
+      return { on: academyCapabilityOn(seen.global, layered, req.key), source };
     }),
 );
 

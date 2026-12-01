@@ -1543,13 +1543,6 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
-  "people.previewFamilyInvite": {
-    "expose": true,
-    "auth": false,
-    "method": "GET",
-    "path": "/people/invites/preview/:token",
-    "resource": "family-invites"
-  },
   "people.quickAddAthlete": {
     "expose": true,
     "auth": true,

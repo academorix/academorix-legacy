@@ -152,7 +152,8 @@ describe("with the flags on", () => {
     token = r.token;
     linkId = r.link.id;
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(r.url).toMatch(new RegExp(`/ar/live/${token}$`));
+    // ACA-2952 u5: the token rides the fragment, never the path.
+    expect(r.url).toMatch(new RegExp(`/ar/live#token=${token}$`));
     expect(r.link).toMatchObject({
       fixtureId: futureFixture,
       showOpponent: false,

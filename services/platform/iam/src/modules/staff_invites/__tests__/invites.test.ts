@@ -6,6 +6,7 @@ import { iam, identity, onboarding, settings, tenancy } from "~encore/clients";
 import { getAuth } from "../../../../../../id/identity/src/modules/identity/services/better-auth.service";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { overrideRateLimitClock } from "#lib/rate-limit";
+import { fragmentCredential } from "../../../../../../id/identity/src/__tests__/testing";
 import {
   countInviteOpen,
   devInviteCode,
@@ -19,16 +20,16 @@ import { renderEmail } from "@academorix/emails";
 import { getOrm } from "../../../database/orm";
 import { onInviteeVerified } from "../../grants/listeners/subscriptions.listener";
 
-/** The token of the verification email identity's dev outbox holds for `email`. */
 /** Prove an invited address (the invite created the account unverified): the verification link. */
 const verifyAccount = async (userId: string, email: string) => {
   await identity.opsResendVerification({ userId });
   await getAuth().api.verifyEmail({ query: { token: await verifyToken(email) } });
 };
 
+/** The token of the verification email identity's dev outbox holds for `email` (ACA-2952: its fragment). */
 const verifyToken = async (email: string) => {
   const { entry } = await identity.signupOutbox({ email });
-  return new URL(entry!.url).searchParams.get("token")!;
+  return fragmentCredential(entry!.url);
 };
 
 /*

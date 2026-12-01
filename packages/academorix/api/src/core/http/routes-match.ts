@@ -112,13 +112,14 @@ export const MATCH_ROUTES: HttpRoutes = {
       wire(c.enc.competition.revokeScoreboardLink(i.id, { idempotencyKey: i.idempotencyKey })),
   },
   // PUBLIC: needs no session (the landing's /live page reads it); the answer is the view or null.
+  // ACA-2952 u5: the token in the body, never the path.
   publicScoreboard: {
     service: "competition",
-    endpoint: "GET /public/scoreboard/:token",
+    endpoint: "POST /public/scoreboard",
     impl: (c) => async (token) =>
       (
         await wire<{ scoreboard: PublicScoreboard | null }>(
-          c.enc.competition.publicScoreboardLink(token),
+          c.enc.competition.publicScoreboardLink({ token }),
         )
       ).scoreboard,
   },

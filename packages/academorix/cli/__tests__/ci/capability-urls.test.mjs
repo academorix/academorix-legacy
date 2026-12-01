@@ -29,7 +29,6 @@ const root = resolve(here, "..", "..", "..", "..", "..");
  */
 const PENDING = {
   "player-card-share": [],
-  "certificate-qr": ["unguessable", "expiring", "revocable"],
   "site-preview": [],
   "marketing-confirm": [],
 };

@@ -58,8 +58,13 @@ export function newPayToken(): string {
   }
 }
 
+/**
+ * The pay link the payer gets, the token in the FRAGMENT (`<site>/pay#token=…`, ACA-2952 u5): no
+ * server, CDN log, Page Shield report, `Referer` or link preview ever sees it. The site's page reads
+ * it in the browser and POSTs it in a body. An older `/pay/<token>` link redirects once to this form.
+ */
 export const payLinkUrl = (site: string, token: string) =>
-  `${site.replace(/\/+$/, "")}/pay/${encodeURIComponent(token)}`;
+  `${site.replace(/\/+$/, "")}/pay#${new URLSearchParams({ token }).toString()}`;
 
 /** True while a link row admits payment (not revoked, not expired). Exported for tests. */
 export function linkLive(
@@ -90,7 +95,10 @@ interface LinkRow {
 }
 
 /** The live link for a token: its tenant (public id) and invoice (public id), else not_found. */
-async function resolveLink(token: string): Promise<{ tenantID: string; invoiceId: string }> {
+/** A live link's academy and invoice, from its token (resolveLink). */
+type ResolvedLink = { tenantID: string; invoiceId: string };
+
+async function resolveLink(token: string): Promise<ResolvedLink> {
   if (!TOKEN.test(token)) throw gone();
   const hash = hashPayToken(token);
   const rows = await withGlobal(await getOrm(), (em) =>
@@ -419,24 +427,46 @@ async function academyOf(tenantId: string): Promise<PayLinkViewWire["academy"]> 
   };
 }
 
+/** What a live link shows: the amount and the academy only — no names, no lines. */
+async function payLinkViewOf(link: ResolvedLink): Promise<PayLinkViewWire> {
+  const view = await withTenant(await getOrm(), { tenantID: link.tenantID }, async (em) => {
+    const inv = await payableLinkInvoice(em, link.invoiceId);
+    const w = await invoiceWire(em, inv);
+    if (w.amountDue.amountMinor <= 0) throw gone();
+    return { invoiceNumber: inv.number, amountDue: w.amountDue, dueOn: String(inv.dueOn) };
+  });
+  return { ...view, academy: await academyOf(link.tenantID) };
+}
+
 /**
- * PUBLIC BY DESIGN — a guardian without the app opens the emailed link. The token in the path is
- * the credential (hashed at rest, single invoice, expiring, revoked by a newer link, dead once the
- * invoice is paid or void). Shows the amount and the academy only — no names, no lines.
+ * PUBLIC BY DESIGN — a guardian without the app opens the emailed link. The token is the credential
+ * (hashed at rest, single invoice, expiring, revoked by a newer link, dead once the invoice is paid
+ * or void) and travels in the BODY, never the path (ACA-2952 u5: an API path lands in request logs
+ * and traces). Shows the amount and the academy only — no names, no lines. A read: it changes
+ * nothing.
  */
 export const payLinkView = api(
+  { expose: true, auth: false, method: "POST", path: "/commerce/pay-links/view", sensitive: true },
+  async (req: { token: string }): Promise<PayLinkViewWire> =>
+    guard(async () => {
+      const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
+      return payLinkViewOf(link);
+    }),
+);
+
+/**
+ * `GET /commerce/pay-links/:token` — LEGACY (ACA-2952 u5) for a website build from before the body
+ * form, during the deploy window only (the site's server is the only caller). Remove after
+ * 2026-12-15 (allow-list `removeAfter`).
+ */
+export const payLinkViewByPath = api(
   { expose: true, auth: false, method: "GET", path: "/commerce/pay-links/:token", sensitive: true },
   async (req: { token: string }): Promise<PayLinkViewWire> =>
     guard(async () => {
       const link = await resolveLink(req.token);
       await gate.requireModuleForAcademy("invoices", link.tenantID);
-      const view = await withTenant(await getOrm(), { tenantID: link.tenantID }, async (em) => {
-        const inv = await payableLinkInvoice(em, link.invoiceId);
-        const w = await invoiceWire(em, inv);
-        if (w.amountDue.amountMinor <= 0) throw gone();
-        return { invoiceNumber: inv.number, amountDue: w.amountDue, dueOn: String(inv.dueOn) };
-      });
-      return { ...view, academy: await academyOf(link.tenantID) };
+      return payLinkViewOf(link);
     }),
 );
 
@@ -447,12 +477,131 @@ export interface PayLinkIntentWire {
   amount: Money;
 }
 
+/** A PaymentIntent for the full amount due of a live link (see payLinkIntent). */
+async function payLinkIntentOf(
+  link: ResolvedLink,
+  req: { idempotencyKey: string; token: string },
+): Promise<PayLinkIntentWire> {
+  const phase1 = await writeOp(
+    systemActor(link.tenantID, "Payment link"),
+    {
+      op: "payLinkIntent",
+      key: req.idempotencyKey,
+      request: { token: hashPayToken(req.token) },
+    },
+    async (
+      tx,
+    ): Promise<
+      | { ready: PayLinkIntentWire; charge: null }
+      | { ready: null; charge: ChargeParams; stripeAccountId: string | null; amount: Money }
+    > => {
+      const { em } = tx;
+      const inv = await payableLinkInvoice(em, link.invoiceId);
+      const due = await invoiceDueMinor(em, inv);
+      if (due <= 0) throw gone();
+      const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
+      if (off) throw coded.failedPrecondition("commerce_pay_links_not_allowed_now", off);
+      const cardProblem = providerAmountProblem(due, inv.currency);
+      if (cardProblem)
+        throw coded.invalidArgument("commerce_card_amount_not_accepted", cardProblem);
+      const onAccount = await chargeAccount(em, tx.tenantID, due, inv.currency);
+      const accountRef = onAccount?.accountRef ?? null;
+      const open = (
+        await em.find(
+          PaymentIntentRow,
+          { invoiceId: inv.id as never, amountMinor: due, paymentMethodId: null },
+          { orderBy: { createdAt: "desc" } },
+        )
+      ).find((p) => OPEN_INTENT.has(p.status) && (p.accountRef ?? null) === accountRef);
+      if (open?.clientSecret)
+        return {
+          charge: null,
+          ready: {
+            clientSecret: open.clientSecret,
+            stripeAccountId: accountRef,
+            amount: { amountMinor: due, currency: inv.currency },
+          },
+        };
+      // Our row commits before the provider is called (see intents.ts).
+      const row = createIntentRow(tx, {
+        invoiceId: inv.id,
+        payerUserId: inv.payerUserId,
+        amountMinor: due,
+        currency: inv.currency,
+        paymentMethodId: null,
+        onAccount,
+      });
+      return {
+        ready: null,
+        stripeAccountId: accountRef,
+        amount: { amountMinor: due, currency: inv.currency },
+        charge: {
+          rowId: row.id,
+          invoiceId: inv.id,
+          amountMinor: due,
+          currency: inv.currency,
+          paymentMethodRef: null,
+          customerRef: null,
+          onAccount,
+          metadata: {
+            tenant_id: tx.tenantID,
+            invoice_id: inv.id,
+            payment_intent_id: row.id,
+            payer_user_id: inv.payerUserId,
+            source: "pay_link",
+          },
+          idempotencyKey: `${tx.tenantID}:${tx.key}`,
+          offSession: false,
+        },
+      };
+    },
+  );
+  if (phase1.ready) return phase1.ready;
+  const out = await chargeIntent(link.tenantID, phase1.charge);
+  if (!out.clientSecret)
+    throw coded.failedPrecondition(
+      "commerce_card_could_not_be_started_try_again",
+      `The card could not be started (${out.failureCode ?? out.status}). Try again in a moment.`,
+    );
+  return {
+    clientSecret: out.clientSecret,
+    stripeAccountId: phase1.stripeAccountId,
+    amount: phase1.amount,
+  };
+}
+
 /**
  * PUBLIC BY DESIGN (see payLinkView) — a PaymentIntent for the full amount due, on the academy's
  * connected account, for the web Payment Element. An open intent for the same amount is reused,
- * so reloading the page never piles up intents. Settled only by the signed webhook.
+ * so reloading the page never piles up intents. Settled only by the signed webhook. The token
+ * travels in the BODY, never the path (ACA-2952 u5).
  */
 export const payLinkIntent = api(
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/commerce/pay-links/intent",
+    sensitive: true,
+    tags: ["financial"],
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    token: string;
+  }): Promise<PayLinkIntentWire> =>
+    guard(async () => {
+      const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
+      return payLinkIntentOf(link, req);
+    }),
+);
+
+/**
+ * `POST /commerce/pay-links/:token/intent` — LEGACY (ACA-2952 u5) for a website build from before
+ * the body form, during the deploy window only (the site's server is the only caller). Remove after
+ * 2026-12-15 (allow-list `removeAfter`).
+ */
+export const payLinkIntentByPath = api(
   {
     expose: true,
     auth: false,
@@ -468,91 +617,6 @@ export const payLinkIntent = api(
     guard(async () => {
       const link = await resolveLink(req.token);
       await gate.requireModuleForAcademy("invoices", link.tenantID);
-      const phase1 = await writeOp(
-        systemActor(link.tenantID, "Payment link"),
-        {
-          op: "payLinkIntent",
-          key: req.idempotencyKey,
-          request: { token: hashPayToken(req.token) },
-        },
-        async (
-          tx,
-        ): Promise<
-          | { ready: PayLinkIntentWire; charge: null }
-          | { ready: null; charge: ChargeParams; stripeAccountId: string | null; amount: Money }
-        > => {
-          const { em } = tx;
-          const inv = await payableLinkInvoice(em, link.invoiceId);
-          const due = await invoiceDueMinor(em, inv);
-          if (due <= 0) throw gone();
-          const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
-          if (off) throw coded.failedPrecondition("commerce_pay_links_not_allowed_now", off);
-          const cardProblem = providerAmountProblem(due, inv.currency);
-          if (cardProblem)
-            throw coded.invalidArgument("commerce_card_amount_not_accepted", cardProblem);
-          const onAccount = await chargeAccount(em, tx.tenantID, due, inv.currency);
-          const accountRef = onAccount?.accountRef ?? null;
-          const open = (
-            await em.find(
-              PaymentIntentRow,
-              { invoiceId: inv.id as never, amountMinor: due, paymentMethodId: null },
-              { orderBy: { createdAt: "desc" } },
-            )
-          ).find((p) => OPEN_INTENT.has(p.status) && (p.accountRef ?? null) === accountRef);
-          if (open?.clientSecret)
-            return {
-              charge: null,
-              ready: {
-                clientSecret: open.clientSecret,
-                stripeAccountId: accountRef,
-                amount: { amountMinor: due, currency: inv.currency },
-              },
-            };
-          // Our row commits before the provider is called (see intents.ts).
-          const row = createIntentRow(tx, {
-            invoiceId: inv.id,
-            payerUserId: inv.payerUserId,
-            amountMinor: due,
-            currency: inv.currency,
-            paymentMethodId: null,
-            onAccount,
-          });
-          return {
-            ready: null,
-            stripeAccountId: accountRef,
-            amount: { amountMinor: due, currency: inv.currency },
-            charge: {
-              rowId: row.id,
-              invoiceId: inv.id,
-              amountMinor: due,
-              currency: inv.currency,
-              paymentMethodRef: null,
-              customerRef: null,
-              onAccount,
-              metadata: {
-                tenant_id: tx.tenantID,
-                invoice_id: inv.id,
-                payment_intent_id: row.id,
-                payer_user_id: inv.payerUserId,
-                source: "pay_link",
-              },
-              idempotencyKey: `${tx.tenantID}:${tx.key}`,
-              offSession: false,
-            },
-          };
-        },
-      );
-      if (phase1.ready) return phase1.ready;
-      const out = await chargeIntent(link.tenantID, phase1.charge);
-      if (!out.clientSecret)
-        throw coded.failedPrecondition(
-          "commerce_card_could_not_be_started_try_again",
-          `The card could not be started (${out.failureCode ?? out.status}). Try again in a moment.`,
-        );
-      return {
-        clientSecret: out.clientSecret,
-        stripeAccountId: phase1.stripeAccountId,
-        amount: phase1.amount,
-      };
+      return payLinkIntentOf(link, req);
     }),
 );

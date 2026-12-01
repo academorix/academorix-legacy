@@ -75,6 +75,13 @@ import {
 } from "../functions/site-download-purpose.function";
 import { SITE_IMAGE_PURPOSE } from "../functions/site-image-purpose.function";
 import { SKILL_CLIP_PURPOSE } from "../../video/functions/skill-clip-purpose.function";
+import { STAFF_PHOTO_PURPOSE } from "./notice-hold";
+import { ORIGINAL } from "./staff-photo-hash";
+import {
+  noteStaffPhotoHash,
+  refuseStaffPhotoBytes,
+  staffPhotoUploadGate,
+} from "./staff-photo-hashes";
 import { VENUE_RECORDING_PURPOSE } from "./venue-recording-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "../services/storage-retry.service";
 import { CLIP_OUTPUT_FILE, readJobOutput } from "../../video/actions/video-job-files.action";
@@ -421,6 +428,13 @@ async function reuseEarlier(
     // download must be a PDF) checks the identical bytes again before the copy is made.
     if (needsPdfMagic(req.purpose) && !hasPdfMagic(bytes))
       throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
+    // ACA-683 #8d: a reuse into a slot families see is compared with the staff photos like an
+    // upload (the earlier file may predate the staff photo); refused, no copy is made.
+    await refuseStaffPhotoBytes(
+      a,
+      { fileId: id, purpose: req.purpose, mime: req.mime, bytes },
+      req.idempotencyKey,
+    );
     const f = await withTenant(orm, a, async (em) => {
       if (allowance !== null)
         assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
@@ -462,6 +476,10 @@ async function reuseEarlier(
       ],
       idempotencyKey: req.idempotencyKey,
     });
+    // ACA-683 #8d: a staff photo keeps its content hash from the moment it exists (flag on only,
+    // #8d d4: `noteStaffPhotoHash` reads the flag before it decodes or writes anything).
+    if (f.purpose === STAFF_PHOTO_PURPOSE)
+      await noteStaffPhotoHash(a.tenantID, f.id as string, ORIGINAL, bytes, f.mime);
     if (isDerivable(f))
       await fileDerive.publish({
         version: 1,
@@ -677,6 +695,12 @@ export const completeUpload = api(
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
       let refusedKey = null as string | null;
+      let gated = null as {
+        fileId: string;
+        objectKey: string;
+        purpose: string;
+        mime: string;
+      } | null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID)
@@ -733,6 +757,12 @@ export const completeUpload = api(
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
+        gated = {
+          fileId: f.id as string,
+          objectKey: f.objectKey,
+          purpose: f.purpose,
+          mime: f.mime,
+        };
         // Same transaction as the status: a file is never `scanning` without a queue row, so a
         // lost publish or a crash here still reaches the sweeper (and its overdue alert).
         await enqueueScan(a.tenantID, f.id, f.objectKey, em);
@@ -763,6 +793,11 @@ export const completeUpload = api(
         await careFiles.remove(refusedKey).catch(() => undefined);
         throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       }
+      // ACA-683 #8d: compared with the academy's staff photos on the stored bytes, which can no
+      // longer change (the row left `pending`, so no upload link stores into it again). Refused:
+      // the row, its scan entry and its object go before the refusal is thrown (nothing is kept,
+      // no scan event). A staff photo upload records its own hash here instead.
+      if (gated) await staffPhotoUploadGate(a, gated, req.idempotencyKey);
       if (event) await fileUploaded.publish(event);
       return out!;
     }),
@@ -1575,6 +1610,10 @@ export const ownedFileUrl = api(
  * `ownedFileUrl` for a page of records at once (community's feed): one signed URL per file the
  * owner service vouches for. A file that is missing, not clean, or whose derived variant isn't
  * made yet is left out, never answered with its original. At most 300 files per call.
+ *
+ * `held` names the vouched-for files left out only because they are held for a staff photo notice
+ * (ACA-683 #8c / #8d d2): ids only, never a link. Community's image check waits on those instead
+ * of treating them as "not ready", so a post's hold lifts once the photo hold lifts.
  */
 export const ownedFileUrls = api(
   {
@@ -1589,13 +1628,17 @@ export const ownedFileUrls = api(
     purpose: string;
     /** Sign this derived size only ("256" | "1024": WebP, EXIF stripped). */
     variant: string;
-  }): Promise<{ urls: { fileId: string; url: string; expiresAt: string }[] }> =>
+  }): Promise<{
+    urls: { fileId: string; url: string; expiresAt: string }[];
+    /** Files left out because they are held for a staff photo notice (ids only). */
+    held?: string[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!isVariant(req.variant))
         throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       const items = req.items.slice(0, 300);
-      if (items.length === 0) return { urls: [] };
+      if (items.length === 0) return { urls: [], held: [] };
       for (const i of items) fromPublicId("file", i.fileId);
       const owners = new Map(items.map((i) => [i.fileId, i.ownerId]));
       const rows = await withTenant(await getOrm(), a, (em) =>
@@ -1603,16 +1646,20 @@ export const ownedFileUrls = api(
       );
       const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
       const urls: { fileId: string; url: string; expiresAt: string }[] = [];
+      const held: string[] = [];
       for (const f of rows) {
         if (f.ownerId !== owners.get(f.id) || f.status !== "clean" || f.hiddenAt) continue;
         // Held for a staff photo notice (ACA-683 #8c): left out (the feed shows it not ready).
-        if (f.noticeHeldAt) continue;
+        if (f.noticeHeldAt) {
+          held.push(f.id);
+          continue;
+        }
         if (!f.variants.includes(req.variant)) continue;
         const signed = await careFiles.signedDownloadUrl(variantKey(f.objectKey, req.variant), {
           ttl: DOWNLOAD_TTL_S,
         });
         urls.push({ fileId: f.id, url: signed.url, expiresAt });
       }
-      return { urls };
+      return { urls, held };
     }),
 );

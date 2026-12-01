@@ -14,7 +14,7 @@ import { type ApiError, isApiError, isUnauthenticated, sessionEndReason } from "
 /*
  * The sign-in session's services (identity, tenancy) answer in their own shapes. The bodies below are
  * what the local instance of that branch answered on 16 Nov 2026 (`GET /public/sign-in/context`,
- * `GET /identity/authority/me`, `GET /authority/security-events`, `GET /public/authority/invitations/:token`,
+ * `GET /identity/authority/me`, `GET /authority/security-events`, `POST /public/authority/invitations/lookup`,
  * `POST /identity/me/step-up`, a 401 and a 400), read into the contract (`http/identity-wire.ts`).
  */
 

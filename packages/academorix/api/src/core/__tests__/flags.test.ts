@@ -946,10 +946,11 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "user", true)).toBe("not_overridable");
   });
 
-  it("staff photo notice hide (ACA-683 #8c): off everywhere, platform only, a dated rollout", () => {
+  it("staff photo notice hide (ACA-683 #8c, #8d d4b): off everywhere, per academy, a dated rollout", () => {
     const KEY = "staffPhoto.hideUnacknowledgedPublished";
     for (const env of ENVS) expect([env, at(env, KEY)]).toEqual([env, false]);
-    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "tenant", true)).toBe("not_overridable");
+    // A pilot academy first: the academy layer may turn it on; a member never.
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "tenant", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, KEY, "user", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", true)).toBeNull();
     expect(STAGING_ONLY.has(KEY)).toBe(false);

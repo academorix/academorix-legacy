@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { finishSignIn, startInvitation, startSignIn } from "../auth.ts";
+import { finishSignIn, legacyInvitationRedirect, startInvitation, startSignIn } from "../auth.ts";
 import { PKCE_COOKIE, SESSION_COOKIE, sessionCookie } from "../cookies.ts";
 import { deviceOf } from "../device.ts";
-import { CSP, SECURITY_HEADERS, assetCachePolicy } from "../headers.ts";
+import { CSP, SECURITY_HEADERS, assetCachePolicy, referrerPolicyFor } from "../headers.ts";
 import { cleanHost, originOf, resolveAuthorityHost } from "../hosts.ts";
 import worker, { handle, type Env } from "../index.ts";
 import { clearHostIdentityCache } from "../manifest.ts";
@@ -193,23 +193,82 @@ describe("GET /auth/start", () => {
   });
 });
 
-describe("GET /auth/invitation", () => {
+describe("POST /auth/invitation (ACA-2952 u5: the token in the body, never a URL)", () => {
   const TOKEN_IN = "inv_abcdefghijklmnopqrstuvwxyz0123456789";
-  const go = (query: string, f: typeof fetch) =>
-    startInvitation(new URL(`https://${HOST}/auth/invitation?${query}`), cfg, f);
-  it("hands the token and the host to the sign-in host's invitation page", async () => {
-    const res = await go(`token=${TOKEN_IN}`, fakeApi(found).f);
-    assert.equal(res.status, 302);
-    const to = new URL(res.headers.get("location")!);
+  const go = (
+    body: Record<string, string>,
+    f: typeof fetch,
+    origin: string | null = `https://${HOST}`,
+  ) => {
+    const url = new URL(`https://${HOST}/auth/invitation`);
+    const headers = new Headers({ "content-type": "application/x-www-form-urlencoded" });
+    if (origin) headers.set("origin", origin);
+    return startInvitation(
+      new Request(url, { method: "POST", headers, body: new URLSearchParams(body).toString() }),
+      url,
+      cfg,
+      f,
+    );
+  };
+  it("hands the host to the sign-in host's invitation page, the token in the fragment only", async () => {
+    const res = await go({ token: TOKEN_IN }, fakeApi(found).f);
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    const location = res.headers.get("location")!;
+    const to = new URL(location);
     assert.equal(to.origin, AUTH);
     assert.equal(to.pathname, "/authority-invitation");
-    assert.equal(to.searchParams.get("token"), TOKEN_IN);
     assert.equal(to.searchParams.get("return"), HOST);
+    // The token is in the fragment, never the path or the query.
+    assert.equal(to.searchParams.get("token"), null);
+    assert.ok(!`${to.origin}${to.pathname}${to.search}`.includes(TOKEN_IN));
+    assert.equal(new URLSearchParams(to.hash.slice(1)).get("token"), TOKEN_IN);
   });
-  it("a token that is not a token, or a host that is no authority's, is a 404", async () => {
-    assert.equal((await go("token=x%26y", fakeApi(found).f)).status, 404);
-    assert.equal((await go("", fakeApi(found).f)).status, 404);
-    assert.equal((await go(`token=${TOKEN_IN}`, fakeApi(unknown).f)).status, 404);
+  it("a token that is not a token, a host that is no authority's, or another origin's post is a 404", async () => {
+    assert.equal((await go({ token: "x&y" }, fakeApi(found).f)).status, 404);
+    assert.equal((await go({}, fakeApi(found).f)).status, 404);
+    assert.equal((await go({ token: TOKEN_IN }, fakeApi(unknown).f)).status, 404);
+    assert.equal(
+      (await go({ token: TOKEN_IN }, fakeApi(found).f, "https://evil.example")).status,
+      404,
+    );
+  });
+  it("the Worker takes the hand-off as a POST only: a GET with a query token is refused", async () => {
+    const env = { ...cfg, ENVIRONMENT: "staging" } as unknown as Env;
+    const res = await handle(
+      new Request(`https://${HOST}/auth/invitation?token=${TOKEN_IN}`),
+      env,
+      fakeApi(found).f,
+    );
+    assert.equal(res.status, 405);
+  });
+});
+
+describe("an older invitation link /invitation/<token> (ACA-2952 u5)", () => {
+  it("is redirected once to the fragment form, no-store and no-referrer", () => {
+    const res = legacyInvitationRedirect("/invitation/fake-invitation-0001")!;
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), "/invitation#token=fake-invitation-0001");
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    assert.equal(legacyInvitationRedirect("/invitation"), null);
+    assert.equal(legacyInvitationRedirect("/invitations/x"), null);
+  });
+  it("is redirected in any letter case, as the app's router matches it (ACA-2952 v2)", () => {
+    for (const path of ["/Invitation/fake-invitation-0002", "/INVITATION/fake-invitation-0002/"]) {
+      const res = legacyInvitationRedirect(path)!;
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get("location"), "/invitation#token=fake-invitation-0002");
+      assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    }
+    assert.equal(referrerPolicyFor("/Invitation/abc"), "no-referrer");
+    assert.equal(referrerPolicyFor("/INVITATION"), "no-referrer");
+  });
+  it("the invitation pages send no referrer", () => {
+    assert.equal(referrerPolicyFor("/invitation"), "no-referrer");
+    assert.equal(referrerPolicyFor("/invitation/abc"), "no-referrer");
+    assert.equal(referrerPolicyFor("/requests"), SECURITY_HEADERS["Referrer-Policy"]);
   });
 });
 
@@ -432,7 +491,7 @@ describe("/api proxy", () => {
       "/identity/authority/me",
       "/identity/me/step-up",
       "/auth/sign-out",
-      "/public/authority/invitations/abc",
+      "/public/authority/invitations/lookup",
       "/public/sign-in/context",
     ])
       assert.equal(apiPathOf(`/api${p}`), p);

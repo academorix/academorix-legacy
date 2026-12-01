@@ -52,7 +52,8 @@ const open = async () =>
 
 const mint = (id: string, who = A.family) =>
   commerce.createMyInvoicePayLink({ idempotencyKey: idem(), id }, { authData: who });
-const tokenOf = (url: string) => decodeURIComponent(url.split("/pay/")[1]!);
+// ACA-2952 u5: the pay link carries its token in the fragment (`/pay#token=…`).
+const tokenOf = (url: string) => new URLSearchParams(new URL(url).hash.slice(1)).get("token")!;
 
 describe("a payer's own pay link", () => {
   it("the payer gets a working link once; the replayed key is refused (the URL is never stored)", async () => {

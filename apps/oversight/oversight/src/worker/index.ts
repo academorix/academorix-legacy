@@ -4,6 +4,8 @@
 //
 //   /auth/start, /auth/callback   the sign-in round trip through the Academorix sign-in host (auth.ts)
 //   /auth/invitation              a new official's hand-off to the sign-in host to accept an invitation
+//                                 (a POST, the token in the body; ACA-2952 u5)
+//   /invitation/<token>           an older invitation link: ONE redirect to /invitation#token= (u5)
 //   /api/*                        the same-origin proxy to the API with the host session as bearer (proxy.ts)
 //   /manifest.webmanifest         the default manifest with this authority's name and accent (manifest.ts)
 //   everything else               the assets, `index.html` for any page address, with the security headers
@@ -12,7 +14,7 @@
 // the sign-in host's origin are environment bindings (wrangler.jsonc `vars`); the only secret binding is
 // the optional EDGE_WORKER_SHARED_SECRET, set by the owner and never written in a file.
 
-import { finishSignIn, startInvitation, startSignIn } from "./auth.ts";
+import { finishSignIn, legacyInvitationRedirect, startInvitation, startSignIn } from "./auth.ts";
 import {
   assetCachePolicy,
   cspFor,
@@ -110,20 +112,25 @@ async function answer(req: Request, env: Env, f: typeof fetch): Promise<Response
       : plain(503, "Not configured");
 
   if (route === "/auth/start" || route === "/auth/callback" || route === "/auth/invitation") {
-    if (req.method !== "GET" && req.method !== "HEAD") return plain(405, "Method not allowed");
+    // ACA-2952 u5: the invitation hand-off is a form POST (the token in the body); the rest are GETs.
+    const allowed = route === "/auth/invitation" ? ["POST"] : ["GET", "HEAD"];
+    if (!allowed.includes(req.method)) return plain(405, "Method not allowed");
     if (!api || !auth) return plain(503, "Not configured");
     const cfg = {
       API_ORIGIN: api,
       AUTH_ORIGIN: auth,
       EDGE_WORKER_SHARED_SECRET: env.EDGE_WORKER_SHARED_SECRET,
     };
-    if (route === "/auth/invitation") return startInvitation(url, cfg, f);
+    if (route === "/auth/invitation") return startInvitation(req, url, cfg, f);
     return route === "/auth/start" ? startSignIn(req, url, cfg, f) : finishSignIn(req, url, cfg, f);
   }
   // `/auth/*` has no other route of ours (the sign-in host's pages live on its own host).
   if (route.startsWith("/auth/")) return plain(404, "Not found");
 
   if (req.method !== "GET" && req.method !== "HEAD") return plain(405, "Method not allowed");
+  // ACA-2952 u5: an older invitation link's token in the path leaves the address before the app loads.
+  const legacy = legacyInvitationRedirect(url.pathname);
+  if (legacy) return legacy;
   // `robots.txt` follows the same decision as `X-Robots-Tag`: allowed only where the register is indexable.
   if (route === "/robots.txt") {
     const indexable = robotsFor({

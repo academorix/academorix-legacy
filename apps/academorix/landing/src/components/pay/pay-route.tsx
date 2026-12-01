@@ -1,23 +1,24 @@
 /**
- * `/pay/<token>` — the hosted invoice payment link (row 2.59, services/pay/commerce/src/modules/commerce/actions/pay-links.action.ts).
+ * `/pay#token=…` — the hosted invoice payment link (row 2.59, services/pay/commerce/src/modules/commerce/actions/pay-links.action.ts).
  * A guardian without the app opens the emailed link and pays the amount due by card on the
  * academy's connected account. Invoice ids (`/pay/inv_…`) stay claimed by the app's universal
- * links; a pay-link token never starts with `inv_`, so it always lands here.
+ * links; a pay-link token never starts with `inv_`.
  *
- * The token is the credential: the page shows the academy, the invoice number and the amount —
- * no names, no lines — and its metadata never resolves it (generic title, `noindex`, no
- * Referer, the layout's brand card). A dead link (paid, void, expired, replaced) reads as one
- * "no longer valid" state. Settlement is the signed webhook; Stripe's `redirect_status` on the
- * return trip only chooses which message to show (`src/functions/pay/state.function.ts`: ready, declined, paid,
- * processing, gone, and an `error` view for a value it does not know).
+ * ACA-2952 u5: the token rides the FRAGMENT, which no server, CDN log, Page Shield report, `Referer`
+ * or link preview ever sees. The page is drawn in the browser (`PayOpen`: the fragment, then
+ * `POST /api/pay/view` with the token in the body; the card step only after the address is clean).
+ * An older `/pay/<token>` link gets ONE redirect to the fragment form (no-referrer, noindex; the
+ * Stripe return's query is kept). The page shows the academy, the invoice number and the amount —
+ * no names, no lines — and its metadata never resolves the token (generic title, `noindex`, no
+ * Referer, the layout's brand card). A dead link (paid, void, expired, replaced) reads as one "no
+ * longer valid" state. Settlement is the signed webhook; Stripe's `redirect_status` on the return
+ * trip only chooses which message to show (`src/functions/pay/state.function.ts`).
  *
  * Board PayLinkPage: the plain public shell (logo, language, footer; `PlainShell`), one 520 px
  * column on one ground, the academy first, then the title, the invoice panel and the card step.
  */
-import { initialsOf } from "@academorix/ui/names";
+import { redirect } from "next/navigation";
 
-import { Eyebrow, Title } from "@/src/components/land/kit/base";
-import { Cta } from "@/src/components/land/kit/cta";
 import { PlainShell } from "@/src/components/land/shell/plain-shell";
 import { joinRoute } from "@/src/components/join/join-route";
 import {
@@ -29,14 +30,10 @@ import {
   type CopyLocale,
   type Locale,
 } from "@/src/functions/i18n/locale.function";
-import { formatPrice } from "@/src/constants/marketing/prices/money.constant";
-import { resolvePayLink, type PayLinkView } from "@/src/functions/pay/api.function";
-import { payState, redirectStatusOf } from "@/src/functions/pay/state.function";
 import type { Metadata } from "next";
 
-import { PayForm, type PayFormLabels } from "./pay-form";
-import { PayNotice } from "./pay-notice";
-import { BrandIllustration } from "@/src/components/site/spot-illustration";
+import type { PayFormLabels } from "./pay-form";
+import { PayOpen } from "./pay-open";
 
 interface PayLabels {
   eyebrow: string;
@@ -164,35 +161,11 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
 };
 
 type Params = {
-  params: Promise<{ locale: string; token: string }>;
+  params: Promise<{ locale: string; token?: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 const localeOf = (raw: string): Locale => (isLocale(raw) ? raw : DEFAULT_LOCALE);
-
-/** The academy, first on the page (board: crest, then the name). Nothing when the link is gone. */
-function AcademyRow({ academy }: { academy: PayLinkView["academy"] }) {
-  if (!academy.name && !academy.logoUrl) return null;
-  return (
-    <div className="pay-academy">
-      {academy.logoUrl ? (
-        <img
-          alt=""
-          className="pay-crest"
-          height={32}
-          referrerPolicy="no-referrer"
-          src={academy.logoUrl}
-          width={32}
-        />
-      ) : academy.name ? (
-        <span aria-hidden="true" className="pay-crest">
-          {initialsOf(academy.name)}
-        </span>
-      ) : null}
-      {academy.name ? <b>{academy.name}</b> : null}
-    </div>
-  );
-}
 
 const openInApp = joinRoute("pay");
 
@@ -210,112 +183,31 @@ export function payRoute() {
     async Page({ params, searchParams }: Params) {
       const { locale: raw, token } = await params;
       // `/pay/inv_…` is the app's invoice link (a universal link): here only without the app.
-      if (token.startsWith("inv_")) return openInApp.Page({ params });
+      if (token?.startsWith("inv_")) return openInApp.Page({ params });
       const locale = localeOf(raw);
+      // ACA-2952 u5: an older link's token in the path: ONE redirect to the fragment form. A Stripe
+      // return trip's query (`redirect_status`, …) is kept; nothing logs the token.
+      if (token) {
+        const query = new URLSearchParams();
+        for (const [k, v] of Object.entries(await searchParams))
+          for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) query.append(k, one);
+        const q = query.toString();
+        redirect(
+          `${localePath("/pay", locale)}${q ? `?${q}` : ""}#${new URLSearchParams({ token }).toString()}`,
+        );
+      }
       const labels = PAY_LABELS[copyLocale(locale)];
-      const returned = redirectStatusOf((await searchParams).redirect_status);
-      const view = await resolvePayLink(token);
-      const state = payState(returned, view !== null);
-      // Day first ("26 Nov 2026", as drawn): English reads as en-GB here; Latin digits everywhere.
-      const dateFmt = new Intl.DateTimeFormat(
-        locale === "en" ? "en-GB-u-nu-latn" : intlTag(locale),
-        { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
-      );
-      const amount = view ? formatPrice(view.amountDue) : "";
       return (
         <section aria-labelledby="pay-title" className="pay">
           <PlainShell />
           <div className="pay-col">
-            {view ? <AcademyRow academy={view.academy} /> : null}
-            <div className="pay-head">
-              <Eyebrow>{labels.eyebrow}</Eyebrow>
-              <Title as="h1" className="pay-t" id="pay-title" size="h1">
-                {labels.title}
-              </Title>
-            </div>
-            {state === "paid" ||
-            state === "processing" ||
-            state === "gone" ||
-            state === "error" ||
-            !view ? (
-              // The link's end states replace the form: each carries its brand illustration (ui.md,
-              // "Full-page states always carry a brand illustration"); the words carry the meaning.
-              <div
-                aria-hidden="true"
-                className="pointer-events-none w-full max-w-[200px] select-none"
-              >
-                <BrandIllustration
-                  name={
-                    state === "paid"
-                      ? "pennant-win"
-                      : state === "processing"
-                        ? "payment"
-                        : state === "gone" || !view
-                          ? "error"
-                          : "payment"
-                  }
-                />
-              </div>
-            ) : null}
-            {state === "paid" ? (
-              <PayNotice tone="paid" title={labels.paidTitle}>
-                {labels.paidBody}
-              </PayNotice>
-            ) : state === "processing" ? (
-              <PayNotice tone="processing" title={labels.processingTitle}>
-                {labels.processingBody}
-              </PayNotice>
-            ) : state === "gone" || !view ? (
-              <PayNotice tone="gone" title={labels.goneTitle}>
-                {labels.goneBody}
-              </PayNotice>
-            ) : state === "error" ? (
-              <>
-                <PayNotice tone="error" title={labels.errorTitle}>
-                  {labels.errorBody}
-                </PayNotice>
-                <Cta
-                  className="self-start"
-                  href={localePath(`/pay/${token}`, locale)}
-                  size="md"
-                  track="pay.back"
-                  variant="secondary"
-                >
-                  {labels.back}
-                </Cta>
-              </>
-            ) : (
-              <>
-                <dl className="pay-sheet">
-                  <div className="pay-kv">
-                    <dt>{labels.invoice}</dt>
-                    <dd>
-                      <bdi>{view.invoiceNumber}</bdi>
-                    </dd>
-                  </div>
-                  <div className="pay-kv">
-                    <dt>{labels.amountDue}</dt>
-                    <dd>
-                      <bdi>{amount}</bdi>
-                    </dd>
-                  </div>
-                  <div className="pay-kv">
-                    <dt>{labels.dueOn}</dt>
-                    <dd>
-                      <bdi>{dateFmt.format(new Date(view.dueOn))}</bdi>
-                    </dd>
-                  </div>
-                </dl>
-                <p className="pay-note">{labels.afterPaying}</p>
-                <PayForm
-                  amountLabel={amount}
-                  declined={state === "declined"}
-                  labels={labels.form}
-                  locale={locale}
-                  token={token}
-                />
-              </>
-            )}
+            <PayOpen
+              // Day first ("26 Nov 2026", as drawn): English reads as en-GB here; Latin digits everywhere.
+              dateLocale={locale === "en" ? "en-GB-u-nu-latn" : intlTag(locale)}
+              labels={labels}
+              locale={locale}
+              payPath={localePath("/pay", locale)}
+            />
           </div>
         </section>
       );

@@ -145,6 +145,22 @@ export function killSwitchOf(
 }
 
 /**
+ * A per-academy capability flag for one academy (ACA-683 #8d d4b, CTO 1 Dec: a flip starts with
+ * the pilot academy only). OFF at either level is OFF: `layered` is the store's answer for the
+ * academy (catalogue default, then the global layer, then the academy's own layer, so an
+ * academy's stored OFF already beats a global ON), and a stored global OFF is a kill switch no
+ * academy ON overrides (as a module's, rule 4). Only a store answer is ever on: `global` null
+ * (the store wasn't read) is off.
+ */
+export function academyCapabilityOn(
+  global: Readonly<Record<string, unknown>> | null,
+  layered: unknown,
+  key: string,
+): boolean {
+  return layered === true && killSwitchOf(global, key) === "clear";
+}
+
+/**
  * What the gate answers for an academy whose state is unknown (rule 5): the row's `whenUnknown`,
  * "default" when the row says nothing. A key without a row (a capability, an unknown key): "default".
  */

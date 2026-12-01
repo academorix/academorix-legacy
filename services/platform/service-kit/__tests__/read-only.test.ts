@@ -166,6 +166,7 @@ describe("SAFETY_ALWAYS", () => {
         "platform/notifications/src/modules/notifications/actions/api.action.ts registerPushDevice",
         "platform/notifications/src/modules/notifications/actions/api.action.ts unregisterPushDevice",
         "care/safety/console.ts confirmEmergencyReached",
+        "platform/notifications/api.ts unregisterPushDeviceByPath",
       ].sort(),
     );
   });

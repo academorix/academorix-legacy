@@ -24,9 +24,14 @@ describe("route table helpers", () => {
 
   it("ignores a query string, decodes parameters and answers null for a stranger", () => {
     expect(matchRoute("GET", "/oversight/academies?q=a")?.method).toBe("listAcademies");
-    expect(matchRoute("GET", "/public/authority/invitations/a%20b")?.params).toEqual({
-      token: "a b",
+    expect(matchRoute("GET", "/oversight/cases/cas%201")?.params).toEqual({
+      caseId: "cas 1",
     });
+    // ACA-2952 u5: the invitation lookup is a POST with the token in the body; no path holds it.
+    expect(matchRoute("POST", "/public/authority/invitations/lookup")?.method).toBe(
+      "getInvitation",
+    );
+    expect(matchRoute("GET", "/public/authority/invitations/a%20b")).toBeNull();
     expect(matchRoute("GET", "/oversight/nothing")).toBeNull();
     expect(matchRoute("DELETE", "/oversight/academies")).toBeNull();
   });

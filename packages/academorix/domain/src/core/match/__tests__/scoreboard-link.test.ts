@@ -230,16 +230,24 @@ describe("tokens and liveness", () => {
 });
 
 describe("scoreboardUrl", () => {
-  it("the landing's /live page in the chosen language", () => {
+  it("the landing's /live page in the chosen language, the token in the fragment (ACA-2952 u5)", () => {
     const t = "a".repeat(43);
     expect(scoreboardUrl("https://academorix.com/", t, "en")).toBe(
-      `https://academorix.com/live/${t}`,
+      `https://academorix.com/live#token=${t}`,
     );
     expect(scoreboardUrl("https://academorix.com", t, "ar")).toBe(
-      `https://academorix.com/ar/live/${t}`,
+      `https://academorix.com/ar/live#token=${t}`,
     );
     expect(scoreboardUrl("https://academorix.com", t, "ru")).toBe(
-      `https://academorix.com/ru/live/${t}`,
+      `https://academorix.com/ru/live#token=${t}`,
     );
+  });
+
+  it("never puts the token in the path or the query", () => {
+    const t = "Ab-_".repeat(10) + "xyz";
+    const u = new URL(scoreboardUrl("https://academorix.com", t, "en"));
+    expect(u.pathname).toBe("/live");
+    expect(u.search).toBe("");
+    expect(new URLSearchParams(u.hash.slice(1)).get("token")).toBe(t);
   });
 });

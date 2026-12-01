@@ -152,7 +152,7 @@ export interface SeenGlobal {
  * meaningful only with `source: "store"`.
  */
 export async function effectiveFlags(
-  who: { tenantID: string | null; userID: string } | null,
+  who: { tenantID: string | null; userID: string | null } | null,
   seen?: SeenGlobal,
 ): Promise<EffectiveFlags> {
   const env = flagEnv();
@@ -161,7 +161,7 @@ export async function effectiveFlags(
     const [stored, tenant, user] = await Promise.all([
       globalOverrides(),
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),
-      who ? userOverrides(who.userID) : Promise.resolve({}),
+      who?.userID ? userOverrides(who.userID) : Promise.resolve({}),
     ]);
     if (seen) {
       seen.global = stored;

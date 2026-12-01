@@ -12,10 +12,12 @@ import { cardStep, stripeLocale } from "@/src/functions/pay/state.function";
 import { PayNotice } from "./pay-notice";
 
 /**
- * The card step of `/pay/<token>`: Stripe's Payment Element on the academy's connected account
+ * The card step of `/pay#token=…`: Stripe's Payment Element on the academy's connected account
  * (direct charge, ADR 0006). Stripe.js is loaded from js.stripe.com as Stripe requires (no npm
- * wrapper needed). The intent comes from `/api/pay/<token>/intent`; settlement is only the
- * signed `payment_intent.succeeded` webhook, never this page.
+ * wrapper needed), and only after the page took the token out of the address bar (`PayOpen`
+ * renders this form once it holds the token). The intent comes from `POST /api/pay/intent` with the
+ * token in the BODY (ACA-2952 u5); settlement is only the signed `payment_intent.succeeded`
+ * webhook, never this page.
  */
 
 export interface PayFormLabels {
@@ -114,8 +116,11 @@ export function PayForm({
     void (async () => {
       // Any throw (network, bad JSON, Stripe.js) ends in the retry notice, never a skeleton that stays.
       try {
-        const res = await fetch(`/api/pay/${encodeURIComponent(token)}/intent`, {
+        const res = await fetch("/api/pay/intent", {
           method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token }),
+          cache: "no-store",
           signal: AbortSignal.timeout(INTENT_TIMEOUT_MS),
         }).catch(() => null);
         const intent = res?.ok

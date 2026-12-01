@@ -3724,13 +3724,6 @@ export const endpointSpecs = {
       refreshAll: true,
       idempotent: true,
     },
-    /** `GET /people/invites/preview/:token` (people.previewFamilyInvite) */
-    familyInvitePreview: {
-      resource: "family-invites",
-      op: "get",
-      method: "GET",
-      params: ["token"],
-    },
   },
   finance: {
     /** `POST /finance/pay-runs/:id/adjustments` (finance.adjustPayRun) */
@@ -11281,7 +11274,6 @@ export const endpointKeys = {
     venues: () => endpointKey(endpointSpecs.facilities.venues),
   },
   familyInvites: {
-    familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
   },
   finance: {
     budgetsFor: (params: object = {}) => endpointKey(endpointSpecs.finance.budgetsFor, params),
@@ -11797,7 +11789,6 @@ export const resourceRoots = {
   enrollment: ["enrollment"],
   events: ["admin", "attendance", "coachToday", "event", "events"],
   facilities: ["facilities"],
-  "family-invites": ["family-invites"],
   finance: ["finance"],
   forms: ["forms"],
   frontDesk: ["frontDesk"],

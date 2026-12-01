@@ -23,6 +23,7 @@ import type { AssistantChannel } from "../../modules/ai_consent/functions/securi
 import { sweepApprovalSets } from "../../modules/ai_consent/functions/approvals/api";
 import { CONTROL_TTL_MS } from "../../modules/ai_consent/functions/approvals/control-rule";
 import { assistantApprovalDecided } from "../../modules/ai_consent/functions/approvals/events";
+import { signApprovalLink } from "../../modules/ai_consent/functions/approvals/link-signature";
 import type { IssueResult, RedeemPress } from "../../modules/ai_consent/functions/approvals/redeem";
 import {
   issueApprovalControls,
@@ -118,12 +119,17 @@ function whatsappIds(out: IssueResult) {
   return { approve: approve ?? "", change: change ?? "", cancel: cancel ?? "" };
 }
 
-function emailLink(out: IssueResult, action: string) {
-  if (out.kind !== "controls" || out.form.channel !== "email") throw new Error("no links");
-  const url = new URL(out.form.email.links.find((l) => l.action === action)?.url ?? "");
-  // ACA-2952: the signature is in the fragment.
-  const s = new URLSearchParams(url.hash.slice(1)).get("s") ?? "";
-  return { c: url.searchParams.get("c") ?? "", s };
+/** The email link key the store signs with in these tests. */
+const LINK_KEY = "test-approval-link-key";
+
+/**
+ * An email approval link as an inbox from before ACA-2738 may still hold one: `c` a control id, `s`
+ * a valid signature with the store's link key (`setApprovalLinkKeyForTests` below). Since ACA-2738
+ * (CTO ruling 4, 30 Nov) email issues no controls, so the test signs one itself.
+ */
+function signedEmailLink(action: "approve" | "change" | "cancel" = "approve") {
+  const c = randomUUID();
+  return { c, s: signApprovalLink(LINK_KEY, c, action, Date.now() + CONTROL_TTL_MS) };
 }
 
 const rows = (tenantId: string) =>
@@ -134,7 +140,7 @@ const rows = (tenantId: string) =>
 beforeAll(async () => {
   A = await careWorld("approvals-a");
   B = await careWorld("approvals-b");
-  setApprovalLinkKeyForTests("test-approval-link-key");
+  setApprovalLinkKeyForTests(LINK_KEY);
 });
 
 afterEach(() => {
@@ -340,49 +346,49 @@ describe("WhatsApp controls on the real store", () => {
   });
 });
 
+/*
+ * ACA-2738 (CTO ruling 4, 30 Nov): email is strict. No approval controls are issued for email (the
+ * write is approved in the app); the page an email link opens answers only "approve it in the app"
+ * and reads nothing; a press is refused on the server whatever the link carries. These cases
+ * replaced the ACA-2724 ones that expected an email link to open and approve.
+ */
 describe("email links on the signed-in page", () => {
   beforeAll(async () => {
     await flag(A.tenantId, "email", true);
   });
 
-  it("view reads only; press runs the link's control once, as the member it was sent to", async () => {
+  it("email issues no controls and keeps no set: approve in the app", async () => {
     const g = caller(A.guardian);
+    const before = (await rows(A.tenantId)).length;
     const { q, out } = await issue(g, "email");
-    const link = emailLink(out, "approve");
-    const view = await assistant.approvalLinkView(link, { authData: A.guardian });
-    expect(view).toMatchObject({
-      state: "open",
-      action: "approve",
-      preview: { title: "Book U10 training" },
+    expect(out).toMatchObject({
+      kind: "in_app",
+      reason: "no_link",
+      text: APPROVAL_WORDS.en.inApp,
     });
+    expect((await rows(A.tenantId)).length).toBe(before);
     expect(await confirmationState(g, q.token, q.binding)).toBe("waiting");
-    // Another member signed in opens the forwarded link: closed, and nothing changes.
-    expect(await assistant.approvalLinkView(link, { authData: A.otherGuardian })).toMatchObject({
-      state: "closed",
-      message: APPROVAL_WORDS.en.expired,
-    });
-    expect(await assistant.approvalLinkPress(link, { authData: A.otherGuardian })).toMatchObject({
-      outcome: "refused",
-    });
-    expect(await assistant.approvalLinkPress(link, { authData: A.guardian })).toEqual({
-      outcome: "approved",
-      message: APPROVAL_WORDS.en.approved,
-    });
-    expect(await confirmationState(g, q.token, q.binding)).toBe("approved");
-    expect(await assistant.approvalLinkPress(link, { authData: A.guardian })).toEqual({
-      outcome: "refused",
-      message: APPROVAL_WORDS.en.expired,
-    });
   });
 
-  it("an edited link (another control's signature) is closed", async () => {
+  it("a validly signed link (one already in an inbox) views only the in-app line and presses nothing", async () => {
     const g = caller(A.guardian);
-    const { out } = await issue(g, "email");
-    const approve = emailLink(out, "approve");
-    const cancel = emailLink(out, "cancel");
-    expect(
-      await assistant.approvalLinkPress({ c: approve.c, s: cancel.s }, { authData: A.guardian }),
-    ).toMatchObject({ outcome: "refused" });
+    const { q } = await issue(g, "email");
+    const link = signedEmailLink("approve");
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const decided = vi.spyOn(assistantApprovalDecided, "publish");
+    expect(await assistant.approvalLinkView(link, { authData: A.guardian })).toMatchObject({
+      state: "closed",
+      action: null,
+      preview: null,
+      message: APPROVAL_WORDS.en.inApp,
+    });
+    for (const action of ["approve", "change", "cancel"] as const)
+      expect(
+        await assistant.approvalLinkPress(signedEmailLink(action), { authData: A.guardian }),
+      ).toEqual({ outcome: "refused", message: APPROVAL_WORDS.en.inApp });
+    expect(await confirmationState(g, q.token, q.binding)).toBe("waiting");
+    expect(audits).not.toHaveBeenCalled();
+    expect(decided).not.toHaveBeenCalled();
   });
 
   it("no link key: email offers no links, approve in the app", async () => {
@@ -391,17 +397,16 @@ describe("email links on the signed-in page", () => {
       const { out } = await issue(caller(A.guardian), "email");
       expect(out).toMatchObject({ kind: "in_app", reason: "no_link" });
     } finally {
-      setApprovalLinkKeyForTests("test-approval-link-key");
+      setApprovalLinkKeyForTests(LINK_KEY);
     }
   });
 
   it("while ai.channels.email is off, the page is closed", async () => {
-    const { out } = await issue(caller(A.guardian), "email");
     await flag(A.tenantId, "email", false);
     try {
       expect(
-        await assistant.approvalLinkView(emailLink(out, "approve"), { authData: A.guardian }),
-      ).toMatchObject({ state: "closed" });
+        await assistant.approvalLinkView(signedEmailLink("approve"), { authData: A.guardian }),
+      ).toMatchObject({ state: "closed", message: APPROVAL_WORDS.en.expired });
     } finally {
       await flag(A.tenantId, "email", true);
     }

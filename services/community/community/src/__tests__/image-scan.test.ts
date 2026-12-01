@@ -15,7 +15,9 @@ import {
   type ImageCheckTarget,
   sweepDecision,
   sweepImageScans,
+  sweepNoticeHeldPosts,
 } from "../modules/feed/services/image-scan";
+import { NOTICE_HELD_CODE } from "../modules/feed/services/image-hold-lift";
 import { ImageScanUnavailable } from "../modules/feed/services/image-scan/provider";
 import {
   chooseImageModeration,
@@ -184,6 +186,103 @@ describe("photos not ready yet", () => {
       state: "failed",
       code: "no_provider",
     });
+  });
+});
+
+/*
+ * ACA-683 #8d d2: the post hold that never lifted. A photo held for a staff photo notice (files'
+ * `notice_held_at`) on a post whose check had not run yet held the post at the deadline for good.
+ * Now the check answers `notice_held`, and the hold lifts once the photo hold lifts and the check
+ * passes. Written for the test track (not run on box 1).
+ */
+describe("a post held because its photo was held for a staff photo notice", () => {
+  const noticeHold = async (fileId: string, on: boolean) =>
+    withTenant(await filesOrm(), W.headCoach, async (em) => {
+      const f = await em.findOneOrFail(FileRow, { id: fileId });
+      f.noticeHeldAt = on ? new Date() : null;
+    });
+
+  it("is held at the deadline, then released by itself once the photo hold lifts", async () => {
+    const file = await photo(W.headCoach, false);
+    const created = await photoPost([file]);
+    await makeReady(W.headCoach, file);
+    await noticeHold(file, true);
+    const p0 = await row(created.id);
+    const t = tenantOf(W.headCoach);
+
+    // The check sees the notice hold, not "not ready".
+    expect(await checkPostImages(p0, as(W.headCoach))).toEqual({
+      state: "pending",
+      code: NOTICE_HELD_CODE,
+    });
+    await sweepImageScans(t, new Date(p0.createdAt.getTime() + IMAGE_SCAN_DEADLINE_MS + 60_000));
+    const p1 = await row(created.id);
+    expect([p1.state, p1.holdReason, p1.imageScan, p1.imageScanCode]).toEqual([
+      "held",
+      "image_scan",
+      "failed",
+      NOTICE_HELD_CODE,
+    ]);
+
+    // Still held for the notice: the re-check waits, the post stays held.
+    expect((await sweepNoticeHeldPosts(t)).released).toBe(0);
+    expect((await row(created.id)).state).toBe("held");
+
+    // The photo hold lifts (acknowledged): the next re-check passes and lifts the post's hold.
+    await noticeHold(file, false);
+    const r = await sweepNoticeHeldPosts(t);
+    expect(r.released).toBe(1);
+    const p2 = await row(created.id);
+    expect([p2.state, p2.holdReason, p2.imageScan]).toEqual(["published", null, "clear"]);
+    expect(await feedIds(W.guardian)).toContain(created.id);
+    const seen = await community.communityPost({ postId: created.id }, as(W.guardian));
+    expect(seen.media[0]?.url).toBeTruthy();
+  });
+
+  it("a flagged photo after the lift holds it for a moderator instead", async () => {
+    const file = await photo(W.headCoach, false);
+    const created = await photoPost([file]);
+    await makeReady(W.headCoach, file);
+    await noticeHold(file, true);
+    const p0 = await row(created.id);
+    const t = tenantOf(W.headCoach);
+    await sweepImageScans(t, new Date(p0.createdAt.getTime() + IMAGE_SCAN_DEADLINE_MS + 60_000));
+    await noticeHold(file, false);
+    fakeImageModeration.answer(file, { outcome: "hold", code: "adult" });
+    expect((await sweepNoticeHeldPosts(t)).released).toBe(0);
+    const p = await row(created.id);
+    expect([p.state, p.holdReason, p.imageScan, p.imageScanCode]).toEqual([
+      "held",
+      "image_scan",
+      "held",
+      "adult",
+    ]);
+  });
+
+  it("a moderator's approval meanwhile never signs the photo before the re-check passes", async () => {
+    const file = await photo(W.headCoach, false);
+    const created = await photoPost([file]);
+    await makeReady(W.headCoach, file);
+    await noticeHold(file, true);
+    const p0 = await row(created.id);
+    const t = tenantOf(W.headCoach);
+    await sweepImageScans(t, new Date(p0.createdAt.getTime() + IMAGE_SCAN_DEADLINE_MS + 60_000));
+    await community.decideModeration(
+      {
+        idempotencyKey: idem(),
+        targetType: "post",
+        targetId: created.id,
+        action: "approve",
+        reason: "",
+      },
+      as(W.owner),
+    );
+    await noticeHold(file, false);
+    const before = await community.communityPost({ postId: created.id }, as(W.guardian));
+    expect(before.media[0]?.url ?? null).toBeNull();
+    await sweepNoticeHeldPosts(t);
+    const after = await community.communityPost({ postId: created.id }, as(W.guardian));
+    expect(after.media[0]?.url).toBeTruthy();
   });
 });
 

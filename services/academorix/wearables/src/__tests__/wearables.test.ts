@@ -1,5 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { FOOTBAR_CONSENT_TEXT_VERSION } from "@academorix/domain";
+import { errorCodeOf, FOOTBAR_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { createTokenManager, refreshTokens, toStoredTokens } from "@academorix/footbar";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
@@ -10,6 +10,10 @@ import {
   WEBHOOK_SESSION_CREATE,
 } from "../../../../../packages/academorix/footbar/src/core/__recorded__/recorded";
 import { authAs, grant, idem } from "#lib/testing";
+import type { AuthData } from "../../../../platform/service-kit/auth-data";
+import type { Relations } from "../../../../platform/service-kit/relations";
+import { setRelationsForTests } from "../modules/wearables/access/athlete-access.policy";
+import { consentGiverReads } from "../modules/wearables/access/consent-giver.policy";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import { handleFootbarCallback } from "../modules/wearables/actions/connect.action";
 import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";
@@ -56,10 +60,60 @@ const code = async (p: Promise<unknown>) => {
 
 const noEvents: EventSource = async () => [];
 
+/*
+ * Who records the Footbar consent (ACA-2674, consent-giver.policy.ts): under 18 only a guardian of
+ * the athlete, from 18 only the athlete from their own login, staff and coaches never. The flag
+ * `wearables.footbarConsentFromEighteen` is pinned on in this file (as development and staging run
+ * it) so every connect below takes the rule's path, whatever the flag store says. The age is the
+ * server's answer, switched here per athlete (`adults`); the caller's relationships come from the
+ * family registered for each world (`setRelationsForTests`), never from the request.
+ */
+const reads = { ...consentGiverReads };
+const adults = new Set<string>();
+const families = new Map<string, Relations>();
+
+/** A guardian of the world's athlete (the athlete under 18: they record the consent). */
+function guardianOf(wx: WearablesWorld): AuthData {
+  const g = authAs({
+    tenantID: wx.tenantId,
+    grants: [grant("guardian", wx.teamPath.split(".")[0]!)],
+    name: "Gina Guardian",
+  });
+  families.set(g.userID, { childIds: [wx.athleteId], athleteId: null });
+  return g;
+}
+
+/** The athlete's own login; `adult` makes them 18 or over (then only they record the consent). */
+function athleteSelf(wx: WearablesWorld, adult: boolean): AuthData {
+  const s = authAs({
+    tenantID: wx.tenantId,
+    grants: [grant("athlete", wx.teamPath.split(".")[0]!)],
+    name: "Sam Athlete",
+  });
+  families.set(s.userID, { childIds: [], athleteId: wx.athleteId });
+  if (adult) adults.add(wx.athleteId);
+  else adults.delete(wx.athleteId);
+  return s;
+}
+
+/** An adult athlete connects Footbar for themself and the link completes (setup for later cases). */
+async function adultConnected(wx: WearablesWorld, codeLabel: string): Promise<void> {
+  const self = athleteSelf(wx, true);
+  const r = await wearables.connectFootbar(
+    { idempotencyKey: idem(), athleteId: wx.athleteId, consent: true },
+    { authData: self },
+  );
+  const { outcome } = await handleFootbarCallback({ code: codeLabel, state: r.state }, noEvents);
+  if (outcome !== "connected") throw new Error(`setup: Footbar connect failed (${outcome})`);
+}
+
 let w: WearablesWorld;
 let fb: FakeFootbar;
 let state: string;
 let connectionId: string;
+/** The main world's athlete is under 18: their guardian records the consent. */
+let guardian: AuthData;
+let child: AuthData;
 
 async function connection() {
   const orm = await getOrm();
@@ -69,11 +123,20 @@ async function connection() {
 }
 
 beforeAll(async () => {
+  consentGiverReads.flag = async () => true;
+  consentGiverReads.adult = async (athleteId) => adults.has(athleteId);
+  setRelationsForTests((a) => families.get(a.userID) ?? {});
   w = await wearablesWorld("wbl");
+  guardian = guardianOf(w);
+  child = athleteSelf(w, false);
   fb = fakeFootbar();
   setFootbarFetchForTests(fb.fetch);
 });
-afterAll(() => setFootbarFetchForTests(null));
+afterAll(() => {
+  setFootbarFetchForTests(null);
+  setRelationsForTests(null);
+  Object.assign(consentGiverReads, reads);
+});
 
 describe("connect (OAuth + PKCE, server-side exchange)", () => {
   it("needs the consent and a permission on the athlete", async () => {
@@ -119,6 +182,36 @@ describe("connect (OAuth + PKCE, server-side exchange)", () => {
     ).toBe("failed_precondition");
   });
 
+  it("an athlete under 18 can't connect for themself, nor can staff: a guardian gives it (ACA-2674)", async () => {
+    const refusal = async (a: AuthData) => {
+      try {
+        await wearables.connectFootbar(
+          { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
+          { authData: a },
+        );
+        return ["ok", null, null];
+      } catch (e) {
+        const err = e as { code?: string; details?: unknown; message?: string };
+        return [err.code ?? String(e), errorCodeOf(err.details) ?? null, err.message ?? null];
+      }
+    };
+    const refused = [
+      "permission_denied",
+      "wearables_guardian_decides",
+      "For an athlete under 18, a parent or guardian gives this consent in their app",
+    ];
+    expect(await refusal(child)).toEqual(refused);
+    expect(await refusal(w.coach)).toEqual(refused);
+    expect(await refusal(w.owner)).toEqual(refused);
+    // Refused before anything is written: no consent recorded, no connection started.
+    const orm = await getOrm();
+    const [consents, connections] = await withTenant(orm, { tenantID: w.tenantId }, async (em) => [
+      await em.count(ConsentRow, { athleteId: w.athleteId as never }),
+      await em.count(ConnectionRow, { athleteId: w.athleteId as never }),
+    ]);
+    expect([consents, connections]).toEqual([0, 0]);
+  });
+
   it("returns an S256 authorize URL; the verifier stays server-side", async () => {
     const r = await wearables.connectFootbar(
       {
@@ -127,13 +220,14 @@ describe("connect (OAuth + PKCE, server-side exchange)", () => {
         consent: true,
         shownTextVersion: FOOTBAR_CONSENT_TEXT_VERSION,
       },
-      { authData: w.owner },
+      { authData: guardian },
     );
     // The consent records the words the guardian read.
     const consents = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(ConsentRow, { athleteId: w.athleteId as never }, { orderBy: { grantedAt: "desc" } }),
     );
     expect(consents[0]?.textVersion).toBe(FOOTBAR_CONSENT_TEXT_VERSION);
+    expect(consents[0]?.grantedBy).toBe(guardian.userID);
     const url = new URL(r.authorizeUrl);
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("state")).toBe(r.state);
@@ -175,11 +269,17 @@ describe("connect (OAuth + PKCE, server-side exchange)", () => {
     expect(s.sessionCount).toBe(2);
     expect(JSON.stringify(s)).not.toContain("fixture-access");
     expect((await budgetNow()).used).toBeGreaterThanOrEqual(3);
+    // The attempt is the guardian's: only they read its outcome back.
     const confirm = await wearables.confirmFootbarConnect(
       { athleteId: w.athleteId, state },
-      { authData: w.owner },
+      { authData: guardian },
     );
     expect(confirm.outcome).toBe("connected");
+    expect(
+      await code(
+        wearables.confirmFootbarConnect({ athleteId: w.athleteId, state }, { authData: w.owner }),
+      ),
+    ).toBe("not_found");
     expect(
       await code(
         wearables.confirmFootbarConnect({ athleteId: w.athleteId, state }, { authData: w.coach }),
@@ -449,13 +549,18 @@ describe("revocation", () => {
 
   it("a deauthorization webhook revokes a live connection (flag off: on the claim)", async () => {
     const w2 = await wearablesWorld("wbd");
+    // An adult athlete connects for themself (ACA-2674); the claim then revokes it.
+    const self = athleteSelf(w2, true);
     const r = await wearables.connectFootbar(
       { idempotencyKey: idem(), athleteId: w2.athleteId, consent: true },
-      { authData: w2.owner },
+      { authData: self },
     );
     expect((await handleFootbarCallback({ code: "c2", state: r.state }, noEvents)).outcome).toBe(
       "connected",
     );
+    expect(
+      (await wearables.footbarStatus({ athleteId: w2.athleteId }, { authData: w2.owner })).status,
+    ).toBe("connected");
     await processFootbarWebhook(
       {
         idempotencyKey: `d:${Date.now()}`,
@@ -473,13 +578,14 @@ describe("revocation", () => {
   });
 
   describe("flag on: a revoke claim is checked with Footbar first (ACA-2981)", () => {
+    /** A live connection (an adult athlete connected for themself), proven before the claim. */
     async function connected(label: string) {
       const wx = await wearablesWorld(label);
-      const r = await wearables.connectFootbar(
-        { idempotencyKey: idem(), athleteId: wx.athleteId, consent: true },
-        { authData: wx.owner },
-      );
-      await handleFootbarCallback({ code: `c-${label}`, state: r.state }, noEvents);
+      await adultConnected(wx, `c-${label}`);
+      const before = await rowOf(wx);
+      expect(before.status).toBe("connected");
+      expect(before.tokenBlob).not.toBeNull();
+      expect(before.revokeCheck ?? null).toBeNull();
       return wx;
     }
     async function rowOf(wx: WearablesWorld) {
@@ -545,12 +651,7 @@ describe("ported from the fixture suite (overview, roles, load, single-use EPTS)
       tenantID: w3.tenantId,
       grants: [grant("front_desk", w3.teamPath.split(".")[0]!)],
     });
-    const r = await wearables.connectFootbar(
-      { idempotencyKey: idem(), athleteId: w3.athleteId, consent: true },
-      { authData: w3.owner },
-    );
-    const { outcome } = await handleFootbarCallback({ code: "c3", state: r.state }, noEvents);
-    if (outcome !== "connected") throw new Error(`setup: Footbar connect failed (${outcome})`);
+    await adultConnected(w3, "c3");
   });
 
   it("the integration overview counts connections, names the scope and the weekly meter", async () => {

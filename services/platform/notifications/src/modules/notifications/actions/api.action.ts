@@ -735,38 +735,65 @@ export const registerPushDevice = api(
     }),
 );
 
+/** Revokes one of the caller's own push devices; another user's token is a silent no-op. */
+function revokeOwnPushDevice(token: string): Promise<{ devices: number }> {
+  return guard(async () => {
+    if (!EXPO_TOKEN.test(token) && !isWebPushToken(token))
+      throw coded.invalidArgument("notifications_not_push_token", "Not a push token");
+    const a = me();
+    return read(a, async (em) => {
+      const row = await em.findOne(PushDeviceRow, {
+        token,
+        userId: a.userID as never,
+        revokedAt: null,
+      });
+      if (row) {
+        row.revokedAt = new Date();
+        await em.flush();
+      }
+      return {
+        devices: await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null }),
+      };
+    });
+  });
+}
+
 /**
- * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
- * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
+ * `POST /notifications/push-devices/revoke` — revoke the caller's push device (sign-out,
+ * spec 050 14.2). The push token travels in the BODY, never the path (ACA-2952 G5: an API path
+ * lands in request logs and traces, and push tokens are never logged). Owner-scoped: another
+ * user's token is a silent no-op. Naturally idempotent. `sensitive`: the token is redacted from
+ * the request's trace too (ACA-2952 v2).
  */
 export const unregisterPushDevice = api(
   {
     expose: true,
     auth: true,
-    method: "DELETE",
-    path: "/notifications/push-devices/:token",
+    method: "POST",
+    path: "/notifications/push-devices/revoke",
+    sensitive: true,
     tags: ["safety-always"],
   },
-  async (req: { token: string }): Promise<{ devices: number }> =>
-    guard(async () => {
-      if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))
-        throw coded.invalidArgument("notifications_not_push_token", "Not a push token");
-      const a = me();
-      return read(a, async (em) => {
-        const row = await em.findOne(PushDeviceRow, {
-          token: req.token,
-          userId: a.userID as never,
-          revokedAt: null,
-        });
-        if (row) {
-          row.revokedAt = new Date();
-          await em.flush();
-        }
-        return {
-          devices: await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null }),
-        };
-      });
-    }),
+  async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
+);
+
+/**
+ * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5): the same revoke for app
+ * builds released before the body form, which still call this path on sign-out (a revoke that
+ * stopped working would keep pushing to a signed-out phone). New clients use
+ * `POST /notifications/push-devices/revoke`. Remove once the minimum supported app version is past
+ * the body form (allow-list class `legacy`).
+ */
+export const unregisterPushDeviceByPath = api(
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/notifications/push-devices/:token",
+    sensitive: true,
+    tags: ["safety-always"],
+  },
+  async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
 );
 
 /** A fallback order names each known hop at most once (13.8); an empty list turns fallback off. */

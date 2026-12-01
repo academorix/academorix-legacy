@@ -3,6 +3,9 @@ import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 
 import { publishBrandAsset } from "../functions/brand-assets.function";
+import { STAFF_PHOTO_PURPOSE } from "../../files/actions/notice-hold";
+import { ORIGINAL } from "../../files/actions/staff-photo-hash";
+import { noteStaffPhotoHash } from "../../files/actions/staff-photo-hashes";
 import { SITE_IMAGE_PURPOSE } from "../../files/functions/site-image-purpose.function";
 import { careFiles, variantKey, variantMime } from "../../files/services/bucket.service";
 import { HEIC_BRANDS } from "../functions/content-sniff.function";
@@ -211,6 +214,14 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
   if (!row) {
     await removeVariants(f.objectKey, done);
     return [];
+  }
+  // ACA-683 #8d: a staff photo's widths are the copies anyone is ever handed (and can save and
+  // upload again), so each one's content hash is kept beside the original's. Flag on only (#8d
+  // d4): off, `noteStaffPhotoHash` returns before decoding and no row (oriented included) is written.
+  if (f.purpose === STAFF_PHOTO_PURPOSE) {
+    await noteStaffPhotoHash(tenantId, fileId, ORIGINAL, original, f.mime);
+    for (const [v, bytes] of rendered)
+      await noteStaffPhotoHash(tenantId, fileId, v, bytes, variantMime(v));
   }
   // An attached academy logo's variants go public with it.
   await publishBrandAsset(row);

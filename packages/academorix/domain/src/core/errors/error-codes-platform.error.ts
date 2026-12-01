@@ -141,6 +141,8 @@ export const PLATFORM_ERROR_CODES = [
   "files_unknown_generated_file_kind",
   "files_unknown_purpose",
   "files_unknown_variant",
+  // an upload families see matching a staff photo not cleared for them (ACA-683 #8d)
+  "files_upload_matches_staff_photo",
   "files_uploaded_file_does_not_match_what",
   // forms
   "forms_academy_changed_its_questions_reload",

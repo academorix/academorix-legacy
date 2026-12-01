@@ -4,7 +4,7 @@
  "totals": {
   "topics": 138,
   "subscriptions": 328,
-  "cronJobs": 161,
+  "cronJobs": 162,
   "services": 50
  },
  "topics": [
@@ -3925,6 +3925,13 @@
    "schedule": null,
    "every": "1m",
    "source": "services/platform/files/src/modules/files/actions/scan.action.ts"
+  },
+  {
+   "name": "files-staff-photo-hash-backfill",
+   "service": "files",
+   "schedule": null,
+   "every": "15m",
+   "source": "services/platform/files/src/modules/files/actions/staff-photo-hashes.ts"
   },
   {
    "name": "finance-deliver",

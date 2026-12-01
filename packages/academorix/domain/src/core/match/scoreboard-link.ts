@@ -146,9 +146,14 @@ export const scoreboardLinkLive = (
 
 export type ScoreboardLocale = "en" | "ar" | "ru";
 
-/** The public page of a link on the landing (`/live/<token>`, `/ar/live/<token>`, `/ru/…`). */
+/**
+ * The public page of a link on the landing, the token in the FRAGMENT (`/live#token=…`,
+ * `/ar/live#token=…`, `/ru/…`; ACA-2952 u5): no server, log, `Referer` or link preview ever sees it.
+ * The page reads it in the browser and POSTs it for the score. An older `/live/<token>` link
+ * redirects once to this form.
+ */
 export function scoreboardUrl(origin: string, token: string, locale: ScoreboardLocale): string {
   const base = origin.replace(/\/+$/, "");
   const prefix = locale === "ar" ? "/ar" : locale === "ru" ? "/ru" : "";
-  return `${base}${prefix}/live/${encodeURIComponent(token)}`;
+  return `${base}${prefix}/live#${new URLSearchParams({ token }).toString()}`;
 }

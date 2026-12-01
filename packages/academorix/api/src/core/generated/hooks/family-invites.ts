@@ -3,11 +3,11 @@
 // Regenerate with `pnpm academorix gen hooks`; `pnpm academorix gen hooks --check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * family-invites: hooks for 3 registry endpoint(s). Tenant and scope are never parameters
+ * family-invites: hooks for 2 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -21,7 +21,3 @@ export const useAcceptFamilyInviteMutation = (options?: EndpointMutationOptions)
 /** `PUT /people/invites/:id/decline` (people.declineFamilyInvite); the idempotency key is added here. Refreshes: every read. */
 export const useDeclineFamilyInviteMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.declineFamilyInvite, (api, input: In<"declineFamilyInvite">) => api.declineFamilyInvite(input), options);
-
-/** `GET /people/invites/preview/:token` (people.previewFamilyInvite). Pass null (or undefined) until ready. */
-export const useFamilyInvitePreview = (token: In<"previewFamilyInvite"> | null | undefined) =>
-  useEndpointQuery(E.familyInvitePreview, { token }, (api) => api.previewFamilyInvite(token as In<"previewFamilyInvite">), { enabled: token != null, retry: false });

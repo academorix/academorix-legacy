@@ -42,6 +42,12 @@ export const FileRow = defineEntity({
      * photo notice (a family-visible copy); signed for nobody until released, never deleted.
      */
     noticeHeldAt: ts().nullable(),
+    /**
+     * ACA-683 #8d d2: the staff official photo this copy carries (the original its copy chain
+     * starts at), recorded per source photo id at copy time and by the notice sweep, so it
+     * survives a deleted link. Copies are held while that photo is not cleared for families.
+     */
+    staffPhotoSourceId: publicIdRef("file").nullable(),
   },
 });
 

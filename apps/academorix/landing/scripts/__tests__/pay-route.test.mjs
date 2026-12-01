@@ -1,8 +1,10 @@
 /**
- * Row 2.59: `/pay/<token>` is the hosted invoice payment link. The token is the credential, so
- * the page never puts it in metadata, is `noindex` with no Referer, and only ever forwards it to
- * commerce's public pay-link endpoints from the server. Card data goes to Stripe.js loaded from
- * js.stripe.com on the academy's connected account; nothing on the page marks an invoice paid.
+ * Row 2.59: `/pay#token=…` is the hosted invoice payment link (ACA-2952 u5: the token in the
+ * FRAGMENT; an older `/pay/<token>` redirects once to it). The token is the credential, so the page
+ * never puts it in metadata or an address, is `noindex` with no Referer, and the site's server only
+ * ever forwards it, in a BODY, to commerce's public pay-link endpoints. Card data goes to Stripe.js
+ * loaded from js.stripe.com on the academy's connected account; nothing on the page marks an
+ * invoice paid.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,6 +24,12 @@ test("/pay/[token] is a dynamic, noindex, no-referrer page whose metadata ignore
   assert.match(route, /referrer: "no-referrer"/);
   const meta = route.slice(route.indexOf("generateMetadata"), route.indexOf("async Page"));
   assert.equal(/token|resolvePayLink|openGraph/.test(meta), false);
+  // ACA-2952 u5: an older path link is ONE redirect to the fragment form, the Stripe query kept.
+  assert.match(
+    route,
+    /redirect\(\s*`\$\{localePath\("\/pay", locale\)\}\$\{q \? `\?\$\{q\}` : ""\}#\$\{new URLSearchParams\(\{ token \}\)/,
+  );
+  assert.match(read("src", "app", "[locale]", "pay", "page.tsx"), /payRoute\(\)/);
 });
 
 test("labels exist for every locale", () => {
@@ -29,16 +37,27 @@ test("labels exist for every locale", () => {
   for (const l of ["en", "ar", "ru"]) assert.match(route, new RegExp(`\\n  ${l}: \\{`));
 });
 
-test("the server talks only to commerce's public pay-link endpoints, uncached", () => {
+test("the server talks only to commerce's public pay-link endpoints, uncached, the token in the body", () => {
   const api = read("src", "functions", "pay", "api.function.ts");
-  assert.match(api, /\/commerce\/pay-links\/\$\{encodeURIComponent\(token\)\}\$\{path\}/);
+  // ACA-2952 u5: POST /commerce/pay-links/view and /intent, the token in the BODY, never the path.
+  assert.match(api, /\$\{origin\}\/commerce\/pay-links\$\{path\}/);
+  assert.match(api, /path: "\/view" \| "\/intent"/);
+  assert.match(api, /method: "POST"/);
+  assert.match(api, /body: JSON\.stringify\(\{ token \}\)/);
+  assert.equal(/encodeURIComponent\(token\)/.test(api), false, "no token in an API path");
   assert.match(api, /"Idempotency-Key"/);
   assert.equal(/revalidate/.test(api), false, "a paid link must stop working at once");
   // Same shape as commerce's TOKEN: 32 random bytes, base64url.
   assert.match(api, /PAY_TOKEN = \/\^\[A-Za-z0-9_-\]\{43\}\$\//);
-  const intent = read("src", "app", "api", "pay", "[token]", "intent", "route.ts");
-  assert.match(intent, /createPayIntent/);
+  // The site's own routes take the token in the body too; the path route is gone.
+  const intent = read("src", "app", "api", "pay", "intent", "route.ts");
+  assert.match(intent, /createPayIntent\(token\)/);
   assert.match(intent, /no-store/);
+  const view = read("src", "app", "api", "pay", "view", "route.ts");
+  assert.match(view, /resolvePayLink\(token\)/);
+  assert.match(view, /no-store/);
+  for (const r of [intent, view]) assert.match(r, /await req\.json\(\)/);
+  assert.throws(() => read("src", "app", "api", "pay", "[token]", "intent", "route.ts"));
 });
 
 test("the card step loads Stripe.js from Stripe on the connected account and never settles", () => {
@@ -97,13 +116,14 @@ test("each answer of the server picks its state view; an unknown redirect status
 });
 
 test("the page draws exactly one view per state and never prints a status it computed", () => {
-  const route = read("src", "components", "pay", "pay-route.tsx");
-  assert.match(route, /payState\(returned, view !== null\)/);
+  // ACA-2952 u5: the browser part (PayOpen) draws the states once it holds the token.
+  const route = read("src", "components", "pay", "pay-open.tsx");
+  assert.match(route, /payState\(returned, display !== null\)/);
   for (const tone of ["paid", "processing", "gone", "error"])
     assert.match(route, new RegExp(`<PayNotice tone="${tone}"`), tone);
   assert.match(route, /declined=\{state === "declined"\}/);
   // The notice for a dead link also covers a link that resolved to nothing.
-  assert.match(route, /state === "gone" \|\| !view/);
+  assert.match(route, /state === "gone" \|\| !display/);
   const notice = read("src", "components", "pay", "pay-notice.tsx");
   assert.match(notice, /role=\{tone === "gone" \|\| tone === "error" \? "alert" : "status"\}/);
   const form = read("src", "components", "pay", "pay-form.tsx");
@@ -117,11 +137,15 @@ test("the amount is the integer minor units from the answer, printed with the co
   assert.equal(formatPrice({ amountMinor: 24900, currency: "AED" }), "AED 249.00");
   assert.equal(formatPrice({ amountMinor: 5, currency: "AED" }), "AED 0.05");
   assert.equal(formatPrice({ amountMinor: 123456, currency: "USD" }), "USD 1,234.56");
+  // ACA-2952 u5: the site's `POST /api/pay/view` formats the amount; the browser page prints it.
+  const view = read("src", "app", "api", "pay", "view", "route.ts");
+  assert.match(view, /formatPrice\(view\.amountDue\)/);
   const route = read("src", "components", "pay", "pay-route.tsx");
-  assert.match(route, /formatPrice\(view\.amountDue\)/);
-  assert.equal(/formatMoney|NumberFormat\([^)]*currency/.test(route), false, "one money function");
+  const open = read("src", "components", "pay", "pay-open.tsx");
+  for (const src of [view, route, open])
+    assert.equal(/formatMoney|NumberFormat\([^)]*currency/.test(src), false, "one money function");
   // The amount is read in order inside a right-to-left line, and the date keeps Latin digits.
-  assert.match(route, /<bdi>\{amount\}<\/bdi>/);
+  assert.match(open, /<bdi>\{display\.amountLabel\}<\/bdi>/);
   assert.match(route, /en-GB-u-nu-latn|intlTag\(locale\)/);
 });
 
@@ -200,9 +224,11 @@ test("Stripe is told a language it knows, or lets the browser choose", () => {
 test("the crest's letters are the one shared rule (@academorix/ui/names), not a copy", () => {
   // An academy is not a person, so its crest keeps letters, from initialsOf (CTO, 27 Nov).
   assert.equal("crestInitials" in state, false);
-  const route = read("src", "components", "pay", "pay-route.tsx");
-  assert.match(route, /import \{ initialsOf \} from "@academorix\/ui\/names";/);
-  assert.match(route, /\{initialsOf\(academy\.name\)\}/);
+  // ACA-2952 u5: the site's `POST /api/pay/view` makes the letters; the page prints them.
+  const view = read("src", "app", "api", "pay", "view", "route.ts");
+  assert.match(view, /import \{ initialsOf \} from "@academorix\/ui\/names";/);
+  assert.match(view, /initialsOf\(view\.academy\.name\)/);
+  assert.match(read("src", "components", "pay", "pay-open.tsx"), /\{academy\.initials\}/);
 });
 
 test("every failure ends in a way out, and an unknown confirmation never leaves Pay live (follow-ups 9 to 11)", () => {

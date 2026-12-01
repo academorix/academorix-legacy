@@ -284,8 +284,8 @@ export async function reviewHolds(tenantId: string): Promise<number> {
 }
 
 /**
- * Staff photo notice (ACA-683 promotion #8c, ACA-2964; platform flag
- * `staffPhoto.hideUnacknowledgedPublished`, off everywhere): hide every published output that
+ * Staff photo notice (ACA-683 promotion #8c, ACA-2964; flag `staffPhoto.hideUnacknowledgedPublished`,
+ * off everywhere, read for this academy: #8d d4b): hide every published output that
  * carries a staff photo whose staff member has not acknowledged the notice line (or a copy held
  * for one) from families, and restore it by itself once nothing it carries waits (or the flag is
  * off). Hide = files holds its community copies (signed for nobody); never a take-down, nothing is
@@ -305,7 +305,7 @@ export async function noticeHides(tenantId: string, flag?: boolean | null): Prom
     return { outputs: os, carried: cs };
   });
   if (outputs.length === 0) return 0;
-  const flagOn = flag === undefined ? await noticeHideOn() : flag;
+  const flagOn = flag === undefined ? await noticeHideOn(tenantId) : flag;
   let pending: ReadonlySet<string> | null = new Set();
   if (flagOn) {
     const l = await libraryListing(

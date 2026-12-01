@@ -587,6 +587,9 @@ const router = createBrowserRouter([
       // The authority's provider comes back here after a single sign-on step-up (board
       // AuthRealmStates F), in the tab the confirmation opened: it tells the tab that asked.
       { path: "/sso-confirmed", element: <SsoConfirmedScreen /> },
+      // ACA-2952 u5: the token in the fragment (`/invitation#token=…`); an older `/invitation/<token>`
+      // is redirected by the Worker before this page loads, and moved here if reached in the app.
+      { path: "/invitation", element: <InvitationScreen /> },
       { path: "/invitation/:token", element: <InvitationScreen /> },
       // Request access (neutral, both modes). The beta's own addresses still arrive here.
       {

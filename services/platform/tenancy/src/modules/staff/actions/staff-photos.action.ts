@@ -109,7 +109,10 @@ import { gate } from "../../tenancy/actions/gate";
  * stored outcome is replayed, and only the stable outcome is stored: every answer, replays
  * included, is built fresh for the caller (today's state, new 5-minute links).
  *
- * No face detection, recognition or matching of any kind: a photo is only ever shown.
+ * No face detection, recognition or face matching of any kind: a photo is only ever shown. The
+ * one comparison is platform/files' exact hash of the decoded pixels (ACA-683 #8d,
+ * `staff-photo-hashes.ts`): an upload families would see that is the very same image as a staff
+ * photo not cleared for them is refused; a hash is no face data and identifies no one.
  * The audit records the staff id, status words, booleans and the rejection reason; never a file
  * id or the image. Each write publishes `record-changed` (ids only) so open lists refresh.
  */

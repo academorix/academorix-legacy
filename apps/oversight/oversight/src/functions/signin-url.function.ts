@@ -27,5 +27,21 @@ export function signInStartUrl(next: string, hint: SignInHint = {}): string {
 }
 
 /** The Worker's route that sends a new official to the sign-in host to accept an invitation. */
-export const invitationAcceptUrl = (token: string): string =>
-  `/auth/invitation?token=${encodeURIComponent(token)}`;
+export const INVITATION_ACCEPT_PATH = "/auth/invitation";
+
+/**
+ * An invitation's token from the page's FRAGMENT (`/invitation#token=…`, ACA-2952 u5), or null. A
+ * fragment never reaches a server, a log or a `Referer`.
+ */
+export function invitationTokenOf(hash: string): string | null {
+  const token = new URLSearchParams(hash.replace(/^#/, "")).get("token");
+  return token && /^[\w-]{16,256}$/.test(token) ? token : null;
+}
+
+/** The fields of the hand-off: a form POST to the Worker, the token in the BODY, never a URL. */
+export function invitationAcceptForm(token: string): {
+  action: string;
+  fields: [string, string][];
+} {
+  return { action: INVITATION_ACCEPT_PATH, fields: [["token", token]] };
+}

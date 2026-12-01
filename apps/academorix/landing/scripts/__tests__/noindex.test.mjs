@@ -228,6 +228,9 @@ describe("marketing pages are not noindex", () => {
       ["src/components/land/routes/certificate-route.tsx", "token page: the certificate check"],
       ["src/components/pay/pay-route.tsx", "token page: the pay link"],
       ["src/components/share/share-route.tsx", "token page: the share link"],
+      // ACA-2952 (v2 found them missing): the account deletion link and the live score link.
+      ["components/account-deletion/confirm-route.tsx", "token page: the account deletion link"],
+      ["components/scoreboard/scoreboard-route.tsx", "token page: the live score link"],
       [
         "src/components/land/routes/facts-route.tsx",
         "the facts page in a language whose headings are a draft",

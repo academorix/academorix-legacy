@@ -1,5 +1,5 @@
 /*
- * Document scans (row 12.13, ADR 0024, services/platform/ocr): a clean platform/files upload is
+ * Document scans (row 12.13, ADR 0024, services/academorix/insights/ocr): a clean platform/files upload is
  * read for one kind (passport, ID card, visa, certificate, invoice, receipt) and the person who
  * uploaded it reviews every field before anything is written. A scan is the submitter's alone —
  * anyone else gets `not_found`. Values follow the contract formats: dates `YYYY-MM-DD`, countries

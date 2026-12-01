@@ -8,7 +8,7 @@
  * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip; none today:
  * the sport pages' "AI and analysis" topics are day one too, owner 15 Nov, so their flags are removed).
  *
- * Help: the kit's Help Centre slugs were guesses. Each is mapped to the article in `apps/academorix/docs` that
+ * Help: the kit's Help Centre slugs were guesses. Each is mapped to the article in `apps/academorix/help` that
  * answers the page; a page whose subject has no article there gets no Help link
  * (dropped: /product/finance, /product/messaging, /product/websites, /product/marketing,
  * /product/reports, /product/coaching, /product/coach-studio, /product/apps, /product/shop, /pricing).
@@ -29,7 +29,7 @@
 
 import { stripLocale } from "../i18n/locale.function";
 
-import type { NavProductBar } from "../../constants/marketing/content/schema";
+import type { NavProductBar } from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { filterLanguageGroups, languageGroups } from "../../language-switcher";
+import { filterLanguageGroups, languageGroups } from "#core/language-switcher";
 import {
   LanguageSheetList,
   LanguageSwitcher,

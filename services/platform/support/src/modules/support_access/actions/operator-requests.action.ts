@@ -2,7 +2,7 @@
 // Purpose: operator requests action, part of the support_access module.
 // Boundary: what operator-requests.action declares and nothing the rest of the support_access module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { tryFromPublicId, withGlobal } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";

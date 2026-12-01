@@ -1,0 +1,92 @@
+# runway.yaml (version 2): the deploy description of Oversight, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: the authorities' command centre (Vite SPA plus a Cloudflare Worker), a beta demo on invented data.
+# Scope: apps/oversight/console, with its own contract package packages/oversight/api (ADR 0060).
+# Owner: oversight (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: oversight
+kind: cloudflare-worker
+runtime: vite
+owner:
+  lane: oversight
+
+paths:
+  own: [apps/oversight/oversight]
+  extra:
+    - packages/academorix/cli/**
+    - packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs
+    - packages/academorix/cli/src/config/check/oversight-bundle-budget.json
+    - pnpm-lock.yaml
+    - apps/academorix/console/scripts/check-ai-mark.mjs
+    - apps/academorix/console/scripts/check-cursors.mjs
+    - apps/academorix/console/scripts/check-notices.mjs
+    - apps/academorix/console/scripts/check-pickers.mjs
+    - apps/academorix/console/scripts/check-toggles.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+
+ci:
+  stages: [typecheck, lint, test, format, build]
+
+environments:
+  demo:
+    trigger: manual, a person runs wrangler deploy --env demo; no workflow deploys it
+    target: academorix-oversight-demo
+    hosts: [oversight-demo.academorix.com]
+    region: edge
+    data: none
+    approval: none
+  dev:
+    trigger: manual, a person runs wrangler deploy --env dev (workers.dev only)
+    target: academorix-oversight-dev
+    hosts: [academorix-oversight-dev.academorix.workers.dev]
+    region: edge
+    data: none
+    approval: none
+
+secrets:
+  runtime: [EDGE_WORKER_SHARED_SECRET]
+  manual: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID]
+
+health:
+  path: /
+  expect: 200
+  today: none; nothing checks the deployed Worker.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/oversight-console build
+    note: vite build, then scripts/check-no-fixtures.mjs --dist and packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs. ci.yml verify builds and tests it; nothing deploys it.
+
+  checks:
+    - pnpm --filter @academorix/oversight-console typecheck
+    - pnpm --filter @academorix/oversight-console lint
+    - pnpm --filter @academorix/oversight-console test
+    - pnpm --filter @academorix/oversight-console format:check
+
+  deploy:
+    by: manual
+    manual: cd apps/oversight/console && pnpm exec wrangler deploy --env demo
+    workflows: [ci.yml]
+
+  triggers:
+    - apps/oversight/console/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/oversight/api/**
+    - packages/figentra/i18n/**
+    - packages/figentra/theming/**
+    - packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs
+    - packages/academorix/cli/src/config/check/oversight-bundle-budget.json
+    - pnpm-lock.yaml
+
+notes:
+  - The README and the wrangler.jsonc header say the build lane must add Oversight to frontends.yml and deploy-frontends.sh (a target beside operator). frontends.yml does not list apps/oversight/console in its push paths, and wrangler.jsonc has no staging-aws or preview env.
+  - wrangler.jsonc also defines env staging (academorix-oversight-staging) and production (academorix-oversight) with routes [] and placeholder vars for the build lane to confirm; they are not listed here because nothing deploys them.
+  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none.
+  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/academorix/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."

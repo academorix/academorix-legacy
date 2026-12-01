@@ -3,9 +3,9 @@ import { useCallback, type Dispatch } from "react";
 
 import { useT } from "@/components/i18n/i18n";
 
-import { applyMapping } from "../../import-csv";
-import { openJobs } from "../../events";
-import { notify } from "../../notify";
+import { applyMapping } from "#components/platform/import-csv";
+import { openJobs } from "#components/platform/events";
+import { notify } from "#components/platform/notify";
 import {
   sheetKey,
   workbookReducer,

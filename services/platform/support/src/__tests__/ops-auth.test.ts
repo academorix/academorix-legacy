@@ -3,7 +3,7 @@ import { withGlobal } from "@academorix/db";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { config, identity, support } from "~encore/clients";
+import { config, accounts as identity, support } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem, testSlug } from "#lib/testing";

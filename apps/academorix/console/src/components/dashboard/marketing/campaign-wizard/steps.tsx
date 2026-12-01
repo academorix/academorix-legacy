@@ -28,8 +28,8 @@ import { Link } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
 
-import { EnumCombobox } from "../../pickers";
-import { useCapabilityUnlocked } from "../../settings/connectors/use-integration-states";
+import { EnumCombobox } from "#components/dashboard/pickers/index";
+import { useCapabilityUnlocked } from "#components/dashboard/settings/connectors/use-integration-states";
 import { AudienceCounts, AudienceFilterFields } from "../audience-builder";
 import {
   CHANNEL_ICON,

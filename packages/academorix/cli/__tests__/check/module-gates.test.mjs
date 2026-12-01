@@ -408,7 +408,7 @@ test("must fail: an ungated endpoint appended next to gated ones in facilities/e
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
   assert.equal(
     f[0].path,
-    "services/venue/facilities/src/modules/facilities/actions/endpoints.action.ts",
+    "services/academorix/operations/facilities/src/modules/facilities/actions/endpoints.action.ts",
   );
   assert.equal(f[0].line, before.split("\n").length);
   assert.match(f[0].message, /`bookingExport`/);
@@ -421,7 +421,7 @@ test("must fail: a new file under people/trials with an ungated endpoint", () =>
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/academorix/people/src/modules/trials/actions/trial-notes.ts");
+  assert.equal(f[0].path, "services/academorix/academy/people/src/modules/trials/actions/trial-notes.ts");
   assert.match(f[0].message, /`trialNotes` in module `trials`/);
 });
 
@@ -433,7 +433,7 @@ test("must fail: a new file under studio/studio with an ungated endpoint", () =>
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/studio/studio/whiteboards.ts");
+  assert.equal(f[0].path, "services/academorix/coaching/studio/whiteboards.ts");
   assert.match(f[0].message, /`whiteboardExport` in module `studio`/);
 });
 
@@ -581,7 +581,7 @@ test("openPaths: every endpoint there is named open; a new one fails until it is
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/pay/finance/src/modules/reporting/actions/overview.action.ts");
+  assert.equal(f[0].path, "services/academorix/money/finance/src/modules/reporting/actions/overview.action.ts");
   assert.match(f[0].message, /`overviewExport` in module `financeOps`'s openPaths/);
   // without its open entry the one endpoint fails too
   assert.deepEqual(rules(run({ gates: withRow("financeOps", { open: {} }) })), [
@@ -801,7 +801,7 @@ test("must fail: a new file under care/medical with an ungated exposed endpoint 
     });
   const f = check(endpoint("medicalExport", ""));
   assert.deepEqual(rules(f), ["endpoint-not-gated", "endpoint-not-gated"]);
-  for (const finding of f) assert.equal(finding.path, "services/care/medical/zz-new.ts");
+  for (const finding of f) assert.equal(finding.path, "services/academorix/care/medical/zz-new.ts");
   assert.deepEqual(f.map((x) => /in module `(\w+)`/.exec(x.message)?.[1]).sort(), [
     "medical",
     "medicalRecords",

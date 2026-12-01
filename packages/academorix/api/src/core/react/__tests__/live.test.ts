@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { queryKeys } from "..";
-import { createChangeFeed, parseLiveFrame } from "../../http/live-changes";
+import { createChangeFeed, parseLiveFrame } from "#core/http/live-changes";
 import { competitionKeys } from "../competition";
 import { createInvalidationBatcher, LIVE_RESOURCE_KEYS, liveKeysFor } from "../live";
 import { developmentKeys } from "../development";

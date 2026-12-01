@@ -1,6 +1,6 @@
 /**
  * Shared words for a match under video analysis: statuses, stages and retention. The service
- * (`services/vision/video-analysis`) and the apps read the same lists.
+ * (`services/academorix/coaching/video-analysis`) and the apps read the same lists.
  */
 
 /** A match's life: waiting for the coach's upload → analysed → coach review → approved. */

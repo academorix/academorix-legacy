@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // API compatibility check (platform foundations, F2): what changed on the wire since a base.
 //
-//   pnpm academorix api compat                    against the ref in apps/academorix/docs/src/internal/api/baseline/release.json
+//   pnpm academorix api compat                    against the ref in apps/academorix/help/src/internal/api/baseline/release.json
 //   pnpm academorix api compat --base <git ref>   against any commit, tag or branch
 //   pnpm academorix api compat --base-file <f>    against an inventory file on disk
 //   --all            include endpoints that are not exposed (service to service)
@@ -12,8 +12,8 @@
 //                    (CONVERSION_FREE_FIELDS); implies --strict
 //   --service <svc>  with --conversion: only that Encore service's endpoints (e.g. competition)
 //
-// It compares apps/e2e/src/__tests__/api/inventory.json (the wire facts of every endpoint) at the base with
-// the working tree, and apps/academorix/docs/src/internal/api/actions.json (the permission of every endpoint) when the base
+// It compares apps/academorix/journeys/src/__tests__/api/inventory.json (the wire facts of every endpoint) at the base with
+// the working tree, and apps/academorix/help/src/internal/api/actions.json (the permission of every endpoint) when the base
 // has one. An old client keeps working when nothing here is an error:
 //
 //   endpoint-removed        an endpoint an old client calls is gone
@@ -34,14 +34,14 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 const CHECK = "api-compat";
-const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
-const CATALOGUE = "apps/academorix/docs/src/internal/api/actions.json";
-export const BASELINE = "apps/academorix/docs/src/internal/api/baseline/release.json";
+const INVENTORY = "apps/academorix/journeys/src/__tests__/api/inventory.json";
+const CATALOGUE = "apps/academorix/help/src/internal/api/actions.json";
+export const BASELINE = "apps/academorix/help/src/internal/api/baseline/release.json";
 
 const keyOf = (e) => `${e.service}.${e.endpoint}`;
 const wireOf = (e) => `${e.methods.join(",")} ${e.path}`;

@@ -15,7 +15,7 @@
  * code is named, not in the request, and `scripts/__tests__/post-form.test.mjs` pins both.
  */
 import { localeOfPath } from "../i18n/locale.function";
-import type { FormServerCopy } from "../../constants/marketing/content";
+import type { FormServerCopy } from "#constants/marketing/content/index";
 import { PAGE_LOCALE_HEADER } from "./acknowledge.function";
 
 /** What a form endpoint answered, in the few kinds a form has a state for. */

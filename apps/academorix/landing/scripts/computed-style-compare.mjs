@@ -6,7 +6,7 @@
  *
  *   node scripts/computed-style-compare.mjs record --base http://localhost:4086 --out <dir> \
  *        [--routes /,/about,/ar/about | --file routes.txt] [--widths 1440,390]
- *     Opens every route at every width in Chromium (Playwright from apps/e2e), walks every element
+ *     Opens every route at every width in Chromium (Playwright from apps/academorix/journeys), walks every element
  *     under <body> and writes `<dir>/<route>__<width>.json`: `{ "<element path>": "<record>" }`. A
  *     record is the computed value of each property in PROPS, the rounded rect, and for `::before`
  *     and `::after` (only when they generate content) the same values again, joined with `|`.

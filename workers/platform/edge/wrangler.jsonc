@@ -1,6 +1,6 @@
 // The edge Worker (ACA-2088): one Worker in front of every app host on academorix.com. It resolves
 // the request's host with src/functions/table.function.ts and hands the request to the app's Worker through a service
-// binding. Runbook: apps/academorix/docs/src/internal/runbooks/edge.md.
+// binding. Runbook: apps/academorix/help/src/internal/runbooks/edge.md.
 //
 // ROUTES: this file is the one place the routes are DECLARED (`env.declared-production` and
 // `env.declared-staging` below). They are declared, not attached: wrangler refuses a route pattern

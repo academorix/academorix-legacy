@@ -1,5 +1,5 @@
-import type { AppealMember } from "../../contracts/appeals";
-import type { CaseEntry } from "../../contracts/cases";
+import type { AppealMember } from "#contracts/appeals";
+import type { CaseEntry } from "#contracts/cases";
 import type { OfficialKey } from "./base";
 import type { CaseStanding } from "./cases-data";
 import type { World } from "./world";

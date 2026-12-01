@@ -9,7 +9,7 @@ import {
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { createHistory, parseVenueModel, type History, type VenueModel } from "@academorix/venue";
+import { createHistory, parseVenueModel, type History, type VenueModel } from "@academorix/venue-geometry";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { notify } from "@/components/platform/notify";

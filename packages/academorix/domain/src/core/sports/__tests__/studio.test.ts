@@ -61,7 +61,7 @@ import {
   type Lineup,
   type LineupContent,
   type PlanBlock,
-} from "../../studio";
+} from "#core/studio/index";
 
 const token = (
   id: string,

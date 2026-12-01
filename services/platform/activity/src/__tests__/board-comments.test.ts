@@ -1,13 +1,13 @@
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { emptyBoardContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { activity, iam, identity, studio } from "~encore/clients";
+import { activity, iam, accounts as identity, studio } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../academorix/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/operations/scheduling/src/__tests__/test-world";
 import { activityWorld } from "./test-world";
 
 /*

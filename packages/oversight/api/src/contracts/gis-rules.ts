@@ -12,10 +12,10 @@ import type { IsoDate, LocalizedText } from "./common";
  * are the server's: a profile with a higher floor sends it here, and the page says it. A layer a
  * role may not open is still listed (the table is the rule), with `visibleToYou: false`.
  * Tile style URLs are not part of this contract: the app keeps them in one config
- * (`apps/oversight/oversight/src/functions/map-config.function.ts`).
+ * (`apps/oversight/console/src/functions/map-config.function.ts`).
  */
 
-/** The privacy levels of apps/academorix/docs/src/internal/specs/oversight-api.md section 2. Level D is never a layer. */
+/** The privacy levels of apps/academorix/help/src/internal/specs/oversight-api.md section 2. Level D is never a layer. */
 export type GisLevel = "A" | "B" | "C";
 
 export type GisLayerId =

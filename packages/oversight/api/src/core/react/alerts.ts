@@ -1,4 +1,4 @@
-import type { AlertsQuery } from "../../contracts/alerts";
+import type { AlertsQuery } from "#contracts/alerts";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The alerts list: serious first, then newest. The paging is the caller's (`limit`). */

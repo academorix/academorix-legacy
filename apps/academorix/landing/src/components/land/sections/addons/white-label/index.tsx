@@ -38,11 +38,11 @@ import type {
   AoWhiteWallSection,
 } from "@/src/constants/marketing/content";
 
-import { Wordmark } from "../../../brand/wordmark";
-import { Head, Marked } from "../../../kit/base";
-import { ExamplePicture } from "../../../kit/example-picture";
-import { LoopStage } from "../../../kit/loop-stage";
-import type { SectionProps } from "../../types";
+import { Wordmark } from "#components/land/brand/wordmark";
+import { Head, Marked } from "#components/land/kit/base";
+import { ExamplePicture } from "#components/land/kit/example-picture";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import type { SectionProps } from "#components/land/sections/types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
 import { type StageLayer, WhiteStage, WlChoice, WlPress } from "./stage-client";

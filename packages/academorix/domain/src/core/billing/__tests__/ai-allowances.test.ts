@@ -20,7 +20,7 @@ import {
   VIDEO_PACKS,
   videoPackGrant,
   videoPackPriceMinor,
-} from "../../ai/ai-top-ups";
+} from "#core/ai/ai-top-ups";
 import { CREDIT_CAP_SETTING, organizationCreditPool } from "../organization-billing";
 
 /*

@@ -3,7 +3,7 @@ import type { SiteDocumentV2, SiteLink, SitePageV2, SiteText } from "@academorix
 /*
  * Elite Sports Academy's website words (the demo world's website step, ./site-seed.ts): the
  * pages, header, footer and news posts as the editor would write them, in English, Arabic and
- * Russian. Drafted from the design boards' copy and the local sample (apps/sites/sites/scripts/dev-api.mjs);
+ * Russian. Drafted from the design boards' copy and the local sample (apps/sites/renderer/scripts/dev-api.mjs);
  * Arabic and Russian are drafts for a native read. Fictional academy: phone numbers are
  * placeholders and emails end in `.example`.
  *

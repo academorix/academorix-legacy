@@ -17,7 +17,7 @@ export interface ParsedDevice {
 const BROWSERS: readonly [RegExp, string][] = [
   // The desktop app's own session (its webview's user agent ends in `AcademorixDesktop/<version>`,
   // `src-tauri/src/shell.rs`): before every browser, because its webview is not one. The same
-  // words as the server's sign-in history (`services/id/identity/src/modules/sign_in/services/sign-in-alert.service.ts`).
+  // words as the server's sign-in history (`services/platform/identity/accounts/src/modules/sign_in/services/sign-in-alert.service.ts`).
   [/\bAcademorixDesktop\//, "Academorix desktop app"],
   [/\b(Edg|EdgA|EdgiOS)\//, "Edge"],
   [/\b(OPR|Opera)\//, "Opera"],

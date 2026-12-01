@@ -1,4 +1,4 @@
-import type { LeadContactApi } from "../../contracts/lead-contact";
+import type { LeadContactApi } from "#contracts/lead-contact";
 import { ApiError } from "../errors";
 import { LOCAL_NOW } from "./base";
 import { ACADEMY_SAFEGUARDING, hasNamedLead } from "./safeguarding";

@@ -1,4 +1,4 @@
-import type { EntityRef } from "../../contracts/entities";
+import type { EntityRef } from "#contracts/entities";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The summary a drawer shows for one thing. Off while no drawer is open. */

@@ -17,7 +17,7 @@ import { NeedsConnection, ReadFailed } from "../read-failed";
 import { FormField } from "@/src/components/ui/form-field";
 
 /*
- * Saved conversations in the assistant sheet (`ai.threads`, apps/academorix/docs/src/internal/standards/ui.md "Assistant
+ * Saved conversations in the assistant sheet (`ai.threads`, apps/academorix/help/src/internal/standards/ui.md "Assistant
  * answers"): the person's own list with "+ New chat", and the open conversation's title with
  * Rename (inline, 1–80 characters) and Delete (a native destructive confirm). The list is empty
  * while the flag is off; the server owns every rule.

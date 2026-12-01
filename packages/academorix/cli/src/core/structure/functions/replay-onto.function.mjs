@@ -2,7 +2,7 @@
 // Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`, with a same-name fallback below its similarity; a new file goes where its folder's files went), the base and development's side are first re-pointed into the restructured layout (relative specifiers; paths named from the module's folder or a root it climbs to: file and folder URLs, the climb to the repository root, joined paths, registry strings; repo paths of moved files and of folders that moved as a whole), then merged three-way: line by line, a JSON file key by key (a key the restructure deleted stays deleted), a file its tool writes whole (the pnpm lockfile) kept for regeneration; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter runs again over every line the restructured file did not hold, the record's edits (what no move map derives) are made, every line the transplant brought is re-checked for a stale path of any of those kinds, each carried file is proved to hold development's lines, and a line development removed that the restructure had moved into a file it made is listed.
 // Boundary: writes only the work tree of the repository it runs in, which must be clean and at `onto`; reads blobs with git; never stages, commits or deletes outside the files the range and the record name; a run on a tree that already holds the range writes nothing (idempotent).
 // Runtime: node
-// Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
+// Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/help/src/internal/standards/repo-layout.md (section 4)
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
@@ -36,7 +36,7 @@ import { relativeSpecifiers, resolveSpecifier, specifierFor } from "./move-engin
 
 /** The repository the CLI runs from: its TypeScript parses, its oxfmt formats (the tree carried into may have no install). */
 const toolRepo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
-const ts = createRequire(join(toolRepo, "apps/e2e/package.json"))("typescript");
+const ts = createRequire(join(toolRepo, "apps/academorix/journeys/package.json"))("typescript");
 
 const git = (repoRoot, args, input) =>
   execFileSync("git", args, {
@@ -271,7 +271,7 @@ export function repairDuplicates(renames, fromIds, ontoIds) {
 /** The first part of a file name: `audit-publish.function.ts` and `audit-publish.ts` are both `audit-publish`. */
 export const stem = (path) => posix.basename(path).split(".")[0];
 
-/** The unit a path belongs to: its first three folders (`services/studio/studio`, `packages/academorix/domain`). */
+/** The unit a path belongs to: its first three folders (`services/academorix/coaching/studio`, `packages/academorix/domain`). */
 export const unitOf = (path) => path.split("/").slice(0, 3).join("/");
 
 /** The share of the non-empty lines of `a` that `b` holds (0 when either is missing). */

@@ -6,7 +6,7 @@ import {
   type ConsoleLayoutValue,
 } from "@academorix/domain";
 
-import { NAV_SECTIONS, navItemById } from "../../../dashboard/nav";
+import { NAV_SECTIONS, navItemById } from "#components/dashboard/nav";
 
 import { sumCounts, type RailLabel, type RailPage, type RailSection } from "./rail-model";
 

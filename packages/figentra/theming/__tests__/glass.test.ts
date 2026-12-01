@@ -18,7 +18,7 @@ import {
 } from "../src";
 
 /*
- * The glass of the floating tier (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"; mockup
+ * The glass of the floating tier (apps/academorix/help/src/internal/standards/ui.md 5e "Glass, on the floating tier only"; mockup
  * system, owner 28 Nov 2026). Held here:
  *
  *   1. THE TOKENS. Both theme files carry every `--glass-*` variable in both modes, with the values
@@ -239,7 +239,7 @@ describe("the text colours glass parts draw", () => {
   const ROOTS = [
     "apps/academorix/console/src",
     "apps/academorix/ops/src",
-    "apps/oversight/oversight/src",
+    "apps/oversight/console/src",
   ];
   /** A string literal that holds the class `glass`, or a stylesheet's `@apply glass`. */
   const WRITES_GLASS = /["'`](?:[^"'`\n]*\s)?glass(?:\s[^"'`\n]*)?["'`]|@apply glass\b/;

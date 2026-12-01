@@ -57,7 +57,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 ## Academorix
 
 1. **The Hub** (the internal Worker) shows each product's capsule; sources are never moved, a script generates the views. The two backlog files (`BACKLOG-NOW.md`, `BACKLOG-LATER.md`) are the one list of what is open.
-2. **Decisions** are kept as the owner's words and the lead's rulings with dates (the planning folder and `apps/academorix/docs/src/internal/adr`); the owner's rule on what no report discusses (seats, accounts, sign-in, usage, the server's configuration) applies to every page.
+2. **Decisions** are kept as the owner's words and the lead's rulings with dates (the planning folder and `apps/academorix/help/src/internal/adr`); the owner's rule on what no report discusses (seats, accounts, sign-in, usage, the server's configuration) applies to every page.
 3. **Design boards** and the product's own canvases are the design lane's; this seat links them.
 4. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`; the index of products is the Hub; the backlogs are `BACKLOG-NOW.md` and `BACKLOG-LATER.md`.
 

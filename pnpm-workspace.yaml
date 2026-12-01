@@ -5,6 +5,8 @@ packages:
   - "packages/*/*"
   - "services"
   - "infra/*"
+  - "packages/shared/ui/*"
+  - "packages/shared/integrations/*"
 
 # One version per UI dependency for every app (`"<name>": "catalog:"` in a package.json).
 # HeroUI Pro and Uniwind Pro are licensed: their install downloads the real build only with
@@ -387,9 +389,11 @@ catalogs:
     "@stackra/cli": 0.33.1
     "@stackra/oxlint-config": 0.33.0
     "@stackra/typescript-config": 0.33.0
-    # The console's base components (ACA-2378, apps/academorix/docs/src/internal/standards/ui.md "Base components"): exact pins, moved together.
+    # The console's base components (ACA-2378, apps/academorix/help/src/internal/standards/ui.md "Base components"): exact pins, moved together.
     "@stackra/tokens": 0.33.1
     "@stackra/ui": 0.33.1
+    "@stackra/tsdown-config": 0.33.0
+    "@stackra/vitest-config": 0.33.0
   quality:
     oxfmt: 0.79.0
     oxlint: 1.94.0

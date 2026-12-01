@@ -2,7 +2,7 @@
 // Purpose: the Doha (GCP me-central1) match video store: resumable upload sessions for one raw/ object, object size, short V4 signed reads, create-only V4 signed writes of derived/ job outputs, bounded reads, deletes and prefix sweeps over the GCS JSON API, keyless.
 // Boundary: no SDK and no key file: tokens and signatures come from the runtime identity (metadata server, IAM signBlob); every fetch is injectable; never logs or keeps a session URI, a token or a signed URL; refuses any bucket outside me-central1.
 // Runtime: encore service (files); pure (no Encore import), so its tests run under plain vitest
-// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/help/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { encodeRfc3986, sha256Hex } from "#lib/sigv4";
 import type {

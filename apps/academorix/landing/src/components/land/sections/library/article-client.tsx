@@ -13,8 +13,8 @@ import { useEffect, useId, useState, type CSSProperties } from "react";
 
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { SiteLink } from "../../kit/link";
-import { ProviderTile, PROVIDER_MARKS } from "../../kit/provider";
+import { SiteLink } from "#components/land/kit/link";
+import { ProviderTile, PROVIDER_MARKS } from "#components/land/kit/provider";
 
 /** How far through `#rs-article` the reader is, 0 to 1. */
 function useReadShare(): number {

@@ -303,7 +303,7 @@ test("images-staging: Environment staging (the gate), the deploy identity by WIF
 
 test("images-staging: both images from the guarded context into staging's own repositories, handed on by digest", () => {
   const job = wf.jobs["images-staging"];
-  assert.equal(job.env.CONTEXT, "workers/vision/video-analysis");
+  assert.equal(job.env.CONTEXT, "workers/academorix/vision-worker");
   assert.equal(
     job.env.CPU_REPO,
     "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker",
@@ -516,7 +516,7 @@ test("ci.sh ready: production can plan (every switch off); staging stage 1 plans
     assert.equal(r.status, 1, r.stdout);
     assert.equal(
       r.stdout.trim(),
-      "envs/staging.tfvars: encore_service_account is not set (apps/academorix/docs/src/internal/runbooks/gcp-vision.md section 4)",
+      "envs/staging.tfvars: encore_service_account is not set (apps/academorix/help/src/internal/runbooks/gcp-vision.md section 4)",
     );
     for (const line of STAGE_1) setVar(sb, "staging", line);
     r = ci(sb, ["ready", "staging"]);

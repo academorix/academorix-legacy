@@ -16,10 +16,10 @@ import type {
   DelegationScope,
   ExtraRole,
   RecentApproval,
-} from "../../contracts/access";
-import { MEMBER_SOURCES, MEMBER_STATUSES } from "../../contracts/access";
-import type { OfficialRef, Page } from "../../contracts/common";
-import type { OfficialRole } from "../../contracts/session";
+} from "#contracts/access";
+import { MEMBER_SOURCES, MEMBER_STATUSES } from "#contracts/access";
+import type { OfficialRef, Page } from "#contracts/common";
+import type { OfficialRole } from "#contracts/session";
 import { ApiError, type ApiFieldError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredDelegation, type StoredMember } from "./admin-state";

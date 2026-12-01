@@ -22,7 +22,7 @@ import {
   type AvatarCharacter,
 } from "../default-avatars";
 import { AVATAR_ROLES, ROLE_AVATARS, ROLE_AVATAR_BOX, type AvatarRole } from "../role-avatars";
-import { SPORTS, sport } from "../../sports/sports";
+import { SPORTS, sport } from "#core/sports/sports";
 
 const ROLES: readonly AvatarRole[] = AVATAR_ROLES;
 

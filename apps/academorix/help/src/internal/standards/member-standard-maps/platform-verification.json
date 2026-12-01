@@ -1,0 +1,201 @@
+{
+  "service": "platform/verification",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "cases",
+      "summary": "Provider-neutral identity checks of one person: the case, its attempts, consent, the provider session, the signed provider webhook, the verified badge, the owner-asked request, the evidence-retention job, and the Didit adapter behind the kill switch.",
+      "pii": [
+        "Case (subject user id",
+        "Provider session id",
+        "Evidence reference",
+        "Consent (who",
+        "Webhook ledger"
+      ]
+    },
+    {
+      "name": "business",
+      "summary": "The academy's business (KYB) check: the business case, its linked people with their roles and own checks, and the internal answer commerce reads before connecting Pay.",
+      "pii": ["KYB parties"]
+    },
+    {
+      "name": "review",
+      "summary": "The reviewer console for platform operators: the cross-academy queue, the audited case read, the monthly usage figures and the append-only approve, reject, resubmit, escalate and provider-issue decisions.",
+      "pii": ["Reviewer decisions"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "retention.ts",
+      "to": "src/modules/cases/actions/evidence-retention.action.ts",
+      "purpose": "Holds the internal endpoint the daily cron calls and the run that deletes provider-held evidence past its deadline at the provider, then marks the reference and audits it."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/cases/events/case-decided.event.ts",
+      "purpose": "Declares the verification-case-decided topic and its version 1 payload (ids, status and a safe reason code only)."
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/cases/services/didit-secrets.service.ts",
+      "purpose": "Declares the four Didit secret names and reads them only through readAppSecret(), never holding a value."
+    },
+    {
+      "from": "providers/didit.ts",
+      "to": "src/modules/cases/drivers/didit.driver.ts",
+      "purpose": "Adapts Didit to the provider interfaces: creates KYC and KYB sessions, verifies webhook signatures, maps Didit statuses and key people to Academorix words, and deletes evidence."
+    },
+    {
+      "from": "providers/registry.ts",
+      "to": "src/modules/cases/drivers/provider-registry.driver.ts",
+      "purpose": "Resolves the provider adapter by key or for a new session behind the verification.provider kill switch, failing closed."
+    },
+    {
+      "from": "domain.test.ts",
+      "to": "src/modules/cases/functions/__tests__/verification-domain.function.test.ts",
+      "purpose": "Unit-tests the domain rules (KYB aggregation, policy engine, status transitions, verified badge, return-url check) and the Didit driver (KYB session, status and people mapping, webhook signature, evidence deletion)."
+    },
+    {
+      "from": "retention.test.ts",
+      "to": "src/modules/cases/actions/__tests__/evidence-retention.action.test.ts",
+      "purpose": "Tests that the retention run deletes provider evidence past its deadline first, then marks the reference, leaves the rest alone and skips evidence whose provider has no adapter."
+    },
+    {
+      "from": "kyb.test.ts",
+      "to": "src/modules/business/actions/__tests__/business-verification.action.test.ts",
+      "purpose": "Tests the business check end to end: opening, linking people, re-aggregation on their webhooks and the business-verified answer."
+    },
+    {
+      "from": "review.test.ts",
+      "to": "src/modules/review/actions/__tests__/review-console.action.test.ts",
+      "purpose": "Tests the reviewer console: operator gate, audited reads, append-only decisions, restricted codes hidden from the subject and the one appeal."
+    },
+    {
+      "from": "review-domain.test.ts",
+      "to": "src/__tests__/review-domain.test.ts",
+      "purpose": "Tests that the client copy of the review reasons matches the server's and the pure reviewer-decision and appeal rules of the domain."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure hard-deletes only the due academy's verification rows, ignores requested and cancelled, and is a no-op on redelivery."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests case opening and reuse, consent and session refusal across academies, the owner-only requestCheck, badges and my-cases scoping, and tenant isolation of case rows."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks that the case tables are tenant-owned with row-level security enabled and forced, that the webhook ledger is the only global table, and that the schema has no drift from the entities."
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts",
+      "purpose": "Pins the order of session, input checks, replay, transaction and audit for the consent and appeal writes and the case reads."
+    },
+    {
+      "from": "policy-read.ts",
+      "to": "src/modules/cases/services/policy-read.service.ts"
+    },
+    {
+      "from": "policy.ts",
+      "to": "src/modules/cases/functions/policy.function.ts",
+      "purpose": "The KYC / KYB policy as settings (ACA-704, ID-D18; CTO decision on the owner's 26 Nov \"apply all recommendations\", replacing the open questions in apps/academorix/help/src/internal/integrations/kyc-phase-0-decisions.md): verification.countries.enabled      countries a new check may start in: UAE on at launch, Saudi Arabia configured (its document list below) but off verification.idTypes.ae / .sa       documents accepted per country:"
+    },
+    {
+      "from": "retention-window.ts",
+      "to": "src/modules/cases/services/retention-window.service.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/cases/functions/settings-definitions.function.ts"
+    },
+    {
+      "from": "operator-reason.ts",
+      "to": "src/modules/cases/functions/operator-reason.function.ts"
+    },
+    {
+      "from": "policy.test.ts",
+      "to": "src/modules/cases/functions/__tests__/policy.function.test.ts"
+    },
+    {
+      "from": "requirement-domain.test.ts",
+      "to": "src/modules/cases/functions/__tests__/requirement-domain.function.test.ts"
+    },
+    {
+      "from": "requirements.test.ts",
+      "to": "src/modules/cases/actions/__tests__/requirements.action.test.ts"
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "cron.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "service.declaration.ts",
+    "entities.ts",
+    "wire.ts",
+    "migrations/1_verification.up.sql",
+    "migrations/2_review.up.sql",
+    "migrations/3_kyb_parties.up.sql",
+    "migrations/4_erasure.up.sql",
+    "migrations/5_party_sources.up.sql",
+    "migrations/6_requirements.up.sql",
+    "migrations/7_requirement_asks.up.sql",
+    "requirements.ts",
+    "requirement-domain.ts",
+    "kyb.ts",
+    "badges.ts",
+    "session.ts",
+    "webhook.ts",
+    "domain.ts",
+    "cases.ts",
+    "review.ts",
+    "open.ts"
+  ],
+  "stubs": [],
+  "keptAtRootForTheClient": [
+    "requirements.ts",
+    "requirement-domain.ts",
+    "kyb.ts",
+    "badges.ts",
+    "session.ts",
+    "webhook.ts",
+    "domain.ts",
+    "cases.ts",
+    "review.ts",
+    "open.ts"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/6_requirements.up.sql kept (migration)",
+      "migrations/7_requirement_asks.up.sql kept (migration)",
+      "policy-read.ts -> src/modules/cases/services/policy-read.service.ts",
+      "policy.ts -> src/modules/cases/functions/policy.function.ts",
+      "requirements.ts -> src/modules/cases/actions/requirements.action.ts",
+      "retention-window.ts -> src/modules/cases/services/retention-window.service.ts",
+      "settings-definitions.ts -> src/modules/cases/functions/settings-definitions.function.ts",
+      "operator-reason.ts -> src/modules/cases/functions/operator-reason.function.ts",
+      "requirement-domain.ts -> src/modules/cases/functions/requirement-domain.function.ts",
+      "policy.test.ts -> src/modules/cases/functions/__tests__/policy.function.test.ts",
+      "requirement-domain.test.ts -> src/modules/cases/functions/__tests__/requirement-domain.function.test.ts",
+      "requirements.test.ts -> src/modules/cases/actions/__tests__/requirements.action.test.ts"
+    ]
+  },
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
+}

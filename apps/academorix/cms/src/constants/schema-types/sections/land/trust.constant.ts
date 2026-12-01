@@ -21,7 +21,7 @@ import {
   typed,
   typedList,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const PLACE_KINDS = [
   { title: "Stored (a live data region)", value: "stored" },

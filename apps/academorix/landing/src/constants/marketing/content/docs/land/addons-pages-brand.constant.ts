@@ -11,8 +11,8 @@
  * (`content/<slug>.json` and the boards). Fictional cast only. An invented academy's own colours are
  * content (`swatches`), not tokens.
  */
-import { hasPriceToken } from "../../../prices/tokens.constant";
-import type { AddOnNeedsSection, AoHeroBase, Section } from "../../schema";
+import { hasPriceToken } from "#constants/marketing/prices/tokens.constant";
+import type { AddOnNeedsSection, AoHeroBase, Section } from "#constants/marketing/content/schema/index";
 import { capsuleOf, type AddOnSlug } from "./addons-prices.constant";
 
 /** What `addons-build.ts` hands a page: the shared hero words, capsule and status. */

@@ -23,10 +23,10 @@ import {
   ACADEMY_PLANS,
   FOUNDING_OFFER_DEFAULTS,
   TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, PageDoc } from "../../schema";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 
 /** The offer's default terms for the few words no component fills (meta description, alt text). */
 const OFFER = FOUNDING_OFFER_DEFAULTS;

@@ -4,7 +4,7 @@ import { TenantProvider, useActiveScope, type ScopeStorage } from "@academorix/t
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, type ReactNode } from "react";
 
-import { consoleCan } from "../../functions/console-can.function";
+import { consoleCan } from "#functions/console-can.function";
 
 /*
  * The console's TenantProvider: the tenancy snapshot from `useTenancy()`, the tenant switch

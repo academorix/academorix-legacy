@@ -19,7 +19,7 @@
  * the page documents (`docs/land/integrations.ts`). Plain data with no app imports, so the
  * documents and the routes can both read it.
  */
-import type { AddOnId } from "../../../../functions/marketing/plan-facts.function";
+import type { AddOnId } from "#functions/marketing/plan-facts.function";
 import { INTEGRATIONS, type IntegrationId } from "@academorix/domain";
 
 import { PROVIDER_MARKS, type ProviderMark } from "./marks";
@@ -162,7 +162,7 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "coming",
-      where: "services/academorix/marketing (ad conversions to Meta; the ads app is not built)",
+      where: "services/academorix/comms/marketing (ad conversions to Meta; the ads app is not built)",
     },
     price: { kind: "free" },
     ownAccount: true,
@@ -174,7 +174,7 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "coming",
-      where: "services/academorix/marketing (the ads app is not built)",
+      where: "services/academorix/comms/marketing (the ads app is not built)",
     },
     price: { kind: "free" },
     ownAccount: true,
@@ -186,7 +186,7 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "live",
-      where: "services/id/identity (ADR 0011, `verifiedIdentity`)",
+      where: "services/platform/identity/accounts (ADR 0011, `verifiedIdentity`)",
     },
     price: { kind: "included" },
     ownAccount: false,

@@ -22,7 +22,7 @@ import { Button } from "react-aria-components";
 import { copyLocale } from "@/src/functions/i18n/locale.function";
 import { frameWords, type FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 
-import { useSiteCopyOptional } from "../../site/site-copy";
+import { useSiteCopyOptional } from "#components/site/site-copy";
 
 /** How long the note stays (as the frames' layer). */
 export const NOTE_MS = 2400;

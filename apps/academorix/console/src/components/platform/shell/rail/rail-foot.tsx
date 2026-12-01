@@ -12,7 +12,7 @@ import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useT } from "@/components/i18n/i18n";
 
-import { useAccountEvents } from "../../settings-window/account-events";
+import { useAccountEvents } from "#components/platform/settings-window/account-events";
 import { PhoneSheet } from "../phone-sheet";
 import { SetupGuideButton } from "../setup-guide";
 
@@ -24,7 +24,7 @@ import { SetupGuideButton } from "../setup-guide";
  */
 
 // Loads on first open: it reads the settings registry, the theme and the install and push helpers.
-const AccountMenuBody = lazy(() => import("../../settings-window/account-menu"));
+const AccountMenuBody = lazy(() => import("#components/platform/settings-window/account-menu"));
 
 const roleLabel = (role: string) => {
   const key = fromDomainRole(role);

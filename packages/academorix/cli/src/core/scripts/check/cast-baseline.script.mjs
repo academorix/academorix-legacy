@@ -12,7 +12,7 @@
 //
 // Counts `as never`, `as unknown as` and `as any` in .ts and .tsx files, per workspace folder:
 // one entry per product folder directly under services/ (services/care, ...) and one for the shared code (services/platform/service-kit), one per
-// app (apps/<product>/<app>, and apps/e2e, the one app that sits at the top of apps/), one per package folder under packages/<scope>/<name>.
+// app (apps/<product>/<app>, and apps/academorix/journeys, the one app that sits at the top of apps/), one per package folder under packages/<scope>/<name>.
 // Test files (`.test.` or `.spec.` in the name) are counted apart, in `tests`, so a cast that
 // only a test needs does not hide one in shipped code.
 //
@@ -26,8 +26,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TOP_LEVEL_UNITS } from "../../../config/structure/layout-rules.config.mjs";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { TOP_LEVEL_UNITS } from "#config/structure/layout-rules.config.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");

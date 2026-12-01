@@ -10,8 +10,8 @@ import type {
   EnforcementLadder,
   LadderExample,
   LadderRow,
-} from "../../contracts/appeals";
-import type { CaseEntry, CaseLadderStep } from "../../contracts/cases";
+} from "#contracts/appeals";
+import type { CaseEntry, CaseLadderStep } from "#contracts/cases";
 import { ApiError, type ApiFieldError } from "../errors";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { refuseAPerson } from "./academy-notes";

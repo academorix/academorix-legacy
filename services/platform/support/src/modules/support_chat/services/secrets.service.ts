@@ -2,7 +2,7 @@
 // Purpose: Names of the support service's Encore secrets (Intercom identity secret, Slack ops webhook); values are read only through readAppSecret.
 // Boundary: what secrets.service declares and nothing the rest of the support_chat module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { readAppSecret } from "#lib/secrets";
 import {
   appStoreConnectApiKey as appStoreConnectApiKeySecret,

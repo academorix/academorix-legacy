@@ -6,13 +6,13 @@
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113).
  */
-import { TRIAL_DAYS } from "../../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 import {
   DEMO_HREF,
   LEGAL_ENTITY,
   REGISTERED_IN,
   START_TRIAL_HREF,
-} from "../../../../functions/marketing/site.function";
+} from "#functions/marketing/site.function";
 import type { PageDoc } from "../schema";
 
 export const ABOUT: PageDoc = {

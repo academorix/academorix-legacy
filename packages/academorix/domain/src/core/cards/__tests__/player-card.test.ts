@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { awardStripe, beltProgress, nextBelt, passGrading } from "../../sports/belts";
+import { awardStripe, beltProgress, nextBelt, passGrading } from "#core/sports/belts";
 import { CARD_CONFIGS, TIER_LABEL } from "../card-config";
 import {
   buildPlayerCard,
@@ -16,7 +16,7 @@ import {
   overallRating,
   ratingTier,
   type SportKey,
-} from "../../sports/sports";
+} from "#core/sports/sports";
 import {
   formatSwimDelta,
   formatSwimTime,
@@ -26,7 +26,7 @@ import {
   personalBests,
   swimImprovement,
   swimPace,
-} from "../../sports/swim";
+} from "#core/sports/swim";
 
 const kid = { firstName: "Omar", lastName: "Haddad" };
 

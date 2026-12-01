@@ -2,7 +2,7 @@
 // Purpose: proves database discovery follows the declaration, not the file name or depth, and fails below its floor.
 // Boundary: builds a throwaway repository under the OS temp directory; the one real-repository test only counts names.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md (section 8, decision 1)
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md (section 8, decision 1)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,16 +23,16 @@ const put = (path, text) => {
 };
 
 put(
-  "services/care/medical/src/infra/database.ts",
+  "services/academorix/care/medical/src/infra/database.ts",
   'export const db = new SQLDatabase("medical", { migrations: "./migrations" });\n',
 );
 put(
-  "services/care/safety/src/config/safety.config.ts",
+  "services/academorix/care/safety/src/config/safety.config.ts",
   'export const db = new SQLDatabase( "safety" , {});\n',
 );
-put("services/care/safety/src/__tests__/x.test.ts", 'new SQLDatabase("not_counted", {});\n');
+put("services/academorix/care/safety/src/__tests__/x.test.ts", 'new SQLDatabase("not_counted", {});\n');
 put(
-  "services/care/documents/reads.ts",
+  "services/academorix/care/documents/reads.ts",
   'const other = SQLDatabase.named("medical");\nconst name = "x";\nnew SQLDatabase(name, {});\n',
 );
 put("services/care/node_modules/p/db.ts", 'new SQLDatabase("vendored", {});\n');
@@ -49,7 +49,7 @@ test("a reference, a non-literal name, a test and vendored code declare nothing"
 
 test("the file of each database is reported", () => {
   const medical = declaredDatabases(root, { floor: 0 }).find((d) => d.name === "medical");
-  assert.ok(medical.file.endsWith("services/care/medical/src/infra/database.ts"));
+  assert.ok(medical.file.endsWith("services/academorix/care/medical/src/infra/database.ts"));
 });
 
 test("fewer databases than the floor is an error, not a smaller answer", () => {

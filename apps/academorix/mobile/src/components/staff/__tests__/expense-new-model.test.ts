@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { attemptFor } from "../../shop/checkout-attempt";
+import { attemptFor } from "#components/shop/checkout-attempt";
 import {
   amountToMinor,
   bpsLabel,

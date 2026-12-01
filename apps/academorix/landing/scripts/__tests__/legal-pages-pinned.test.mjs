@@ -16,7 +16,7 @@
  *      company-name rule), no "European Union" / "Ireland" and no Arabic or Russian equivalent; the
  *      EU appears only where the approved text places a sub-processor there (PostHog, Sentry, Amazon
  *      Bedrock), never next to Encore or the academy's own data;
- *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.1/<slug>.<en|ar>.md`, the
+ *   3. terms, privacy and DPA read line for line as `apps/academorix/help/src/internal/policies/legal/v1.0.1/<slug>.<en|ar>.md`, the
  *      current version (Russian and the twelve other languages: the English `.md`), whose
  *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs --check`); the
  *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo

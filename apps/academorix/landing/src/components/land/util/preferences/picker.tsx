@@ -5,7 +5,7 @@ import { cn } from "@heroui/styles";
 import { useId, useState, type Key, type ReactNode } from "react";
 
 import { useSiteCopy } from "@/src/components/site/site-copy";
-import { CountryFlag, type CountryCode } from "../../kit/country-flag";
+import { CountryFlag, type CountryCode } from "#components/land/kit/country-flag";
 import { usePhone } from "./use-phone";
 
 export interface PickerOption {

@@ -1,4 +1,4 @@
-import type { InspectionsQuery } from "../../contracts/inspections";
+import type { InspectionsQuery } from "#contracts/inspections";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The calendar's visits of a period. */

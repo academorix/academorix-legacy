@@ -21,11 +21,11 @@ import { isPreview } from "./seed/policy";
  *   type  "production"       -> "production"
  *   anything else on a cloud -> "staging"     (staging, staging-aws, dev, previews)
  *
- * The AWS environments (apps/academorix/docs/src/internal/runbooks/aws-migration.md) follow their type: `staging-aws`
+ * The AWS environments (apps/academorix/help/src/internal/runbooks/aws-migration.md) follow their type: `staging-aws`
  * (development) gets the staging values, `prod-aws` (production) the production values.
  *
  * HOSTS are chosen apart from the values (`hostSetFor`, owner direction 2026-11-13,
- * apps/academorix/docs/src/internal/runbooks/review-loop.md), by the Encore environment's NAME:
+ * apps/academorix/help/src/internal/runbooks/review-loop.md), by the Encore environment's NAME:
  *
  *   production   prod-aws / production     academorix.com host map (ADR 0014)
  *   staging      `staging` (Encore Cloud)  today's staging hosts, unchanged: staging.console.,
@@ -159,7 +159,7 @@ export interface EnvConfig {
    * `<slug><sites.apex>` on one DNS label when the apex starts with "-", a join apex: staging's
    * `<slug>-sites-staging.academorix.com`, ACA-2171; `siteSlugHost` in platform/service-kit/site-hosts.ts), and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
-   * `purgeOrigin` is the `apps/sites/sites` Worker's own origin (ours, never an academy's domain):
+   * `purgeOrigin` is the `apps/sites/renderer` Worker's own origin (ours, never an academy's domain):
    * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
    * `formerApexes`: apexes slug hosts used to live under. `<slug>.<former apex>` still resolves
    * to the academy, and the site answers a permanent redirect to its primary host (ADR-0021 §4).
@@ -219,7 +219,7 @@ export interface EnvConfig {
    * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
    * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
    * verified the sending domain in SES and moved the account out of the sandbox
-   * (apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
+   * (apps/academorix/help/src/internal/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
    * Resend: a send SES cannot take fails with a provider error.
    */
   readonly email: {
@@ -279,7 +279,7 @@ const EMAIL_SENDING_DOMAIN = "mail.academorix.com";
  * `email.from.academy`: the domain academy mail sends from, per environment (ACA-2163). Every
  * environment is on the sending subdomain, so a spam complaint cannot reach root-domain mail.
  * ROLLBACK, one line per environment: set it to `EMAIL_ACCOUNT_DOMAIN` (the root) and deploy.
- * (apps/academorix/docs/src/internal/runbooks/email-sending-domain.md.) `stagingAws` / `prodAws` use Resend too (`EMAIL_PROVIDER`);
+ * (apps/academorix/help/src/internal/runbooks/email-sending-domain.md.) `stagingAws` / `prodAws` use Resend too (`EMAIL_PROVIDER`);
  * moving one of them to SES needs an SES sender identity for the subdomain first.
  */
 const EMAIL_ACADEMY_DOMAIN: Record<EmailEnvKey, string> = {
@@ -323,7 +323,7 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
  *
  * `staging-gcp` (ACA-2506), the Encore environment that runs in academorix-staging: from the Terraform
  * config, not from an apply: `project` in `infra/gcp-vision/envs/staging.tfvars`, `local.gpu_job_name` in
- * `gpu.tf` (the job exists once stage 2 of apps/academorix/docs/src/internal/runbooks/gcp-vision.md section 5 is applied). The project
+ * `gpu.tf` (the job exists once stage 2 of apps/academorix/help/src/internal/runbooks/gcp-vision.md section 5 is applied). The project
  * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
  * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production
  * stays EMPTY until its DPIA and the EU / US processing addendum are signed.
@@ -598,7 +598,7 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
  * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
  * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
  * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
- * every `-staging` label stay reserved workspace slugs, and `apps/sites/sites` still drops Cookie /
+ * every `-staging` label stay reserved workspace slugs, and `apps/sites/renderer` still drops Cookie /
  * Authorization at its edge (those hosts sit inside production's `Domain=academorix.com`).
  *
  * Moving again: set `apex` to the new one and add the old one to `formerApexes`; old hosts then
@@ -630,7 +630,7 @@ const SITES = {
     purgeOrigin: "",
     localApex: "",
   },
-  // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites/sites
+  // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites/renderer
   // env.staging-aws route; a second-level wildcard needs its own certificate, review-loop.md §4.1).
   stagingAws: {
     apex: `sites.${STAGING_AWS_APEX}`,

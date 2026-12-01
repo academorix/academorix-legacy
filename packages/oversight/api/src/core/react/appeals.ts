@@ -1,4 +1,4 @@
-import type { AppealEffectQuery } from "../../contracts/appeals";
+import type { AppealEffectQuery } from "#contracts/appeals";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The appeal of a case: grounds, documents, committee, hearing and decision. */

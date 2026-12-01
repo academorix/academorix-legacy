@@ -1,8 +1,8 @@
 import type { StudioScrollStatesSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Section } from "../../kit/base";
-import { LiveMoment } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, Section } from "#components/land/kit/base";
+import { LiveMoment } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { sportOf } from "./row";
 import { Stack, type Pose } from "./stack";

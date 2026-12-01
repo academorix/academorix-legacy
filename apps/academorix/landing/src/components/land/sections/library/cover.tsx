@@ -19,9 +19,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
 import type { LibraryCover, ProductShot } from "@/src/constants/marketing/content";
 
-import { Bars, Marked } from "../../kit/base";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
-import { Shot } from "../../kit/shot";
+import { Bars, Marked } from "#components/land/kit/base";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
+import { Shot } from "#components/land/kit/shot";
 
 const isArt = (name?: string): name is BrandIllustrationName =>
   Boolean(name && (ILLUSTRATION_NAMES as readonly string[]).includes(name));

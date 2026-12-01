@@ -11,7 +11,7 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Cap, Checks, Eyebrow, Section, Title } from "../../kit/base";
+import { Cap, Checks, Eyebrow, Section, Title } from "#components/land/kit/base";
 import { ShipChip } from "../land-core";
 import type { SectionProps } from "../types";
 import { Art, Framed } from "./art";

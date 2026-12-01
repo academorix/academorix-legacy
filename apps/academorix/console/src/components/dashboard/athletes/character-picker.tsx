@@ -16,7 +16,7 @@ import { pickedFace } from "../person-face";
 import { Panel } from "../ui";
 
 /*
- * The athlete's character, picked from the ready-made library (AC-6; apps/academorix/docs/src/internal/standards/ui.md,
+ * The athlete's character, picked from the ready-made library (AC-6; apps/academorix/help/src/internal/standards/ui.md,
  * "Avatars", "J PersonAvatar"). A grid of the cast with a large live preview; nothing is saved until
  * Save, and the reset goes back to the default: their cast character from their public id, never
  * initials (CTO, 27 Nov). Athletes never build a character (AC-8), they pick one.

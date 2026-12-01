@@ -77,7 +77,7 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
       }
     });
 
-    // The Academorix AI look (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"): brand colours, never the
+    // The Academorix AI look (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI"): brand colours, never the
     // academy's, so they are measured against the baseline grounds here.
     it(`${mode}: the AI mark, edge and glint reach their pairs on the page and the card`, () => {
       const ai = AI_TOKENS[mode];
@@ -100,7 +100,7 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
       expect(contrastRatio(v(ai.ink.value), c("mark"))).toBeLessThan(1.05);
     });
 
-    // AI status chips (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 6): each state's words on its
+    // AI status chips (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI", point 6): each state's words on its
     // soft chip, and the AI mark (working) as a graphic on the neutral chip.
     for (const state of AI_STATES) {
       it(`${mode}: AI status / ${state}`, () => {

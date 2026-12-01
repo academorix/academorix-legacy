@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { MemberConfig } from "../../config";
+import type { MemberConfig } from "#core/config";
 import { selectAcademyTheme, withAcademyTheme } from "../theming";
 
 const member = (theme: unknown): MemberConfig =>

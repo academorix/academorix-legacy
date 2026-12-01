@@ -1,6 +1,6 @@
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { identity, tenancy, webhooks } from "~encore/clients";
+import { accounts as identity, tenancy, webhooks } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";

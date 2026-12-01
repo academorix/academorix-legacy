@@ -19,10 +19,10 @@ import {
   ACADEMY_PLANS,
   ADD_ONS,
   PLAN_CATALOGUE,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { price } from "../../../prices/tokens.constant";
-import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
+import { price } from "#constants/marketing/prices/tokens.constant";
+import type { AnyDoc, PageDoc, ProductShot } from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

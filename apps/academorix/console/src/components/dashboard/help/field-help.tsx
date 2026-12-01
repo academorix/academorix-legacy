@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
 
-import { InlineHelp } from "../../platform/inline-help";
+import { InlineHelp } from "#components/platform/inline-help";
 import { useOpenPageHelp } from "./page-help";
 import { fieldHelpKey, type FieldHelpRef } from "./registry";
 

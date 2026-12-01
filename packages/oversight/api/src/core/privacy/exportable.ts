@@ -1,4 +1,4 @@
-import type { ReportCell } from "../../contracts/reports";
+import type { ReportCell } from "#contracts/reports";
 
 /*
  * What a file made from a table may hold: the rule that keeps an export from carrying more than the

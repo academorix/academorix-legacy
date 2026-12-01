@@ -46,8 +46,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { changedFiles, isOddPath, writeGithubOutputs } from "./changed-files.script.mjs";
-import { deriveTriggers, workspacePackages } from "../../runway/src/functions/derive.function.mjs";
-import { loadRoot, loadUnits, matchesAny } from "../../runway/functions/runway-lib.function.mjs";
+import { deriveTriggers, workspacePackages } from "#core/runway/src/functions/derive.function.mjs";
+import { loadRoot, loadUnits, matchesAny } from "#core/runway/functions/runway-lib.function.mjs";
 
 const EVENTS = ["push", "pull_request", "workflow_dispatch"];
 const ENVS = ["dev", "preview", "staging", "staging-aws", "demo", "production", "production-aws"];

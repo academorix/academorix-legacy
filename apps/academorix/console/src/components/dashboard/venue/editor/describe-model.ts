@@ -1,12 +1,12 @@
 import type { VenueDraft, VenueDraftGuess } from "@academorix/api";
-import type { VenueModel } from "@academorix/venue";
+import type { VenueModel } from "@academorix/venue-geometry";
 
 /*
  * "Describe it" (E5), the pure half: what the Assistant's draft looks like next to the drawing, and what
  * "Use this draft" puts in the editor. No React, no I/O. Places only: nothing here holds a person.
  */
 
-/** The text limit the server accepts (`MAX_DESCRIPTION` in services/venue/facilities/src/modules/venue/actions/venue-draft-ai.action.ts). */
+/** The text limit the server accepts (`MAX_DESCRIPTION` in services/academorix/operations/facilities/src/modules/venue/actions/venue-draft-ai.action.ts). */
 export const DESCRIPTION_MAX = 2000;
 
 /**

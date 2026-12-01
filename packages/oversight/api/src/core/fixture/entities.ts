@@ -1,4 +1,4 @@
-import type { OversightSection } from "../../contracts/session";
+import type { OversightSection } from "#contracts/session";
 import { visitKindOf } from "../checklist";
 import { isApiError } from "../errors";
 import { versionOn } from "./checklist-packs";
@@ -9,7 +9,7 @@ import type {
   EntityView,
   InspectionEntity,
   PlaceEntity,
-} from "../../contracts/entities";
+} from "#contracts/entities";
 import { addedById, addedEntity } from "./academies-added";
 import { recordAudit } from "./admin-state";
 import { BOUNCING_ACADEMY, deliveryView, latestDeliveries, queueDeliveries } from "./deliveries";

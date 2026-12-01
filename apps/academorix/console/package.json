@@ -47,7 +47,7 @@
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@academorix/ui": "workspace:^",
-    "@academorix/venue": "workspace:^",
+    "@academorix/venue-geometry": "workspace:^",
     "@academorix/web-ui": "workspace:^",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
@@ -121,5 +121,8 @@
     "vite": "catalog:",
     "vite-plugin-pwa": "catalog:",
     "wrangler": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

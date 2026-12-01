@@ -18,12 +18,12 @@ import type {
 } from "@/src/constants/marketing/content";
 import { faqLd } from "@/src/functions/marketing/ld.function";
 
-import { CountryFlag } from "../../kit/country-flag";
-import { Checks, Eyebrow, More, Picto, Section, Status, Title } from "../../kit/base";
-import { Faq } from "../../kit/faq";
-import { Shot } from "../../kit/shot";
-import { RelatedFor } from "../../util/related-products";
-import { JsonLd } from "../../util/json-ld";
+import { CountryFlag } from "#components/land/kit/country-flag";
+import { Checks, Eyebrow, More, Picto, Section, Status, Title } from "#components/land/kit/base";
+import { Faq } from "#components/land/kit/faq";
+import { Shot } from "#components/land/kit/shot";
+import { RelatedFor } from "#components/land/util/related-products";
+import { JsonLd } from "#components/land/util/json-ld";
 import type { SectionProps } from "../types";
 import { TickList } from "./parts";
 

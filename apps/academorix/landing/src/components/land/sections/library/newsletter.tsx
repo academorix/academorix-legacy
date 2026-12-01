@@ -4,7 +4,7 @@
  */
 import type { LibraryNewsletterSection } from "@/src/constants/marketing/content";
 
-import { Bars, Section, Title } from "../../kit/base";
+import { Bars, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { Art } from "./cover";
 import { SubscribeForm } from "./subscribe-form";

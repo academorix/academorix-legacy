@@ -9,8 +9,8 @@
  * Versions are calendar versions of the day a release reached customers: `year.month.day`, and
  * `year.month.day.n` for a later release of the same day (the bare version counts as `.0`).
  */
-import type { CopyLocale } from "../../../../../functions/i18n/locale.function";
-import type { ChangeType, ChangelogEntryDoc } from "../../schema";
+import type { CopyLocale } from "#functions/i18n/locale.function";
+import type { ChangeType, ChangelogEntryDoc } from "#constants/marketing/content/schema/index";
 import { entry } from "../rich.constant";
 
 /** What a release says in one language. Each point is one bullet (`**bold**` allowed). */

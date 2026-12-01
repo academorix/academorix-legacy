@@ -9,13 +9,13 @@ import { OperatorTenantLogRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
-import { db as tenancyDb } from "../../../tenancy/src/infra/database";
+import { db as tenancyDb } from "../../../identity/tenancy/src/infra/database";
 import {
   overrideOfferClock,
   recordGrant,
   withOfferLock,
-} from "../../../tenancy/src/modules/founding/services/founding-grants.service";
-import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms.service";
+} from "../../../identity/tenancy/src/modules/founding/services/founding-grants.service";
+import { overrideFoundingTerms } from "../../../identity/tenancy/src/modules/founding/services/founding-terms.service";
 
 /*
  * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on

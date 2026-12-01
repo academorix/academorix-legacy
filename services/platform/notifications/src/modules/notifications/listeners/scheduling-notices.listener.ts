@@ -8,7 +8,7 @@ import {
   sessionBookingChanged,
   type PrivateBookingChangedV1,
   type SessionBookingChangedV1,
-} from "../../../../../../academorix/scheduling/src/infra/topics";
+} from "../../../../../../academorix/operations/scheduling/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core.service";
 import { guardiansOf } from "./subscriptions.listener";

@@ -20,9 +20,9 @@ import type {
   HelpChatBandSection,
 } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Head, More, Section, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, Head, More, Section, Status, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { AskButton } from "./ask-button";
 import { ContactForm } from "./contact-form";

@@ -1,17 +1,17 @@
-import type { VenueLive, VenueLiveStatus, VenueModel } from "@academorix/venue";
+import type { VenueLive, VenueLiveStatus, VenueModel } from "@academorix/venue-geometry";
 import {
   createVenueView,
   type Quality,
   type VenueView,
   type ViewOptions,
-} from "@academorix/venue/scene";
+} from "@academorix/venue-geometry/scene";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { liveSignature } from "../wall/wall-state";
 import { layoutChips, type ChipForm, type ChipSize } from "./chip-layout";
 
 /*
- * The live 3D pane: the engine (`@academorix/venue/scene`, no React inside) mounted on a div, with what is on
+ * The live 3D pane: the engine (`@academorix/venue-geometry/scene`, no React inside) mounted on a div, with what is on
  * (`setLive`: an outline per status, floodlights that follow the lit spaces) and a chip over each busy space.
  * Only reached through `lazy()` (./live-3d.tsx), so three.js never loads with the console's first page (ADR
  * 0058, G12). A chip carries a place's name, a status word, the name of what is on and counts: never a person.

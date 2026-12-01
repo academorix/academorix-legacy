@@ -2,7 +2,7 @@ import { addYears } from "./retention-sweep";
 
 /*
  * VAT periods, for the financial-record retention sweeps (owner decision P-7,
- * apps/academorix/docs/src/internal/policies/tenant-erasure.md). A record belongs to the VAT period its own date falls in:
+ * apps/academorix/help/src/internal/policies/tenant-erasure.md). A record belongs to the VAT period its own date falls in:
  * UAE calendar quarters (Jan-Mar, Apr-Jun, Jul-Sep, Oct-Dec) unless the academy's
  * `tax.vat.period` setting says `monthly`. Periods are counted in UTC. A record is kept until
  * `retention.financial.years` (five at least) after the END of its period, not after erasure began.

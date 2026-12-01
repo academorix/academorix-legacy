@@ -6,10 +6,10 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 
 /*
- * audit's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): the audit log is the one
+ * audit's part of tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): the audit log is the one
  * table here, and it is NOT erased with the academy — the policy keeps it for its own retention
  * (retention.audit.years; the purge is `retention.ts`, a daily cron). So `due` only reports
  * completion (nothing deleted, `audit_events` / `audit_heads` named as retained);

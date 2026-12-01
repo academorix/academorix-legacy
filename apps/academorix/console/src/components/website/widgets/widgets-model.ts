@@ -15,7 +15,7 @@ import {
  * set-up steps, the code to paste, and the preview frame's address. Pure (the domain package only),
  * so `scripts/__tests__/website-widgets-model.test.mjs` runs it straight under Node.
  *
- * The code is built from what the sites Worker serves (apps/sites/sites `lib/embed.ts` and
+ * The code is built from what the sites Worker serves (apps/sites/renderer `lib/embed.ts` and
  * `public/embed/v1/loader.js`): the loader on the academy's own site address with the publishable
  * key (`data-key`, public: the widget opens only on the key's allowed sites), one element per
  * widget with `look`, `theme`, `lang` and `mode`, and a child link to the academy's own page as the
@@ -36,7 +36,7 @@ export const WIDGET_IDS = [
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
 /**
- * The widgets the sites Worker renders (`EMBED_WIDGETS` in apps/sites/sites lib/embed.ts; the element is
+ * The widgets the sites Worker renders (`EMBED_WIDGETS` in apps/sites/renderer lib/embed.ts; the element is
  * `academorix-<id>`): every widget of the board from day 1, the two form widgets (EmbedForms) and
  * fixtures and results (decision 06-E) included.
  */
@@ -92,7 +92,7 @@ export const WIDGET_LANGS: readonly WidgetLang[] = ["auto", ...SITE_LOCALES];
 export const WIDGET_VERSIONS = ["latest", "pinned"] as const satisfies readonly WidgetVersion[];
 
 /**
- * The pinned loader the sites Worker serves (apps/sites/sites `public/embed/versions.json`: the latest
+ * The pinned loader the sites Worker serves (apps/sites/renderer `public/embed/versions.json`: the latest
  * pinned version and its sha384). `scripts/__tests__/website-widgets-model.test.mjs` fails when the sites
  * build pins a new version and this copy was not updated with it.
  */
@@ -387,7 +387,7 @@ export const codeText = (parts: readonly CodePart[]): string => parts.map((p) =>
 
 // --- the preview frame -----------------------------------------------------------------------------
 
-/** The `source` every widget frame message carries (apps/sites/sites `public/embed/v1/frame.js`). */
+/** The `source` every widget frame message carries (apps/sites/renderer `public/embed/v1/frame.js`). */
 export const EMBED_SOURCE = "academorix-embed";
 
 /**

@@ -5,7 +5,7 @@
  */
 import { cn } from "@heroui/styles";
 
-import { ProviderTile, providerMarkFor } from "../../kit/provider";
+import { ProviderTile, providerMarkFor } from "#components/land/kit/provider";
 
 export function ProviderName({ name, small }: { name: string; small?: boolean }) {
   const mark = providerMarkFor(name);

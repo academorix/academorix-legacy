@@ -12,10 +12,10 @@ import {
   rowsToCsv,
   type ImportField,
   type ImportMapping,
-} from "../../import-csv";
-import type { ImportCheck } from "../../import-drawer-model";
-import { applyFix, offeredFixes, type FixId, type OfferedFix } from "../../import-fixes";
-import { notify } from "../../notify";
+} from "#components/platform/import-csv";
+import type { ImportCheck } from "#components/platform/import-drawer-model";
+import { applyFix, offeredFixes, type FixId, type OfferedFix } from "#components/platform/import-fixes";
+import { notify } from "#components/platform/notify";
 
 /*
  * What the import steps derive from a file and its mapping, and the quick fixes that rewrite it.

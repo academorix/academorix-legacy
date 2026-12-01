@@ -4,7 +4,7 @@
  * reads the console's editor components and its words: the stale or blocked staged brand, the
  * Publish dialog waiting for the brand to save, Back to classic with an edit waiting, a preview that
  * can't be framed, the words of the publish toasts, and the wiring and README of the preview
- * settings. The part that needs only the editor's model and apps/sites/sites is in
+ * settings. The part that needs only the editor's model and apps/sites/renderer is in
  * website-followups.test.mjs. Wiring is read from the sources.
  */
 import assert from "node:assert/strict";

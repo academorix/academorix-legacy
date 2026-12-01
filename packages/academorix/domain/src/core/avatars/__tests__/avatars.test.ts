@@ -8,8 +8,8 @@ import {
   fakePropProvider,
   type AvatarResult,
 } from "../avatars";
-import type { Id } from "../../ids";
-import { cardPortrait } from "../../cards/player-card";
+import type { Id } from "#core/ids";
+import { cardPortrait } from "#core/cards/player-card";
 
 const athleteId = "ath_1" as Id<"athlete">;
 const photo = { mime: "image/jpeg", bytes: new Uint8Array([1]) };

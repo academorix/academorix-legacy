@@ -3,9 +3,9 @@ import type { CSSProperties } from "react";
 
 import type { HomeDaySection, HomeTimeChip } from "@/src/constants/marketing/content";
 
-import { Cap, Eyebrow, Section, Title } from "../../kit/base";
-import { BrowserFrame, Lift, PhoneCrop } from "../../kit/frames";
-import { MotionRuntime, WipeBars, motion } from "../../kit/motion";
+import { Cap, Eyebrow, Section, Title } from "#components/land/kit/base";
+import { BrowserFrame, Lift, PhoneCrop } from "#components/land/kit/frames";
+import { MotionRuntime, WipeBars, motion } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { DayScene, type DaySceneStep } from "./day-scene";
 import { ShotScreen } from "./shot-parts";

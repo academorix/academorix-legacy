@@ -8,8 +8,8 @@ import {
   type SolutionIndexSection,
 } from "@/src/constants/marketing/content";
 
-import { MoreLabel, Picto, Section, Status } from "../../kit/base";
-import { SmartLink } from "../../util/smart-link";
+import { MoreLabel, Picto, Section, Status } from "#components/land/kit/base";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 
 type Card = NonNullable<SolutionIndexSection["cards"]>[number];

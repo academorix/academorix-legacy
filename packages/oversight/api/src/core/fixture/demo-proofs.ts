@@ -19,7 +19,7 @@ import { HANDSHAKE_ROTATE_SECONDS, normaliseCode, windowOf } from "../checklist/
  */
 
 /**
- * The text a production build must not hold (`apps/oversight/oversight/scripts/dist-rules.mjs` looks for it). It is part of what
+ * The text a production build must not hold (`apps/oversight/console/scripts/dist-rules.mjs` looks for it). It is part of what
  * the code is computed from, not a message: a build that keeps `handshakeCodeOf` keeps this text, however it is minified
  * or tree-shaken, and rewording it changes every code (the dist-rules test also fails when it is no longer here).
  */

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { formatClockValue, parseClockValue } from "./clock-field-model";
 
 /*
- * ClockField — the one time-of-day field (apps/academorix/docs/src/internal/standards/ui.md; backlog S12). HeroUI TimeField
+ * ClockField — the one time-of-day field (apps/academorix/help/src/internal/standards/ui.md; backlog S12). HeroUI TimeField
  * with hour and minute segments in the reader's locale, reading and writing the "HH:MM" string
  * the API stores. Screens use this, never a text box with "21:00" as a placeholder, `type="time"`
  * or TimeField directly, so the implementation changes in this one file.

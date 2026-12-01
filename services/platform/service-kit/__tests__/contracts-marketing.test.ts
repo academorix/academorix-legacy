@@ -43,8 +43,8 @@ import type {
   ReportWire,
   SettingsViewWire,
   TemplateViewWire,
-} from "../../../academorix/marketing/src/modules/marketing/functions/wire.function";
-import type { ContactImportWire } from "../../../academorix/marketing/src/modules/consent/actions/imports.action";
+} from "../../../academorix/comms/marketing/src/modules/marketing/functions/wire.function";
+import type { ContactImportWire } from "../../../academorix/comms/marketing/src/modules/consent/actions/imports.action";
 import type { SmsProviderViewWire } from "../../notifications/src/modules/notifications/actions/sms-api.action";
 
 /*

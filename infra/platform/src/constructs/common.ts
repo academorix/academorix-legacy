@@ -107,7 +107,7 @@ export function ownerSecret(
 ) {
   return generatedSecret(scope, id, {
     name: props.name,
-    description: `OWNER FILLS (apps/academorix/docs/src/internal/runbooks/infra-platform.md §4): ${props.what}. Created with a random placeholder.`,
+    description: `OWNER FILLS (apps/academorix/help/src/internal/runbooks/infra-platform.md §4): ${props.what}. Created with a random placeholder.`,
     key: props.key,
     retain: props.retain,
   });

@@ -21,11 +21,11 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { AoSubnav } from "@/src/constants/marketing/content";
 
-import { Cta } from "../../../kit/cta";
-import { NAV_SCROLL_END, navScrolling, onSectionLink } from "../../../shell/section-scroll";
-import { useLineWatch, useStackTone } from "../../../shell/top-stack";
-import { STACK_EVENT, stackLine } from "../../../shell/top-stack-state";
-import { useAfterChange } from "../../../util/use-after-change";
+import { Cta } from "#components/land/kit/cta";
+import { NAV_SCROLL_END, navScrolling, onSectionLink } from "#components/land/shell/section-scroll";
+import { useLineWatch, useStackTone } from "#components/land/shell/top-stack";
+import { STACK_EVENT, stackLine } from "#components/land/shell/top-stack-state";
+import { useAfterChange } from "#components/land/util/use-after-change";
 import { AddOnNotifyOpen } from "./notify";
 
 /** The anchors the bar links to, in page order. */

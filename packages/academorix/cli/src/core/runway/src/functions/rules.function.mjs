@@ -35,7 +35,7 @@ import {
   loadSchema,
   matchesAny,
   validate,
-} from "../../functions/runway-lib.function.mjs";
+} from "#core/runway/functions/runway-lib.function.mjs";
 
 // T1 and T2 need worker D's derive.mjs; without it (not written yet, or broken) only they are skipped.
 let deriveTriggers = null;

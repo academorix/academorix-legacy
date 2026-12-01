@@ -16,7 +16,7 @@ import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
+import { commerce, config, iam, accounts as identity, notifications, tenancy } from "~encore/clients";
 
 import {
   SWITCH_ONLY_WRITE,

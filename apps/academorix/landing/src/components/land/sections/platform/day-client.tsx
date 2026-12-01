@@ -2,7 +2,7 @@
 
 /**
  * The day's tabs (`platformDay`, ACA-2306): the page's ONE auto-advancing showcase, under the
- * carousel rules of apps/academorix/docs/src/internal/standards/ui.md 5g.11. The library Tabs name the moments of the day (arrow
+ * carousel rules of apps/academorix/help/src/internal/standards/ui.md 5g.11. The library Tabs name the moments of the day (arrow
  * keys move between them, Home and End jump); the panels are drawn on the server and handed in.
  *
  * - It moves on every 6 s through the shared in-view rule (`useDemoInView` + `useLoop`,
@@ -21,8 +21,8 @@ import { Tabs } from "@heroui/react";
 import { useRef, useState, type ReactNode } from "react";
 import type { Key } from "react-aria-components";
 
-import { useDemoInView, useLoop } from "../../kit/in-view";
-import { TabProgress, tabProgressState } from "../../util/tab-progress";
+import { useDemoInView, useLoop } from "#components/land/kit/in-view";
+import { TabProgress, tabProgressState } from "#components/land/util/tab-progress";
 
 /** How long a moment of the day holds before the showcase moves on (5g.11: 5 to 7 s). */
 const HOLD_MS = 6000;

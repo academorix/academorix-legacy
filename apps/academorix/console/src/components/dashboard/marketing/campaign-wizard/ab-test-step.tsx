@@ -14,7 +14,7 @@ import { Button, Label, Switch } from "@heroui/react";
 import { Notice } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
 
-import { EnumCombobox } from "../../pickers";
+import { EnumCombobox } from "#components/dashboard/pickers/index";
 import { ContentEditor } from "../content-editor";
 import { ChannelsStep, useChannelAvailability } from "./steps";
 

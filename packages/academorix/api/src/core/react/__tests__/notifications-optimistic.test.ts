@@ -1,7 +1,7 @@
 import type { Notification } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import type { NotificationCounts, NotificationPage } from "../../platform/notifications";
+import type { NotificationCounts, NotificationPage } from "#core/platform/notifications";
 import { countsAfterRead, markReadInInbox } from "../notifications-optimistic";
 
 const n = (id: string, readAt: string | null = null) =>

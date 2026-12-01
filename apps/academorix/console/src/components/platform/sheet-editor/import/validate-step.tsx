@@ -12,8 +12,8 @@ import { useId, useMemo, useState } from "react";
 import { downloadCsv } from "@/components/dashboard/crud/csv";
 import { useT } from "@/components/i18n/i18n";
 
-import type { ImportCheck, ImportRowReport } from "../../import-drawer-model";
-import { orderRows } from "../../import-drawer-model";
+import type { ImportCheck, ImportRowReport } from "#components/platform/import-drawer-model";
+import { orderRows } from "#components/platform/import-drawer-model";
 import {
   errorFileCsv,
   errorFileRows,
@@ -21,11 +21,11 @@ import {
   groupErrors,
   lineRanges,
   type ErrorGroup,
-} from "../../import-errors";
-import type { FixId, OfferedFix } from "../../import-fixes";
-import { notify } from "../../notify";
-import { Notice } from "../../notice";
-import { SummaryTable } from "../../summary-table";
+} from "#components/platform/import-errors";
+import type { FixId, OfferedFix } from "#components/platform/import-fixes";
+import { notify } from "#components/platform/notify";
+import { Notice } from "#components/platform/notice";
+import { SummaryTable } from "#components/platform/summary-table";
 
 /*
  * The Validate step of an import: the server's dry run as figures, the problems grouped by what is

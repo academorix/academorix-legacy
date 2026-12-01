@@ -6,8 +6,8 @@ import type {
   LiveCounter,
   LiveSurface,
   LiveSurfaceStatus,
-} from "../../contracts/live";
-import type { OversightSection } from "../../contracts/session";
+} from "#contracts/live";
+import type { OversightSection } from "#contracts/session";
 import { ApiError } from "../errors";
 import { opsOf } from "./ops-state";
 import type { FixtureRuntime } from "./runtime";

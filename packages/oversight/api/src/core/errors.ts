@@ -63,7 +63,7 @@ export class ApiError extends Error {
   /**
    * The HTTP transport owned the retry of this failure (a `GET` it retried until its limit, or one
    * it would not retry because `Retry-After` is too long): no second layer retries it. Set by the
-   * transport only (`apps/academorix/docs/src/internal/specs/oversight-api.md` 7.7).
+   * transport only (`apps/academorix/help/src/internal/specs/oversight-api.md` 7.7).
    */
   declare retryHandled?: boolean;
   /**
@@ -256,7 +256,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * The typed error of a failed response (apps/academorix/docs/src/internal/specs/oversight-api.md, Wire protocol). A body in the
+ * The typed error of a failed response (apps/academorix/help/src/internal/specs/oversight-api.md, Wire protocol). A body in the
  * platform's shape (`{ code, message, details }`) decides the family by its `code`, the way
  * `@academorix/api` reads Encore; any other body (an HTML page from a proxy, plain text, nothing)
  * still gives a typed error from the status alone. The stable code in `details.fields[code]` is
@@ -326,7 +326,7 @@ export interface WireFailure {
 
 /**
  * The inverse of `apiErrorFromWire`: the status, headers and body a server sends for an
- * `ApiError` (apps/academorix/docs/src/internal/specs/oversight-api.md 7.2), the platform's own shape. The status is Encore's
+ * `ApiError` (apps/academorix/help/src/internal/specs/oversight-api.md 7.2), the platform's own shape. The status is Encore's
  * for the family (`STATUS_OF_FAMILY`). The stable code is the error's `errorCode`, else its
  * reason's (`reasonCode`: the platform's code where one exists, else `oversight_<reason>`), else
  * the family's default, so every refusal names a code of the catalogue. `Retry-After` carries
@@ -371,7 +371,7 @@ export function errorToWire(error: ApiError, options: { requestId?: string } = {
 }
 
 /*
- * The session's own errors (apps/academorix/docs/src/internal/specs/oversight-api.md 7.8). A 401 from any call means the person
+ * The session's own errors (apps/academorix/help/src/internal/specs/oversight-api.md 7.8). A 401 from any call means the person
  * is signed out: the app shows sign-in in place and opens the same page after. The query client's
  * default `onError` (wired by the app) asks `isUnauthenticated` and refreshes the session query.
  */

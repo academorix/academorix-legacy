@@ -7,7 +7,7 @@ import {
   buildTestWorld,
   draft,
   type TestWorld,
-} from "../../../../academorix/people/src/__tests__/testing";
+} from "../../../../academorix/academy/people/src/__tests__/testing";
 import { missingKeyOutcome } from "../modules/notifications/services/channels.service";
 import { dispatchDue, rememberTenant } from "../modules/notifications/services/core.service";
 import {

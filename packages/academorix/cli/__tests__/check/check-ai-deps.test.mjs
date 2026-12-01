@@ -37,7 +37,7 @@ const clean = {
   "services/package.json": JSON.stringify({
     dependencies: { "@ai-sdk/anthropic": "4.0.0", zod: "4" },
   }),
-  "workers/vision/video-analysis/pyproject.toml":
+  "workers/academorix/vision-worker/pyproject.toml":
     '[project]\nname = "w"\ndependencies = [\n  "numpy>=2.1,<3",\n  "pydantic>=2.9",\n]\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n',
 };
 
@@ -83,7 +83,7 @@ test("fails on a planted ultralytics in the worker's pyproject", () => {
   const r = run(
     tree({
       ...clean,
-      "workers/vision/video-analysis/pyproject.toml":
+      "workers/academorix/vision-worker/pyproject.toml":
         '[project]\ndependencies = [\n  "numpy",\n  "ultralytics==8.3.0",\n]\n',
     }),
   );

@@ -16,9 +16,9 @@
  */
 import { cn } from "@heroui/styles";
 
-import { InverseStage } from "../../kit/inverse-stage";
-import { Rail } from "../../kit/rail";
-import { Shot } from "../../kit/shot";
+import { InverseStage } from "#components/land/kit/inverse-stage";
+import { Rail } from "#components/land/kit/rail";
+import { Shot } from "#components/land/kit/shot";
 import type { OvsCardsSection } from "@/src/constants/marketing/content";
 
 import type { SectionProps, SiteContext } from "../types";

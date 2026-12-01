@@ -28,7 +28,7 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 
 import { DEFAULT_LOCALE, type Locale } from "../i18n/locale.function";
 
-import type { PatternKey } from "../../constants/marketing/content/schema";
+import type { PatternKey } from "#constants/marketing/content/schema/index";
 import { siteTerminology } from "./sport-terms.function";
 
 export { TIER_LABEL, formatSwimTime, type CardLayout } from "@academorix/domain";

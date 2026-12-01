@@ -6,7 +6,7 @@
  * Terms, privacy and DPA are version 1.0.1: version 1.0, effective 1 December 2026, approved by the
  * owner in English and Arabic on 23 November 2026 (ACA-2108), with only the company's registered
  * name corrected (28 Nov 2026, ACA-2547, non-material). Their text is NOT written here: it comes from
- * `apps/academorix/docs/src/internal/policies/legal/v1.0.1/*.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` (`./legal-v1.generated.ts`), so the
+ * `apps/academorix/help/src/internal/policies/legal/v1.0.1/*.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
  * (noindex: English prevails).
@@ -26,7 +26,7 @@
  * Version 2.2 (Legal & Compliance Framework v2.2; legal and technical team approvals confirmed by
  * management on 27 November 2026) is built here too but NOT served: `LEGAL` follows the server-side
  * setting `legal.version` (`../legal-version.constant.ts`), "1.0" by default on every environment. Its nine
- * public texts come from `apps/academorix/docs/src/internal/policies/legal/v2.2/*.en.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs`
+ * public texts come from `apps/academorix/help/src/internal/policies/legal/v2.2/*.en.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs`
  * (`./legal-v22.generated.ts`), at the routes of the record's Version Control Register: eight
  * `legal` documents (/legal/terms, /legal/end-user-terms, /legal/privacy, /legal/dpa,
  * /legal/cookies, /legal/delete-account, /legal/child-safety, /legal/responsible-ai) and the Trust
@@ -360,7 +360,7 @@ const COOKIES_SOURCE: LegalSource = {
 
 /* -------------------------------------------------------- delete account */
 
-/** Facts from `services/id/identity/src/modules/account/actions/account-deletion.action.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+/** Facts from `services/platform/identity/accounts/src/modules/account/actions/account-deletion.action.ts` and `account-erase-job.ts`; retention from PRIVACY. */
 const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",
@@ -439,10 +439,10 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
 /**
  * The published standards Google Play's Child Safety Standards policy asks of apps in its Social
  * and Dating categories (ACA-971; Play Console shows the declaration when it applies): CSAE named,
- * the in-app report, CSAM removal and reporting, the laws followed and a designated contact. Facts from `services/academorix/messaging` (families
+ * the in-app report, CSAM removal and reporting, the laws followed and a designated contact. Facts from `services/academorix/comms/messaging` (families
  * message staff only, a guardian copied on every staff ↔ under-18 thread, no staff delete, 7-year
- * retention, Report → `safety.raiseConcern`), `services/community/community` (photo consent at read,
- * contact-seeking held, report), `services/care/safety` (DSL rota, pickup codes). The owner
+ * retention, Report → `safety.raiseConcern`), `services/academorix/comms/community` (photo consent at read,
+ * contact-seeking held, report), `services/academorix/care/safety` (DSL rota, pickup codes). The owner
  * confirms the contact and enters `https://academorix.com/legal/child-safety` in Play Console.
  */
 const CHILD_SAFETY_SOURCE: LegalSource = {

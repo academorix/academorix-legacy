@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getOrm } from "../../../tenancy/src/database/orm";
+import { getOrm } from "../../../identity/tenancy/src/database/orm";
 import { assertResetAllowed, purgeAllRows } from "../purge-all";
 
 /*

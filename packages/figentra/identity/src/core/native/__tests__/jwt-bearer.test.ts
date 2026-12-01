@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { memoryTokenStore } from "../../client";
+import { memoryTokenStore } from "#core/client";
 import { jwtBearerAuth, jwtExpiry } from "../index";
 
 const b64url = (o: unknown) =>

@@ -60,7 +60,7 @@ describe("app.json permission texts", () => {
 /*
  * Every iOS permission reason in the app's 15 languages (English is the base text above). Expo
  * writes each `locales.<code>.ios` block to `<code>.lproj/InfoPlist.strings`, so iOS shows the
- * reason in the person's language. Codes follow apps/academorix/docs/src/internal/standards/oversight-languages.md.
+ * reason in the person's language. Codes follow apps/academorix/help/src/internal/standards/oversight-languages.md.
  *
  * The keys are the Info.plist usage descriptions the config writes (plugins in node_modules):
  * expo-audio / expo-speech-recognition the microphone and speech keys; expo-camera and

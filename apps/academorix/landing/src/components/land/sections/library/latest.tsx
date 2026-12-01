@@ -5,7 +5,7 @@
  */
 import type { LibraryDoc, LibraryLatestSection } from "@/src/constants/marketing/content";
 
-import { More, Section } from "../../kit/base";
+import { More, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { loadCollection } from "./list";
 import { EntryGrid } from "./parts";

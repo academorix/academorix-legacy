@@ -10,8 +10,8 @@
  *   out of search. Swap the report for live figures, or point /status at the status host, the day
  *   it opens (see the area's report).
  */
-import { STATUS_URL } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, PageDoc } from "../../schema";
+import { STATUS_URL } from "#functions/marketing/site.function";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 
 const STATUS: PageDoc = {
   _type: "page",

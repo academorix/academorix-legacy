@@ -1,6 +1,6 @@
 /**
  * `platformDay` — "01 · Run the academy" as a day at the academy (ACA-2306, "The one showcase" in
- * apps/academorix/docs/src/internal/standards/ui.md 5g.2): the band's label, its pain as the title and the lede, then one tab per
+ * apps/academorix/help/src/internal/standards/ui.md 5g.2): the band's label, its pain as the title and the lede, then one tab per
  * moment of a sample day (a time and a caption). Each panel is the capability's title, its line, a
  * link to its page and the small product moment its old hero tile drew, now at a readable size.
  * Under the panels, the area's other capabilities as arrow links. Server component; the tabs and
@@ -16,7 +16,7 @@
  */
 import type { PlatformDaySection } from "@/src/constants/marketing/content";
 
-import { More, Section } from "../../kit/base";
+import { More, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { DayTabs } from "./day-client";
 import { MomentRegion } from "./moment-live-client";

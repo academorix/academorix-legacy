@@ -4,7 +4,7 @@ import { isVersion } from "@academorix/api";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
-import { commerce, iam, identity, tenancy } from "~encore/clients";
+import { commerce, iam, accounts as identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { clientIpFrom, RATE_LIMITED } from "#lib/rate-limit";

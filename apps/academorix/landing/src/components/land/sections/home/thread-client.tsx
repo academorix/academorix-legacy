@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { HomeThreadSection } from "@/src/constants/marketing/content";
 
-import { useDemoInView, useLoop } from "../../kit/in-view";
+import { useDemoInView, useLoop } from "#components/land/kit/in-view";
 
 /** The runner moves to the next stop every 4 s (PAGE-TYPES 13); the first move comes 1.2 s after it starts. */
 const STEP_MS = 4000;

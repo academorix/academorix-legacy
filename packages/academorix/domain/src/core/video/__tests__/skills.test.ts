@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { leaderboardNameGranted, type ConsentEntry } from "../../safety/consent";
+import { leaderboardNameGranted, type ConsentEntry } from "#core/safety/consent";
 import SKILL_RESULT_FIXTURE from "../fixtures/skill-result-v1.json";
 import {
   fakeSkillResult,

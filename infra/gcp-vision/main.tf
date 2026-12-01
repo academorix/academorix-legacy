@@ -4,7 +4,7 @@
 #
 # One state per environment (envs/<env>.gcs.tfbackend + envs/<env>.tfvars), applied by CI only
 # (.github/workflows/infra-gcp-vision.yml) and only while the repository variable GCP_VISION_APPLY is
-# 'true'. Runbook: apps/academorix/docs/src/internal/runbooks/gcp-vision.md.
+# 'true'. Runbook: apps/academorix/help/src/internal/runbooks/gcp-vision.md.
 #
 # Rules kept here and checked by packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs:
 #   - Storage in me-central1 only, staging included (variables.tf refuses any other region). The GPU job
@@ -29,7 +29,7 @@
 #     licensed RF-DETR Small only; the football fine-tunes are refused by validation (CTO ruling, 27 Nov).
 
 locals {
-  # The Encore secret that signs the worker's callbacks (services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts).
+  # The Encore secret that signs the worker's callbacks (services/academorix/coaching/video-analysis/src/modules/match_analysis/services/batch-config.service.ts).
   # The owner sets its value with `encore secret set`; this root only names it (output callback_secret_name).
   callback_secret_name = "VideoWorkerCallbackSecret"
 

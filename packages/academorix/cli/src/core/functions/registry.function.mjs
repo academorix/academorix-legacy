@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
 
-/** @param {import("../../contracts/command.contract.mjs").RegistryEntry[]} entries */
+/** @param {import("#contracts/command.contract.mjs").RegistryEntry[]} entries */
 export function createRegistry(entries) {
   const byKey = new Map();
   for (const entry of entries) {
@@ -14,11 +14,11 @@ export function createRegistry(entries) {
   }
   return {
     entries: [...byKey.values()],
-    /** @returns {import("../../contracts/command.contract.mjs").RegistryEntry | undefined} */
+    /** @returns {import("#contracts/command.contract.mjs").RegistryEntry | undefined} */
     find: (group, name) => byKey.get(`${group} ${name}`),
     /** @returns {string[]} sorted group names */
     groups: () => [...new Set([...byKey.values()].map((e) => e.group))].sort(),
-    /** @returns {import("../../contracts/command.contract.mjs").RegistryEntry[]} commands of one group, sorted by name */
+    /** @returns {import("#contracts/command.contract.mjs").RegistryEntry[]} commands of one group, sorted by name */
     inGroup: (group) =>
       [...byKey.values()]
         .filter((e) => e.group === group)

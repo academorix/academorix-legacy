@@ -1,4 +1,4 @@
-import type { RegisterSearchQuery } from "../../contracts/register";
+import type { RegisterSearchQuery } from "#contracts/register";
 import { useOversightRead } from "./hooks";
 
 /** The public register: no session is needed for any of these. */

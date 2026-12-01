@@ -13,8 +13,8 @@ import { cn } from "@heroui/styles";
 
 import type { WlMockSite } from "@/src/constants/marketing/content";
 
-import { Bars } from "../../kit/base";
-import { PicturePress } from "../../kit/example-picture";
+import { Bars } from "#components/land/kit/base";
+import { PicturePress } from "#components/land/kit/example-picture";
 
 export type WlLook = "bold" | "clean" | "night";
 

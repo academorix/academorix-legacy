@@ -3,11 +3,11 @@
 // Boundary: pure; no IO.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
-import { NAME_PATTERN } from "../../contracts/command.contract.mjs";
+import { NAME_PATTERN } from "#contracts/command.contract.mjs";
 
 const KEBAB = NAME_PATTERN;
 
-/** @param {import("../../contracts/command.contract.mjs").CommandDefinition} def */
+/** @param {import("#contracts/command.contract.mjs").CommandDefinition} def */
 export function defineCommand(def) {
   if (!KEBAB.test(def.group))
     throw new Error(`command group "${def.group}" must be lowercase kebab-case`);

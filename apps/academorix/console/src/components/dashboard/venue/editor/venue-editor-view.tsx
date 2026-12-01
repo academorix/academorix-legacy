@@ -14,8 +14,8 @@ import {
   uniqueName,
   type Vec2,
   type VenueModel,
-} from "@academorix/venue";
-import type { VenueView } from "@academorix/venue/scene";
+} from "@academorix/venue-geometry";
+import type { VenueView } from "@academorix/venue-geometry/scene";
 import { ArrowLeft, ArrowsExpand, Compass, Minus, Plus, Target } from "@gravity-ui/icons";
 import { Button, Dropdown } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

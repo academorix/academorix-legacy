@@ -184,8 +184,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "community",
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
-  // Assistant capabilities + saved prompts (services/academorix/assistant) over the AI engine's settings
-  // (services/platform/ai, apps/academorix/docs/src/internal/adr/0007-ai-engine.md).
+  // Assistant capabilities + saved prompts (services/academorix/insights/assistant) over the AI engine's settings
+  // (services/platform/ai, apps/academorix/help/src/internal/adr/0007-ai-engine.md).
   "assistant",
   "ai",
   // Onboarding (045): journey runs, drafts, summary, sample data.
@@ -222,7 +222,7 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
-  // --- tenancy (services/platform/tenancy) + identity.switchTenant --------------------------------
+  // --- tenancy (services/platform/identity/tenancy) + identity.switchTenant --------------------------------
   tenancy: {
     service: "tenancy",
     endpoint: "GET /tenancy/context",
@@ -336,7 +336,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // --- academy closure (apps/academorix/docs/src/internal/policies/tenant-erasure.md) — `services/platform/tenancy/src/modules/erasure/actions/erasure.action.ts`
+  // --- academy closure (apps/academorix/help/src/internal/policies/tenant-erasure.md) — `services/platform/identity/tenancy/src/modules/erasure/actions/erasure.action.ts`
   academyClosure: {
     service: "tenancy",
     endpoint: "GET /tenancy/close",
@@ -516,7 +516,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/video-top-up",
     impl: (c) => (input) => wire(c.enc.tenancy.buyVideoTopUp({ ...input })),
   },
-  // --- access grants (services/platform/iam/src/modules/grants/actions/api.action.ts) — Settings → Users & access ------------------
+  // --- access grants (services/platform/identity/iam/src/modules/grants/actions/api.action.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
     endpoint: "GET /iam/grants",
@@ -575,7 +575,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /iam/custom-roles/:id",
     impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
   },
-  // --- theming (spec 043: services/platform/tenancy/src/modules/theme/actions/theme.action.ts, services/id/identity/src/modules/identity/actions/appearance.action.ts) -----
+  // --- theming (spec 043: services/platform/identity/tenancy/src/modules/theme/actions/theme.action.ts, services/platform/identity/accounts/src/modules/identity/actions/appearance.action.ts) -----
   tenantTheme: {
     service: "tenancy",
     endpoint: "GET /tenancy/theme",
@@ -629,7 +629,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/me/security",
     impl: (c) => () => wire(c.enc.identity.mySecurity()),
   },
-  // --- verified badges (services/platform/verification, 16.6 / 17.6) -----------------------------
+  // --- verified badges (services/platform/identity/verification, 16.6 / 17.6) -----------------------------
   verificationBadges: {
     service: "verification",
     endpoint: "GET /verification/badges",
@@ -645,7 +645,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
-  // --- account + business entities (services/platform/tenancy/src/modules/tenancy/actions/account.action.ts) ------------------------
+  // --- account + business entities (services/platform/identity/tenancy/src/modules/tenancy/actions/account.action.ts) ------------------------
   account: {
     service: "tenancy",
     endpoint: "GET /account",
@@ -674,7 +674,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         ).values,
       ),
   },
-  // --- policy texts (services/platform/tenancy/src/modules/tenancy/actions/policies.action.ts) --------------------------------------
+  // --- policy texts (services/platform/identity/tenancy/src/modules/tenancy/actions/policies.action.ts) --------------------------------------
   policies: {
     service: "tenancy",
     endpoint: "GET /policies",
@@ -1703,7 +1703,7 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- gate check-in credentials (blueprint §13.7) — `services/academorix/attendance/src/modules/attendance/actions/credentials.action.ts`
+  // --- gate check-in credentials (blueprint §13.7) — `services/academorix/operations/attendance/src/modules/attendance/actions/credentials.action.ts`
   accessCredentials: {
     service: "attendance",
     endpoint: "GET /attendance/credentials",
@@ -1727,7 +1727,7 @@ export const HTTP_ROUTES: HttpRoutes = {
       wire(c.enc.attendance.revokeCredential(i.credentialId, { idempotencyKey: i.idempotencyKey })),
   },
 
-  // --- goals (services/academorix/development) — goals' reads and writes are all mapped --------------
+  // --- goals (services/academorix/coaching/player-development) — goals' reads and writes are all mapped --------------
   athleteGoals: {
     service: "development",
     endpoint: "GET /development/athletes/:athleteId/goals",
@@ -1794,7 +1794,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (i) => wire(c.enc.development.saveGoalSettings(w(i))),
   },
 
-  // --- share links (services/academorix/development) — their own switch, "shares": a card / award
+  // --- share links (services/academorix/coaching/player-development) — their own switch, "shares": a card / award
   // share names a record the fixture still serves (awards, the card), so they go over http
   // with those reads, not with goals. `publicShare` needs no session (the landing reads it).
   createShareLink: {

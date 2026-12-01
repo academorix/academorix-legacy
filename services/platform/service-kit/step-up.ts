@@ -2,7 +2,7 @@ import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
 
 /*
- * Fresh second factor (apps/academorix/docs/src/internal/policies/tenant-erasure.md): a destructive owner action needs a
+ * Fresh second factor (apps/academorix/help/src/internal/policies/tenant-erasure.md): a destructive owner action needs a
  * factor proved in the last few minutes, at sign-in or with POST /identity/me/step-up.
  * `AuthData.secondFactorAt` is set only by identity's authHandler from the session row.
  */

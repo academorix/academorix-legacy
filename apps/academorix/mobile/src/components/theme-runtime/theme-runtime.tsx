@@ -30,13 +30,13 @@ import {
   applyAppTheme,
   secureKV,
   storeAppearance,
-} from "../../functions/appearance.function";
+} from "#functions/appearance.function";
 import {
   computeMobileTheme,
   readStoredAppearance,
   readStoredTenantTheme,
   writeStoredTenantTheme,
-} from "../../functions/theme-store.function";
+} from "#functions/theme-store.function";
 
 /*
  * The mobile theme runtime (spec 043): holds the academy theme and the member's appearance,

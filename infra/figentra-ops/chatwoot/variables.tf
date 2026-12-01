@@ -23,7 +23,7 @@ variable "public_access" {
 }
 
 variable "retention_days" {
-  description = "Days after a conversation's last activity before it is deleted: the root's chatwoot_retention_days setting, whose validation holds the policy ceiling (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 5)."
+  description = "Days after a conversation's last activity before it is deleted: the root's chatwoot_retention_days setting, whose validation holds the policy ceiling (apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md section 5)."
   type        = number
   validation {
     condition     = var.retention_days >= 30 && floor(var.retention_days) == var.retention_days

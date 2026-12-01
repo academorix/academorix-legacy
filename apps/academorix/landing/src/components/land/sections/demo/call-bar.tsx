@@ -13,7 +13,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { useDemoInView } from "../../kit/in-view";
+import { useDemoInView } from "#components/land/kit/in-view";
 
 export function DemoCallBar({ label, shares }: { label: string; shares: readonly number[] }) {
   const ref = useRef<HTMLDivElement>(null);

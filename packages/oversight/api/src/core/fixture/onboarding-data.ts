@@ -1,4 +1,4 @@
-import type { HostingChoice, PackStart, PilotLink, PilotStepKey } from "../../contracts/onboarding";
+import type { HostingChoice, PackStart, PilotLink, PilotStepKey } from "#contracts/onboarding";
 import type { AcademyKey, OfficialKey } from "./base";
 
 /*

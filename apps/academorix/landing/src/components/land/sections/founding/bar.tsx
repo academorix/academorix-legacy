@@ -4,7 +4,7 @@ import { Xmark } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
-import { More } from "../../kit/base";
+import { More } from "#components/land/kit/base";
 
 /** Where a visitor's "dismissed" is kept (this browser only). Holds the offer key it was for. */
 const STORAGE_KEY = "ax.founding.bar";

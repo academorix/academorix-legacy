@@ -10,7 +10,7 @@ import { aiRuns, noticeOutdated, type AiConfig } from "../actions/settings-read.
 
 /*
  * ACA-2872 r6: the academy AI notice became model-neutral and AI_NOTICE_VERSION moved from
- * 2026-11-23.1 to 2026-11-30.1 (apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9). The mechanism is unchanged
+ * 2026-11-23.1 to 2026-11-30.1 (apps/academorix/help/src/internal/policies/ai-consent-texts.md A9). The mechanism is unchanged
  * (addendum decision D3): an academy whose stored acceptance is not the current version reads as
  * AI off until an owner or admin accepts the new notice in Settings, AI. These tests pin that for
  * this bump; ai.test.ts ("a new notice version needs a new acceptance") pins the endpoints.

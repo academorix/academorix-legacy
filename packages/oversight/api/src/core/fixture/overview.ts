@@ -4,7 +4,7 @@ import type {
   OverviewPeriod,
   OverviewView,
   WallView,
-} from "../../contracts/overview";
+} from "#contracts/overview";
 import { ApiError } from "../errors";
 import { ALERT_SEEDS, isDismissed, dismissedInDemo, type AlertSeed } from "./alerts-data";
 import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type AcademyKey, type LeafSlot } from "./base";

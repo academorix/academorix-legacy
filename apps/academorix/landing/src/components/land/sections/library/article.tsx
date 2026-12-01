@@ -24,7 +24,7 @@ import {
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { absoluteUrl } from "@/src/functions/marketing/site.function";
 
-import { Bars, More } from "../../kit/base";
+import { Bars, More } from "#components/land/kit/base";
 import { ReadingBar, Contents, Share, Useful } from "./article-client";
 import { DotLine, Formats } from "./cards";
 import { Cover, CutShot, Picture } from "./cover";

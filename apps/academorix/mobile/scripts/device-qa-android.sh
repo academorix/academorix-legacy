@@ -1,5 +1,5 @@
 #!/bin/bash
-# Device QA on an Android emulator (ACA-75, CTO decision 26 Nov; runbook apps/academorix/docs/src/internal/runbooks/mobile-release.md
+# Device QA on an Android emulator (ACA-75, CTO decision 26 Nov; runbook apps/academorix/help/src/internal/runbooks/mobile-release.md
 # §4d). The Android half of the automated pass that replaces the device-QA gate:
 #   1. every persona (family, coach, athlete, front desk) signed in by Maestro, then every bottom
 #      tab screenshotted and checked by Google's Accessibility Test Framework (device-qa/android,

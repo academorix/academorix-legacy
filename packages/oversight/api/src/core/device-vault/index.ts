@@ -1,8 +1,8 @@
-import type { AuthLevel, StepUpPurpose } from "../../contracts/auth";
-import type { DeviceAuditEvent, InspectorDeviceKey } from "../../contracts/field";
+import type { AuthLevel, StepUpPurpose } from "#contracts/auth";
+import type { DeviceAuditEvent, InspectorDeviceKey } from "#contracts/field";
 import { sha256Hex } from "../sha256";
 
-export type { DeviceAuditEvent } from "../../contracts/field";
+export type { DeviceAuditEvent } from "#contracts/field";
 
 /*
  * The inspector's offline outbox, encrypted at rest (IN-7, spec "Offline").

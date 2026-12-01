@@ -6,7 +6,7 @@ import {
   type Space,
   type VenueLive,
   type VenueLiveStatus,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 
 import type { useT } from "@/components/i18n/i18n";
 

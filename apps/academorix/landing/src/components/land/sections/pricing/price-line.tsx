@@ -4,7 +4,7 @@
  * the words around it ("from", "a month") are the page's own, from its document, and each part is
  * its own run so the price never reads out of order: «ابتداءً من SAR 3,299.00 شهرياً».
  */
-import { Roll } from "../../kit/motion";
+import { Roll } from "#components/land/kit/motion";
 
 export function PriceLine({
   price,

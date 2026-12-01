@@ -9,10 +9,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WlColour, WlMockSite, WlTrySection } from "@/src/constants/marketing/content";
 
-import { Cap } from "../../kit/base";
-import { ExamplePicture } from "../../kit/example-picture";
-import { useIdleReset } from "../../kit/example-press";
-import { BrowserFrame } from "../../kit/frames";
+import { Cap } from "#components/land/kit/base";
+import { ExamplePicture } from "#components/land/kit/example-picture";
+import { useIdleReset } from "#components/land/kit/example-press";
+import { BrowserFrame } from "#components/land/kit/frames";
 import { MiniSite } from "./mock";
 
 /** WCAG 2.2 AA for text: the bar the theming package's contrast gate holds every text pair to. */

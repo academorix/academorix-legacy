@@ -1,4 +1,4 @@
-import type { AgeBand } from "../../contracts/common";
+import type { AgeBand } from "#contracts/common";
 import type {
   PortalApi,
   PortalApiGuide,
@@ -12,8 +12,8 @@ import type {
   PortalStaffFigures,
   PortalSuppressedTable,
   SubmitPortalReportInput,
-} from "../../contracts/portal";
-import { PORTAL_IMPORT_COLUMNS } from "../../contracts/portal";
+} from "#contracts/portal";
+import { PORTAL_IMPORT_COLUMNS } from "#contracts/portal";
 import { ApiError, type ApiFieldError } from "../errors";
 import { portalAppealsFixture } from "./portal-appeals";
 import { BRANCHES, PACK, REQUIREMENTS_TOTAL } from "./academies-data";

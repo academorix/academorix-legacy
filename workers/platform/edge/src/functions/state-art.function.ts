@@ -1,10 +1,10 @@
-// The brand drawing of the edge's own pages (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always carry a
+// The brand drawing of the edge's own pages (apps/academorix/help/src/internal/standards/ui.md, "Full-page states always carry a
 // brand illustration"): the `error` drawing of @academorix/brand/illustrations, the nearest one for a
 // page or link that is not there (the standard's table), painted with the set's `--illustration-*`
 // variables, left to right and mirrored, plus the set's light and dark colours.
 //
-// COPY of the `error` entry and the tokens of apps/sites/sites/src/content/outage/art.json (written by
-// apps/sites/sites/scripts/gen-state-art.mjs from the brand set); do not edit by hand. The edge app has no
+// COPY of the `error` entry and the tokens of apps/sites/renderer/src/content/outage/art.json (written by
+// apps/sites/renderer/scripts/gen-state-art.mjs from the brand set); do not edit by hand. The edge app has no
 // dependency on the brand package (a Worker with no build step beyond wrangler), so src/edge-pages.test.ts
 // fails when this file is not the sites file's current copy.
 

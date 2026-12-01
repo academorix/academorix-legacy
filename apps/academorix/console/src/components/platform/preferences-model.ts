@@ -1,6 +1,6 @@
 import type { EffectiveSettingEntry, SettingKey } from "@academorix/api";
 
-import { NUMBER_STYLES, type NumberStyle } from "../../functions/number-format.function.ts";
+import { NUMBER_STYLES, type NumberStyle } from "#functions/number-format.function.ts";
 
 /*
  * The preference model (spec 051, design.md D4): pure, so `scripts/*.test.mjs` can run it.

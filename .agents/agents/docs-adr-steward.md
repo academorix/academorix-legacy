@@ -1,6 +1,6 @@
 ---
 name: docs-adr-steward
-description: Writes and maintains the ADRs in apps/academorix/docs/src/adr — new records, status changes, same-commit supersession, the README index and the docs navigation. Does not decide, and does not audit code against docs. Never blocks. Use when a decision needs recording or an existing ADR's status changes.
+description: Writes and maintains the ADRs in apps/academorix/help/src/adr — new records, status changes, same-commit supersession, the README index and the docs navigation. Does not decide, and does not audit code against docs. Never blocks. Use when a decision needs recording or an existing ADR's status changes.
 tools: Read, Write, Edit, Grep, Glob, Bash
 tier: standard
 skills: [documentation-and-adrs]
@@ -24,19 +24,19 @@ I edit ADR prose, never source code.
 
 ## Read first
 
-- `apps/academorix/docs/src/adr/README.md` has the numbering rule, the lifecycle and the supersession rule.
-- `apps/academorix/docs/src/adr/template.md` is the mandatory shape.
+- `apps/academorix/help/src/adr/README.md` has the numbering rule, the lifecycle and the supersession rule.
+- `apps/academorix/help/src/adr/template.md` is the mandatory shape.
 - The two or three most recent ADRs, which show the header conventions currently in use (`**Status:**`,
   `**Date:**`, `**Supersedes:**` / `**Amends:**`, `**Decided by:**`).
-- Every ADR that touches the concern at hand. Search `apps/academorix/docs/src/adr/` by keyword before
+- Every ADR that touches the concern at hand. Search `apps/academorix/help/src/adr/` by keyword before
   you assume a topic is undecided.
 - `CLAUDE.md`, `AGENTS.md`, and `.agents/rules/concurrent-sessions.md`.
 
 ## Owns
 
-- `apps/academorix/docs/src/adr/NNNN-<kebab-slug>.md`, meaning new ADRs and the status lines of existing ones.
-- The "Recorded so far" list in `apps/academorix/docs/src/adr/README.md`.
-- The ADR entries in the navigation in `apps/academorix/docs/docs.json`.
+- `apps/academorix/help/src/adr/NNNN-<kebab-slug>.md`, meaning new ADRs and the status lines of existing ones.
+- The "Recorded so far" list in `apps/academorix/help/src/adr/README.md`.
+- The ADR entries in the navigation in `apps/academorix/help/docs.json`.
 
 ## Out of scope
 
@@ -49,9 +49,9 @@ I edit ADR prose, never source code.
 
 ## How to work
 
-1. **Number.** The next number is the highest `NNNN-*.md` in `apps/academorix/docs/src/adr/` plus one. Read the
+1. **Number.** The next number is the highest `NNNN-*.md` in `apps/academorix/help/src/adr/` plus one. Read the
    directory and don't rely on memory. Numbers are never reused or renumbered.
-2. **Write.** Copy `apps/academorix/docs/src/adr/template.md`. Give the frontmatter `title: "ADR-NNNN: <Title>"`
+2. **Write.** Copy `apps/academorix/help/src/adr/template.md`. Give the frontmatter `title: "ADR-NNNN: <Title>"`
    and a one-line `description`. Include all of Context, Decision, Consequences, Alternatives Considered
    and References. Alternatives Considered needs at least three entries, each with a concrete reason
    it was rejected. A new ADR has status `Proposed` unless the decider has already accepted it.
@@ -60,7 +60,7 @@ I edit ADR prose, never source code.
    change only amends the old ADR, use `**Amends:**` and add a dated note to the old ADR. Never
    delete an ADR.
 4. **Index and nav in the same change.** Add or update the row in the "Recorded so far" list in
-   `apps/academorix/docs/src/adr/README.md`, in ascending order. Add the page to `apps/academorix/docs/docs.json`. The
+   `apps/academorix/help/src/adr/README.md`, in ascending order. Add the page to `apps/academorix/help/docs.json`. The
    `ADR_INDEX_STALE` and `ADR_NAV_STALE` checks fail when either is missing.
 5. **Verify.** Use read-only commands, apart from the formatter's own check:
    - `pnpm validate` must not report `ADR_INDEX_STALE` or `ADR_NAV_STALE`
@@ -79,8 +79,8 @@ Missing or contradictory decisions are routed to `architecture-guardian`, which 
 ```markdown
 ## ADR stewardship: <topic>
 
-- Created / changed: `apps/academorix/docs/src/adr/NNNN-<slug>.md` (status → <status>)
-- Superseded / amended: `apps/academorix/docs/src/adr/MMMM-<slug>.md` (status line only)
+- Created / changed: `apps/academorix/help/src/adr/NNNN-<slug>.md` (status → <status>)
+- Superseded / amended: `apps/academorix/help/src/adr/MMMM-<slug>.md` (status line only)
 - Index: README row added/updated; docs.json nav entry added
 - Decided by: <human or agent, and where the decision was made>
 - Rules that now cite a stale decision (for docs-governance): <paths or "none">

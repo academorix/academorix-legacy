@@ -10,8 +10,8 @@ import { Check, TriangleExclamation } from "@gravity-ui/icons";
 
 import type { VerifyMeaningSection, VerifyPopover } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { Stagger } from "../../kit/motion";
+import { Section } from "#components/land/kit/base";
+import { Stagger } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { VerifyMark } from "./mark";
 import { SamplePerson } from "./places";

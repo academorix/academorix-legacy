@@ -1,5 +1,5 @@
 import { newPublicId } from "@academorix/db";
-import { iam, identity, tenancy } from "~encore/clients";
+import { iam, accounts as identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";

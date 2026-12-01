@@ -8,7 +8,7 @@
  * Templates: a `{token}` in a string is filled in by the component (`fill()` in
  * `src/constants/marketing/copy.constant.ts`), e.g. `"From {price} / month"`. Keep every token when translating.
  */
-import type { FactsLabels } from "../../../../functions/marketing/llms.function";
+import type { FactsLabels } from "#functions/marketing/llms.function";
 import type { LinkRef, SanityImageRef } from "./core.constant";
 import type { RoleKey } from "./land.constant";
 

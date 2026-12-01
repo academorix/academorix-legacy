@@ -1,5 +1,5 @@
 /*
- * AI top-up packs (row 20.32, apps/academorix/docs/src/internal/standards/ai.md §4.2): extra AI credits an academy buys once, spent
+ * AI top-up packs (row 20.32, apps/academorix/help/src/internal/standards/ai.md §4.2): extra AI credits an academy buys once, spent
  * after the plan's monthly allowance runs out, valid for 12 months from purchase. Prices are
  * AUTHORED per currency in minor units (never FX-derived); a currency with no price sells no pack.
  */

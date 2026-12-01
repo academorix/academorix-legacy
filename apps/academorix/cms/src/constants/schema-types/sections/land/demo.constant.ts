@@ -17,7 +17,7 @@ import {
   strList,
   text,
   typed,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const TOKENS =
   "Tokens filled by the site: {name}, {email}, {academy}, {address} (our contact address), {reference}.";

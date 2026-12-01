@@ -11,8 +11,8 @@ import { cn } from "@heroui/styles";
 import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 import type { HomePricingSection, PricingTeaserSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
-import { getPlanSummaries } from "../../util/pricing-data";
+import { Eyebrow, More, Section, Status, Title } from "#components/land/kit/base";
+import { getPlanSummaries } from "#components/land/util/pricing-data";
 import { formatPrice } from "../pricing/format";
 import { PriceLine } from "../pricing/price-line";
 import type { PlanSummary, SectionProps } from "../types";

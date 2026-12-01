@@ -14,7 +14,7 @@ import {
 
 /*
  * THE language switcher for every web app (console, Ops, Oversight, sites, landing, help). Spec:
- * LANGUAGE-SWITCHER-SPEC.md, pattern: apps/academorix/docs/src/internal/standards/ui.md "Language switcher". The list and the
+ * LANGUAGE-SWITCHER-SPEC.md, pattern: apps/academorix/help/src/internal/standards/ui.md "Language switcher". The list and the
  * search are the model in ../core/language-switcher.ts; this draws them with HeroUI v3.
  *
  *   trigger   a quiet secondary control: globe + the current language in its OWN name; never lime

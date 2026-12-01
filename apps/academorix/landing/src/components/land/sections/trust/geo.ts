@@ -5,7 +5,7 @@
  */
 import type { TrustPlace, TrustPlaceKind } from "@/src/constants/marketing/content";
 
-import type { CountryCode } from "../../kit/country-flag";
+import type { CountryCode } from "#components/land/kit/country-flag";
 
 /** A flag the map shows: the site's one flag set (`kit/country-flag.tsx`, ACA-2321). */
 export type FlagCode = CountryCode;

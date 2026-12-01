@@ -86,7 +86,7 @@ done
 if [ "$unbounded" -gt 0 ]; then
   echo "!! $unbounded role(s) above use our name prefixes without the boundary. The deploy pipeline may pass,"
   echo "   re-trust and assume roles with these prefixes, so each is a way round the boundary until its CDK app"
-  echo "   sets @aws-cdk/core:permissionsBoundary and redeploys (apps/academorix/docs/src/internal/runbooks/infra-platform.md §2)."
+  echo "   sets @aws-cdk/core:permissionsBoundary and redeploys (apps/academorix/help/src/internal/runbooks/infra-platform.md §2)."
 else
   echo "   none"
 fi
@@ -128,7 +128,7 @@ if command -v gh >/dev/null 2>&1; then
   case ",$keys," in
     *,job_workflow_ref,*) echo "== OIDC subject includes job_workflow_ref: ok" ;;
     *) echo "!! The repository's OIDC subject does not include job_workflow_ref yet: deploys will be refused"
-       echo "   until you run the command in apps/academorix/docs/src/internal/runbooks/infra-platform.md §3." ;;
+       echo "   until you run the command in apps/academorix/help/src/internal/runbooks/infra-platform.md §3." ;;
   esac
 fi
 

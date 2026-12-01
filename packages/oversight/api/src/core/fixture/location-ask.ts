@@ -1,4 +1,4 @@
-import type { LocationAskApi } from "../../contracts/location-ask";
+import type { LocationAskApi } from "#contracts/location-ask";
 import { ApiError } from "../errors";
 import { LOCAL_TODAY } from "./base";
 import { onMap } from "./map";

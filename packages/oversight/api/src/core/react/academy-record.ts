@@ -1,4 +1,4 @@
-import type { AcademyDocumentsQuery } from "../../contracts/academy-record";
+import type { AcademyDocumentsQuery } from "#contracts/academy-record";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** An academy's documents, with the server's own filters. */

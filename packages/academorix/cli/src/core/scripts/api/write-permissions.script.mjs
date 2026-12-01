@@ -10,7 +10,7 @@
 //   --base <git-ref>                                     with --check: also exit 1 when pending
 //                                                         holds a key the ledger at <ref> did not
 //
-// Input: apps/academorix/docs/src/internal/api/actions.json (pnpm academorix api catalogue) and the ledger
+// Input: apps/academorix/help/src/internal/api/actions.json (pnpm academorix api catalogue) and the ledger
 // .generated/write-permissions.json:
 //   public    { "<service>.<endpoint>": "why it has no permission" }  no account or session is
 //             needed (a sign-in step, a link whose token is the credential, a dev-only seed)
@@ -43,7 +43,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CATALOGUE_PATH } from "./action-catalogue.script.mjs";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");

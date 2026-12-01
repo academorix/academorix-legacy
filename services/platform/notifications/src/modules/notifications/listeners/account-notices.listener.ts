@@ -15,7 +15,7 @@ import {
   tenantErasureRequested,
   type AccountNoticeV1,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { deliverIntent } from "../services/core.service";
 
 /*

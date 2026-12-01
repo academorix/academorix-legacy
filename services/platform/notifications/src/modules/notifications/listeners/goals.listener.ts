@@ -14,7 +14,7 @@ import {
   type GoalNudgedV1,
   type GoalProposedV1,
   type GoalStatusChangedV1,
-} from "../../../../../../academorix/development/src/infra/topics";
+} from "../../../../../../academorix/coaching/player-development/src/infra/topics";
 import { deliverIntent } from "../services/core.service";
 import { guardiansOf } from "./subscriptions.listener";
 

@@ -18,11 +18,11 @@ import type { CompanyHeroAction, CompanyHeroSection } from "@/src/constants/mark
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { pressValues } from "@/src/functions/marketing/press-kit.function";
 
-import { Wordmark } from "../../brand/wordmark";
-import { Bars, Eyebrow, More, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Wipe } from "../../kit/motion";
-import { Photo } from "../../kit/photo";
+import { Wordmark } from "#components/land/brand/wordmark";
+import { Bars, Eyebrow, More, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Wipe } from "#components/land/kit/motion";
+import { Photo } from "#components/land/kit/photo";
 import type { SectionProps } from "../types";
 import { CompanyIcon, CompanyPicto } from "./parts";
 

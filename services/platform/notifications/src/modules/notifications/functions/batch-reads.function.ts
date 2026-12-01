@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { identity, tenancy } from "~encore/clients";
+import type { accounts as identity, tenancy } from "~encore/clients";
 
 import type { AcademyInfo, Digits } from "../services/core.service";
 

@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
-import { PATH_REGISTRIES } from "../../../functions/stale-paths.function.mjs";
+import { PATH_REGISTRIES } from "#core/structure/functions/stale-paths.function.mjs";
 
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A whole-unit move: an app or worker folder to its new folder (`apps/<old>` to `apps/<new>`, to `apps/<product>/<name>`, to `workers/<product>/<name>` or to `packages/<scope>/<name>`). */
@@ -42,7 +42,7 @@ const APPS_PRODUCTS = "packages/academorix/cli/src/config/structure/apps-product
  * The homes of the internal documents once the root docs/ is gone (owner rule a), before and after the products pass places the
  * help site in its product folder: a path there is judged as the docs/ path it replaced, so a replay never edits a moved record.
  */
-const INTERNAL_DOCS = ["apps/docs/src/internal/", "apps/academorix/docs/src/internal/"];
+const INTERNAL_DOCS = ["apps/docs/src/internal/", "apps/academorix/help/src/internal/"];
 
 export function skipFile(f) {
   const home = INTERNAL_DOCS.find((h) => f.startsWith(h));
@@ -95,7 +95,7 @@ function compile(renames) {
   const pairs = [];
   for (const r of renames) {
     // `apps/<old>` as a path: not the tail of another word (`myapps/x`), not a longer name (`apps/web-ui`, `apps/website`).
-    // A new folder that starts with the old one (`apps/sites` to `apps/sites/sites`) is not rewritten again: running the rule twice changes nothing.
+    // A new folder that starts with the old one (`apps/sites` to `apps/sites/renderer`) is not rewritten again: running the rule twice changes nothing.
     const grown = r.newDir.startsWith(`${r.oldDir}/`) ? r.newDir.slice(r.oldDir.length) : null;
     pairs.push([
       new RegExp(

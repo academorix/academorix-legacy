@@ -60,8 +60,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { finding, report } from "../../check/functions/findings.function.mjs";
-import { loadTypeScript } from "../../api/functions/handler-facts.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
+import { loadTypeScript } from "#core/api/functions/handler-facts.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");

@@ -24,9 +24,9 @@ import type {
   PlatformWideCard,
 } from "@/src/constants/marketing/content";
 
-import { MoreLabel, Section } from "../../kit/base";
-import { motion } from "../../kit/motion";
-import { SmartLink } from "../../util/smart-link";
+import { MoreLabel, Section } from "#components/land/kit/base";
+import { motion } from "#components/land/kit/motion";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, ShopStrip, Tile } from "./parts";
 

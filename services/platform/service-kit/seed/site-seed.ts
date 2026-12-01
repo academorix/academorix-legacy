@@ -15,7 +15,7 @@ import type { SiteAcademySpec, SiteSlotSpec } from "./site-world";
 
 /*
  * The website step of the demo world, its pure half: the document builder and the helpers the
- * step (services/platform/tenancy/src/database/seeders/dev-seed-website.seeder.ts, which makes the service calls: Encore
+ * step (services/platform/identity/tenancy/src/database/seeders/dev-seed-website.seeder.ts, which makes the service calls: Encore
  * attributes a `~encore/clients` call to the service whose file makes it) and the tests share.
  * See that file for what the step loads and how it stays idempotent.
  */
@@ -480,7 +480,7 @@ export function buildSiteDocument(spec: SiteAcademySpec, ids: SiteIds, now: Date
 }
 
 /**
- * The trial and register pages the site makes itself (apps/sites/sites generated pages, decision G)
+ * The trial and register pages the site makes itself (apps/sites/renderer generated pages, decision G)
  * are not pages of the document, so the publish check refuses a link to them ("no page at
  * /trial"). Until it knows them, the document carries a HIDDEN page at each linked path: it
  * satisfies the check, the public view leaves it out, and the site draws its own page there

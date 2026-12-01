@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { TenantThemeInputWire } from "../../platform/theming";
+import type { TenantThemeInputWire } from "#core/platform/theming";
 import type { RouteContext } from "../routes";
 import { MARKETING_ROUTES } from "../routes-marketing";
 

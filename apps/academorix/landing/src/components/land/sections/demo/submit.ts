@@ -5,7 +5,7 @@
  * rate limit lasts (`Retry-After`). Nothing else about the request changes.
  */
 // Relative, so the table test (scripts/__tests__/post-form.test.mjs) can load this file in node.
-import { sendForm } from "../../../../functions/forms/post.function";
+import { sendForm } from "#functions/forms/post.function";
 
 /** Why a request did not go through, as the page shows it. `invalid` goes back to the fields. */
 export type DemoFailure = "invalid" | "retry" | "offline" | "wait" | "mail";

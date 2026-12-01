@@ -1,6 +1,6 @@
 /**
  * Person registry routes — the Academorix ID lookup and the family's page of IDs
- * (`services/id/person-registry`). The registry is gated server-side (`PERSON_REGISTRY_ENABLED`,
+ * (`services/platform/identity/person-registry`). The registry is gated server-side (`PERSON_REGISTRY_ENABLED`,
  * blocked on the data-residency decision), so the service is NOT in `DEFAULT_HTTP_SERVICES`:
  * switch it on with the gate, not before.
  */

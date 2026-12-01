@@ -1,5 +1,5 @@
-import type { VisitException, VisitExceptionKind } from "../../contracts/presence";
-import type { DeviceProofKind, ReviewFlag, VisitRules } from "../../contracts/visit-mode";
+import type { VisitException, VisitExceptionKind } from "#contracts/presence";
+import type { DeviceProofKind, ReviewFlag, VisitRules } from "#contracts/visit-mode";
 
 /**
  * Whether the presence lock may be switched ON. A lock refuses a start that is not at the place, so it is only as strong

@@ -1,4 +1,4 @@
-import type { LngLat, Page } from "../../contracts/common";
+import type { LngLat, Page } from "#contracts/common";
 import type {
   AcademyPersonRole,
   AttemptedVisit,
@@ -19,8 +19,8 @@ import type {
   VisitException,
   VisitExceptionCounts,
   VisitRescheduled,
-} from "../../contracts/presence";
-import { VISIT_EXCEPTION_KINDS } from "../../contracts/presence";
+} from "#contracts/presence";
+import { VISIT_EXCEPTION_KINDS } from "#contracts/presence";
 import {
   contentHashOf,
   decisionNeedsReason,

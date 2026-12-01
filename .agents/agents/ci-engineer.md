@@ -56,7 +56,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 
 ## Academorix
 
-1. **Where**: `.github/workflows` (`backend.yml`, `frontends.yml`, `ci.yml`, `e2e.yml`, `api-e2e.yml`, `previews.yml`, `release.yml`, `machine-fault-retry.yml` and the rest), `.github/actions`, `tools/ci`, `apps/e2e/scripts/ci`, and the `tools/scripts` that CI runs (`repo-check` and its checks). The repository check `pnpm academorix check repo` is one registry; new checks register there and start report-only.
+1. **Where**: `.github/workflows` (`backend.yml`, `frontends.yml`, `ci.yml`, `e2e.yml`, `api-e2e.yml`, `previews.yml`, `release.yml`, `machine-fault-retry.yml` and the rest), `.github/actions`, `tools/ci`, `apps/academorix/journeys/scripts/ci`, and the `tools/scripts` that CI runs (`repo-check` and its checks). The repository check `pnpm academorix check repo` is one registry; new checks register there and start report-only.
 2. **Gates**: `verify` (affected workspaces) and the Encore tests (affected by the change on pull requests into `integrate/**`, the whole suite in 24 shards on pull requests into `main` and pushes to `main` and `integrate/**`). Nothing on GitHub enforces the gates on the current plan: nothing merges on red.
 3. **Runners**: the shared Encore daemon and test slots are per runner (encore-gen's fixes); box 1 never runs the suites.
 4. **Measurement rule** (the lead, 18 Nov): a CI-plumbing piece boards only after a measurement run; the ticket names the step.

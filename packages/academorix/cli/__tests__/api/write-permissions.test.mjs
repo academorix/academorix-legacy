@@ -628,10 +628,10 @@ test("summary and prune", () => {
 test("--check exits 1 on a checkout with an unpermissioned write, 0 once it is ledgered", () => {
   const dir = mkdtempSync(join(tmpdir(), "write-permissions-"));
   try {
-    mkdirSync(join(dir, "apps/academorix/docs/src/internal/api"), { recursive: true });
+    mkdirSync(join(dir, "apps/academorix/help/src/internal/api"), { recursive: true });
     mkdirSync(join(dir, dirname(LEDGER_PATH)), { recursive: true });
     writeFileSync(
-      join(dir, "apps/academorix/docs/src/internal/api/actions.json"),
+      join(dir, "apps/academorix/help/src/internal/api/actions.json"),
       JSON.stringify(doc),
     );
     writeFileSync(join(dir, LEDGER_PATH), JSON.stringify(ledger));

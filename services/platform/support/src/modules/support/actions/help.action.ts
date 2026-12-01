@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { identity, notifications } from "~encore/clients";
+import { accounts as identity, notifications } from "~encore/clients";
 
 import { caller, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";

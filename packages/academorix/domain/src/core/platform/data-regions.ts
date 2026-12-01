@@ -104,7 +104,7 @@ export interface DataRegion {
   readonly shortName: { readonly en: string; readonly ar: string; readonly ru: string };
   /**
    * ISO 3166-1 alpha-2 of the country the data stays in. It is also the region's flag: apps draw
-   * it from `country-flag-icons` (apps/academorix/docs/src/internal/standards/ui.md: no emoji as icons), always beside the
+   * it from `country-flag-icons` (apps/academorix/help/src/internal/standards/ui.md: no emoji as icons), always beside the
    * name, never alone.
    */
   readonly country: string;

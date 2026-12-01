@@ -46,7 +46,7 @@ if [[ ${#value} -lt 32 ]]; then
   exit 1
 fi
 
-for app in apps/academorix/landing apps/sites/sites apps/academorix/console; do
+for app in apps/academorix/landing apps/sites/renderer apps/academorix/console; do
   (
     cd "$root/$app"
     # The top-level Worker takes no --env at all (never an empty one).

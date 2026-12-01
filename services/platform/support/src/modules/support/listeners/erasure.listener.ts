@@ -6,11 +6,11 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*
- * support's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
+ * support's part of tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * tenant-owned tables (support grants, tickets and their messages — free text) and clear the
  * erased academy's link in the global support tables: impersonation sessions / requests made in
  * the academy go with it; an account grant's `origin_tenant_id` is nulled (the account-scope

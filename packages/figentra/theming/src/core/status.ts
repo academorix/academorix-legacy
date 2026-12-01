@@ -1,5 +1,5 @@
 /*
- * Status colours move, the brand never does (apps/academorix/docs/src/internal/standards/ui.md, "Brand colour and status
+ * Status colours move, the brand never does (apps/academorix/help/src/internal/standards/ui.md, "Brand colour and status
  * colours"). When an academy's brand hue sits next to a status colour (warning, danger, success,
  * info), that status colour is rotated in OKLCH to the nearest hue that keeps a clear distance
  * from the brand, inside the status's own family where possible (warning gold → orange, danger

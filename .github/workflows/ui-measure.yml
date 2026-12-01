@@ -1,4 +1,4 @@
-# ui-measure — the browser measurements of apps/academorix/docs/src/internal/standards/ui.md L16 (controls in one row share one
+# ui-measure — the browser measurements of apps/academorix/help/src/internal/standards/ui.md L16 (controls in one row share one
 # height) and L17 (one frame for a page: top bar, sticky sub-navigation, content and footer share the same
 # left and right edges), over 18 main console routes at 1440x900 and 1024x768.
 #
@@ -8,16 +8,16 @@
 # REPORTS FIRST. The default run passes and prints one table line per finding (`ui-measure | <route> |
 # <viewport> | L16 ... / L17 ...`), writes the same lines to the job's step summary, and uploads one JSON
 # report per route. Run it with `enforce` ticked to make a finding fail the run (UI_MEASURE_ENFORCE=1).
-# The spec is apps/e2e/src/__tests__/console/ui-measure.spec.ts, the measuring code apps/e2e/src/__tests__/support/measure.ts.
+# The spec is apps/academorix/journeys/src/__tests__/console/ui-measure.spec.ts, the measuring code apps/academorix/journeys/src/__tests__/support/measure.ts.
 #
-# Why a backend: the console project signs its personas in through the real API (apps/e2e/src/__tests__/console/
+# Why a backend: the console project signs its personas in through the real API (apps/academorix/journeys/src/__tests__/console/
 # auth.setup.ts; the console has no fixture mode), so this job does what e2e.yml's `e2e-world` and
-# `e2e-backend` do, in one job: start Encore (apps/e2e/scripts/ci/backend.sh), load the demo world (15-30
+# `e2e-backend` do, in one job: start Encore (apps/academorix/journeys/scripts/ci/backend.sh), load the demo world (15-30
 # minutes), run the spec, clean up.
 #
 # Ports: the API gets its own port and Encore namespace (the backend refuses a port something listens on).
 # The console preview has to stay on :4200: it is one of the two local origins the API accepts
-# (services/id/identity/src/modules/identity/services/better-auth.service.ts), so it must not move (E2E_CONSOLE_PORT could, the API would
+# (services/platform/identity/accounts/src/modules/identity/services/better-auth.service.ts), so it must not move (E2E_CONSOLE_PORT could, the API would
 # refuse the origin), and the step "Ports are
 # free" fails the job, with a message, if something already holds it (a parallel e2e run on a shared runner).
 name: ui-measure
@@ -77,10 +77,10 @@ jobs:
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
             export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
-            pnpm --filter @academorix/e2e exec playwright install chromium
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/journeys exec playwright install-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install chromium
           else
-            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install --with-deps chromium
           fi
       - name: Ports are free
         # The API port is checked by backend.sh; the console preview's :4200 is checked here, so a clash
@@ -104,18 +104,18 @@ jobs:
           echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
       - name: Start the backend and load the demo world
         run: |
-          apps/e2e/scripts/ci/backend.sh start
-          apps/e2e/scripts/ci/backend.sh seed
+          apps/academorix/journeys/scripts/ci/backend.sh start
+          apps/academorix/journeys/scripts/ci/backend.sh seed
       - name: Measure (L16 control rows, L17 page frame)
         # The config builds and serves the console itself (webServer keyed on E2E_ONLY=console) and starts
         # with the auth setup that signs the personas in. No retries: a measurement that differs between
         # two tries is itself a result. The spec prints one line per finding.
-        run: pnpm --filter @academorix/e2e exec playwright test --project=console ui-measure --workers=2 --retries=0
+        run: pnpm --filter @academorix/journeys exec playwright test --project=console ui-measure --workers=2 --retries=0
       - name: Findings in the step summary
         if: always()
         shell: bash
         run: |
-          dir=apps/e2e/.cache/ui-measure
+          dir=apps/academorix/journeys/.cache/ui-measure
           {
             echo "### ui-measure findings (L16 control rows, L17 page frame)"
             if compgen -G "$dir/*.txt" > /dev/null; then
@@ -136,9 +136,9 @@ jobs:
           name: ui-measure
           include-hidden-files: true
           path: |
-            apps/e2e/.cache/ui-measure
-            apps/e2e/playwright-report
-            apps/e2e/test-results/results.json
+            apps/academorix/journeys/.cache/ui-measure
+            apps/academorix/journeys/playwright-report
+            apps/academorix/journeys/test-results/results.json
           if-no-files-found: warn
           retention-days: 14
       - name: Backend log
@@ -149,4 +149,4 @@ jobs:
       - name: Stop the backend and remove its database
         # Also after a failure or a cancel: nothing of this job outlives it (the app, its Postgres container, its namespace).
         if: always()
-        run: apps/e2e/scripts/ci/backend.sh cleanup
+        run: apps/academorix/journeys/scripts/ci/backend.sh cleanup

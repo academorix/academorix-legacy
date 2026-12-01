@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The model tiers' staging smoke check (ACA-2616): calls `POST /ai/operator/tier-smoke` as the
 // operator whose session token is in ACADEMORIX_OPS_TOKEN and prints one line per model.
-// apps/academorix/docs/src/internal/runbooks/ai-incidents.md §2 "Model tiers: staging smoke check".
+// apps/academorix/help/src/internal/runbooks/ai-incidents.md §2 "Model tiers: staging smoke check".
 //
 //   ACADEMORIX_API_URL=https://<staging API host> node packages/academorix/cli/bin/academorix.mjs deploy ai-tier-smoke
 //

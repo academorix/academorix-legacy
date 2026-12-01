@@ -145,7 +145,7 @@ function glassNative(mode: ColorMode): Record<string, string> {
  * put in place of `--muted`, `--danger` and `--link`, so `text-muted`, `text-danger`, `text-link` and
  * any component that reads them keep 4.5:1 whatever passes under the glass.
  */
-const GLASS_UTILITY = `/* The floating tier's glass (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"). */
+const GLASS_UTILITY = `/* The floating tier's glass (apps/academorix/help/src/internal/standards/ui.md 5e "Glass, on the floating tier only"). */
 @utility glass {
 ${GLASS_TEXT_TOKENS.map((k) => `  --${k}: var(--glass-${k});`).join("\n")}
   background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
@@ -175,7 +175,7 @@ ${GLASS_TEXT_TOKENS.map((k) => `  --${k}: var(--glass-${k});`).join("\n")}
  * The same name for Uniwind (mobile): React Native has no backdrop filter, so the utility is the
  * opaque ground with the glass edge, and the platform material (`GlassSurface`) draws the blur.
  */
-const GLASS_UTILITY_NATIVE = `/* The floating tier's glass (apps/academorix/docs/src/internal/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
+const GLASS_UTILITY_NATIVE = `/* The floating tier's glass (apps/academorix/help/src/internal/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
 @utility glass {
   background-color: var(--glass-ground);
   border-color: var(--glass-edge);

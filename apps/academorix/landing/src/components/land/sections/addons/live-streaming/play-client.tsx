@@ -14,8 +14,8 @@ import { ToggleButton } from "react-aria-components";
 
 import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
-import { useSiteCopyOptional } from "../../../../site/site-copy";
-import { useExampleState } from "../../../kit/example-picture";
+import { useSiteCopyOptional } from "#components/site/site-copy";
+import { useExampleState } from "#components/land/kit/example-picture";
 
 const PLAY: Record<CopyLocale, string> = {
   en: "Play",

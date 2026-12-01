@@ -3,18 +3,18 @@ import type {
   ListChecklistModulesQuery,
   ListChecklistPacksQuery,
   VisitPackProposalQuery,
-} from "../../contracts/checklist-packs";
+} from "#contracts/checklist-packs";
 import type {
   CheckPlaceInput,
   ListBoundDevicesQuery,
   ListVisitExceptionsQuery,
   VisitExceptionCountsQuery,
-} from "../../contracts/presence";
+} from "#contracts/presence";
 import type {
   ListVisitReviewsQuery,
   ListVisitTimesQuery,
   InspectorTimesQuery,
-} from "../../contracts/visit-mode";
+} from "#contracts/visit-mode";
 import { useOversightInfiniteList, useOversightRead, useOversightWrite } from "./hooks";
 
 /*

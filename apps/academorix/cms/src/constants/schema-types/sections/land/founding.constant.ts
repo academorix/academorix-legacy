@@ -21,7 +21,7 @@ import {
   typed,
   typedList,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const TOKENS =
   "Numbers are tokens the site fills from the offer's settings: {plan}, {list}, {months}, {places}, {noticeDays}, {trialDays}, {freeMonths}, {left}.";

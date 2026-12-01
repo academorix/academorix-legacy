@@ -1,5 +1,5 @@
 /** Client side of the landing forms: POST the values, map the answer to UI state. */
-import type { FormServerCopy } from "../../constants/marketing/content";
+import type { FormServerCopy } from "#constants/marketing/content/index";
 import { sendForm } from "./post.function";
 import type { FormKind } from "./schemas.function";
 

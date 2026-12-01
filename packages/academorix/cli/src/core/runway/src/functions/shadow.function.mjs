@@ -44,9 +44,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
 
-import { changedFiles } from "../../../scripts/ci/changed-files.script.mjs";
-import { matchTriggers, planDeploys } from "../../../scripts/ci/deploy-plan.script.mjs";
-import { loadRoot, loadUnits, matchesAny } from "../../functions/runway-lib.function.mjs";
+import { changedFiles } from "#core/scripts/ci/changed-files.script.mjs";
+import { matchTriggers, planDeploys } from "#core/scripts/ci/deploy-plan.script.mjs";
+import { loadRoot, loadUnits, matchesAny } from "#core/runway/functions/runway-lib.function.mjs";
 import { deriveTriggers, workspacePackages } from "./derive.function.mjs";
 
 const EVENTS = ["push", "pull_request"];

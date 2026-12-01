@@ -23,10 +23,10 @@ import {
   ANNUAL_MONTHS_CHARGED,
   PLAN_CATALOGUE,
   TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import { price as priceToken } from "../../../prices/tokens.constant";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import { price as priceToken } from "#constants/marketing/prices/tokens.constant";
 import type {
   AnyDoc,
   CtaSection,
@@ -35,7 +35,7 @@ import type {
   RoleArt,
   RoleArtLayer,
   SolutionDoc,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 
 /* ─── Shared words and actions ──────────────────────────────────────────────────────────── */
 

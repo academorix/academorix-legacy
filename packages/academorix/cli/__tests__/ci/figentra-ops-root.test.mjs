@@ -129,7 +129,7 @@ test("no database role for an app user (no cloudsqlsuperuser); nothing serves be
   assert.match(read("envs/production.tfvars"), /^db_ownership_done\s*=\s*false$/m);
   // the runbook writes the SQL out for every app: ownership, no superuser, extensions, and the check
   const runbook = readFileSync(
-    join(repo, "apps/academorix/docs/src/internal/runbooks/gcp-infra.md"),
+    join(repo, "apps/academorix/help/src/internal/runbooks/gcp-infra.md"),
     "utf8",
   );
   const s = runbook.slice(runbook.indexOf("### 13.6"));

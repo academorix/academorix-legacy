@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../ids";
-import type { ScheduledEvent } from "../../scheduling/schedule";
+import type { Id } from "#core/ids";
+import type { ScheduledEvent } from "#core/scheduling/schedule";
 import {
   applySuggestion,
   approvedSuggestionValues,

@@ -6,7 +6,7 @@
  *   days 1–30 after the end    restricted read-only access and export
  *   days 31–90                 restricted archive: the data is held, nothing is exported, and only
  *                              choosing a plan brings the academy back
- *   by the end of day 90       active data deleted (tenant erasure, apps/academorix/docs/src/internal/policies/tenant-erasure.md);
+ *   by the end of day 90       active data deleted (tenant erasure, apps/academorix/help/src/internal/policies/tenant-erasure.md);
  *                              backups roll off on their own cycle and restored copies obey the
  *                              erasure tombstones
  *

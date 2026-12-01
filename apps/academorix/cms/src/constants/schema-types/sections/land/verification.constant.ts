@@ -10,7 +10,7 @@
  */
 import type { FieldDefinition } from "sanity";
 
-import { defineSection, obj, objList, str, strList, text, typed } from "../../helpers.constant";
+import { defineSection, obj, objList, str, strList, text, typed } from "#constants/schema-types/helpers.constant";
 
 const MARK_KINDS = [
   { title: "Verified academy", value: "academy" },

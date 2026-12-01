@@ -17,7 +17,7 @@ import { pickedFace, personKindOf } from "./person-face";
 import type { RoleAvatarProps } from "./role-avatar";
 
 /*
- * A staff member's avatar (apps/academorix/docs/src/internal/standards/ui.md "Avatars" › "Staff official photos", "J
+ * A staff member's avatar (apps/academorix/help/src/internal/standards/ui.md "Avatars" › "Staff official photos", "J
  * PersonAvatar"): their approved official photo in this academy, round, with the verified mark at
  * the bottom end corner and "<name>, official photo" as its accessible name; otherwise (none
  * approved, still loading, a family role, or the image failed) `PersonAvatar`, their cast character

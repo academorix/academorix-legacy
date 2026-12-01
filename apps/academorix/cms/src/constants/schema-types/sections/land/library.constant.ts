@@ -16,8 +16,8 @@ import {
   strList,
   text,
   typed,
-} from "../../helpers.constant";
-import { LIBRARY_COLLECTIONS } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { LIBRARY_COLLECTIONS } from "#constants/schema-types/lists.constant";
 
 export const libraryLatest = defineSection(
   "libraryLatest",

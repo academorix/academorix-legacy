@@ -1,7 +1,7 @@
 import type { OcrJob } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { OcrJobWire } from "../../ocr/src/modules/ocr/actions/endpoints.action";
+import type { OcrJobWire } from "../../../academorix/insights/ocr/src/modules/ocr/actions/endpoints.action";
 
 /* Contract drift check for document scans (row 12.13): the wire gives every field `OcrJob` promises. */
 

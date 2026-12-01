@@ -2,7 +2,7 @@
 // Rules: left-over-file, empty-placeholder, dead-markdown-link, unreferenced-script
 // (see packages/academorix/cli/src/core/scripts/structure/tidy.script.mjs).
 import { finding } from "./findings.function.mjs";
-import { run as runTidy } from "../../scripts/structure/tidy.script.mjs";
+import { run as runTidy } from "#core/scripts/structure/tidy.script.mjs";
 
 export async function run({ root }) {
   try {

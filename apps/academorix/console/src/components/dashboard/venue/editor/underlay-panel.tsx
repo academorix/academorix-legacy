@@ -1,4 +1,4 @@
-import { fitWidthScale, underlayFromDxf, type Vec2 } from "@academorix/venue";
+import { fitWidthScale, underlayFromDxf, type Vec2 } from "@academorix/venue-geometry";
 import { CircleExclamationFill, CloudArrowUpIn, Eye, EyeSlash, TrashBin } from "@gravity-ui/icons";
 import { Button, Label, Slider, Switch } from "@heroui/react";
 import { DropZone } from "@heroui-pro/react/drop-zone";

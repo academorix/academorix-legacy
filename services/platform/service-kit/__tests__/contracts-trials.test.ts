@@ -5,7 +5,7 @@ import type {
   TrialBoardWire,
   TrialCandidateViewWire,
   TrialSlotViewWire,
-} from "../../../academorix/people/src/modules/people/functions/wire.function";
+} from "../../../academorix/academy/people/src/modules/people/functions/wire.function";
 
 /*
  * Contract drift check for Teams › Trials (type level, like contracts.test.ts): every

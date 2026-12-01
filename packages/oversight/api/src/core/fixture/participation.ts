@@ -1,4 +1,4 @@
-import type { AgeBand, Rate, SportKey } from "../../contracts/common";
+import type { AgeBand, Rate, SportKey } from "#contracts/common";
 import { GENERIC_SPORT } from "../sports";
 import type {
   ParticipationApi,
@@ -11,8 +11,8 @@ import type {
   PathwayView,
   RetentionRow,
   SportAgeRow,
-} from "../../contracts/participation";
-import { PARTICIPATION_FILTERS } from "../../contracts/participation";
+} from "#contracts/participation";
+import { PARTICIPATION_FILTERS } from "#contracts/participation";
 import { ApiError } from "../errors";
 import type { LeafSlot } from "./base";
 import { figuresOf } from "./figures";

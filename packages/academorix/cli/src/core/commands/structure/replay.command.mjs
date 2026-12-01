@@ -2,16 +2,16 @@
 // Purpose: `academorix structure replay`: applies a structure replay's record (--record, the m1 record by default) for one area and replay step, so a re-run of the Window B m1 replay needs no person to resolve a recorded spot again; with --onto it carries a development range onto a restructured tree through the move map (three-way per file, the rewriter after, development's side where both changed a line).
 // Boundary: record mode writes only the files the record names, in the repository the command runs in (idempotent; --check writes nothing and fails while an edit is pending or no longer fits); --onto writes the work tree of the repository it runs in, which must be clean and at the commit named, and a JSON report (--report); never stages, commits or pushes.
 // Runtime: node
-// Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
+// Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/help/src/internal/standards/repo-layout.md (section 4)
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import {
   DEFAULT_STEP,
   M1_RECORD,
   applyRecord,
   recordSteps,
-} from "../../structure/functions/replay-record.function.mjs";
+} from "#core/structure/functions/replay-record.function.mjs";
 
 /** Prints a record step's outcome; returns the exit code (1 when an edit no longer fits, or with --check while one is pending). */
 function reportRecord(ctx, label, r, check) {
@@ -79,7 +79,7 @@ export default defineCommand({
           return 2;
         }
       // the transplant loads the move engine (TypeScript): record mode never needs it
-      const { transplant } = await import("../../structure/functions/replay-onto.function.mjs");
+      const { transplant } = await import("#core/structure/functions/replay-onto.function.mjs");
       const r = transplant({
         repoRoot: ctx.repoRoot,
         onto: o.onto,

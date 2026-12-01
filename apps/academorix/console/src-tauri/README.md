@@ -159,7 +159,7 @@ URL, so a remote page, were one ever loaded, could call no command.
      `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256`.
   2. The browser signs in the normal way and shows which account and academy will be used
      (`../src/routes/desktop-authorize.tsx`). On Continue the server mints a one-time code (60 s, once,
-     hashes only: `services/id/identity/src/modules/identity/actions/desktop-sign-in.action.ts`) and the page opens
+     hashes only: `services/platform/identity/accounts/src/modules/identity/actions/desktop-sign-in.action.ts`) and the page opens
      `academorix://auth/callback?code=…&state=…`, the only address a code is ever sent to; "Open
      Academorix" is the fallback. The server mints only for a browser sign-in (read from the session
      rows, not from how the request came: an app's own session, a phone's, a console session handed
@@ -204,7 +204,7 @@ URL, so a remote page, were one ever loaded, could call no command.
     the window); a line points to the browser.
 - **The marker.** The webview's user agent ends in `AcademorixDesktop/<version>` (`shell::user_agent`;
   the app's name and version, nothing about the device). The server labels such a sign-in "Academorix
-  desktop app" (`services/id/identity/src/modules/sign_in/services/sign-in-alert.service.ts`), and the web console reads the member's
+  desktop app" (`services/platform/identity/accounts/src/modules/sign_in/services/sign-in-alert.service.ts`), and the web console reads the member's
   sign-in history to know they use the app. Nothing is stored that was not stored before.
 - **In a computer's browser** (`../src/components/dashboard/apps/open-in-app.tsx`): for someone who
   uses the app, a slim bar "Open in Academorix for Mac" (`academorix:///<path>`) with "Always open
@@ -231,7 +231,7 @@ kit has no staging marker); its name says "Staging".
 ## First-run welcome
 
 `../src/components/onboarding/desktop-welcome.tsx`, shown once per install before sign-in, only in the
-desktop app (`apps/academorix/docs/src/internal/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications,
+desktop app (`apps/academorix/help/src/internal/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications,
 the analytics choice (the web banner's own consent store, so the floating card does not also appear) and
 "Open at login" (off). Nothing else is asked: the app requests no camera, microphone or location
 permission, and the bundle declares none.
@@ -424,7 +424,7 @@ Mac and is never distributed.
 
 `.github/workflows/desktop-release.yml` builds macOS (universal), Windows (x64 + arm64) and Linux (x64 AppImage +
 `.deb` on Ubuntu 22.04, phase 2: ACA-1225, CTO decision 26 Nov) with `tauri-action`
-(owner decision 3D.1 in [ADR-0013](../../docs/src/internal/adr/0013-desktop-app-scope.md); no new Rust: the Linux leg is
+(owner decision 3D.1 in [ADR-0013](../../help/src/internal/adr/0013-desktop-app-scope.md); no new Rust: the Linux leg is
 packaging and signing only)
 and publishes to **our own download host**: the Cloudflare R2 bucket `academorix-downloads`, served at
 `https://downloads.academorix.com` (owner decision 2026-11-11; this replaces GitHub Releases, which
@@ -510,7 +510,7 @@ marker; no personal data. "Open at login", when turned on, is a login item for t
 with the system, no file of ours; Windows: a Run registry value; Linux: an autostart `.desktop` file).
 Nothing else is written: no API
 response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
-[ADR-0013](../../docs/src/internal/adr/0013-desktop-app-scope.md) (rule 4) and "Signing in" above.
+[ADR-0013](../../help/src/internal/adr/0013-desktop-app-scope.md) (rule 4) and "Signing in" above.
 
 ### Uninstalling
 

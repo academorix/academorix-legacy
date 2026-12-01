@@ -26,16 +26,16 @@ import {
   ADD_ONS,
   TRIAL_DAYS,
   type AcademyPlanId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 import {
   DEFAULT_EXPENSE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
 } from "@academorix/domain";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import { formatPrice } from "../../../prices/money.constant";
-import { formatFeeBps } from "../../../prices/percent.constant";
-import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import { formatPrice } from "#constants/marketing/prices/money.constant";
+import { formatFeeBps } from "#constants/marketing/prices/percent.constant";
+import type { AnyDoc, Cta, PageDoc, ProductShot } from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

@@ -2,7 +2,7 @@ import type { Idempotent, IsoDateTime, Page } from "./common";
 import type { ReportFormat } from "./reports";
 
 /*
- * DELIVERIES: what happened to a message after the write that sent it (apps/academorix/docs/src/internal/specs/oversight-api.md,
+ * DELIVERIES: what happened to a message after the write that sent it (apps/academorix/help/src/internal/specs/oversight-api.md,
  * section 8.3). A report schedule, a requirement reminder and an invitation each queue messages;
  * every message has a delivery that moves `queued`, then `sent`, or `failed` (the provider could
  * not take it: asking again may work) or `bounced` (the address refused it: fix the address). The

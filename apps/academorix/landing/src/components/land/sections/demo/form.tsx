@@ -31,9 +31,9 @@ import type { FormsCopy, LabeledOption } from "@/src/constants/marketing/content
 import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo.constant";
 import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 
-import { SmartLink } from "../../util/smart-link";
-import { CountryFlag } from "../../kit/country-flag";
-import { Honeypot } from "../../util/honeypot";
+import { SmartLink } from "#components/land/util/smart-link";
+import { CountryFlag } from "#components/land/kit/country-flag";
+import { Honeypot } from "#components/land/util/honeypot";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
 

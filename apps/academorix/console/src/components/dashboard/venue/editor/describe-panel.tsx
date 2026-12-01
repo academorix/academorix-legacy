@@ -1,5 +1,5 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import type { VenueModel } from "@academorix/venue";
+import type { VenueModel } from "@academorix/venue-geometry";
 import { CircleXmarkFill } from "@gravity-ui/icons";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { Button, Chip } from "@heroui/react";

@@ -1,7 +1,7 @@
 import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
+import type { TenantErasureRequestedV1 } from "../../../../../identity/tenancy/src/infra/topics";
 import { onTenantErasure } from "../listeners/erasure.listener";
 
 /*

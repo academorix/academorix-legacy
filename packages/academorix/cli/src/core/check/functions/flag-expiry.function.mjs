@@ -1,5 +1,5 @@
 // repo-check adapter: every feature flag has an owner and an expiry or a reason to stay (F8).
-import { filesExist, checkFromDisk } from "../../scripts/check/flag-expiry.script.mjs";
+import { filesExist, checkFromDisk } from "#core/scripts/check/flag-expiry.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {

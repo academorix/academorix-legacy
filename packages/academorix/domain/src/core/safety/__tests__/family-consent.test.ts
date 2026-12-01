@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LEGAL_VERSION } from "../../platform/requirements";
+import { LEGAL_VERSION } from "#core/platform/requirements";
 import {
   FAMILY_CONSENT_DOCUMENTS,
   FAMILY_CONSENT_FEATURES,

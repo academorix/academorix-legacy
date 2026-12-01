@@ -2,7 +2,7 @@
 // Purpose: proves a video job's input URL lifetime: the hour by default, a shorter one when asked (the EU GPU job's 15 minutes), never longer than the hour and never under a minute.
 // Boundary: pure; plain vitest, no Encore.
 // Runtime: vitest
-// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
+// Governing contract: apps/academorix/help/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
 
 import { describe, expect, it } from "vitest";
 

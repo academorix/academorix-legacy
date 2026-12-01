@@ -1,0 +1,100 @@
+// Cloudflare Worker + static assets for Oversight. One Worker, two jobs (src/worker/index.ts):
+//   - the demo address serves the SPA's files with sample data and nothing else;
+//   - an authority's own host (`oversight.<authority>.example`) also gets the sign-in round trip
+//     (`/auth/start`, `/auth/callback`) and the same-origin API proxy (`/api/*`), so the browser holds
+//     a host-only session cookie and never a token (README.md, "The authority host").
+// Builds, one per environment (README.md "Production mode"; the build id is the commit's short id):
+//   demo         VITE_OVERSIGHT_MODE=demo (the default): the beta on sample data, the Demo menu, the invitation-code
+//                gate. No API_ORIGIN: the proxy and the sign-in routes answer 503. Never indexed.
+//   dev, staging, production
+//                VITE_OVERSIGHT_MODE=production, and nothing of the demo is in the files (`check-no-fixtures --dist`
+//                fails the build otherwise). `pnpm --filter @academorix/oversight-console build`, then
+//                `wrangler deploy --env <name> --var BUILD_ID:<commit short id>`.
+// The app is not in any workflow yet: the build lane adds it to .github/workflows/frontends.yml and
+// packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (README.md, "What the build lane needs").
+//
+// Bindings (none is a secret; names only, values per environment below; the full table is the README's):
+//   API_ORIGIN       the Encore API the proxy forwards to
+//   AUTH_ORIGIN      the Academorix sign-in host the browser is sent to (its `/custom-host` page)
+//   ENVIRONMENT      local | demo | staging | production (`demo` is never indexed and asks no one about a host)
+//   BUILD_ID         the build's id, sent as `X-Oversight-Build` (a `--var` at deploy; unset is allowed)
+//   MAP_TILE_ORIGINS optional, the origins of the map's style, tiles, glyphs and sprite (CARTO's when unset)
+//   OBJECT_STORE_ORIGIN optional, the object store signed file links and published crests point to
+//   EDGE_WORKER_SHARED_SECRET (secret binding, owner sets it, optional): lets the API's per-address
+//                    limits count each visitor. Never a file value.
+// Local: `wrangler dev --port 3403` (README.md, "Run the Worker locally") reads the top-level vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Without `--env` a deploy reaches workers.dev only, never an authority or the demo address.
+  "name": "academorix-oversight-dev",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "compatibility_date": "2026-09-28",
+  "main": "src/worker/index.ts",
+  "workers_dev": true,
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist",
+    // Every request reaches the Worker first: it adds the security headers and owns /auth and /api.
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application",
+  },
+  // The local instance of the sign-in session's backend (Encore) and a sign-in host of your own.
+  "vars": {
+    "ENVIRONMENT": "local",
+    "API_ORIGIN": "http://localhost:4170",
+    "AUTH_ORIGIN": "http://localhost:3000",
+  },
+  // `routes` is inherited by every env: each block names its own.
+  "routes": [],
+  "env": {
+    // The demo address. A Worker Custom Domain, as `ops.` and `app.` are: Cloudflare creates the
+    // DNS record and the certificate on the first deploy (apps/academorix/help/src/internal/runbooks/domains.md §1b). Fixture
+    // data only: the proxy and the sign-in routes answer 503 here (no API_ORIGIN).
+    "demo": {
+      "name": "academorix-oversight-demo",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "vars": { "ENVIRONMENT": "demo" },
+      "routes": [{ "pattern": "oversight-demo.academorix.com", "custom_domain": true }],
+    },
+    // Dev: https://academorix-oversight-dev.academorix.workers.dev only; a production-mode build against staging.
+    "dev": {
+      "name": "academorix-oversight-dev",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": true,
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "API_ORIGIN": "https://staging.api.academorix.com",
+        "AUTH_ORIGIN": "https://auth.academorix.com",
+      },
+      "routes": [],
+    },
+    // Staging: UAE (academorix.online is also UAE staging, owner decision 2026-11-13). Authority hosts are
+    // custom hostnames of this Worker (Cloudflare for SaaS, as an academy's custom domain is: the
+    // authority adds a CNAME and the build lane registers the hostname), so no `routes` here until the
+    // fallback origin exists. PLACEHOLDERS: the build lane confirms the two origins.
+    "staging": {
+      "name": "academorix-oversight-staging",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "API_ORIGIN": "https://api.academorix.online",
+        "AUTH_ORIGIN": "https://auth.academorix.online",
+      },
+      "routes": [],
+    },
+    // Production: the same, on academorix.com. PLACEHOLDERS until the pilot's first authority.
+    "production": {
+      "name": "academorix-oversight",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "vars": {
+        "ENVIRONMENT": "production",
+        "API_ORIGIN": "https://api.academorix.com",
+        "AUTH_ORIGIN": "https://auth.academorix.com",
+      },
+      "routes": [],
+    },
+  },
+}

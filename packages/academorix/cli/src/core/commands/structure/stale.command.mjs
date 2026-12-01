@@ -2,9 +2,9 @@
 // Purpose: `academorix structure stale`: the live references to a path a move has taken away (the stale-path rule of `structure check --strict`), listed, or rewritten to where each path is now with --write.
 // Boundary: edits only through repairStaleReferences (stale-paths.function.mjs), so a path registry, the structure toolbox, an installed skill or a frozen text (an ADR, a policy, a migration) is never touched; --under limits it to the files under the given folders; it formats nothing (run oxfmt on the files it prints).
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 9), ACA-2841 (CTO ruling 30 Nov: the live references are rewritten by repairStaleReferences, the frozen texts stay as written)
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { repairStale } from "../../structure/functions/services-products.function.mjs";
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 9), ACA-2841 (CTO ruling 30 Nov: the live references are rewritten by repairStaleReferences, the frozen texts stay as written)
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { repairStale } from "#core/structure/functions/services-products.function.mjs";
 
 /** The folders a run reads: every tracked file, or the comma-separated folders of --under. */
 export const underOf = (value) =>

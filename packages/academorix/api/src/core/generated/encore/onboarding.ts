@@ -21,7 +21,7 @@ export namespace onboarding {
     export type RunStatus = "not_started" | "in_progress" | "complete"
 
     /**
-     * `apps/academorix/docs/src/internal/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these.
+     * `apps/academorix/help/src/internal/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these.
      */
     export type SampleSize = "none" | "minimal" | "full"
 

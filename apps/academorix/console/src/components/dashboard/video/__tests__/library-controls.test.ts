@@ -2,7 +2,7 @@
 // Purpose: pins that the video review screens use the library's own button (rule 11 of AGENTS.md) and no hand-made `<button>`.
 // Boundary: a source check over the screens' files; no rendering.
 // Runtime: node --test
-// Governing contract: apps/academorix/docs/src/internal/standards/ui.md
+// Governing contract: apps/academorix/help/src/internal/standards/ui.md
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

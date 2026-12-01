@@ -1,7 +1,7 @@
 // repo-check adapter: the generated typed public ids match ID_PREFIX in ids.ts (F6).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { OUTPUT_PATH, SOURCE_PATH, build } from "../../scripts/gen/id-types.script.mjs";
+import { OUTPUT_PATH, SOURCE_PATH, build } from "#core/scripts/gen/id-types.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {

@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/platform";
 import { useI18n } from "@/components/i18n/i18n";
 
-import { RowsSkeleton } from "../../ui";
+import { RowsSkeleton } from "#components/dashboard/ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { Gate } from "../tenant-pages";
 import { useScopeLabels } from "./framework-page";

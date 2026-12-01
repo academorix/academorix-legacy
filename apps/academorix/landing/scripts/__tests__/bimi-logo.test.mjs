@@ -1,6 +1,6 @@
 /**
  * Guardrail: `public/brand/bimi.svg` is the BIMI logo (row 11.15) that `default._bimi.academorix.com`
- * points at (apps/academorix/docs/src/internal/runbooks/email-deliverability.md). Mailbox providers reject anything that is not
+ * points at (apps/academorix/help/src/internal/runbooks/email-deliverability.md). Mailbox providers reject anything that is not
  * SVG Tiny Portable/Secure, so this pins the profile rules: tiny-ps root, a <title>, no x/y on the
  * root, a square viewBox, a solid background, and nothing active or external.
  * Run: `pnpm --filter @academorix/landing test`.

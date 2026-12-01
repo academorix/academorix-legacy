@@ -23,7 +23,7 @@ test("flags an outside shortener in any template or code", () => {
     rules("packages/academorix/emails/src/core/emails/a.tsx", `href="//tinyurl.com/x"`),
     ["outside-shortener"],
   );
-  assert.deepEqual(rules("services/academorix/marketing/a.ts", `"Visit rb.gy/x"`), [
+  assert.deepEqual(rules("services/academorix/comms/marketing/a.ts", `"Visit rb.gy/x"`), [
     "outside-shortener",
   ]);
   assert.deepEqual(rules("apps/academorix/mobile/i18n/en.json", `{"a": "see https://t.co/abc"}`), [
@@ -47,12 +47,12 @@ test("does not flag our own hosts or look-alike code", () => {
 test("flags tracking on transactional and auth surfaces", () => {
   assert.deepEqual(
     rules(
-      "services/academorix/people/src/modules/family_invites/actions/invites.action.ts",
+      "services/academorix/academy/people/src/modules/family_invites/actions/invites.action.ts",
       "`${base}/invite/${t}?utm_source=email`",
     ),
     ["tracked-transactional-link"],
   );
-  assert.deepEqual(rules("services/pay/commerce/pay.ts", "withUtm(payUrl, utm)"), [
+  assert.deepEqual(rules("services/academorix/money/commerce/pay.ts", "withUtm(payUrl, utm)"), [
     "tracked-transactional-link",
   ]);
   assert.deepEqual(
@@ -74,7 +74,7 @@ test("leaves public links, field names, tests and docs alone", () => {
   // Campaigns and Marketing → Short links carry UTM by design.
   assert.deepEqual(
     rules(
-      "services/academorix/marketing/src/modules/short_links/actions/short-links.action.ts",
+      "services/academorix/comms/marketing/src/modules/short_links/actions/short-links.action.ts",
       "withUtm(req.targetUrl, u)",
     ),
     [],
@@ -84,7 +84,7 @@ test("leaves public links, field names, tests and docs alone", () => {
   // A field named gclid is not a link parameter.
   assert.deepEqual(
     rules(
-      "services/platform/tenancy/src/modules/tenancy/functions/signup-conversion.function.ts",
+      "services/platform/identity/tenancy/src/modules/tenancy/functions/signup-conversion.function.ts",
       "gclid?: string;",
     ),
     [],
@@ -93,12 +93,12 @@ test("leaves public links, field names, tests and docs alone", () => {
   assert.deepEqual(rules("services/platform/notifications/e.ts", "click_tracking: false"), []);
   assert.deepEqual(rules("services/a/b.test.ts", `"https://bit.ly/x?utm_source=x"`), []);
   assert.deepEqual(
-    rules("apps/academorix/docs/src/internal/standards/ui.md", "never bit.ly/x"),
+    rules("apps/academorix/help/src/internal/standards/ui.md", "never bit.ly/x"),
     [],
   );
   assert.deepEqual(
     rules(
-      "services/platform/tenancy/src/database/seeders/demo-world-platform.seeder.ts",
+      "services/platform/identity/tenancy/src/database/seeders/demo-world-platform.seeder.ts",
       "?utm_source=qr",
     ),
     [],

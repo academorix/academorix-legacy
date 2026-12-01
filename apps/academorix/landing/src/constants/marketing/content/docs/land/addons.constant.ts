@@ -8,7 +8,7 @@
  * `./addons-build.constant.ts`).
  */
 import { buildAddOnDocs, type AddOnWords } from "./addons-build.constant";
-import type { AnyDoc } from "../../schema";
+import type { AnyDoc } from "#constants/marketing/content/schema/index";
 
 export const WORDS: readonly AddOnWords[] = [
   {

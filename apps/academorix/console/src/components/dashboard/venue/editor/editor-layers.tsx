@@ -1,4 +1,4 @@
-import { kindOf, type VenueModel } from "@academorix/venue";
+import { kindOf, type VenueModel } from "@academorix/venue-geometry";
 import { useMemo, type ReactNode } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";

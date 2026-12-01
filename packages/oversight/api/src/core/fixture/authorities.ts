@@ -1,10 +1,10 @@
 import { dataRegion, type DataRegionId } from "@academorix/domain";
-import type { IssueCaseStepKind } from "../../contracts/cases";
-import type { LngLat, LocalizedText, SportKey } from "../../contracts/common";
+import type { IssueCaseStepKind } from "#contracts/cases";
+import type { LngLat, LocalizedText, SportKey } from "#contracts/common";
 import type { DrawnCharacterKey } from "../people";
-import type { Authority, JurisdictionProfile } from "../../contracts/session";
-import type { PlanBandId } from "../../contracts/onboarding";
-import type { ConnectionKind } from "../../contracts/settings";
+import type { Authority, JurisdictionProfile } from "#contracts/session";
+import type { PlanBandId } from "#contracts/onboarding";
+import type { ConnectionKind } from "#contracts/settings";
 import type { AcademyKey, ArticleKey, LeafSlot, OfficeSlot, OfficialKey } from "./base";
 import type { RuleKey } from "./standards-data";
 
@@ -22,7 +22,7 @@ import type { RuleKey } from "./standards-data";
 /**
  * The fifteen languages of the landing page and the console (owner, 16 Nov: both sample authorities
  * offer all of them). A language is offered in the app's picker once its catalogue is complete
- * enough (apps/oversight/oversight/src/functions/locales.function.ts), so this list is what the authority works in, not
+ * enough (apps/oversight/console/src/functions/locales.function.ts), so this list is what the authority works in, not
  * what has been translated so far.
  */
 const ALL_LANGUAGES = [
@@ -955,7 +955,7 @@ const CRYSO: AuthorityDefinition = {
     },
     // A sample. The registry has no European region (ADR 0046: `uae`, `ksa`, `bhr`), so this invented
     // coastal authority is hosted where Academorix hosts today. Whether an authority outside the
-    // Gulf can be served, and from where, is an open question in apps/academorix/docs/src/internal/policies/dpia-oversight.md.
+    // Gulf can be served, and from where, is an open question in apps/academorix/help/src/internal/policies/dpia-oversight.md.
     dataRegion: registryRegion("uae"),
     map: { centre: [-8.7, 39.4], zoom: 6.1 },
     sports: "all",

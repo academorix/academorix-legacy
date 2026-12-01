@@ -65,9 +65,9 @@ seats:
   - { id: platform-foundations, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: opus, effort: high, status: running,
       owns: "platform packages and kernel services: settings, personal preferences, registries, generators" }
   - { id: venue-build, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "the Venue product: services/venue/facilities, packages/venue/venue, the venue editor and live page" }
+      owns: "the Venue product: services/academorix/operations/facilities, packages/shared/venue-geometry, the venue editor and live page" }
   - { id: video-day1, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "the video analysis service and worker (services/vision/video-analysis, workers/vision/video-analysis)" }
+      owns: "the video analysis service and worker (services/academorix/coaching/video-analysis, workers/academorix/vision-worker)" }
 
   # Builders, web
   - { id: console-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: opus, effort: medium, status: running,
@@ -83,11 +83,11 @@ seats:
   - { id: website-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/academorix/landing: the page group 'motion, targets, theme styles and pins' (third seat)" }
   - { id: sites-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/sites/sites and the site builder (the site side of services/academorix/marketing)" }
+      owns: "apps/sites/renderer and the site builder (the site side of services/academorix/comms/marketing)" }
   - { id: sites-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/sites/sites: the rows split to it in /work/state/split-sites.md (second seat)" }
+      owns: "apps/sites/renderer: the rows split to it in /work/state/split-sites.md (second seat)" }
   - { id: oversight, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/oversight/oversight and packages/oversight/api (the authorities' command centre)" }
+      owns: "apps/oversight/console and packages/oversight/api (the authorities' command centre)" }
   - { id: planner, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "Planner by Academorix (venue planning, customers only): rows P1 to P16 of the feature audit" }
 

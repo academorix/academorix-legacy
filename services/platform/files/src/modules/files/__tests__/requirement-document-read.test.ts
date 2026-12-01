@@ -1,7 +1,7 @@
 import { ACADEMORIX_ROLES } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
-import { files, identity, support, tenancy, verification } from "~encore/clients";
+import { files, accounts as identity, support, tenancy, verification } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";

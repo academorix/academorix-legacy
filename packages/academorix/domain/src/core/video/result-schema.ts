@@ -1,7 +1,7 @@
 /**
  * Video analysis result, version 1 (phase 5a, ADR 0041): what one analysis job hands back to
- * `services/vision/video-analysis` (`POST /internal/video/jobs/:id/result`). The Python worker
- * (`workers/vision/video-analysis/src/worker/schema.py`) mirrors this schema field for field, and both sides
+ * `services/academorix/coaching/video-analysis` (`POST /internal/video/jobs/:id/result`). The Python worker
+ * (`workers/academorix/vision-worker/src/worker/schema.py`) mirrors this schema field for field, and both sides
  * are tested against the same fixture (`fixtures/result-v1.json`).
  *
  * What a result may hold, by design:

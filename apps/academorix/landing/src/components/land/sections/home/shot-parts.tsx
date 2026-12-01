@@ -9,7 +9,7 @@ import Image from "next/image";
 import type { ProductShot } from "@/src/constants/marketing/content";
 import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
 
 export function ShotScreen({
   shot,

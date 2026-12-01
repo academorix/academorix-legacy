@@ -2,7 +2,7 @@
 // Purpose: requirements action, part of the operator_roster module.
 // Boundary: what requirements.action declares and nothing the rest of the operator_roster module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
@@ -12,7 +12,7 @@ import { idempotencyActor, idempotent } from "#lib/idempotency";
 import type {
   OpsRequirementDetailWire,
   OpsRequirementRowWire,
-} from "../../../../../tenancy/src/modules/requirements/actions/requirements-ops.action";
+} from "../../../../../identity/tenancy/src/modules/requirements/actions/requirements-ops.action";
 import { operatorWith } from "../services/authority.service";
 import { idempotencyStore } from "../../../infra/cache";
 import { logOperatorActionQuietly } from "../services/trail.service";

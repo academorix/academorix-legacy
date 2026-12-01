@@ -7,11 +7,11 @@ import type {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { TeamSiteWire } from "../../../competitions/competition/src/modules/competition/actions/site-results.action";
-import type { SiteCoachAnswerWire } from "../../../academorix/marketing/src/modules/site/actions/site-coach-answers.action";
-import type { SiteFormSettingsWire } from "../../../academorix/marketing/src/modules/site/actions/site-forms.action";
-import type { SiteImageWire } from "../../../academorix/marketing/src/modules/site/actions/site-images.action";
-import type { SiteEditorV2Wire } from "../../../academorix/marketing/src/modules/site/actions/site-v2.action";
+import type { TeamSiteWire } from "../../../academorix/coaching/competitions/src/modules/competition/actions/site-results.action";
+import type { SiteCoachAnswerWire } from "../../../academorix/comms/marketing/src/modules/site/actions/site-coach-answers.action";
+import type { SiteFormSettingsWire } from "../../../academorix/comms/marketing/src/modules/site/actions/site-forms.action";
+import type { SiteImageWire } from "../../../academorix/comms/marketing/src/modules/site/actions/site-images.action";
+import type { SiteEditorV2Wire } from "../../../academorix/comms/marketing/src/modules/site/actions/site-v2.action";
 
 /*
  * Contract drift check for the website revamp (type level, like contracts-marketing.test.ts):

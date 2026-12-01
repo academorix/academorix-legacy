@@ -13,7 +13,7 @@ import { ArrowsRotateRight } from "@gravity-ui/icons";
 
 import type { VerifyLifecycleSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
+import { Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { LifeTrack } from "./life-track";
 import { VerifyMark, VerifyMarkOutline } from "./mark";

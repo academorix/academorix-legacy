@@ -2,8 +2,8 @@
 
 import type { MouseEvent } from "react";
 
-import { AiMark } from "../../brand/ai-mark";
-import { Cta } from "../../kit/cta";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { Cta } from "#components/land/kit/cta";
 
 /**
  * The window event the site's help chat listens to for opening itself. The chat calls

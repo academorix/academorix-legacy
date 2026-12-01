@@ -1,4 +1,4 @@
-import type { RequestsQuery } from "../../contracts/requests";
+import type { RequestsQuery } from "#contracts/requests";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** What a request changes: its list, the rail's badge, its academy's page and drawers. */

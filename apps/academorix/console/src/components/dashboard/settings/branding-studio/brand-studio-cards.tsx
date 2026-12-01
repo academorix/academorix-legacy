@@ -7,7 +7,7 @@ import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
 import { THEME_DEFS } from "@/functions/theme-defs.function";
 
-import { BrandOwnAppPage } from "../../apps/brand-own-app";
+import { BrandOwnAppPage } from "#components/dashboard/apps/brand-own-app";
 import { BrandKit, BrandKitInUse } from "./brand-kit-card";
 import { BrandPasses } from "./brand-passes-card";
 import { BrandDomainStates, BrandWhiteLabel } from "./brand-white-label-card";

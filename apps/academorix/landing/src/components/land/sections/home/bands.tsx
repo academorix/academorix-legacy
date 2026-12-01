@@ -21,13 +21,13 @@ import type {
 } from "@/src/constants/marketing/content";
 import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
-import { AiMark } from "../../brand/ai-mark";
-import { Icon } from "../../brand/icon";
-import { Cap, Checks, Eyebrow, More, Picto, Rule, Section, Status, Title } from "../../kit/base";
-import { Lift, PhoneCrop } from "../../kit/frames";
-import { SiteLink } from "../../kit/link";
-import { MotionRuntime, Roll, motion } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { Icon } from "#components/land/brand/icon";
+import { Cap, Checks, Eyebrow, More, Picto, Rule, Section, Status, Title } from "#components/land/kit/base";
+import { Lift, PhoneCrop } from "#components/land/kit/frames";
+import { SiteLink } from "#components/land/kit/link";
+import { MotionRuntime, Roll, motion } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { ShotScreen } from "./shot-parts";
 

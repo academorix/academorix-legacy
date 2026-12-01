@@ -13,9 +13,9 @@ import { cn } from "@heroui/styles";
 
 import type { PlatformPictureSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { BrowserFrame, Lift } from "../../kit/frames";
-import { WipeBars, motion } from "../../kit/motion";
+import { Section } from "#components/land/kit/base";
+import { BrowserFrame, Lift } from "#components/land/kit/frames";
+import { WipeBars, motion } from "#components/land/kit/motion";
 import { ShotScreen } from "../home/shot-parts";
 import type { SectionProps } from "../types";
 import { Label } from "./overview";

@@ -1,6 +1,6 @@
 /* The theme switch (shell/theme-switch.tsx, the library Segment): the chosen option is lit (accent-soft
    fill, bold, ink-on-tint type: never an underline or a one-sided bar) and every option is a 44 px
-   touch target on phones (apps/academorix/docs/src/internal/standards/ui.md 5g.10). Nothing is chosen before mount. */
+   touch target on phones (apps/academorix/help/src/internal/standards/ui.md 5g.10). Nothing is chosen before mount. */
 .ld-theme-switch .segment__indicator {
   background-color: var(--accent-soft);
 }
@@ -23,7 +23,7 @@
   }
 }
 
-/* L14 (apps/academorix/docs/src/internal/standards/ui.md, UI-STANDARD-NOTICE): a segmented switch has ONE edge, drawn by the group;
+/* L14 (apps/academorix/help/src/internal/standards/ui.md, UI-STANDARD-NOTICE): a segmented switch has ONE edge, drawn by the group;
    the chosen item shows by its fill and weight, never by a second edge or shadow of its own. This
    covers the library Segment and the Tabs thumb on the website (the theme switch, the billing and
    language switches, the sport tabs, the day rail). */

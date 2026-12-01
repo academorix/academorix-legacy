@@ -1,7 +1,7 @@
 import type { StudioSessionPlansSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Section } from "../../kit/base";
-import { ExamplePicture } from "../../kit/example-picture";
+import { Eyebrow, Section } from "#components/land/kit/base";
+import { ExamplePicture } from "#components/land/kit/example-picture";
 import type { SectionProps } from "../types";
 import { Block } from "./parts";
 import { wordsOf } from "./row";

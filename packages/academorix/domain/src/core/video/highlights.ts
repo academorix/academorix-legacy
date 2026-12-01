@@ -5,8 +5,8 @@
  * athlete, and joins the clips into one reel. A coach approves each reel before the player's
  * family sees it.
  *
- * Pure rules shared by the service (`services/vision/video-analysis/highlights*.ts`), the apps
- * and, field for field, the Python clip step (`workers/vision/video-analysis/src/worker/clips.py`):
+ * Pure rules shared by the service (`services/academorix/coaching/video-analysis/highlights*.ts`), the apps
+ * and, field for field, the Python clip step (`workers/academorix/vision-worker/src/worker/clips.py`):
  *
  * - which events make a clip and how long each clip runs (`planHighlightClips`);
  * - who stays visible: only tracks a coach confirmed to an athlete with a current video consent;

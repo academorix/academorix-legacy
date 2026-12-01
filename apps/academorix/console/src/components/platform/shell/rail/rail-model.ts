@@ -11,7 +11,7 @@ import {
   type NavItem,
   type NavSection,
   type RailLabelId,
-} from "../../../dashboard/nav";
+} from "#components/dashboard/nav";
 
 /*
  * The rail's model, pure (no React, no router): nav sections become the rows the Grouped rail draws,

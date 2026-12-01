@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
-import type { OversightCalls } from "../../contracts/api";
-import type { SessionEndReason } from "../../contracts/auth";
-import type { DemoShow } from "../../contracts/session";
+import type { OversightCalls } from "#contracts/api";
+import type { SessionEndReason } from "#contracts/auth";
+import type { DemoShow } from "#contracts/session";
 import { isUnauthenticated, sessionEndReason } from "../errors";
 import { useOversightApi } from "./context";
 import { oversightKey, useDemoWrite, useOversightRead, useOversightWrite } from "./hooks";

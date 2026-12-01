@@ -5,10 +5,10 @@ import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
 import { useT } from "@/components/i18n/i18n";
 
-import { HoldInvitesOption } from "../../hold-invites";
-import { Notice } from "../../notice";
-import type { ImportCheck } from "../../import-drawer-model";
-import { SuccessState } from "../../success-state";
+import { HoldInvitesOption } from "#components/platform/hold-invites";
+import { Notice } from "#components/platform/notice";
+import type { ImportCheck } from "#components/platform/import-drawer-model";
+import { SuccessState } from "#components/platform/success-state";
 import { SheetValidate } from "./workbook-stage";
 import {
   completeTotals,

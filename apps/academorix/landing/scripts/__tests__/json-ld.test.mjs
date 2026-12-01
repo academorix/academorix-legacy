@@ -433,7 +433,7 @@ const REQUIRED = {
   Offer: ["url", "priceCurrency"],
   AggregateOffer: ["lowPrice", "highPrice", "priceCurrency", "offerCount"],
   UnitPriceSpecification: ["priceCurrency", "unitCode"],
-  // Academy sites (apps/sites/sites/src/functions/ld.function.ts, row 11.4); the same rules as its site-ld.test.mjs.
+  // Academy sites (apps/sites/renderer/src/functions/ld.function.ts, row 11.4); the same rules as its site-ld.test.mjs.
   SportsOrganization: ["name", "url"],
   SportsActivityLocation: ["name", "address"],
   LocalBusiness: ["name", "address"],
@@ -592,7 +592,7 @@ test("every document page carries its own typed node, with the one Organization 
  * Every `@type` the marketing site's sources write (lib, components, app) is a type the REQUIRED
  * table validates (SEO-T01): a new node type cannot reach the site before its required properties
  * are listed. A `"@type": o.kind ?? "WebPage"` counts its literal fallback; the typed page kinds
- * are listed too. The academy sites run the same scan in apps/sites/sites/scripts/__tests__/site-ld.test.mjs.
+ * are listed too. The academy sites run the same scan in apps/sites/renderer/scripts/__tests__/site-ld.test.mjs.
  * No WebSite `SearchAction` until the site has a search endpoint (src/functions/marketing/ld.function.ts).
  */
 test("every JSON-LD @type the marketing site emits has its required properties validated", () => {

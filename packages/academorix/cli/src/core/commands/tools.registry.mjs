@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
 
-/** @type {import("../../contracts/command.contract.mjs").RegistryEntry[]} */
+/** @type {import("#contracts/command.contract.mjs").RegistryEntry[]} */
 export const toolCommands = [
   {
     group: "api",

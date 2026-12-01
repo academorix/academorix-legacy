@@ -2,10 +2,10 @@ import { ArrowRight, Check } from "@gravity-ui/icons";
 
 import type { PersonaCard, PersonaCardsSection } from "@/src/constants/marketing/content";
 
-import { Checks, MoreLabel, Section } from "../../kit/base";
-import { Photo } from "../../kit/photo";
-import { Shot } from "../../kit/shot";
-import { SmartLink } from "../../util/smart-link";
+import { Checks, MoreLabel, Section } from "#components/land/kit/base";
+import { Photo } from "#components/land/kit/photo";
+import { Shot } from "#components/land/kit/shot";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { Face } from "./face";
 

@@ -12,8 +12,8 @@ import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 
-import { ExamplePicture, useExampleState } from "../../../kit/example-picture";
-import { useExampleWords } from "../../../kit/example-press";
+import { ExamplePicture, useExampleState } from "#components/land/kit/example-picture";
+import { useExampleWords } from "#components/land/kit/example-press";
 
 /** The pills' shapes, in the content's order: vertical, square, landscape. */
 const SHAPES = ["v", "s", "l"] as const;

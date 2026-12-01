@@ -2,7 +2,7 @@
 // Purpose: the one form of a service's database, and the findings for every service that holds another: the SQLDatabase is declared in src/database/database.ts, beside its migrations (src/database/migrations), and src/infra/database.ts re-exports it, so src/infra still lists every Encore resource of the service.
 // Boundary: pure functions over a list of repository paths and a text reader; reads and writes nothing itself. The strict layout check (`structure check --strict`) and `structure services --check` both call it, so the form is accepted in one place and nothing looser is.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 3, "The database"), ADR 0072; Encore 1.58.8 reads a `migrations` path as a folder at or below the file that declares the database, so the declaration cannot sit in src/infra while the migrations sit in src/database.
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 3, "The database"), ADR 0072; Encore 1.58.8 reads a `migrations` path as a folder at or below the file that declares the database, so the declaration cannot sit in src/infra while the migrations sit in src/database.
 
 /** Where the database is declared, beside its migrations. */
 export const DATABASE_FILE = "src/database/database.ts";

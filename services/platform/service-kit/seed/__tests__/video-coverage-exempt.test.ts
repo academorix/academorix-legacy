@@ -2,7 +2,7 @@
 // Purpose: keeps the video-analysis seed excuses (COVERAGE_EXEMPT, TOP_UP_FILLED_TABLES) in step with the service's migrations, so a table added by a later migration (ACA-2506 phase B added video_blurs) is excused or filled by the demo top-up before the Encore demo-data test ever runs.
 // Boundary: pure: reads the service's migration SQL files and two constant lists; no Encore, no database.
 // Runtime: vitest
-// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/help/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,7 +14,7 @@ import { TOP_UP_FILLED_TABLES } from "../top-up";
 
 const MIGRATIONS = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../../vision/video-analysis/src/database/migrations",
+  "../../../../academorix/coaching/video-analysis/src/database/migrations",
 );
 
 /** Tables the up migrations create and no later migration drops. */

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { SERVICE_CLIENTS } from "../../generated/encore";
-import Client from "../../generated/encore/client";
-import type { BaseClient } from "../../generated/encore/base";
+import { SERVICE_CLIENTS } from "#core/generated/encore/index";
+import Client from "#core/generated/encore/client";
+import type { BaseClient } from "#core/generated/encore/base";
 import { lazyEncoreClient, type ServiceLoaders } from "../service-client";
 
 const BASE = "http://api.test";

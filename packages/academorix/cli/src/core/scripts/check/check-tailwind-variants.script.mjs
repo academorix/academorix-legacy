@@ -41,7 +41,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { parse as parseYaml } from "yaml";
-import { expandWorkspaceGlob } from "../../functions/workspace-globs.function.mjs";
+import { expandWorkspaceGlob } from "#core/functions/workspace-globs.function.mjs";
 
 /** Libraries whose tailwind-variants copy is checked. */
 export const LIBRARIES = [

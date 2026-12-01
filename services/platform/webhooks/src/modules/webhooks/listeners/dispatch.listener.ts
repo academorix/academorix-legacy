@@ -4,9 +4,9 @@ import { lookup } from "node:dns";
 import { request as httpsRequest } from "node:https";
 import type { LookupFunction } from "node:net";
 
-import { athleteRegistered } from "../../../../../../academorix/people/src/infra/topics";
-import { attendanceSubmitted } from "../../../../../../academorix/attendance/src/infra/topics";
-import { invoiceChanged } from "../../../../../../pay/commerce/src/infra/topics";
+import { athleteRegistered } from "../../../../../../academorix/academy/people/src/infra/topics";
+import { attendanceSubmitted } from "../../../../../../academorix/operations/attendance/src/infra/topics";
+import { invoiceChanged } from "../../../../../../academorix/money/commerce/src/infra/topics";
 import {
   afterAttempt,
   envelope,

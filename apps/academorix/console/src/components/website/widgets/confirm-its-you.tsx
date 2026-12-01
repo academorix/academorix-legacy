@@ -43,7 +43,7 @@ import { useWidgetT } from "./strings";
 export const needsStepUp = (e: unknown): boolean => stableErrorCode(e) === "step_up_required";
 
 /**
- * The step-up code limit the server enforces (services/id/identity/src/modules/step_up/actions/step-up.action.ts
+ * The step-up code limit the server enforces (services/platform/identity/accounts/src/modules/step_up/actions/step-up.action.ts
  * STEP_UP_LIMIT: 5 codes per person in 15 minutes); the board's "3 tries" is a sample. The count
  * is per person and the page only mirrors it: the server's `resource_exhausted` locks it too.
  */

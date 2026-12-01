@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { baselineTokens, contrastRatio, toOklch, type TokenMap } from "../src";
 
 /*
- * The surface ladder (owner request, lead approved, 19 Nov 2026; apps/academorix/docs/src/internal/standards/ui.md "Surfaces").
+ * The surface ladder (owner request, lead approved, 19 Nov 2026; apps/academorix/help/src/internal/standards/ui.md "Surfaces").
  * Two things are held here:
  *
  *   1. THE STEP. The ground (`background`) and the surface the data sits on differ by a visible step

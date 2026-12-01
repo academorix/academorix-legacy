@@ -316,7 +316,7 @@ test("N4: a scan checks in, a name search only records arrived, the staff PIN ch
   assert.match(station, /: void run\(m, "name"\)/);
   // The staff path asks for the PIN first; the name path never does.
   assert.match(station, /m\.state === "arrived"\s*\? requirePin\(\(\) => void run\(m, "staff"\)\)/);
-  // The single switch point is the server's (services/desk/front-desk/src/modules/reception/actions/station.action.ts).
+  // The single switch point is the server's (services/academorix/academy/reception/src/modules/reception/actions/station.action.ts).
   const stationSource = source(
     "../../../services/desk/front-desk/src/modules/reception/actions/station.action.ts",
   );

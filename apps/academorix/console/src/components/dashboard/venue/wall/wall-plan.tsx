@@ -1,4 +1,4 @@
-import { planDrawing, type VenueLive, type VenueModel } from "@academorix/venue";
+import { planDrawing, type VenueLive, type VenueModel } from "@academorix/venue-geometry";
 import { useMemo } from "react";
 
 import { layoutChips, type ChipCandidate, type ChipForm } from "../live/chip-layout";

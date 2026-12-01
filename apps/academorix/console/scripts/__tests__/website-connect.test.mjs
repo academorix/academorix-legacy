@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Connecting a WordPress plugin or a Shopify app, the console's side (wave 10; boards
- * EmbedWordPress, EmbedShopify, EmbedUsage; apps/academorix/docs/src/internal/integrations/connect-contract.md): the approval
+ * EmbedWordPress, EmbedShopify, EmbedUsage; apps/academorix/help/src/internal/integrations/connect-contract.md): the approval
  * address a sign-in may return to, the page's states, and which cards each screen draws.
  * Part of `pnpm test`.
  */
@@ -149,7 +149,7 @@ test("each platform has its install steps, ending where the plugin asks an admin
 });
 
 test("Shopify connects by itself like WordPress: install the app, open it, Connect, an admin says yes", () => {
-  // The embedded app (packages/integrations/shopify/academorix-app) starts the same connection the plugin does.
+  // The embedded app (packages/shared/integrations/shopify/academorix-app) starts the same connection the plugin does.
   assert.deepEqual(INSTALL_STEPS.shopify, ["install", "open", "connect", "approve", "block"]);
   assert.equal(connectsByItself("shopify"), true);
   assert.equal(connectsByItself("wordpress"), true);

@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { currentView, declaredCrumbs, viewsKey } from "../../platform/shell/work-surface-model.ts";
+import { currentView, declaredCrumbs, viewsKey } from "#components/platform/shell/work-surface-model.ts";
 
 import { EDITOR_SURFACES, editorWorkSurface } from "../editor-work-surface";
 import type { PreviewSurface } from "../website-model";

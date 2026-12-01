@@ -14,8 +14,8 @@ import type { Ref } from "react";
 
 import type { TrustMapCard, TrustPlaceKind } from "@/src/constants/marketing/content";
 
-import { More } from "../../kit/base";
-import { CountryFlag as Flag } from "../../kit/country-flag";
+import { More } from "#components/land/kit/base";
+import { CountryFlag as Flag } from "#components/land/kit/country-flag";
 import type { FlagCode } from "./geo";
 import { PlaceChip } from "./place-chip";
 

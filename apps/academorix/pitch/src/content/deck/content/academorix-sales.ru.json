@@ -2,11 +2,11 @@
   "title": "Academorix — операционная система для академий · презентация для продаж (русский черновик)",
   "lang": "ru",
   "sources": [
-    "Owner decisions 2026-11-10 (apps/academorix/docs/src/internal/runbooks/owner-decisions-2026-11-10.md): founding price C-1, no card payments in November C-2, pilot modules P-2, EU data P-1, messaging P-3, SMS off E-7",
+    "Owner decisions 2026-11-10 (apps/academorix/help/src/internal/runbooks/owner-decisions-2026-11-10.md): founding price C-1, no card payments in November C-2, pilot modules P-2, EU data P-1, messaging P-3, SMS off E-7",
     "Capability inventory of academorix-legacy main @ eb8f249 (2026-11-10): services/*, apps/academorix/console router, packages/academorix/domain (plans, sports)",
-    "apps/academorix/docs/src/internal/product/sales/pricing-sheet.md (2026-10-17); apps/academorix/docs/src/internal/policies/legal/company-facts.md",
+    "apps/academorix/help/src/internal/product/sales/pricing-sheet.md (2026-10-17); apps/academorix/help/src/internal/policies/legal/company-facts.md",
     "Screenshots: local demo academy (Elite Sports Academy, fictional data), captured 2026-10-04",
-    "Pilot agreement v1.7 (23 Nov 2026, apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md): Founding Academy offer (at most 10, 12 months of Pro free), AI allowance, exit, interim hosting in Doha (ACA-2138)"
+    "Pilot agreement v1.7 (23 Nov 2026, apps/academorix/help/src/internal/policies/legal/pilot-agreement.md): Founding Academy offer (at most 10, 12 months of Pro free), AI allowance, exit, interim hosting in Doha (ACA-2138)"
   ],
   "slides": [
     {

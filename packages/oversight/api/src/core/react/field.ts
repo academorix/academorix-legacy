@@ -1,4 +1,4 @@
-import type { CorrectiveActionsQuery, RouteQuery } from "../../contracts/field";
+import type { CorrectiveActionsQuery, RouteQuery } from "#contracts/field";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /*

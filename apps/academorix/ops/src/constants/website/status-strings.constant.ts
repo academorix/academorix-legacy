@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /* Ops > Website > Status chips (board OpsStatusChips): its own words, English and Arabic. */
 export const statusStrings = defineStrings(

@@ -252,7 +252,7 @@ function recoverRules(kind, scopes) {
 }
 
 /* ── the rebuild ────────────────────────────────────────────────────────────────────────── */
-const require = createRequire(join(REPO, "apps/e2e/package.json"));
+const require = createRequire(join(REPO, "apps/academorix/journeys/package.json"));
 const { chromium } = require("@playwright/test");
 const browser = await chromium.launch();
 mkdirSync(BOARDS_DIR, { recursive: true });

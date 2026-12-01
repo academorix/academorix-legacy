@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pre-deploy check of the edge Worker's service bindings (ACA-2088, staging deploy fix of 29 Nov;
-// runbook apps/academorix/docs/src/internal/runbooks/edge.md).
+// runbook apps/academorix/help/src/internal/runbooks/edge.md).
 //
 // `wrangler deploy` fails the whole deploy on a service binding to a Worker that is not in the account
 // (the staging edge once bound `academorix-oversight-staging`, which does not exist). This script runs
@@ -125,7 +125,7 @@ export function report(envName, { bound, missing }) {
     lines: [
       `cf-edge-bindings: ${envName}: refused: ${missing.length} bound Worker${missing.length === 1 ? " is" : "s are"} not in the account (wrangler would fail the deploy):`,
       ...missing.map((m) => `  ${m.binding} → ${m.service}`),
-      "Deploy the missing Worker first, or take its binding out of workers/platform/edge/wrangler.jsonc (apps/academorix/docs/src/internal/runbooks/edge.md).",
+      "Deploy the missing Worker first, or take its binding out of workers/platform/edge/wrangler.jsonc (apps/academorix/help/src/internal/runbooks/edge.md).",
     ],
   };
 }

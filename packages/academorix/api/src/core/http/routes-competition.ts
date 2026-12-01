@@ -1,5 +1,5 @@
 /**
- * Competition lane (BE-3): competitions, fixtures, results, reschedule — services/competitions/competition —
+ * Competition lane (BE-3): competitions, fixtures, results, reschedule — services/academorix/coaching/competitions —
  * plus the two load reports, which are wearables' data (`/wearables/.../load`) joined with the
  * team / event names the contract needs. Spread into `HTTP_ROUTES` (routes.ts).
  *

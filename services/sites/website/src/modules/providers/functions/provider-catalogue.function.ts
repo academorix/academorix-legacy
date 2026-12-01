@@ -138,7 +138,7 @@ export function ownerDisagreements(): { key: string; code: ProductStatus; owner:
  *               self-hosted tools are not outside processors).
  *   from_code   Academorix sends through its OWN (managed) account, proven by an Encore `secret()` the
  *               code reads, so the provider processes personal data for us. Unifonic and Twilio:
- *               services/platform/notifications/src/modules/notifications/services/sms-config.service.ts (SMS) and services/id/identity/
+ *               services/platform/notifications/src/modules/notifications/services/sms-config.service.ts (SMS) and services/platform/identity/accounts/
  *               secrets.ts (Twilio Verify sign-in codes). An academy's own account (BYO) is the
  *               academy's processor, not ours; the managed one is ours.
  * Providers not listed are decided by an operator (site fields), with the seed's value as the start.

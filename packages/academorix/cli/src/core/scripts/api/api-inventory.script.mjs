@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Inventory of every Encore endpoint -> apps/e2e/src/__tests__/api/inventory.json
+// Inventory of every Encore endpoint -> apps/academorix/journeys/src/__tests__/api/inventory.json
 //
 //   pnpm academorix api inventory            write it
 //   pnpm academorix api inventory --check    fail if the committed file is stale (CI)
@@ -23,9 +23,9 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 const servicesDir = join(root, "services");
-const target = join(root, "apps/e2e/src/__tests__/api/inventory.json");
+const target = join(root, "apps/academorix/journeys/src/__tests__/api/inventory.json");
 const check = process.argv.includes("--check");
-const ts = createRequire(join(root, "apps/e2e/package.json"))("typescript");
+const ts = createRequire(join(root, "apps/academorix/journeys/package.json"))("typescript");
 
 // ---- files ---------------------------------------------------------------------------------
 // Sorted: readdirSync order differs between file systems (APFS here, ext4 in CI), and the order
@@ -338,7 +338,7 @@ if (check) {
   } catch {}
   if (cur !== out) {
     console.error(
-      "apps/e2e/src/__tests__/api/inventory.json is stale: run `pnpm academorix api inventory`.",
+      "apps/academorix/journeys/src/__tests__/api/inventory.json is stale: run `pnpm academorix api inventory`.",
     );
     process.exit(1);
   }

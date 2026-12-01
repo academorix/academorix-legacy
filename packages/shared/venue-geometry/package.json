@@ -1,0 +1,60 @@
+{
+  "name": "@academorix/venue-geometry",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Venue in 3D: the venue shape model, its checks and plan drawing (root, no 3D), and the scene engine on three.js (./scene, loaded only when 3D opens). No React.",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "sideEffects": [
+    "./src/core/model/zod.ts",
+    "./dist/zod.mjs"
+  ],
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./scene": {
+      "academorix-source": "./src/core/scene/index.ts",
+      "types": "./dist/core/scene/index.d.mts",
+      "default": "./dist/core/scene/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../academorix/cli/bin/academorix.mjs check rtl src",
+    "check:rtl": "node ../../academorix/cli/bin/academorix.mjs check rtl src",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
+    "pictures": "node scripts/pictures.mjs",
+    "pictures:approve": "node scripts/pictures.mjs --approve"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "three": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/three": "catalog:",
+    "playwright": "catalog:",
+    "sharp": "catalog:",
+    "three": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
+  }
+}

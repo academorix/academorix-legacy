@@ -29,10 +29,10 @@
 import { Tabs } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useDemoInView, useLoop } from "../../kit/in-view";
-import { useScrollScrub } from "../../kit/scroll-scrub";
+import { useDemoInView, useLoop } from "#components/land/kit/in-view";
+import { useScrollScrub } from "#components/land/kit/scroll-scrub";
 import { PHONE_HIDE, PhoneSwitch } from "../phone-switch";
-import { SliderLocale } from "../../util/slider-locale";
+import { SliderLocale } from "#components/land/util/slider-locale";
 
 export function SportSwitch({
   sports,

@@ -22,7 +22,7 @@ import {
 } from "../index";
 
 /*
- * EXPORTS (apps/academorix/docs/src/internal/specs/oversight-api.md, "Files and exports"): server-made files as jobs, for both
+ * EXPORTS (apps/academorix/help/src/internal/specs/oversight-api.md, "Files and exports"): server-made files as jobs, for both
  * sample authorities. The fixture's clock is a variable, so a job's minutes and the 24 hours of a
  * file's life move when the test says.
  */

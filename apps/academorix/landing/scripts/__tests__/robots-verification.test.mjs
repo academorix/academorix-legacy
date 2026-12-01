@@ -43,7 +43,7 @@ test("any other origin disallows everything, the AI crawlers by name too", () =>
 
 test("academy sites carry the same crawler list", async () => {
   const sites = readFileSync(
-    new URL("../../../../sites/sites/src/functions/seo.function.ts", import.meta.url),
+    new URL("../../../../sites/renderer/src/functions/seo.function.ts", import.meta.url),
     "utf8",
   );
   const block = sites.slice(sites.indexOf("export const AI_CRAWLERS"));

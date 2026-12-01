@@ -10,7 +10,7 @@ import { provisionAcademy } from "./test-fixtures";
  * G-1 (store listing 13+): `minor.ownLogin.minAge` can no longer be set below 13, and a value an
  * academy stored while the floor was 8 reads as 13 (the resolver's range step), so no consuming
  * service ever sees it. The people side (the link and `self` access refused under 13 whatever the
- * value) is services/academorix/people/own-login-age.test.ts.
+ * value) is services/academorix/academy/people/own-login-age.test.ts.
  */
 
 const KEY = "minor.ownLogin.minAge";

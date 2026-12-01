@@ -18,7 +18,7 @@ import {
   externalsFrom,
   scanBackendClosure,
   scanWorkspaceRuntimeImports,
-} from "../../structure/functions/backend-closure.function.mjs";
+} from "#core/structure/functions/backend-closure.function.mjs";
 
 const argv = process.argv.slice(2);
 const i = argv.indexOf("--root");

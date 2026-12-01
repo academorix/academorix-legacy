@@ -25,11 +25,11 @@ import type {
   VerifyPlacesSection,
 } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { demoPeople } from "../../kit/demo-people";
-import { ExamplePicture, PictureOpen, PicturePress } from "../../kit/example-picture";
-import { BrowserFrame, PhoneFrame } from "../../kit/frames";
-import { LandPerson } from "../../kit/land-person";
+import { Section } from "#components/land/kit/base";
+import { demoPeople } from "#components/land/kit/demo-people";
+import { ExamplePicture, PictureOpen, PicturePress } from "#components/land/kit/example-picture";
+import { BrowserFrame, PhoneFrame } from "#components/land/kit/frames";
+import { LandPerson } from "#components/land/kit/land-person";
 import type { SectionProps } from "../types";
 import { Crest } from "./hero";
 import { MarkName, VerifyMark } from "./mark";

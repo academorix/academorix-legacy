@@ -61,7 +61,7 @@ const workflows = {
   "frontends.yml": {
     push: [
       "apps/academorix/landing/**",
-      "apps/academorix/docs/**",
+      "apps/academorix/help/**",
       "packages/**",
       "!packages/oversight/**",
     ],
@@ -190,7 +190,7 @@ test("the pull_request event reads on.pull_request.paths", () => {
     units: [
       v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml", "previews.yml"] }),
     ],
-    changed: ["apps/academorix/docs/a.ts", "apps/academorix/landing/b.ts"],
+    changed: ["apps/academorix/help/a.ts", "apps/academorix/landing/b.ts"],
     workflows,
     event: "pull_request",
   });
@@ -206,7 +206,7 @@ test("a unit that deploys by hand is never real", () => {
         workflows: ["frontends.yml"],
       }),
     ],
-    changed: ["apps/academorix/docs/a.ts", "apps/academorix/console/src-tauri/a.rs"],
+    changed: ["apps/academorix/help/a.ts", "apps/academorix/console/src-tauri/a.rs"],
     workflows,
   });
   assert.equal(r[0].real, false);
@@ -223,11 +223,11 @@ test("fan-out: one real member starts the whole group", () => {
     shadowCompare({
       units: [
         v1("web", ["apps/academorix/landing/**"], fan),
-        v1("docs", ["apps/academorix/docs/**"], fan),
-        v1("sites", ["apps/sites/sites/**"], fan),
+        v1("docs", ["apps/academorix/help/**"], fan),
+        v1("sites", ["apps/sites/renderer/**"], fan),
         v1("alone", ["apps/alone/**"], { workflows: ["frontends.yml"] }),
       ],
-      changed: ["apps/academorix/docs/a.ts"],
+      changed: ["apps/academorix/help/a.ts"],
       workflows,
     }),
   );
@@ -239,7 +239,7 @@ test("fan-out: one real member starts the whole group", () => {
   assert.equal(r.web.plan, false);
   assert.equal(r.web.verdict, "plan-narrower");
   assert.deepEqual(r.web.realBy, ["frontends.yml"]);
-  assert.deepEqual(r.web.unmatchedFiles, ["apps/academorix/docs/a.ts"]);
+  assert.deepEqual(r.web.unmatchedFiles, ["apps/academorix/help/a.ts"]);
   assert.equal(r.sites.real, true);
   // Same workflow but not fan-out: judged on its own files only.
   assert.equal(r.alone.real, false);
@@ -249,7 +249,7 @@ test("fan-out groups need the same first workflow and script", () => {
   const r = byUnit(
     shadowCompare({
       units: [
-        v1("docs", ["apps/academorix/docs/**"], {
+        v1("docs", ["apps/academorix/help/**"], {
           workflows: ["frontends.yml"],
           script: "a.sh",
           fanOut: true,
@@ -260,7 +260,7 @@ test("fan-out groups need the same first workflow and script", () => {
           fanOut: true,
         }),
       ],
-      changed: ["apps/academorix/docs/a.ts"],
+      changed: ["apps/academorix/help/a.ts"],
       workflows,
     }),
   );

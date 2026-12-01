@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { capitalOf, CITIES, citiesOf, cityByName, cityName } from "../cities";
 import { CITY_NAMES, CITY_NAME_LOCALES } from "../cities-names";
-import { SITE_LOCALES } from "../../site/site";
+import { SITE_LOCALES } from "#core/site/site";
 import { SIGNUP_COUNTRIES } from "../signup";
 
 describe("built-in city list (M5)", () => {

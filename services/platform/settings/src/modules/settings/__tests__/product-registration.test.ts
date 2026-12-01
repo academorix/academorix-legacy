@@ -39,7 +39,7 @@ const placement = JSON.parse(
  * there means removing it here, and a new unplaced unit fails until it is placed.
  */
 const UNPLACED_UNITS: Readonly<Record<string, SettingsProduct>> = {
-  "services/workforce/workforce": "workforce",
+  "services/academorix/operations/shifts": "workforce",
 };
 
 /**

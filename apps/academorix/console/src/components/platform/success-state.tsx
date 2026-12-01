@@ -18,7 +18,7 @@ import {
 } from "./success-state-model";
 
 /*
- * SuccessState (T14, apps/academorix/docs/src/internal/standards/ui.md "The last step: one success state"): the completion
+ * SuccessState (T14, apps/academorix/help/src/internal/standards/ui.md "The last step: one success state"): the completion
  * step of a drawer or wizard. Icon + what was done, the counts, what happens next, links to the
  * new records, the step's own follow-ups, and — when nothing failed — a countdown that closes the
  * step through `onFinish`. Its length is the person's "Close finished steps" preference (Off, 5,

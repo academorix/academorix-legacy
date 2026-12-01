@@ -1,4 +1,4 @@
-import type { EvidenceQuery } from "../../contracts/evidence";
+import type { EvidenceQuery } from "#contracts/evidence";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** Whether evidence reviews are the caller's, and whose they are. */

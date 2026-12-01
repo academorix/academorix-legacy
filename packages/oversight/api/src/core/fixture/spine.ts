@@ -3,9 +3,9 @@ import type {
   PlaceKind,
   VisitPackItem,
   VisitPlace,
-} from "../../contracts/checklist-packs";
-import type { IsoDateTime, LngLat } from "../../contracts/common";
-import type { VisitRules } from "../../contracts/visit-mode";
+} from "#contracts/checklist-packs";
+import type { IsoDateTime, LngLat } from "#contracts/common";
+import type { VisitRules } from "#contracts/visit-mode";
 import { assemblePack, presenceLockMayBeOn, visitKindOf } from "../checklist";
 import { ApiError } from "../errors";
 import { recordAudit } from "./admin-state";

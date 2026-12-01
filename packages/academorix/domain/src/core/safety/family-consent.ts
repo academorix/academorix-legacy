@@ -9,7 +9,7 @@
  * given it, the features that process the child's data stay off for that child: video analysis,
  * Academorix AI on the child, and wearables.
  *
- * It is recorded in the family consent ledger (services/care/safety `consents`, kind
+ * It is recorded in the family consent ledger (services/academorix/care/safety `consents`, kind
  * `data_processing`): one row per child, by the guardian, with the version and the channel, never
  * the text. Like every consent kind the latest decision for a child wins, a withdrawal included,
  * and a yes to an older version is "ask again" (the feature pauses; nothing is deleted).
@@ -64,7 +64,7 @@ export function familyConsentAnswerMode(
 
 /**
  * Where the guardian gave it. The ledger also holds `seed` for the demo world's families
- * (services/care/safety `seedDemoFamilyConsents`); no app sends it and the views show no channel.
+ * (services/academorix/care/safety `seedDemoFamilyConsents`); no app sends it and the views show no channel.
  */
 export type FamilyConsentChannel = "mobile" | "console";
 export const FAMILY_CONSENT_CHANNELS: readonly FamilyConsentChannel[] = ["mobile", "console"];
@@ -105,7 +105,7 @@ export const FAMILY_CONSENT_LOCATIONS = {
 /**
  * The one source of the words that say where the data is stored and processed: these two keys of
  * the shared catalogue (`packages/figentra/i18n/assets/lang/<lang>.json`, every app language). The
- * console and the mobile app draw the step from them, and `apps/academorix/docs/src/internal/policies/ai-consent-texts.md` and
+ * console and the mobile app draw the step from them, and `apps/academorix/help/src/internal/policies/ai-consent-texts.md` and
  * the legal pages are checked against them (`packages/figentra/i18n/src/core/check/
  * family-consent-wording.test.ts`). No other file states these places in its own words.
  */

@@ -48,11 +48,11 @@ import {
   ACADEMY_PLANS,
   ADD_ONS,
   TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import { price } from "../../../prices/tokens.constant";
-import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import { price } from "#constants/marketing/prices/tokens.constant";
+import type { AnyDoc, Cta, PageDoc, ProductShot } from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

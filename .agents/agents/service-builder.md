@@ -8,7 +8,7 @@ effort: high
 
 ## Must read
 
-- `CLAUDE.md`, `.claude/rules/*` (all, including `service-checklist.md`), `apps/academorix/docs/src/platform/standards/service-checklist.md`, the service's `AGENTS.md`
+- `CLAUDE.md`, `.claude/rules/*` (all, including `service-checklist.md`), `apps/academorix/help/src/platform/standards/service-checklist.md`, the service's `AGENTS.md`
 - Skills: `encore-service`, `encore-api`, `encore-database`, `encore-pubsub`, `encore-cron`, `encore-secret`, `encore-logging`, `encore-testing`
 - May use: `encore-local` (run, call, inspect traces), `context7`, `stripe` (test mode) for payments work
 

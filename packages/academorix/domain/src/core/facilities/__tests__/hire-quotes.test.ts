@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { computeTax, splitGross, vatOnNet } from "../../commerce/tax";
-import { providerStepMinor, roundToStepMinor } from "../../commerce/amounts";
-import type { Iso } from "../../ids";
+import { computeTax, splitGross, vatOnNet } from "#core/commerce/tax";
+import { providerStepMinor, roundToStepMinor } from "#core/commerce/amounts";
+import type { Iso } from "#core/ids";
 import {
   canAcceptQuote,
   canMoveQuote,

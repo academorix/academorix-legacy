@@ -43,7 +43,7 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
         "--filter",
-        "@academorix/oversight",
+        "@academorix/oversight-console",
         "run",
         "dev"
       ],
@@ -70,7 +70,7 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
         "--filter",
-        "@academorix/sites",
+        "@academorix/sites-renderer",
         "run",
         "dev"
       ],
@@ -82,7 +82,7 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
         "--filter",
-        "@academorix/docs",
+        "@academorix/help",
         "run",
         "dev"
       ],

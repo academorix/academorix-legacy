@@ -1,4 +1,4 @@
-import type { OverviewPeriod } from "../../contracts/overview";
+import type { OverviewPeriod } from "#contracts/overview";
 import { useOversightRead } from "./hooks";
 
 /** The command centre's figures. Asked again every minute: the live counters tick every five. */

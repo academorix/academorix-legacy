@@ -19,7 +19,7 @@
 export type AiHintAudience = "staff" | "family";
 
 export interface AiHintKindDef {
-  /** The assistant capability the hint opens (services/academorix/assistant `CAPABILITIES`). */
+  /** The assistant capability the hint opens (services/academorix/insights/assistant `CAPABILITIES`). */
   capability: string;
   audience: AiHintAudience;
 }

@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /* The sidebar's own Website words (the labels themselves are in the shared catalog: `ops.nav.website*`). */
 export const navStrings = defineStrings(

@@ -37,7 +37,7 @@ import { dirOf } from "../languages.ts";
  * board's bar: Preview, the key chip, Light / Dark, EN / ع / RU).
  *
  * The real widget frame from the sites Worker is used when this console may frame it: the Worker
- * opens a frame to this environment's console origin (apps/sites/sites lib/embed.ts `mayFrame`) and the
+ * opens a frame to this environment's console origin (apps/sites/renderer lib/embed.ts `mayFrame`) and the
  * frame posts `ready` only there, so it is shown the moment that message arrives. Until then, and
  * wherever framing is refused, the preview is a drawn sample of the widget made from the
  * published website's own choices, marked "Sample". A test key is marked "Test key".

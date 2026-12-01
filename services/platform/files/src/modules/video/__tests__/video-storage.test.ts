@@ -2,7 +2,7 @@
 // Purpose: proves the real video storages refuse everything while the privacy switch is off and behave once open: the S3 one (parts, resume, complete, remove, erase) against the fake S3, the Doha GCS one (one resumable session, complete, signed read, remove, erase, deletion sweep) against the fake GCS through the files endpoints.
 // Boundary: no real bucket, no real key; the S3 environment is injected.
 // Runtime: vitest (encore test)
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -11,8 +11,8 @@ import { files } from "~encore/clients";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../../academorix/operations/scheduling/src/__tests__/test-world";
+import type { TenantErasureRequestedV1 } from "../../../../../identity/tenancy/src/infra/topics";
 import { careFiles } from "../../files/services/bucket.service";
 import { onTenantErasure } from "../../files/listeners/erasure.listener";
 import { FileRow } from "../../../database/entities/entities";
@@ -49,7 +49,7 @@ import {
 
 /*
  * The real video bucket behind `S3MultipartVideoStorage`, built and tested with the privacy switch
- * OFF (apps/academorix/docs/src/internal/runbooks/video-storage.md). Everything runs against an in-memory S3 (fake-s3.ts) with a
+ * OFF (apps/academorix/help/src/internal/runbooks/video-storage.md). Everything runs against an in-memory S3 (fake-s3.ts) with a
  * made-up bucket and made-up keys: no AWS call, no real key. What this file proves:
  *
  *  - the seam REFUSES every method until the video privacy assessment is signed, the environment

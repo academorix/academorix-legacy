@@ -10,13 +10,13 @@ import type {
   PersonPicture,
   ReportsThrough,
   SportKey,
-} from "../../contracts/common";
+} from "#contracts/common";
 import type {
   Authority,
   Capabilities,
   JurisdictionProfile,
   OfficialRole,
-} from "../../contracts/session";
+} from "#contracts/session";
 import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex, personSeed } from "../people";
 import { AUTHORITY_DEFINITIONS, type AuthorityDefinition } from "./authorities";
 import {

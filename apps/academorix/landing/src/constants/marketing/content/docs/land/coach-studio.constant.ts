@@ -18,11 +18,11 @@ import {
   ACADEMY_PLANS,
   SELF_SERVE_PLANS,
   TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 import { pitchSize } from "@academorix/domain";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "../../schema";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "#constants/marketing/content/schema/index";
 
 /* ------------------------------------------------------------------------------------- shared */
 

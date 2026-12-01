@@ -5,7 +5,7 @@ import type { SportGridSection } from "@/src/constants/marketing/content";
 import { sportVisual } from "@/src/functions/marketing/sport-cards.function";
 import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
-import { More, Picto, Section } from "../../kit/base";
+import { More, Picto, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 
 /** The fallback profile the registry uses for any sport not coded yet. */

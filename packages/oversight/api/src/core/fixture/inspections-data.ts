@@ -1,5 +1,5 @@
-import type { FindingSeverity, InspectionKind, InspectionStatus } from "../../contracts/common";
-import type { VisitKind } from "../../contracts/visit-kinds";
+import type { FindingSeverity, InspectionKind, InspectionStatus } from "#contracts/common";
+import type { VisitKind } from "#contracts/visit-kinds";
 import {
   BASE_ACADEMIES,
   CHECKLIST,

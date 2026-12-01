@@ -284,7 +284,7 @@ export type {
   StepUpChallenge,
   StepUpPurpose,
   StepUpResult,
-} from "../../contracts/auth";
+} from "#contracts/auth";
 export { sessionExpiry, type SessionExpiry } from "../session-expiry";
 export { useFirstRun, useRemindWaitingAcademies } from "./setup";
 export {

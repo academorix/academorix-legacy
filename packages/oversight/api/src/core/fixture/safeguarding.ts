@@ -7,7 +7,7 @@ import type {
   SafeguardingView,
   SafetyRate,
   TriageSeverity,
-} from "../../contracts/safeguarding";
+} from "#contracts/safeguarding";
 import { ApiError } from "../errors";
 import {
   LEAF_OFFICE,

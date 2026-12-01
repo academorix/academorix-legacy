@@ -1,4 +1,4 @@
-import { liveLabel, type LiveWord, type VenueLive, type VenueLiveStatus } from "@academorix/venue";
+import { liveLabel, type LiveWord, type VenueLive, type VenueLiveStatus } from "@academorix/venue-geometry";
 
 /*
  * The Venue wall's pure helpers (VENUE-3D-REQUIREMENTS G9, S2): what a label says (a space's name, the status

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Inline help rule (apps/academorix/docs/src/internal/standards/ui.md "Inline help"): an info icon that explains a field or
+ * Inline help rule (apps/academorix/help/src/internal/standards/ui.md "Inline help"): an info icon that explains a field or
  * a section is rendered only by the platform primitive `InlineHelp` / `LabelWithHelp`
  * (src/components/platform/inline-help.tsx), right after the label. This fails on a CircleInfo
  * used as the face of a button, tooltip trigger or popover trigger anywhere else (console and
@@ -51,7 +51,7 @@ if (problems.length) {
   console.error(`check-info-icons: ${problems.length} standalone info icon(s):\n`);
   for (const p of problems) console.error(`  ${p}`);
   console.error(
-    "\nUse InlineHelp / LabelWithHelp from components/platform/inline-help.tsx (apps/academorix/docs/src/internal/standards/ui.md).",
+    "\nUse InlineHelp / LabelWithHelp from components/platform/inline-help.tsx (apps/academorix/help/src/internal/standards/ui.md).",
   );
   process.exit(1);
 }

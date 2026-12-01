@@ -33,17 +33,17 @@
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113). No price or count is typed here.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 
-import { PRESS_FILES } from "../../../../../functions/marketing/press-files.function";
+import { PRESS_FILES } from "#functions/marketing/press-files.function";
 import {
   DEMO_HREF,
   LEGAL_ENTITY,
   REGISTERED_IN,
   START_TRIAL_HREF,
-} from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
-import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
+} from "#functions/marketing/site.function";
+import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "#constants/marketing/content/schema/index";
+import { REGISTRY_SPORT_COUNT } from "#constants/marketing/content/sport-counts.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

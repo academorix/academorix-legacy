@@ -12,7 +12,7 @@ import {
   generatedData,
   rootScripts,
   runwayCommands,
-} from "../../../config/tools-map.config.mjs";
+} from "#config/tools-map.config.mjs";
 
 export const CLI = "packages/academorix/cli";
 export const TOOL_DIRS = [
@@ -36,7 +36,7 @@ const SCOPE = [
   ":(exclude)docs/privacy",
   ":(exclude).agents/skills",
   ":(exclude).agents/specs",
-  ":(exclude)apps/e2e/src/__tests__/api",
+  ":(exclude)apps/academorix/journeys/src/__tests__/api",
   ":(exclude)**/generated/**",
   ":(exclude)packages/academorix/cli",
 ];

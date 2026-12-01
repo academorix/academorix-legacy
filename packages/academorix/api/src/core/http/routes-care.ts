@@ -2,14 +2,14 @@ import type { HttpRoutes } from "./routes";
 
 /*
  * The care lane's slice of the method map: the medical card, profile and clinical writes
- * (services/care/medical, its own database), safeguarding cases and staff credentials (services/care/safety),
- * one resolution case (services/pay/commerce) and an athlete's attendance report (services/academorix/reports).
+ * (services/academorix/care/medical, its own database), safeguarding cases and staff credentials (services/academorix/care/safety),
+ * one resolution case (services/academorix/money/commerce) and an athlete's attendance report (services/academorix/reports).
  * Spread into `HTTP_ROUTES` (routes.ts) — kept in its own file so parallel lanes don't edit the
  * same table. The wire cast is made honest by `routes-care.fit.ts` (typecheck) and the contract
  * scenarios (`contract-scenarios-care.ts`).
  *
- * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,
- * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches
+ * The rules live server-side and are tested there (services/academorix/care/medical/src/__tests__/medical.test.ts,
+ * services/academorix/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches
  * the family's access log; a coach sees the card + emergency plan only inside the on-duty window
  * (pass the session's `eventId`); owner / admin never read safeguarding cases or clinical notes;
  * the raiser of a concern gets a receipt only. Clients keep medical reads out of the cache
@@ -28,7 +28,7 @@ type Writable<T> = T extends string | number | boolean | null | undefined
       : T;
 
 export const CARE_ROUTES: HttpRoutes = {
-  // --- medical (services/care/medical, own database, special category) -------------------------------
+  // --- medical (services/academorix/care/medical, own database, special category) -------------------------------
   medicalProfile: {
     service: "medical",
     endpoint: "GET /medical/profiles/:athleteId",
@@ -147,7 +147,7 @@ export const CARE_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- safeguarding (services/care/safety — DSL rota + the readers they add; special category) -------
+  // --- safeguarding (services/academorix/care/safety — DSL rota + the readers they add; special category) -------
   raiseConcern: {
     service: "safety",
     endpoint: "POST /safety/concerns",
@@ -194,7 +194,7 @@ export const CARE_ROUTES: HttpRoutes = {
     impl: (c) => (i) => wire(c.enc.safety.caseEvidenceUrl(i.caseId, i.fileId)),
   },
 
-  // --- staff credentials (services/care/safety — only the last 4 of a reference is kept) -------------
+  // --- staff credentials (services/academorix/care/safety — only the last 4 of a reference is kept) -------------
   credentialBoard: {
     service: "safety",
     endpoint: "GET /safety/credentials",
@@ -217,14 +217,14 @@ export const CARE_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- one resolution case (services/pay/commerce: payer without internal notes, or cases.manage) ---
+  // --- one resolution case (services/academorix/money/commerce: payer without internal notes, or cases.manage) ---
   resolutionCase: {
     service: "commerce",
     endpoint: "GET /commerce/cases/:id",
     impl: (c) => (id) => wire(c.enc.commerce.resolutionCase(id)),
   },
 
-  // --- an athlete's attendance report (services/academorix/reports, under the caller's grants) -------------
+  // --- an athlete's attendance report (services/academorix/insights/reports, under the caller's grants) -------------
   athleteAttendance: {
     service: "reports",
     endpoint: "GET /reports/athletes/:athleteId/attendance",

@@ -1,5 +1,5 @@
 /*
- * When a finish page celebrates (apps/academorix/docs/src/internal/standards/ui.md 5c): once, and only when the run completed in
+ * When a finish page celebrates (apps/academorix/help/src/internal/standards/ui.md 5c): once, and only when the run completed in
  * this session. Opening the finished journey again, or coming back to the page after "Finish now",
  * shows it still. Pure so a test can hold it.
  */

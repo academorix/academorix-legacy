@@ -1,8 +1,8 @@
 import type { SportSwitcherSection } from "@/src/constants/marketing/content";
 import { sportVisual } from "@/src/functions/marketing/sport-cards.function";
 
-import { Eyebrow, More, Picto, Section, Title } from "../../kit/base";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, More, Picto, Section, Title } from "#components/land/kit/base";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { SportChips } from "./sport-chips";
 

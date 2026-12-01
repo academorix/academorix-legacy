@@ -31,8 +31,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { useIdleReset } from "../../kit/example-press";
-import { useDemoInView } from "../../kit/in-view";
+import { useIdleReset } from "#components/land/kit/example-press";
+import { useDemoInView } from "#components/land/kit/in-view";
 import { SceneLines, SceneSpine, scenePath, type SceneLine } from "./map-drawing";
 
 interface Geometry {

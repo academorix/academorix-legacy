@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeTax, creditNoteSplit } from "../../../index";
+import { computeTax, creditNoteSplit } from "#index";
 
 /* Money audit D-B3: under gross price entry, subtotal - discount is the VAT-INCLUSIVE total, so a
  * credit note's invoiceNet is total - tax (what the service now passes), not subtotal - discount. */

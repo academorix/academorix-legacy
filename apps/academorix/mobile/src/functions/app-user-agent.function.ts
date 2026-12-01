@@ -1,6 +1,6 @@
 /*
  * The app's own User-Agent for its sign-in and account calls (F15). The server keeps the request's user
- * agent on the new session and reads a coarse label from it (`deviceLabel`, `services/id/identity`:
+ * agent on the new session and reads a coarse label from it (`deviceLabel`, `services/platform/identity/accounts`:
  * "Academorix/" marks the phone app); the session list shows it as "Academorix app on iPhone 15" instead of
  * "Unknown device". The device's product model only (`Device.modelName`), never the name the owner gave
  * the phone ("Sara's iPhone") and never an identifier. Pure: `src/functions/live.function.ts` reads the device and passes the

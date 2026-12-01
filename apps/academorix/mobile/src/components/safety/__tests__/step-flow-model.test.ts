@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readSource } from "../../pilot-states/contract";
+import { readSource } from "#components/pilot-states/contract";
 import { createSubmitGate, nextStep, previousStep, stepForSubmitIssue } from "../step-flow-model";
 
 describe("nextStep", () => {

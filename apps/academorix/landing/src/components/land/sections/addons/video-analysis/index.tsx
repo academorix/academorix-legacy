@@ -36,16 +36,16 @@ import type {
   ProductShot,
 } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Head, Title } from "../../../kit/base";
-import { demoPeople } from "../../../kit/demo-people";
-import { ExampleRow } from "../../../kit/example-controls";
-import { PicturePress } from "../../../kit/example-picture";
-import { LoopStage } from "../../../kit/loop-stage";
-import { FitBox } from "../../../kit/fit-scale";
-import { LandPerson } from "../../../kit/land-person";
-import { Roll } from "../../../kit/motion";
-import { Shot } from "../../../kit/shot";
-import type { SectionProps } from "../../types";
+import { Eyebrow, Head, Title } from "#components/land/kit/base";
+import { demoPeople } from "#components/land/kit/demo-people";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { PicturePress } from "#components/land/kit/example-picture";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import { FitBox } from "#components/land/kit/fit-scale";
+import { LandPerson } from "#components/land/kit/land-person";
+import { Roll } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 import { VideoSportCard } from "./sport-card";
 

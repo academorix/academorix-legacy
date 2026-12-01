@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /* Ops > Website > Page detail (board OpsWebsitePageDetail). */
 export const pageDetailStrings = defineStrings(

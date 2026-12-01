@@ -2,7 +2,7 @@
  * The community stories contract (plan ai-full-scope §17, spec 055): how auto stories hand an approved
  * story draft to the community service, which owns 24-hour stories, the photo-consent re-check at
  * publish and read time, moderation and the feed. The community service belongs to another session;
- * this file is the typed interface both sides build to. The assistant (services/academorix/assistant
+ * this file is the typed interface both sides build to. The assistant (services/academorix/insights/assistant
  * stories/) calls it only after its own checks and a person's approval (or the academy's
  * auto-publish rule for a child-free score card); community re-checks consent itself.
  *

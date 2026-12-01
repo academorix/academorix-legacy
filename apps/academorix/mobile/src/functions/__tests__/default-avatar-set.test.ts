@@ -329,7 +329,7 @@ function staticSet(): [name: string, svg: string][] {
 
 function tokensCss(): string {
   return `/*
- * Academorix avatar rules (apps/academorix/docs/src/internal/standards/ui.md, "Avatars"). Generated from avatars.ts by
+ * Academorix avatar rules (apps/academorix/help/src/internal/standards/ui.md, "Avatars"). Generated from avatars.ts by
  * apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts; do not edit by hand. Import after tokens.css.
  * An avatar is a size container: under 40 px its fine details give way to the bolder small
  * form and the bust is enlarged. Colours are in the drawing itself (the same in light and dark).

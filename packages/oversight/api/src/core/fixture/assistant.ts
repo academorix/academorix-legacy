@@ -10,8 +10,8 @@ import type {
   AssistantRefusalReason,
   AssistantSource,
   AssistantSuggestion,
-} from "../../contracts/assistant";
-import type { Count, LocalizedText } from "../../contracts/common";
+} from "#contracts/assistant";
+import type { Count, LocalizedText } from "#contracts/common";
 import { ApiError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS } from "./academies-data";

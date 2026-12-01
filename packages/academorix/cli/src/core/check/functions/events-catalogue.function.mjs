@@ -6,7 +6,7 @@ import {
   buildFromDisk,
   catalogueFindings,
   render,
-} from "../../scripts/event-catalogue/event-catalogue.script.mjs";
+} from "#core/scripts/event-catalogue/event-catalogue.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {

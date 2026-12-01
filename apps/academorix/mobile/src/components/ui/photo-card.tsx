@@ -1,7 +1,7 @@
 import { stripBidiControls } from "@academorix/i18n";
 /*
  * PhotoCard: a picture-first card, one pressable target, equal heights in a row
- * (kit: `mk-shot`; apps/academorix/docs/src/internal/standards/ui.md 5g.2 "Pictures sit on a stage", 5e touch targets 44 pt).
+ * (kit: `mk-shot`; apps/academorix/help/src/internal/standards/ui.md 5g.2 "Pictures sit on a stage", 5e touch targets 44 pt).
  *
  * The stage on top (any ratio, default 16:9), then a title (two lines at most) and a subtitle (one
  * line). The text block keeps its two-line height even when the title is short, so cards side by

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Roll the console and/or landing Worker back to its previous version. A HUMAN runs this
-# (apps/academorix/docs/src/internal/runbooks/incident.md). The Encore backend: packages/academorix/cli/src/core/scripts/deploy/rollback-backend.sh.
+# (apps/academorix/help/src/internal/runbooks/incident.md). The Encore backend: packages/academorix/cli/src/core/scripts/deploy/rollback-backend.sh.
 #
 #   node packages/academorix/cli/bin/academorix.mjs deploy rollback-frontends staging [console|web|all]
 #   node packages/academorix/cli/bin/academorix.mjs deploy rollback-frontends prod all     # asks you to type "prod"

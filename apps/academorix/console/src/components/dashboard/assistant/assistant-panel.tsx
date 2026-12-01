@@ -133,7 +133,7 @@ import { DictationButton, dictationSupported, useSpeechPacks } from "./composer-
  * (OverlaySheet). Built from
  * HeroUI Pro's AI components.
  *
- *   - Chat runs over `/assistant/chat` (services/academorix/assistant → services/platform/ai) as v2
+ *   - Chat runs over `/assistant/chat` (services/academorix/insights/assistant → services/platform/ai) as v2
  *     turns: while `ai.agent` is on, the server's agent streams its steps ("Worked for Ns"), may
  *     ask one question (AskCard) or show a server-built approval card for a write (ApprovalCard:
  *     only the person's press approves; the server checks the token inside the write), then sends

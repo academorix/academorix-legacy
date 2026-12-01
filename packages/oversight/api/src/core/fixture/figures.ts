@@ -1,4 +1,4 @@
-import type { BandMix, FindingSeverity, SportKey } from "../../contracts/common";
+import type { BandMix, FindingSeverity, SportKey } from "#contracts/common";
 import { LEAF_OFFICE, LEAVES, OFFICES, type LeafSlot, type OfficeSlot } from "./base";
 
 /*

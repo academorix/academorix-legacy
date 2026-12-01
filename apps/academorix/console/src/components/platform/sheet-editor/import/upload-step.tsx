@@ -6,9 +6,9 @@ import { useState, type ClipboardEvent } from "react";
 import { downloadCsv } from "@/components/dashboard/crud/csv";
 import { useT } from "@/components/i18n/i18n";
 
-import { normaliseDelimited, type ImportField } from "../../import-csv";
-import type { UploadProblem } from "../../import-drawer-model";
-import { Notice } from "../../notice";
+import { normaliseDelimited, type ImportField } from "#components/platform/import-csv";
+import type { UploadProblem } from "#components/platform/import-drawer-model";
+import { Notice } from "#components/platform/notice";
 
 /*
  * The Upload step of an import (the drawer's and each workbook sheet's): a CSV file or pasted

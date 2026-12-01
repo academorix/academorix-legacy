@@ -8,8 +8,8 @@ import { Magnifier } from "@gravity-ui/icons";
 
 import type { LibraryHelpSection } from "@/src/constants/marketing/content";
 
-import { Section, Title } from "../../kit/base";
-import { ExternalMark, SiteLink } from "../../kit/link";
+import { Section, Title } from "#components/land/kit/base";
+import { ExternalMark, SiteLink } from "#components/land/kit/link";
 import type { SectionProps } from "../types";
 import { helpHref } from "./data";
 

@@ -12,12 +12,12 @@ import {
 import { useT } from "@/components/i18n/i18n";
 import { useTenant } from "@academorix/tenancy";
 
-import { OPEN_PALETTE_EVENT } from "../../events";
-import { guideAttrs } from "../../guide-anchor";
-import { ShortcutKbd, useAriaKeyShortcuts } from "../../command-center/shortcut-kbd";
-import { SHORTCUTS } from "../../command-center/shortcuts";
-import { useShortcut } from "../../command-center/use-shortcut";
-import { OPEN_ACADEMY_SWITCHER_EVENT } from "../../ui-tools/runner-model";
+import { OPEN_PALETTE_EVENT } from "#components/platform/events";
+import { guideAttrs } from "#components/platform/guide-anchor";
+import { ShortcutKbd, useAriaKeyShortcuts } from "#components/platform/command-center/shortcut-kbd";
+import { SHORTCUTS } from "#components/platform/command-center/shortcuts";
+import { useShortcut } from "#components/platform/command-center/use-shortcut";
+import { OPEN_ACADEMY_SWITCHER_EVENT } from "#components/platform/ui-tools/runner-model";
 
 import { NewMenu } from "./new-menu";
 import { RailTip } from "./rail-tip";

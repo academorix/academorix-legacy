@@ -3,11 +3,11 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
-import { opsWorld } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
+import { opsWorld } from "../../../../../../academorix/operations/scheduling/src/__tests__/test-world";
 import {
   tenantErasureHandled,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { brandAssets, careFiles, variantKey } from "../services/bucket.service";
 import { SITE_IMAGE_VARIANTS } from "../../images/listeners/derive.listener";
 import { ErasureStorageIncomplete, onTenantErasure } from "../listeners/erasure.listener";

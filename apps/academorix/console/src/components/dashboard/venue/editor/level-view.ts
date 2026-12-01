@@ -6,7 +6,7 @@ import {
   type Rect,
   type Vec2,
   type VenueModel,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 
 /*
  * The level being edited, per building (W5 and the owner's note: a venue with two towers has two floors to

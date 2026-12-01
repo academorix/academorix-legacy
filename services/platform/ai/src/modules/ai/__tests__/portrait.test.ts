@@ -12,7 +12,7 @@ import { authAs, idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/operations/scheduling/src/__tests__/test-world";
 import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../actions/api.action";
 import { AiExternalUsageRow, AiUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

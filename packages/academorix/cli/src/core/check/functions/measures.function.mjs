@@ -6,7 +6,7 @@ import {
   buildFromDisk,
   render,
   staleFinding,
-} from "../../scripts/gen/measure.script.mjs";
+} from "#core/scripts/gen/measure.script.mjs";
 
 export async function run({ root }) {
   const target = join(root, MEASURES_PATH);

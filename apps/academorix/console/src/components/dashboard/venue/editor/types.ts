@@ -1,4 +1,4 @@
-import type { Segment } from "@academorix/venue";
+import type { Segment } from "@academorix/venue-geometry";
 
 /*
  * Shared shapes of the venue editor (Venue in 3D, step 2). Places only: nothing here holds a person.

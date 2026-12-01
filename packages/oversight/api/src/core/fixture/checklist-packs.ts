@@ -6,10 +6,10 @@ import type {
   EvidenceRule,
   ItemAnswerType,
   PackModuleSlot,
-} from "../../contracts/checklist-packs";
-import type { FindingSeverity, LocalizedText, SportKey } from "../../contracts/common";
-import type { AcademyFacts, ItemCondition, VisitKind } from "../../contracts/visit-kinds";
-import { VISIT_KIND_RULES } from "../../contracts/visit-kinds";
+} from "#contracts/checklist-packs";
+import type { FindingSeverity, LocalizedText, SportKey } from "#contracts/common";
+import type { AcademyFacts, ItemCondition, VisitKind } from "#contracts/visit-kinds";
+import { VISIT_KIND_RULES } from "#contracts/visit-kinds";
 import { contentHashOf, type ModuleLookup } from "../checklist";
 import { PACK, standardOf } from "./academies-data";
 import { FOLLOW_UP_SAMPLE, PACK_ITEMS, SEVERITY_RULES } from "./field-data";

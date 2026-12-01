@@ -84,10 +84,10 @@ panel on Paper), leaning at the logo's angle, with realistic photos of our ficti
 
 Full inventory produced from the code on 2026-11-14 (paths relative to the repository root).
 
-**Engine** (`services/platform/ai`, `services/academorix/assistant`, ADR 0007)
+**Engine** (`services/platform/ai`, `services/academorix/insights/assistant`, ADR 0007)
 
 - Reads through the owning services, as the caller, with a field allow-list
-  (`services/academorix/assistant/src/modules/assistant/functions/context.function.ts:13-30`); athlete facts sent: first name, age, team, age
+  (`services/academorix/insights/assistant/src/modules/assistant/functions/context.function.ts:13-30`); athlete facts sent: first name, age, team, age
   group, sport, squad role, shirt number, sport attributes, attendance (`context.ts:93-135`).
 - Three layers that only narrow: academy ceiling → the person's grants → the person's own choice; no
   "act without asking" (`packages/academorix/domain/src/core/ai/ai-permissions.ts:5-16`); presets `read_only`,
@@ -110,7 +110,7 @@ Full inventory produced from the code on 2026-11-14 (paths relative to the repos
   the stable prefix (`ai.promptCaching`); both switched on at launch (`AI-LAUNCH-SWITCH-ON.md` step 2).
 - Checks before a draft is shown: health or safeguarding words the model introduced, ratings against
   the sport's attributes and scale, the language; a failure is regenerated once, then held with no
-  text kept (`services/academorix/assistant/src/modules/capabilities/functions/checks.function.ts:1-10,98-109`).
+  text kept (`services/academorix/insights/assistant/src/modules/capabilities/functions/checks.function.ts:1-10,98-109`).
 - Audit: an `ai_usage` row and an `ai.generated` event with ids and counts, never text (`api.ts:691`);
   the family access-log line "Academorix AI drafted from <source> for <member>" (`ai-access-log.ts`).
 - Retention: drafts 90 days (`drafts.ts:20-23`), saved conversations 90 days, usage rows 13 months then
@@ -131,7 +131,7 @@ coach brief daily at 04:00 UTC (08:00 in the UAE) and the family weekly summary 
 (`workflows/rules.ts:1-14`); term report drafts for each coach, never sent to families by the system;
 `assistant.tool_executed` audit with ids only.
 
-**Vision** (`services/vision/video-analysis`, ADR 0041/0045): players and ball detected and tracked,
+**Vision** (`services/academorix/coaching/video-analysis`, ADR 0041/0045): players and ball detected and tracked,
 identity from shirt numbers plus the coach's confirmation, events (sprint, pass, shot, possession,
 press), metrics with a confidence; families see only their own child's coach-approved numbers at 0.7
 or above; opponents anonymous; only video-consented athletes identified; no faces, no face recognition,
@@ -143,7 +143,7 @@ its EU GPU addendum). Highlights: everyone except kept, consented
 players blurred, a clip that would show anyone else is refused, no audio, a coach approves each reel.
 Wearables (Footbar, football): a fixed rule (`suggestAttributeDeltas`) turns measured data into
 suggested player-card changes; approving only pre-fills the coach's assessment
-(`services/academorix/development/README.md:107-127`).
+(`services/academorix/coaching/player-development/README.md:107-127`).
 
 **Controls**: Sidekick credits a month from the price book (`AI_TOKEN_CREDITS_PER_MONTH`: Starter
 500, Pro 1,000, Business 2,000, Enterprise 6,000; trial 300) and Video Analytics hours (2 / 4 / 8 / 24);
@@ -172,7 +172,7 @@ the Assistant they frame the morning panel and run into the prepared action; in 
 step spine to a press; in Vision they resolve back into a video frame and draw the players' tracks; in
 Controls they fill the credit meter; in Safety they settle into the UAE store, trace the one exception
 out and back, and finally draw the retention chart. Lime on Night in dark; ink and dark limes on the
-pale-lime illustration panel on Paper (the illustration grammar of `apps/academorix/docs/src/internal/standards/ui.md`).
+pale-lime illustration panel on Paper (the illustration grammar of `apps/academorix/help/src/internal/standards/ui.md`).
 
 **Layout.** Desktop (≥ 1100px): a sticky chapter rail on the start side (chapter, local time, the
 steps of the open chapter), the sticky square stage in the middle, step cards scrolling on the end
@@ -241,7 +241,7 @@ progress bar. What changed:
 - **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports with a cast photo
   each: football (img-004), swimming (img-009), karate (img-020), tennis (img-016), athletics
   (img-028), gymnastics (img-024). Judo has no cast photo yet; a slide is added in content when one
-  exists (at most six, apps/academorix/docs/src/internal/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
+  exists (at most six, apps/academorix/help/src/internal/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
   output for that sport (session notes, a family's weekly summary, assessment wording the coach
   decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow
   keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on keyboard focus, a

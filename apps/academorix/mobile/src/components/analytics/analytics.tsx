@@ -20,7 +20,7 @@ import {
   clearFirstRunFlag,
   getFirstRunFlag,
   setFirstRunFlag,
-} from "../../functions/first-run-store.function";
+} from "#functions/first-run-store.function";
 import { useSession } from "../session/session";
 
 /*

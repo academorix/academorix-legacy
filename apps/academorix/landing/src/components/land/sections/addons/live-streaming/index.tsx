@@ -44,14 +44,14 @@ import type {
   AoLiveWatchSection,
 } from "@/src/constants/marketing/content";
 
-import { Head } from "../../../kit/base";
-import { demoPeople } from "../../../kit/demo-people";
-import { ExampleRow } from "../../../kit/example-controls";
-import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
-import { LandPerson } from "../../../kit/land-person";
-import { LiveMoment, Roll } from "../../../kit/motion";
-import { Rail } from "../../../kit/rail";
-import type { SectionProps } from "../../types";
+import { Head } from "#components/land/kit/base";
+import { demoPeople } from "#components/land/kit/demo-people";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { LandPerson } from "#components/land/kit/land-person";
+import { LiveMoment, Roll } from "#components/land/kit/motion";
+import { Rail } from "#components/land/kit/rail";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
 import { LivePlay } from "./play-client";

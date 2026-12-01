@@ -1,5 +1,5 @@
 {
-  "$comment": "Better Stack uptime monitors and heartbeats for Academorix (ACA-8, apps/academorix/docs/src/internal/runbooks/incident.md §1). The source of truth: scripts/betterstack-sync.mjs plans and applies it (dry run by default, never deletes) and scripts/post-deploy-smoke.mjs probes the same checks after a deploy. Names only, no token or heartbeat URL.",
+  "$comment": "Better Stack uptime monitors and heartbeats for Academorix (ACA-8, apps/academorix/help/src/internal/runbooks/incident.md §1). The source of truth: scripts/betterstack-sync.mjs plans and applies it (dry run by default, never deletes) and scripts/post-deploy-smoke.mjs probes the same checks after a deploy. Names only, no token or heartbeat URL.",
   "alertPolicy": {
     "$comment": "CTO decision on ACA-8 (26 Nov): confirm a failure from at least 2 regions before an incident opens; production pages the on-call (the owner, interim until FIG-83) by phone call and email; staging by email and push only.",
     "regions": ["eu", "us", "as", "au"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The action catalogue (platform foundations, F1) -> apps/academorix/docs/src/internal/api/actions.json
+// The action catalogue (platform foundations, F1) -> apps/academorix/help/src/internal/api/actions.json
 //
 //   pnpm academorix api catalogue            write it (refuses when handlers are unread or coverage drops)
 //   pnpm academorix api catalogue --allow-drop   write it although a coverage count fell (a person decided)
@@ -13,7 +13,7 @@
 // `idempotency`, `endpoint`, `tool`, `input`, `output`), so a later move stays mechanical.
 //
 // Inputs, all committed files, so this needs no running Encore, no type checker and no secrets:
-//   apps/e2e/src/__tests__/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
+//   apps/academorix/journeys/src/__tests__/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
 //   services/**/*.ts               the handlers, read with the TypeScript parser
 //   services/**/src/service.declaration.ts, **/*.action.ts, **/*.query.ts   the encore-gen declarations:
 //                                  permission, audit action, idempotency and `meta` (risk, app, live,
@@ -29,17 +29,17 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 import {
   declaredIndex,
   readDeclarations,
-} from "../../api/functions/declaration-facts.function.mjs";
-import { createFactsReader, loadTypeScript } from "../../api/functions/handler-facts.function.mjs";
+} from "#core/api/functions/declaration-facts.function.mjs";
+import { createFactsReader, loadTypeScript } from "#core/api/functions/handler-facts.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 
-export const CATALOGUE_PATH = "apps/academorix/docs/src/internal/api/actions.json";
+export const CATALOGUE_PATH = "apps/academorix/help/src/internal/api/actions.json";
 export const CATALOGUE_VERSION = 1;
 export const RISK_LEVELS = ["L0", "L1", "L2", "L3", "L4"];
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -542,10 +542,10 @@ export function declarationReadFindings(result, duplicates = []) {
 
 /** `findings`: an array that receives the declaration findings (report-only), or null. */
 export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
-  const inventory = readJson(join(repoRoot, "apps/e2e/src/__tests__/api/inventory.json"));
+  const inventory = readJson(join(repoRoot, "apps/academorix/journeys/src/__tests__/api/inventory.json"));
   if (!inventory)
     throw new Error(
-      "apps/e2e/src/__tests__/api/inventory.json is missing: run `pnpm academorix api inventory`",
+      "apps/academorix/journeys/src/__tests__/api/inventory.json is missing: run `pnpm academorix api inventory`",
     );
   const ts = loadTypeScript(repoRoot);
   const reader = createFactsReader(ts);

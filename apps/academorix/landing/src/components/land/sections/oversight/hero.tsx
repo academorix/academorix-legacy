@@ -7,10 +7,10 @@
  * bottom edge. Phones get the board's phone crop of the same screen. The product bar above is the
  * shell's.
  */
-import { Bars, Status } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { OversightLockup } from "../../kit/oversight";
-import { Shot } from "../../kit/shot";
+import { Bars, Status } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { OversightLockup } from "#components/land/kit/oversight";
+import { Shot } from "#components/land/kit/shot";
 import type { OvsHeroSection } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

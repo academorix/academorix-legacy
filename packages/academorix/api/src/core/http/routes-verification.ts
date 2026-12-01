@@ -12,7 +12,7 @@ import type {
 } from "../platform/verification";
 import type { HttpRoutes } from "./routes";
 
-/* Identity verification requests + the academy's business check (services/platform/verification, row 17.6; badges live in routes.ts) — spread into `HTTP_ROUTES`. */
+/* Identity verification requests + the academy's business check (services/platform/identity/verification, row 17.6; badges live in routes.ts) — spread into `HTTP_ROUTES`. */
 
 interface CaseWire extends VerificationCaseSummary {
   policyVersion?: string;

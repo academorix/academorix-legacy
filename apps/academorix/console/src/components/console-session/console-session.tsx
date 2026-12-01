@@ -23,41 +23,41 @@ import {
   type ReactNode,
 } from "react";
 
-import { DESKTOP_AUTHORIZE_PATH } from "../../functions/desktop-browser-sign-in.function";
-import { invokeShell, isDesktop } from "../../functions/desktop-env.function";
+import { DESKTOP_AUTHORIZE_PATH } from "#functions/desktop-browser-sign-in.function";
+import { invokeShell, isDesktop } from "#functions/desktop-env.function";
 import {
   endDesktopSession,
   resumePendingEnd,
   shellFlag,
   type EndDeps,
-} from "../../functions/desktop-session-end.function";
-import { pendingInvite } from "../../functions/invite-flow.function";
+} from "#functions/desktop-session-end.function";
+import { pendingInvite } from "#functions/invite-flow.function";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
-import { identity } from "../../functions/identity.function";
-import { isNetworkFailure } from "../../functions/network-error.function";
-import { browserPeers, startupSessionState } from "../../functions/session-check.function";
+import { identity } from "#functions/identity.function";
+import { isNetworkFailure } from "#functions/network-error.function";
+import { browserPeers, startupSessionState } from "#functions/session-check.function";
 import {
   holdsConsoleSession,
   markSignedOut,
   onUnauthenticated,
   roleless,
   sessionStatus,
-} from "../../functions/session-status.function";
-import { clearSignedInHint, setSignedInHint } from "../../functions/signed-in-hint.function";
-import { clearMemberCaches, setLiveMember } from "../../functions/remote-config.function";
+} from "#functions/session-status.function";
+import { clearSignedInHint, setSignedInHint } from "#functions/signed-in-hint.function";
+import { clearMemberCaches, setLiveMember } from "#functions/remote-config.function";
 import {
   dropSupportToken,
   endSupportSession,
   readSupportToken,
-} from "../../functions/support-session.function";
+} from "#functions/support-session.function";
 import { clearAcademyBrand } from "../theme/theme";
 import { clearRecents } from "@/components/platform/command-center/recents";
 import { notify } from "@/components/platform/notify";
-import { takeUaePassLogout } from "../../functions/uae-pass-session.function";
-import { APP_ENV } from "../../functions/config.function";
-import { unsubscribeWebPush } from "../../functions/web-push.function";
+import { takeUaePassLogout } from "#functions/uae-pass-session.function";
+import { APP_ENV } from "#functions/config.function";
+import { unsubscribeWebPush } from "#functions/web-push.function";
 import { clearConsoleTours } from "@/components/walkthroughs/tours-store";
 
 /** Pages of the sign-in host: they decide where a signed-in person goes next. */
@@ -543,4 +543,4 @@ export function useOptionalConsoleSession(): ConsoleSession | null {
 }
 
 /** Only same-app dashboard paths are accepted as a post-sign-in destination (safe-next.ts). */
-export { safeNext } from "../../functions/safe-next.function";
+export { safeNext } from "#functions/safe-next.function";

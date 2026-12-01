@@ -16,9 +16,9 @@ import {
 
 import type { HomeSportCardsSection } from "@/src/constants/marketing/content";
 
-import { useDemoInView } from "../../kit/in-view";
-import { PlayerCardStageContext, type PlayerCardStage } from "../../kit/player-card-client";
-import { TabProgress, tabProgressState } from "../../util/tab-progress";
+import { useDemoInView } from "#components/land/kit/in-view";
+import { PlayerCardStageContext, type PlayerCardStage } from "#components/land/kit/player-card-client";
+import { TabProgress, tabProgressState } from "#components/land/util/tab-progress";
 
 type Labels = HomeSportCardsSection["labels"];
 

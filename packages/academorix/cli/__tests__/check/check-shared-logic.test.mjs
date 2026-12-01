@@ -119,7 +119,7 @@ function sitesRoot(files) {
     mkdirSync(dirname(join(root, name)), { recursive: true });
     writeFileSync(join(root, name), body);
   }
-  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/sites")], {
+  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/renderer")], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -132,23 +132,23 @@ function sitesRoot(files) {
 
 const DAY = 'export const d = new Intl.DateTimeFormat("en-GB", { day: "numeric" }).format(now);\n';
 
-test("sites: Intl is allowed in apps/sites/sites/src/functions/intl.function.ts and nowhere else in the sites", () => {
-  assert.equal(sitesRoot({ "apps/sites/sites/src/functions/intl.function.ts": DAY }).code, 0);
-  const lib = sitesRoot({ "apps/sites/sites/src/functions/offers.function.ts": DAY });
+test("sites: Intl is allowed in apps/sites/renderer/src/functions/intl.function.ts and nowhere else in the sites", () => {
+  assert.equal(sitesRoot({ "apps/sites/renderer/src/functions/intl.function.ts": DAY }).code, 0);
+  const lib = sitesRoot({ "apps/sites/renderer/src/functions/offers.function.ts": DAY });
   assert.equal(lib.code, 1, lib.out);
   assert.match(lib.out, /apps\/sites\/sites\/src\/functions\/offers\.function\.ts: 1 intl site/);
-  const component = sitesRoot({ "apps/sites/sites/src/components/site/frame.tsx": DAY });
+  const component = sitesRoot({ "apps/sites/renderer/src/components/site/frame.tsx": DAY });
   assert.equal(component.code, 1, component.out);
   // Only the formatter's own file: an intl.ts in another folder is not it.
-  assert.equal(sitesRoot({ "apps/sites/sites/components/intl.ts": DAY }).code, 1);
+  assert.equal(sitesRoot({ "apps/sites/renderer/components/intl.ts": DAY }).code, 1);
 });
 
 test("the integrations under packages/ are not read: their scripts run inside Shopify and WordPress", () => {
   const root = mkdtempSync(join(tmpdir(), "shared-logic-integrations-"));
   const files = {
-    "packages/integrations/shopify/academorix-app/assets/assets/app.js": DAY,
-    "packages/integrations/wordpress/src/core/widgets/assets/admin.js": DAY,
-    "packages/venue/venue/src/core/a.ts": DAY,
+    "packages/shared/integrations/shopify/academorix-app/assets/assets/app.js": DAY,
+    "packages/shared/integrations/wordpress/src/core/widgets/assets/admin.js": DAY,
+    "packages/shared/venue-geometry/src/core/a.ts": DAY,
   };
   for (const [name, body] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true });

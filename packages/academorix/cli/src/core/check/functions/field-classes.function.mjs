@@ -7,7 +7,7 @@ import {
   FIELD_CLASSES_PATH,
   analyse,
   render,
-} from "../../scripts/gen/field-classes.script.mjs";
+} from "#core/scripts/gen/field-classes.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {

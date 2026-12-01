@@ -13,7 +13,7 @@
 #   Fallback while the vault is not wired: repository / environment secrets of the same names. A
 #   vault value always wins; the fallback only fills a name the vault left empty.
 # A green run here does not open production.yml's gate (that reads EAS runs); for a local release
-# build the runbook (apps/academorix/docs/src/internal/runbooks/mobile-release.md §4 step 2) accepts a green run of this workflow.
+# build the runbook (apps/academorix/help/src/internal/runbooks/mobile-release.md §4 step 2) accepts a green run of this workflow.
 #
 # Suite `account-deletion` (ACA-278, CTO decision 26 Nov; runbook §4c): on the iPhone only, signs a
 # throwaway family account up on staging, deletes it in the app and checks sign-in is refused

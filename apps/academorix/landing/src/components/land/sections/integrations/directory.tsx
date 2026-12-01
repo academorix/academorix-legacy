@@ -13,10 +13,10 @@ import type {
   IntegrationsReachSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { More, Picto } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Shot } from "../../kit/shot";
+import { Icon } from "#components/land/brand/icon";
+import { More, Picto } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import {
   INTEGRATION_DIRECTORY,

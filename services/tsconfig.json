@@ -62,8 +62,8 @@
         "../packages/oversight/api/src/core/http/mock-server.ts"
       ],
       // Product packages (product move): named one by one, before the wildcard below.
-      "@academorix/venue": ["../packages/venue/venue/src/index.ts"],
-      "@academorix/venue/scene": ["../packages/venue/venue/src/core/scene/index.ts"],
+      "@academorix/venue-geometry": ["../packages/shared/venue-geometry/src/index.ts"],
+      "@academorix/venue-geometry/scene": ["../packages/shared/venue-geometry/src/core/scene/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",
         "../packages/academorix/*/src/index.ts"

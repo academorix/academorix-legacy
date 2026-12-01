@@ -400,7 +400,7 @@ export interface ServiceDeclaration {
       typeImports?: readonly TypeImport[];
       delivery?: "at-least-once" | "exactly-once";
       /**
-       * The payload's literal `version: N` (apps/academorix/docs/src/internal/standards/event-versioning.md, G22). Required unless
+       * The payload's literal `version: N` (apps/academorix/help/src/internal/standards/event-versioning.md, G22). Required unless
        * `internalJob`. A topic named `<name>-vN` has version N; a version 2 or later is a topic of its own.
        */
       version?: number;

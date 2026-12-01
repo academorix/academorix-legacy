@@ -9,7 +9,7 @@
  * - case studies and webinars are withdrawn (no page, no link; their addresses redirect
  *   permanently to `/resources`), their documents stay in the content model;
  * - the landing's own help index is gone: `/resources/help` and its entries redirect permanently
- *   to the Help Centre (apps/academorix/docs) and every "Help centre" menu link points there.
+ *   to the Help Centre (apps/academorix/help) and every "Help centre" menu link points there.
  *
  * Reads the local snapshot (what the seed imports into Sanity) and next.config.mjs.
  * Run: `node scripts/run-node-tests.mjs scripts/__tests__/resources-index.test.mjs`.
@@ -67,14 +67,14 @@ test("case studies and webinars are withdrawn and help is the Help Centre, whate
   }
 });
 
-test("the Help Centre address is the one apps/academorix/docs is served at", () => {
+test("the Help Centre address is the one apps/academorix/help is served at", () => {
   const docsSite = readFileSync(
     join(WEB, "..", "docs", "src", "functions", "site.function.ts"),
     "utf8",
   );
   assert.ok(
     docsSite.includes(`"${HELP_CENTRE_URL}"`),
-    "apps/academorix/docs/src/functions/site.function.ts SITE_URL differs",
+    "apps/academorix/help/src/functions/site.function.ts SITE_URL differs",
   );
 });
 

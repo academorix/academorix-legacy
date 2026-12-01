@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { listFiles, matchesAny } from "../../functions/runway-lib.function.mjs";
+import { listFiles, matchesAny } from "#core/runway/functions/runway-lib.function.mjs";
 
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 

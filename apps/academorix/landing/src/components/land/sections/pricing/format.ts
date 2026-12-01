@@ -5,4 +5,4 @@
  * The implementation is the landing's ONE money function (`src/constants/marketing/prices/money.constant.ts`); this
  * module keeps the components' import path.
  */
-export { formatAmount, formatPrice } from "../../../../constants/marketing/prices/money.constant";
+export { formatAmount, formatPrice } from "#constants/marketing/prices/money.constant";

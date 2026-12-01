@@ -4,11 +4,11 @@ import { Fragment } from "react";
 
 import type { HomeHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Marked } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { BrowserFrame, Lift } from "../../kit/frames";
-import { liveShotKey } from "../../kit/live-shot";
-import { Land, LiveMoment, MotionRuntime, Stagger, WipeBars, motion } from "../../kit/motion";
+import { Eyebrow, Marked } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { BrowserFrame, Lift } from "#components/land/kit/frames";
+import { liveShotKey } from "#components/land/kit/live-shot";
+import { Land, LiveMoment, MotionRuntime, Stagger, WipeBars, motion } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { HERO_BOARD_SHOT, HeroBoardShot } from "./hero-board";
 import { ShotScreen } from "./shot-parts";

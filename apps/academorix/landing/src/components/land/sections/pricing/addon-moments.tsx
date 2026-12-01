@@ -17,9 +17,9 @@ import { ArrowRight, Check, Lock, Person, ShoppingBag } from "@gravity-ui/icons"
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
 
-import { Status } from "../../kit/base";
-import { ExamplePicture, PicturePress } from "../../kit/example-picture";
-import { LandPerson } from "../../kit/land-person";
+import { Status } from "#components/land/kit/base";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { LandPerson } from "#components/land/kit/land-person";
 import { AoCrest } from "../addons/brand/crest";
 import { SignMark } from "../addons/e-signatures/sign-mark";
 import { MomentCheck, MomentPlay } from "./addon-moments-client";

@@ -16,7 +16,7 @@ import {
   parseManifests,
   readTree,
   serviceDirs,
-} from "../../scripts/gen/addon-facts.script.mjs";
+} from "#core/scripts/gen/addon-facts.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 const CHECK = "addon-manifest";

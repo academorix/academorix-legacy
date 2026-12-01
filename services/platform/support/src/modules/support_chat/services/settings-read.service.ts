@@ -2,7 +2,7 @@
 // Purpose: Reads the support.* Effective Values for the caller's academy through the Settings Service, cached and dropped on settings-changed.
 // Boundary: what settings-read.service declares and nothing the rest of the support_chat module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 

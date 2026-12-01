@@ -10,7 +10,7 @@ import {
   assistant,
   config,
   iam,
-  identity,
+  accounts as identity,
   notifications,
   safety,
   settings,
@@ -18,11 +18,11 @@ import {
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
-import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
+import { giveFamilyConsent } from "../../../../../../academorix/care/safety/src/__tests__/test-world";
 import {
   buildTestWorld,
   type TestWorld,
-} from "../../../../../../academorix/people/src/__tests__/testing";
+} from "../../../../../../academorix/academy/people/src/__tests__/testing";
 import { academyInfoOf, deliverIntent, emailFor, pushData } from "../services/core.service";
 import { NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

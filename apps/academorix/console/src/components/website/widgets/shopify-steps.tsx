@@ -13,7 +13,7 @@ import { useWidgetT } from "./strings";
  * app from Shopify, open it in Shopify admin, press Connect, an admin says yes on /connect/shopify,
  * and the app gives the blocks the site address and key). This tab is the fallback, "if you prefer,
  * or the app is not available yet": the Academorix widgets theme extension
- * (packages/integrations/shopify/academorix-widgets) lets a shop owner add a block in the theme editor and
+ * (packages/shared/integrations/shopify/academorix-widgets) lets a shop owner add a block in the theme editor and
  * paste the site address and the publishable key into its settings. The key is shown above the tabs;
  * this tab gives the five steps and the site address to copy. The shop's address is then allowed on
  * the key (the Allowed sites step), because nothing connects by itself on this route.

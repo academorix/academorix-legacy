@@ -3,9 +3,9 @@ import type { CSSProperties } from "react";
 
 import type { SafetyHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Marked, More, Title } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { Land, motion, PRESS, Wipe } from "../../kit/motion";
+import { Eyebrow, Marked, More, Title } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { Land, motion, PRESS, Wipe } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { SafetyShot } from "./parts";
 

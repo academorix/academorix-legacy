@@ -16,7 +16,7 @@ import { useAfterDelay } from "./use-after-delay";
  * empty, failed, no access and offline, and renders its children when the page has data (the
  * success state is the page itself; a finished step uses `SuccessState`). Built from `EmptyState`
  * and `ErrorState`, so a page never hand-draws its own. Failed, no access and offline replace the page,
- * so they carry the brand illustration (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always carry a brand
+ * so they carry the brand illustration (apps/academorix/help/src/internal/standards/ui.md, "Full-page states always carry a brand
  * illustration"); offline has no drawing of its own and takes `error`, the nearest.
  */
 

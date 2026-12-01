@@ -1,8 +1,8 @@
 import { Tooltip } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { ShortcutKbd } from "../../command-center/shortcut-kbd";
-import type { CommandShortcut } from "../../command-center/registry";
+import { ShortcutKbd } from "#components/platform/command-center/shortcut-kbd";
+import type { CommandShortcut } from "#components/platform/command-center/registry";
 
 /** A tooltip for an icon-only rail button: its name and, when it has one, its key cap (ui.md, Keyboard keys). */
 export function RailTip({

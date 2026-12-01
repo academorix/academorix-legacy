@@ -15,7 +15,7 @@
  * CI's selection, over-selecting rather than missing:
  *   1. any change to a foundation every test stands on runs the FULL suite: services/platform/service-kit/**,
  *      services/scripts/** (the test runner, the shard packing and its weights), the auth handler
- *      (services/id/identity/src/modules/identity/services/auth.service.ts: the one Gateway in front of every service), the app's top-level
+ *      (services/platform/identity/accounts/src/modules/identity/services/auth.service.ts: the one Gateway in front of every service), the app's top-level
  *      files (encore.app, package.json, tsconfig.json, vite.config.ts …), a workspace package the
  *      backend depends on (directly or through another package), the lockfile and root manifests,
  *      backend.yml, the CI actions, and this file;
@@ -23,7 +23,7 @@
  *        - a changed test file runs, and every test file of a changed service (the nearest
  *          encore.service.ts above the file);
  *        - ALWAYS: the tests that read the code base itself run on every backend change; READS: a
- *          change to data a test reads at run time outside services/ (locales, apps/academorix/docs/src/internal/domain-connect,
+ *          change to data a test reads at run time outside services/ (locales, apps/academorix/help/src/internal/domain-connect,
  *          apps/ and packages/ sources) runs that test;
  *        - a changed migration runs the files reaching its database by name (SQLDatabase.named);
  *        - a path git would quote (non-ASCII, control characters) or with spaces runs everything;
@@ -106,7 +106,7 @@ export const SMOKE_TEST = "platform/service-kit/__tests__/errors.test.ts";
  * The app's single authHandler and Gateway: every authenticated endpoint of every service runs behind
  * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
  */
-export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.service.ts";
+export const AUTH_HANDLER = "services/platform/identity/accounts/src/modules/identity/services/auth.service.ts";
 /** Never selected: it runs on its own (seed-coverage.yml "encore test (seed)", SEED_COVERAGE=1). */
 export const SEPARATE = new Set(["platform/service-kit/seed/__tests__/coverage.test.ts"]);
 
@@ -185,7 +185,7 @@ export const READS = {
     "packages/academorix/emails/",
   ],
   "platform/service-kit/__tests__/provider-mode.test.ts": [
-    "apps/e2e/src/__tests__/preview/support/",
+    "apps/academorix/journeys/src/__tests__/preview/support/",
   ],
   "platform/config/src/__tests__/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/src/__tests__/catalog-coverage.test.ts": [
@@ -198,25 +198,25 @@ export const READS = {
   ],
   "id/identity/src/__tests__/trusted-origins.test.ts": [
     "apps/",
-    "apps/academorix/docs/src/internal/runbooks/",
+    "apps/academorix/help/src/internal/runbooks/",
     "services/platform/service-kit/seed/",
   ],
   // Reads video-analysis's migration files (a table a later migration adds must be excused or filled): a change
   // to them runs it.
   "platform/service-kit/seed/__tests__/video-coverage-exempt.test.ts": [
-    "services/vision/video-analysis/src/database/migrations/",
+    "services/academorix/coaching/video-analysis/src/database/migrations/",
   ],
   "platform/ai/src/modules/ai/__tests__/bedrock-route-gate.test.ts": [
-    "apps/academorix/docs/src/internal/policies/legal/",
+    "apps/academorix/help/src/internal/policies/legal/",
   ],
   "platform/settings/src/modules/settings/__tests__/product-registration.test.ts": [
     "packages/academorix/cli/src/config/structure/product-units.json",
   ],
   "platform/tenancy/src/__tests__/requirements-documents.test.ts": [
-    "apps/academorix/docs/src/internal/policies/legal/",
+    "apps/academorix/help/src/internal/policies/legal/",
   ],
   "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts": [
-    "apps/academorix/docs/src/internal/domain-connect/",
+    "apps/academorix/help/src/internal/domain-connect/",
   ],
   "sites/website/src/modules/site_control/__tests__/locales.test.ts": [
     "packages/academorix/api/src/core/comms/website.ts",
@@ -815,7 +815,7 @@ export function shardPlan(selection, weights) {
 /**
  * ACA-2356 step 3 (CI speed): at most this many per-service jobs for an affected selection, the most the duration
  * planner ever makes (FULL_SHARDS). Every job pays one Encore start (setup, install, the app's build, its own Postgres
- * container: about 5 minutes, apps/academorix/docs/src/internal/runbooks/ci.md §6), so a change reaching more rows than that runs on the duration
+ * container: about 5 minutes, apps/academorix/help/src/internal/runbooks/ci.md §6), so a change reaching more rows than that runs on the duration
  * shards (shardPlan) instead.
  */
 export const MAX_SERVICE_JOBS = FULL_SHARDS;

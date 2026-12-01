@@ -19,7 +19,7 @@ vi.mock("react-native-reanimated", () => ({
 }));
 
 import * as Haptics from "../haptics.function";
-import { resolveReducedMotion } from "../../components/motion/motion";
+import { resolveReducedMotion } from "#components/motion/motion";
 
 /* spec 057 V.24: one haptics wrapper and one reduce-motion hook, both following the member. */
 

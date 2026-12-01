@@ -6,7 +6,7 @@ import { useEffect, type Dispatch } from "react";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { useT } from "@/components/i18n/i18n";
 
-import { openJobs } from "../../events";
+import { openJobs } from "#components/platform/events";
 import type { SheetId, WorkbookAction } from "./workbook-model";
 
 /**

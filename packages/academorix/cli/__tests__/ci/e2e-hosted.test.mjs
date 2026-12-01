@@ -66,7 +66,7 @@ test("browser rows install Chromium with its system libraries; failures keep the
     const chromium = steps.find((s) => s.name === "Chromium");
     assert.equal(
       chromium.run.trim(),
-      "pnpm --filter @academorix/e2e exec playwright install --with-deps chromium",
+      "pnpm --filter @academorix/journeys exec playwright install --with-deps chromium",
     );
     const upload = steps.find((s) => String(s.uses).startsWith("actions/upload-artifact@"));
     assert.match(upload.with.path, /apps\/e2e\/playwright-report/);

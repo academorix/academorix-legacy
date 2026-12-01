@@ -2,8 +2,8 @@ import type {
   BoundaryFinding,
   BoundaryImportApi,
   BoundaryImportJob,
-} from "../../contracts/boundary-import";
-import type { BoundarySet } from "../../contracts/settings";
+} from "#contracts/boundary-import";
+import type { BoundarySet } from "#contracts/settings";
 import { ApiError } from "../errors";
 import { adminOf, recordAudit, type StoredBoundarySet } from "./admin-state";
 import { LEAVES, LOCAL_NOW } from "./base";

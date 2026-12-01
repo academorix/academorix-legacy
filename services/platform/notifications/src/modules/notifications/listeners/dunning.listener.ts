@@ -1,7 +1,7 @@
 import { notificationIntent } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 
-import { dunningStageReached, type DunningStageV1 } from "../../../../../tenancy/src/infra/topics";
+import { dunningStageReached, type DunningStageV1 } from "../../../../../identity/tenancy/src/infra/topics";
 import { deliverIntent } from "../services/core.service";
 
 /*

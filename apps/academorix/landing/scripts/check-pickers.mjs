@@ -226,7 +226,7 @@ function main() {
     console.error(`check-pickers: ${problems.length} problem(s)\n`);
     for (const p of problems) console.error(`  ${p}`);
     console.error(
-      "\nSee apps/academorix/docs/src/internal/standards/ui.md, Choosing a value, and AGENTS.md rule 11.",
+      "\nSee apps/academorix/help/src/internal/standards/ui.md, Choosing a value, and AGENTS.md rule 11.",
     );
     process.exit(1);
   }

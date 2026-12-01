@@ -7,7 +7,7 @@ import { APP_ENV, APP_VERSION } from "./config.function";
 import type * as SentrySdk from "./sentry-sdk.function";
 
 /*
- * Error reporting (backlog 1.3), mirror of the mobile rules (apps/academorix/docs/src/internal/adr/0008-sentry-mobile-errors.md).
+ * Error reporting (backlog 1.3), mirror of the mobile rules (apps/academorix/help/src/internal/adr/0008-sentry-mobile-errors.md).
  * `VITE_SENTRY_DSN` is public configuration (a DSN only lets a client send events), set per build
  * environment; without it nothing is initialised. No personal data: no user, no IP, no cookies,
  * no query strings, no ids, emails, dates or long numbers in a URL, route or message (the same

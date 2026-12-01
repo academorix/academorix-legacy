@@ -2,8 +2,8 @@ import { cn } from "@heroui/styles";
 
 import type { HomeWebsitesSection } from "@/src/constants/marketing/content";
 
-import { Cap, Eyebrow, More, Section, Status, Title } from "../../kit/base";
-import { MotionRuntime } from "../../kit/motion";
+import { Cap, Eyebrow, More, Section, Status, Title } from "#components/land/kit/base";
+import { MotionRuntime } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { AcademyFrame } from "./websites-client";
 

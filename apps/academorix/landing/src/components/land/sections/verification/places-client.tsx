@@ -9,7 +9,7 @@
 import { Tabs } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { SliderLocale } from "../../util/slider-locale";
+import { SliderLocale } from "#components/land/util/slider-locale";
 
 export function PlacesTabs({
   label,

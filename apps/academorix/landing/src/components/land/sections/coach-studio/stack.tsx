@@ -25,7 +25,7 @@ import type {
   StudioLayerWords,
 } from "@/src/constants/marketing/content";
 
-import { AiMark } from "../../brand/ai-mark";
+import { AiMark } from "#components/land/brand/ai-mark";
 import { LayerArt, Lines, planeOf } from "./layers-art";
 
 const RAD = Math.PI / 180;

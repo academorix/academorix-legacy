@@ -19,7 +19,7 @@ import type { PublicSiteDocument } from "./site-v2";
  *
  * Storage and checks live in platform/tenancy (`org_site_hubs`, org-site-hub.ts); the public read
  * rides on marketing's `/sites/resolve` as a v2 document with no pages and an `orgHub` part, so the
- * sites Worker draws it as a generated page (apps/sites/sites components/site/generated/org.tsx).
+ * sites Worker draws it as a generated page (apps/sites/renderer components/site/generated/org.tsx).
  *
  * Map: the static map drawn by the site stays the default (open decision D). An interactive map
  * loads only after the visitor's explicit yes, from a provider on the sub-processor list. No

@@ -19,10 +19,10 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Head, Status } from "../../kit/base";
-import type { StatusWords } from "../../kit/shot";
-import { Cta } from "../../kit/cta";
-import { useSiteCopy } from "../../util/site-copy";
+import { Head, Status } from "#components/land/kit/base";
+import type { StatusWords } from "#components/land/kit/shot";
+import { Cta } from "#components/land/kit/cta";
+import { useSiteCopy } from "#components/land/util/site-copy";
 import { Amounts } from "./amounts";
 import { formatPrice } from "./format";
 import { BillingSwitch } from "./controls";

@@ -79,7 +79,7 @@
 # Owner steps (once):
 #   1. expo.dev, account academorix: robot user "box1-eas" with the Developer role, and its token (done 29 Nov).
 #   2. Infisical, project academorix-box-deploy, environment prod, folder /box/deploy: secret EXPO_TOKEN (done 29 Nov).
-#   3. On box 1 (exact commands: apps/academorix/docs/src/internal/runbooks/mobile-release.md, section 4f, short commands pasted one at a time,
+#   3. On box 1 (exact commands: apps/academorix/help/src/internal/runbooks/mobile-release.md, section 4f, short commands pasted one at a time,
 #      each with a CHECK line): install this file as /usr/local/lib/academorix-deploy/academorix-mobile-build-<short id>
 #      (+ the academorix-mobile-build symlink, the /usr/local/bin link and a sudoers line), eas-cli 27.11.0 under
 #      /usr/local/lib/academorix-deploy/eas-cli-27.11.0 (symlink eas-cli; npm ci --ignore-scripts from the committed
@@ -559,7 +559,7 @@ log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeou
 #      $EAS_CLI_VERSION, and node_modules/eas-cli/package.json says the same version.
 verify_eas_cli() {
   local dir="$tools_dir/eas-cli" src="packages/academorix/cli/src/core/scripts/box/eas-cli" f want have
-  local step="eas-cli $EAS_CLI_VERSION: run the eas-cli block of apps/academorix/docs/src/internal/runbooks/mobile-release.md section 4f (npm ci --ignore-scripts from the committed lockfile into $dir; nothing from PATH is used)"
+  local step="eas-cli $EAS_CLI_VERSION: run the eas-cli block of apps/academorix/help/src/internal/runbooks/mobile-release.md section 4f (npm ci --ignore-scripts from the committed lockfile into $dir; nothing from PATH is used)"
   eas_bin="" eas_lock_sha=""
   for f in package.json package-lock.json; do
     want="$(hub_git show "refs/heads/$reviewed:$src/$f" 2>/dev/null | sha256sum | cut -d' ' -f1)" || want=""
@@ -642,7 +642,7 @@ if [ "$platform" = android ]; then
     *) owner_steps+=("Java 17 is missing: sudo apt-get install -y openjdk-17-jre-headless (then java -version must show version \"17)") ;;
   esac
   if [ ! -r "$jar" ]; then
-    owner_steps+=("bundletool $BUNDLETOOL_VERSION: $jar is missing; run the bundletool steps of apps/academorix/docs/src/internal/runbooks/mobile-release.md section 4f (download to /work/tmp, sha256sum -c against $BUNDLETOOL_PIN, copy into the new folder $tools_dir/bundletool-$BUNDLETOOL_VERSION, ln -sfn $tools_dir/bundletool)")
+    owner_steps+=("bundletool $BUNDLETOOL_VERSION: $jar is missing; run the bundletool steps of apps/academorix/help/src/internal/runbooks/mobile-release.md section 4f (download to /work/tmp, sha256sum -c against $BUNDLETOOL_PIN, copy into the new folder $tools_dir/bundletool-$BUNDLETOOL_VERSION, ln -sfn $tools_dir/bundletool)")
   else
     jar_have="$(sha256sum -- "$jar" | cut -d' ' -f1)"
     [ "$jar_have" = "$jar_pin" ] || fail 1 "bundletool jar $jar has sha256 $jar_have, not the pinned $jar_pin (bundletool $BUNDLETOOL_VERSION); replace it"

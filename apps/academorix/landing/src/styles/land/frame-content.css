@@ -7,7 +7,7 @@
      `--surface` with ONE fine edge and no shadow; no third grey; a table's header is muted, small and
      tracked on the same surface with a hairline below; a focused / hovered row is a TINT of the surface
      (the accent's soft tone), never grey and never a bar on one side;
-   - FEEDBACK FAMILY (`@academorix/ui/feedback.css`, apps/academorix/docs/src/internal/standards/ui.md "Feedback"): a notice or a toast
+   - FEEDBACK FAMILY (`@academorix/ui/feedback.css`, apps/academorix/help/src/internal/standards/ui.md "Feedback"): a notice or a toast
      is one soft tint, ONE fine edge all the way round, the surface corner, one icon; there is no info
      colour (the `new` notice is drawn neutral); in dark the icon takes the base status colour.
    An edge is drawn as an inset ring (`box-shadow: inset 0 0 0 1px`), never a border, so the captured

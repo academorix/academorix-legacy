@@ -2,30 +2,30 @@
 // Purpose: `academorix structure apps`: plans and applies moving every app to the 19 Nov layout (src/{boot,build,components/<name>/,constants,functions,stores,types,styles}, tests in __tests__), framework paths kept.
 // Boundary: --plan writes .generated/structure/apps.json (--plan --app <name> --from <base> plans that one app from the base commit's files); --apply [--app <name>] applies the committed plan (idempotent: a second run moves nothing); --check fails while the tree differs from the plan or a move or fixup is pending.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import {
   applyApp,
   pendingFixups,
   pendingMoves,
   pendingRegenerations,
-} from "../../structure/functions/apps-apply.function.mjs";
-import { buildAppsPlan } from "../../structure/functions/apps-plan.function.mjs";
+} from "#core/structure/functions/apps-apply.function.mjs";
+import { buildAppsPlan } from "#core/structure/functions/apps-plan.function.mjs";
 import {
   applyProducts,
   pendingProducts,
   placeOf,
   regenerateProductMap,
   readProducts,
-} from "../../structure/functions/apps-products.function.mjs";
+} from "#core/structure/functions/apps-products.function.mjs";
 import {
   planFile,
   runStructure,
   structureOptions,
-} from "../../functions/structure-plan.function.mjs";
+} from "#core/functions/structure-plan.function.mjs";
 
 const layoutFile = join(
   dirname(fileURLToPath(import.meta.url)),

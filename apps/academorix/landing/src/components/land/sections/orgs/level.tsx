@@ -7,7 +7,7 @@
  */
 import type { EntLevelSection } from "@/src/constants/marketing/content";
 
-import { CountryFlag } from "../../kit/country-flag";
+import { CountryFlag } from "#components/land/kit/country-flag";
 import type { SectionProps } from "../types";
 import { EntChip, EntLabel, EntPart, EntSec } from "./parts";
 

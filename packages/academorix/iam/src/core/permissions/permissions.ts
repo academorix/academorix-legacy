@@ -301,7 +301,7 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "studio.team.edit": { group: "Coaching", label: "Edit a team's boards, plans and lineups" },
   "studio.academy.edit": { group: "Coaching", label: "Edit the academy drill library" },
   "playercard.assess": { group: "Coaching", label: "Assess athletes (player card)" },
-  // Media day (services/showcase/mediaday): AI studio portraits of athletes. Owners / admins
+  // Media day (services/academorix/coaching/media-day): AI studio portraits of athletes. Owners / admins
   // through "*"; not restricted. Guardian and athlete permissions come with the review flow.
   "mediaday.manage": {
     group: "Media",
@@ -395,7 +395,7 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
   // permission (any staff role, tenancy/staff-photos.ts).
   "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
-  // Workforce (services/workforce/workforce): the duty rota, swaps, availability, leave and
+  // Workforce (services/academorix/operations/shifts): the duty rota, swaps, availability, leave and
   // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
   "workforce.view": {
     group: "Staff",
@@ -422,7 +422,7 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
   "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
 
-  // --- Planner by Academorix: plans for a new venue or a change (services/planner/planner) ----
+  // --- Planner by Academorix: plans for a new venue or a change (services/academorix/operations/venue-planner) ----
   // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).
   "planning.plan": {
     group: "Planner",

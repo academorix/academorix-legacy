@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // UserPromptSubmit: one-line pointers keyed on what the prompt is about. Cheap, never blocks.
-// Boundary: text only; each hint points at AGENTS.md or apps/academorix/docs/src/internal/standards, it does not restate them.
+// Boundary: text only; each hint points at AGENTS.md or apps/academorix/help/src/internal/standards, it does not restate them.
 import { readStdin, context } from "./_io.mjs";
 
 const input = await readStdin();
@@ -10,7 +10,7 @@ const has = (...ws) => ws.some((w) => p.includes(w));
 
 if (has("screen", "component", "page", "console", "mobile", "email", "pdf", "heroui", "design"))
   hints.push(
-    "UI: read apps/academorix/docs/src/internal/standards/ui.md first. Brand package and theme tokens only; HeroUI / HeroUI Pro on web, HeroUI Native / Native Pro on mobile; platform primitives first (AGENTS.md rules 6, 7, 11).",
+    "UI: read apps/academorix/help/src/internal/standards/ui.md first. Brand package and theme tokens only; HeroUI / HeroUI Pro on web, HeroUI Native / Native Pro on mobile; platform primitives first (AGENTS.md rules 6, 7, 11).",
   );
 if (has("endpoint", "api", "hook", "mutation", "query", "fetch"))
   hints.push(
@@ -30,7 +30,7 @@ if (has("secret", "token", "credential", "api key", ".env"))
   );
 if (has("move", "rename", "layout", "folder", "structure", "reorgani"))
   hints.push(
-    "Layout: apps/academorix/docs/src/internal/standards/repo-layout.md is the rule. Bulk moves are idempotent scripts (`pnpm academorix structure <area> --plan | --apply`), with no behaviour change.",
+    "Layout: apps/academorix/help/src/internal/standards/repo-layout.md is the rule. Bulk moves are idempotent scripts (`pnpm academorix structure <area> --plan | --apply`), with no behaviour change.",
   );
 if (has("commit", "push", "merge", "branch", "pull request", "rebase"))
   hints.push(

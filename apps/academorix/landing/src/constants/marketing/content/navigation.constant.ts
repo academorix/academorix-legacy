@@ -18,14 +18,14 @@ import {
   SIGN_IN_CONTENT_HREF,
   START_TRIAL_HREF,
   STATUS_URL,
-} from "../../../functions/marketing/site.function";
+} from "#functions/marketing/site.function";
 import {
   BRIEFS,
   EXPLORE_LABELS,
   PRODUCT_BAR_DEFAULTS,
   PRODUCT_BAR_PAGES,
   type ProductBarPage,
-} from "../../../functions/marketing/product-bar.function";
+} from "#functions/marketing/product-bar.function";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections.constant";
 import { LOCAL_LIBRARY } from "./library";
 import type {
@@ -283,7 +283,7 @@ const RESOURCES: NavItem[] = [
   {
     title: "Help centre",
     description: "Answers for staff and families",
-    // The Help Centre app (apps/academorix/docs): an outside link.
+    // The Help Centre app (apps/academorix/help): an outside link.
     href: HELP_CENTRE_URL,
     glyph: "comments",
   },

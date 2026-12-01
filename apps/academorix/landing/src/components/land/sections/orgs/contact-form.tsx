@@ -35,8 +35,8 @@ import type {
   EntContactSection,
 } from "@/src/constants/marketing/content";
 
-import { fromSubmit, useLandForm } from "../../kit/use-land-form";
-import { FormAlert, Honeypot } from "../../util/honeypot";
+import { fromSubmit, useLandForm } from "#components/land/kit/use-land-form";
+import { FormAlert, Honeypot } from "#components/land/util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

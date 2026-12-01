@@ -1,7 +1,7 @@
 import type { RoleRulesSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { Shot } from "../../kit/shot";
+import { Section } from "#components/land/kit/base";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { Art } from "./art";
 import { withFacts } from "./facts";

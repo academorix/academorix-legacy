@@ -14,9 +14,9 @@ import type {
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
 
-import { Status } from "../../kit/base";
-import { LiveMoment } from "../../kit/motion";
-import { providerMarkFor } from "../../kit/provider";
+import { Status } from "#components/land/kit/base";
+import { LiveMoment } from "#components/land/kit/motion";
+import { providerMarkFor } from "#components/land/kit/provider";
 import { ProviderTile } from "../integrations/provider-mark";
 import { ANCHOR_CLASS, MarkTitle, Pic } from "../modules/parts";
 

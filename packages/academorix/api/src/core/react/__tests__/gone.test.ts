@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiError } from "../../errors";
+import { ApiError } from "#core/errors";
 import { withoutGone } from "../gone";
 
 describe("withoutGone", () => {

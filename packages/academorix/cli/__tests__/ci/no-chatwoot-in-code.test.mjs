@@ -129,7 +129,7 @@ const ALLOWED = new Map([
     "the services layout record: it names the old paths of the modules it placed, the retired ones among them",
   ],
   [
-    "apps/academorix/docs/src/internal/standards/member-standard-maps/platform-support.json",
+    "apps/academorix/help/src/internal/standards/member-standard-maps/platform-support.json",
     "documentation: the member-standard map of platform/support (it lived in docs/, outside the code roots, before the restructure)",
   ],
   [

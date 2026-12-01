@@ -1,6 +1,6 @@
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
-import { commerce, identity, notifications } from "~encore/clients";
+import { commerce, accounts as identity, notifications } from "~encore/clients";
 
 import { db } from "../../../infra/database";
 import { cachedDeepCheck } from "../functions/deep-health.function";
@@ -13,7 +13,7 @@ export interface HealthResponse {
 
 /**
  * Public by design: the Better Stack uptime monitor on `api.academorix.com/health`
- * (apps/academorix/docs/src/internal/runbooks/incident.md). 200 means the gateway, a service and its database answer; a
+ * (apps/academorix/help/src/internal/runbooks/incident.md). 200 means the gateway, a service and its database answer; a
  * database failure throws, so the monitor sees a 5xx. Reveals nothing about the app.
  */
 export const health = api(

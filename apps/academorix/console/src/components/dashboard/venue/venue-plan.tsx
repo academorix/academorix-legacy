@@ -4,7 +4,7 @@ import {
   type VenueLive,
   type VenueModel,
   type VenuePin,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 import { useMemo, type KeyboardEvent } from "react";
 import "./venue-plan.css";
 

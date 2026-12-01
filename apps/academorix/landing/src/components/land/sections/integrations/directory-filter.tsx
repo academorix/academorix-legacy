@@ -17,7 +17,7 @@ import type {
   IntegrationsWordsSection,
 } from "@/src/constants/marketing/content";
 
-import { More } from "../../kit/base";
+import { More } from "#components/land/kit/base";
 import {
   INTEGRATION_CATEGORIES,
   INTEGRATION_DIRECTORY,

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AcademorixClient } from "../../client";
+import type { AcademorixClient } from "#core/client";
 import type { SavedClipView } from "../saved-clips";
-import { idempotentWriteOptions } from "../../react/idempotent-write";
-import { savedClipKeys, savedEntryFor } from "../../react/saved-clips";
+import { idempotentWriteOptions } from "#core/react/idempotent-write";
+import { savedClipKeys, savedEntryFor } from "#core/react/saved-clips";
 
 const entry = (over: Partial<SavedClipView>): SavedClipView => ({
   id: "svc_1",

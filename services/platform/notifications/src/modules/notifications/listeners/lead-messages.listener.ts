@@ -4,13 +4,13 @@ import { withTenant } from "@academorix/db";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { identity } from "~encore/clients";
+import { accounts as identity } from "~encore/clients";
 
 import { authAs } from "#lib/synthetic-auth";
 import {
   leadMessageRequested,
   type LeadMessageRequestedV1,
-} from "../../../../../../academorix/people/src/infra/topics";
+} from "../../../../../../academorix/academy/people/src/infra/topics";
 import { sendEmail, type SendOutcome } from "../services/channels.service";
 import { academyOf, emailAcademy, smsCallbackUrl } from "../services/core.service";
 import { getOrm } from "../../../database/orm";

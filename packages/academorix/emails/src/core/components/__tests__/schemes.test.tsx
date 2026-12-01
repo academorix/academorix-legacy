@@ -18,11 +18,11 @@ import {
   type Academy,
   type EmailTemplateName,
   type EmailTemplates,
-} from "../../../index";
-import { color, dark } from "../../tokens";
+} from "#index";
+import { color, dark } from "#core/tokens";
 
 /*
- * Light and dark (apps/academorix/docs/src/internal/standards/emails.md "Light and dark"). Every template is rendered for a set of
+ * Light and dark (apps/academorix/help/src/internal/standards/emails.md "Light and dark"). Every template is rendered for a set of
  * academy colours and audited from the HTML that would be sent: both schemes declared, every
  * text colour readable on its ground in the light scheme, in the dark scheme and after a forced
  * dark mode (a model), and no colour set anywhere without a scheme hook.
@@ -196,7 +196,7 @@ function audit(html: string): string[] {
   // Nothing is fetched but the academy's logo or Academorix's app icon.
   need(!/<img[^>]*bars/.test(html), "the bars are an image");
 
-  // One surface (apps/academorix/docs/src/internal/standards/ui.md 5g.12 "Email"): no band, no card on a band, no inset box.
+  // One surface (apps/academorix/help/src/internal/standards/ui.md 5g.12 "Email"): no band, no card on a band, no inset box.
   need(!/ax-header|ax-card/.test(html), "a header band or an inner card is back");
   need(withHook(els, h.sheet).length === 1, "more than one sheet");
   // No dark block in the light scheme: a client that recolours mail turns it light (the Zoho
@@ -644,7 +644,7 @@ iframe{display:block;height:640px;border:1px solid #c9ccc4;border-radius:6px;bac
 <p>Generated from <code>@academorix/emails</code> by <code>src/core/components/__tests__/schemes.test.tsx</code>. Do not edit by hand. Regenerate with <code>UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/core/components/__tests__/schemes.test.tsx</code>.</p>
 <p>Every template with its sample data. Academy templates are shown for two academy colours (purple is the palette the theming package gives a #7C3AED academy; gold is the raw colour, to show a light brand colour), Academorix's own mail in Academorix's colours, and the three account mails that take either frame in both.</p>
 <p><strong>Phone</strong> is the light scheme at 375 px: one surface edge to edge, the layout every client gets without media queries. The other columns are 620 px wide, where the message is one centred card.</p>
-<p><strong>Light</strong> and <strong>Dark</strong> are the two schemes the email declares, as a client that honours them shows them. <strong>Forced dark (simulation)</strong> is the light scheme after a model of a client that recolours an email itself: it flips the lightness of every colour and leaves images and locked image tiles alone. It is a simulation in this browser, not a rendering by Gmail, Outlook, Zoho or any other client; see apps/academorix/docs/src/internal/standards/emails.md for what has not been tested in a real client.</p>
+<p><strong>Light</strong> and <strong>Dark</strong> are the two schemes the email declares, as a client that honours them shows them. <strong>Forced dark (simulation)</strong> is the light scheme after a model of a client that recolours an email itself: it flips the lightness of every colour and leaves images and locked image tiles alone. It is a simulation in this browser, not a rendering by Gmail, Outlook, Zoho or any other client; see apps/academorix/help/src/internal/standards/emails.md for what has not been tested in a real client.</p>
 </header>
 <main id="sheet"></main>
 <script type="application/json" id="docs">${data}</script>

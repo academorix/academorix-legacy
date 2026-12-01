@@ -2,12 +2,12 @@ import { cn } from "@heroui/styles";
 
 import type { GrowHeroSection } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Actions, Cta } from "../../kit/cta";
-import { FamilyLockup } from "../../kit/family";
-import { shotForLocale } from "../../kit/live-shot-variants";
-import { MotionRuntime, Wipe } from "../../kit/motion";
-import { SmartLink } from "../../util/smart-link";
+import { Icon } from "#components/land/brand/icon";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { FamilyLockup } from "#components/land/kit/family";
+import { shotForLocale } from "#components/land/kit/live-shot-variants";
+import { MotionRuntime, Wipe } from "#components/land/kit/motion";
+import { SmartLink } from "#components/land/util/smart-link";
 import { MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
 import { Chip, GrowLabel, sectionId, Tile } from "./parts";

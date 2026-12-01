@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /*
  * Ops > Website > Prices: the screen's own words (board OpsPricesCatalogue), English and Arabic.

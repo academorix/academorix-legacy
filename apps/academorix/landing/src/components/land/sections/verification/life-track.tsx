@@ -9,7 +9,7 @@
 import { cn } from "@heroui/styles";
 import { useRef, type ReactNode } from "react";
 
-import { useDemoInView } from "../../kit/in-view";
+import { useDemoInView } from "#components/land/kit/in-view";
 
 export function LifeTrack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

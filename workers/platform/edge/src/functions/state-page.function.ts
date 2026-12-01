@@ -1,9 +1,9 @@
-// The edge's own full-page state (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always carry a brand
+// The edge's own full-page state (apps/academorix/help/src/internal/standards/ui.md, "Full-page states always carry a brand
 // illustration"): the page a visitor gets for a host nobody serves (an unknown host, a reserved one,
 // one that stays out of the edge). Never the console. The brand drawing, a heading, one line, then one
 // action. Pure and import-free (no framework, no script, no cookie, no third-party file): it carries
 // its own small style, the same tokens and layout as the academy-sites Worker's own pages
-// (apps/sites/sites/src/functions/state-page.function.ts, the pattern this follows).
+// (apps/sites/renderer/src/functions/state-page.function.ts, the pattern this follows).
 //
 // The drawing is the brand set's own markup (src/functions/state-art.function.ts), decorative (`aria-hidden`, no pointer
 // events), painted with the set's light or dark colours by the visitor's colour scheme and mirrored in

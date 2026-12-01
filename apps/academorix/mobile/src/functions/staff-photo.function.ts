@@ -11,7 +11,7 @@ import type { Tone } from "@/src/components/ui/pill";
 import type { AcademorixMessageKey } from "../types/message.type";
 
 /*
- * Staff official photos on the phone (owner decision 2026-11-14; apps/academorix/docs/src/internal/standards/ui.md "Avatars" ›
+ * Staff official photos on the phone (owner decision 2026-11-14; apps/academorix/help/src/internal/standards/ui.md "Avatars" ›
  * "Staff official photos"). Pure rules for `StaffAvatar` and the "Official photo" sheet, so the
  * states are unit-tested without a device. The server decides who is staff (`eligible`) and which
  * photo anyone may see (the links answer); nothing here grants or recomputes access.

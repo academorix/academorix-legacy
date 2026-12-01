@@ -2,7 +2,7 @@
 // Purpose: Declares the two internal POST endpoints formForTarget and checkSubmission that the target's owner (people) calls with the tenant in the body.
 // Boundary: what forms-internal.action declares and nothing the rest of the forms module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 

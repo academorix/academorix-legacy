@@ -2,7 +2,7 @@ import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "@academori
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { identity, notifications } from "~encore/clients";
+import { accounts as identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { caller, requirePermission, tenantCaller } from "#lib/authz";

@@ -29,8 +29,8 @@ import { errorSentence, notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/components/i18n/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-import { StackedDrawer, useStackedOverlay } from "../../drawer";
-import { formatDate } from "../../format";
+import { StackedDrawer, useStackedOverlay } from "#components/dashboard/drawer/index";
+import { formatDate } from "#components/dashboard/format";
 import { AcademyAutonomy } from "./academy-autonomy";
 import { MemoryCard } from "./memory-card";
 import { PermissionsTab } from "./permissions-tab";

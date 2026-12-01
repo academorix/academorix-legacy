@@ -1,6 +1,6 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import en from "@academorix/i18n/locales/en.json";
-import { kindOf } from "@academorix/venue";
+import { kindOf } from "@academorix/venue-geometry";
 import { useCallback } from "react";
 
 import { useT } from "@/components/i18n/i18n";

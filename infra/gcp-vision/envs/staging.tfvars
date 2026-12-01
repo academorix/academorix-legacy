@@ -45,7 +45,7 @@ gpu_worker_image = ""
 callback_url = "https://staging.api.academorix.com/video/worker/callback"
 
 # The detector weights: the generic RF-DETR Small COCO checkpoint (Apache-2.0), in the Doha models bucket.
-# The SHA-256 is the one in the worker's weights register (workers/vision/video-analysis/src/worker/detectors/weights.py,
+# The SHA-256 is the one in the worker's weights register (workers/academorix/vision-worker/src/worker/detectors/weights.py,
 # record rfdetr-small-coco, ADR 0073); the worker hashes the fetched file and stops before any video on a
 # mismatch. The owner uploads the file (runbook section 6).
 detector_weights = "rfdetr-small-coco"

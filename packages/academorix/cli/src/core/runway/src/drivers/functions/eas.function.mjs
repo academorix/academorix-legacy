@@ -4,7 +4,7 @@
 //   production  release.yml, job mobile-build: expo-doctor, `eas build` (the unit's legacy.build.command), `eas submit`
 //   preview     previews.yml, job mobile: the JS-only `eas update` on the branch pr-<N> (needs --pr)
 //   staging     no GitHub workflow: the manual EAS workflow apps/academorix/mobile/.eas/workflows/staging.yml (run with `eas workflow:run`,
-//               as apps/academorix/docs/src/internal/runbooks/mobile-release.md says)
+//               as apps/academorix/help/src/internal/runbooks/mobile-release.md says)
 // Each command is asserted to be written in the workflow (or, for staging, the runbook) it cites.
 //
 //   explain({ unit, doc, env, root, rootDoc, options: { pr } }) -> { driver, commands, notes, equivalentTo }
@@ -23,7 +23,7 @@ import {
 
 const RELEASE = ".github/workflows/release.yml";
 const PREVIEWS = ".github/workflows/previews.yml";
-const RUNBOOK = "apps/academorix/docs/src/internal/runbooks/mobile-release.md";
+const RUNBOOK = "apps/academorix/help/src/internal/runbooks/mobile-release.md";
 const EAS_STAGING = "apps/academorix/mobile/.eas/workflows/staging.yml";
 
 /** The public values previews.yml sets for the update, as [name, the workflow's text for the value]. */

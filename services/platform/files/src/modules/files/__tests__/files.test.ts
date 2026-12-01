@@ -6,7 +6,7 @@ import { authAs, grant, idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/operations/scheduling/src/__tests__/test-world";
 import { brandAssets, careFiles } from "../services/bucket.service";
 import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";

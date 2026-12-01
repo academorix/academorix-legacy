@@ -7,9 +7,9 @@
  */
 import type { WlHeroSection } from "@/src/constants/marketing/content";
 
-import { Cap, Eyebrow, More, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Shot } from "../../kit/shot";
+import { Cap, Eyebrow, More, Status, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 
 export function WlHero({ section, site }: SectionProps<WlHeroSection>) {

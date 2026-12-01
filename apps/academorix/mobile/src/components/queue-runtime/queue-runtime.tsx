@@ -24,8 +24,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { api } from "../../functions/api.function";
-import { isOnline } from "../../functions/connectivity.function";
+import { api } from "#functions/api.function";
+import { isOnline } from "#functions/connectivity.function";
 import {
   createMutationQueue,
   type MutationQueue,
@@ -34,8 +34,8 @@ import {
   type QueueSender,
   nextDelayMs,
   observedAtOf,
-} from "../../functions/mutation-queue.function";
-import { openDeviceQueueStorage } from "../../functions/queue-device.function";
+} from "#functions/mutation-queue.function";
+import { openDeviceQueueStorage } from "#functions/queue-device.function";
 import { useSession } from "../session/session";
 
 // ——— Context —————————————————————————————————————————————————————————##

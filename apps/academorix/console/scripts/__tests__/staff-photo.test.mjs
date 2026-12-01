@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Staff official photos in the console (owner decision 2026-11-14; apps/academorix/docs/src/internal/standards/ui.md "Avatars"
+ * Staff official photos in the console (owner decision 2026-11-14; apps/academorix/help/src/internal/standards/ui.md "Avatars"
  * › "Staff official photos"): the avatar falls back to the character, families and athletes never
  * get a photo, the review queue's actions and the error codes behave, and the old admin-set
  * `profile_photo` path is gone.

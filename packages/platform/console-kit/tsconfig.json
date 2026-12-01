@@ -1,7 +1,0 @@
-{
-  "extends": "../../../packages/academorix/typescript-config/base.json",
-  "compilerOptions": {
-    "types": []
-  },
-  "include": ["src"]
-}

@@ -18,7 +18,7 @@ import {
   newRun,
   reduceRun,
 } from "../onboarding";
-import type { Role } from "../../people/people";
+import type { Role } from "#core/people/people";
 
 const ctx = (roles: Role[] = [], permissions: string[] = []) => ({ roles, permissions });
 

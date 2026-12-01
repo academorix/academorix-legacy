@@ -2,7 +2,7 @@ import type { ConnectionStatus } from "@academorix/domain";
 
 /**
  * The error our Footbar callback puts on the app's return URL when the child's family consent
- * does not stand (services/academorix/wearables `FAMILY_CONSENT_CALLBACK_ERROR`): nothing was
+ * does not stand (services/academorix/coaching/wearables `FAMILY_CONSENT_CALLBACK_ERROR`): nothing was
  * exchanged or stored. `footbar-connect.test.ts` keeps the two in step.
  */
 export const FOOTBAR_FAMILY_CONSENT_ERROR = "family_consent_required";

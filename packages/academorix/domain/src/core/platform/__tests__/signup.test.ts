@@ -18,7 +18,7 @@ import {
   trialDay,
   trialDaysLeft,
   trialEndsAt,
-} from "../../billing/academy-plans";
+} from "#core/billing/academy-plans";
 import {
   normalizeWorkspaceSlug,
   RESERVED_WORKSPACE_SLUGS,

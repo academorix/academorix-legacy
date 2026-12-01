@@ -2,7 +2,7 @@
 // Purpose: the Window B products pass of the apps area (ACA-2841): every app and worker moves to its product folder (`apps/<product>/<app>`, `workers/<product>/<worker>`; the shared integrations to `packages/integrations/<name>`) through the shared move tool, then the configured fixups for the paths no tool can read (workspace globs, loop words in scripts), then the regenerated product map; idempotent.
 // Boundary: whole-folder moves of the units named in apps-products.json only; never edits the lockfile, records or the structure plans (the apps rule of the move tool decides); a placement whose source is gone or whose target exists is not pending.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 1, 4 and 8) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (sections 1, 4 and 8) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -27,7 +27,7 @@ const MOVE_TOOL = join(here, "../../scripts/structure/codemods/move.script.mjs")
 /** The committed products configuration (src/config/structure/apps-products.json): the placements, the fixups after them. */
 export const readProducts = () => JSON.parse(readFileSync(configFile, "utf8"));
 
-/** A placement into a folder inside the old one (`apps/sites/sites` to `apps/sites/sites`): the unit's own package.json says whether it has moved. */
+/** A placement into a folder inside the old one (`apps/sites/renderer` to `apps/sites/renderer`): the unit's own package.json says whether it has moved. */
 const grows = (p) => p.to.startsWith(`${p.from}/`);
 
 /** The placements still to do: the unit is at its old folder and not yet at the new one. */
@@ -52,7 +52,7 @@ export function pruneEmptyDirs(dir, keep = []) {
 
 /**
  * Where a repo path is after the placements (a longest-prefix map: `apps/academorix/cms/x` to `apps/academorix/cms/x`). A path that is already in
- * a placed folder stays (`apps/sites/sites/x` is not moved into `apps/sites/sites/sites`), so mapping twice changes nothing.
+ * a placed folder stays (`apps/sites/renderer/x` is not moved into `apps/sites/renderer/sites`), so mapping twice changes nothing.
  */
 export function placeOf(path, placements) {
   if (placements.some((p) => path === p.to || path.startsWith(`${p.to}/`))) return path;
@@ -80,7 +80,7 @@ export function placeLockfile(text, placements) {
   while (end < lines.length && (lines[end] === "" || lines[end].startsWith(" "))) end += 1;
   const blocks = [];
   for (const line of lines.slice(at + 1, end)) {
-    // `  apps/academorix/cms:` opens an importer; `  packages/integrations/shopify: {}` is an importer with no dependencies
+    // `  apps/academorix/cms:` opens an importer; `  packages/shared/integrations/shopify: {}` is an importer with no dependencies
     const key = /^ {2}(\S.*?):( \{\})?$/.exec(line);
     if (key) blocks.push({ key: key[1], empty: Boolean(key[2]), body: [] });
     else if (blocks.length && line !== "") blocks.at(-1).body.push(line);

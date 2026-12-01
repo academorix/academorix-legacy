@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// linear-bridge cli: the Linear bot bridge (apps/academorix/docs/src/internal/runbooks/bots.md "Linear bridge").
+// linear-bridge cli: the Linear bot bridge (apps/academorix/help/src/internal/runbooks/bots.md "Linear bridge").
 //
 //   cli.mjs poll [--bot <name>] [--dry] [--per-lane <n>]   hand new delegated issues to lanes of the role
 //   cli.mjs progress [--dry] <bot> <ACA-id> <text>          post progress as the bot
@@ -10,29 +10,29 @@
 // from process.env only. DRY (calls nothing) when --dry is given or a targeted bot's pair is missing.
 // Exit: 0 ok, 1 error, 2 usage, 3 refused. Tokens live in memory and never reach a log line.
 import { pathToFileURL } from "node:url";
-import { BOTS } from "../../../bots/linear-bridge/functions/roles.function.mjs";
+import { BOTS } from "#core/bots/linear-bridge/functions/roles.function.mjs";
 import {
   createLinear,
   isClosingName,
-} from "../../../bots/linear-bridge/functions/linear.function.mjs";
+} from "#core/bots/linear-bridge/functions/linear.function.mjs";
 import {
   hasCredentials,
   knownSecrets,
   envNames,
   MissingCredentialsError,
-} from "../../../bots/linear-bridge/functions/token.function.mjs";
+} from "#core/bots/linear-bridge/functions/token.function.mjs";
 import {
   poll,
   createSeenStore,
   DEFAULT_STATE_DIR,
-} from "../../../bots/linear-bridge/functions/bridge.function.mjs";
-import { createLaneDispatcher } from "../../../bots/linear-bridge/functions/dispatcher.function.mjs";
+} from "#core/bots/linear-bridge/functions/bridge.function.mjs";
+import { createLaneDispatcher } from "#core/bots/linear-bridge/functions/dispatcher.function.mjs";
 import {
   RefusedError,
   createLogger,
   assertSendable,
   assertSendableUrl,
-} from "../../../bots/linear-bridge/functions/safety.function.mjs";
+} from "#core/bots/linear-bridge/functions/safety.function.mjs";
 
 const USAGE = `usage:
   poll [--bot <name>] [--dry] [--per-lane <n>]

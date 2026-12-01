@@ -24,7 +24,7 @@ import {
   type PathShape,
   type Space,
   type VenueModel,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 import { Plus, TrashBin, Xmark } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
 import { useMemo } from "react";

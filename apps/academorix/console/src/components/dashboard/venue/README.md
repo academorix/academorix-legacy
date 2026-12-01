@@ -1,6 +1,6 @@
 # Venue in the console (ADR 0058)
 
-The venue to scale, as a flat **Plan** and a generated **3D** scene from one shape model (`@academorix/venue`). Places and
+The venue to scale, as a flat **Plan** and a generated **3D** scene from one shape model (`@academorix/venue-geometry`). Places and
 counts only: a person is never drawn or named. Screens read through the API hooks (`useVenues`, `useVenueModel`,
 `useVenueLive`, `useSaveVenueDraft`, `usePublishVenue`, …); tenant and scope come from the session.
 
@@ -31,7 +31,7 @@ docked panels that push the surface, details in the aside, controls at the botto
 
 ## Rules for this folder
 
-- three.js arrives only through `lazy()` (`live-3d.tsx`, `venue-3d.tsx`, `wall-3d.tsx`). Never import `@academorix/venue/scene`
+- three.js arrives only through `lazy()` (`live-3d.tsx`, `venue-3d.tsx`, `wall-3d.tsx`). Never import `@academorix/venue-geometry/scene`
   statically: the bundle budget fails the build if the first load contains it.
 - A line on a space is a team name or a fixed word from the server; never show or build a session title or a person.
 - Every pressable is a HeroUI component with an accessible name; no clickable div. Panels mirror in Arabic, the plan and the
@@ -40,8 +40,8 @@ docked panels that push the surface, details in the aside, controls at the botto
 
 ## Tests
 
-Pure helpers have `node:test` files beside them (`*.test.ts`); the page behaviour is in `apps/e2e/src/__tests__/console/venue-*.spec.ts`
-(live, bench, editor, wall, speed). The engine's own tests are in `packages/venue/venue`.
+Pure helpers have `node:test` files beside them (`*.test.ts`); the page behaviour is in `apps/academorix/journeys/src/__tests__/console/venue-*.spec.ts`
+(live, bench, editor, wall, speed). The engine's own tests are in `packages/shared/venue-geometry`.
 
 ## Test ids the specs and the bench use
 

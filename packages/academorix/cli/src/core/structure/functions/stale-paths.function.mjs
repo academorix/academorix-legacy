@@ -2,7 +2,7 @@
 // Purpose: the stale-path and shim rules of the strict layout check: no tracked file refers to a path that a move has taken away, and no temporary shim is left at an old path.
 // Boundary: pure functions over repository paths and a text reader; reads and writes nothing itself. The moved paths come from the move plans the structure commands keep (window path map, tools plan, services plan), the owner moves of config/structure/layout-rules.config.mjs and the product placements of .generated/product-map.json; a path that still exists is never stale.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 9), ACA-2841 (Window B: stale-path and shim rules)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 9), ACA-2841 (Window B: stale-path and shim rules)
 import {
   FROZEN_TEXTS,
   LAYERS,
@@ -10,8 +10,8 @@ import {
   RULED_RENAMES,
   SHARED_PACKAGE_SCOPES,
   TOP_LEVEL_UNITS,
-} from "../../../config/structure/layout-rules.config.mjs";
-import { shimPaths } from "../../../config/tools-map.config.mjs";
+} from "#config/structure/layout-rules.config.mjs";
+import { shimPaths } from "#config/tools-map.config.mjs";
 
 const CLI = "packages/academorix/cli";
 /** The registries of moved paths: they name the old paths on purpose, so no scan reads them. */
@@ -67,8 +67,8 @@ const NOT_READ = [
   // fixtures that name the old layout on purpose: synthetic repositories in the old package paths, and the tests of the docs move,
   // which read the docs plan by its old paths and check that the old root docs/ folder is gone
   `${CLI}/__tests__/gen/check-backend-closure.test.mjs`,
-  "apps/academorix/docs/__tests__/public-pages.test.mjs",
-  "apps/academorix/docs/__tests__/internal-collection.test.mjs",
+  "apps/academorix/help/__tests__/public-pages.test.mjs",
+  "apps/academorix/help/__tests__/internal-collection.test.mjs",
   // the company-name rule names its history scope by the folder paths of the CTO ruling (28 Nov, FIG-88), and its test feeds it those paths
   "apps/academorix/landing/scripts/company-name-rule.mjs",
   "apps/academorix/landing/scripts/__tests__/company-name.test.mjs",
@@ -271,7 +271,7 @@ function staleOf(token, stale, tail = "", glob = false) {
 const fromRoot = (file, lead) => !lead.startsWith(".") || !file.includes("/");
 
 /**
- * The placements that moved a folder into a folder of its own (`apps/oversight` to `apps/oversight/oversight`): the old folder still
+ * The placements that moved a folder into a folder of its own (`apps/oversight` to `apps/oversight/console`): the old folder still
  * exists, so a path below it that is gone is followed into the new one.
  */
 export function nestedPlacements(read) {

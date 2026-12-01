@@ -1,4 +1,4 @@
-import type { ReportExportsQuery } from "../../contracts/reports";
+import type { ReportExportsQuery } from "#contracts/reports";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The catalogue in groups, the scheduled sends and the head's counts. */

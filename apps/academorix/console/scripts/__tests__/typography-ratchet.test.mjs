@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Row 3.17 (ACA-312) typography + radius ratchet: the console's type scale is the `type-*`
- * utilities (apps/academorix/docs/src/internal/standards/ui.md) and radii come from the theme tokens. Raw Tailwind font sizes
+ * utilities (apps/academorix/help/src/internal/standards/ui.md) and radii come from the theme tokens. Raw Tailwind font sizes
  * (`text-sm`, `text-lg` …) and arbitrary radii (`rounded-[…]`) still in the code are counted
  * here; the count may only go down, so new screens use the scale and each polish pass lowers
  * the ceiling (update the numbers below when a pass removes some).

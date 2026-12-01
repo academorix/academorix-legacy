@@ -1,13 +1,13 @@
 // Academorix file contract:
 // Purpose: applies the reviewed tools plan in three phases: `moves` (git mv of every tool file), `registry` (a thin command wrapper per tool, the registry rows and the old-name table), `rewrite` (every reference to a moved file or a removed root script, in workflows, hooks, package.json files, configs, docs and the moved files themselves).
-// Boundary: idempotent (a second run changes nothing); only git mv and plain text edits; skips docs/history, docs/plans, docs/adr (and apps/academorix/docs/src/internal/adr, the ADRs' home since the docs move), docs/oversight, .agents/specs, .agents/skills, the lockfile and the plan itself; never touches a file's behaviour beyond the path it names.
+// Boundary: idempotent (a second run changes nothing); only git mv and plain text edits; skips docs/history, docs/plans, docs/adr (and apps/academorix/help/src/internal/adr, the ADRs' home since the docs move), docs/oversight, .agents/specs, .agents/skills, the lockfile and the plan itself; never touches a file's behaviour beyond the path it names.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json (the plan the owner approved on 29 Nov, "go tools")
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
-import { fixups } from "../../../config/tools-fixups.config.mjs";
-import { BUILTIN_COMMANDS, RUNWAY_BIN } from "../../../config/tools-map.config.mjs";
+import { fixups } from "#config/tools-fixups.config.mjs";
+import { BUILTIN_COMMANDS, RUNWAY_BIN } from "#config/tools-map.config.mjs";
 import { CLI, parseBody } from "./tools-plan.function.mjs";
 
 const CLI_BIN = `${CLI}/bin/academorix.mjs`;
@@ -133,8 +133,8 @@ function wrapperText({ group, name, summary, spec }) {
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by \`academorix structure tools --apply\`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { runSteps } from "../../functions/run-steps.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { runSteps } from "#core/functions/run-steps.function.mjs";
 
 const spec = ${body};
 

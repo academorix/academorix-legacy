@@ -1,4 +1,4 @@
-import type { PreviewAlertRuleInput } from "../../contracts/alertrules";
+import type { PreviewAlertRuleInput } from "#contracts/alertrules";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The rules behind the alerts, with what each is set to now, asked when the sheet opens. */

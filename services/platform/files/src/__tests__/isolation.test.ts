@@ -6,7 +6,7 @@ import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../academorix/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/operations/scheduling/src/__tests__/test-world";
 import { FileRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

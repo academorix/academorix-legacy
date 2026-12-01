@@ -148,9 +148,9 @@ test("a unit with no package.json has only its folders and extras", () => {
   const root = workspace();
   const r = deriveTriggers(root, {
     version: 2,
-    paths: { own: ["workers/vision/video-analysis"], extra: ["pnpm-lock.yaml"] },
+    paths: { own: ["workers/academorix/vision-worker"], extra: ["pnpm-lock.yaml"] },
   });
-  assert.deepEqual(r.globs, ["workers/vision/video-analysis/**", "pnpm-lock.yaml"]);
+  assert.deepEqual(r.globs, ["workers/academorix/vision-worker/**", "pnpm-lock.yaml"]);
   assert.deepEqual(r.packages, []);
   assert.deepEqual(r.own, []);
 });

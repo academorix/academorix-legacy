@@ -15,7 +15,7 @@ import { iam } from "~encore/clients";
 import {
   commerceNotice,
   type CommerceNoticeV1,
-} from "../../../../../../pay/commerce/src/infra/topics";
+} from "../../../../../../academorix/money/commerce/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core.service";
 

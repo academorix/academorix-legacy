@@ -10,10 +10,10 @@ import { cn } from "@heroui/styles";
 
 import type { FoundingHeroSection } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Checks, Eyebrow, More, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Photo } from "../../kit/photo";
+import { Icon } from "#components/land/brand/icon";
+import { Checks, Eyebrow, More, Status, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Photo } from "#components/land/kit/photo";
 import type { SectionProps } from "../types";
 import { foundingPlacesLeft, offerState, offerText, offerValuesNow } from "./offer";
 

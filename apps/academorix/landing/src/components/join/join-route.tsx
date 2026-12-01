@@ -1,5 +1,5 @@
 /**
- * `/join/<token>` — where a family invite email points (services/academorix/people/src/modules/family_invites/actions/invites.action.ts) and
+ * `/join/<token>` — where a family invite email points (services/academorix/academy/people/src/modules/family_invites/actions/invites.action.ts) and
  * the address staff share from the app (apps/academorix/mobile app/share-academy.tsx). With the app
  * installed, iOS / Android open the link in the app (applinks `/join/*` in
  * `/.well-known/apple-app-site-association`, the `autoVerify` intent filter in apps/academorix/mobile
@@ -11,7 +11,7 @@
  * invoice link `/pay/inv_…` (src/components/pay/pay-route.tsx hands it over) and a sign link
  * `/documents/sign/<id>` — both claimed for universal links and e-mailed on the site host.
  *
- * Preview rule (apps/academorix/docs/src/internal/standards/share-surfaces.md): the page never resolves the token, so a crawler learns
+ * Preview rule (apps/academorix/help/src/internal/standards/share-surfaces.md): the page never resolves the token, so a crawler learns
  * nothing about the academy, the guardian or the child — generic title, the layout's brand card,
  * `noindex`, no Referer. The token is only placed in the app button.
  *

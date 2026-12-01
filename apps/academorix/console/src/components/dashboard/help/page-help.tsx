@@ -17,9 +17,9 @@ import { Link, useLocation, useMatches } from "react-router";
 import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
 import { scrollBehavior } from "@/functions/reduced-motion.function";
 
-import { InlineHelp } from "../../platform/inline-help";
-import { useShellV2 } from "../../platform/page-info/shell-v2";
-import { useStories } from "../../platform/story-host";
+import { InlineHelp } from "#components/platform/inline-help";
+import { useShellV2 } from "#components/platform/page-info/shell-v2";
+import { useStories } from "#components/platform/story-host";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
 import { PageTipsBlock, useGetStartedTips } from "./page-tips";

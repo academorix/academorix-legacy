@@ -1,4 +1,4 @@
-import type { OversightDemoApi, OversightSession, SessionApi } from "../../contracts/session";
+import type { OversightDemoApi, OversightSession, SessionApi } from "#contracts/session";
 import { ApiError } from "../errors";
 import { isAdministrator } from "./access";
 import { recordAudit } from "./admin-state";

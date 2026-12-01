@@ -1,6 +1,6 @@
-import type { AppealView } from "../../contracts/appeals";
-import type { Page } from "../../contracts/common";
-import type { PortalApi, PortalAppeal, PortalCase } from "../../contracts/portal";
+import type { AppealView } from "#contracts/appeals";
+import type { Page } from "#contracts/common";
+import type { PortalApi, PortalAppeal, PortalCase } from "#contracts/portal";
 import { ApiError } from "../errors";
 import { appealOf, fileAppealCore } from "./appeals";
 import { authStateOf } from "./auth-data";

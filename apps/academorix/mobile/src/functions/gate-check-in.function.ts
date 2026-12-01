@@ -10,7 +10,7 @@ import type { AcademorixMessageKey } from "@/src/types/message.type";
 /**
  * A credential UID from what a reader or QR gave: upper-case letters / digits, no `:` `-` or
  * spaces (`04:a2:…` and `04A2…` are one band); null when it can't be one. Mirrors
- * `normaliseUid` in services/academorix/attendance/src/modules/attendance/functions/credential-rules.function.ts, which re-checks it.
+ * `normaliseUid` in services/academorix/operations/attendance/src/modules/attendance/functions/credential-rules.function.ts, which re-checks it.
  */
 export function credentialUid(raw: string): string | null {
   const n = raw

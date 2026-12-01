@@ -1,5 +1,5 @@
 /*
- * Does a single-choice view switch fit? (apps/academorix/docs/src/internal/standards/ui.md L21.)
+ * Does a single-choice view switch fit? (apps/academorix/help/src/internal/standards/ui.md L21.)
  *
  * `widths` are the options' natural widths (label, icon and item padding, no wrapping, no cutting)
  * and `available` the width the switch may use. At phone width the options are equal parts, so every

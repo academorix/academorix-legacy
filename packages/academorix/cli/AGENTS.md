@@ -13,7 +13,7 @@
 - **`structure check --strict` is the layout gate** (blocking in `ci.yml`): it reads zero on the tree. Its rules live in
   `src/core/structure/layout-*.function.mjs` and `stale-paths.function.mjs`, its lists (what a unit root and its `src/` may hold, the
   framework-required names, the kind folders, the owner moves) in `src/config/structure/layout-rules.config.mjs`. A new exception is
-  one reviewed line in that config plus a row in `apps/academorix/docs/src/internal/standards/repo-layout.md`; never a rule bent in code. A move command that moves a
+  one reviewed line in that config plus a row in `apps/academorix/help/src/internal/standards/repo-layout.md`; never a rule bent in code. A move command that moves a
   path also adds it to the moved paths the `stale-path` rule reads (the window path map, the plan JSON, or `OWNER_MOVES`).
 - **The apps restructure is replayable.** Every one-off pass is recorded in
   `src/config/structure/apps-layout.json`: `rules`, `fixups` (exact text, written against what the engine leaves

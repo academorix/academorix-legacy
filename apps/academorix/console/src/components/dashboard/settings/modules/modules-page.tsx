@@ -29,7 +29,7 @@ import { useI18n, useLabel } from "@/components/i18n/i18n";
 import { moduleForPath } from "@/functions/modules.function";
 import { useLiveModulesVersion } from "@/functions/remote-config.function";
 
-import { RowsSkeleton } from "../../ui";
+import { RowsSkeleton } from "#components/dashboard/ui";
 import { useScopeLabels } from "../framework/framework-page";
 import { settingOffered } from "../framework/module-gate";
 import { SettingField } from "../framework/setting-field";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ImportCheck } from "../../../import-drawer-model";
+import type { ImportCheck } from "#components/platform/import-drawer-model";
 import {
   canFinish,
   canImportRound,

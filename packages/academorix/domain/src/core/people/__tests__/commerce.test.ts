@@ -70,7 +70,7 @@ import {
   type LedgerEntry,
   type LedgerTransaction,
   type Order,
-} from "../../commerce/index";
+} from "#core/commerce/index";
 
 let seq = 0;
 const txn = (entries: LedgerEntry[], extra: Partial<LedgerTransaction> = {}): LedgerTransaction =>
@@ -776,7 +776,7 @@ describe("ZATCA", () => {
 
 describe("Academorix Pay ledger (D6)", () => {
   it("the application fee is the plan's bps rounded half up, never above the payment", async () => {
-    const { academorixPayFee } = await import("../../commerce/ledger");
+    const { academorixPayFee } = await import("#core/commerce/ledger");
     expect(academorixPayFee(10_000, 150)).toBe(150);
     expect(academorixPayFee(18_900, 150)).toBe(284); // 283.5 → 284
     expect(academorixPayFee(18_900, 100)).toBe(189);
@@ -788,7 +788,7 @@ describe("Academorix Pay ledger (D6)", () => {
   });
 
   it("the fee rate follows the plan: trial = Pro, read-only / unknown / none = Starter", async () => {
-    const { payFeeBpsFor } = await import("../../billing/academy-plans");
+    const { payFeeBpsFor } = await import("#core/billing/academy-plans");
     expect(payFeeBpsFor("starter", "active")).toBe(150);
     expect(payFeeBpsFor("pro", "active")).toBe(100);
     expect(payFeeBpsFor("business", "active")).toBe(75);
@@ -801,7 +801,7 @@ describe("Academorix Pay ledger (D6)", () => {
   });
 
   it("a refund gives back all of the application fee when full, a proportional part when partial", async () => {
-    const { refundedApplicationFee } = await import("../../commerce/ledger");
+    const { refundedApplicationFee } = await import("#core/commerce/ledger");
     expect(refundedApplicationFee(284, 18_900, 18_900)).toBe(284);
     expect(refundedApplicationFee(284, 18_900, 9_450)).toBe(142);
     expect(refundedApplicationFee(284, 18_900, 100)).toBe(1); // 1.50… → 1 (down)
@@ -814,7 +814,7 @@ describe("Academorix Pay ledger (D6)", () => {
       assertBalanced: assertLedgerBalanced,
       payoutEntries,
       platformFeeEntries,
-    } = await import("../../commerce/ledger");
+    } = await import("#core/commerce/ledger");
     for (const e of [
       platformFeeEntries(100, "AED"),
       payoutEntries(9_900, "AED"),

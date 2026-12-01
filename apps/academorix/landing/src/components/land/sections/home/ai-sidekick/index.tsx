@@ -4,9 +4,9 @@ import type { HomeAiSidekickSection } from "@/src/constants/marketing/content";
 import { aiSidekickShellCopy } from "@/src/constants/marketing/content/ai-sidekick-shell.constant";
 import { localePath } from "@/src/functions/i18n/locale.function";
 
-import { Eyebrow, More, Section, Title } from "../../../kit/base";
-import { Cta } from "../../../kit/cta";
-import type { SectionProps } from "../../types";
+import { Eyebrow, More, Section, Title } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import type { SectionProps } from "#components/land/sections/types";
 import { TRUST_ICONS } from "./fixtures-shell";
 import { SidekickStage } from "./sidekick-client";
 

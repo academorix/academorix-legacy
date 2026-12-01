@@ -1,0 +1,10 @@
+{
+  "name": "@academorix/wordpress-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Academorix widgets for WordPress: the plugin (academorix-widgets/), its zip build (build.sh), the PHP harness and the plugin tests.",
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  }
+}

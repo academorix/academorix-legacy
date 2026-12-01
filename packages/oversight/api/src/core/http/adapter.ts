@@ -6,14 +6,14 @@
  * it. Add a call, add its route, and the adapter has it.
  *
  * Switching the product from the fixture to the server is `createHttpOversightApi` in
- * `apps/oversight/oversight/src/functions/backend.function.ts`; screens and hooks do not change (apps/academorix/docs/src/internal/specs/oversight-api.md
+ * `apps/oversight/console/src/functions/backend.function.ts`; screens and hooks do not change (apps/academorix/help/src/internal/specs/oversight-api.md
  * 7.9). The adapter never reads a cookie or a token: the session is a host-only `HttpOnly` cookie
  * the browser sends with `credentials: "include"`.
  */
-import { OVERSIGHT_METHOD_DOMAINS, type CallOptions, type OversightApi } from "../../contracts/api";
-import type { SignInRedirectInput } from "../../contracts/auth";
+import { OVERSIGHT_METHOD_DOMAINS, type CallOptions, type OversightApi } from "#contracts/api";
+import type { SignInRedirectInput } from "#contracts/auth";
 import { isPendingApproval } from "../approvals";
-import { SESSION_DEFAULTS } from "../../contracts/auth";
+import { SESSION_DEFAULTS } from "#contracts/auth";
 import { ApiError, NotAvailableError, isApiError } from "../errors";
 import { WIRE_RESPONSES } from "./identity-wire";
 import {

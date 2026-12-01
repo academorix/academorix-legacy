@@ -3,7 +3,7 @@
 //
 // Academy sites live on domains of their own (ADR-0021 §4, 25 Nov launch): `<slug>.academorix.site`
 // (production Worker `academorix-sites`) and `<slug>.academorix.online` (staging Worker
-// `academorix-sites-staging`), by the zone routes apps/sites/sites/wrangler.jsonc creates on deploy.
+// `academorix-sites-staging`), by the zone routes apps/sites/renderer/wrangler.jsonc creates on deploy.
 // After a sites deploy, the environment's wildcard route must exist on its zone and point at its
 // own Worker, and a slug host must answer from the sites Worker, never from a console (a wrong
 // zone setting or a missing route would hand a slug host to something else).

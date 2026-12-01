@@ -11,7 +11,7 @@ import type { SportKey } from "../sports/sports";
 
 /*
  * Onboarding (spec 045) — the coded journeys and their pure rules, shared by
- * `services/academorix/onboarding`, `@academorix/api` and both apps. No I/O here.
+ * `services/academorix/academy/onboarding`, `@academorix/api` and both apps. No I/O here.
  *
  *   personal  every member, first sign-in, any surface: language → appearance →
  *             notifications → preferences → security → (celebration)
@@ -272,7 +272,7 @@ export function shouldAutoOpen(run: Pick<RunState, "status" | "deferredAt"> | nu
 
 // --- sample data -----------------------------------------------------------------------------
 
-/** `apps/academorix/docs/src/internal/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these. */
+/** `apps/academorix/help/src/internal/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these. */
 export type SampleSize = "none" | "minimal" | "full";
 export const SAMPLE_SIZES: readonly SampleSize[] = ["none", "minimal", "full"];
 export const isSampleSize = (v: unknown): v is SampleSize => SAMPLE_SIZES.some((s) => s === v);

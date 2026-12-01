@@ -50,7 +50,7 @@ import {
  * It does not need `ai.provider.bedrock` on (a fixed "ping" carries no personal data), but it holds
  * the kill switch (`ai.engine`), needs the Bedrock secret, and obeys the AI route gate
  * (bedrock-route-gate.ts: the legal text in force names the Region) like every call. Three runs
- * per operator per 10 minutes. How to run it: apps/academorix/docs/src/internal/runbooks/ai-incidents.md "Model tiers: staging
+ * per operator per 10 minutes. How to run it: apps/academorix/help/src/internal/runbooks/ai-incidents.md "Model tiers: staging
  * smoke check" (packages/academorix/cli/src/core/scripts/deploy/ai-tier-smoke.script.mjs).
  * Under `encore test` the engine is the Mantle fake, so nothing reaches AWS.
  */

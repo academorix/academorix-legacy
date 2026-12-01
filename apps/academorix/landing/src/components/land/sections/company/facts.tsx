@@ -10,8 +10,8 @@ import { cn } from "@heroui/styles";
 
 import type { CompanyFactsSection } from "@/src/constants/marketing/content";
 
-import { More, Section } from "../../kit/base";
-import { Roll } from "../../kit/motion";
+import { More, Section } from "#components/land/kit/base";
+import { Roll } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { CompanyIcon, CompanyPicto, Flags } from "./parts";
 import { PlacePlate } from "./place-plate";

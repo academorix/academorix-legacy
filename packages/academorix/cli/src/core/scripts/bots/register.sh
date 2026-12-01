@@ -1,6 +1,6 @@
 #!/bin/sh
 # Owner-run: register the Figentra bots and store their credentials in Infisical /agents.
-# Agents never run this (apps/academorix/docs/src/internal/runbooks/bots.md). Prints only "stored <NAME>" and the next step.
+# Agents never run this (apps/academorix/help/src/internal/runbooks/bots.md). Prints only "stored <NAME>" and the next step.
 #
 #   packages/academorix/cli/src/core/scripts/bots/register.sh github [product…]        create the GitHub Apps (all four by default)
 #   packages/academorix/cli/src/core/scripts/bots/register.sh github-install <product> re-fetch the installation id after a late install

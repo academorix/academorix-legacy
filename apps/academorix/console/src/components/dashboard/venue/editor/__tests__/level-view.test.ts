@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addBuilding, addLevel, addSpace, emptyVenue, type VenueModel } from "@academorix/venue";
+import { addBuilding, addLevel, addSpace, emptyVenue, type VenueModel } from "@academorix/venue-geometry";
 
 import {
   activeBuilding,

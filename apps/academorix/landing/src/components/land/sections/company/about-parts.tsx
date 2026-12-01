@@ -6,7 +6,7 @@ import { cn } from "@heroui/styles";
 
 import type { AboutRow, AboutStatus, IconKey } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
+import { Icon } from "#components/land/brand/icon";
 
 const DEFAULT_ICON: Record<AboutStatus["kind"], IconKey> = {
   ok: "check",

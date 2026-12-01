@@ -2,7 +2,7 @@ import { Check } from "@gravity-ui/icons";
 
 import type { StudioRulesSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Section } from "../../kit/base";
+import { Eyebrow, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 
 /**

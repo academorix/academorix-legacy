@@ -11,7 +11,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min); `?variant=256\|1024` signs a derived WebP when one exists |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
 
-**Virus scan** (`scan.ts`, ADR `apps/academorix/docs/src/internal/adr/0004-malware-scanning-guardduty.md`): a completed upload is
+**Virus scan** (`scan.ts`, ADR `apps/academorix/help/src/internal/adr/0004-malware-scanning-guardduty.md`): a completed upload is
 `scanning` and queued in `scan_queue`; it is not downloadable or attachable until a verdict.
 
 - `local` provider (`encore run` / `encore test`): reads the object; the EICAR test string ⇒ `infected`, else `clean`.
@@ -72,7 +72,7 @@ Malware Protection for S3 (tagging on) on them and on Encore's `care-files` buck
 users are code now (`infra/platform`, stack `AcademorixUploadScan-<stage>`, ADR 0044), deployed by CI. The owner
 only creates each scan user's access key and syncs `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` from Infisical
 to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type production`):
-`apps/academorix/docs/src/internal/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of
+`apps/academorix/help/src/internal/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of
 `cbc6fc6270:docs/history/REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.

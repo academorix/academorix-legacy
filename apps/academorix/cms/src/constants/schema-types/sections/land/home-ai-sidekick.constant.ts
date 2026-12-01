@@ -14,7 +14,7 @@
  */
 import type { FieldDefinition } from "sanity";
 
-import { defineSection, obj, objList, str, strList, text } from "../../helpers.constant";
+import { defineSection, obj, objList, str, strList, text } from "#constants/schema-types/helpers.constant";
 
 /** Required single-line strings. */
 const w = (...names: string[]): FieldDefinition[] => names.map((n) => str(n, { required: true }));

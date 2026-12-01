@@ -156,7 +156,7 @@
     "AGENTS.md": "CLAUDE.md, .mcp.yaml, .mcp.json, opencode.jsonc, llms.txt",
     // The history and policies a reader opens from the README.
     "README.md": "CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, LICENSE, NOTICE, TRADEMARKS.md, translations.md",
-    // The Python worker (workers/vision/video-analysis has no package.json).
+    // The Python worker (workers/academorix/vision-worker has no package.json).
     "pyproject.toml": "uv.lock, requirements*.txt, .python-version, runway.yaml, .gitignore, Dockerfile*, .dockerignore",
     // The desktop shell's Rust crate (apps/academorix/console/src-tauri).
     "Cargo.toml": "Cargo.lock, build.rs, tauri.conf.json, tauri.*.conf.json, entitlements.plist, shortcuts.json"

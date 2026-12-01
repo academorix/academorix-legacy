@@ -8,7 +8,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../../../academorix/money/commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { academyZone } from "../services/core.service";
 import { NOTIFICATION_TEMPLATES } from "../functions/templates.function";

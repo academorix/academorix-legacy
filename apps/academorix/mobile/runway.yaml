@@ -88,7 +88,7 @@ legacy:
     - packages/academorix/api/**
     - packages/academorix/brand/**
     - packages/academorix/domain/**
-    - packages/venue/venue/**
+    - packages/shared/venue-geometry/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
     - packages/figentra/collaboration/**
@@ -107,6 +107,6 @@ notes:
   - release.yml's EAS production build does not run the require_e2e gate that the EAS production.yml has; release.yml's gate is approve-production only.
   - Store credentials (App Store Connect key, Play service account) live in EAS. The iOS team X9L33G82W3 is borrowed for the first release (apps/academorix/mobile/eas.json).
   - The MAESTRO_* values are EAS preview-environment secrets for the e2e journeys; mobile-e2e.yml reads DEMO_PASSWORD and EMAIL_* GitHub secrets instead.
-  - apps/academorix/docs/src/internal/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
+  - apps/academorix/help/src/internal/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
   - uses glitchtip because apps/academorix/mobile/app.config.ts says crash reports go to whichever Sentry-compatible server the DSN names, Figentra Errors, the self-hosted GlitchTip at errors.figentra.com once the owner swaps the DSN; the DSN itself is a variable, not a file value.
   - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/academorix/console/src/app/router.tsx through scripts/check-console-paths.mjs, packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs, check-illustrations.mjs, packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs as postinstall). They gate lint and build nothing, so they are not in paths.extra; a console route change does not re-lint the mobile app in the plan."

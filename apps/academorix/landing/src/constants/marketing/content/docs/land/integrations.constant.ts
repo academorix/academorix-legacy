@@ -20,7 +20,7 @@ import {
   ADD_ONS,
   TRIAL_DAYS,
   type AcademyPlanId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 import { DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR } from "@academorix/domain";
 
 import {
@@ -32,11 +32,11 @@ import {
   integrationsIn,
   type IntegrationCategory,
   type IntegrationEntry,
-} from "../../../../../components/land/sections/integrations/catalogue";
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import { price } from "../../../prices/tokens.constant";
-import { formatPrice } from "../../../prices/money.constant";
-import { formatFeeBps } from "../../../prices/percent.constant";
+} from "#components/land/sections/integrations/catalogue";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import { price } from "#constants/marketing/prices/tokens.constant";
+import { formatPrice } from "#constants/marketing/prices/money.constant";
+import { formatFeeBps } from "#constants/marketing/prices/percent.constant";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -47,7 +47,7 @@ import type {
   PageDoc,
   ProductShot,
   Section,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

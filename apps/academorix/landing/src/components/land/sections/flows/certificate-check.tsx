@@ -22,10 +22,10 @@ import { fill } from "@/src/constants/marketing/copy.constant";
 import type { CertificateAnswer } from "@/src/functions/recognition/client.function";
 import { formatDay, formatMoment } from "@/src/functions/recognition/format.function";
 
-import { PlainShell } from "../../shell/plain-shell";
-import { Eyebrow, More, Status, Title } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { SiteLink } from "../../kit/link";
+import { PlainShell } from "#components/land/shell/plain-shell";
+import { Eyebrow, More, Status, Title } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { SiteLink } from "#components/land/kit/link";
 import type { SectionProps } from "../types";
 import { CertificateForm } from "./certificate-form";
 

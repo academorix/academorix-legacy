@@ -1,7 +1,7 @@
 # @academorix/infra-platform
 
 AWS CDK app for everything Academorix runs on AWS outside Encore (ADR 0044). Owner runbook:
-`apps/academorix/docs/src/internal/runbooks/infra-platform.md`. Pipeline: `.github/workflows/infra-platform.yml`.
+`apps/academorix/help/src/internal/runbooks/infra-platform.md`. Pipeline: `.github/workflows/infra-platform.yml`.
 
 | Stack | Region | Contents |
 | --- | --- | --- |

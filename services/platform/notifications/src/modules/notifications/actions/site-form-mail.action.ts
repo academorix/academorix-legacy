@@ -5,7 +5,7 @@ import type { SiteLocale } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { iam, identity, scheduling, tenancy } from "~encore/clients";
+import { iam, accounts as identity, scheduling, tenancy } from "~encore/clients";
 
 import { coded, guard } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";

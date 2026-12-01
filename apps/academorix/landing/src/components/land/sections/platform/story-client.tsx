@@ -16,8 +16,8 @@ import { Tabs } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import type { Key } from "react-aria-components";
 
-import { ExamplePicture } from "../../kit/example-picture";
-import { PhoneFrame } from "../../kit/frames";
+import { ExamplePicture } from "#components/land/kit/example-picture";
+import { PhoneFrame } from "#components/land/kit/frames";
 
 export interface StoryChapter {
   key: string;

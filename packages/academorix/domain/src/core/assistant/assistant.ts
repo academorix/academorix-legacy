@@ -54,7 +54,7 @@ export const AI_NOTICE_VERSION = "2026-11-30.1"; // processors and places as bef
 // not stored in the UAE; processed outside Qatar by the same two sub-processors. Bedrock stays
 // allowed (BEDROCK_NOTICE_FROM 2026-11-13.1 is older). An academy that accepted 2026-11-13.1 reads
 // as off until an owner or admin accepts this one (addendum decision D3).
-// 2026-11-13.1 (apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9): the data is stored in the UAE and processed
+// 2026-11-13.1 (apps/academorix/help/src/internal/policies/ai-consent-texts.md A9): the data is stored in the UAE and processed
 // outside it by one of two sub-processors, Anthropic's Claude API in the United States or Amazon
 // Bedrock (GLM-5) in the EU (Sweden) if Academorix switches to it. An academy that accepted
 // 2026-11-11.3 reads as off until an owner or admin accepts this one (addendum decision D3).

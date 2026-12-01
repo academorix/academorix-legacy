@@ -1,10 +1,10 @@
 import type { HomeSportCardsSection } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Eyebrow, More, Section, Title } from "../../kit/base";
-import { MotionRuntime } from "../../kit/motion";
-import { PlayerCard, playerCardView } from "../../kit/player-card";
-import { Rail } from "../../kit/rail";
+import { Eyebrow, More, Section, Title } from "#components/land/kit/base";
+import { MotionRuntime } from "#components/land/kit/motion";
+import { PlayerCard, playerCardView } from "#components/land/kit/player-card";
+import { Rail } from "#components/land/kit/rail";
 import type { SectionProps } from "../types";
 import { PauseControl, ShelfProgress, SportStage } from "./sport-cards-client";
 

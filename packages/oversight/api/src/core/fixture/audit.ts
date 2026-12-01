@@ -8,8 +8,8 @@ import type {
   AuditPaper,
   AuditQuery,
   AuditWorkspace,
-} from "../../contracts/audit";
-import type { Page, TextRef } from "../../contracts/common";
+} from "#contracts/audit";
+import type { Page, TextRef } from "#contracts/common";
 import { ApiError, type ApiFieldError } from "../errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";

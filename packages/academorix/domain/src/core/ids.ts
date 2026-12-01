@@ -294,7 +294,7 @@ export const ID_PREFIX = {
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
-  /** Assistant (apps/academorix/docs/src/internal/standards/ai.md §2.10): one AI draft and its output-check results. */
+  /** Assistant (apps/academorix/help/src/internal/standards/ai.md §2.10): one AI draft and its output-check results. */
   aiDraft: "aid",
   /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
   aiFeedback: "aif",
@@ -379,7 +379,7 @@ export const ID_PREFIX = {
   requirement: "vrq",
   /** Verification: one submission or reviewer decision on a requirement (append-only). */
   requirementDecision: "vrd",
-  // --- self-service requirements (ACA-2165; services/platform/tenancy) ---
+  // --- self-service requirements (ACA-2165; services/platform/identity/tenancy) ---
   /** Requirements: one in-app acceptance of the Terms, DPA, privacy notice or founding agreement (append-only). */
   agreementAcceptance: "agc",
   /** Requirements: one item a person at Academorix reviews (licence, identity, authority letter, sender name). */
@@ -450,7 +450,7 @@ export const ID_PREFIX = {
   formDefinition: "fdf",
   /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
   customAttribute: "caf",
-  // --- video analysis (phase 5a, ADR 0041; services/vision/video-analysis) ---
+  // --- video analysis (phase 5a, ADR 0041; services/academorix/coaching/video-analysis) ---
   /** Video: one recorded match under analysis (a fixture's video, its status and retention). */
   videoMatch: "vmt",
   /** Video: one analysis job (stage, runner, attempts, GPU seconds). */
@@ -494,12 +494,12 @@ export const ID_PREFIX = {
   skillChallenge: "skc",
   /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
   skillAttempt: "ska",
-  // --- Planner by Academorix (services/planner/planner) ---
+  // --- Planner by Academorix (services/academorix/operations/venue-planner) ---
   /** Planner: a plan for a new venue or a change to one (plot, assumptions, options A / B / C). */
   venuePlan: "vpl",
   /** Planner: one layout option (A, B or C) of a plan: its spaces and their sizes. */
   venuePlanOption: "vpo",
-  // --- workforce: duty rota, swaps, availability, leave, clocking (services/workforce/workforce) ---
+  // --- workforce: duty rota, swaps, availability, leave, clocking (services/academorix/operations/shifts) ---
   /** Workforce: one duty shift (venue, role, start, end). */
   workforceShift: "wsh",
   /** Workforce: one staff member's assignment to a shift. */
@@ -514,7 +514,7 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
-  // --- Media day: AI studio portraits (services/showcase/mediaday; module flag `mediaday`) ---
+  // --- Media day: AI studio portraits (services/academorix/coaching/media-day; module flag `mediaday`) ---
   /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */

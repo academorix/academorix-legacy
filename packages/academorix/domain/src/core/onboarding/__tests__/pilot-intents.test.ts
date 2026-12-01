@@ -10,7 +10,7 @@ import {
   staffIntents,
   toNotification,
   type NotificationChannel,
-} from "../../comms/notifications";
+} from "#core/comms/notifications";
 import { coachSessionIntents, membershipSuspendedIntent } from "../pilot-intents";
 
 /* Notification gaps audit (2026-11-11): the pure rules behind items 6, 7, 8 and 9. */

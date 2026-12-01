@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Roll the Encore backend back to an earlier commit on main. A HUMAN runs this
-# (apps/academorix/docs/src/internal/runbooks/incident.md §3). It starts the `backend` workflow with `sha`, which skips the
+# (apps/academorix/help/src/internal/runbooks/incident.md §3). It starts the `backend` workflow with `sha`, which skips the
 # suite (the commit already passed it on main) and rolls that SHA out; prod waits for the
 # production environment's approval. Needs `gh` logged in with workflow scope.
 #

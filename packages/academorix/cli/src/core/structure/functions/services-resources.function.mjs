@@ -13,7 +13,7 @@ const toolRepo = resolve(here, "../../../../../../..");
 let tsModule;
 /** The workspace TypeScript, loaded once. */
 export function loadTypescript() {
-  tsModule ??= createRequire(join(toolRepo, "apps/e2e/package.json"))("typescript");
+  tsModule ??= createRequire(join(toolRepo, "apps/academorix/journeys/package.json"))("typescript");
   return tsModule;
 }
 

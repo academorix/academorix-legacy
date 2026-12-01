@@ -17,7 +17,7 @@ import {
   mayRetryPortrait,
   type PortraitStatus,
 } from "../mediaday";
-import { MICROS_PER_CREDIT } from "../../ai/ai-credits";
+import { MICROS_PER_CREDIT } from "#core/ai/ai-credits";
 
 const bytes = (n: number) => new Uint8Array(n).fill(1);
 

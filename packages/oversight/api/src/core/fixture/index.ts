@@ -1,4 +1,4 @@
-import type { CallOptions, OversightApi } from "../../contracts/api";
+import type { CallOptions, OversightApi } from "#contracts/api";
 import { academiesFixture } from "./academies";
 import { academySideFixture } from "./academy-side";
 import { officialPhotoFixture } from "./official-photo";

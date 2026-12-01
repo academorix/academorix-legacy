@@ -81,5 +81,8 @@
   "devDependencies": {
     "tsdown": "catalog:",
     "typescript": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

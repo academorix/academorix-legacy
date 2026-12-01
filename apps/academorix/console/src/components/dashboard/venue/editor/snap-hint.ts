@@ -1,4 +1,4 @@
-import type { VenueModel } from "@academorix/venue";
+import type { VenueModel } from "@academorix/venue-geometry";
 
 /*
  * Whether the space being edited is outdoors (it belongs to no building). The plan passes this as the snapping

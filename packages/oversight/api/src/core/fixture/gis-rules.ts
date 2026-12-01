@@ -6,8 +6,8 @@ import type {
   GisRules,
   GisRulesApi,
   GisWorkedCell,
-} from "../../contracts/gis-rules";
-import type { Capabilities } from "../../contracts/session";
+} from "#contracts/gis-rules";
+import type { Capabilities } from "#contracts/session";
 import { exchangeKeyOf } from "./api-keys";
 import type { FixtureRuntime } from "./runtime";
 

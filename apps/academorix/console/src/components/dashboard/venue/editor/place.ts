@@ -5,7 +5,7 @@ import {
   type Rect,
   type Vec2,
   type VenueModel,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 
 /*
  * Placing a library kind on the plan (E1): at its standard size, snapped to the grid and the neighbours, and

@@ -4,8 +4,8 @@ import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { defineSettings, type SettingSpec } from "../../define";
-import { buildRegistry } from "../../registry";
+import { defineSettings, type SettingSpec } from "#core/define";
+import { buildRegistry } from "#core/registry";
 import { compactFormMeta, emitSettingsModule, formMetaOf, pagesOf } from "../emit";
 
 /*

@@ -5,7 +5,7 @@
  */
 import type { GrowNextSection } from "@/src/constants/marketing/content";
 
-import { RelatedFor } from "../../util/related-products";
+import { RelatedFor } from "#components/land/util/related-products";
 import type { SectionProps } from "../types";
 
 export function GrowNext({ section, doc, site }: SectionProps<GrowNextSection>) {

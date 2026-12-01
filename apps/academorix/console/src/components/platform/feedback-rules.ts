@@ -1,5 +1,5 @@
 /*
- * The console's feedback rules (apps/academorix/docs/src/internal/standards/ui.md 5g.8 "Feedback"; the feedback family the owner
+ * The console's feedback rules (apps/academorix/help/src/internal/standards/ui.md 5g.8 "Feedback"; the feedback family the owner
  * confirmed on 19 Nov 2026). Plain values, no React, so the node tests read exactly what the app uses.
  *
  *   toasts     bottom centre, at most three on screen; success and info stay 4 s, warning 6 s, a toast

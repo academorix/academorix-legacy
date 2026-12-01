@@ -7,7 +7,7 @@ import type {
   SolutionIntegrationsSection,
 } from "@/src/constants/marketing/content";
 
-import { Checks, Head, More, Picto, Section, Status } from "../../kit/base";
+import { Checks, Head, More, Picto, Section, Status } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";
 

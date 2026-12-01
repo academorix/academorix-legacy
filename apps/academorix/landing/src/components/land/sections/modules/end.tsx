@@ -13,11 +13,11 @@ import type {
   ModuleSiblingsSection,
 } from "@/src/constants/marketing/content";
 
-import { Bars, Eyebrow, More } from "../../kit/base";
-import { Cta, type CtaVariant } from "../../kit/cta";
-import { motion, PRESS, Wipe } from "../../kit/motion";
-import { relatedFor } from "../../util/related-products";
-import { SmartLink } from "../../util/smart-link";
+import { Bars, Eyebrow, More } from "#components/land/kit/base";
+import { Cta, type CtaVariant } from "#components/land/kit/cta";
+import { motion, PRESS, Wipe } from "#components/land/kit/motion";
+import { relatedFor } from "#components/land/util/related-products";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { MarkTitle } from "./parts";
 

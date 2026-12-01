@@ -17,8 +17,8 @@ import type {
 import { stripLocale } from "@/src/functions/i18n/locale.function";
 import { DEMO_HREF } from "@/src/functions/marketing/site.function";
 
-import { Bars, Eyebrow, Status, Title } from "../../kit/base";
-import { Cta, type CtaVariant } from "../../kit/cta";
+import { Bars, Eyebrow, Status, Title } from "#components/land/kit/base";
+import { Cta, type CtaVariant } from "#components/land/kit/cta";
 import type { SectionProps } from "../types";
 import type { IntegrationEntry } from "./catalogue";
 import { ProviderTile } from "./provider-mark";

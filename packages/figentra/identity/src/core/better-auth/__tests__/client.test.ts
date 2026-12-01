@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { memoryTokenStore } from "../../client";
-import { isIdentityError } from "../../errors";
+import { memoryTokenStore } from "#core/client";
+import { isIdentityError } from "#core/errors";
 import {
   createBetterAuthIdentityClient,
   fromBetterAuthClient,

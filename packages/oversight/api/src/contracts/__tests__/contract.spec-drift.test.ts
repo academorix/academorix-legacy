@@ -21,7 +21,7 @@ import {
   matchRoute,
   type OversightMethod,
   type RouteSpec,
-} from "../../core/http/routes";
+} from "#core/http/routes";
 
 /*
  * The route table is the source of truth of how the contract travels over HTTP. This suite keeps
@@ -270,7 +270,7 @@ describe("generated files", () => {
   it("has the OpenAPI file as the generator makes it now", () => {
     expect(
       readFileSync(OPENAPI_PATH, "utf8") === generated().openApiJson,
-      `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json is out of date: ${REGENERATE_HINT}`,
+      `apps/academorix/help/src/internal/specs/oversight-api.openapi.json is out of date: ${REGENERATE_HINT}`,
     ).toBe(true);
   }, 60_000);
 

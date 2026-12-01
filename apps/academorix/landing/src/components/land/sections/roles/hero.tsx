@@ -4,8 +4,8 @@ import Link from "@/src/components/land/kit/page-link";
 import { localePath } from "@/src/functions/i18n/locale.function";
 import { getPage, pathOf, type RoleHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, More, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { Eyebrow, More, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
 import type { SectionProps } from "../types";
 import { Art } from "./art";
 import { withFacts } from "./facts";

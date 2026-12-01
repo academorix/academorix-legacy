@@ -476,7 +476,7 @@ kbd,
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-/* Cursors (apps/academorix/docs/src/internal/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
+/* Cursors (apps/academorix/help/src/internal/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
 :where(
     button,
     summary,

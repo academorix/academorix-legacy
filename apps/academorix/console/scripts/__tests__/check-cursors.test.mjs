@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* apps/academorix/docs/src/internal/standards/ui.md §4 "Cursors": the hand is only on real controls, set globally. */
+/* apps/academorix/help/src/internal/standards/ui.md §4 "Cursors": the hand is only on real controls, set globally. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

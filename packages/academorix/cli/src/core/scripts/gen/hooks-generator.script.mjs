@@ -27,7 +27,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkEndpointRegistry, isWrite } from "../api/endpoint-registry.script.mjs";
-import { readClientText } from "../../api/functions/encore-client-split.function.mjs";
+import { readClientText } from "#core/api/functions/encore-client-split.function.mjs";
 
 // ---------------------------------------------------------------------------------------------
 // Rules shared with the runtime (`endpoint-registry.ts` in the product's api package)

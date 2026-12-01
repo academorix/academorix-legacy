@@ -15,9 +15,9 @@ import { Radio, RadioGroup } from "react-aria-components";
 
 import type { AoSmsStep } from "@/src/constants/marketing/content";
 
-import { ExampleRow } from "../../../kit/example-controls";
-import { useExampleState } from "../../../kit/example-picture";
-import { useExampleWords } from "../../../kit/example-press";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { useExampleState } from "#components/land/kit/example-picture";
+import { useExampleWords } from "#components/land/kit/example-press";
 
 export function Dot({ state }: { state: AoSmsStep["state"] }) {
   return (

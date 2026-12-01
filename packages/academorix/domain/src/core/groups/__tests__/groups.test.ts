@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import * as root from "../../../index";
+import * as root from "#index";
 import * as academy from "../academy";
 import * as care from "../care";
 import * as coaching from "../coaching";

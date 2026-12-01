@@ -5,7 +5,7 @@
  * the sensitive words are a refusal list (a yes / no answer), never a classifier that keeps text.
  *
  * Every number shown comes from a block the server resolved from a tool result, never from the
- * model's text (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"). The domain cannot import the i18n or api
+ * model's text (apps/academorix/help/src/internal/standards/ui.md "Assistant answers"). The domain cannot import the i18n or api
  * packages, so message keys are plain string literals (each is a member of the apps'
  * `AcademorixMessageKey`) and the block types are structural.
  */

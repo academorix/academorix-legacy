@@ -30,11 +30,11 @@ import { LOGO_RULES } from "@/src/functions/marketing/brand-facts.function";
 import type { PressMark } from "@/src/constants/marketing/content/schema/land/company.constant";
 import { pressValues } from "@/src/functions/marketing/press-kit.function";
 
-import { Pictogram } from "../../brand/pictogram";
-import { Wordmark } from "../../brand/wordmark";
-import { Head, MoreLabel, Section } from "../../kit/base";
-import { Stagger } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
+import { Pictogram } from "#components/land/brand/pictogram";
+import { Wordmark } from "#components/land/brand/wordmark";
+import { Head, MoreLabel, Section } from "#components/land/kit/base";
+import { Stagger } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
 import { CompanyPicto, Details, Flag, MailLink, NewTabMark } from "./parts";

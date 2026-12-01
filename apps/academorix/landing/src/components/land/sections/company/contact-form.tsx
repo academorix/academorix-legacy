@@ -38,10 +38,10 @@ import type {
   FormServerCopy,
 } from "@/src/constants/marketing/content";
 
-import { More } from "../../kit/base";
-import { clock, FieldNote, FormBanner, RetryIcon, StateTile } from "../../kit/form-states";
-import { fromAnswer, useLandForm } from "../../kit/use-land-form";
-import { Honeypot } from "../../util/honeypot";
+import { More } from "#components/land/kit/base";
+import { clock, FieldNote, FormBanner, RetryIcon, StateTile } from "#components/land/kit/form-states";
+import { fromAnswer, useLandForm } from "#components/land/kit/use-land-form";
+import { Honeypot } from "#components/land/util/honeypot";
 import { useContactAudience } from "./contact-audience";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

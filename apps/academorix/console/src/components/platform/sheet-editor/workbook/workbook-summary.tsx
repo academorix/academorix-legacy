@@ -2,8 +2,8 @@ import { parseCsv } from "@academorix/domain";
 
 import { useT } from "@/components/i18n/i18n";
 
-import { AttentionChip, LifecycleChip } from "../../status";
-import { SummaryTable } from "../../summary-table";
+import { AttentionChip, LifecycleChip } from "#components/platform/status";
+import { SummaryTable } from "#components/platform/summary-table";
 import {
   sheetPhase,
   waitingFor,

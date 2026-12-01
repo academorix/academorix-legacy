@@ -3,8 +3,8 @@ import { cn } from "@heroui/styles";
 import { localePath } from "@/src/functions/i18n/locale.function";
 import { getAll, pathOf, type SolutionCardsSection } from "@/src/constants/marketing/content";
 
-import { MoreLabel, Picto, Section } from "../../kit/base";
-import { SmartLink } from "../../util/smart-link";
+import { MoreLabel, Picto, Section } from "#components/land/kit/base";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 
 /**

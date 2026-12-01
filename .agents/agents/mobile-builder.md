@@ -58,7 +58,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 
 ## Academorix
 
-1. **`apps/academorix/mobile`** is Expo with Expo Router, HeroUI Native and Uniwind classes; theme tokens from `global.css` (`bg-surface`, `text-muted`, `bg-accent`); fonts `font-body*` and `font-heading*`; `apps/academorix/docs/src/internal/standards/ui.md` is mandatory.
+1. **`apps/academorix/mobile`** is Expo with Expo Router, HeroUI Native and Uniwind classes; theme tokens from `global.css` (`bg-surface`, `text-muted`, `bg-accent`); fonts `font-body*` and `font-heading*`; `apps/academorix/help/src/internal/standards/ui.md` is mandatory.
 2. **Route files stay in `apps/academorix/mobile/src/app`** (typed routes, the root layout names every screen); a route file stays thin and imports its screen from a module; scripts and the journeys name routes by path.
 3. **Hooks from `@academorix/api/react` only**; never `fetch`; tenant and scope are never request parameters; money is integer minor units shown with `formatMoney`; the card sheet's SDK is the only processor client in the app.
 4. **Sport-agnostic** wording from `sport(key)` and `terminology()`; persona is presentation, the server's answer decides (`canManage`, `isPayer`, `canEditAttributes`).

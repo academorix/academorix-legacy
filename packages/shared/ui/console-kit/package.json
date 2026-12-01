@@ -1,0 +1,38 @@
+{
+  "name": "@academorix/console-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Product-neutral console parts shared by the web consoles (console, Oversight, Ops): list order for record pagers, media queries, and (moving in one part at a time) the table, filter, header and state parts. HeroUI v3 + HeroUI Pro with @academorix/theming tokens; no routing, no product API, no product words (text comes through props).",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../../.oxlintrc.jsonc . && node ../../../academorix/cli/bin/academorix.mjs check rtl src",
+    "check:rtl": "node ../../../academorix/cli/bin/academorix.mjs check rtl src",
+    "format": "oxfmt -c ../../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../../.oxfmtrc.jsonc --check ."
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
+  }
+}

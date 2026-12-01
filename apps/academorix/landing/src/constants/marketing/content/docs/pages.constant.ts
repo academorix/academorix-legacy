@@ -7,14 +7,14 @@ import {
   ACADEMY_PLANS,
   TRIAL_DAYS,
   TRIAL_PLAN,
-} from "../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import {
   DEMO_HREF,
   START_TRIAL_HREF,
   STATUS_URL,
-} from "../../../../functions/marketing/site.function";
+} from "#functions/marketing/site.function";
 import type { PageDoc } from "../schema";
 import { SPORTS_FAQ_ANSWER } from "../sport-counts.constant";
 import { ABOUT } from "./about.constant";

@@ -6,8 +6,8 @@
  *                                                v1.x line, served as v1.0.1) or "2.2"
  *   legal.effectiveDate  `LEGAL_EFFECTIVE_DATE`  ISO date (YYYY-MM-DD) v2.2 takes effect; unset
  *
- * The setting "1.0" serves legal text v1.0.1 (`apps/academorix/docs/src/internal/policies/legal/v1.0.1`): v1.0 with only the company's
- * registered name corrected (28 Nov 2026, ACA-2547). v1.0 (`apps/academorix/docs/src/internal/policies/legal/v1.0`) stays in the
+ * The setting "1.0" serves legal text v1.0.1 (`apps/academorix/help/src/internal/policies/legal/v1.0.1`): v1.0 with only the company's
+ * registered name corrected (28 Nov 2026, ACA-2547). v1.0 (`apps/academorix/help/src/internal/policies/legal/v1.0`) stays in the
  * repository as the archived text production published, hash-proved (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs
  * --check`), and is not served. v1.0.1 stays served until the owner flips `legal.version` to "2.2";
  * nothing changes on any environment until then. v2.2's effective date is not set (the owner names

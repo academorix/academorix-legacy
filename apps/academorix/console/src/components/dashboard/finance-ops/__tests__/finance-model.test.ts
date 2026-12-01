@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { EXCEPTION_LIST_CAP, INVOICE_LIST_CAP, listCut } from "../../../platform/list-cut-model.ts";
+import { EXCEPTION_LIST_CAP, INVOICE_LIST_CAP, listCut } from "#components/platform/list-cut-model.ts";
 import {
   dueWords,
   familyOf,

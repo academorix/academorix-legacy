@@ -2,7 +2,7 @@
  * Shared wire types of the Oversight contract.
  *
  * Privacy is part of the contract, not of a screen: a figure about children arrives already
- * suppressed, banded or refused by the server (apps/academorix/docs/src/internal/specs/oversight-api.md, "Privacy levels").
+ * suppressed, banded or refused by the server (apps/academorix/help/src/internal/specs/oversight-api.md, "Privacy levels").
  * A screen prints what arrives and never works out "Fewer than 6" itself.
  */
 

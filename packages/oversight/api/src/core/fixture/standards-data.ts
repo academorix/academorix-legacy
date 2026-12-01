@@ -1,6 +1,6 @@
-import type { StandardKey, StandardSource } from "../../contracts/academies";
-import type { SportKey, TextRef } from "../../contracts/common";
-import type { StandardRenewal, StandardVerifier } from "../../contracts/standards";
+import type { StandardKey, StandardSource } from "#contracts/academies";
+import type { SportKey, TextRef } from "#contracts/common";
+import type { StandardRenewal, StandardVerifier } from "#contracts/standards";
 import type { AcademyKey, OfficeSlot, OfficialKey } from "./base";
 
 /*

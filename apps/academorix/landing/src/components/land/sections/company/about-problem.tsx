@@ -9,7 +9,7 @@
  */
 import type { AboutProblemSection } from "@/src/constants/marketing/content";
 
-import { Bars, Section } from "../../kit/base";
+import { Bars, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { AboutPlay } from "./about-play";
 import { AboutRowView } from "./about-parts";

@@ -14,7 +14,7 @@ import {
   defineStories,
   mergePlatformStories,
 } from "../../../../../packages/academorix/domain/src/core/walkthroughs/index.ts";
-import { PLATFORM_TOURS_SEED } from "../../../../../services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts";
+import { PLATFORM_TOURS_SEED } from "../../../../../services/academorix/insights/assistant/src/modules/assistant/generated/platform-tours-seed.ts";
 import { createPathFor } from "../../src/components/walkthroughs/create-path.ts";
 import { CONSOLE_STORY_DEFS as DEFS } from "../../src/components/walkthroughs/story-defs.ts";
 

@@ -31,7 +31,7 @@ services/
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
 ```
 
-The product folders place a service by the product it belongs to (`apps/academorix/docs/src/internal/standards/repo-layout.md` section 3). Encore
+The product folders place a service by the product it belongs to (`apps/academorix/help/src/internal/standards/repo-layout.md` section 3). Encore
 identifies a service by `new Service("<name>")`, so service, database, topic and endpoint names are the folder's
 leaf name and do not change when a service moves between product folders.
 
@@ -101,7 +101,7 @@ development environment only; staging holds at most one labelled test academy, c
 explicit request (private `tenancy.seedTestAcademy`); production never seeds. The world is loaded once, when Elite is created: a
 database seeded by an older seed has the academy but no athletes (use a fresh Encore namespace,
 as the smoke test does). Without a demo password, local tools get a session from
-`POST /dev/sign-in` (`id/identity/src/modules/identity/actions/dev-sign-in.action.ts`: Encore's local cloud in a development / test
+`POST /dev/sign-in` (`platform/identity/accounts/src/modules/identity/actions/dev-sign-in.action.ts`: Encore's local cloud in a development / test
 environment only — `not_found` anywhere else); the apps' password field needs the password.
 
 ## Conventions (non-negotiable)
@@ -129,7 +129,7 @@ A table that is global by design (`known_tenants`, a cron index) is marked
 
 **Logs.** Log through `requestLog(log, "<service>", auth)` from
 `@academorix/backend-kit/request-log`: it stamps `service`, `tenantID` and `activeScopePath`
-from AuthData (never request input). Example: `care/documents/src/modules/documents/actions/api.action.ts`.
+from AuthData (never request input). Example: `academorix/care/documents/src/modules/documents/actions/api.action.ts`.
 
 **Coach scoping.** A console / staff read covers the paths where the caller holds its permission
 unconditionally plus the team nodes of their `coach` / `head_coach` grants (`platform/service-kit/coach-scope.ts`,
@@ -151,7 +151,7 @@ contract by `platform/service-kit/__tests__/contracts.test.ts`. Cross-tenant mis
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
 in the cache (best effort; money keeps its own durable table).
 
-**Money** is a double-entry ledger in integer minor units (`services/pay/commerce/src/modules/commerce/services/ledger.service.ts`): no
+**Money** is a double-entry ledger in integer minor units (`services/academorix/money/commerce/src/modules/commerce/services/ledger.service.ts`): no
 entity stores a balance or an amount paid; both are sums over the ledger.
 
 **Services ↔ packages.** Rules live in packages (`@academorix/domain`, `iam`, `audit`,
@@ -159,8 +159,8 @@ entity stores a balance or an amount paid; both are sums over the ledger.
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `platform/tenancy/src/modules/tenancy/actions/structure.action.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` / `consent-changed` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `platform/service-kit/realtime/relay.ts`). Each service publishes
-audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `apps/academorix/docs/src/internal/standards/backend-events.md`. Handlers are exported and
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `platform/identity/tenancy/src/modules/tenancy/actions/structure.action.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` / `consent-changed` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `platform/service-kit/realtime/relay.ts`). Each service publishes
+audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `apps/academorix/help/src/internal/standards/backend-events.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (a
 concurrent-insert conflict is retried once) and snapshot topics carry a `revision` so a late redelivery
 never wins. The interim `sync*` internal endpoints stay for the dev seed and tests.
@@ -173,7 +173,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 ## Secrets (names only — a human sets every value)
 
 The names, the service that reads each, when it is needed, and how to generate, set and rotate a value are in
-[`apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`](../apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md) (the wallet, verification,
+[`apps/academorix/help/src/internal/runbooks/integrations-and-secrets.md`](../apps/academorix/help/src/internal/runbooks/integrations-and-secrets.md) (the wallet, verification,
 ad-conversion and single sign-on secrets are in its "Secrets read by one service" section).
 `pnpm academorix secrets doctor` prints the complete list of declared names from the code (names only).
 A human sets every value; staging needs `--env staging` (runbook "How to set a secret"). Tests need none.
@@ -205,7 +205,7 @@ declared `secret()` directly.
 - `migrations.test.ts` — RLS enabled + forced with a tenant policy on every tenant-owned table,
   the global-by-design tables are exactly the known list, and entities match migrations.
 
-`platform/iam/src/__tests__/scope-predicate.explain.test.ts` pins the scope predicate's plan: BitmapOr over GiST index
+`platform/identity/iam/src/__tests__/scope-predicate.explain.test.ts` pins the scope predicate's plan: BitmapOr over GiST index
 scans (Postgres 18.3). Recorded observation: `scope_path <@ ANY($1::ltree[])` also reached the
 GiST index there; `$1::ltree[] @> scope_path` seq-scans.
 
@@ -235,7 +235,7 @@ ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
    not-found is only the row's own existence says `idem-sweep: checked`); the key is per caller (`actor` is required, so two members reusing one key never share an
    answer); never store a signed or expiring link in the result — return a stable outcome and sign
    the link after the helper returns, and only while the file is still `pending`
-   (`platform/tenancy/src/modules/staff/actions/staff-photos.action.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the
+   (`platform/identity/tenancy/src/modules/staff/actions/staff-photos.action.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the
    durable money tables (`commerce` / `finance` `writeOp`) mix the caller into the request hash
    too, and a system or job caller needs a STABLE identity (fixed user id / label) or its own
    retry is refused.

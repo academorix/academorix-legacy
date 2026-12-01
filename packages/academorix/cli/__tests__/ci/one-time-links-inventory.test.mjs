@@ -5,7 +5,7 @@
    endpoint fails this test until someone says what it does (and puts any consuming step behind a POST).
 
    Better Auth's own GET routes, behind `/auth/*path`, have their own inventory against the running library
-   (services/id/identity/src/modules/identity/__tests__/one-time-links-better-auth.test.ts); the guard is one-time-links.ts. */
+   (services/platform/identity/accounts/src/modules/identity/__tests__/one-time-links-better-auth.test.ts); the guard is one-time-links.ts. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-import type { LngLat, OfficialRef, TextRef } from "../../contracts/common";
+import type { LngLat, OfficialRef, TextRef } from "#contracts/common";
 import type {
   BoundariesView,
   BoundaryFileCheck,
@@ -16,12 +16,12 @@ import type {
   SettingsApi,
   SignInSettings,
   SignInTest,
-} from "../../contracts/settings";
+} from "#contracts/settings";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   BRAND_LOGO_EXTENSIONS,
   BRAND_LOGO_MAX_BYTES,
-} from "../../contracts/settings";
+} from "#contracts/settings";
 import { ApiError, type ApiFieldError } from "../errors";
 import { adminOf, recordAudit, type StoredBoundarySet, type StoredBrand } from "./admin-state";
 import { objectStoreOf } from "./files-data";

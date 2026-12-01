@@ -1,4 +1,4 @@
-import type { ListMembersQuery } from "../../contracts/access";
+import type { ListMembersQuery } from "#contracts/access";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The roles, the matrix, who needs someone and what the invite form offers (the members are `useMembers`). */

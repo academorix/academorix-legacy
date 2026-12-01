@@ -1,9 +1,9 @@
 import type { RoleQuestionsSection } from "@/src/constants/marketing/content";
 import { faqLd } from "@/src/functions/marketing/ld.function";
 
-import { Faq } from "../../kit/faq";
-import { Head, Section } from "../../kit/base";
-import { JsonLd } from "../../util/json-ld";
+import { Faq } from "#components/land/kit/faq";
+import { Head, Section } from "#components/land/kit/base";
+import { JsonLd } from "#components/land/util/json-ld";
 import type { SectionProps } from "../types";
 
 /**

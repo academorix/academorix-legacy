@@ -605,7 +605,7 @@ export function previewUrl(
 ): string {
   const prefix = lang === defaultLocale ? "" : `/${lang}`;
   // The home page has no trailing slash (the sites Worker would answer 308 and load it twice);
-  // `/~preview/:token` is a route of its own in apps/sites/sites/next.config.mjs.
+  // `/~preview/:token` is a route of its own in apps/sites/renderer/next.config.mjs.
   const page = path.replace(/\/+$/, "");
   return `${origin}${prefix}/~preview/${encodeURIComponent(handle)}${page}`;
 }

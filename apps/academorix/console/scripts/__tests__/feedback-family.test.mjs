@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The console's feedback family (apps/academorix/docs/src/internal/standards/ui.md 5g.8 "Feedback", ACA-1686): toast durations,
+ * The console's feedback family (apps/academorix/help/src/internal/standards/ui.md 5g.8 "Feedback", ACA-1686): toast durations,
  * the region (bottom, three at most), the role per status (only danger is an alert), the six statuses
  * with an icon and a word each, the toast look (soft tint, one edge, no bar) and the desktop app's
  * "update ready" toast, which waits for the restart (timeout 0).
@@ -25,13 +25,13 @@ import {
 import {
   FEEDBACK_MAX_VISIBLE,
   FEEDBACK_MS,
-} from "../../../../../packages/platform/ui/src/core/feedback.ts";
+} from "../../../../../packages/shared/ui/core/src/core/feedback.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const notify = read("../../src/components/platform/notify.ts");
 const notice = read("../../src/components/platform/notice.tsx");
 const providers = read("../../src/app/providers.tsx");
-const sharedNotify = read("../../../../../packages/platform/ui/src/core/web/notify.tsx");
+const sharedNotify = read("../../../../../packages/shared/ui/core/src/core/web/notify.tsx");
 const desktopMenu = read("../../src/components/dashboard/desktop-menu.tsx");
 const lookRules = read(
   "../../../../../packages/figentra/theming/src/core/build/console-look.plugin.ts",

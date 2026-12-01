@@ -40,7 +40,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadTypeScript } from "../../api/functions/handler-facts.function.mjs";
+import { loadTypeScript } from "#core/api/functions/handler-facts.function.mjs";
 import {
   apiExports,
   literalReader,
@@ -414,7 +414,7 @@ function fileFindings(ts, c, rel, repoFile) {
 // ---- one service -----------------------------------------------------------------------------------
 
 /**
- * Read a service folder. `dir` is the folder's path as findings name it ("services/academorix/structure"),
+ * Read a service folder. `dir` is the folder's path as findings name it ("services/academorix/academy/org-structure"),
  * `read(rel)` the text of a file of the folder or `undefined`, `list()` every file of the folder (paths
  * inside it, code-unit order). `legacy: false` refuses the inline format (G19, after M2).
  *

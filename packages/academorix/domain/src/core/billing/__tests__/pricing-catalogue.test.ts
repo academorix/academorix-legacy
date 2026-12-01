@@ -6,7 +6,7 @@ import {
   academyPlanAnnualMonthlyPrice,
   type AcademyPlanId,
 } from "../academy-plans";
-import { SIDEKICK_PACKS, VIDEO_PACKS } from "../../ai/ai-top-ups";
+import { SIDEKICK_PACKS, VIDEO_PACKS } from "#core/ai/ai-top-ups";
 import { foundingOffer, offeredPeriodMinor } from "../founding-offers";
 import { priceQuote, quotedMonthlyMinor, quotedPeriodMinor } from "../price-books";
 import {

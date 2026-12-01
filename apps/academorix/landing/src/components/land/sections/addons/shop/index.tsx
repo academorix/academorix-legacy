@@ -35,11 +35,11 @@ import type {
   AoShopSizesSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../../brand/icon";
-import { Head, Status } from "../../../kit/base";
-import { ExamplePicture, PictureOpen, PicturePress } from "../../../kit/example-picture";
-import { LoopStage } from "../../../kit/loop-stage";
-import type { SectionProps } from "../../types";
+import { Icon } from "#components/land/brand/icon";
+import { Head, Status } from "#components/land/kit/base";
+import { ExamplePicture, PictureOpen, PicturePress } from "#components/land/kit/example-picture";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 import { AoMarked } from "../shared/marked";
 import { SizePick } from "./shop-client";

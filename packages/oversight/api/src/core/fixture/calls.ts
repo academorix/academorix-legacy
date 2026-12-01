@@ -7,9 +7,9 @@ import type {
   CallSession,
   Complaint,
   ComplaintRow,
-} from "../../contracts/calls";
-import { CALL_OUTCOMES, CALLER_RELATIONS, COMPLAINT_TOPICS } from "../../contracts/calls";
-import type { PublicRegisterEntry } from "../../contracts/register";
+} from "#contracts/calls";
+import { CALL_OUTCOMES, CALLER_RELATIONS, COMPLAINT_TOPICS } from "#contracts/calls";
+import type { PublicRegisterEntry } from "#contracts/register";
 import { ApiError, type ApiFieldError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import { LOCAL_NOW, LOCAL_TODAY, OFFICES } from "./base";

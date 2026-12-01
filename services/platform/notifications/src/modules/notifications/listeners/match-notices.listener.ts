@@ -1,12 +1,12 @@
 import { matchIntents } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { competition, config, iam, scheduling, settings } from "~encore/clients";
+import { competitions as competition, config, iam, scheduling, settings } from "~encore/clients";
 
 import {
   matchEvents,
   type MatchEventsV1,
-} from "../../../../../../competitions/competition/src/infra/topics";
+} from "../../../../../../academorix/coaching/competitions/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core.service";
 import { guardiansOf } from "./subscriptions.listener";

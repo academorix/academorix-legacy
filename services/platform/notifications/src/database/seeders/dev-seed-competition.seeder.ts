@@ -1,7 +1,7 @@
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { competition, tenancy } from "~encore/clients";
+import { competitions as competition, tenancy } from "~encore/clients";
 
 import { openDevSeedAllowed } from "#lib/seed/policy";
 import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";

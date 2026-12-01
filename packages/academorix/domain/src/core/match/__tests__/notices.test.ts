@@ -5,7 +5,7 @@ import {
   defaultPreference,
   shouldDeliver,
   type NotificationIntent,
-} from "../../comms/notifications";
+} from "#core/comms/notifications";
 import { matchIntents, matchReportReadyIntent, type MatchNoticeInput } from "../notices";
 
 const AT = "2026-11-12T10:00:00.000Z";

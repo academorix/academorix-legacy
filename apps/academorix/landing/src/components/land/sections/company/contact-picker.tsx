@@ -18,7 +18,7 @@ import { type CSSProperties, useId } from "react";
 import type { ContactHeroSection } from "@/src/constants/marketing/content";
 import type { ContactAudienceId } from "@/src/constants/marketing/content/schema/land/company.constant";
 
-import { PRESS } from "../../kit/motion";
+import { PRESS } from "#components/land/kit/motion";
 import { chooseContactAudience, useContactAudience } from "./contact-audience";
 import { CompanyIcon } from "./parts";
 

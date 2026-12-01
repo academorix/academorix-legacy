@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAvatarConfig } from "../../avatars/avatar-config";
-import { defaultAvatar } from "../../avatars/default-avatars";
+import { parseAvatarConfig } from "#core/avatars/avatar-config";
+import { defaultAvatar } from "#core/avatars/default-avatars";
 import {
   STAFF_PHOTO_MODES,
   STAFF_PHOTO_PURGE_DAYS,

@@ -13,9 +13,9 @@
 #                           around it does not navigate, that the same frame WITHOUT allow-forms is blocked
 #                           (so the check can fail), the postMessage contract (wrong origin, wrong window and
 #                           wrong shape are ignored), framing only for the key's allowed sites, language and
-#                           direction. apps/e2e/src/__tests__/sites, project `sites`, E2E_ONLY=sites.
+#                           direction. apps/academorix/journeys/src/__tests__/sites, project `sites`, E2E_ONLY=sites.
 #   wordpress-php     SI7   php -l of every plugin file and the plugin's own stand-in-WordPress harness
-#                           (packages/integrations/wordpress/__tests__/harness/smoke.php, which applies the registered
+#                           (packages/shared/integrations/wordpress/__tests__/harness/smoke.php, which applies the registered
 #                           sanitizer on update_option), on PHP 7.4 (the plugin's minimum) and 8.3.
 #   wordpress-real    SI7   a REAL WordPress (official image) with a REAL MariaDB, the plugin activated, and
 #                           WP-CLI running the plugin's own admin handlers (save connection, browser check
@@ -24,8 +24,8 @@
 #
 # What stays manual (also printed in each job's summary): see the notes at the end of each job.
 #
-# Needs the sites-revamp pieces in the tree: apps/sites/sites/public/embed (loader 1.2.0, SI36) and
-# packages/integrations/wordpress (the plugin and its harness, SI7). A run on a branch without them fails in its
+# Needs the sites-revamp pieces in the tree: apps/sites/renderer/public/embed (loader 1.2.0, SI36) and
+# packages/shared/integrations/wordpress (the plugin and its harness, SI7). A run on a branch without them fails in its
 # first step and says so; it never passes on nothing.
 name: sites-smoke
 
@@ -59,8 +59,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in apps/sites/sites/public/embed/versions.json apps/sites/sites/public/embed/v1/loader.js \
-            apps/sites/sites/public/embed/v1/frame.js apps/sites/sites/src/functions/security-headers.function.mjs; do
+          for f in apps/sites/renderer/public/embed/versions.json apps/sites/renderer/public/embed/v1/loader.js \
+            apps/sites/renderer/public/embed/v1/frame.js apps/sites/renderer/src/functions/security-headers.function.mjs; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the sites-revamp widgets loader (SI36)"; exit 1; }
           done
       - uses: ./.github/actions/setup
@@ -74,7 +74,7 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const crypto = require("node:crypto");
-            const dir = "apps/sites/sites/public/embed/";
+            const dir = "apps/sites/renderer/public/embed/";
             const v = JSON.parse(fs.readFileSync(dir + "versions.json", "utf8"));
             const file = fs.readFileSync(dir + "v" + v.latest + "/loader.js", "utf8");
             const hash = "sha384-" + crypto.createHash("sha384").update(file, "utf8").digest("base64");
@@ -94,10 +94,10 @@ jobs:
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
             export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
-            pnpm --filter @academorix/e2e exec playwright install chromium
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/journeys exec playwright install-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install chromium
           else
-            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install --with-deps chromium
           fi
       - name: Playwright sites, no retries (a flaky check is a failed check)
         shell: bash
@@ -105,7 +105,7 @@ jobs:
         # two CI retries, so a pass is a first-time pass. The list reporter prints every test by name.
         run: |
           set -o pipefail
-          pnpm --filter @academorix/e2e exec playwright test --project=sites --workers=2 --retries=0 \
+          pnpm --filter @academorix/journeys exec playwright test --project=sites --workers=2 --retries=0 \
             --reporter=list,html,json | tee sites-playwright.log
       - name: Summary
         if: always()
@@ -115,7 +115,7 @@ jobs:
             echo "## SI36: widget frame in a real browser (Chromium)"
             node -e '
               const fs = require("node:fs");
-              const p = "apps/e2e/test-results/sites-results.json";
+              const p = "apps/academorix/journeys/test-results/sites-results.json";
               if (!fs.existsSync(p)) { console.log("No result file: the run stopped before the tests."); process.exit(0); }
               const s = JSON.parse(fs.readFileSync(p, "utf8")).stats;
               console.log("");
@@ -140,8 +140,8 @@ jobs:
         with:
           name: sites-widget-frame
           path: |
-            apps/e2e/playwright-report
-            apps/e2e/test-results
+            apps/academorix/journeys/playwright-report
+            apps/academorix/journeys/test-results
             sites-playwright.log
           if-no-files-found: warn
           retention-days: 7
@@ -160,9 +160,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in packages/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
-            packages/integrations/wordpress/src/core/academorix-widgets/includes/settings.php \
-            packages/integrations/wordpress/__tests__/harness/smoke.php packages/integrations/wordpress/__tests__/harness/stubs.php; do
+          for f in packages/shared/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
+            packages/shared/integrations/wordpress/src/core/academorix-widgets/includes/settings.php \
+            packages/shared/integrations/wordpress/__tests__/harness/smoke.php packages/shared/integrations/wordpress/__tests__/harness/stubs.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
       - name: php -l on every plugin file
@@ -199,7 +199,7 @@ jobs:
         run: |
           {
             echo "## SI7: plugin PHP ${{ matrix.php }}"
-            echo "php -l on every plugin file, then packages/integrations/wordpress/__tests__/harness/smoke.php against the stand-in WordPress."
+            echo "php -l on every plugin file, then packages/shared/integrations/wordpress/__tests__/harness/smoke.php against the stand-in WordPress."
             echo "A stray PHP warning or notice fails the job. See the job \`wordpress-real\` for the real WordPress."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -218,8 +218,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in packages/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
-            apps/e2e/src/__tests__/sites/wordpress/stored-connection.php apps/e2e/src/__tests__/sites/wordpress/mu-plugin.php; do
+          for f in packages/shared/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
+            apps/academorix/journeys/src/__tests__/sites/wordpress/stored-connection.php apps/academorix/journeys/src/__tests__/sites/wordpress/mu-plugin.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
       - name: MariaDB and WordPress (official images, throw-away passwords)
@@ -255,9 +255,9 @@ jobs:
         run: |
           set -euo pipefail
           docker exec "$WP_NAME" mkdir -p /var/www/html/wp-content/mu-plugins
-          docker cp packages/integrations/wordpress/src/core/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
-          docker cp apps/e2e/src/__tests__/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
-          docker cp apps/e2e/src/__tests__/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
+          docker cp packages/shared/integrations/wordpress/src/core/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
+          docker cp apps/academorix/journeys/src/__tests__/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
+          docker cp apps/academorix/journeys/src/__tests__/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
           docker exec -u 0 "$WP_NAME" chown -R www-data:www-data /var/www/html/wp-content /var/www/html/amx-stored-connection.php
           cat > wp.sh <<'EOS'
           #!/usr/bin/env bash

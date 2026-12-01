@@ -1,7 +1,7 @@
 # infra-gcp-vision: Terraform for the vision engine's video store and CPU job in Doha, and its GPU job in the
 # EU (ACA-847, ACA-841, ACA-2269). Root: infra/gcp-vision (academorix-staging / academorix-prod; storage in
 # me-central1 in both, the GPU job in europe-west4 with an optional us-central1 fallback). Runbook:
-# apps/academorix/docs/src/internal/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
+# apps/academorix/help/src/internal/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
 # switch and its own approval track.
 #
 #   pull_request       → test (fmt, validate, shellcheck, bootstrap dry run; no cloud)
@@ -17,7 +17,7 @@
 #   workflow_dispatch  → as a push to main (`images` unticked)
 #   workflow_dispatch with `images` ticked, on main (ACA-2506; nothing is planned or applied):
 #                          images-staging (Environment `staging`, tf-vision-deploy): builds the CPU image
-#                            (workers/vision/video-analysis/Dockerfile.cpu) and the GPU image (Dockerfile.gpu), after
+#                            (workers/academorix/vision-worker/Dockerfile.cpu) and the GPU image (Dockerfile.gpu), after
 #                            the build-context guard (.dockerignore, src/worker/__tests__/build_context_test.py), pushes each
 #                            under a never-reused tag and reads back the registry's digest
 #                        → images-pr (GITHUB_TOKEN, no cloud): opens or updates the pull request that sets
@@ -415,7 +415,7 @@ jobs:
     env:
       WIF_PROVIDER: ${{ vars.GCP_VISION_STAGING_WIF_PROVIDER }}
       DEPLOY_SA: ${{ vars.GCP_VISION_STAGING_DEPLOY_SA }}
-      CONTEXT: workers/vision/video-analysis
+      CONTEXT: workers/academorix/vision-worker
       CPU_REPO: me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker
       GPU_REPO: europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu
     steps:
@@ -437,7 +437,7 @@ jobs:
             [ -f "$CONTEXT/$f" ] || { echo "::error::$CONTEXT/$f is missing: nothing is built without it"; exit 1; }
           done
       - name: Build-context guard (no footage, weights, data or .env file reaches docker build)
-        working-directory: workers/vision/video-analysis
+        working-directory: workers/academorix/vision-worker
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/guard"
@@ -573,7 +573,7 @@ jobs:
             echo "- \`worker_image = \"${WORKER_IMAGE}\"\`"
             echo "- \`gpu_worker_image = \"${GPU_WORKER_IMAGE}\"\`"
             echo
-            echo "Only those two lines of \`${TFVARS}\` change. Before merging (apps/academorix/docs/src/internal/runbooks/gcp-vision.md,"
+            echo "Only those two lines of \`${TFVARS}\` change. Before merging (apps/academorix/help/src/internal/runbooks/gcp-vision.md,"
             echo "section 5, stage 2): the weights are uploaded (section 6), then a commit on this branch sets"
             echo "\`enable_worker_job = true\` and \`enable_gpu_job = true\`. A pull request opened by GITHUB_TOKEN"
             echo "starts no workflow, so that commit is what runs the checks and the plan."

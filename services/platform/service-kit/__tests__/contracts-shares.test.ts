@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type {
   ShareLinkWire,
   ShareSnapshotWire,
-} from "../../../academorix/development/src/modules/development/functions/wire.function";
+} from "../../../academorix/coaching/player-development/src/modules/development/functions/wire.function";
 
 /*
  * Contract drift check for development's share links (type level, like contracts.test.ts):

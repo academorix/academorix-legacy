@@ -18,5 +18,8 @@
   "devDependencies": {
     "cspell": "catalog:",
     "wrangler": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

@@ -2,7 +2,7 @@
 // record shape Ops manages, with the English and Arabic words (and the Russian ones, optional in a
 // record, kept so the Ops editor shows and edits them) read from the i18n catalogues.
 //
-//   pnpm academorix gen tours-seed          write services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts
+//   pnpm academorix gen tours-seed          write services/academorix/insights/assistant/src/modules/assistant/generated/platform-tours-seed.ts
 //   pnpm academorix gen tours-seed --check    fail if it is stale (the code catalogues or the words changed)
 //
 // Build time only; needs no Encore CLI and no secret. The code stays the SEED and the FALLBACK:
@@ -29,7 +29,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 const target = resolve(
   root,
-  "services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts",
+  "services/academorix/insights/assistant/src/modules/assistant/generated/platform-tours-seed.ts",
 );
 const check = process.argv.includes("--check");
 

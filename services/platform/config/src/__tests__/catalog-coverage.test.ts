@@ -108,9 +108,9 @@ const RESERVED: Record<string, string> = {
   "ai.anthropic.smallModel":
     "Read per call through services/platform/ai/src/modules/ai/functions/routing.function.ts smallModelFlag (computed key).",
   "ai.workflows.coachBrief":
-    "Read by services/academorix/assistant/src/modules/workflows/actions/api.action.ts flagOn via WORKFLOW_FLAG (computed key).",
+    "Read by services/academorix/insights/assistant/src/modules/workflows/actions/api.action.ts flagOn via WORKFLOW_FLAG (computed key).",
   "ai.workflows.familyWeekly":
-    "Read by services/academorix/assistant/src/modules/workflows/actions/api.action.ts flagOn via WORKFLOW_FLAG (computed key).",
+    "Read by services/academorix/insights/assistant/src/modules/workflows/actions/api.action.ts flagOn via WORKFLOW_FLAG (computed key).",
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
   "ai.personas.coach":
@@ -153,7 +153,7 @@ const RESERVED: Record<string, string> = {
   "ai.video.summaries":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
   "facilities.hireIncome":
-    "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/venue/facilities/src/modules/hire/functions/hire-shared.function.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
+    "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/academorix/operations/facilities/src/modules/hire/functions/hire-shared.function.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
 };
 
 describe("flag catalogue coverage", () => {

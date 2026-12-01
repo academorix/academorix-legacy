@@ -6,8 +6,8 @@ import type {
   StaffRoleKey,
   StandardKey,
   StandardSource,
-} from "../../contracts/academies";
-import type { PillarScore } from "../../contracts/entities";
+} from "#contracts/academies";
+import type { PillarScore } from "#contracts/entities";
 import { PILLAR_POINTS, PILLARS, type AcademyKey, type ArticleKey } from "./base";
 
 /*

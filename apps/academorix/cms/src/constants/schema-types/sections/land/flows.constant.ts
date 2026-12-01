@@ -4,7 +4,7 @@
  */
 import { defineArrayMember, defineField } from "sanity";
 
-import { defineSection, obj, objList, str, text, typed } from "../../helpers.constant";
+import { defineSection, obj, objList, str, text, typed } from "#constants/schema-types/helpers.constant";
 
 /** Days (0 = 90 days ago, 89 = today) with a slowdown or an outage. */
 const days = (name: string, description: string) =>

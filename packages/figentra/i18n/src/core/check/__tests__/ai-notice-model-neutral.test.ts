@@ -11,7 +11,7 @@ import ru from "../../../../assets/lang/ru.json";
 
 /*
  * ACA-2872 r6 (CTO Idris, 30 Nov 2026, option c): the academy AI notice's "To whom" line
- * (`console.assistant.notice.to`, apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9) names no model and has no
+ * (`console.assistant.notice.to`, apps/academorix/help/src/internal/policies/ai-consent-texts.md A9) names no model and has no
  * "if Academorix switches to it" clause, so it stays true however the model tiers change. Every
  * processor, place, hosting and no-training statement is word for word what it was; only the model
  * clause went. The text is versioned legal text, so the change is exactly one AI_NOTICE_VERSION

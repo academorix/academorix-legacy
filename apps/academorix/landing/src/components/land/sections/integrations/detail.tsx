@@ -30,11 +30,11 @@ import type {
   IntegrationPreview,
 } from "@/src/constants/marketing/content";
 
-import { Checks, More } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { ExampleRow } from "../../kit/example-controls";
-import { ExamplePicture, PicturePress } from "../../kit/example-picture";
-import { Shot } from "../../kit/shot";
+import { Checks, More } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { integrationBySlug, type IntegrationEntry } from "./catalogue";
 import {

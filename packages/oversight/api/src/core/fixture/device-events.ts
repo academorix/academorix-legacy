@@ -3,7 +3,7 @@ import {
   type DeviceAuditEvent,
   type DeviceEventReceipt,
   type FieldApi,
-} from "../../contracts/field";
+} from "#contracts/field";
 import { ApiError } from "../errors";
 import { recordAudit } from "./admin-state";
 import { LOCAL_NOW } from "./base";

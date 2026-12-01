@@ -22,10 +22,10 @@ import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
 
 import type { AoSignHeroSection, AoSignRecordSection } from "@/src/constants/marketing/content";
 
-import { Chip, Head } from "../../../kit/base";
-import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
-import { LoopStage } from "../../../kit/loop-stage";
-import type { SectionProps } from "../../types";
+import { Chip, Head } from "#components/land/kit/base";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 import { SignAgree } from "./sign-client";
 import { SignMark } from "./sign-mark";

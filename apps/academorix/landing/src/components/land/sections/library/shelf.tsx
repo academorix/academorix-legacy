@@ -20,7 +20,7 @@ import {
   hubMode,
 } from "@/src/constants/marketing/content/collections.constant";
 
-import { More, Section, Title } from "../../kit/base";
+import { More, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { DocCard, ReleaseCard, TemplateCard } from "./cards";
 import { kitOf } from "./data";

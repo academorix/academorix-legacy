@@ -5,7 +5,7 @@ import type {
   CustomConnectionMode,
   CustomConnectionsApi,
   CustomConnectionsView,
-} from "../../contracts/customconnections";
+} from "#contracts/customconnections";
 import { ApiError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredCustomConnection } from "./admin-state";

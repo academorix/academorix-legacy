@@ -22,7 +22,7 @@ import type {
   PriceTable,
   Section,
   SiteSettingsDoc,
-} from "../../constants/marketing/content/schema";
+} from "#constants/marketing/content/schema/index";
 
 import type {
   ComparisonCell as SanityComparisonCell,
@@ -32,7 +32,7 @@ import type {
   PriceTable as SanityPriceTable,
   SITE_SETTINGS_QUERY_RESULT,
   PricingCell as SanityPricingCell,
-} from "../../types/sanity/sanity.types.type";
+} from "#types/sanity/sanity.types.type";
 
 export type RawDoc = NonNullable<DOC_BY_SLUG_QUERY_RESULT["doc"]>;
 type RawSection = RawDoc["sections"][number];

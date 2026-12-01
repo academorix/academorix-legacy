@@ -9,7 +9,7 @@ import { getOrm } from "../../../database/orm";
 import { withStorageRetry } from "../services/storage-retry.service";
 
 /*
- * The certificate of erasure (ACA-854, apps/academorix/docs/src/internal/policies/tenant-erasure.md): one factual PDF per
+ * The certificate of erasure (ACA-854, apps/academorix/help/src/internal/policies/tenant-erasure.md): one factual PDF per
  * erased academy, made by tenancy once every service has reported, and kept here in the private
  * `care-files` bucket (signed URLs only, never public) for the academy's snapshotted
  * `retention.audit.years`. Its row lives in `erasure_certificates` (RLS ENABLE + FORCE), not in

@@ -22,7 +22,7 @@ import {
   commitMessage,
   findPnpm,
   orderUnits,
-} from "../../structure/functions/product-window.function.mjs";
+} from "#core/structure/functions/product-window.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const self = resolve(here, "../../../../../../..");

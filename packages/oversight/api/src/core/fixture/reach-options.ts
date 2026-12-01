@@ -1,5 +1,5 @@
-import type { AccessReach, ReachKind, ReachOptions } from "../../contracts/access";
-import type { AuthorityReach } from "../../contracts/session";
+import type { AccessReach, ReachKind, ReachOptions } from "#contracts/access";
+import type { AuthorityReach } from "#contracts/session";
 import type { ApiFieldError } from "../errors";
 import { reachSelectionOf } from "../reach-selection";
 import { areasInReach, officesInReach } from "../privacy/reach";

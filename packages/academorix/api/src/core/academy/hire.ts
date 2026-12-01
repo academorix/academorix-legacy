@@ -1,7 +1,7 @@
 /**
  * Venue income (V24): the API contract of the hire chain the console manages: the hire terms of each space (how a hire
  * ends, how long, how far ahead), the academy's catalogue of extras, and quotes (hire, sponsorship, group deal, other).
- * Served by `services/venue/facilities` (`hire-terms.ts`, `hire-extras.ts`, `hire-quotes.ts`) behind the flag
+ * Served by `services/academorix/operations/facilities` (`hire-terms.ts`, `hire-extras.ts`, `hire-quotes.ts`) behind the flag
  * `facilities.hireIncome`; a call while it is off answers `failed_precondition`.
  *
  * Money is integer minor units in the academy's currency. The server computes every line, total and VAT amount: the

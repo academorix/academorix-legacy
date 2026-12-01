@@ -7,7 +7,7 @@
 import { REGISTRY_SPORTS, sport } from "@academorix/domain";
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import { DEMO_HREF } from "../../../../functions/marketing/site.function";
+import { DEMO_HREF } from "#functions/marketing/site.function";
 import type { PersonaKey, SportDoc, SportTheme } from "../schema";
 
 interface SportCopy {

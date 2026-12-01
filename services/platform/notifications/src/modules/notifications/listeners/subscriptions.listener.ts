@@ -21,7 +21,7 @@ import {
   type AttendanceRejectedV1,
   type AttendanceSubmittedV1,
   type ConsecutiveAbsenceDetectedV1,
-} from "../../../../../../academorix/attendance/src/infra/topics";
+} from "../../../../../../academorix/operations/attendance/src/infra/topics";
 import {
   entitlementNotice,
   invoiceChanged,
@@ -35,7 +35,7 @@ import {
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
-} from "../../../../../../pay/commerce/src/infra/topics";
+} from "../../../../../../academorix/money/commerce/src/infra/topics";
 import {
   guardianLinked,
   offerChanged,
@@ -43,15 +43,15 @@ import {
   type GuardianLinkedV1,
   type OfferChangedV1,
   type RegistrationDecidedV1,
-} from "../../../../../../academorix/people/src/infra/topics";
+} from "../../../../../../academorix/academy/people/src/infra/topics";
 import {
   fixtureChanged,
   type FixtureChangedV1,
-} from "../../../../../../competitions/competition/src/infra/topics";
+} from "../../../../../../academorix/coaching/competitions/src/infra/topics";
 import {
   sessionChanged,
   type SessionChangedV1,
-} from "../../../../../../academorix/scheduling/src/infra/topics";
+} from "../../../../../../academorix/operations/scheduling/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core.service";
 import { getOrm } from "../../../database/orm";

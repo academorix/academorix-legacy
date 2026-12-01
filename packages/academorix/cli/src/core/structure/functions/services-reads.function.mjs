@@ -2,7 +2,7 @@
 // Purpose: repairs the relative paths a file of the services reads at run time (`join(__dirname, "../actions/api.ts")`, `new URL("../database/x.sql", import.meta.url)`, `join(here, "..", "..", "modules", "a.ts")`) after a file or a folder of the products pass moved or took its kind suffix.
 // Boundary: a path literal is changed only when it no longer resolves from where its file stands now and its old target (resolved from where the file stood before) lands on a file the plan moved; a literal that resolves is never touched, so a second run changes nothing; nothing outside services/ is read.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 3 and 11), packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (sections 3 and 11), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, posix } from "node:path";

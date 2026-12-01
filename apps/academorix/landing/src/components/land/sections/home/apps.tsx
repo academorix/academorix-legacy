@@ -7,12 +7,12 @@ import type {
   ProductShot,
 } from "@/src/constants/marketing/content";
 
-import { More, Picto, Section } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { Lift, PhoneCrop } from "../../kit/frames";
-import { MotionRuntime, Stagger, Wipe, motion } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
-import { SmartLink } from "../../util/smart-link";
+import { More, Picto, Section } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { Lift, PhoneCrop } from "#components/land/kit/frames";
+import { MotionRuntime, Stagger, Wipe, motion } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { ShotScreen } from "./shot-parts";
 

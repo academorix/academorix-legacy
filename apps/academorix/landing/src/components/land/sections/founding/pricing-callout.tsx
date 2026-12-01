@@ -14,7 +14,7 @@ import { cn } from "@heroui/styles";
 
 import type { Locale } from "@/src/functions/i18n/locale.function";
 
-import { More } from "../../kit/base";
+import { More } from "#components/land/kit/base";
 import { OfferGate } from "./gate";
 import { calloutFor } from "./announcement";
 import { OFFER } from "./offer";

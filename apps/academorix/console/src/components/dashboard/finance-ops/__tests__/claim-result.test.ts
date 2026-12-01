@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { classifyError, failureSentence } from "../../../platform/errors";
+import { classifyError, failureSentence } from "#components/platform/errors";
 import { ClaimRefused, claimOrThrow } from "../claim-result";
 
 describe("claimOrThrow (X13: a refused claim is not approved or paid)", () => {

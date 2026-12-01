@@ -1,7 +1,7 @@
 import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AcademorixClient } from "../../client";
+import type { AcademorixClient } from "#core/client";
 import { saveStudioBoardOptions, studioKeys } from "../studio";
 
 /*

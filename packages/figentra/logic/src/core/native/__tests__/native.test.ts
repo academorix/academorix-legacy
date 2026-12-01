@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createAsyncSafeStore } from "../../model/safe-store";
+import { createAsyncSafeStore } from "#core/model/safe-store";
 import { asyncStorageBackend, secureStoreBackend } from "../index";
 
 describe("native backends", () => {

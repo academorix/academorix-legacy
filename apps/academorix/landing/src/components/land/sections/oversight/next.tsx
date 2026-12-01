@@ -6,7 +6,7 @@
  */
 import type { OvsNextSection } from "@/src/constants/marketing/content";
 
-import { relatedFor } from "../../util/related-products";
+import { relatedFor } from "#components/land/util/related-products";
 import type { SectionProps } from "../types";
 
 export async function OvsNext({ section, doc, site }: SectionProps<OvsNextSection>) {

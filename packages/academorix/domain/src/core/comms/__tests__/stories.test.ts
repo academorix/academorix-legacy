@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { defaultPreference, shouldDeliver, type NotificationIntent } from "../notifications";
-import { storyPostedIntents } from "../../stories/notices";
+import { storyPostedIntents } from "#core/stories/notices";
 import {
   canApproveStory,
   canAutoPublish,
@@ -9,8 +9,8 @@ import {
   mentionsOpponent,
   storyConsentCheck,
   storyStatusAfterCheck,
-} from "../../stories/story-rules";
-import { storyCard, storyTemplateFor, templateCaptions } from "../../stories/templates";
+} from "#core/stories/story-rules";
+import { storyCard, storyTemplateFor, templateCaptions } from "#core/stories/templates";
 import {
   COACH_STARTED_TRIGGERS,
   STORY_KIND,
@@ -19,7 +19,7 @@ import {
   storyFrame,
   triggerOfAward,
   triggerOfMatchEvent,
-} from "../../stories/triggers";
+} from "#core/stories/triggers";
 
 const AT = "2026-11-12T10:00:00.000Z";
 

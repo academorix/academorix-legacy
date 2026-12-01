@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../ids";
-import { sport } from "../../sports/sports";
+import type { Id } from "#core/ids";
+import { sport } from "#core/sports/sports";
 import { surface } from "../surfaces";
 import {
   BASKETBALL_EVENT_MAP,

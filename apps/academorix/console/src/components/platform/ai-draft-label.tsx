@@ -6,7 +6,7 @@ import { useT } from "@/components/i18n/i18n";
 import { AiMark } from "./ai-mark";
 
 /**
- * The AI draft label (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 7): under anything Academorix
+ * The AI draft label (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI", point 7): under anything Academorix
  * AI wrote for a person to send or save — "AI draft · check before sending" — with the mark at
  * caption size and, when the server metered it, the credits it used ("4 credits"). Muted words, the
  * mark in the AI ink; never a warning colour (it is a reminder, not an error).

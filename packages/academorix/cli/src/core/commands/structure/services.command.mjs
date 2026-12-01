@@ -2,42 +2,42 @@
 // Purpose: `academorix structure services`: plans and applies the services layout (root = encore.service.ts, AGENTS.md, README.md, src/; src/infra, src/database, src/modules/<module>/<kind>, src/__tests__) for every Encore service.
 // Boundary: --plan writes .generated/structure/services.json (a closed record once the services products pass has its plan); --apply [--phase moves|alias|all] [--service <domain/name,…>] applies the committed plan (idempotent); --check fails while anything is left to apply; --resources before|after writes the resource-name inventory (keyed by service name, so it survives a move between folders) that proves no resource name changed.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 3), packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 3), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import {
   applyLibAlias,
   pendingLibAlias,
-} from "../../structure/functions/services-lib-alias.function.mjs";
+} from "#core/structure/functions/services-lib-alias.function.mjs";
 import {
   applyServicesMove,
   moveTable,
   pendingServiceMoves,
   rewritePathStrings,
-} from "../../structure/functions/services-apply.function.mjs";
+} from "#core/structure/functions/services-apply.function.mjs";
 import {
   applyDatabaseSplit,
   databaseForm,
   pendingDatabaseSplit,
-} from "../../structure/functions/services-infra.function.mjs";
+} from "#core/structure/functions/services-infra.function.mjs";
 import {
   applyInfraExtraction,
   pendingInfraExtraction,
-} from "../../structure/functions/services-infra-extract.function.mjs";
+} from "#core/structure/functions/services-infra-extract.function.mjs";
 import {
   buildServicesPlan,
   flatServices,
-} from "../../structure/functions/services-plan.function.mjs";
+} from "#core/structure/functions/services-plan.function.mjs";
 import {
   resourceInventory,
   toJsonText,
-} from "../../structure/functions/services-resources.function.mjs";
+} from "#core/structure/functions/services-resources.function.mjs";
 import {
   planFile,
   runStructure,
   structureOptions,
-} from "../../functions/structure-plan.function.mjs";
+} from "#core/functions/structure-plan.function.mjs";
 
 /** The fresh plan plus the moves of the committed plan that are already applied, so a partly applied tree keeps its record. */
 export function mergeApplied(repo, fresh, committed) {

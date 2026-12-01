@@ -9,7 +9,7 @@ import { cn } from "@heroui/styles";
 import { createElement } from "react";
 
 /**
- * A brand illustration (`@academorix/brand/illustrations`; rule in apps/academorix/docs/src/internal/standards/ui.md,
+ * A brand illustration (`@academorix/brand/illustrations`; rule in apps/academorix/help/src/internal/standards/ui.md,
  * "Illustrations"): solid filled shapes leaning forward, the slanted-bar motif, one object.
  * Drawn inline so it takes the `--illustration-*` tokens of the local scope (a nested `.dark`
  * stage too) and mirrors in right-to-left layouts. Decorative: the heading next to it carries

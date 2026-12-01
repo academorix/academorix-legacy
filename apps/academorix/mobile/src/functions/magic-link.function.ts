@@ -1,6 +1,6 @@
 /*
  * Magic-link sign-in on the phone. The app asks for the link with this callbackURL; identity
- * then emails the app link `https://academorix.com/auth/magic?token=…` (services/id/identity
+ * then emails the app link `https://academorix.com/auth/magic?token=…` (services/platform/identity/accounts
  * better-auth.ts `magicLinkURL`). iOS / Android open the app on it (associated domains /
  * verified app links), `+native-intent.tsx` routes it to `src/app/magic-link.tsx`, and that screen
  * completes the sign-in with the app's own bearer — the browser never holds the session.

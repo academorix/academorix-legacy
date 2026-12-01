@@ -8,7 +8,7 @@ import {
   resizeRectByHandle,
   snapPoint,
   withParts,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 
 import { isOutdoorSpace } from "../snap-hint.ts";
 

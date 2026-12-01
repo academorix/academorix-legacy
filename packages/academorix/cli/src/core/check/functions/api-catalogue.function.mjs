@@ -6,7 +6,7 @@ import {
   buildFromDisk,
   catalogueFindings,
   render,
-} from "../../scripts/api/action-catalogue.script.mjs";
+} from "#core/scripts/api/action-catalogue.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {

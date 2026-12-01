@@ -65,7 +65,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 8. **Commands on the build machine**: `pnpm --filter @academorix/backend typecheck`; one service's tests with `lane-test <service>`, one service at a time; never `encore run` without `--browser=never` and never on a fixed port (use `$LANE_PORT_BASE` and `$LANE_NAMESPACE`); never stop the Encore daemon (every seat shares it).
 9. **Secrets** only through `readAppSecret()`; values are set by the owner. Tests never call real providers.
 10. **Git**: stage explicit paths, commit on your own branch in your own worktree, end every commit message with the co-author line the box prints. Never merges; never deploys: deploys run only through CI and the runway.
-11. **UI** is not this role's: a screen follows `apps/academorix/docs/src/internal/standards/ui.md`, which the web and mobile builders load.
+11. **UI** is not this role's: a screen follows `apps/academorix/help/src/internal/standards/ui.md`, which the web and mobile builders load.
 12. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`; the NOW backlog is `BACKLOG-NOW.md` (`/work/handover/BACKLOG-NOW.md`); the service's own agent guide is its `AGENTS.md`.
 
 <!-- /layer: product, academorix -->

@@ -2,7 +2,7 @@
 
 /**
  * The billing switch (a segmented control: two options that change the prices at once,
- * apps/academorix/docs/src/internal/standards/ui.md "Choosing a value"; React Aria toggle buttons through HeroUI Pro) and a
+ * apps/academorix/help/src/internal/standards/ui.md "Choosing a value"; React Aria toggle buttons through HeroUI Pro) and a
  * stepper for whole numbers (minus, value, plus) used by the estimator. Both are library parts and
  * bring their own states: rest, hover, pressed, focus visible, selected and disabled.
  */
@@ -13,8 +13,8 @@ import { useId } from "react";
 
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { useSiteCopy } from "../../util/site-copy";
-import { SliderLocale } from "../../util/slider-locale";
+import { useSiteCopy } from "#components/land/util/site-copy";
+import { SliderLocale } from "#components/land/util/slider-locale";
 import { monthsSaved, type Billing } from "./pricing-math";
 import { typedCount } from "./typed-count";
 

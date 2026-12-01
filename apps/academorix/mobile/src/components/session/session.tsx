@@ -22,25 +22,25 @@ import {
   type ReactNode,
 } from "react";
 
-import { api } from "../../functions/api.function";
-import { backend } from "../../functions/live.function";
-import { identity } from "../../functions/identity.function";
-import { forgetMemberConfig } from "../../functions/remote-config.function";
-import { clearDeviceJourneys } from "../../functions/onboarding.function";
-import { storyGate } from "../../functions/story-gate.function";
-import { clearCommunitySounds } from "../../functions/community-sound.function";
-import { clearFirstRun } from "../../functions/first-run-store.function";
-import { clearToursStore } from "../../functions/tours-store.function";
-import { resetPerUserState } from "../../functions/session-reset.function";
-import { dropPendingAppIcon } from "../../functions/app-icon.function";
-import { secureKV } from "../../functions/appearance.function";
-import { wipeDeskBoard } from "../../functions/desk-board-device.function";
-import { forgetRequestKeys } from "../../functions/request-keys.function";
-import { wipeOfflineQueue } from "../../functions/queue-device.function";
-import { wipeMatchQueues } from "../../functions/match-queue-store.function";
-import { clearBiometricUnlock } from "../../functions/biometric-keys.function";
-import { push } from "../../functions/push.function";
-import { personaStoreKey, resolvePersona } from "../../functions/persona.function";
+import { api } from "#functions/api.function";
+import { backend } from "#functions/live.function";
+import { identity } from "#functions/identity.function";
+import { forgetMemberConfig } from "#functions/remote-config.function";
+import { clearDeviceJourneys } from "#functions/onboarding.function";
+import { storyGate } from "#functions/story-gate.function";
+import { clearCommunitySounds } from "#functions/community-sound.function";
+import { clearFirstRun } from "#functions/first-run-store.function";
+import { clearToursStore } from "#functions/tours-store.function";
+import { resetPerUserState } from "#functions/session-reset.function";
+import { dropPendingAppIcon } from "#functions/app-icon.function";
+import { secureKV } from "#functions/appearance.function";
+import { wipeDeskBoard } from "#functions/desk-board-device.function";
+import { forgetRequestKeys } from "#functions/request-keys.function";
+import { wipeOfflineQueue } from "#functions/queue-device.function";
+import { wipeMatchQueues } from "#functions/match-queue-store.function";
+import { clearBiometricUnlock } from "#functions/biometric-keys.function";
+import { push } from "#functions/push.function";
+import { personaStoreKey, resolvePersona } from "#functions/persona.function";
 
 // Before OD-2 the persona was remembered once per device; still read so nobody is asked again.
 const LEGACY_PERSONA_KEY = "academorix.persona";

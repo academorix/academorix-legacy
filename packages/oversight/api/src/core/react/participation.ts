@@ -1,5 +1,5 @@
-import type { ParticipationQuery } from "../../contracts/participation";
-import type { SportKey } from "../../contracts/common";
+import type { ParticipationQuery } from "#contracts/participation";
+import type { SportKey } from "#contracts/common";
 import { useOversightRead } from "./hooks";
 
 /** Participation by sport, age band, gender and place, suppressed by the server. */

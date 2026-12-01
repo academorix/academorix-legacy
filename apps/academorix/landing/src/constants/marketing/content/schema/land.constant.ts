@@ -21,7 +21,7 @@ export type ShipStatus = "shipped" | "beta" | "coming";
  */
 export interface ProductShot {
   /**
-   * The frame, by what is shown (apps/academorix/docs/src/internal/standards/ui.md, "Frames"): `browser` a web page of the
+   * The frame, by what is shown (apps/academorix/help/src/internal/standards/ui.md, "Frames"): `browser` a web page of the
    * console or an academy site; `window` the desktop app; `phone` the app on an iPhone; `android`
    * only for something only Android has; `tablet` the front-desk station; `detail` / `stage` a
    * component or a fragment of a screen, shown on the stage without a device.

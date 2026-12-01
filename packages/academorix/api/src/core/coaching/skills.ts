@@ -4,7 +4,7 @@ import type { Idempotent } from "../idempotency";
 import type { VideoProcessedIn } from "../vision/video";
 
 /*
- * Skills challenges counted from a phone video (AI scope wave 2; services/vision/video-analysis
+ * Skills challenges counted from a phone video (AI scope wave 2; services/academorix/coaching/video-analysis
  * `skills-*.ts`). Every endpoint answers not_found while `video.skillsChallenges` is off. The
  * server applies the leaderboard privacy rule: a family sees their own child and anonymous ranks
  * (a first name only when the academy shows names AND that child has consent); coaches see the

@@ -1,4 +1,4 @@
-import type { AcademyActivity } from "../../contracts/academies";
+import type { AcademyActivity } from "#contracts/academies";
 import { ApiError } from "../errors";
 import { holdsAPerson, refuseAPerson as pureRefuseAPerson } from "../privacy";
 import { LOCAL_NOW, type OfficialKey } from "./base";

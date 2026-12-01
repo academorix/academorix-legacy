@@ -2,7 +2,7 @@
 // Purpose: pins the jump channel between an answer and the match page's player.
 // Boundary: pure in-memory functions.
 // Runtime: node --test
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

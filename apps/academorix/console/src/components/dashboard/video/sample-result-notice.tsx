@@ -4,7 +4,7 @@ import { Notice } from "@/components/platform/notice";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * "Sample result" (vision engine G-15; apps/academorix/docs/src/internal/standards/ui.md "Sample results"): the notice every
+ * "Sample result" (vision engine G-15; apps/academorix/help/src/internal/standards/ui.md "Sample results"): the notice every
  * console surface shows over video analysis output the server marked `sample` (made by the demo
  * engine, not from the academy's video). The marker is the server's answer; this only draws it,
  * so a production academy whose flags point at the demo engine never sees its fixed numbers

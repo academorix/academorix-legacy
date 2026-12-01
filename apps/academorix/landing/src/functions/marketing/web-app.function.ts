@@ -10,7 +10,7 @@ import {
   type Locale,
 } from "@/src/functions/i18n/locale.function";
 
-import { getSiteSettings } from "../../constants/marketing/content";
+import { getSiteSettings } from "#constants/marketing/content/index";
 import { SITE_NAME } from "./site.function";
 
 /**

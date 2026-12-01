@@ -212,9 +212,9 @@
     "lock.opsProduct"
   ],
   "allowIdenticalWhy": {
-    "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/docs/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
-    "mobile.safety.consentKind.ai.label": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/docs/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
-    "setting.ai.enabled": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/docs/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
+    "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/help/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
+    "mobile.safety.consentKind.ai.label": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/help/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
+    "setting.ai.enabled": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/help/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
     "console.settings.apiKeys.group.academorix_id": "brand name: Academorix ID, the product's identity name (precedent mobile.header.academorixId)",
     "setting.option.paymentMethod.applePay": "brand name: Apple Pay, Apple's payment product (precedent console.onb.fees.method.apple_pay)",
     "ops.releases.platform.android": "brand name: Android, the platform's own name (precedent console.website.app.android)",
@@ -227,7 +227,7 @@
     "console.branding.import.placeholder": "URL example: an example site address, not prose (precedent console.website.widgets.sites.addPlaceholder)",
     "console.rest.competition.timePlaceholder": "format mask: m:ss.hh shows the time format to type (m:ss.hh already in allow)",
     "mobile.competition.fixture.timePlaceholder": "format mask: m:ss.hh shows the time format to type (m:ss.hh already in allow)",
-    "console.notice.word.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/docs/src/internal/standards/ui.md line 576, \"Academorix AI\"; an image alone is named \"Academorix AI\", lines 601-602)",
+    "console.notice.word.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/academorix/help/src/internal/standards/ui.md line 576, \"Academorix AI\"; an image alone is named \"Academorix AI\", lines 601-602)",
     "console.setup.requirements.documents.requester.academorix": "brand name",
     "console.setup.requirements.documents.requester.stripe": "brand name",
     "ops.requirements.requester.academorix": "brand name",
@@ -291,17 +291,17 @@
       "why": "the Ops console: t(\"ops.*\") against assets/lang/en.json. Only the keys are checked (its screens are not a shell tree: no hard-coded-string rule)."
     },
     {
-      "dir": "apps/oversight/oversight-mobile/src/app",
+      "dir": "apps/oversight/mobile/src/app",
       "source": "assets/lang/en/oversight.json",
       "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against assets/lang/en/oversight.json; src/functions/__tests__/catalogue-keys.test.ts there checks en, ar and ru."
     },
     {
-      "dir": "apps/oversight/oversight-mobile/src/components",
+      "dir": "apps/oversight/mobile/src/components",
       "source": "assets/lang/en/oversight.json",
       "why": "the Oversight mobile app's shared parts, as above."
     },
     {
-      "dir": "apps/oversight/oversight/src",
+      "dir": "apps/oversight/console/src",
       "source": "assets/lang/en/oversight.json",
       "why": "Oversight has its own catalogue (assets/lang/<lang>/oversight.json; coverage per language by scripts/oversight-catalogs.mjs): its t() keys are checked against assets/lang/en/oversight.json, not forced into en.json."
     }
@@ -316,7 +316,7 @@
       "why": "its local t(key, params) builds a TextRef (a text key the Oversight app resolves); the keys are the contract's own (contracts/text-keys.ts), not locale keys."
     },
     {
-      "dir": "apps/sites/sites, apps/academorix/cms, apps/academorix/docs, apps/academorix/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,footbar}, packages/venue/venue",
+      "dir": "apps/sites/renderer, apps/academorix/cms, apps/academorix/help, apps/academorix/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,footbar}, packages/shared/venue-geometry",
       "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
     }
   ],

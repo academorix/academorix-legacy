@@ -19,13 +19,13 @@ import type {
   SanityImageRef,
   Seo,
   SiteSettingsDoc,
-} from "../../constants/marketing/content";
+} from "#constants/marketing/content/index";
 import {
   getLibraryEntry,
   getPage,
   getSiteSettings,
   pathOf,
-} from "../../constants/marketing/content";
+} from "#constants/marketing/content/index";
 import { docIndexing, indexableLocales, type IndexDoc } from "./indexing.function";
 import {
   countriesOfCurrencies,

@@ -18,7 +18,7 @@ import type {
   StatusState,
 } from "@/src/constants/marketing/content";
 
-import { More } from "../../kit/base";
+import { More } from "#components/land/kit/base";
 import { Flag } from "../company/parts";
 import type { SectionProps } from "../types";
 

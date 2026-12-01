@@ -15,9 +15,9 @@ import { ToggleButton } from "react-aria-components";
 import { copyLocale } from "@/src/functions/i18n/locale.function";
 import type { StudioChip, StudioLayerWords } from "@/src/constants/marketing/content";
 
-import { PictureChoice, PicturePress, useExampleState } from "../../kit/example-picture";
-import { useExampleWords } from "../../kit/example-press";
-import { useSiteCopyOptional } from "../../../site/site-copy";
+import { PictureChoice, PicturePress, useExampleState } from "#components/land/kit/example-picture";
+import { useExampleWords } from "#components/land/kit/example-press";
+import { useSiteCopyOptional } from "#components/site/site-copy";
 
 /** The play button's name (the hand-written copy languages; the others read English). */
 const PLAY = { en: "Play the steps", ar: "شغّل الخطوات", ru: "Воспроизвести шаги" } as const;

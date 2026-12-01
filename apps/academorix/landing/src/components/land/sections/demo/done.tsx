@@ -11,10 +11,10 @@ import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo.constant";
 import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 
-import { Wordmark } from "../../brand/wordmark";
-import { Cap, More, Status } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { EmailFrame } from "../../kit/frames";
+import { Wordmark } from "#components/land/brand/wordmark";
+import { Cap, More, Status } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { EmailFrame } from "#components/land/kit/frames";
 
 const linkCls =
   "rounded-[2px] text-link underline underline-offset-3 hover:text-foreground active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";

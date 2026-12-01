@@ -7,7 +7,7 @@
  * Keys are positional (`b3`, `b3s1`, `b3l0`), so the English and Arabic versions of a document
  * share them.
  */
-import type { CopyLocale } from "../../../../functions/i18n/locale.function";
+import type { CopyLocale } from "#functions/i18n/locale.function";
 import type { LibraryDoc, RichBlock, RichSpan, RichText } from "../schema";
 
 const INLINE = /\*\*(.+?)\*\*|_(.+?)_|\[(.+?)\]\((.+?)\)/g;

@@ -5,8 +5,8 @@
 // Governing contract: the Window C ADR (FINAL GROUPING), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { planFile, toJson } from "../../functions/structure-plan.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { planFile, toJson } from "#core/functions/structure-plan.function.mjs";
 import {
   AREA,
   PHASES,
@@ -15,7 +15,7 @@ import {
   carveOutReport,
   pendingCount,
   treeAfter,
-} from "../../structure/functions/window-c.function.mjs";
+} from "#core/structure/functions/window-c.function.mjs";
 
 /** The summary lines of a plan. */
 export function summaryLines(plan) {

@@ -1,6 +1,6 @@
 import type { WebhookDeliveryStatus } from "@academorix/api";
 
-import type { FormValues } from "../../crud";
+import type { FormValues } from "#components/dashboard/crud/index";
 
 /* Pure helpers for the webhooks settings page (rows 20.29 + 2.35) — no React, node-testable. */
 

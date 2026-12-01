@@ -1,4 +1,4 @@
-import type { CallerRelation, ComplaintTopic } from "../../contracts/calls";
+import type { CallerRelation, ComplaintTopic } from "#contracts/calls";
 import { BASE_ACADEMIES, LEAVES, type AcademyKey, type LeafSlot, type OfficialKey } from "./base";
 
 /*

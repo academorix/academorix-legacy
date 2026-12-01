@@ -1,7 +1,7 @@
 import type { VenueDraft } from "@academorix/api";
 import { useDraftVenueFromText } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import type { VenueModel } from "@academorix/venue";
+import type { VenueModel } from "@academorix/venue-geometry";
 import { useCallback, useState } from "react";
 
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";

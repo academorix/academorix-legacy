@@ -18,8 +18,8 @@ import type {
   SalaryRange,
 } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Head, More, Picto, Section, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { Eyebrow, Head, More, Picto, Section, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
 import { formatPrice } from "../pricing/format";
 import type { SectionProps } from "../types";
 import { RolesList } from "./roles-list";

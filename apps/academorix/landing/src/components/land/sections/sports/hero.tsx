@@ -7,9 +7,9 @@
  */
 import type { SportPageHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 
 export function SportPageHero({ section, site }: SectionProps<SportPageHeroSection>) {

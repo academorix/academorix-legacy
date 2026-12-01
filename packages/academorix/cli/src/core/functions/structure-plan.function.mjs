@@ -33,7 +33,7 @@ export const planFile = (repoRoot, area) =>
   join(repoRoot, ".generated", "structure", `${area}.json`);
 
 /**
- * @param {import("../../contracts/command.contract.mjs").CommandContext} ctx
+ * @param {import("#contracts/command.contract.mjs").CommandContext} ctx
  * @param {{ area: string, buildPlan: () => Promise<object> | object, summarize?: (plan: object) => string[], pending: (plan: object) => number, apply: (plan: object) => Promise<void> | void, reportOnCheck?: boolean }} area
  * @returns {Promise<number>} exit code
  */

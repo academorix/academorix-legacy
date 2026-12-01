@@ -1,5 +1,5 @@
 //! Rust-side error reports (backlog 3D.10), the twin of the console's webview reporting
-//! (apps/academorix/docs/src/internal/adr/0017-error-tracking-web.md, ADR 0008): no personal data. The DSN is public
+//! (apps/academorix/help/src/internal/adr/0017-error-tracking-web.md, ADR 0008): no personal data. The DSN is public
 //! configuration baked in at build time (`ACADEMORIX_DESKTOP_SENTRY_DSN`, set by CI); without it
 //! nothing is initialised. No user, no IP, no server name, no request, no breadcrumbs, no
 //! screenshots; paths are reduced to the file name.

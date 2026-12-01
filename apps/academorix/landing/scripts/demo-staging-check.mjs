@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The end-to-end check of the Book a demo page against staging (ACA-2344, runbook
- * apps/academorix/docs/src/internal/runbooks/demo-booking.md). Run by the check session or Build Box, never by a build lane.
+ * apps/academorix/help/src/internal/runbooks/demo-booking.md). Run by the check session or Build Box, never by a build lane.
  *
  *   node scripts/demo-staging-check.mjs                          read-only: GETs only, nothing is sent
  *   node scripts/demo-staging-check.mjs --send --to <inbox>      one marked test request per language
@@ -23,7 +23,7 @@
  * by a person: the script prints the references and the list. No field value is logged.
  *
  * The pick-a-time hops (slots, booking, change and cancel links) wait for the self-hosted scheduler
- * (services/academorix/marketing, a backend lane); the script reports them as not built yet.
+ * (services/academorix/comms/marketing, a backend lane); the script reports them as not built yet.
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";

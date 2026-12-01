@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // Academorix file contract:
-// Purpose: reports whether every module map under apps/academorix/docs/src/internal/standards/member-standard-maps is ready for its wave: reviewed, valid against the files on disk, nothing blocked, no unnecessary stub, no import that already pointed nowhere.
+// Purpose: reports whether every module map under apps/academorix/help/src/internal/standards/member-standard-maps is ready for its wave: reviewed, valid against the files on disk, nothing blocked, no unnecessary stub, no import that already pointed nowhere.
 // Boundary: read-only dry runs of the move engine; never writes, moves or marks a map reviewed. A map of a service that changed since it was reviewed shows as refused (an unmapped or missing file), which is the point.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md (section 5, rule 3: the script refuses a service with no reviewed map)
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md (section 5, rule 3: the script refuses a service with no reviewed map)
 //
 //   node packages/academorix/cli/bin/academorix.mjs units maps            table; exit 1 when any map is not ready
 //   node packages/academorix/cli/bin/academorix.mjs units maps --json     the same as JSON
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { planMove } from "../../structure/functions/move-engine.function.mjs";
+import { planMove } from "#core/structure/functions/move-engine.function.mjs";
 import { listServices } from "./unit-inventory.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,7 +63,7 @@ export function checkMap({ repo, file }) {
 
 /** Every map under the maps folder, plus the services that have none. */
 export function checkAll({ repo = defaultRepo } = {}) {
-  const dir = join(repo, "apps/academorix/docs/src/internal/standards/member-standard-maps");
+  const dir = join(repo, "apps/academorix/help/src/internal/standards/member-standard-maps");
   const files = existsSync(dir)
     ? readdirSync(dir)
         .filter((f) => f.endsWith(".json"))

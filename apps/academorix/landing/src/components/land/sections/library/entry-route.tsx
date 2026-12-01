@@ -48,12 +48,12 @@ import { fill } from "@/src/constants/marketing/copy.constant";
 import { libraryLocales, pathMetadata } from "@/src/functions/marketing/seo.function";
 import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site.function";
 
-import { More, Section, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { More, Section, Status, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
 import { CtaBand } from "../core";
-import { JsonLd } from "../../util/json-ld";
-import { SmartLink } from "../../util/smart-link";
-import { TranslationNotice } from "../../util/translation-notice";
+import { JsonLd } from "#components/land/util/json-ld";
+import { SmartLink } from "#components/land/util/smart-link";
+import { TranslationNotice } from "#components/land/util/translation-notice";
 import { ArticlePage } from "./article";
 import { libraryIndex, loadHub, kitOf } from "./data";
 import { EntryGrid, Meta, Tag, cardTag, metaItems, type LibraryLabels } from "./parts";

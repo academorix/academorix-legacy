@@ -13,8 +13,8 @@ import {
   strList,
   text,
   typed,
-} from "../../helpers.constant";
-import { SHIP_STATUSES } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 import { homeAiSidekick } from "./home-ai-sidekick.constant";
 
 export const homePricing = defineSection(

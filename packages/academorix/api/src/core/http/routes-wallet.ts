@@ -1,7 +1,7 @@
 import type { IssuedWalletPass, WalletPass } from "../platform/wallet-passes";
 import type { HttpRoutes } from "./routes";
 
-/* Wallet passes (services/pay/wallet, row 2.21) — spread into `HTTP_ROUTES`. */
+/* Wallet passes (services/academorix/money/wallet, row 2.21) — spread into `HTTP_ROUTES`. */
 
 export const WALLET_ROUTES: HttpRoutes = {
   walletPasses: {

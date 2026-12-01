@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useDemoInView } from "../../kit/in-view";
+import { useDemoInView } from "#components/land/kit/in-view";
 
 export function AboutPlay({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 
-import type { OversightCalls } from "../../contracts/api";
-import type { ExportJob, RequestExportInput } from "../../contracts/exports";
-import type { FileDownload } from "../../contracts/files";
+import type { OversightCalls } from "#contracts/api";
+import type { ExportJob, RequestExportInput } from "#contracts/exports";
+import type { FileDownload } from "#contracts/files";
 import { CancelledError, isApiError, isCancelled } from "../errors";
 import { createIntentKey, type IntentKey } from "../idempotency";
 import { fetchDownload, type ObjectTransport } from "../transfer";

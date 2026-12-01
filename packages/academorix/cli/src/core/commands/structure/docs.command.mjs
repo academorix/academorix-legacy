@@ -1,29 +1,29 @@
 // Academorix file contract:
-// Purpose: `academorix structure docs`: plans and applies moving every root docs/ folder, the ADRs included, into apps/academorix/docs/src/internal (the collection the public Help Centre build excludes), deleting cbc6fc6270:docs/plans and cbc6fc6270:docs/history, merging duplicates and rewriting every reference, so no root docs/ folder is left.
+// Purpose: `academorix structure docs`: plans and applies moving every root docs/ folder, the ADRs included, into apps/academorix/help/src/internal (the collection the public Help Centre build excludes), deleting cbc6fc6270:docs/plans and cbc6fc6270:docs/history, merging duplicates and rewriting every reference, so no root docs/ folder is left.
 // Boundary: --plan writes .generated/structure/docs.json; --apply [--only <collection>] applies the committed map (idempotent; also fixes references added after the move); --check fails while a file is left to move or a reference still names an old path.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync } from "node:fs";
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import {
   applyDocs,
   pendingFixups,
   pendingMoves,
   staleReferences,
   tracked,
-} from "../../structure/functions/docs-apply.function.mjs";
-import { buildDocsPlan } from "../../structure/functions/docs-plan.function.mjs";
+} from "#core/structure/functions/docs-apply.function.mjs";
+import { buildDocsPlan } from "#core/structure/functions/docs-plan.function.mjs";
 import {
   planFile,
   runStructure,
   structureOptions,
-} from "../../functions/structure-plan.function.mjs";
+} from "#core/functions/structure-plan.function.mjs";
 
 export default defineCommand({
   group: "structure",
   name: "docs",
   summary:
-    "plan and apply the move of docs/ into apps/academorix/docs/src/internal (ADRs included; plans and history deleted)",
+    "plan and apply the move of docs/ into apps/academorix/help/src/internal (ADRs included; plans and history deleted)",
   options: {
     ...structureOptions,
     only: {

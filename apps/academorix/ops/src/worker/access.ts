@@ -1,5 +1,5 @@
 // Cloudflare Access token check for the Ops Worker (ACA-2141, part 3 of ACA-2139; owner steps in
-// apps/academorix/docs/src/internal/runbooks/ops-access.md). Access stands in front of every Ops host and adds a signed JWT in
+// apps/academorix/help/src/internal/runbooks/ops-access.md). Access stands in front of every Ops host and adds a signed JWT in
 // `Cf-Access-Jwt-Assertion`. The Worker verifies it on EVERY request, so a path that reaches the Worker
 // without passing Access (a misrouted host, a forgotten route) still gets nothing.
 //

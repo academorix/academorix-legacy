@@ -83,7 +83,7 @@ export function listUnits(root, files = trackedFiles(root)) {
       add(m[1], "package", { name: JSON.parse(readText(root, f)).name ?? null });
       continue;
     }
-    // an app or worker sits at <layer>/<product>/<unit> (the products pass); apps/e2e and units not yet placed sit one level up
+    // an app or worker sits at <layer>/<product>/<unit> (the products pass); apps/academorix/journeys and units not yet placed sit one level up
     m = NESTED_UNIT.exec(f);
     if (m && m[2] !== "e2e") {
       const id = `${m[1]}/${m[2]}/${m[3]}`;
@@ -215,7 +215,7 @@ export const PROCESSORS = [
 ];
 
 /** The one file that is the payments seam today: the PaymentProvider and its Stripe client. */
-export const SEAM_FILES = ["services/pay/commerce/src/modules/commerce/services/stripe.service.ts"];
+export const SEAM_FILES = ["services/academorix/money/commerce/src/modules/commerce/services/stripe.service.ts"];
 
 /** Processor calls: every line naming a processor's endpoint or SDK, marked in or out of the seam. */
 export function processorCalls(root, files, isSeam = (f) => SEAM_FILES.includes(f)) {

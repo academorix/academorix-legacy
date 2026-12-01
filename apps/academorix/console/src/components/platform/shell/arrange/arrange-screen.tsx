@@ -7,8 +7,8 @@ import { navItemById } from "@/components/dashboard/nav";
 import { useCanOpen } from "@/functions/access.function";
 import { useLabel, useT } from "@/components/i18n/i18n";
 
-import { EmptyState } from "../../empty-state";
-import { notify } from "../../notify";
+import { EmptyState } from "#components/platform/empty-state";
+import { notify } from "#components/platform/notify";
 import { useConsoleLayout } from "../rail/layout-data";
 import {
   arrangeRows,

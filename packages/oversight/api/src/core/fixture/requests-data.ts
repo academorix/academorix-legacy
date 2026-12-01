@@ -1,5 +1,5 @@
-import type { TextRef } from "../../contracts/common";
-import type { RecordKind, RequestStatus } from "../../contracts/requests";
+import type { TextRef } from "#contracts/common";
+import type { RecordKind, RequestStatus } from "#contracts/requests";
 import { LOCAL_NOW, type AcademyKey, type OfficialKey } from "./base";
 import type { World } from "./world";
 

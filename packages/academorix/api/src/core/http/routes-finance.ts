@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * Finance's slice of the method map (services/pay/finance): expenses (setup, list, submit,
+ * Finance's slice of the method map (services/academorix/money/finance): expenses (setup, list, submit,
  * categories, recurring templates) and payroll (pay profiles, preview, runs, adjustments,
  * approval, bank / WPS export, paid). Spread into `HTTP_ROUTES` (routes.ts) — its own file so
  * parallel lanes don't edit one table. `saveVendor`, `decideExpenses` and `payExpenses` were

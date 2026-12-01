@@ -3,9 +3,9 @@
 // Boundary: reads only.
 // Runtime: node
 // Governing contract: .agents/README.md
-import { buildOutputs } from "../../../agents/functions/outputs.function.mjs";
-import { compare, findStray } from "../../../agents/functions/reconcile.function.mjs";
-import { roleStatuses } from "../../../agents/functions/roles.function.mjs";
+import { buildOutputs } from "#core/agents/functions/outputs.function.mjs";
+import { compare, findStray } from "#core/agents/functions/reconcile.function.mjs";
+import { roleStatuses } from "#core/agents/functions/roles.function.mjs";
 
 export function agentsState(root) {
   const outputs = buildOutputs(root);

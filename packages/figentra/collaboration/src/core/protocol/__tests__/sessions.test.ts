@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 import { fromBase64, toBase64 } from "../base64";
-import { LiveDocSession } from "../../doc-session";
+import { LiveDocSession } from "#core/doc-session";
 import {
   BOARD_SHAPE,
   docFromJson,
   readJson,
   writeJson,
   type DocShape,
-} from "../../sessions/keyed-doc";
-import { PresenceSession, type RoomView } from "../../sessions/presence-session";
+} from "#core/sessions/keyed-doc";
+import { PresenceSession, type RoomView } from "#core/sessions/presence-session";
 import type { RoomId } from "../protocol";
 import type { SocketHandlers, SocketOpener } from "../socket";
 

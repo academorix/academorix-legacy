@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 
 import { currentNavItem, sectionOf } from "@/components/dashboard/nav";
 
-import { usePreferences } from "../../preferences";
+import { usePreferences } from "#components/platform/preferences";
 
 import { RailHead } from "./rail-head";
 import { readRailStyle, type RailStyle } from "./rail-model";

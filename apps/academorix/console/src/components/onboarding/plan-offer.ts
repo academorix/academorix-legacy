@@ -6,7 +6,7 @@
  * `planPrice` (`@/functions/plan-price.function`), the same rule Settings and the billing card use.
  */
 
-import { planPrice } from "../../functions/plan-price.function.ts";
+import { planPrice } from "#functions/plan-price.function.ts";
 
 /** The plan view's offer (`AcademyPlanView["offer"]`), as the screen receives it. */
 export interface PlanOfferInput {

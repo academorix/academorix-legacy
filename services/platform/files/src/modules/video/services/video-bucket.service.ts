@@ -2,7 +2,7 @@
 // Purpose: names the real video buckets per environment and their region: the Doha GCS bucket (validated to me-central1) and the superseded S3 bucket with the two secrets that open it.
 // Boundary: names only, never a value; both bucket maps stay empty until infrastructure creates the bucket; the GCS bucket needs no secret (runtime identity); S3 secrets are read through readAppSecret.
 // Runtime: encore service (files)
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md, apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md, apps/academorix/help/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 
@@ -41,7 +41,7 @@ export function gcsVideoBucketFor(
 /*
  * The superseded S3 bucket (ADR 0045, replaced by ADR 0073; refused everywhere, kept until a later
  * step removes it). Where the real match video bucket is, per environment (video-storage.ts
- * `S3MultipartVideoStorage`; apps/academorix/docs/src/internal/runbooks/video-storage.md). The names only, never a value:
+ * `S3MultipartVideoStorage`; apps/academorix/help/src/internal/runbooks/video-storage.md). The names only, never a value:
  *
  *   VideoBucketAwsAccessKeyId / VideoBucketAwsSecretAccessKey   an IAM user limited to this one
  *       bucket; the owner keeps the values in Infisical and syncs them to Encore (no

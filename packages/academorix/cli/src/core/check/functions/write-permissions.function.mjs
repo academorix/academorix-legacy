@@ -3,7 +3,7 @@ import {
   readCatalogue,
   readLedger,
   writePermissionFindings,
-} from "../../scripts/api/write-permissions.script.mjs";
+} from "#core/scripts/api/write-permissions.script.mjs";
 
 export async function run({ root }) {
   return writePermissionFindings(readCatalogue(root), readLedger(root));

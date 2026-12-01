@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AcademorixClient } from "../../client";
+import type { AcademorixClient } from "#core/client";
 import { marketingKeys } from "../marketing";
 import {
   createSitePreviewTracker,

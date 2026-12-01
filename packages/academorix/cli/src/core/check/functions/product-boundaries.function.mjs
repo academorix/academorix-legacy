@@ -12,9 +12,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { finding } from "./findings.function.mjs";
-import { buildMap, foldProduct } from "../../structure/functions/product-map.function.mjs";
-import { isLink } from "../../structure/functions/product-map-summary.function.mjs";
-import { MAP_PATH, documentOf, render } from "../../scripts/structure/product-map.script.mjs";
+import { buildMap, foldProduct } from "#core/structure/functions/product-map.function.mjs";
+import { isLink } from "#core/structure/functions/product-map-summary.function.mjs";
+import { MAP_PATH, documentOf, render } from "#core/scripts/structure/product-map.script.mjs";
 
 const CHECK = "product-boundaries";
 
@@ -101,7 +101,7 @@ export async function run({ root }) {
         path: c.path,
         line: c.line,
         message: `A ${c.processor} call outside the PaymentProvider seam: ${c.text}`,
-        fix: "Route it through PaymentProvider (services/pay/commerce/src/modules/commerce/services/stripe.service.ts); add no new one.",
+        fix: "Route it through PaymentProvider (services/academorix/money/commerce/src/modules/commerce/services/stripe.service.ts); add no new one.",
       }),
     );
 

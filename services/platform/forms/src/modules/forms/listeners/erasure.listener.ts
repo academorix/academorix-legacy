@@ -9,11 +9,11 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../../platform/tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*
- * forms' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
+ * forms' part of tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
  * tenant-owned table — form definitions are the academy's own content. `requested` /
  * `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

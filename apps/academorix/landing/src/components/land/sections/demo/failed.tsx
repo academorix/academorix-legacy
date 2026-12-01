@@ -22,7 +22,7 @@ import type {
 } from "@/src/constants/marketing/content/schema/land/demo.constant";
 import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 
-import { Cta } from "../../kit/cta";
+import { Cta } from "#components/land/kit/cta";
 import type { DemoFailure } from "./submit";
 import type { Values } from "./values";
 

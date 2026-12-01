@@ -1,6 +1,6 @@
 /**
  * `platformStack` — "06 · Scale and platform" as a layered stack (ACA-2306, "Layered stack" in
- * apps/academorix/docs/src/internal/standards/ui.md 5g.2): full-width layers, one under the other, each with its name on the
+ * apps/academorix/help/src/internal/standards/ui.md 5g.2): full-width layers, one under the other, each with its name on the
  * reading-start side and its content on the end side. By kind: a tree of branches with its plan chip,
  * line and links; one prepared line of the Assistant with its draft chip (the brand's AI mark and one
  * mark-colour edge, never a glow); a row of providers with their approved marks (live connections
@@ -24,13 +24,13 @@ import type {
   PlatformStackSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { More, Section } from "../../kit/base";
-import { ExampleChoice } from "../../kit/example-controls";
-import { ExamplePicture, PicturePress } from "../../kit/example-picture";
-import { motion } from "../../kit/motion";
-import { ProviderTile, providerMarkFor } from "../../kit/provider";
-import { SmartLink } from "../../util/smart-link";
+import { Icon } from "#components/land/brand/icon";
+import { More, Section } from "#components/land/kit/base";
+import { ExampleChoice } from "#components/land/kit/example-controls";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { motion } from "#components/land/kit/motion";
+import { ProviderTile, providerMarkFor } from "#components/land/kit/provider";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { SplitHead } from "./overview";
 import { Chip } from "./parts";

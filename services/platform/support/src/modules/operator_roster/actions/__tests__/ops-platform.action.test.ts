@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { identity, support } from "~encore/clients";
+import { accounts as identity, support } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "#lib/testing";
 import { versionBelow } from "../../../ops/actions/ops-platform.action";

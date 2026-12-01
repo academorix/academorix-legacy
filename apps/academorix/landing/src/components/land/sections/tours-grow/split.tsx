@@ -12,10 +12,10 @@ import type {
   GrowWorksSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { More, Section } from "../../kit/base";
-import { shotForLocale } from "../../kit/live-shot-variants";
-import { motion } from "../../kit/motion";
+import { Icon } from "#components/land/brand/icon";
+import { More, Section } from "#components/land/kit/base";
+import { shotForLocale } from "#components/land/kit/live-shot-variants";
+import { motion } from "#components/land/kit/motion";
 import { CheckList, Figure, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
 import { BAND, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts";

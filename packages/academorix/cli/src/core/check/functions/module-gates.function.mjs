@@ -1,5 +1,5 @@
 // repo-check adapter: every module the clients can hide is refused by the server too (ACA-2583).
-import { checkFromDisk, filesExist } from "../../scripts/check/module-gates.script.mjs";
+import { checkFromDisk, filesExist } from "#core/scripts/check/module-gates.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {

@@ -11,8 +11,8 @@ import { Bell, House, Layers, ListCheck, Lock, Persons, Shield } from "@gravity-
 import { cn } from "@heroui/styles";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import { Status, type StatusKind } from "../../kit/base";
-import { Shot } from "../../kit/shot";
+import { Status, type StatusKind } from "#components/land/kit/base";
+import { Shot } from "#components/land/kit/shot";
 import type {
   OvsIconKey,
   OvsLabel,

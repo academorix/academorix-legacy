@@ -1,5 +1,5 @@
-import type { StandardKey, StandardSource } from "../../contracts/academies";
-import type { EvidenceStatus } from "../../contracts/evidence";
+import type { StandardKey, StandardSource } from "#contracts/academies";
+import type { EvidenceStatus } from "#contracts/evidence";
 import type { RequirementSeed } from "./academies-data";
 import {
   BASE_ACADEMIES,

@@ -5,7 +5,7 @@
 // Governing contract: packages/academorix/cli/AGENTS.md
 import { parseArgs } from "node:util";
 
-/** @param {string[]} argv @param {Record<string, import("../../contracts/command.contract.mjs").CommandOption>} [declared] */
+/** @param {string[]} argv @param {Record<string, import("#contracts/command.contract.mjs").CommandOption>} [declared] */
 export function parseCommandArgs(argv, declared = {}) {
   const options = { help: { type: "boolean", short: "h" }, ...declared };
   const { values, positionals } = parseArgs({

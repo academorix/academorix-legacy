@@ -1,5 +1,5 @@
 /**
- * Skills challenge routes (AI scope wave 2; services/vision/video-analysis `skills-api.ts`).
+ * Skills challenge routes (AI scope wave 2; services/academorix/coaching/video-analysis `skills-api.ts`).
  * Every endpoint is not_found while `video.skillsChallenges` is off, so screens behind the flag
  * never call them.
  */

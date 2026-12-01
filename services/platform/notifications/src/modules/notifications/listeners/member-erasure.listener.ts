@@ -5,7 +5,7 @@ import { error as logError } from "encore.dev/log";
 import {
   accountErased,
   type AccountErasedV1,
-} from "../../../../../../id/identity/src/infra/topics";
+} from "../../../../../identity/accounts/src/infra/topics";
 import { recordSystemAudit } from "../functions/audit-publish.function";
 import { ERASED } from "../services/contact-members.service";
 import { knownTenants } from "../services/core.service";

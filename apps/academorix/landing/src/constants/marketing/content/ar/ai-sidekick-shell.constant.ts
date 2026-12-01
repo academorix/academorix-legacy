@@ -5,7 +5,7 @@
  * stay as they are (ui.md, "Type"). The third trust line names where the AI answers come from, never
  * a claim that data stays in the UAE (ACA-2253).
  */
-import { DEMO_HREF } from "../../../../functions/marketing/site.function";
+import { DEMO_HREF } from "#functions/marketing/site.function";
 import type { AiSidekickShellCopy } from "../ai-sidekick-shell.constant";
 
 export const AI_SIDEKICK_SHELL_AR: AiSidekickShellCopy = {

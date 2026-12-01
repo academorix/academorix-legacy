@@ -16,7 +16,7 @@ import type {
   AboutTeamSection,
 } from "@/src/constants/marketing/content";
 
-import { Bars, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
+import { Bars, Eyebrow, More, Picto, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { CompanyPicto, Details, Flag, MailLink } from "./parts";
 

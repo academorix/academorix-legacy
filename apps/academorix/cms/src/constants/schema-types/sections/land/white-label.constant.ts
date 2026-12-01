@@ -15,8 +15,8 @@ import {
   text,
   typed,
   typedList,
-} from "../../helpers.constant";
-import { SHIP_STATUSES } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 
 const COLOURS = [
   { title: "Green (team)", value: "team" },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ID_PREFIX, isId, parseId } from "../../ids";
+import { ID_PREFIX, isId, parseId } from "#core/ids";
 import {
   ACADEMORIX_SCOPE_PRESETS,
   ACADEMORIX_SCOPE_TYPES,

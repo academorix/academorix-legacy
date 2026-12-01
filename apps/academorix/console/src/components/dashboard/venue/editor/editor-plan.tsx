@@ -31,7 +31,7 @@ import {
   type Vec2,
   type VenueModel,
   type VenuePin,
-} from "@academorix/venue";
+} from "@academorix/venue-geometry";
 import { clsx } from "clsx";
 import {
   useCallback,

@@ -1,6 +1,6 @@
 # Website pictures of the demo academies
 
-The pictures the website step (`services/platform/tenancy/src/database/seeders/dev-seed-website.seeder.ts`, specs in
+The pictures the website step (`services/platform/identity/tenancy/src/database/seeders/dev-seed-website.seeder.ts`, specs in
 `../../site-world.ts`) uploads to the demo academies' websites, through the files service, as the
 academy would. Seed data only: never shipped to an app or a public bucket by hand.
 

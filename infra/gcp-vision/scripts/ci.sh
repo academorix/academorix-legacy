@@ -63,7 +63,7 @@ case "$cmd" in
     [ -z "$gpu_fallback" ] || [ "$gpu_fallback" = us-central1 ] ||
       why+=("gpu_fallback_region must be us-central1, not \"${gpu_fallback}\"")
     if any_switch_on; then
-      [ -n "$(tfvar encore_service_account)" ] || why+=("encore_service_account is not set (apps/academorix/docs/src/internal/runbooks/gcp-vision.md section 4)")
+      [ -n "$(tfvar encore_service_account)" ] || why+=("encore_service_account is not set (apps/academorix/help/src/internal/runbooks/gcp-vision.md section 4)")
       if [ "$env_name" = production ] && [ "$(tfbool assessment_signed)" != true ]; then
         why+=("a production switch is on but assessment_signed is not true: the owner signs the video DPIA first")
       fi

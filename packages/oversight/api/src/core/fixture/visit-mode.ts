@@ -1,4 +1,4 @@
-import type { AgeBand, Page } from "../../contracts/common";
+import type { AgeBand, Page } from "#contracts/common";
 import type {
   DecideVisitReviewInput,
   HelpRequest,
@@ -22,8 +22,8 @@ import type {
   VisitRules,
   VisitTime,
   VisitTimeline,
-} from "../../contracts/visit-mode";
-import { VISIT_RULES_LIMITS } from "../../contracts/visit-mode";
+} from "#contracts/visit-mode";
+import { VISIT_RULES_LIMITS } from "#contracts/visit-mode";
 import {
   analyseEvents,
   inRandomSample,
@@ -68,7 +68,7 @@ import {
   visitInReach,
 } from "./spine";
 import { DEFAULT_RULES, type StoredException, type StoredSpineVisit } from "./spine-data";
-import type { VisitKind } from "../../contracts/visit-kinds";
+import type { VisitKind } from "#contracts/visit-kinds";
 
 /*
  * Visit mode, time accounting, "+ Add" incidents, the office's review of visits and the authority's rules

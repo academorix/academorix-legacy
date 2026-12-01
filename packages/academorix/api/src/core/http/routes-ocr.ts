@@ -1,7 +1,7 @@
 import type { OcrJob } from "../ocr";
 import type { HttpRoutes } from "./routes";
 
-/* Document scans (services/platform/ocr, row 12.13) — spread into `HTTP_ROUTES`. */
+/* Document scans (services/academorix/insights/ocr, row 12.13) — spread into `HTTP_ROUTES`. */
 
 export const OCR_ROUTES: HttpRoutes = {
   submitOcrJob: {

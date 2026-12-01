@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Report-only measures (platform foundations, F30) -> apps/academorix/docs/src/internal/api/measures.json
+// Report-only measures (platform foundations, F30) -> apps/academorix/help/src/internal/api/measures.json
 //
 //   pnpm academorix gen measures            write it
 //   pnpm academorix gen measures --check    fail if the committed file is stale
@@ -38,17 +38,17 @@
 //    (a kind with fewer than two files reports 0). `sharedLines` counts every occurrence of a
 //    shared line in those files and `sharedShare` is that over all counted lines, rounded.
 //
-// Inputs, all committed files: services/**/*.ts, apps/ and packages/ source, apps/academorix/docs/src/internal/api/actions.json
-// and apps/e2e/src/__tests__/api/inventory.json. Needs no running Encore, no type checker and no secrets.
+// Inputs, all committed files: services/**/*.ts, apps/ and packages/ source, apps/academorix/help/src/internal/api/actions.json
+// and apps/academorix/journeys/src/__tests__/api/inventory.json. Needs no running Encore, no type checker and no secrets.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 
-export const MEASURES_PATH = "apps/academorix/docs/src/internal/api/measures.json";
+export const MEASURES_PATH = "apps/academorix/help/src/internal/api/measures.json";
 export const MEASURES_VERSION = 1;
 export const DUPLICATE_KINDS = [
   "audit-publish.ts",
@@ -63,7 +63,7 @@ export const DUPLICATE_KINDS = [
   "support-recorder.ts",
 ];
 /**
- * Where a kind lives in the layout (apps/academorix/docs/src/internal/standards/repo-layout.md), when the file name changed:
+ * Where a kind lives in the layout (apps/academorix/help/src/internal/standards/repo-layout.md), when the file name changed:
  * the service's own database declaration is `db.ts` in the flat form and `src/database/database.ts`
  * in the layout. Every other kind keeps its file name in both forms.
  */
@@ -402,8 +402,8 @@ function workspaceResolver(packageDirs) {
  *   files        [{ path, text }] repo-relative posix paths: the `.ts` files under services/ (tests
  *                included), the `.ts` / `.tsx` files under apps/ and packages/
  *   packageDirs  repo-relative folders under apps/ and packages/ that hold a package.json
- *   inventory    the parsed apps/e2e/src/__tests__/api/inventory.json (or null)
- *   actions      the parsed apps/academorix/docs/src/internal/api/actions.json (or null): when given, only its keys count
+ *   inventory    the parsed apps/academorix/journeys/src/__tests__/api/inventory.json (or null)
+ *   actions      the parsed apps/academorix/help/src/internal/api/actions.json (or null): when given, only its keys count
  */
 export function buildMeasures({ files, packageDirs = [], inventory = null, actions = null }) {
   const sorted = [...files].sort((a, b) => byCodePoint(a.path, b.path));
@@ -599,8 +599,8 @@ export function buildFromDisk(repoRoot = root) {
   return buildMeasures({
     files,
     packageDirs,
-    inventory: readJson(join(repoRoot, "apps/e2e/src/__tests__/api/inventory.json")),
-    actions: readJson(join(repoRoot, "apps/academorix/docs/src/internal/api/actions.json")),
+    inventory: readJson(join(repoRoot, "apps/academorix/journeys/src/__tests__/api/inventory.json")),
+    actions: readJson(join(repoRoot, "apps/academorix/help/src/internal/api/actions.json")),
   });
 }
 

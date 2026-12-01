@@ -1,4 +1,4 @@
-import type { AcademiesQuery } from "../../contracts/academies";
+import type { AcademiesQuery } from "#contracts/academies";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The register's rows: lowest band first, a page at a time. */

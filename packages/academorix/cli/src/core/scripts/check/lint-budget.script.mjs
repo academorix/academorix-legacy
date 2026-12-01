@@ -17,7 +17,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expandWorkspaceGlob } from "../../functions/workspace-globs.function.mjs";
+import { expandWorkspaceGlob } from "#core/functions/workspace-globs.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const BUDGET_FILE = join(root, "packages/academorix/cli/src/config/check/lint-budget.json");

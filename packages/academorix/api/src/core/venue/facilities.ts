@@ -33,7 +33,7 @@ import type {
   WeeklyHours,
 } from "@academorix/domain";
 
-import type { VenueLiveStatus, VenueModel } from "@academorix/venue";
+import type { VenueLiveStatus, VenueModel } from "@academorix/venue-geometry";
 
 import type { Idempotent } from "../idempotency";
 

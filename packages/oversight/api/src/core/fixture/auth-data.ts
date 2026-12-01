@@ -3,8 +3,8 @@ import {
   type SessionAuth,
   type SessionDevice,
   type SessionEndReason,
-} from "../../contracts/auth";
-import { AUTHORITY_SIGN_IN_POLICY, lifetimesOf, type SignInPolicy } from "../../contracts/settings";
+} from "#contracts/auth";
+import { AUTHORITY_SIGN_IN_POLICY, lifetimesOf, type SignInPolicy } from "#contracts/settings";
 import { adminOf } from "./admin-state";
 import type { FixtureRuntime } from "./runtime";
 

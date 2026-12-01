@@ -24,7 +24,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
+import { config, iam, accounts as identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "#lib/authz";
 import type { AuthData } from "#lib/auth-data";

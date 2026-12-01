@@ -3,9 +3,9 @@
 // Boundary: --plan writes .generated/structure/packages.json; --apply [--package <path>] applies the committed plan (idempotent, one package at a time if asked); --check fails while the plan is stale or moves are pending. Public specifiers and exports maps never change: the files they name are pinned.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { applyPackageMoves } from "../../structure/functions/packages-apply.function.mjs";
-import { verifyPublicSpecifiers } from "../../structure/functions/packages-verify.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { applyPackageMoves } from "#core/structure/functions/packages-apply.function.mjs";
+import { verifyPublicSpecifiers } from "#core/structure/functions/packages-verify.function.mjs";
 import {
   appliedState,
   buildPackagesPlan,
@@ -13,12 +13,12 @@ import {
   pendingMoves,
   replacePackage,
   withPackageTests,
-} from "../../structure/functions/packages-plan.function.mjs";
+} from "#core/structure/functions/packages-plan.function.mjs";
 import {
   planFile,
   runStructure,
   structureOptions,
-} from "../../functions/structure-plan.function.mjs";
+} from "#core/functions/structure-plan.function.mjs";
 import { existsSync, readFileSync } from "node:fs";
 
 export default defineCommand({

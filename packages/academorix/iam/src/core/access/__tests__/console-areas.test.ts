@@ -6,7 +6,7 @@ import {
   grantsFromMe,
   isTeamScopedConsoleRole,
 } from "../academy";
-import { CONSOLE_ROLE_KEYS } from "../../permissions/roles";
+import { CONSOLE_ROLE_KEYS } from "#core/permissions/roles";
 
 /*
  * The coach console: what a coach may open, what they never see, and that every other

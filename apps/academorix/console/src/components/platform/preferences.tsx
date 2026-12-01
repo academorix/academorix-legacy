@@ -28,7 +28,7 @@ export * from "./preferences-model";
 
 /*
  * A person's console preferences (spec 051, design.md D4, D13, D14). Stored as settings
- * user-scope keys (services/id/identity/src/modules/identity/functions/settings.function.ts) so they follow the person across devices,
+ * user-scope keys (services/platform/identity/accounts/src/modules/identity/functions/settings.function.ts) so they follow the person across devices,
  * and cached in localStorage so the first paint never waits on the network. A field the registry
  * has no key for yet (`LOCAL_PREFERENCES`, empty today) would live in localStorage only.
  *

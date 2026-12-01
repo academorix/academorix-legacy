@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
 import { commands } from "../index.mjs";
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 
 export default defineCommand({
   group: "meta",

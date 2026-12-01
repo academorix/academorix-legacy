@@ -16,7 +16,7 @@
 # -<this job's namespace id>. Nothing else is ever removed, so a cleanup cannot reach another job's database.
 #
 # The namespace belongs to the app folder (<app dir>/.encore/manifest.json "local_id"), so it is created inside the app dir
-# (services/), like apps/e2e/scripts/ci/backend.sh does for the e2e rows. `start` writes the name to $GITHUB_ENV
+# (services/), like apps/academorix/journeys/scripts/ci/backend.sh does for the e2e rows. `start` writes the name to $GITHUB_ENV
 # (ENCORE_JOB_NAMESPACE) and to <app dir>/.encore/job-namespace so `stop` finds it without the environment.
 #
 # Environment (optional): DOCKER (docker), ENCORE (encore), GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_ENV.

@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { useT } from "@/components/i18n/i18n";
 
 /**
- * The Academorix AI mark (`@academorix/brand/ai-mark`; rule in apps/academorix/docs/src/internal/standards/ui.md, "Academorix
+ * The Academorix AI mark (`@academorix/brand/ai-mark`; rule in apps/academorix/help/src/internal/standards/ui.md, "Academorix
  * AI"): three slanted speed bars trailing a ball. The console's one wrapper: no screen draws the
  * mark itself, and no screen uses a stock sparkle for AI.
  *

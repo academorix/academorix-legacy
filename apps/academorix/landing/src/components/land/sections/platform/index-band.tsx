@@ -1,6 +1,6 @@
 /**
  * `platformIndex` — every capability of the platform (ACA-2306, "Module index" in
- * apps/academorix/docs/src/internal/standards/ui.md 5g.2): the band's head, an area filter, then one ruled column per area, its
+ * apps/academorix/help/src/internal/standards/ui.md 5g.2): the band's head, an area filter, then one ruled column per area, its
  * name and count in the head and every capability as a plain link row (plan, add-on and beta chips
  * only). Every capability a band names is here too, so the bands can show three to five and stay
  * focused. Server-rendered complete; the filter (`./index-client`) only hides columns.
@@ -11,8 +11,8 @@ import { ArrowRight } from "@gravity-ui/icons";
 
 import type { PlatformIndexSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { SmartLink } from "../../util/smart-link";
+import { Section } from "#components/land/kit/base";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { IndexFilter } from "./index-client";
 import { SplitHead } from "./overview";

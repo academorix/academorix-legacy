@@ -22,10 +22,10 @@ import {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { PhoneCrop } from "../../kit/frames";
-import { Picto } from "../../kit/base";
-import { ExternalMark, SiteLink } from "../../kit/link";
-import { Shot } from "../../kit/shot";
+import { PhoneCrop } from "#components/land/kit/frames";
+import { Picto } from "#components/land/kit/base";
+import { ExternalMark, SiteLink } from "#components/land/kit/link";
+import { Shot } from "#components/land/kit/shot";
 import { Picture } from "./cover";
 import { helpHref, pagesLabel, playbookSteps } from "./data";
 import { Band, Crumb, Letter, Related, siteOf } from "./entry-parts";

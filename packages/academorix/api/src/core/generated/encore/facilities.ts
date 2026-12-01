@@ -1801,7 +1801,7 @@ export namespace facilities {
         name: string
         status: "not_set_up" | "draft" | "published"
         /**
-         * The model asked for (a `VenueModel` of @academorix/venue): the published one, or the draft for a manager
+         * The model asked for (a `VenueModel` of @academorix/venue-geometry): the published one, or the draft for a manager
          * who asked for it. Null = not set up. Typed `unknown` on the wire; the client package types it.
          */
         model: any

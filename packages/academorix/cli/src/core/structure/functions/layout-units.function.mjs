@@ -2,7 +2,7 @@
 // Purpose: the units of a repository (apps, workers, packages, services, the shared services unit), where each sits (product placement) and what each may hold at its root and in its src/ (layout), judged from a list of tracked paths.
 // Boundary: pure functions over repository paths and a text reader; reads and writes nothing itself. The strict layout check calls them; `findUnits` is the one place that decides what a unit is.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 2 to 6), ACA-2841 (Window B: products pass, owner rule b)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (sections 2 to 6), ACA-2841 (Window B: products pass, owner rule b)
 import {
   DOC_FILES,
   FOREIGN_UNIT_MARKERS,
@@ -15,7 +15,7 @@ import {
   TOOL_CONFIG_PATTERNS,
   TOP_LEVEL_UNITS,
   UNIT_LAYOUT,
-} from "../../../config/structure/layout-rules.config.mjs";
+} from "#config/structure/layout-rules.config.mjs";
 import { PRODUCTS } from "./product-map.function.mjs";
 
 const PRODUCT_MAP_PATH = ".generated/product-map.json";
@@ -26,7 +26,7 @@ const SHARED_SERVICES_DIRS = new Set(["scripts", "__tests__"]);
  * The units in a list of tracked paths: `[{ path, kind: app|worker|package|service|services, python? }]`.
  * An app or worker sits at `apps/<name>` (not placed yet) or `apps/<product>/<name>` (placed); a package at `packages/<scope>/<name>`
  * (nested packages deeper); a service at `services/<product>/<name>` with an `encore.service.ts`. A package.json deeper inside an app
- * (apps/academorix/console/src-tauri/e2e, packages/integrations/shopify/academorix-app) is part of that app, not a unit of its own, and so is a package.json
+ * (apps/academorix/console/src-tauri/e2e, packages/shared/integrations/shopify/academorix-app) is part of that app, not a unit of its own, and so is a package.json
  * below a package's src/ (a pinned tool install, PINNED_TOOL_INSTALL: the CLI's box eas-cli). A worker with no package.json
  * (the Python video worker) is a unit when it has a `runway.yaml` or `pyproject.toml`; it is marked `python: true` and no TypeScript rule reads it.
  */
@@ -108,7 +108,7 @@ const under = (p, d) => p === d || p.startsWith(`${d}/`);
 
 /**
  * product-placement: every unit sits at `<layer>/<product>/<unit>` with a known product key. Packages may also sit in a shared scope
- * (`packages/figentra/*`, `packages/integrations/*`); `apps/e2e` stays top-level. One finding per unit.
+ * (`packages/figentra/*`, `packages/integrations/*`); `apps/academorix/journeys` stays top-level. One finding per unit.
  */
 export function placementFindings({ units, keys, productOf = new Map() }) {
   const out = [];

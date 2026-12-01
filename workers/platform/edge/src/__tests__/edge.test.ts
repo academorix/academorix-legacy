@@ -52,13 +52,13 @@ const edgeConfig = (e: EdgeEnv) => (e === "production" ? edge : edge.env[e]);
 const APP_DIRS: Record<AppKey, { dir: string; production: string | null; staging: string | null }> =
   {
     console: { dir: "apps/academorix/console", production: "", staging: "staging" },
-    docs: { dir: "apps/academorix/docs", production: "", staging: "staging" },
+    docs: { dir: "apps/academorix/help", production: "", staging: "staging" },
     ops: { dir: "apps/academorix/ops", production: "", staging: "staging" },
     web: { dir: "apps/academorix/landing", production: "", staging: "staging" },
-    sites: { dir: "apps/sites/sites", production: "", staging: "staging" },
+    sites: { dir: "apps/sites/renderer", production: "", staging: "staging" },
     // Oversight is "Beta, by invitation": no production Worker behind the edge (owner 29 Nov). Its staging
     // Worker is the one the staging edge binds; its demo address is not on the edge in any environment.
-    oversight: { dir: "apps/oversight/oversight", production: null, staging: "staging" },
+    oversight: { dir: "apps/oversight/console", production: null, staging: "staging" },
     pitch: { dir: "apps/academorix/pitch", production: "", staging: null },
   };
 const block = (key: AppKey, e: EdgeEnv) => {
@@ -681,7 +681,7 @@ test("the edge worker folder is on disk where the tests look", () => {
 // --- ACA-2140: the Ops console only on hosts Cloudflare Access covers ------------------------------
 //
 // One Access application covers ops.academorix.com, staging.ops.academorix.com and
-// ops.academorix.online (apps/academorix/docs/src/internal/runbooks/ops-access.md). The first two are on this zone and go through
+// ops.academorix.online (apps/academorix/help/src/internal/runbooks/ops-access.md). The first two are on this zone and go through
 // the edge; ops.academorix.online is on the academorix.online zone (staging-aws), which the edge does
 // not serve, so the operator Worker's own zone route carries it.
 

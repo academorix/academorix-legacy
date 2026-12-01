@@ -29,11 +29,11 @@ import {
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { price as priceToken } from "../../../prices/tokens.constant";
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, ProductShot } from "../../schema";
+import { price as priceToken } from "#constants/marketing/prices/tokens.constant";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import type { AnyDoc, ProductShot } from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

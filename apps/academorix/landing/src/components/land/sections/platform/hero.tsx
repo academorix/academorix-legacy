@@ -19,10 +19,10 @@ import { cn } from "@heroui/styles";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PlatformHeroSection, PlatformTile } from "@/src/constants/marketing/content";
 
-import { Bars } from "../../kit/base";
-import { Actions, Cta, type CtaVariant } from "../../kit/cta";
-import { Land, MotionRuntime, motion } from "../../kit/motion";
-import { SmartLink } from "../../util/smart-link";
+import { Bars } from "#components/land/kit/base";
+import { Actions, Cta, type CtaVariant } from "#components/land/kit/cta";
+import { Land, MotionRuntime, motion } from "#components/land/kit/motion";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, Moment, Pill, Tile } from "./parts";
 

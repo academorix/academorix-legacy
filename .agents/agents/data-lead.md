@@ -14,16 +14,16 @@ and search only.
 ## Read first
 
 - `AGENTS.md`, `CLAUDE.md`, `.agents/rules/workspace-layout.md`
-- `apps/academorix/docs/src/adr/0006-orm-direction.md` — MikroORM; persistence in each package's
+- `apps/academorix/help/src/adr/0006-orm-direction.md` — MikroORM; persistence in each package's
   `src/infrastructure/persistence/`; each service owns its own schema; no global entity
   registry
-- `apps/academorix/docs/src/adr/0004-package-internal-structure.md` — the layer persistence sits in
-- `apps/academorix/docs/src/adr/0049-database-ownership.md` — **Accepted.** MikroORM is the one ORM
+- `apps/academorix/help/src/adr/0004-package-internal-structure.md` — the layer persistence sits in
+- `apps/academorix/help/src/adr/0049-database-ownership.md` — **Accepted.** MikroORM is the one ORM
   and Drizzle is retired (no member may depend on `drizzle-orm` or `drizzle-kit`); each
   service owns its database, schema and migrations (MikroORM's migrator); cross-service
   reads and writes only through the owner's API or events, never a shared entity;
   row-level rules (row-level security, soft delete) are the consumer's to add
-- `apps/academorix/docs/src/adr/0041-schema-and-ir.md` — the schema definition and IR the framework
+- `apps/academorix/help/src/adr/0041-schema-and-ir.md` — the schema definition and IR the framework
   compiles
 
 ## What exists today

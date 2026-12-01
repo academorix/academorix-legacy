@@ -20,9 +20,9 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { useSiteCopy } from "../../util/site-copy";
+import { useSiteCopy } from "#components/land/util/site-copy";
 import { BillingSwitch } from "./controls";
-import { SliderLocale } from "../../util/slider-locale";
+import { SliderLocale } from "#components/land/util/slider-locale";
 import { formatPrice } from "./format";
 import { quote } from "./pricing-math";
 import { usePricing } from "./state";

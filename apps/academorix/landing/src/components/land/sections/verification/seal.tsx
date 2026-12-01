@@ -7,7 +7,7 @@
  */
 import type { TrustClosingSection } from "@/src/constants/marketing/content";
 
-import { Stagger } from "../../kit/motion";
+import { Stagger } from "#components/land/kit/motion";
 import { VerifyMark } from "./mark";
 
 export function CertificateSeal({ seal }: { seal: NonNullable<TrustClosingSection["seal"]> }) {

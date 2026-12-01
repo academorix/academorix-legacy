@@ -122,9 +122,9 @@ test("workspaceDirs: every depth of `*` in the package globs (apps/<product>/<ap
     'packages:\n  - "apps/*"\n  - "apps/*/*"\n  - "packages/*/*"\n  - "services"\n\ncatalog:\n  x: 1\n',
   );
   for (const d of [
-    "apps/e2e",
+    "apps/academorix/journeys",
     "apps/academorix/console",
-    "apps/sites/sites",
+    "apps/sites/renderer",
     "packages/figentra/db",
     "services",
   ])
@@ -132,8 +132,8 @@ test("workspaceDirs: every depth of `*` in the package globs (apps/<product>/<ap
   mkdirSync(join(root, "apps/academorix/notes"), { recursive: true }); // no package.json: not a package
   assert.deepEqual(workspaceDirs(root), [
     "apps/academorix/console",
-    "apps/e2e",
-    "apps/sites/sites",
+    "apps/academorix/journeys",
+    "apps/sites/renderer",
     "packages/figentra/db",
     "services",
   ]);

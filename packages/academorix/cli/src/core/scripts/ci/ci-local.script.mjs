@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * `pnpm academorix ci local` — the checks of .github/workflows/*.yml, run natively on this machine, in order,
- * with PASS / FAIL / SKIP per step and a summary. Runbook: apps/academorix/docs/src/internal/runbooks/staging.md → "Local CI".
+ * with PASS / FAIL / SKIP per step and a summary. Runbook: apps/academorix/help/src/internal/runbooks/staging.md → "Local CI".
  *
  *   pnpm academorix ci local                       every step
  *   pnpm academorix ci local --fast                no builds, no e2e, no backend suite
@@ -434,7 +434,7 @@ const steps = [
       if (extra.length) return;
       run(
         "pnpm",
-        ["--filter", "@academorix/e2e", "e2e", "--project=console", "console/a11y.spec.ts"],
+        ["--filter", "@academorix/journeys", "e2e", "--project=console", "console/a11y.spec.ts"],
         { env },
       );
     },

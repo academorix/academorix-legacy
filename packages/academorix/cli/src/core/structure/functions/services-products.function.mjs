@@ -2,11 +2,11 @@
 // Purpose: plans and applies the products pass of the services: every Encore service moves from services/<domain>/<service> to services/<product>/<service>, the shared services/lib becomes services/platform/service-kit, every code file in a kind folder takes its kind suffix (<name>.<kind>.ts), and every test sits in a __tests__/ folder.
 // Boundary: whole-file moves through the shared move engine (git mv, every relative import, re-export, dynamic import and vi.mock rewritten, folder readers and path strings followed); the plan is data (units and per-service renames) that --apply replays and is idempotent; nothing but the files named in the plan moves, and a path that is already in place is skipped.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 3, 7 and 11), packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (sections 3, 7 and 11), packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { KIND_FOLDERS, OWNER_MOVES } from "../../../config/structure/layout-rules.config.mjs";
+import { KIND_FOLDERS, OWNER_MOVES } from "#config/structure/layout-rules.config.mjs";
 import { productKeys, productOfUnits } from "./layout-units.function.mjs";
 import {
   applyPlan,
@@ -257,16 +257,16 @@ const NO_REWRITE = [
   ".agents/skills/",
   ".agents/specs/",
   "pnpm-lock.yaml",
-  "apps/e2e/src/__tests__/api/__fixtures__/",
+  "apps/academorix/journeys/src/__tests__/api/__fixtures__/",
 ];
-/** The frozen records: legal texts and ADRs are never edited by a replay (the docs live in docs/ and, after the docs wave, in apps/academorix/docs/src/internal/). */
+/** The frozen records: legal texts and ADRs are never edited by a replay (the docs live in docs/ and, after the docs wave, in apps/academorix/help/src/internal/). */
 const FROZEN = [
-  "apps/academorix/docs/src/internal/adr/",
-  "apps/academorix/docs/src/internal/policies/legal/",
-  "apps/academorix/docs/src/internal/adr/",
-  "apps/academorix/docs/src/internal/policies/legal/",
+  "apps/academorix/help/src/internal/adr/",
+  "apps/academorix/help/src/internal/policies/legal/",
+  "apps/academorix/help/src/internal/adr/",
+  "apps/academorix/help/src/internal/policies/legal/",
 ];
-const DOCS = ["docs/", "apps/academorix/docs/src/internal/"];
+const DOCS = ["docs/", "apps/academorix/help/src/internal/"];
 
 /** The tracked text files of the repository (a git listing, so nothing ignored is read). */
 function trackedText(repo) {

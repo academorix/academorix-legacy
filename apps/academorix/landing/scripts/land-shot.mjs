@@ -86,7 +86,7 @@ let CANVAS = canvasPath(
   process.env.LAND_CANVAS ??
     "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project",
 );
-const require = createRequire(join(REPO, "apps/e2e/package.json"));
+const require = createRequire(join(REPO, "apps/academorix/journeys/package.json"));
 const { chromium } = require("@playwright/test");
 // sharp comes with Next (its image optimiser), not as a dependency of this app.
 const webRequire = createRequire(join(WEB, "package.json"));

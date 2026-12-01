@@ -1,4 +1,4 @@
-import type { RequestEntity } from "../../contracts/entities";
+import type { RequestEntity } from "#contracts/entities";
 import type {
   AcademyPerson,
   AthleteReference,
@@ -14,7 +14,7 @@ import type {
   RequestTab,
   RequestView,
   SharedRecord,
-} from "../../contracts/requests";
+} from "#contracts/requests";
 import { ApiError, type ApiFieldError } from "../errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";

@@ -12,7 +12,7 @@
 # stays marked for deletion and is erased after 30 days.
 #
 # Not in `config.yaml` or `journeys/`: it needs the e2e inbox, so it runs only as the `account-deletion`
-# suite of .github/workflows/mobile-e2e.yml (apps/academorix/docs/src/internal/runbooks/mobile-release.md, account deletion).
+# suite of .github/workflows/mobile-e2e.yml (apps/academorix/help/src/internal/runbooks/mobile-release.md, account deletion).
 # By hand, against a Release simulator build for staging:
 #   maestro --device <udid> test -e API_URL=… -e STAFF_EMAIL="$EMAIL_HESSA" \
 #     -e DEMO_PASSWORD="$DEMO_PASSWORD" -e E2E_INBOX_DOMAIN=… -e E2E_INBOX_API_KEY=… \

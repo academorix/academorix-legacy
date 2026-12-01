@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { CARD_BOX_H, CARD_BOX_W } from "./card-size";
 
 /*
- * CardFlip: the player card is a real flip card (apps/academorix/docs/src/internal/standards/ui.md 5f): a 3D turn about the
+ * CardFlip: the player card is a real flip card (apps/academorix/help/src/internal/standards/ui.md 5f): a 3D turn about the
  * vertical axis, a crossfade under reduced motion. The front keeps its holo tilt; the back is the
  * same frame. One button turns it (named for what it does, 44 px on touch, Enter / Space, focus
  * ring); the face that is turned away is inert, so a screen reader and the Tab key meet one face.

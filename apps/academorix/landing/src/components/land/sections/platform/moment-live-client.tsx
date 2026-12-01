@@ -17,14 +17,14 @@ import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 
-import { useExampleWords } from "../../kit/example-press";
+import { useExampleWords } from "#components/land/kit/example-press";
 import {
   ExampleDetail,
   ExampleRegion,
   ExampleSwitch,
   RegionPress,
   useExampleState,
-} from "../../kit/example-region";
+} from "#components/land/kit/example-region";
 
 /** The moment's box: a labelled region of the console example that holds the note and the reset. */
 export function MomentRegion({ className, children }: { className?: string; children: ReactNode }) {

@@ -204,7 +204,7 @@ export interface FootbarIntegrationOverview {
     resetsAt: Iso;
     alertAt: number;
   };
-  /** Footbar webhook health (`services/academorix/wearables/src/modules/wearables/services/integration.service.ts`). */
+  /** Footbar webhook health (`services/academorix/coaching/wearables/src/modules/wearables/services/integration.service.ts`). */
   webhook: {
     status: "not_configured" | "healthy" | "failing";
     lastDeliveryAt: Iso | null;

@@ -4,7 +4,7 @@
  */
 import type { EntNextSection } from "@/src/constants/marketing/content";
 
-import { relatedFor } from "../../util/related-products";
+import { relatedFor } from "#components/land/util/related-products";
 import type { SectionProps } from "../types";
 
 export async function EntNext({ section, doc, site }: SectionProps<EntNextSection>) {

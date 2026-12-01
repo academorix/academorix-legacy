@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Point the zone routes the edge Worker owns at it, and hand back the ones it no longer owns
-// (ACA-2088; runbook apps/academorix/docs/src/internal/runbooks/edge.md).
+// (ACA-2088; runbook apps/academorix/help/src/internal/runbooks/edge.md).
 //
 // The list of owned route patterns is workers/platform/edge/src/functions/owned.function.ts, per environment; every pattern the edge
 // can own, with its fallback, is ROUTES in workers/platform/edge/src/functions/table.function.ts. After the edge Worker is deployed:

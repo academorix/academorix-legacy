@@ -21,11 +21,11 @@ import type {
 } from "@/src/constants/marketing/content";
 import { faqLd } from "@/src/functions/marketing/ld.function";
 
-import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
-import { Faq } from "../../kit/faq";
-import { motion } from "../../kit/motion";
-import { RelatedFor } from "../../util/related-products";
-import { JsonLd } from "../../util/json-ld";
+import { Checks, Eyebrow, More, Picto, Section, Title } from "#components/land/kit/base";
+import { Faq } from "#components/land/kit/faq";
+import { motion } from "#components/land/kit/motion";
+import { RelatedFor } from "#components/land/util/related-products";
+import { JsonLd } from "#components/land/util/json-ld";
 import type { SectionProps } from "../types";
 import { Points, SafetyRow, SafetyShot } from "./parts";
 

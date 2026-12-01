@@ -17,5 +17,8 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "wrangler": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

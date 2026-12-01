@@ -1,4 +1,4 @@
-import type { InspectionKind, TextRef } from "../../contracts/common";
+import type { InspectionKind, TextRef } from "#contracts/common";
 import type {
   InspectionKindOption,
   InspectionRow,
@@ -8,13 +8,13 @@ import type {
   RiskLevel,
   RiskRow,
   VisitKindOption,
-} from "../../contracts/inspections";
+} from "#contracts/inspections";
 import {
   INSPECTION_ASSUMPTIONS,
   VISIT_KINDS,
   VISIT_KIND_RULES,
   type VisitKind,
-} from "../../contracts/visit-kinds";
+} from "#contracts/visit-kinds";
 import { assemblePack, isPlannableKind, legacyKindOf, visitKindOf } from "../checklist";
 import { ApiError } from "../errors";
 import { refuseAPerson } from "./academy-notes";

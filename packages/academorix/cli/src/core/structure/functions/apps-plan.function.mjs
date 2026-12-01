@@ -1,8 +1,8 @@
 // Academorix file contract:
-// Purpose: plans the move of every app to the 19 Nov layout (apps/academorix/docs/src/internal/standards/repo-layout.md section 4): code under src/{boot,build,components/<name>/,constants,functions,hooks,stores,types,styles}, tests in __tests__ beside their subject, framework paths kept.
+// Purpose: plans the move of every app to the 19 Nov layout (apps/academorix/help/src/internal/standards/repo-layout.md section 4): code under src/{boot,build,components/<name>/,constants,functions,hooks,stores,types,styles}, tests in __tests__ beside their subject, framework paths kept.
 // Boundary: pure planning: reads the tracked file list and file texts, writes nothing; the rules per app come from src/config/structure/apps-layout.json; a file no rule names stays where it is.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4, an app) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 4, an app) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
@@ -355,7 +355,7 @@ export function buildAppsPlan(
     apps[name] = { moves, refine: refined.moves, notes, refineNotes };
   }
   return {
-    layout: "apps/academorix/docs/src/internal/standards/repo-layout.md section 4",
+    layout: "apps/academorix/help/src/internal/standards/repo-layout.md section 4",
     apps,
     summary: Object.fromEntries(Object.entries(apps).map(([n, a]) => [n, a.moves.length])),
   };

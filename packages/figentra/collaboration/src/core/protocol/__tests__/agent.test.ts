@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 import { toBase64 } from "../base64";
-import { LiveDocSession } from "../../doc-session";
-import { PresenceSession, type RoomView } from "../../sessions/presence-session";
+import { LiveDocSession } from "#core/doc-session";
+import { PresenceSession, type RoomView } from "#core/sessions/presence-session";
 import {
   isContentFree,
   parseAiAware,

@@ -80,7 +80,7 @@ export function CreateAcademy({
       onPress={() => void open()}
     >
       <Button.Label className="font-body-semibold">{label}</Button.Label>
-      {/* Opens a browser window: the new-tab mark (apps/academorix/docs/src/internal/standards/ui.md). */}
+      {/* Opens a browser window: the new-tab mark (apps/academorix/help/src/internal/standards/ui.md). */}
       <Icon as={ExternalLink} mirror size={16} />
     </Button>
   );

@@ -1,5 +1,5 @@
-import type { CoverageMinutes, HeatmapQuery, MapAcademiesQuery } from "../../contracts/map";
-import type { SportKey } from "../../contracts/common";
+import type { CoverageMinutes, HeatmapQuery, MapAcademiesQuery } from "#contracts/map";
+import type { SportKey } from "#contracts/common";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** Academies on the map: clusters per area, branch pins, today's inspections. */

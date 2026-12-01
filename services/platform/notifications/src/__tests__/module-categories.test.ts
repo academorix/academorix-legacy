@@ -5,7 +5,7 @@ import { config, notifications } from "~encore/clients";
 import {
   buildTestWorld,
   type TestWorld,
-} from "../../../../academorix/people/src/__tests__/testing";
+} from "../../../../academorix/academy/people/src/__tests__/testing";
 import { authAs, idem } from "#lib/testing";
 
 /*

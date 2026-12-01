@@ -1,4 +1,4 @@
-import type { ApprovalsQuery } from "../../contracts/approvals";
+import type { ApprovalsQuery } from "#contracts/approvals";
 import { useOversightInfiniteList, useOversightRead, useOversightWrite } from "./hooks";
 
 /*

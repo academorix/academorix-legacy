@@ -33,7 +33,7 @@ import {
   SITES_ENVS,
   sitesProbeProblems,
   sitesRouteProblems,
-} from "../../deploy/functions/sites-routes.function.mjs";
+} from "#core/deploy/functions/sites-routes.function.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
 const CONSOLE_WORKERS = /^academorix-console(-staging)?$/;

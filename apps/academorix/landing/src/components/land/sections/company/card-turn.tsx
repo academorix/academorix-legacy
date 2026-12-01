@@ -9,8 +9,8 @@
  */
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useDemoInView, useLoop } from "../../kit/in-view";
-import { PlayerCardStageContext, type PlayerCardStage } from "../../kit/player-card-client";
+import { useDemoInView, useLoop } from "#components/land/kit/in-view";
+import { PlayerCardStageContext, type PlayerCardStage } from "#components/land/kit/player-card-client";
 
 /** How long the back shows before the card turns home. */
 const BACK_MS = 2200;

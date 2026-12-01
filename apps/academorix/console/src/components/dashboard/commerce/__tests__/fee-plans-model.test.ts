@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { liftRowActions } from "../../crud/bulk-from-rows.ts";
-import type { RowAction } from "../../crud/types.ts";
+import { liftRowActions } from "#components/dashboard/crud/bulk-from-rows.ts";
+import type { RowAction } from "#components/dashboard/crud/types.ts";
 import { bulkToggleConfirm, plansSwitchingOff } from "../fee-plans-model.ts";
 
 type Plan = { id: string; active: boolean };

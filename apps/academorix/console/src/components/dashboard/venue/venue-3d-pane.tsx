@@ -1,17 +1,17 @@
-import type { VenueModel } from "@academorix/venue";
+import type { VenueModel } from "@academorix/venue-geometry";
 import {
   createVenueView,
   type Quality,
   type SceneCounts,
   type VenueView,
   type ViewOptions,
-} from "@academorix/venue/scene";
+} from "@academorix/venue-geometry/scene";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { layoutChips, type ChipSize } from "./live/chip-layout";
 
 /*
- * The 3D pane: a thin wrapper that mounts the engine (`@academorix/venue/scene`, no React inside) on a div.
+ * The 3D pane: a thin wrapper that mounts the engine (`@academorix/venue-geometry/scene`, no React inside) on a div.
  * This file is only reached through `lazy()` (./venue-3d.tsx), so three.js arrives with the 3D view and never
  * in the console's first load (ADR 0058, G12). Labels float over the canvas as plain elements moved once per
  * frame; they carry a place's name only, never a person.

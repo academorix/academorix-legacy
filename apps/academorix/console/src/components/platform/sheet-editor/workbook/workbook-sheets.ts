@@ -26,9 +26,9 @@ import {
 
 import { useT } from "@/components/i18n/i18n";
 
-import type { ImportField } from "../../import-csv";
-import type { ImportCheck, ImportCommitResult } from "../../import-drawer-model";
-import { checkHead, createdCounts, importKeys, joinParts } from "../../import-route-model";
+import type { ImportField } from "#components/platform/import-csv";
+import type { ImportCheck, ImportCommitResult } from "#components/platform/import-drawer-model";
+import { checkHead, createdCounts, importKeys, joinParts } from "#components/platform/import-route-model";
 import type { SheetId } from "./workbook-model";
 
 /*

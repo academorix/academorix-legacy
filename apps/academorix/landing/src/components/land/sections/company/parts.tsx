@@ -19,9 +19,9 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import type { CompanyFlag, CompanyIconKey, IconKey } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Picto } from "../../kit/base";
-import { CountryFlag } from "../../kit/country-flag";
+import { Icon } from "#components/land/brand/icon";
+import { Picto } from "#components/land/kit/base";
+import { CountryFlag } from "#components/land/kit/country-flag";
 
 const EXTRA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   question: CircleQuestion,
@@ -82,7 +82,7 @@ export function Flags({
 
 /**
  * An address as a mail link: the envelope, the address, and the new-tab mark (it opens the mail
- * app; apps/academorix/docs/src/internal/standards/ui.md "Action links and the new-tab mark"), with `newTabLabel` read out.
+ * app; apps/academorix/help/src/internal/standards/ui.md "Action links and the new-tab mark"), with `newTabLabel` read out.
  */
 export function MailLink({
   email,

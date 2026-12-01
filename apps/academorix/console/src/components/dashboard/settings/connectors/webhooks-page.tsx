@@ -22,7 +22,7 @@ import { useState } from "react";
 import { CopyValue, LifecycleChip, notify } from "@/components/platform";
 import { useI18n } from "@/components/i18n/i18n";
 
-import { Bound } from "../../commerce/kit";
+import { Bound } from "#components/dashboard/commerce/kit";
 import {
   bulkConfirm,
   type FieldValue,
@@ -32,9 +32,9 @@ import {
   ResourceTable,
   runBulk,
   useResource,
-} from "../../crud";
-import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
-import { ErrorNote } from "../../ui";
+} from "#components/dashboard/crud/index";
+import { OverlayForm, OverlaySheet, ResourceDrawer } from "#components/dashboard/drawer/index";
+import { ErrorNote } from "#components/dashboard/ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import {
   deliveryLifecycle,

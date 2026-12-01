@@ -1,5 +1,5 @@
 /**
- * Trial-day assessment routes (video.trialDay; services/vision/video-analysis trial-day-api.ts).
+ * Trial-day assessment routes (video.trialDay; services/academorix/coaching/video-analysis trial-day-api.ts).
  * Every endpoint is not_found while the flag is off or for anyone without registrations.review at
  * the trial's team, so screens behind the flag hide on that answer. Never a tenant or scope.
  */

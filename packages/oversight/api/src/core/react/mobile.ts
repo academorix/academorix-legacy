@@ -1,4 +1,4 @@
-import type { MyApprovalsQuery } from "../../contracts/mobile";
+import type { MyApprovalsQuery } from "#contracts/mobile";
 import { useOversightInfiniteList, useOversightRead, useOversightWrite } from "./hooks";
 
 /*

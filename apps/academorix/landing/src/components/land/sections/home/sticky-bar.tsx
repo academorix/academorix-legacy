@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-import { Cta } from "../../kit/cta";
+import { Cta } from "#components/land/kit/cta";
 import { FOOTER_LEGAL_ID, browserEnv, createStickyWatch } from "../sticky-watch";
 
 /**

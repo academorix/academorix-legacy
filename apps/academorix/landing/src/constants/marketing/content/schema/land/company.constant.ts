@@ -14,8 +14,8 @@ import type { IconKey } from "../icons.constant";
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import type { BrandColour } from "../../../../../functions/marketing/brand-palette.function";
-import type { PressFileKey } from "../../../../../functions/marketing/press-files.function";
+import type { BrandColour } from "#functions/marketing/brand-palette.function";
+import type { PressFileKey } from "#functions/marketing/press-files.function";
 import type { ProductShot, ShipStatus } from "../land.constant";
 import type { PlayerCardData, PlayerCardLabels } from "./home.constant";
 

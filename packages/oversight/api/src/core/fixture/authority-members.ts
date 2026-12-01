@@ -1,10 +1,10 @@
-import type { Page } from "../../contracts/common";
+import type { Page } from "#contracts/common";
 import type {
   AuthApi,
   AuthorityPrincipalView,
   SecurityAction,
   SecurityEvent,
-} from "../../contracts/auth";
+} from "#contracts/auth";
 import { ApiError } from "../errors";
 import { isAdministrator } from "./access";
 import { adminOf } from "./admin-state";

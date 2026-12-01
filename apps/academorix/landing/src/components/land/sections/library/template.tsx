@@ -18,8 +18,8 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Checks, More, Picto, Section, Title } from "../../kit/base";
-import { SiteLink } from "../../kit/link";
+import { Checks, More, Picto, Section, Title } from "#components/land/kit/base";
+import { SiteLink } from "#components/land/kit/link";
 import { TemplateCard } from "./cards";
 import { CutShot, Picture } from "./cover";
 import { pagesLabel, splitSections } from "./data";

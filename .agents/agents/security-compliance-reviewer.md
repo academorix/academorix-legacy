@@ -17,19 +17,19 @@ git history reads — and never stage, commit or push.
 - `AGENTS.md`, `CLAUDE.md`
 - `.agents/rules/secrets.md` — the only secret mechanism that exists (Infisical vault,
   no `.env` fallback)
-- `apps/academorix/docs/src/adr/0043-identity-auth-iam.md` — **Accepted.** `identity`, `auth`,
+- `apps/academorix/help/src/adr/0043-identity-auth-iam.md` — **Accepted.** `identity`, `auth`,
   `iam`, `policy` and the other Wave 3 security packages are mechanisms, not policies: no
   role model, login flow or session policy belongs in them. A repository
   built on this template decides those. The boundary is enforced by review only — I am
   part of that review.
-- `apps/academorix/docs/src/adr/0044-security-boundaries.md` — **Proposed.** No unifying
+- `apps/academorix/help/src/adr/0044-security-boundaries.md` — **Proposed.** No unifying
   security-boundary decision exists; it is not a rule and I never cite it as one. It lists
   the partial mechanisms that are in force on their own authority (`.oxlintrc.jsonc`'s
   layer import ban, `.agents/rules/secrets.md`, ADR-0021, ADR-0043).
-- `apps/academorix/docs/src/adr/0049-database-ownership.md` — **Accepted.** Each service owns its
+- `apps/academorix/help/src/adr/0049-database-ownership.md` — **Accepted.** Each service owns its
   database, schema and migrations; cross-service access only through the owner's API or
   events; row-level rules (row-level security, soft delete) are the consumer's to add.
-- `apps/academorix/docs/src/adr/0006-orm-direction.md` — MikroORM; each service owns its own schema
+- `apps/academorix/help/src/adr/0006-orm-direction.md` — MikroORM; each service owns its own schema
 - `.gitleaks.toml`, `.gitlab/secrets.yml`, `.gitlab-ci.yml` — secret scanning and the
   CI OIDC vault pattern
 

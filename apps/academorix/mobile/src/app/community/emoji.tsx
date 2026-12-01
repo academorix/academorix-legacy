@@ -30,7 +30,7 @@ const GROUP_LABEL: Record<(typeof COMMUNITY_EMOJI_GROUPS)[number]["key"], Academ
 /*
  * Emoji picker (a bottom sheet): a search field and the domain's emoji groups in a grid. Tapping
  * sets my reaction; tapping my current one removes it. Built from HeroUI parts, no third-party
- * picker (apps/academorix/docs/src/internal/standards/ui.md).
+ * picker (apps/academorix/help/src/internal/standards/ui.md).
  */
 export default function EmojiPicker() {
   const { t } = useI18n();

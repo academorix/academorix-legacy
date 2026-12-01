@@ -13,8 +13,8 @@
 import { Segment } from "@heroui-pro/react/segment";
 import type { ReactNode } from "react";
 
-import { ExamplePicture, useExampleState } from "../../../kit/example-picture";
-import { SliderLocale } from "../../../util/slider-locale";
+import { ExamplePicture, useExampleState } from "#components/land/kit/example-picture";
+import { SliderLocale } from "#components/land/util/slider-locale";
 
 interface SportCardProps {
   /** The card's title and meta, left of the switch. */

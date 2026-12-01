@@ -15,7 +15,7 @@ import { nextChoices } from "../functions/choice.function";
 import { useT } from "./i18n/i18n";
 import { reasonOkFor } from "../functions/reason-rule.function";
 
-/* Page header + the three states every screen has (apps/academorix/docs/src/internal/standards/ui.md §5). */
+/* Page header + the three states every screen has (apps/academorix/help/src/internal/standards/ui.md §5). */
 
 /**
  * The page header every screen uses: title, an optional one-line description, and the page's

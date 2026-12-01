@@ -17,7 +17,7 @@ import {
   buildMap,
   splitReport,
   tableLinks,
-} from "../../structure/functions/product-map.function.mjs";
+} from "#core/structure/functions/product-map.function.mjs";
 import { carveTarget } from "./product-move.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -215,7 +215,7 @@ export function carveReport(root, map, unitId, side, { base = "launch-base", ste
   };
   const svcName = unit.name ?? unitId.split("/").at(-1);
   const erasure = grepLines(
-    "services/platform/tenancy/src/modules/erasure/functions/erasure-services.ts",
+    "services/platform/identity/tenancy/src/modules/erasure/functions/erasure-services.ts",
     [`"${svcName}"`, `'${svcName}'`, unitId.split("/").at(-1)],
   );
   const cronLines = grepLines(
@@ -235,7 +235,7 @@ export function carveReport(root, map, unitId, side, { base = "launch-base", ste
       !ownRows.some((o) => o.branch === s.branch) &&
       [...s.files].some((f) =>
         [
-          "services/platform/tenancy/src/modules/erasure/functions/erasure-services.ts",
+          "services/platform/identity/tenancy/src/modules/erasure/functions/erasure-services.ts",
           "services/platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts",
         ].includes(f),
       ),
@@ -318,8 +318,8 @@ export const CARVES = [
   ["services/academy/attendance", "desk"],
   ["services/coaching/development", "competitions"],
   ["services/coaching/development", "showcase"],
-  ["services/vision/video-analysis", "showcase"],
-  ["services/vision/video-analysis", "academorix"],
+  ["services/academorix/coaching/video-analysis", "showcase"],
+  ["services/academorix/coaching/video-analysis", "academorix"],
   ["services/comms/marketing", "sites"],
 ];
 

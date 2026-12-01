@@ -17,16 +17,16 @@
   safeguarding evidence; pickup photos), medical injury media, community posts (`api-posts.ts`),
   commerce dispute evidence and case attachments, finance receipts, documents and staff documents,
   tenancy entity documents and profile photos, activity attachments, player-card photos,
-  development goal photos (`academorix/development/goal-photos.ts`) and studio prop images
-  (`studio/studio/props.ts`). A new owner does one or the other.
+  development goal photos (`academorix/coaching/player-development/goal-photos.ts`) and studio prop images
+  (`academorix/coaching/studio/props.ts`). A new owner does one or the other.
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.
 - Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes. The
   exceptions all go through `fileContent` (a clean file's bytes, only when the caller names the
-  file's uploader, never stored): `platform/ocr` for one extraction (ADR 0024), `pay/commerce`
+  file's uploader, never stored): `academorix/insights/ocr` for one extraction (ADR 0024), `academorix/money/commerce`
   forwarding dispute evidence to Stripe Files on submit (row 2.2), and the row 12.25 providers —
-  `academorix/development` (a consented photo → stylised avatar) and `studio/studio` (a reference
+  `academorix/coaching/player-development` (a consented photo → stylised avatar) and `academorix/coaching/studio` (a reference
   image of an object → prop model; `studio_prop_image` is never a person's photo).
 
 - Image variants (row 2.64, `derive.ts`): after a `clean` verdict, profile photos, academy logos,
@@ -48,7 +48,7 @@
   variant, or before the copy exists, is `failed_precondition`). Derived like the other photos.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
-  only `vision/video-analysis` asks for the slot (internal `requestVideoUpload` /
+  only `academorix/coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
   `LocalFakeVideoStorage`, or the real store: the private GCS bucket in Qatar (Doha, GCP me-central1)
   through `GcsResumableVideoStorage` (the Doha bucket item below, ADR 0073; the path to use). History
@@ -58,12 +58,12 @@
   ETags it lists; no SDK: `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by
   the global flag `video.storage.provider` (`fake` everywhere). **The S3 bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
   with `files_video_storage_not_configured` unless the global flag `video.privacy.assessmentSigned` is
-  on (an operator sets it only after the owner has signed `apps/academorix/docs/src/internal/policies/dpia-video-analysis.md`; off
+  on (an operator sets it only after the owner has signed `apps/academorix/help/src/internal/policies/dpia-video-analysis.md`; off
   in every environment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME` in
   `video-bucket.ts`, empty until infrastructure fills it, region fixed `me-central-1`) and both
   secrets exist (`VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey`, read through
   `readAppSecret`). `s3` with the privacy flag off refuses; it never falls back to the fake. Never turn
-  any of these on from code, a test or a seed; the steps are `apps/academorix/docs/src/internal/runbooks/video-storage.md`. Part size
+  any of these on from code, a test or a seed; the steps are `apps/academorix/help/src/internal/runbooks/video-storage.md`. Part size
   comes from the storage (`storage.partSizeFor(size)`, never `FAKE_PART_BYTES` at a call site) and so does
   the link lifetime (`createUpload` returns `ttlSeconds`; `expiresAt` follows it). The GPU worker's read is
   `storage.readUrls` (one presigned GET of the whole object for S3), tenant erasure sweeps
@@ -85,11 +85,11 @@
   and `removeFromVideoBucket` reach every store (fake, s3, gcs) whichever the flag picks. Pure tests
   (`gcs-video.test.ts`, plain vitest over `fake-gcs.ts`) never touch the network.
 - Highlight clips and reels (`highlight_clip`, `highlight_reel`, video.highlights): `storeGenerated` by
-  `vision/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
+  `academorix/coaching/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
   for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after
   video-analysis has checked the coach / family and the consent of everyone left visible. Removed with
   `removeOwnedFiles` on rejection, consent withdrawal and the season's end.
-- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `vision/video-analysis` only (MP4),
+- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `academorix/coaching/video-analysis` only (MP4),
   owned by a trial assessment; sealed like the highlight slots (signed only through `ownedFileUrl`).
   A trial session's raw video uses the `match_video` slot with a `vts_` owner (`requestVideoUpload`,
   `completeVideoUpload`, `purgeMatchVideo` accept a match or a trial session).
@@ -126,7 +126,7 @@
 | Website pictures (photos the academy puts on its public site, which may show children) | `files` (purpose `site_image`, owner `site`), private bucket; EXIF-free widths 480 / 960 / 1600 only | special-category risk (children) | owned by marketing (`site_images`); served only through `GET /sites/image` (302 to a signed URL) and the sites Worker's same-origin `/~img/`; public only while every tagged athlete's photo answers and Consent Centre Photo are yes; on withdrawal the page stops drawing it at once (a copy cached by the Worker or a browser can show for up to 5 minutes), the file is deleted when the owners confirm; deleted 30 days after no document uses it |
 | Website downloads (a PDF the academy publishes, like a camp timetable) | `files` (purpose `site_download`, owner `site`), private bucket | public (a document the academy chose to publish) | PDF only, ≤ 10 MB, scan-gated; signed only through `GET /sites/download/:key` (302, a few minutes); deleted 30 days after no document uses it; the file name is the academy's own words |
 | Assistant attachments (an image or PDF a member attaches to one AI chat question; may show or name a child) | `files` (purpose `assistant_attachment`), private bucket; `export_expiry` entry | personal (may be special category; refused when it matches a care-service or special-category file) | the uploader only (`downloadUrl`); the AI engine gets a two-minute signed URL per model step through `assistantAttachmentUrls`, as the uploader, never stored, logged or audited; removed with its object a day after upload |
-| Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `apps/academorix/docs/src/internal/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
+| Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `apps/academorix/help/src/internal/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
 
 - Assistant attachments (`assistant_attachment`, ACA-1513; `assistant-attachment.ts`): JPEG, PNG,
   WebP or PDF only (no HEIC: the model can't read it), the document slot's 10 MB, never reused from

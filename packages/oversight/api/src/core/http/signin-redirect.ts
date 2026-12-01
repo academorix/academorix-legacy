@@ -6,7 +6,7 @@
  * own host-only session cookie (`POST /identity/realm-host/exchange`). This file builds the first
  * hop: the `auth.` address with `return`, `state` and the PKCE `code_challenge` (RFC 7636, S256).
  *
- * The Oversight app does not call this: its Worker owns the round trip (`apps/oversight/oversight/src/worker/auth.ts`:
+ * The Oversight app does not call this: its Worker owns the round trip (`apps/oversight/console/src/worker/auth.ts`:
  * `/auth/start` keeps the verifier in a host-only cookie and builds the same address), so a verifier
  * never reaches page script. It stays for a host with no Worker, and as the one description of the
  * address's shape the Worker's tests are held to.
@@ -17,7 +17,7 @@
  * host's Worker keeps it in a short-lived host-only cookie, as the console's custom-host Worker
  * does): the page itself never sends a verifier anywhere.
  */
-import type { SignInRedirect, SignInRedirectInput } from "../../contracts/auth";
+import type { SignInRedirect, SignInRedirectInput } from "#contracts/auth";
 import { sha256Hex } from "../sha256";
 
 /** The standard's bounds: a verifier is 43 to 128 characters; 32 random bytes make 43. */

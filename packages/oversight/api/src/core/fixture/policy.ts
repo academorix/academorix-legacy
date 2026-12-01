@@ -1,5 +1,5 @@
-import type { SignInMethodKey } from "../../contracts/auth";
-import { SIGN_IN_POLICY_LIMITS, type SignInPolicy } from "../../contracts/settings";
+import type { SignInMethodKey } from "#contracts/auth";
+import { SIGN_IN_POLICY_LIMITS, type SignInPolicy } from "#contracts/settings";
 import type { ApiFieldError } from "../errors";
 
 /*

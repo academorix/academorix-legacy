@@ -6,7 +6,7 @@ import type { VideoProcessedIn, VideoUploadStart } from "./video";
 import type { Idempotent } from "../idempotency";
 
 /*
- * Trial-day assessment from video (AI scope wave 2; services/vision/video-analysis trial-day*.ts).
+ * Trial-day assessment from video (AI scope wave 2; services/academorix/coaching/video-analysis trial-day*.ts).
  * Every endpoint answers not_found while `video.trialDay` (or `video.analysis`) is off, and for
  * anyone without `registrations.review` at the trial's team. A trialist without a valid video
  * consent on the trial registration appears with `consent: "missing"` and nothing else: they are

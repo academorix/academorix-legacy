@@ -11,8 +11,8 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 
-import type { CallOptions, OversightCalls } from "../../contracts/api";
-import type { Page } from "../../contracts/common";
+import type { CallOptions, OversightCalls } from "#contracts/api";
+import type { Page } from "#contracts/common";
 import { isCancelled, isRetryableError } from "../errors";
 import { createIntentKey, newIdempotencyKey, type IntentKey } from "../idempotency";
 import {

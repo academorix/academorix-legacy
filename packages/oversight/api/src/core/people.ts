@@ -7,7 +7,7 @@
 
 /**
  * The drawn characters the app ships, in a fixed order: the file of one is
- * `apps/oversight/oversight/public/people/drawn-<key>.svg`.
+ * `apps/oversight/console/public/people/drawn-<key>.svg`.
  */
 export const DRAWN_CHARACTER_KEYS = [
   "bilal",

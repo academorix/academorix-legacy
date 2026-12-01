@@ -1,5 +1,5 @@
-import type { CompareApi, CompareColumn, CompareSportStandard } from "../../contracts/compare";
-import { COMPARE_MAX } from "../../contracts/compare";
+import type { CompareApi, CompareColumn, CompareSportStandard } from "#contracts/compare";
+import { COMPARE_MAX } from "#contracts/compare";
 import { ApiError } from "../errors";
 import { LICENCE_CONDITIONS, PACK, SURVEY } from "./academies-data";
 import { ratioOf } from "./academy-record";

@@ -14,7 +14,7 @@
  * English (nothing is thrown, nothing is logged, and the failure is not cached for good: a later
  * request tries again after `RETRY_MS`).
  */
-import { isAssetLocale, type Locale } from "../../../functions/i18n/locale.function";
+import { isAssetLocale, type Locale } from "#functions/i18n/locale.function";
 
 import type { Dictionary } from "./translate.constant";
 

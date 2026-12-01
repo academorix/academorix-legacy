@@ -1,10 +1,10 @@
-import type { VenueLive, VenueModel } from "@academorix/venue";
+import type { VenueLive, VenueModel } from "@academorix/venue-geometry";
 import {
   createVenueView,
   type Quality,
   type VenueView,
   type ViewOptions,
-} from "@academorix/venue/scene";
+} from "@academorix/venue-geometry/scene";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { layoutChips, type ChipForm, type ChipSize } from "../live/chip-layout";

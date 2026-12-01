@@ -41,8 +41,8 @@ import {
   loadUnits,
   matchesAny,
   validate,
-} from "../../runway/functions/runway-lib.function.mjs";
-import { runRules, withoutImageDigests } from "../../runway/src/functions/rules.function.mjs";
+} from "#core/runway/functions/runway-lib.function.mjs";
+import { runRules, withoutImageDigests } from "#core/runway/src/functions/rules.function.mjs";
 
 const WORKFLOWS = ".github/workflows";
 const GATE = "approve-production.yml";

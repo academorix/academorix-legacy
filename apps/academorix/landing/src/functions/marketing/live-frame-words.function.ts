@@ -8,7 +8,7 @@
  */
 import type { CopyLocale } from "@/src/functions/i18n/locale.function";
 
-import type { FrameWords } from "../../constants/marketing/content/schema/site.constant";
+import type { FrameWords } from "#constants/marketing/content/schema/site.constant";
 
 export type { FrameWords };
 

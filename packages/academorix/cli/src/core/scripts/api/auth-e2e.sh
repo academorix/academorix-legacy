@@ -9,13 +9,13 @@
 #
 # Environment
 #   API_URL                   default http://localhost:4000 (must be local, exactly as
-#                             apps/e2e/src/__tests__/api/support/env.ts `isLocalApi` reads it: sessions come
+#                             apps/academorix/journeys/src/__tests__/api/support/env.ts `isLocalApi` reads it: sessions come
 #                             from the local-only POST /dev/sign-in)
 #   ACADEMORIX_DEMO_PASSWORD  the password the demo world was seeded with. Unset: the two
 #                             scenarios that type the seeded coach's password are skipped. Never
 #                             written or printed by this script.
 # The backend must already be running and seeded (`encore run`, `pnpm seed:dev`); this script
-# never starts, seeds or resets anything. Findings: apps/e2e/src/__tests__/api/report/FINDINGS.md
+# never starts, seeds or resets anything. Findings: apps/academorix/journeys/src/__tests__/api/report/FINDINGS.md
 #
 # --rate <url>: three cases on /auth/*, each telling one limit apart from the others. Only the
 # staging API hosts below are accepted; there is no way to point it at production. Every request
@@ -37,7 +37,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
 
-# The staging API hosts (apps/academorix/docs/src/internal/runbooks/review-loop.md): staging today, staging-aws after the
+# The staging API hosts (apps/academorix/help/src/internal/runbooks/review-loop.md): staging today, staging-aws after the
 # cutover, and their Encore URLs. Nothing else, and never a production host.
 RATE_HOSTS=(
   staging.api.academorix.com

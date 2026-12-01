@@ -9,7 +9,7 @@
  */
 import type { SidekickRole } from "@/src/components/land/sections/home/ai-sidekick/types";
 
-import { DEMO_HREF } from "../../../functions/marketing/site.function";
+import { DEMO_HREF } from "#functions/marketing/site.function";
 import { AI_SIDEKICK_SHELL_AR } from "./ar/ai-sidekick-shell.constant";
 
 export interface AiSidekickRoleCopy {

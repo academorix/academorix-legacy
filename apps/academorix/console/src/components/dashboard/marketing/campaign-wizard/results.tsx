@@ -13,8 +13,8 @@ import { SummaryTable, type SummaryColumn } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
 
 import { PageState } from "@/components/platform/page-states";
-import { KpiStrip } from "../../analytics/kpi-strip";
-import { MetricKpi } from "../../analytics/metric-kpi";
+import { KpiStrip } from "#components/dashboard/analytics/kpi-strip";
+import { MetricKpi } from "#components/dashboard/analytics/metric-kpi";
 import { useChannelLabel, useFormatDateTime, useFormatNumber } from "../shared";
 
 /*

@@ -24,9 +24,9 @@ test("each environment names its own zone, wildcard, Worker and a probe host on 
   }
 });
 
-test("the routes match apps/sites/sites/wrangler.jsonc (production and env.staging)", () => {
+test("the routes match apps/sites/renderer/wrangler.jsonc (production and env.staging)", () => {
   const wrangler = readFileSync(
-    new URL("../../../../../apps/sites/sites/wrangler.jsonc", import.meta.url),
+    new URL("../../../../../apps/sites/renderer/wrangler.jsonc", import.meta.url),
     "utf8",
   );
   for (const want of Object.values(SITES_ENVS))

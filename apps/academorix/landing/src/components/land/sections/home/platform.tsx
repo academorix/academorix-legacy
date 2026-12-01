@@ -1,11 +1,11 @@
 import type { HomePlatformSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, More, Picto, Title } from "../../kit/base";
-import { BrowserFrame, Lift } from "../../kit/frames";
-import { InverseStage } from "../../kit/inverse-stage";
-import { LiveMoment, MotionRuntime } from "../../kit/motion";
-import { Rail } from "../../kit/rail";
-import { SmartLink } from "../../util/smart-link";
+import { Eyebrow, More, Picto, Title } from "#components/land/kit/base";
+import { BrowserFrame, Lift } from "#components/land/kit/frames";
+import { InverseStage } from "#components/land/kit/inverse-stage";
+import { LiveMoment, MotionRuntime } from "#components/land/kit/motion";
+import { Rail } from "#components/land/kit/rail";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { ShotScreen } from "./shot-parts";
 

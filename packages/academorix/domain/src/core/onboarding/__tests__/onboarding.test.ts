@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isLockedCell } from "../../comms/notifications";
+import { isLockedCell } from "#core/comms/notifications";
 import {
   autoOpenTarget,
   branchAllowance,

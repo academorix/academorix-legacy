@@ -9,8 +9,8 @@ import { SITE_LOCALES, type SiteLocale } from "./site";
  * own origin only when that origin is on the key's list (one exact origin, never a wildcard
  * source); anything else stays unframable and the visitor gets the link to the academy's site.
  *
- * Pure: the marketing service (services/academorix/marketing/src/modules/site/actions/site-widget-keys.action.ts), the console's widget
- * screens and the tests share these rules. apps/sites/sites/src/functions/embed.function.ts keeps its own import-free copy
+ * Pure: the marketing service (services/academorix/comms/marketing/src/modules/site/actions/site-widget-keys.action.ts), the console's widget
+ * screens and the tests share these rules. apps/sites/renderer/src/functions/embed.function.ts keeps its own import-free copy
  * of `widgetKeyPattern` and `widgetOriginMatches` (the Worker entry loads that file alone).
  */
 
@@ -26,7 +26,7 @@ export const WIDGET_KEY_KEEP_DAYS = 90;
 export const WIDGET_KEY_REGION = "ae1";
 /**
  * The loader version the evergreen `/embed/v1/loader.js` serves (Check my site reports it). 1.2.0 is
- * the first that knows the fifteen languages; its hash is in `apps/sites/sites/public/embed/versions.json`.
+ * the first that knows the fifteen languages; its hash is in `apps/sites/renderer/public/embed/versions.json`.
  */
 export const WIDGET_LOADER_VERSION = "1.2.0";
 /** A name a person gives a key ("Main website"). */
@@ -214,7 +214,7 @@ export interface WidgetKeysWire {
   canManage: boolean;
 }
 
-// --- connect: the plugin and the app (boards EmbedWordPress, EmbedShopify; apps/academorix/docs/src/internal/integrations/connect-contract.md) ---
+// --- connect: the plugin and the app (boards EmbedWordPress, EmbedShopify; apps/academorix/help/src/internal/integrations/connect-contract.md) ---
 
 export type WidgetConnectPlatform = "wordpress" | "shopify";
 export const WIDGET_CONNECT_PLATFORMS: readonly WidgetConnectPlatform[] = ["wordpress", "shopify"];

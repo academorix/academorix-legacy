@@ -8,7 +8,7 @@ import { CircleInfo } from "@gravity-ui/icons";
 import type { FoundingApplySection, FoundingHeroSection } from "@/src/constants/marketing/content";
 import { hostingFlagLabel } from "@/src/functions/marketing/hosting-flag.function";
 
-import { Eyebrow, More, Section, Title } from "../../kit/base";
+import { Eyebrow, More, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { FoundingApplyForm } from "./apply-form";
 import { WHY_NOW_MAX } from "./limits";

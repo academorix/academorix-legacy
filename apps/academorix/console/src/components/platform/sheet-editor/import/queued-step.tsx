@@ -6,13 +6,13 @@ import type { ReactNode } from "react";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { useT } from "@/components/i18n/i18n";
 
-import { openJobs } from "../../events";
-import { Notice } from "../../notice";
-import { SuccessState } from "../../success-state";
+import { openJobs } from "#components/platform/events";
+import { Notice } from "#components/platform/notice";
+import { SuccessState } from "#components/platform/success-state";
 
 /**
  * The Complete step of a queued import (row 20.14): the job's live progress (the same bar as the
- * bell's "Running" group), then its outcome as the one success state (apps/academorix/docs/src/internal/standards/ui.md). Closing
+ * bell's "Running" group), then its outcome as the one success state (apps/academorix/help/src/internal/standards/ui.md). Closing
  * the drawer doesn't stop it; a finished job never closes the step by itself, since the person may
  * have looked away while it ran.
  */

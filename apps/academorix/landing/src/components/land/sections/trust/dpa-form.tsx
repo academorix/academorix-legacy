@@ -24,8 +24,8 @@ import { localizeFieldErrors, submitForm } from "@/src/functions/forms/submit.fu
 import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 import type { FormServerCopy, FormsCopy } from "@/src/constants/marketing/content";
 
-import { useLandForm } from "../../kit/use-land-form";
-import { FormAlert, Honeypot } from "../../util/honeypot";
+import { useLandForm } from "#components/land/kit/use-land-form";
+import { FormAlert, Honeypot } from "#components/land/util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

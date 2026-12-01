@@ -7,8 +7,8 @@
  */
 import type { PlatformNumbersSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { Roll } from "../../kit/motion";
+import { Section } from "#components/land/kit/base";
+import { Roll } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 
 export function PlatformNumbers({ section }: SectionProps<PlatformNumbersSection>) {

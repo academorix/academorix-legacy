@@ -7,7 +7,7 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { errorClass, variantKey } from "../services/bucket.service";
 import {
   SITE_SHARE_IMAGE_PURPOSE,
@@ -32,7 +32,7 @@ import {
 } from "../../video/services/video-storage.service";
 
 /*
- * files' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, the erased
+ * files' part of tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): on `due`, the erased
  * academy's objects go first — every `files` row's key in the private `care-files` bucket, its
  * derived variants (every width of every purpose: a website picture has five), and, for a
  * `brand_logo` row, the same key and its variants in the public `brand-assets` bucket (for a

@@ -128,7 +128,7 @@ test("encore test, Playwright and act go to ci-box on the Mac", () => {
   for (const c of [
     "encore test ./...",
     "npx playwright test console/",
-    "pnpm --filter @academorix/e2e exec playwright test console/shell.spec.ts",
+    "pnpm --filter @academorix/journeys exec playwright test console/shell.spec.ts",
     "pnpm academorix e2e console",
     "pnpm --filter @academorix/backend test -- commerce",
     "act -j verify",

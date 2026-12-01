@@ -1,5 +1,5 @@
 /**
- * The avatar builder's controls (`apps/academorix/docs/src/internal/standards/ui.md`, "Avatars"): which steps a person sees,
+ * The avatar builder's controls (`apps/academorix/help/src/internal/standards/ui.md`, "Avatars"): which steps a person sees,
  * which controls each step has and what each option does to their choices. One model for the
  * console and the mobile app; the screens only lay it out. Pure: no I/O, no clock.
  *

@@ -19,9 +19,9 @@ import { useRef, useState, type CSSProperties } from "react";
 
 import type { VerifyChecksDemo } from "@/src/constants/marketing/content";
 
-import { ExamplePicture, PictureOpen } from "../../kit/example-picture";
-import { useDemoInView, useLoop, useReducedMotion } from "../../kit/in-view";
-import { WindowFrame } from "../../kit/frames";
+import { ExamplePicture, PictureOpen } from "#components/land/kit/example-picture";
+import { useDemoInView, useLoop, useReducedMotion } from "#components/land/kit/in-view";
+import { WindowFrame } from "#components/land/kit/frames";
 import { VerifyMark } from "./mark";
 
 const ROWS = 5;

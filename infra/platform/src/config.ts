@@ -4,7 +4,7 @@
  * passed at deploy time (CI reads it from Infisical `/ci`), never committed.
  *
  * Names are a contract: the workflow (`.github/workflows/infra-platform.yml`), the runbook
- * (`apps/academorix/docs/src/internal/runbooks/infra-platform.md`) and the app (`services/platform/files/src/modules/files/actions/scan.action.ts`) use them.
+ * (`apps/academorix/help/src/internal/runbooks/infra-platform.md`) and the app (`services/platform/files/src/modules/files/actions/scan.action.ts`) use them.
  * Change them together.
  */
 

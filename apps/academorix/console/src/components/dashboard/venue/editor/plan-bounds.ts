@@ -1,4 +1,4 @@
-import { bounds, corners, type Vec2, type VenueModel } from "@academorix/venue";
+import { bounds, corners, type Vec2, type VenueModel } from "@academorix/venue-geometry";
 
 import type { Underlay } from "./types.ts";
 

@@ -16,7 +16,7 @@ import {
   filesNaming,
   packagePathEntries,
   rekeyPlacement,
-} from "../../../../scripts/structure/product-move.script.mjs";
+} from "#core/scripts/structure/product-move.script.mjs";
 
 const isUnit = (m) => /^(services|packages)\//.test(m.from) && /^(services|packages)\//.test(m.to);
 

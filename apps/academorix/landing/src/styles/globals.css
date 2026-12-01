@@ -13,7 +13,7 @@
 @import "@academorix/theming/controls-rows.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
-/* Illustration tokens (--illustration-*): apps/academorix/docs/src/internal/standards/ui.md, "Illustrations". */
+/* Illustration tokens (--illustration-*): apps/academorix/help/src/internal/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
 /* The Academorix AI ink, edge and thinking motion (the website help chat). */
 @import "@academorix/brand/ai.css";
@@ -29,7 +29,7 @@
 @import "./land/integrations.css";
 @import "./land/oversight.css";
 @import "./land/modules.css";
-/* PersonAvatar (apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar"): a person is their cast character, never initials. */
+/* PersonAvatar (apps/academorix/help/src/internal/standards/ui.md "J PersonAvatar"): a person is their cast character, never initials. */
 @import "@academorix/ui/person-avatar.css";
 @import "./land/kanban.css";
 @import "./land/pricing.css";
@@ -274,7 +274,7 @@ body {
 }
 
 /*
- * Bidi (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * Bidi (apps/academorix/help/src/internal/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
  * inside Arabic: keyboard shortcuts (⌘K, not K⌘), phone numbers (digit groups would otherwise
  * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
  * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and
@@ -358,7 +358,7 @@ body {
   }
 }
 
-/* Cursors (apps/academorix/docs/src/internal/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
+/* Cursors (apps/academorix/help/src/internal/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
    own on every component (and a disabled HeroUI control takes no pointer events, so it never
    shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control
    on the arrow: this fills that gap at zero specificity, so a component's own rule and any utility

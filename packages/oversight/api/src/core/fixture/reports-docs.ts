@@ -1,4 +1,4 @@
-import type { Count, Rate, SportKey } from "../../contracts/common";
+import type { Count, Rate, SportKey } from "#contracts/common";
 import { GENERIC_SPORT } from "../sports";
 import type {
   ReportCell,
@@ -7,7 +7,7 @@ import type {
   ReportFigure,
   ReportRow,
   ReportSection,
-} from "../../contracts/reports";
+} from "#contracts/reports";
 import { LEAF_OFFICE, LEAVES, OFFICES, type LeafSlot, type OfficeSlot } from "./base";
 import { caseFigures } from "./cases-data";
 import { figuresOf, officeFigures, type OfficeFigures } from "./figures";

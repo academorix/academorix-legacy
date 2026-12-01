@@ -13,7 +13,7 @@ import {
   isDeniedAssistantKind,
   sanitizeAssistantContext,
 } from "../assistant";
-import { ApiError } from "../../errors";
+import { ApiError } from "#core/errors";
 
 describe("assistant context guardrails", () => {
   it("never passes safeguarding or medical records", () => {

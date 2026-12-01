@@ -17,11 +17,11 @@ import {
   TRIAL_DAYS,
   type AcademyPlanId,
   type AddOnId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { CURRENCY, price } from "../../../prices/tokens.constant";
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, PageDoc, ProductShot, WlCell, WlMock } from "../../schema";
+import { CURRENCY, price } from "#constants/marketing/prices/tokens.constant";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import type { AnyDoc, PageDoc, ProductShot, WlCell, WlMock } from "#constants/marketing/content/schema/index";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 

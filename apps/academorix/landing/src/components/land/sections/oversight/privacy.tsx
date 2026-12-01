@@ -6,7 +6,7 @@
  */
 import { Xmark } from "@gravity-ui/icons";
 
-import { Checks } from "../../kit/base";
+import { Checks } from "#components/land/kit/base";
 import type { OvsPrivacySection } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

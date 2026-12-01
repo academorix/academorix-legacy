@@ -16,11 +16,11 @@
  *
  * Children appear by first name only; staff are the sample cast.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
-import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
+import type { AnyDoc, PageDoc, ProductShot } from "#constants/marketing/content/schema/index";
 
 /* ---------------------------------------------------------------------------------- shots */
 

@@ -16,10 +16,10 @@ import type {
   AddOnRelatedSection,
 } from "@/src/constants/marketing/content";
 
-import { Chip, Head, More, Picto, Status } from "../../../kit/base";
-import { Faq } from "../../../kit/faq";
-import { SiteLink } from "../../../kit/link";
-import type { SectionProps } from "../../types";
+import { Chip, Head, More, Picto, Status } from "#components/land/kit/base";
+import { Faq } from "#components/land/kit/faq";
+import { SiteLink } from "#components/land/kit/link";
+import type { SectionProps } from "#components/land/sections/types";
 import { tileIcon } from "./hero";
 
 /** The head of a shared section: its label, its headline with the marked words. */

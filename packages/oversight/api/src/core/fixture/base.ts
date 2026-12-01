@@ -4,8 +4,8 @@ import type {
   LicenceStatus,
   ReportsThrough,
   SportKey,
-} from "../../contracts/common";
-import type { Capabilities, OfficialRole, OversightSection } from "../../contracts/session";
+} from "#contracts/common";
+import type { Capabilities, OfficialRole, OversightSection } from "#contracts/session";
 
 /*
  * The part of the sample world that belongs to no jurisdiction: who the sample people and

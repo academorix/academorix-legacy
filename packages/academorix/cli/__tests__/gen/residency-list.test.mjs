@@ -15,7 +15,7 @@ const registry = await import(
   pathToFileURL(join(root, "packages/academorix/domain/src/core/platform/processors.ts")).href
 );
 
-test("the committed apps/academorix/docs/src/internal/api/residency.json is what the registry generates", () => {
+test("the committed apps/academorix/help/src/internal/api/residency.json is what the registry generates", () => {
   const committed = readFileSync(join(root, LIST_PATH), "utf8");
   assert.equal(committed, render(residencyDocument(registry.residencyList())));
 });

@@ -9,7 +9,7 @@ import {
   setMark,
   type RegisterRosterEntry,
 } from "../attendance-register";
-import type { Id } from "../../ids";
+import type { Id } from "#core/ids";
 import type { AttendanceMark, AttendanceSheet } from "../schedule";
 
 const aid = (n: string) => n as Id<"athlete">;

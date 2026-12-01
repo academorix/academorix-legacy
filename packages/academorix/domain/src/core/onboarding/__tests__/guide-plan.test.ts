@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { GUIDE_MANIFEST } from "../../generated/guide-manifest";
+import { GUIDE_MANIFEST } from "#core/generated/guide-manifest";
 import { GUIDE_ANCHOR_DEFS, type GuideManifestEntry } from "../guide-anchors";
 import {
   ComposeGuideInput,
@@ -9,7 +9,7 @@ import {
   planGuide,
   type GuidePlan,
 } from "../guide-plan";
-import { UI_DRAWER_KINDS, UI_ROUTE_IDS } from "../../ui/ui-routes";
+import { UI_DRAWER_KINDS, UI_ROUTE_IDS } from "#core/ui/ui-routes";
 
 const MANIFEST: Record<string, GuideManifestEntry> = {
   "invoices.statusFilter": {

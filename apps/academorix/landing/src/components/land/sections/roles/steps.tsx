@@ -2,7 +2,7 @@ import { cn } from "@heroui/styles";
 
 import type { SolutionStepsSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
+import { Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";
 

@@ -1,6 +1,6 @@
 ---
 name: docs-governance
-description: Owns the canon — apps/academorix/docs (Mintlify), ADRs, CLAUDE.md, .claude/rules, this roster — and reports drift between code and docs. Never blocks.
+description: Owns the canon — apps/academorix/help (Mintlify), ADRs, CLAUDE.md, .claude/rules, this roster — and reports drift between code and docs. Never blocks.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
 effort: medium
@@ -8,7 +8,7 @@ effort: medium
 
 ## Must read
 
-- `apps/academorix/docs/src/docs.json` (navigation is generated: `pnpm --filter @figentra/docs nav`), `apps/academorix/docs/src/adr/README.md`
+- `apps/academorix/help/src/docs.json` (navigation is generated: `pnpm --filter @figentra/docs nav`), `apps/academorix/help/src/adr/README.md`
 - Skills: `documentation-and-adrs`
 
 ## Procedure

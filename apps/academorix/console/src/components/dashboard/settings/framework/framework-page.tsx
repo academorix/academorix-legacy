@@ -10,8 +10,8 @@ import { moduleOn } from "@/functions/config.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useLiveModulesVersion } from "@/functions/remote-config.function";
 
-import { EnumCombobox } from "../../pickers";
-import { RowsSkeleton } from "../../ui";
+import { EnumCombobox } from "#components/dashboard/pickers/index";
+import { RowsSkeleton } from "#components/dashboard/ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { AcademySignInsCard, SecurityEventsCard, SignInHistoryCard } from "../sign-in-history-card";
 import { kindOf, pageGroups } from "./model";

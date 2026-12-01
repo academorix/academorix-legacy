@@ -1,6 +1,6 @@
 # `.claude/agents/` — the Figentra agent team
 
-Claude Code projection of the engineering roster (docs: `apps/academorix/docs/src/engineering/agent-roster.md`).
+Claude Code projection of the engineering roster (docs: `apps/academorix/help/src/engineering/agent-roster.md`).
 Changing a band, an authority, or a model here without an ADR is drift.
 
 ## The bands
@@ -44,7 +44,7 @@ produce code              block or pass              watch one dimension,
 | `package-steward`           | Steward   | package layout (ADR-0166), structure check, packages/subpaths   | sonnet · medium | yes (new package)   |
 | `performance-engineer`      | Steward   | budgets, query plans at volume, streaming fan-out               | opus · high     | yes (budget breach) |
 | `release-operations`        | Ops       | image, CI, environments, migration safety, rollback             | opus · high     | **yes**             |
-| `docs-governance`           | Ops       | ADRs, apps/academorix/docs, rules, this file                               | sonnet · medium | no                  |
+| `docs-governance`           | Ops       | ADRs, apps/academorix/help, rules, this file                               | sonnet · medium | no                  |
 
 ## Founder's role names → charters (CHECKLIST D10)
 

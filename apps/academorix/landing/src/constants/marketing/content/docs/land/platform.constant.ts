@@ -19,9 +19,9 @@
  * `/features` redirects to `/product` (next.config.mjs, CONTENT-MAP.md); its document is no longer
  * written here.
  */
-import { ACADEMY_PLANS, TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
+import { ACADEMY_PLANS, TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
 import type {
   AnyDoc,
   PageDoc,
@@ -31,8 +31,8 @@ import type {
   PlatformIcon,
   PlatformIndexSection,
   ProductShot,
-} from "../../schema";
-import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
+} from "#constants/marketing/content/schema/index";
+import { REGISTRY_SPORT_COUNT } from "#constants/marketing/content/sport-counts.constant";
 
 /* ------------------------------------------------------------------------------- /product */
 

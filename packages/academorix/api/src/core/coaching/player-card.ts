@@ -16,7 +16,7 @@ import type { Idempotent } from "../idempotency";
  * whether numbers are hidden for this athlete's age, and which portrait (if any) consent
  * allows.
  *
- * Served by services/academorix/development (`/development/player-card/settings`,
+ * Served by services/academorix/coaching/player-development (`/development/player-card/settings`,
  * `/development/athletes/:athleteId/card-{extras,specials,photo,avatar}`).
  */
 

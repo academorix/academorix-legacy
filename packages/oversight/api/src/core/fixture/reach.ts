@@ -1,4 +1,4 @@
-import type { Band, FindingSeverity } from "../../contracts/common";
+import type { Band, FindingSeverity } from "#contracts/common";
 import { ApiError } from "../errors";
 import { resolveReach, type ResolvedReach } from "../privacy";
 import { PILLAR_POINTS } from "./base";

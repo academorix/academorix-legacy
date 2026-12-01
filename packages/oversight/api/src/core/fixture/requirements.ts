@@ -1,5 +1,5 @@
-import type { StandardKey } from "../../contracts/academies";
-import type { EntityRef, RequirementEntity } from "../../contracts/entities";
+import type { StandardKey } from "#contracts/academies";
+import type { EntityRef, RequirementEntity } from "#contracts/entities";
 import { ApiError } from "../errors";
 import { blocks, PACK, REQUIREMENTS, standardOf, STANDARDS } from "./academies-data";
 import { scorecardPillars, staffMembers } from "./academies";

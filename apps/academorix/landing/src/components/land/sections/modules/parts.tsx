@@ -12,9 +12,9 @@ import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
 
-import { BrowserFrame } from "../../kit/frames";
-import { Kanban } from "../../kit/kanban";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { BrowserFrame } from "#components/land/kit/frames";
+import { Kanban } from "#components/land/kit/kanban";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
 import type { ReactNode } from "react";
 
 import type {
@@ -26,10 +26,10 @@ import type {
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
 
-import { Status } from "../../kit/base";
-import { providerMarkFor } from "../../kit/provider";
+import { Status } from "#components/land/kit/base";
+import { providerMarkFor } from "#components/land/kit/provider";
 import { ProviderName } from "../trust/provider-name";
-import { type MotionToken, Wipe } from "../../kit/motion";
+import { type MotionToken, Wipe } from "#components/land/kit/motion";
 
 /** The section's anchor id, offset under the sticky header and the product bar. */
 export const ANCHOR_CLASS = "mod-anchor";

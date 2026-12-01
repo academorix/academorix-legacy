@@ -62,7 +62,7 @@ Seats of this role: `product-boundaries` (the product map and the move tooling: 
 2. **Deleting**: only with two verified copies, nothing a tool reads, one list and the owner's word; loose design folders are not in git.
 3. **Moves**: a moved path is checked against the tools and CI scripts that name it (the privacy-field tool, the generators), not only against identical file contents.
 4. **Settings direction**: a policy choice is an Ops setting with a default and an academy override; a steward's data files are tool data, not tenant settings, and the ticket says `settings=none`.
-5. **Repository standard**: read `apps/academorix/docs/src/internal/standards/repository-preset.md` before adding a root file, config, package or dependency; every version lives in `pnpm-workspace.yaml`.
+5. **Repository standard**: read `apps/academorix/help/src/internal/standards/repository-preset.md` before adding a root file, config, package or dependency; every version lives in `pnpm-workspace.yaml`.
 6. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`.
 
 <!-- /layer: product, academorix -->

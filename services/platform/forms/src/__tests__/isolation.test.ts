@@ -1,6 +1,6 @@
 import { withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { forms, identity, tenancy } from "~encore/clients";
+import { forms, accounts as identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";

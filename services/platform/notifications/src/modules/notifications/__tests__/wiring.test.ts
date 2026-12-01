@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../../../academorix/money/commerce/src/__tests__/test-world";
 import { preferenceOf } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
 import { fakeEmail } from "../../providers/functions/fake-email.function";

@@ -1,4 +1,4 @@
-import type { PackPublishQuery } from "../../contracts/standards";
+import type { PackPublishQuery } from "#contracts/standards";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The packs: the version in force, the draft and another authority's pack. */

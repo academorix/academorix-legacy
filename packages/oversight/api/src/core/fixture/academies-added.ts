@@ -1,7 +1,7 @@
-import type { AcademyPage, RegisterRow, RegisterSummary } from "../../contracts/academies";
+import type { AcademyPage, RegisterRow, RegisterSummary } from "#contracts/academies";
 import { NAMED_SPORT_KEYS } from "../sports";
-import type { AcademyEntity } from "../../contracts/entities";
-import type { ReportsThrough, SportKey } from "../../contracts/common";
+import type { AcademyEntity } from "#contracts/entities";
+import type { ReportsThrough, SportKey } from "#contracts/common";
 import { PACK, REQUIREMENTS_TOTAL } from "./academies-data";
 import {
   LEAF_OFFICE,

@@ -1,6 +1,6 @@
 /**
- * The Academorix Assistant (the contract) — services/academorix/assistant (capabilities) over services/platform/ai
- * (the engine; apps/academorix/docs/src/internal/adr/0007-ai-engine.md).
+ * The Academorix Assistant (the contract) — services/academorix/insights/assistant (capabilities) over services/platform/ai
+ * (the engine; apps/academorix/help/src/internal/adr/0007-ai-engine.md).
  *
  *   assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the
  *                       person edits before using it (nothing is written to a record)
@@ -158,13 +158,13 @@ export interface AssistantRunResult extends AiTurnCredits {
   actions?: readonly AssistantAction[];
   /**
    * video.match-summary: the draft was written from the demo engine's numbers (the server's
-   * `sample` mark), not from the video. Show `SampleResultNotice` with it (apps/academorix/docs/src/internal/standards/ui.md
+   * `sample` mark), not from the video. Show `SampleResultNotice` with it (apps/academorix/help/src/internal/standards/ui.md
    * "Sample results"); never work it out on the client.
    */
   sample?: boolean;
   /**
    * video.match-summary: the numbers were processed on secure servers in the EU or the US (never
-   * Doha: null). Show `ProcessedInNotice` with the draft (apps/academorix/docs/src/internal/standards/ui.md "Processing
+   * Doha: null). Show `ProcessedInNotice` with the draft (apps/academorix/help/src/internal/standards/ui.md "Processing
    * location"); never work it out on the client.
    */
   processedIn?: "eu" | "us" | null;

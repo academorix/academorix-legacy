@@ -16,13 +16,13 @@
 import {
   ACADEMY_PLAN_IDS,
   TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 import { REGISTRY_SPORTS } from "@academorix/domain";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
-import { LOCALES } from "../../../../../functions/i18n/locale.function";
-import { price } from "../../../prices/tokens.constant";
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { LOCALES } from "#functions/i18n/locale.function";
+import { price } from "#constants/marketing/prices/tokens.constant";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
 import type {
   AnyDoc,
   HomeAppsSection,
@@ -41,8 +41,8 @@ import type {
   PlayerCardLabels,
   ProductShot,
   Section,
-} from "../../schema";
-import { SPORTS_FAQ_ANSWER } from "../../sport-counts.constant";
+} from "#constants/marketing/content/schema/index";
+import { SPORTS_FAQ_ANSWER } from "#constants/marketing/content/sport-counts.constant";
 
 /** The console's host, as the boards draw it. */
 const URL = "console.academorix.com";

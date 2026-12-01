@@ -1,7 +1,7 @@
 /*
  * Brand motion values for native, in one place (mobile revamp wave A5-A9). Kit motion pieces
  * (CountUp, ProgressRing, SpeedBars, Rise, SuccessTick, CodeField) read their durations, easings,
- * press scale and springs from here; no screen types a duration. Implements apps/academorix/docs/src/internal/standards/ui.md
+ * press scale and springs from here; no screen types a duration. Implements apps/academorix/help/src/internal/standards/ui.md
  * 5g.11 "Motion" and the kit motion of the mobile look (mk-num, mk-ringp, mk-bars, mk-rise, mk-draw,
  * mk-otp in the design folder's mobile.css).
  *

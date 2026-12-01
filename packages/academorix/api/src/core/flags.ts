@@ -258,7 +258,7 @@ export const MODULE_FLAGS = {
   community: {
     label: "Academy community",
     pilot: false,
-    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs apps/academorix/docs/src/internal/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
+    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs apps/academorix/help/src/internal/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
   },
   marketing: {
     label: "Marketing",
@@ -275,13 +275,13 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "server only so far (services/workforce/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+    note: "server only so far (services/academorix/operations/shifts): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
     pilot: false,
     staging: false,
-    note: "server only so far (services/showcase/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
+    note: "server only so far (services/academorix/coaching/media-day, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
   },
 } as const satisfies Record<string, ModuleFlag>;
 
@@ -604,7 +604,7 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
  *    everywhere (`video.analysis.runner`), which returns one canned fixture result for any upload,
  *    so a production academy would see invented players, stats and clips for real children;
  *  - the owner has not yet signed the privacy assessment that covers it: the AI agent addendum
- *    (`apps/academorix/docs/src/internal/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
+ *    (`apps/academorix/help/src/internal/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
  *    production before the section 7 signature. Owner decision 2026-11-25 ("enable all ai day 1")
  *    moved most AI flags of that list to `onFromLaunch`; still here: `stories.auto` (not an AI
  *    flag) and the ones the CTO held for the owner (`ai.workflows.termReports`, `ai.operator.assist`).
@@ -711,7 +711,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
-   * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs
+   * (`services/academorix/comms/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs
    * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
    */
   "marketing.crm.twenty": {
@@ -723,7 +723,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Passwordless sign-in to Ops by an emailed link or code (`services/id/identity/src/modules/operator/services/operator-sign-in.service.ts`,
+   * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/accounts/src/modules/operator/services/operator-sign-in.service.ts`,
    * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
    * 20 Nov: every feature ships enabled, its switch an Ops setting; ACA-1976): the Ops sign-in screen asks only for
    * the emailed code. A Platform Operator can still turn it off for the whole platform (a kill switch). Read per
@@ -821,7 +821,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Platform-wide kill switch for Academorix AI (apps/academorix/docs/src/internal/standards/ai.md §2.12, AI phase 0): with it off, the
+   * Platform-wide kill switch for Academorix AI (apps/academorix/help/src/internal/standards/ai.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
    * every academy, whatever its own Settings → AI switch says. On by default in development and
    * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
@@ -1340,9 +1340,9 @@ export const CAPABILITY_FLAGS = {
    * --- The video runners, one flag per kind of work (ADR 0073). Each kind is switched on its own,
    * so turning match analysis real never makes a highlight, a skills clip or a trial day throw. All
    * are "fake" in every environment. An operator may override one for ONE academy (the Vision pilot,
-   * ACA-2506, apps/academorix/docs/src/internal/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
+   * ACA-2506, apps/academorix/help/src/internal/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
    * me-central1, Doha) is refused by the video service at selection unless
-   * `video.privacy.assessmentSigned` is on (services/vision/video-analysis/src/modules/match_analysis/functions/runner-choice.function.ts).
+   * `video.privacy.assessmentSigned` is on (services/academorix/coaching/video-analysis/src/modules/match_analysis/functions/runner-choice.function.ts).
    * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
    * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed; it reads only the
    * face-blurred copy made in Doha first, ADR 0073 phase B) also needs
@@ -1422,7 +1422,7 @@ export const CAPABILITY_FLAGS = {
    * The cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for. "fake"
    * in every environment. "gcs" or "s3" alone does nothing: it still refuses until
    * `video.privacy.assessmentSigned` is on and the environment has its bucket (and, for GCS, the
-   * runtime identity on GCP and a bucket GCS reports in me-central1; apps/academorix/docs/src/internal/runbooks/video-storage.md).
+   * runtime identity on GCP and a bucket GCS reports in me-central1; apps/academorix/help/src/internal/runbooks/video-storage.md).
    * Global.
    */
   "video.storage.provider": {
@@ -1436,12 +1436,12 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * Set only by a Platform Operator after the owner has signed the video privacy assessment
-   * (`apps/academorix/docs/src/internal/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
+   * (`apps/academorix/help/src/internal/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
    * whatever else is configured. Off in every environment; never per academy or per member.
    */
   "video.privacy.assessmentSigned": {
     label:
-      "Video: privacy assessment signed (set only by an operator after the owner signs apps/academorix/docs/src/internal/policies/dpia-video-analysis.md)",
+      "Video: privacy assessment signed (set only by an operator after the owner signs apps/academorix/help/src/internal/policies/dpia-video-analysis.md)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
@@ -1451,13 +1451,13 @@ export const CAPABILITY_FLAGS = {
   /**
    * Set only by a Platform Operator after the owner and counsel have assessed processing video in
    * the EU (and, for the fallback, the US): the transfer section of
-   * `apps/academorix/docs/src/internal/policies/dpia-video-analysis.md` (ADR 0073 addendum). Mirrors the infrastructure variable
+   * `apps/academorix/help/src/internal/policies/dpia-video-analysis.md` (ADR 0073 addendum). Mirrors the infrastructure variable
    * `gpu_transfer_assessed`. Until then "cloudrun-gpu" is refused, even with the assessment signed.
    * Off in every environment; never per academy or per member.
    */
   "video.privacy.gpuTransferAssessed": {
     label:
-      "Video: EU / US GPU processing assessed (set only by an operator after the owner signs the transfer section of apps/academorix/docs/src/internal/policies/dpia-video-analysis.md)",
+      "Video: EU / US GPU processing assessed (set only by an operator after the owner signs the transfer section of apps/academorix/help/src/internal/policies/dpia-video-analysis.md)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
@@ -1490,7 +1490,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. On
    * from day 1 (owner decision 2026-11-25): sold on the platform Stripe account, granted only by the
-   * signed webhook for a paid session (services/platform/tenancy/src/modules/billing/actions/billing.action.ts). Nothing goes on sale
+   * signed webhook for a paid session (services/platform/identity/tenancy/src/modules/billing/actions/billing.action.ts). Nothing goes on sale
    * while `ai.credits.tokenPriced` is off (pack-offer.ts reads both; the answer packs stay on sale).
    */
   "billing.packs.sidekick": onFromLaunch("Billing: Sidekick credit packs on sale", true),
@@ -1581,7 +1581,7 @@ export const CAPABILITY_FLAGS = {
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
    * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
-   * DPIA in `apps/academorix/docs/src/internal/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
+   * DPIA in `apps/academorix/help/src/internal/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
    * `ContextDevApiKey`. Global only. Off stays the decision (ACA-1439, CTO decision 26 Nov).
    */
   "branding.import.contextDev": {
@@ -1707,7 +1707,7 @@ export const CAPABILITY_FLAGS = {
    * build the code an academy pastes on a site it already runs from its published website's own
    * choices. Needs a published website from the Website editor (`sites.builder`); who may set
    * widgets up is `site.content.edit`. The widget frames themselves are switched on the sites
-   * Worker (`SITES_WIDGETS=on` in `apps/sites/sites/wrangler.jsonc`). On everywhere from day 1 (owner,
+   * Worker (`SITES_WIDGETS=on` in `apps/sites/renderer/wrangler.jsonc`). On everywhere from day 1 (owner,
    * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
    * academy (tenant override) or globally; the frames themselves go off only by setting
    * `SITES_WIDGETS` to anything but "on" on the Worker.

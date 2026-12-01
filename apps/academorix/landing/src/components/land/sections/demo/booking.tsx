@@ -12,7 +12,7 @@
  */
 import type { DemoBookingSection } from "@/src/constants/marketing/content";
 
-import { Checks, Eyebrow, More, Title } from "../../kit/base";
+import { Checks, Eyebrow, More, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { DemoBookingClient } from "./booking-client";
 

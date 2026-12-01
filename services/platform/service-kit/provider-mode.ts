@@ -19,7 +19,7 @@ import { isPreview, isProduction, isStagingFamily, type SeedEnvironment } from "
  * instead of being sent; Twilio Verify issues codes it records there; Stripe, Stripe Billing, AI,
  * virus scanning, Footbar and calendar sync answer from their deterministic fakes; and every
  * provider webhook verifies against PREVIEW_SIGNING (fixed test values, not secrets), so recorded
- * callbacks can be replayed through the real signature code (apps/e2e/src/__tests__/preview).
+ * callbacks can be replayed through the real signature code (apps/academorix/journeys/src/__tests__/preview).
  *
  * Safety (tested in provider-mode.test.ts): selecting `fake` anywhere fakes are refused throws.
  * The selection is evaluated when this module loads — the first service that imports it at
@@ -100,7 +100,7 @@ export function assertFakesAllowed(what: string): void {
 /**
  * The signing values provider webhooks verify against when the providers are fake — FIXED TEST
  * VALUES, deliberately public: they only ever apply where `fakeProviders()` holds (a preview),
- * never where a real provider can call. apps/e2e/src/__tests__/preview/support/signing.ts holds the same
+ * never where a real provider can call. apps/academorix/journeys/src/__tests__/preview/support/signing.ts holds the same
  * values to sign replayed fixtures (provider-mode.test.ts keeps the two in step).
  */
 export const PREVIEW_SIGNING = {

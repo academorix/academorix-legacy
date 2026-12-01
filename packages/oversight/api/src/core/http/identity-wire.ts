@@ -6,7 +6,7 @@
  * what the wire says and gives what the contract promises, invents nothing it cannot know and keeps what
  * it is told (a value it has no place for is dropped, not guessed).
  *
- * Differences found, each mapped below (apps/academorix/docs/src/internal/specs/oversight-api.md 11):
+ * Differences found, each mapped below (apps/academorix/help/src/internal/specs/oversight-api.md 11):
  *   getSignInContext      names are plain strings, `copy` and `defaultLocale` can be null, `legal` is two urls
  *   getAuthorityPrincipal `{ principal: { authorityID, role, admin, allReach, officeIDs, areaIDs, sports } }`
  *   listSecurityEvents    `{ events: [{ action, actorId, at, details, realmKind, subjectId }] }`, no id, no role
@@ -14,9 +14,9 @@
  *   getInvitation         `authority` has a plain name and no brand
  *   signOut               `{ success: true }`
  * The three device calls are answered by the host's Worker in the contract's own shapes
- * (`apps/oversight/oversight/src/worker/sessions.ts`), because the API's lists carry every session's bearer.
+ * (`apps/oversight/console/src/worker/sessions.ts`), because the API's lists carry every session's bearer.
  */
-import type { Page } from "../../contracts/common";
+import type { Page } from "#contracts/common";
 import {
   SESSION_DEFAULTS,
   type AuthorityPrincipalView,
@@ -25,8 +25,8 @@ import {
   type SecurityEvent,
   type SignInContext,
   type StepUpResult,
-} from "../../contracts/auth";
-import type { OfficialRole } from "../../contracts/session";
+} from "#contracts/auth";
+import type { OfficialRole } from "#contracts/session";
 import type { OversightMethod } from "./routes";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>

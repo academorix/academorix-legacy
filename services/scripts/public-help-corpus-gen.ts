@@ -1,11 +1,11 @@
 // The public help corpus (phase 4 public help chat): compile the public text of the marketing
 // site's product, AI, pricing and safety pages into
-// services/academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts.
+// services/academorix/insights/assistant/src/modules/assistant/generated/public-help-corpus.ts.
 //
 //   pnpm --filter @academorix/backend public-help-corpus:gen            write it
 //   pnpm --filter @academorix/backend public-help-corpus:gen --check    fail when it is stale (merge regen)
 //
-// academorix/assistant/src/__tests__/public-help-corpus.test.ts fails when the file is stale. Needs no Encore CLI and no
+// academorix/insights/assistant/src/__tests__/public-help-corpus.test.ts fails when the file is stale. Needs no Encore CLI and no
 // secret; public marketing pages only (never a legal page, never academy data).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -17,8 +17,8 @@ import { DOCS as DEMO_DOCS } from "../../apps/academorix/landing/src/constants/m
 import { DOCS as PLATFORM_DOCS } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/platform.constant";
 import { PRICING_PAGES } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant";
 import { DOCS as SAFETY_DOCS } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/safety.constant";
-import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks.function";
-import { buildPublicHelpCorpus } from "../academorix/assistant/src/modules/help/functions/public-help-build.function";
+import { specialTerms } from "../academorix/insights/assistant/src/modules/capabilities/functions/checks.function";
+import { buildPublicHelpCorpus } from "../academorix/insights/assistant/src/modules/help/functions/public-help-build.function";
 
 /** The page documents of a land area (its `DOCS` also hold other document types). */
 const pagesOf = (docs: { _type: string }[]): PageDoc[] =>
@@ -27,7 +27,7 @@ const pagesOf = (docs: { _type: string }[]): PageDoc[] =>
 const here = dirname(fileURLToPath(import.meta.url));
 const target = resolve(
   here,
-  "../academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts",
+  "../academorix/insights/assistant/src/modules/assistant/generated/public-help-corpus.ts",
 );
 
 const corpus = buildPublicHelpCorpus(

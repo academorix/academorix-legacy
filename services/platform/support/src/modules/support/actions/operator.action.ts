@@ -2,7 +2,7 @@ import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
-import { commerce, identity, safety, tenancy } from "~encore/clients";
+import { commerce, accounts as identity, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { caller } from "#lib/authz";

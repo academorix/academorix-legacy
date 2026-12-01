@@ -1,4 +1,4 @@
-import type { ListApplicationsQuery } from "../../contracts/applications";
+import type { ListApplicationsQuery } from "#contracts/applications";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /*

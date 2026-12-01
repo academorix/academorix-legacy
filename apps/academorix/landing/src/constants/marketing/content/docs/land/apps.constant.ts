@@ -18,8 +18,8 @@
  * yet (its card, files, hero words and first-launch step appear by themselves once a release
  * carries one). The desktop panel shows "Download for Mac" only once a release exists.
  */
-import { CONSOLE_HOME_HREF } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, PageDoc } from "../../schema";
+import { CONSOLE_HOME_HREF } from "#functions/marketing/site.function";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 
 const DOWNLOAD: PageDoc = {
   _type: "page",

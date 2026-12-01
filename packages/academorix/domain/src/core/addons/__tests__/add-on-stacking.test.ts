@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACADEMY_PLANS } from "../../billing/academy-plans";
+import { ACADEMY_PLANS } from "#core/billing/academy-plans";
 import {
   addOnMonthlyMinor,
   includedFromPlan,
@@ -8,7 +8,7 @@ import {
   stackingOffer,
   stackingOffers,
 } from "../add-on-stacking";
-import { ADD_ONS, type AddOnId } from "../../billing/pricing-catalogue";
+import { ADD_ONS, type AddOnId } from "#core/billing/pricing-catalogue";
 
 const AED = {
   starter: ACADEMY_PLANS.starter.monthlyPriceMinor,

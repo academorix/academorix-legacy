@@ -58,7 +58,7 @@ import {
   type SafeguardingCase,
   type SessionTimeline,
   type StaffCredential,
-} from "../../../index";
+} from "#index";
 
 const NOW = new Date("2026-09-28T16:00:00.000Z"); // a Monday
 const iso = (h: number, m = 0) => new Date(Date.UTC(2026, 8, 28, h, m)).toISOString();

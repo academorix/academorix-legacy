@@ -48,7 +48,7 @@ import type { SitePreviewView } from "./marketing";
 /** A picture's widths: being checked and made, ready, or failed (the file service's answer). */
 export type SiteImageState = "checking" | "ready" | "failed";
 
-/** A picture registered for the website (`services/academorix/marketing/src/modules/site/actions/site-images.action.ts`). */
+/** A picture registered for the website (`services/academorix/comms/marketing/src/modules/site/actions/site-images.action.ts`). */
 export interface SiteImageView {
   /** `img_…`: what the draft names. */
   key: string;
@@ -234,7 +234,7 @@ export interface SiteRevampApi {
   widgetUsage(days: 7 | 30): Promise<WidgetUsageWire>;
 
   // connecting a WordPress plugin or a Shopify app (boards EmbedWordPress / EmbedShopify,
-  // `site-widget-connect.ts`, apps/academorix/docs/src/internal/integrations/connect-contract.md): the approval page and Disconnect
+  // `site-widget-connect.ts`, apps/academorix/help/src/internal/integrations/connect-contract.md): the approval page and Disconnect
   /** What the approval page asks before Allow (read-only; the code in the address is the capability). */
   previewWidgetConnect(code: string): Promise<WidgetConnectPreviewWire>;
   /** Allow: a new key whose allowed site is the shop's address (or the shop's existing connection). */

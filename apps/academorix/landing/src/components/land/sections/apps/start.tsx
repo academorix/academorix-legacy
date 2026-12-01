@@ -6,8 +6,8 @@
  */
 import type { DownloadStartSection, DownloadTourSection } from "@/src/constants/marketing/content";
 
-import { Checks, Head, Section } from "../../kit/base";
-import { Shot } from "../../kit/shot";
+import { Checks, Head, Section } from "#components/land/kit/base";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { getReleaseInfo } from "./release";
 

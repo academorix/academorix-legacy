@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { toMinorUnits } from "../../index";
+import { toMinorUnits } from "#index";
 import { formatMinor } from "../money";
 
 describe("an amount in minor units shown as text", () => {
@@ -69,7 +69,7 @@ describe("nothing formats money by hand", () => {
     });
   const roots = [
     new URL("../../", import.meta.url).pathname,
-    new URL("../../../../../../apps/oversight/oversight/src/", import.meta.url).pathname,
+    new URL("../../../../../../apps/oversight/console/src/", import.meta.url).pathname,
   ];
 
   it("has no currency style, no Intl.NumberFormat and no minor-units division in the package or the app", () => {

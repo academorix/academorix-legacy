@@ -7,7 +7,7 @@
 import { Clock, Xmark } from "@gravity-ui/icons";
 import { defaultDataRegion } from "@/src/functions/marketing/residency.function";
 
-import { Checks, More } from "../../kit/base";
+import { Checks, More } from "#components/land/kit/base";
 import type { EntSecuritySection } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

@@ -1,4 +1,4 @@
-import type { Segment } from "@academorix/venue";
+import type { Segment } from "@academorix/venue-geometry";
 
 /*
  * The browser's own copy of the tracing underlay (E3), so a reload, a crash or a second tab finds the picture

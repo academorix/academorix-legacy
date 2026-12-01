@@ -1,4 +1,4 @@
-import type { GovernedAction } from "../../contracts/approvals";
+import type { GovernedAction } from "#contracts/approvals";
 import type {
   CaseDeadline,
   CaseEntry,
@@ -15,8 +15,8 @@ import type {
   OpenCaseInput,
   OpenCaseOptions,
   OpenCaseSuggestion,
-} from "../../contracts/cases";
-import type { CaseEntity } from "../../contracts/entities";
+} from "#contracts/cases";
+import type { CaseEntity } from "#contracts/entities";
 import { ApiError, type ApiFieldError } from "../errors";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { decodeCursor, encodeCursor } from "./paging";

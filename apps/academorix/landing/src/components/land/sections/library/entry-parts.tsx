@@ -18,7 +18,7 @@ import type {
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
 
-import { More, Section, Title } from "../../kit/base";
+import { More, Section, Title } from "#components/land/kit/base";
 import { CtaBand } from "../core";
 import type { SiteContext } from "../types";
 import { DocCard } from "./cards";

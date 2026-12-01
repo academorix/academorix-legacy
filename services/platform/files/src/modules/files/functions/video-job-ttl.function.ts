@@ -2,7 +2,7 @@
 // Purpose: how long a video job's input URLs live: the hour by default, or a shorter lifetime a job asks for (the EU GPU job asks 15 minutes, ADR 0073 addendum), never longer.
 // Boundary: pure numbers; no Encore, no storage.
 // Runtime: encore service (files), also plain node for tests
-// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
+// Governing contract: apps/academorix/help/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
 
 /** The default lifetime of a job's input URLs (one hour). */
 export const INPUT_URL_TTL_S = 60 * 60;

@@ -2,7 +2,7 @@
  * `siteSettings-en` — site-wide copy (see `../schema/site.constant.ts`). Part of the build-time fallback
  * snapshot: Sanity is the source; this is what the site renders when Sanity cannot answer.
  */
-import { LEGAL_ENTITY } from "../../../../functions/marketing/site.function";
+import { LEGAL_ENTITY } from "#functions/marketing/site.function";
 import type { SiteSettingsDoc } from "../schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 

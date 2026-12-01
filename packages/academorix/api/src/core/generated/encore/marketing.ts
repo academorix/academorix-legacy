@@ -4889,7 +4889,7 @@ export namespace marketing {
 
         /**
          * The one canonical host of this site (SEO audit C1): the academy's verified website custom
-         * domain when it has one, else its slug host. `apps/sites/sites` builds canonical, og:url, sitemap,
+         * domain when it has one, else its slug host. `apps/sites/renderer` builds canonical, og:url, sitemap,
          * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
          */
         primaryHost: string
@@ -4900,7 +4900,7 @@ export namespace marketing {
         publishedAt: string | null
 
         /**
-         * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites/sites`
+         * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites/renderer`
          * answers a permanent redirect to `primaryHost` instead of the page.
          */
         moved: boolean

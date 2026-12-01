@@ -53,7 +53,7 @@ import { formatSlot, isoToWall, minor, wallToIso } from "./kit";
 
 /*
  * Facilities → Quotes (V20): the manager's list of hire, sponsorship, group-deal and other quotes, with
- * make, edit and send. Served by services/venue/facilities (hire-quotes.ts) through the generated hire
+ * make, edit and send. Served by services/academorix/operations/facilities (hire-quotes.ts) through the generated hire
  * hooks; every endpoint is `facilities.manage` and the list holds only quotes the caller manages.
  *
  *   list     newest first, filtered by status and kind; a row opens the quote

@@ -21,8 +21,8 @@ import { cn } from "@heroui/styles";
 
 import type { ContactAudience, ContactDeskRoute } from "@/src/constants/marketing/content";
 
-import { More, Status } from "../../kit/base";
-import { Cta } from "../../kit/cta";
+import { More, Status } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
 import { useContactAudience } from "./contact-audience";
 import { CompanyIcon, CompanyPicto, MailLink } from "./parts";
 

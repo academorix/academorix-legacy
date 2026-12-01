@@ -9,7 +9,7 @@ import { finding } from "./findings.function.mjs";
 const MODELS_FILE = ".agents/models.yaml";
 const FIX =
   "Edit the source in .agents and run `pnpm academorix agents sync`; never edit a generated file.";
-const LOAD = () => import("../../commands/agents/functions/agents-state.function.mjs");
+const LOAD = () => import("#core/commands/agents/functions/agents-state.function.mjs");
 
 export async function run({ root, load = LOAD }) {
   if (!existsSync(join(root, MODELS_FILE)) || !existsSync(join(root, ".agents/agents"))) return [];

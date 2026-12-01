@@ -1,5 +1,5 @@
 # landing-touch-targets — the phone-width measurement of the landing's touch targets (feature audit WB-9,
-# apps/e2e/src/__tests__/landing/touch-targets.spec.ts): every visible control under 44 x 44 CSS px on six pages at 375 x 812.
+# apps/academorix/journeys/src/__tests__/landing/touch-targets.spec.ts): every visible control under 44 x 44 CSS px on six pages at 375 x 812.
 #
 #   By hand only (workflow_dispatch). Test only: nothing here deploys, no environment, no secret beyond the
 #   HeroUI / Uniwind licence tokens every build needs. No backend: the landing builds and starts by itself
@@ -58,10 +58,10 @@ jobs:
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
             export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
-            pnpm --filter @academorix/e2e exec playwright install chromium
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/journeys exec playwright install-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install chromium
           else
-            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install --with-deps chromium
           fi
       - name: Measure (touch targets, landing-mobile)
         shell: bash
@@ -70,7 +70,7 @@ jobs:
         # do not); html stays for the artifact.
         run: |
           set -o pipefail
-          pnpm --filter @academorix/e2e exec playwright test --project=landing-mobile touch-targets --workers=2 --retries=0 --reporter=list,html \
+          pnpm --filter @academorix/journeys exec playwright test --project=landing-mobile touch-targets --workers=2 --retries=0 --reporter=list,html \
             2>&1 | tee "$RUNNER_TEMP/touch-targets.log"
       - name: Findings in the step summary
         if: ${{ always() }}
@@ -92,7 +92,7 @@ jobs:
         with:
           name: landing-touch-targets
           path: |
-            apps/e2e/playwright-report
-            apps/e2e/test-results
+            apps/academorix/journeys/playwright-report
+            apps/academorix/journeys/test-results
           if-no-files-found: warn
           retention-days: 14

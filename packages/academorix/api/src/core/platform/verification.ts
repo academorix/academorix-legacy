@@ -1,5 +1,5 @@
 /*
- * Verified badges (backlog 16.6 / 17.6, `GET /verification/badges`, services/platform/verification):
+ * Verified badges (backlog 16.6 / 17.6, `GET /verification/badges`, services/platform/identity/verification):
  * yes / no per member of the caller's academy — an identity check passed, or a UAE PASS SOP2/3
  * login. Display only: a badge never grants access, and never carries the Emirates ID number.
  * The academy's business check (KYB) gates the first Academorix Pay onboarding when the
@@ -123,7 +123,7 @@ export type ReviewReason =
 
 /**
  * The reason codes each action accepts — mirrors `REVIEW_REASONS` in
- * services/platform/verification/src/modules/verification/functions/domain.function.ts, which re-validates every decision (a drift answers
+ * services/platform/identity/verification/src/modules/verification/functions/domain.function.ts, which re-validates every decision (a drift answers
  * `invalid_argument`, never a wrong decision; review-domain.test.ts there fails on a drift).
  */
 export const REVIEW_REASONS: Readonly<Record<ReviewAction, readonly ReviewReason[]>> = {

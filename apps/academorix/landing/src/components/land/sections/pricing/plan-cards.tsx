@@ -23,10 +23,10 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Status } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { CurrencyPicker } from "../../util/preferences";
-import { useSiteCopy } from "../../util/site-copy";
+import { Status } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { CurrencyPicker } from "#components/land/util/preferences/index";
+import { useSiteCopy } from "#components/land/util/site-copy";
 import { Amounts } from "./amounts";
 import { formatPrice } from "./format";
 import { PriceLine } from "./price-line";

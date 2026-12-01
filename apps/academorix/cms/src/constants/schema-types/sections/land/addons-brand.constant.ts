@@ -15,7 +15,7 @@ import {
   str,
   strList,
   text,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 import { heroFields } from "./addons.constant";
 
 const req = { required: true };

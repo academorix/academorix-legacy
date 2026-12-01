@@ -11,7 +11,7 @@
  *
  * Every claim is checked against the repo: the data-region registry (`@academorix/domain`
  * `data-regions.ts`, ADR 0046) for where data is stored and which outside processors a region uses,
- * the AI notice texts (`apps/academorix/docs/src/internal/policies/ai-consent-texts.md` A9) for AI processing, and the PII table
+ * the AI notice texts (`apps/academorix/help/src/internal/policies/ai-consent-texts.md` A9) for AI processing, and the PII table
  * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
  * checked stays off the page (see the trust area's hand-over notes).
  */
@@ -19,10 +19,10 @@ import {
   DEMO_HREF,
   LEGAL_ENTITY,
   START_TRIAL_HREF,
-} from "../../../../../functions/marketing/site.function";
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
-import { price } from "../../../prices/tokens.constant";
-import type { AnyDoc, PageDoc } from "../../schema";
+} from "#functions/marketing/site.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
+import { price } from "#constants/marketing/prices/tokens.constant";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -403,7 +403,7 @@ const TRUST: PageDoc = {
       title: "Who helps us run the service",
       lede: "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. It matches Annex C of our DPA.",
       columns: ["Purpose", "Data", "Location", "Provider"],
-      // DPA v1.0.1 Annex C (apps/academorix/docs/src/internal/policies/legal/v1.0.1/dpa.en.md §17), in its order and words (ACA-2108); its
+      // DPA v1.0.1 Annex C (apps/academorix/help/src/internal/policies/legal/v1.0.1/dpa.en.md §17), in its order and words (ACA-2108); its
       // AWS hosting line stays in the legal text only: AWS holds no academy data, and served copy
       // never repeats that line (CTO ruling 28 Nov, ACA-2543).
       groups: [

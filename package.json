@@ -17,6 +17,10 @@
     "@commitlint/cli": "catalog:release",
     "@commitlint/config-conventional": "catalog:release",
     "@stackra/commitlint-config": "catalog:stackra",
+    "@stackra/oxlint-config": "catalog:stackra",
+    "@stackra/tsdown-config": "catalog:stackra",
+    "@stackra/typescript-config": "catalog:stackra",
+    "@stackra/vitest-config": "catalog:stackra",
     "lefthook": "catalog:release",
     "oxfmt": "catalog:quality",
     "oxlint": "catalog:quality",
@@ -31,7 +35,7 @@
   "stackra": {
     "layout": {
       "allow": {
-        ".actrc": "act settings for running workflows locally (apps/academorix/docs/src/internal/runbooks/staging.md, Local CI)",
+        ".actrc": "act settings for running workflows locally (apps/academorix/help/src/internal/runbooks/staging.md, Local CI)",
         ".easignore": "Expo EAS build upload ignore list (apps/academorix/mobile releases)",
         "infra": "infrastructure outside Encore: AWS CDK (infra/platform) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
         "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (packages/academorix/cli/src/core/scripts/runway reads it)",

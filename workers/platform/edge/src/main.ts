@@ -2,7 +2,7 @@
 // request's host with the table in src/functions/table.function.ts and hands the request, unchanged, to the app's
 // Worker through its service binding. The app sees the original URL, headers and body; nothing is
 // read, logged or stored here. Reserved and unknown hosts answer 404 from the edge itself.
-// Runbook: apps/academorix/docs/src/internal/runbooks/edge.md.
+// Runbook: apps/academorix/help/src/internal/runbooks/edge.md.
 //
 // What the edge answers itself: a branded 404 page for a host nobody serves (unknown, reserved, or one
 // that stays out of the edge: api., downloads., assets., investors.), never the console; the same page

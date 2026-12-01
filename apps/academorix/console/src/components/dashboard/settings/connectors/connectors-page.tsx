@@ -34,12 +34,12 @@ import { StatusChip as ToneStatusChip, type StatusTone } from "@/components/plat
 import { useT } from "@/components/i18n/i18n";
 import { pathEnabled } from "@/functions/modules.function";
 
-import { AuditEventDrawer } from "../../audit";
-import { actionLabel, changeSummary, formatWhen, roleLabel } from "../../audit/kit";
-import { AppProvides, AppsStore } from "../../apps/apps-store";
-import type { AppEntry } from "../../apps/apps-model";
+import { AuditEventDrawer } from "#components/dashboard/audit/index";
+import { actionLabel, changeSummary, formatWhen, roleLabel } from "#components/dashboard/audit/kit";
+import { AppProvides, AppsStore } from "#components/dashboard/apps/apps-store";
+import type { AppEntry } from "#components/dashboard/apps/apps-model";
 import { EmailSenderPanel, WhatsAppSenderPanel } from "./senders-panels";
-import { ErrorNote, RowsSkeleton } from "../../ui";
+import { ErrorNote, RowsSkeleton } from "#components/dashboard/ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { Notice } from "@/components/platform/notice";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";

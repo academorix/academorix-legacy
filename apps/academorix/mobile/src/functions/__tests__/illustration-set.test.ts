@@ -60,7 +60,7 @@ function tokensCss(): string {
       "\n",
     );
   return `/*
- * Academorix illustration tokens (apps/academorix/docs/src/internal/standards/ui.md, "Illustrations"). Generated from
+ * Academorix illustration tokens (apps/academorix/help/src/internal/standards/ui.md, "Illustrations"). Generated from
  * illustrations.ts by apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts; do not edit by hand. Import after
  * tokens.css. Light: ink shapes on a pale lime panel. Dark: brand lime on near-black. These are
  * brand colours: an academy's accent never replaces them.
@@ -133,7 +133,7 @@ figcaption b{margin-inline-end:8px;opacity:1}
 </head>
 <body>
 <h1>Academorix illustrations</h1>
-<p>Generated from <code>@academorix/brand/illustrations</code> by <code>apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts</code>. Do not edit by hand. ${ILLUSTRATION_NAMES.length} illustrations: solid filled shapes, a forward lean of 10°, one slanted-bar motif, one object each. Rule: <code>apps/academorix/docs/src/internal/standards/ui.md</code>, "Illustrations".</p>
+<p>Generated from <code>@academorix/brand/illustrations</code> by <code>apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts</code>. Do not edit by hand. ${ILLUSTRATION_NAMES.length} illustrations: solid filled shapes, a forward lean of 10°, one slanted-bar motif, one object each. Rule: <code>apps/academorix/help/src/internal/standards/ui.md</code>, "Illustrations".</p>
 ${section("light")}
 ${section("dark")}
 </body>

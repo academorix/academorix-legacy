@@ -103,7 +103,7 @@ export function matchesStates(
 /*
  * The academy page's account actions, shown only where the server would accept them (it re-checks
  * every one). tenancy refuses a trial extension and a plan change while Stripe owns the plan
- * (`LIVE_BILLING` in services/platform/tenancy/src/modules/tenancy/actions/ops.action.ts), a trial extension without a plan record,
+ * (`LIVE_BILLING` in services/platform/identity/tenancy/src/modules/tenancy/actions/ops.action.ts), a trial extension without a plan record,
  * and a credit without a billing customer. A coupon (ACA-2135) is always accepted: a running
  * subscription gets it at once, any other academy on its first checkout. A trial extension of a
  * founding academy without a card extends its free period.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { trialBalance } from "../../commerce/ledger";
+import { trialBalance } from "#core/commerce/ledger";
 import { ledgerJournalCsv, type JournalTransaction } from "../journal";
 
 const txns: JournalTransaction[] = [

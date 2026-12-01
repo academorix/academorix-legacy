@@ -12,7 +12,7 @@ import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 
-import { useExampleState } from "../../../kit/example-picture";
+import { useExampleState } from "#components/land/kit/example-picture";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 

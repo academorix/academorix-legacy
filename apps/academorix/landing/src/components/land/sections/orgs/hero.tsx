@@ -16,9 +16,9 @@ import { ArrowRotateRight, CircleCheck, Pencil } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
-import { Icon } from "../../brand/icon";
-import { Actions, Cta } from "../../kit/cta";
-import { ExamplePicture, PictureOpen } from "../../kit/example-picture";
+import { Icon } from "#components/land/brand/icon";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { ExamplePicture, PictureOpen } from "#components/land/kit/example-picture";
 import type { EntHeroSection, EntRollAcademy, EntRollup } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

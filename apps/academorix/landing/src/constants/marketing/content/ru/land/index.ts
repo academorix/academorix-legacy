@@ -1,5 +1,5 @@
 /** The 2026-11 redesign's dictionary parts, by area. */
-import type { DictionaryPart } from "../../translate.constant";
+import type { DictionaryPart } from "#constants/marketing/content/translate.constant";
 
 import * as shell from "./shell.constant";
 import * as home from "./home.constant";

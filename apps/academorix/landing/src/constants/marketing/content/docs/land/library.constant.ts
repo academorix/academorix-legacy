@@ -24,11 +24,11 @@
  *
  * No price or count is typed here: counts (tasks, steps, items) are read from the documents.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import { COLLECTIONS, collectionOfHub, hubMode, itemsOf } from "../../collections.constant";
-import { LOCAL_LIBRARY } from "../../library";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
+import { COLLECTIONS, collectionOfHub, hubMode, itemsOf } from "#constants/marketing/content/collections.constant";
+import { LOCAL_LIBRARY } from "#constants/marketing/content/library/index";
 import type {
   AnyDoc,
   CtaSection,
@@ -38,7 +38,7 @@ import type {
   PageDoc,
   ProductShot,
   ResourceDoc,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 import { LEGAL, legalCardSummary, legalHubIntro } from "../legal.constant";
 import { RESOURCES } from "../resources.constant";
 

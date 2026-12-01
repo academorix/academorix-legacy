@@ -4,7 +4,7 @@
 #   packages/academorix/cli/src/core/scripts/deploy/seed-world.sh
 #
 # POST /dev/seed-world/start answers at once with a run id; the world loads in the backend (15-30
-# minutes, the same run and the same world as POST /dev/seed-world: services/platform/tenancy/
+# minutes, the same run and the same world as POST /dev/seed-world: services/platform/identity/tenancy/
 # dev-seed-runs.ts); this script asks GET /dev/seed-world/runs/<id> every few seconds. No request
 # stays open for more than a few seconds, so no proxy or gateway in between can cut the seed (CI saw
 # `curl: (52) empty reply` at about 600 s with the server still seeding normally).

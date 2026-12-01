@@ -1,5 +1,5 @@
 /*
- * Wallet passes (row 2.21, services/pay/wallet): an Apple / Google Wallet membership pass for
+ * Wallet passes (row 2.21, services/academorix/money/wallet): an Apple / Google Wallet membership pass for
  * the caller or one of their children. The QR is an opaque, revocable token returned once, at
  * issue; the server keeps only its hash. Issuing again revokes the previous pass. Not "wallet
  * credit" (commerce): this is the card in the phone's Wallet app.

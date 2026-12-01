@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 /*
- * Ops writes the brand's type scale as `type-*` utilities (apps/academorix/docs/src/internal/standards/ui.md), defined once in its
+ * Ops writes the brand's type scale as `type-*` utilities (apps/academorix/help/src/internal/standards/ui.md), defined once in its
  * stylesheet. Every `type-*` a screen writes must be defined there, and no screen writes a raw
  * Tailwind text size or a pixel size (the console's ratchet counts them too).
  */

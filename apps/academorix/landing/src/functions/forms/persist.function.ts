@@ -35,7 +35,7 @@ export function leadFields(values: Record<string, unknown>): { name: string; val
     }));
 }
 
-/** The lead kinds the backend takes (`services/academorix/marketing` `LeadKind`, less the AI waitlist). */
+/** The lead kinds the backend takes (`services/academorix/comms/marketing` `LeadKind`, less the AI waitlist). */
 export type BackendLeadKind = "demo" | "dpa" | "beta";
 
 /**

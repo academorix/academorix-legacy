@@ -11,8 +11,8 @@ import { cn } from "@heroui/styles";
 
 import type { VerifyPromisesSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { Stagger } from "../../kit/motion";
+import { Section } from "#components/land/kit/base";
+import { Stagger } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 
 type Kind = VerifyPromisesSection["items"][number]["kind"];

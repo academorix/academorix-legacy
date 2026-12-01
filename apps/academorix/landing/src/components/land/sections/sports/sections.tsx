@@ -28,14 +28,14 @@ import type {
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
-import { More, MoreLabel, Status, Title } from "../../kit/base";
-import { Faq } from "../../kit/faq";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
-import { PhoneCrop } from "../../kit/frames";
-import { PROVIDER_MARKS, ProviderTile, type ProviderMark } from "../../kit/provider";
-import { Shot, type StatusWords } from "../../kit/shot";
-import { RelatedFor } from "../../util/related-products";
-import { SmartLink } from "../../util/smart-link";
+import { More, MoreLabel, Status, Title } from "#components/land/kit/base";
+import { Faq } from "#components/land/kit/faq";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
+import { PhoneCrop } from "#components/land/kit/frames";
+import { PROVIDER_MARKS, ProviderTile, type ProviderMark } from "#components/land/kit/provider";
+import { Shot, type StatusWords } from "#components/land/kit/shot";
+import { RelatedFor } from "#components/land/util/related-products";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 
 /* ------------------------------------------------------------------------------- small parts */

@@ -1,6 +1,6 @@
 import type { RoleListSection } from "@/src/constants/marketing/content";
 
-import { Checks, Eyebrow, Section, Title } from "../../kit/base";
+import { Checks, Eyebrow, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";
 

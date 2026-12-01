@@ -12,8 +12,8 @@ import {
   PicturePress,
   useExampleState,
   usePicture,
-} from "../../kit/example-picture";
-import { useExampleWords } from "../../kit/example-press";
+} from "#components/land/kit/example-picture";
+import { useExampleWords } from "#components/land/kit/example-press";
 
 export function PhoneButton({ text }: { text: string }) {
   return <PicturePress className="pf-ps-btn">{text}</PicturePress>;

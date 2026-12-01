@@ -28,8 +28,8 @@ import { BETA_PLATFORM_EVENT } from "@/src/functions/marketing/store-link.functi
 
 import type { FormServerCopy, FormsCopy } from "@/src/constants/marketing/content";
 
-import { useLandForm } from "../../kit/use-land-form";
-import { FormAlert, Honeypot } from "../../util/honeypot";
+import { useLandForm } from "#components/land/kit/use-land-form";
+import { FormAlert, Honeypot } from "#components/land/util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

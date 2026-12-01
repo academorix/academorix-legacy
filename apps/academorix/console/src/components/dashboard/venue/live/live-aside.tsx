@@ -1,5 +1,5 @@
 import type { VenueLiveShape } from "@academorix/api";
-import { kindOf, liveLabel, type Space, type VenueLive } from "@academorix/venue";
+import { kindOf, liveLabel, type Space, type VenueLive } from "@academorix/venue-geometry";
 import { ArrowUpRightFromSquare, Xmark } from "@gravity-ui/icons";
 import { Button, Chip, Tabs } from "@heroui/react";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";

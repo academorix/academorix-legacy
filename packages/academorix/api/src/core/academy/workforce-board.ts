@@ -1,5 +1,5 @@
 /*
- * Workforce insight board (services/workforce/workforce, W13, ACA-1358): the manager's board for today
+ * Workforce insight board (services/academorix/operations/shifts, W13, ACA-1358): the manager's board for today
  * (who is in, who is late, shifts nobody holds, first aider and safeguarding lead on site, minutes
  * worked against the day's plan) and for a period (hours against plan, punctuality, swaps, empty
  * shifts, credentials about to lapse). Read only. Tenant and scope are never parameters: the server

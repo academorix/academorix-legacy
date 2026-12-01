@@ -1,4 +1,4 @@
-import type { NationalApi, NationalDifference, NationalOffice } from "../../contracts/national";
+import type { NationalApi, NationalDifference, NationalOffice } from "#contracts/national";
 import { ApiError } from "../errors";
 import { LEAF_OFFICE, LEAVES, OFFICES } from "./base";
 import { caseFigures } from "./cases-data";

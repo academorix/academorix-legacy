@@ -46,9 +46,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { changedFiles, writeGithubOutputs } from "../../../scripts/ci/changed-files.script.mjs";
-import { planDeploys } from "../../../scripts/ci/deploy-plan.script.mjs";
-import { loadRoot, loadUnits } from "../../functions/runway-lib.function.mjs";
+import { changedFiles, writeGithubOutputs } from "#core/scripts/ci/changed-files.script.mjs";
+import { planDeploys } from "#core/scripts/ci/deploy-plan.script.mjs";
+import { loadRoot, loadUnits } from "#core/runway/functions/runway-lib.function.mjs";
 import { deriveTriggers, workspacePackages } from "./derive.function.mjs";
 
 const EVENTS = ["push", "pull_request", "workflow_dispatch"];

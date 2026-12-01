@@ -1,4 +1,4 @@
-import type { AccessRole } from "../../contracts/access";
+import type { AccessRole } from "#contracts/access";
 import type {
   DirectoryApi,
   DirectoryAttributeMap,
@@ -10,9 +10,9 @@ import type {
   ProvisioningStatus,
   SignInTestRun,
   SignInTestStep,
-} from "../../contracts/directory";
-import type { AuthorityReach } from "../../contracts/session";
-import type { DirectoryField, DirectoryGroup } from "../../contracts/settings";
+} from "#contracts/directory";
+import type { AuthorityReach } from "#contracts/session";
+import type { DirectoryField, DirectoryGroup } from "#contracts/settings";
 import { ApiError, type ApiFieldError } from "../errors";
 import { sha256Hex } from "../sha256";
 import { isAdministrator, isSuspended } from "./access";

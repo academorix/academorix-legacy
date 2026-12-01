@@ -9,8 +9,8 @@ import type { DownloadFilesSection } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { installerSize } from "@/src/functions/marketing/desktop-release.function";
 
-import { Head, More, Section, Status } from "../../kit/base";
-import { Cta } from "../../kit/cta";
+import { Head, More, Section, Status } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
 import { fileKind, fileSize, getReleaseInfo, releaseDate, shortSha } from "./release";

@@ -1,5 +1,5 @@
-import type { ShareOpening } from "../../contracts/academy-side";
-import type { OversightApi } from "../../contracts/api";
+import type { ShareOpening } from "#contracts/academy-side";
+import type { OversightApi } from "#contracts/api";
 import {
   EXPORT_RETENTION_SECONDS,
   EXPORT_SURFACES,
@@ -11,9 +11,9 @@ import {
   type ExportsApi,
   type ExportState,
   type RequestExportInput,
-} from "../../contracts/exports";
-import { DOWNLOAD_URL_SECONDS } from "../../contracts/files";
-import type { ReportCard, ReportCell, ReportFormat } from "../../contracts/reports";
+} from "#contracts/exports";
+import { DOWNLOAD_URL_SECONDS } from "#contracts/files";
+import type { ReportCard, ReportCell, ReportFormat } from "#contracts/reports";
 import { ApiError } from "../errors";
 import { sha256Hex } from "../sha256";
 import { collectMembers } from "./access";
@@ -39,7 +39,7 @@ import { surfaceExportOf } from "./surface-exports";
 import { formatMinor } from "../money";
 
 /*
- * EXPORTS domain on sample data (apps/academorix/docs/src/internal/specs/oversight-api.md, "Files and exports"). A job is
+ * EXPORTS domain on sample data (apps/academorix/help/src/internal/specs/oversight-api.md, "Files and exports"). A job is
  * decided when it is requested: the fixture builds the table from the very reads the screens make
  * (so it is cut to the caller's reach and suppressed exactly as on screen), guards it, makes the
  * bytes and keeps them in its object store; the job then walks `queued`, `running`, `ready` on

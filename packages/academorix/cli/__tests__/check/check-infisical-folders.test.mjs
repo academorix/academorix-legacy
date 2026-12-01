@@ -38,7 +38,7 @@ function repo(extra = {}) {
     "apps/academorix/ops/package.json": "{}",
     "apps/academorix/cms/package.json": "{}",
     "apps/academorix/mobile/package.json": "{}",
-    "packages/integrations/shopify/package.json": "{}",
+    "packages/shared/integrations/shopify/package.json": "{}",
     // the repository's own placements: where the products pass put each app (it names the folders before, on purpose)
     [PLACEMENTS]: placementsText,
     [DOC]: doc(),
@@ -68,13 +68,13 @@ test("the data maps every renamed app to the folder Infisical still has", () => 
 
 test("the app folders before the products pass are read from the placements; workers are not app folders", () => {
   const apps = placedApps(placementsText);
-  for (const now of ["apps/academorix/mobile", "packages/integrations/shopify"])
+  for (const now of ["apps/academorix/mobile", "packages/shared/integrations/shopify"])
     assert.ok(apps.includes(before(now)), now);
   assert.ok(
     apps.every((a) => /^apps\/[\w-]+$/.test(a)),
     apps.join(", "),
   );
-  assert.ok(!apps.includes(before("workers/vision/video-analysis")));
+  assert.ok(!apps.includes(before("workers/academorix/vision-worker")));
   assert.deepEqual(placedApps(""), []);
 });
 

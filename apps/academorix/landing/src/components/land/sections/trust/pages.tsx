@@ -32,16 +32,16 @@ import {
   type TrustWallsSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Bars, Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { Faq } from "../../kit/faq";
-import { Shot } from "../../kit/shot";
-import { RelatedFor } from "../../util/related-products";
+import { Icon } from "#components/land/brand/icon";
+import { Bars, Cap, Checks, Eyebrow, More, Picto, Status, Title } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { Faq } from "#components/land/kit/faq";
+import { Shot } from "#components/land/kit/shot";
+import { RelatedFor } from "#components/land/util/related-products";
 import type { SectionProps } from "../types";
 import { CertificateSeal } from "../verification/seal";
-import { InverseStage } from "../../kit/inverse-stage";
-import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
+import { InverseStage } from "#components/land/kit/inverse-stage";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "#components/land/kit/country-flag";
 import { ProviderName } from "./provider-name";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };

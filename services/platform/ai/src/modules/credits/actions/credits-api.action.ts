@@ -12,7 +12,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 import { getAuthData } from "~encore/auth";
-import { identity, tenancy } from "~encore/clients";
+import { accounts as identity, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "#lib/authz";
 import type { AuthData } from "#lib/auth-data";

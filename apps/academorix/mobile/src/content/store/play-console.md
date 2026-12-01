@@ -214,4 +214,4 @@ for a reason only on sensitive ones, these are the answers if it does:
 | `RECORD_AUDIO` | Dictation (speech to text) and the opt-in voice message, only after the user taps record; nothing records in the background |
 | `NFC` | Read a member's wristband or card at the gate check-in; optional (`android.hardware.nfc` is not required) |
 | `com.google.android.gms.permission.AD_ID` | **Blocked** (`blockedPermissions`); Advertising ID declaration: **No** |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | **Blocked** (`blockedPermissions`); the app has no foreground service (nothing plays or records in the background), so no foreground-service declaration is needed (ACA-2868, `apps/academorix/docs/src/internal/runbooks/mobile-release.md` section 4e) |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | **Blocked** (`blockedPermissions`); the app has no foreground service (nothing plays or records in the background), so no foreground-service declaration is needed (ACA-2868, `apps/academorix/help/src/internal/runbooks/mobile-release.md` section 4e) |

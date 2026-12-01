@@ -2,14 +2,14 @@ import { newPublicId } from "@academorix/db";
 import { bookingIntents } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { CommerceNoticeV1 } from "../../../../../../pay/commerce/src/infra/topics";
-import type { PrivateBookingChangedV1 } from "../../../../../../academorix/scheduling/src/infra/topics";
-import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
+import type { CommerceNoticeV1 } from "../../../../../../academorix/money/commerce/src/infra/topics";
+import type { PrivateBookingChangedV1 } from "../../../../../../academorix/operations/scheduling/src/infra/topics";
+import { makeWorld, type World } from "../../../../../../academorix/money/commerce/src/__tests__/test-world";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import type {
   AccountNoticeV1,
   TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { accountNoticeIntents, closureIntents } from "../listeners/account-notices.listener";
 import { eventNoticeOf, deliverIntent } from "../services/core.service";
 import { commerceNoticeIntents } from "../listeners/money-notices.listener";

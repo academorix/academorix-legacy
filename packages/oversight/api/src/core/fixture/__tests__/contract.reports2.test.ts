@@ -13,7 +13,7 @@ import {
   type ReportCell,
   type ReportDocument,
   type ReportRecipientInput,
-} from "../../../index";
+} from "#index";
 
 /*
  * REPORTS, every report as a document and the schedule of a report (board CcReports, in the style

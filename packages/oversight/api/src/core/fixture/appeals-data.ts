@@ -3,8 +3,8 @@ import type {
   AppealDocumentKind,
   AppealOutcome,
   AppealStatus,
-} from "../../contracts/appeals";
-import type { TextRef } from "../../contracts/common";
+} from "#contracts/appeals";
+import type { TextRef } from "#contracts/common";
 import type { OfficialKey } from "./base";
 import type { CaseSeed } from "./cases-data";
 

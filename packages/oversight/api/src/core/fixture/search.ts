@@ -1,4 +1,4 @@
-import type { SearchApi, SearchResult } from "../../contracts/search";
+import type { SearchApi, SearchResult } from "#contracts/search";
 import { ApiError } from "../errors";
 import { academyInitials, inReach } from "./reach";
 import type { FixtureRuntime } from "./runtime";

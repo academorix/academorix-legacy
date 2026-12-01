@@ -11,7 +11,7 @@ import {
 } from "~encore/clients";
 
 import { RoomRelay } from "#lib/realtime/relay";
-import { recordChanged } from "../../../../../../studio/studio/src/infra/topics";
+import { recordChanged } from "../../../../../../academorix/coaching/studio/src/infra/topics";
 import { participants, relayLog, relaySeq, roomMembers } from "../../../infra/cache";
 import { admitter } from "../functions/admission.function";
 import { presenceFanout } from "../../../infra/topics";

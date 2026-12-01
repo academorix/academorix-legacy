@@ -1,4 +1,4 @@
-import type { CasesQuery } from "../../contracts/cases";
+import type { CasesQuery } from "#contracts/cases";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** Cases in reach, with the figures of the head. */

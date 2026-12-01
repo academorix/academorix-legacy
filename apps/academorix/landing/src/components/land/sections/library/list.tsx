@@ -13,7 +13,7 @@ import {
   type LibraryListSection,
 } from "@/src/constants/marketing/content";
 
-import { More, Picto, Section, Title } from "../../kit/base";
+import { More, Picto, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { Releases } from "./changelog";
 import { loadCollection } from "./collection";

@@ -12,8 +12,8 @@ import type {
   SharedFigure,
   SharedLink,
   SharedOpening,
-} from "../../contracts/academy-record";
-import type { LocalizedText } from "../../contracts/common";
+} from "#contracts/academy-record";
+import type { LocalizedText } from "#contracts/common";
 import { ApiError } from "../errors";
 import { pdfBytes } from "../pdf";
 import { staffOf, LINKED_ON } from "./academies-data";

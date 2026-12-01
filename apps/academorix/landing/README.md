@@ -8,11 +8,11 @@ The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers t
 workers.dev). Deploys run from CI: `.github/workflows/frontends.yml` calls `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`
 (staging on a push to `main`, dev on a green push to `integrate/launch`, production through the `production` GitHub
 environment after the owner's approval; `previews.yml` per pull request). Deploy is the build lane's: nobody else
-runs it or starts the workflow. Which URL shows what: `apps/academorix/docs/src/internal/runbooks/staging.md`, `apps/academorix/docs/src/internal/runbooks/review-loop.md`.
+runs it or starts the workflow. Which URL shows what: `apps/academorix/help/src/internal/runbooks/staging.md`, `apps/academorix/help/src/internal/runbooks/review-loop.md`.
 
 **Agents and contributors: read [`AGENTS.md`](AGENTS.md) first** (the rules, the tests and gates, how to regenerate
 frames, dictionaries and add-on pages). How a page is built and the owner's page rules are in
-[`src/components/land/README.md`](src/components/land/README.md); the UI standard is `apps/academorix/docs/src/internal/standards/ui.md`. The decisions
+[`src/components/land/README.md`](src/components/land/README.md); the UI standard is `apps/academorix/help/src/internal/standards/ui.md`. The decisions
 behind the architecture are ADRs 0067 (architecture and delivery), 0068 (fifteen languages), 0069 (generated live-shot
 frames) and 0070 (website control from Ops).
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy the mobile build's licence tokens from Infisical (/ci) into the Expo (EAS) project's environment
 # variables, as Secret, for every EAS environment. Without them `pnpm install` fails on EAS
-# (apps/academorix/docs/src/internal/runbooks/mobile-release.md, "Licence tokens").
+# (apps/academorix/help/src/internal/runbooks/mobile-release.md, "Licence tokens").
 #
 # A HUMAN runs this, signed in to Infisical and to eas-cli (an account with access to project
 # academorix). Values flow Infisical -> this process -> `eas env:set`; they are never printed or

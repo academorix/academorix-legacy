@@ -12,9 +12,9 @@
 import { ChartLine, ChevronDown, CircleCheck } from "@gravity-ui/icons";
 import type { CSSProperties } from "react";
 
-import { Icon } from "../../brand/icon";
-import { ProviderTile } from "../../kit/provider";
-import { PROVIDER_MARKS, type ProviderMark } from "../../kit/provider-marks";
+import { Icon } from "#components/land/brand/icon";
+import { ProviderTile } from "#components/land/kit/provider";
+import { PROVIDER_MARKS, type ProviderMark } from "#components/land/kit/provider-marks";
 import type { EntTimelineSection, EntTimelineStep } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

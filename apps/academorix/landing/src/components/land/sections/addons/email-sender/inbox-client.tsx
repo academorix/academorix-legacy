@@ -8,8 +8,8 @@
  * never the only signal); arrow keys move the choice. Back as drawn after 20 s untouched
  * (`useExampleState`). Local state only: nothing is saved or sent.
  */
-import { ExampleChoice, type ChoiceOption } from "../../../kit/example-controls";
-import { useExampleWords } from "../../../kit/example-press";
+import { ExampleChoice, type ChoiceOption } from "#components/land/kit/example-controls";
+import { useExampleWords } from "#components/land/kit/example-press";
 
 export function FolderChoice({
   options,

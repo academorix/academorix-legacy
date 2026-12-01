@@ -23,11 +23,11 @@ import type { AboutProof } from "@/src/constants/marketing/content";
 import { fillNodes } from "@/src/constants/marketing/copy.constant";
 import { priceText } from "@/src/constants/marketing/prices/money.constant";
 
-import { Cap } from "../../kit/base";
-import { ExamplePicture, PicturePress } from "../../kit/example-picture";
-import { PhoneFrame, Stage } from "../../kit/frames";
-import { Otp } from "../../kit/otp";
-import { PlayerCard, playerCardView } from "../../kit/player-card";
+import { Cap } from "#components/land/kit/base";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { PhoneFrame, Stage } from "#components/land/kit/frames";
+import { Otp } from "#components/land/kit/otp";
+import { PlayerCard, playerCardView } from "#components/land/kit/player-card";
 import { AboutChip, AboutRowView } from "./about-parts";
 import { AboutPlay } from "./about-play";
 import { CardTurn } from "./card-turn";

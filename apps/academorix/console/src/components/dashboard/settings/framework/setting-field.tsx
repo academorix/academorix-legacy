@@ -18,8 +18,8 @@ import { SettingSwitch } from "@/components/platform/setting-switch";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useI18n } from "@/components/i18n/i18n";
 
-import { ConfirmDialog, Field, type FieldValue, type FormField } from "../../crud";
-import { LabelAdornment } from "../../help/field-help";
+import { ConfirmDialog, Field, type FieldValue, type FormField } from "#components/dashboard/crud/index";
+import { LabelAdornment } from "#components/dashboard/help/field-help";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
 import { canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";

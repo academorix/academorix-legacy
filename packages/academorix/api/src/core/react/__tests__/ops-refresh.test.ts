@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { invalidationKeys, type EndpointSpec } from "../../endpoint-registry";
+import { invalidationKeys, type EndpointSpec } from "#core/endpoint-registry";
 import { opsWriteRefreshes, supportKeys } from "../support";
 
 /*

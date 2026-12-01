@@ -21,7 +21,7 @@ import {
   type PlatformGroupSection,
   type PriceTable,
   type PricingPlansSection,
-} from "../../constants/marketing/content";
+} from "#constants/marketing/content/index";
 import type { FactLink, SiteFacts } from "./llms.function";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "./site.function";
 

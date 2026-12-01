@@ -31,8 +31,8 @@ import {
   View,
 } from "react-native";
 
-import { MOBILE_CATALOGS } from "../../functions/catalogs.function";
-import { applyScriptTypography, type Script } from "../../functions/typography.function";
+import { MOBILE_CATALOGS } from "#functions/catalogs.function";
+import { applyScriptTypography, type Script } from "#functions/typography.function";
 
 import { bindFormatLocale } from "@/src/functions/format.function";
 

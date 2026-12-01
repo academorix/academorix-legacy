@@ -16,7 +16,7 @@
  * (ratings, surfaces, tier thresholds, the number of sports, trial days) is read from the registry
  * or the price book here, never typed.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 import {
   CARD_TIER_THRESHOLDS,
   REGISTRY_SPORTS,
@@ -26,7 +26,7 @@ import {
 } from "@academorix/domain";
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { DEMO_HREF, START_TRIAL_HREF } from "#functions/marketing/site.function";
 import type {
   AnyDoc,
   Cta,
@@ -37,7 +37,7 @@ import type {
   SportPoint,
   SportTheme,
   TerminologyRow,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 
 /* ------------------------------------------------------------------ counts from the registry */
 

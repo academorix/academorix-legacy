@@ -1,4 +1,4 @@
-import type { VenueModel } from "@academorix/venue";
+import type { VenueModel } from "@academorix/venue-geometry";
 
 /*
  * The editor's local mirror of a draft that could not be saved: the edits, and the server draft version they sit

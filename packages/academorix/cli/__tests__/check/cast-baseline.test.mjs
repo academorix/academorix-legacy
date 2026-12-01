@@ -23,9 +23,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 // ---- fixtures, in memory -------------------------------------------------------------------
 const FILES = {
-  "services/care/safety/a.ts": "const x = y as never;\nconst z = (w as unknown as T) as never;\n",
-  "services/care/safety/a.test.ts": "const x = y as never;\nconst q = r as any;\n",
-  "services/care/medical/b.ts": "const x = y as unknown as T;\n",
+  "services/academorix/care/safety/a.ts": "const x = y as never;\nconst z = (w as unknown as T) as never;\n",
+  "services/academorix/care/safety/a.test.ts": "const x = y as never;\nconst q = r as any;\n",
+  "services/academorix/care/medical/b.ts": "const x = y as unknown as T;\n",
   "services/platform/service-kit/c.ts":
     "// a note about as never\n/* as never */\nconst a = b as never; // as never here\n",
   "services/platform/service-kit/d.tsx": "/*\n * as never in a block\n */\nconst a = b as any;\n",
@@ -46,11 +46,11 @@ const files = Object.keys(FILES);
 const read = (p) => FILES[p];
 
 test("workspace names: services group, apps folder, package folder", () => {
-  assert.equal(workspaceOf("services/care/safety/a.ts"), "services/care");
+  assert.equal(workspaceOf("services/academorix/care/safety/a.ts"), "services/care");
   assert.equal(workspaceOf("services/platform/service-kit/c.ts"), "services/platform/service-kit");
   assert.equal(workspaceOf("services/encore.app"), null);
   assert.equal(workspaceOf("apps/academorix/console/src/j.tsx"), "apps/academorix/console");
-  assert.equal(workspaceOf("apps/e2e/src/__tests__/a.spec.ts"), "apps/e2e");
+  assert.equal(workspaceOf("apps/academorix/journeys/src/__tests__/a.spec.ts"), "apps/academorix/journeys");
   assert.equal(workspaceOf("apps/academorix/x.ts"), null);
   assert.equal(workspaceOf("packages/academorix/domain/src/l.ts"), "packages/academorix/domain");
   assert.equal(workspaceOf("packages/academorix/x.ts"), null);
@@ -73,9 +73,9 @@ test("which files are read", () => {
     "services/platform/service-kit/encore.gen/x.ts",
   ])
     assert.equal(isCounted(p), false, p);
-  assert.ok(isTestFile("services/care/safety/a.test.ts"));
+  assert.ok(isTestFile("services/academorix/care/safety/a.test.ts"));
   assert.ok(isTestFile("packages/x/y/l.spec.tsx"));
-  assert.equal(isTestFile("services/academorix/people/src/__tests__/testing.ts"), false);
+  assert.equal(isTestFile("services/academorix/academy/people/src/__tests__/testing.ts"), false);
 });
 
 test("comments are not casts", () => {
@@ -222,9 +222,9 @@ test("re-key: a workspace's numbers follow its files, split by their own counts,
     "packages/figentra/db/src/d.ts": { never: 2, unknownAs: 0, any: 0 },
   };
   const moves = {
-    "services/academy/people/a.ts": "services/academorix/people/src/a.ts",
-    "services/academy/front-desk/b.ts": "services/desk/front-desk/src/b.ts",
-    "services/academy/front-desk/b.test.ts": "services/desk/front-desk/src/__tests__/b.test.ts",
+    "services/academy/people/a.ts": "services/academorix/academy/people/src/a.ts",
+    "services/academy/front-desk/b.ts": "services/academorix/academy/reception/src/b.ts",
+    "services/academy/front-desk/b.test.ts": "services/academorix/academy/reception/src/__tests__/b.test.ts",
     "apps/console/src/c.tsx": "apps/academorix/console/src/c.tsx",
   };
   const doc = rekeyBaseline({ baseline, counts, moves });
@@ -248,15 +248,15 @@ test("re-key: a file the old tree did not count brings its own casts to where it
   const counts = {
     "tests/e2e/api/a.spec.ts": { never: 2, unknownAs: 1, any: 0 },
     "tools/scripts/n.ts": { never: 5, unknownAs: 0, any: 0 },
-    "services/care/safety/s.ts": { never: 1, unknownAs: 0, any: 0 },
-    "services/care/safety/gone.ts": { never: 4, unknownAs: 0, any: 0 },
+    "services/academorix/care/safety/s.ts": { never: 1, unknownAs: 0, any: 0 },
+    "services/academorix/care/safety/gone.ts": { never: 4, unknownAs: 0, any: 0 },
   };
   const moves = {
-    "tests/e2e/api/a.spec.ts": "apps/e2e/src/__tests__/api/a.spec.ts",
-    "services/care/safety/gone.ts": null,
+    "tests/e2e/api/a.spec.ts": "apps/academorix/journeys/src/__tests__/api/a.spec.ts",
+    "services/academorix/care/safety/gone.ts": null,
   };
   const doc = rekeyBaseline({ baseline, counts, moves });
-  assert.deepEqual(doc.workspaces["apps/e2e"], row(0, 0, { never: 2, unknownAs: 1 }));
+  assert.deepEqual(doc.workspaces["apps/academorix/journeys"], row(0, 0, { never: 2, unknownAs: 1 }));
   assert.deepEqual(doc.workspaces["services/care"], row(1));
   assert.ok(!Object.keys(doc.workspaces).some((k) => k.startsWith("tools")));
 });

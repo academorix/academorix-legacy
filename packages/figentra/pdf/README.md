@@ -8,4 +8,4 @@ Fonts, colours and logos are passed in by the caller; no product literal lives h
 - Font stacks: `fontFamily` may be an array, so one family per Unicode subset (Latin, Arabic) falls
   back per glyph. Weight and style are shared across the stack, so register matching faces.
 - fontkit cannot subset WOFF2: embed TTF or plain WOFF.
-- First user: the commerce invoice PDF (`services/pay/commerce/pdf`).
+- First user: the commerce invoice PDF (`services/academorix/money/commerce/pdf`).

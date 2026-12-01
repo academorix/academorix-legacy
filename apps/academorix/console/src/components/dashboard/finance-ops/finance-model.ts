@@ -4,7 +4,7 @@
  * No figure is invented: every number is a sum of what the server returned.
  */
 
-import { INVOICE_LIST_CAP, listCut } from "../../platform/list-cut-model.ts";
+import { INVOICE_LIST_CAP, listCut } from "#components/platform/list-cut-model.ts";
 
 const OPEN = new Set(["issued", "partially_paid", "overdue"]);
 

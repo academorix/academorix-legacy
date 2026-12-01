@@ -35,9 +35,9 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { useI18n, useT } from "@/components/i18n/i18n";
 import { notify } from "@/components/platform/notify";
 
-import { ProgressTabs, type ProgressStep } from "../../drawer";
-import { EnumCombobox } from "../../pickers";
-import { ErrorNote, PageHeader, RowsSkeleton } from "../../ui";
+import { ProgressTabs, type ProgressStep } from "#components/dashboard/drawer/index";
+import { EnumCombobox } from "#components/dashboard/pickers/index";
+import { ErrorNote, PageHeader, RowsSkeleton } from "#components/dashboard/ui";
 import { ContentEditor } from "../content-editor";
 import {
   useChannelList,

@@ -20,9 +20,9 @@ import type {
   ScorecardView,
   StandardKey,
   StandardValue,
-} from "../../contracts/academies";
-import type { Rate, TextRef } from "../../contracts/common";
-import type { PillarScore } from "../../contracts/entities";
+} from "#contracts/academies";
+import type { Rate, TextRef } from "#contracts/common";
+import type { PillarScore } from "#contracts/entities";
 import { ApiError } from "../errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import {

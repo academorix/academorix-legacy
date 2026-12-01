@@ -26,7 +26,7 @@ import {
   withSpecial,
   type PlayerCardView,
 } from "../player-card";
-import { ratingTier, SPORTS } from "../../sports/sports";
+import { ratingTier, SPORTS } from "#core/sports/sports";
 
 const kid = { firstName: "Omar", lastName: "Haddad" };
 

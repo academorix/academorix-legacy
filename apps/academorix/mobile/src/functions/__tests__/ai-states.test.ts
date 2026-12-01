@@ -1,6 +1,6 @@
 /**
  * The Academorix AI states (`@academorix/brand/ai-states`) and the components that draw them, on
- * both apps (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", points 3 and 6–8). The brand package has no
+ * both apps (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI", points 3 and 6–8). The brand package has no
  * test runner, so the shared model is tested here (like `ai-mark-set.test.ts`). React Native
  * components can't render under this node runner, so the components are held to the model by
  * reading their source: every state reads its own words, and motion comes from the model.

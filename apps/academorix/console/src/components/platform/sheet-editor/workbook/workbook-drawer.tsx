@@ -14,7 +14,7 @@ import {
 import { useT } from "@/components/i18n/i18n";
 import { useLatest } from "@/hooks/use-latest";
 
-import { normaliseDelimited } from "../../import-csv";
+import { normaliseDelimited } from "#components/platform/import-csv";
 import {
   canGoBack,
   IMPORT_STEPS,
@@ -25,8 +25,8 @@ import {
   STEP_UPLOAD,
   STEP_VALIDATE,
   uploadProblem,
-} from "../../import-drawer-model";
-import { Notice } from "../../notice";
+} from "#components/platform/import-drawer-model";
+import { Notice } from "#components/platform/notice";
 import { SheetMap, SheetUpload, autoMapSheet } from "./workbook-stage";
 import { CompletePanel, ConfirmPanel, ValidatePanel, WorkbookDialogs } from "./workbook-panels";
 import { SheetJobWatch } from "./workbook-job";

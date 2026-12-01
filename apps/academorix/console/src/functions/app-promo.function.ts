@@ -10,7 +10,7 @@ export type PhonePlatform = (typeof PHONE_PLATFORMS)[number];
 
 /**
  * The coarse label the server gives a sign-in from the native app
- * (services/id/identity/src/modules/sign_in/services/sign-in-alert.service.ts). A desktop-app sign-in goes through the system
+ * (services/platform/identity/accounts/src/modules/sign_in/services/sign-in-alert.service.ts). A desktop-app sign-in goes through the system
  * browser, so it reads as that browser and cannot be told apart here.
  */
 export const APP_SIGN_IN = "Academorix app";
@@ -63,7 +63,7 @@ export function dismissAppBanner(now = Date.now()): void {
 
 /**
  * The label the server gives a sign-in from the desktop app (its own user-agent token;
- * services/id/identity/src/modules/sign_in/services/sign-in-alert.service.ts). It is how the console knows the person uses
+ * services/platform/identity/accounts/src/modules/sign_in/services/sign-in-alert.service.ts). It is how the console knows the person uses
  * that app: from the server's sign-in history, never from this browser.
  */
 export const DESKTOP_APP_SIGN_IN = "Academorix desktop app";

@@ -66,11 +66,11 @@ import type {
   PlatformShopItem,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Status } from "../../kit/base";
-import { Roll, motion } from "../../kit/motion";
-import { Photo } from "../../kit/photo";
-import { SmartLink } from "../../util/smart-link";
+import { Icon } from "#components/land/brand/icon";
+import { Status } from "#components/land/kit/base";
+import { Roll, motion } from "#components/land/kit/motion";
+import { Photo } from "#components/land/kit/photo";
+import { SmartLink } from "#components/land/util/smart-link";
 import { LiveFlow, LiveRows, LiveSite, LiveToggles } from "./moment-live-client";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;

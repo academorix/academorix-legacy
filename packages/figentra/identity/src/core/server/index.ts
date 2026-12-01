@@ -83,7 +83,7 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   // still point there. The host is only ever a hint.
   // ADR 0014: workspaces move to one label under the apex, `<slug>.academorix.com`.
   // A wildcard names the academy hosts only (one workspace-slug label, lead F45 18 Nov:
-  // services/id/identity/src/modules/sign_in/functions/sign-in-hosts.function.ts); every product host is listed exactly.
+  // services/platform/identity/accounts/src/modules/sign_in/functions/sign-in-hosts.function.ts); every product host is listed exactly.
   trustedOrigins: [
     "https://*.academorix.com",
     "https://app.academorix.com",

@@ -10,9 +10,9 @@ import {
   type ImportField,
   type ImportMapping,
   type MatchSummary,
-} from "../../import-csv";
-import { NO_COLUMN, withColumn } from "../../import-drawer-model";
-import { SummaryTable } from "../../summary-table";
+} from "#components/platform/import-csv";
+import { NO_COLUMN, withColumn } from "#components/platform/import-drawer-model";
+import { SummaryTable } from "#components/platform/summary-table";
 
 /*
  * The Map step of an import: every field of the importer against a column of the person's file,

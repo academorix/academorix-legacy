@@ -3,8 +3,8 @@
 // Boundary: writes only under .claude; a hand-made file there is reported, never touched.
 // Runtime: node
 // Governing contract: .agents/README.md
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { apply } from "../../agents/functions/reconcile.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { apply } from "#core/agents/functions/reconcile.function.mjs";
 import { agentsState } from "./functions/agents-state.function.mjs";
 
 export default defineCommand({

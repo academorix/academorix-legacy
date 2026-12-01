@@ -62,7 +62,7 @@ description = "five fixture lines of the base (worker.test.ts, recognition-clien
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # apps/oversight/oversight/src/worker/__tests__/worker.test.ts:19, the token the fake API replies with
+  # apps/oversight/console/src/worker/__tests__/worker.test.ts:19, the token the fake API replies with
   '''^\s*const TOKEN = "QeoIfV75HSLcGwaHLZ0l7hpioNVJRuvZ";\s*$''',
   # apps/academorix/landing/scripts/__tests__/recognition-client.test.mjs:21, a hand-patterned certificate QR token
   '''^\s*const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";\s*$''',
@@ -83,11 +83,11 @@ description = "test fixture lines of the lane branches (sites: widget and image 
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # services/id/identity/src/modules/operator/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
+  # services/platform/identity/accounts/src/modules/operator/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
   '''^\s*const password = "Correct-horse-battery-7-staple";\s*$''',
   # apps/academorix/console/scripts/__tests__/website-connect.test.mjs:43: the key prefix the connect screen shows
   '''^\s*keyPrefix: "pk_live_ae1_7Gq2",\s*$''',
-  # apps/sites/sites/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
+  # apps/sites/renderer/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
   '''^\s*file: \{ key: "dl_wintercamp2026", name: "winter-camp-timetable\.pdf", bytes: 248_000 \},\s*$''',
   # apps/academorix/console/scripts/__tests__/website-news-markup.test.mjs:39: a made-up image id
   '''^\s*key: "img_abcdefgh1234",\s*$''',
@@ -96,10 +96,10 @@ regexes = [
   # packages/academorix/domain/src/core/site/__tests__/site-news.test.ts:26, 58, 192: made-up image ids
   '''^\s*key: "img_abcdefgh12",\s*$''',
   '''^\s*images: \[\{ key: "img_abcdefgh12", alt: \{ en: "Swimmers practising starts" \}, people: "none" \}\],\s*$''',
-  # apps/sites/sites/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids
+  # apps/sites/renderer/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids
   '''^\s*const KEY = "img_Ab3dEf6hIj9kLm0n";\s*$''',
   '''^\s*assert\.deepEqual\(parseImageRequest\("stf_abcdefgh12", "480"\), \{ key: "stf_abcdefgh12", w: 480 \}\);\s*$''',
-  # services/academorix/marketing/src/database/seeders/site-words.json: the eleven translation keys the rule mistakes for secrets
+  # services/academorix/comms/marketing/src/database/seeders/site-words.json: the eleven translation keys the rule mistakes for secrets
   '''^\s*"key": "(?:kinds\.feats\.[0-6]\.body|v2\.cadence\.monthly|v2\.directions|v2\.scheduleCaption|v2\.scheduleNone)",\s*$''',
 ]
 # END lane fixtures

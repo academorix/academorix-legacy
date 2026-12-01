@@ -13,8 +13,8 @@ import { CARD_CONFIGS, formatSwimTime, sport, type SportKey } from "@academorix/
 import type { PlatformCoachingSection } from "@/src/constants/marketing/content";
 import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
-import { More, Section } from "../../kit/base";
-import { SportPattern } from "../../brand/sport-pattern";
+import { More, Section } from "#components/land/kit/base";
+import { SportPattern } from "#components/land/brand/sport-pattern";
 import type { SectionProps } from "../types";
 import { CoachingStage, type CoachingView } from "./coaching-client";
 import { SplitHead } from "./overview";

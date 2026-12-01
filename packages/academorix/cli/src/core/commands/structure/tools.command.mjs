@@ -3,19 +3,19 @@
 // Boundary: --plan writes .generated/structure/tools.json; --apply [--phase moves|registry|rewrite|all] applies the committed plan (idempotent); --check fails while anything is left to apply.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import {
   applyMoves,
   applyRegistry,
   pendingMoves,
   rewriteReferences,
-} from "../../structure/functions/tools-apply.function.mjs";
-import { buildToolsPlan } from "../../structure/functions/tools-plan.function.mjs";
+} from "#core/structure/functions/tools-apply.function.mjs";
+import { buildToolsPlan } from "#core/structure/functions/tools-plan.function.mjs";
 import {
   planFile,
   runStructure,
   structureOptions,
-} from "../../functions/structure-plan.function.mjs";
+} from "#core/functions/structure-plan.function.mjs";
 import { existsSync, readFileSync } from "node:fs";
 
 export default defineCommand({

@@ -45,7 +45,7 @@ import {
   type AcademyPlanId,
   type AddOnId,
   type PriceQuote,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
 import {
   EXAMPLE_PAYROLL,
@@ -54,14 +54,14 @@ import {
   EXTRA_BRANCHES,
   EXTRA_STAFF,
   exampleHasAdjustment,
-} from "../../../prices/example.constant";
-import { formatFeeBps } from "../../../prices/percent.constant";
-import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens.constant";
+} from "#constants/marketing/prices/example.constant";
+import { formatFeeBps } from "#constants/marketing/prices/percent.constant";
+import { CURRENCY, amount as amountTok, price as priceTok } from "#constants/marketing/prices/tokens.constant";
 import {
   DEMO_HREF,
   LEGAL_ENTITY,
   START_TRIAL_HREF,
-} from "../../../../../functions/marketing/site.function";
+} from "#functions/marketing/site.function";
 import type {
   AnyDoc,
   PageDoc,
@@ -69,7 +69,7 @@ import type {
   PricingAddOnsLand,
   PricingCell,
   PricingPlan,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 
 /* ------------------------------------------------------------------------ prices and limits */
 

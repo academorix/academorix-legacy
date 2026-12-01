@@ -18,8 +18,8 @@ import {
   text,
   typed,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
-import { CURRENCIES, SHIP_STATUSES } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { CURRENCIES, SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 
 const status = () =>
   str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped part." });

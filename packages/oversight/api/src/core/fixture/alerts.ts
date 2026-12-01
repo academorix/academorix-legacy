@@ -5,9 +5,9 @@ import type {
   AlertsApi,
   AlertsQuery,
   AlertsView,
-} from "../../contracts/alerts";
-import type { AlertEntity } from "../../contracts/entities";
-import type { AlertLevel, OfficialRef } from "../../contracts/common";
+} from "#contracts/alerts";
+import type { AlertEntity } from "#contracts/entities";
+import type { AlertLevel, OfficialRef } from "#contracts/common";
 import { ApiError } from "../errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";

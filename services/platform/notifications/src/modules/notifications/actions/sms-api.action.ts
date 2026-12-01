@@ -9,7 +9,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { identity } from "~encore/clients";
+import { accounts as identity } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, requirePermission, tenantCaller } from "#lib/authz";

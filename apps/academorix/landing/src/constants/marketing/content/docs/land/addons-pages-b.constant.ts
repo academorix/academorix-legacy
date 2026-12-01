@@ -24,7 +24,7 @@ import type {
   AoVideoHeroSection,
   AoVideoShareSection,
   Section,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 
 type Base = Omit<AoHeroBase, "_type" | "_key">;
 type Own = (base: Base) => Section[];

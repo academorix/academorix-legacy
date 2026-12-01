@@ -26,17 +26,17 @@ import {
   type ReactNode,
 } from "react";
 
-import { THEME_DEFS, THEME_STORAGE_PREFIX } from "../../functions/theme-defs.function";
+import { THEME_DEFS, THEME_STORAGE_PREFIX } from "#functions/theme-defs.function";
 import {
   BRAND_RESET_EVENT,
   mayStoreBrand,
   resetAcademyBrand,
-} from "../../functions/theme-reset.function";
+} from "#functions/theme-reset.function";
 import {
   CONSOLE_APEX,
   currentCustomDomainHint,
   currentWorkspaceHint,
-} from "../../functions/workspace-host.function";
+} from "#functions/workspace-host.function";
 
 /*
  * The console's theme runtime (spec 043). Inputs: the active academy's Tenant Theme Input and

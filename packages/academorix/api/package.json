@@ -52,7 +52,7 @@
     "@academorix/collaboration": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/iam": "workspace:^",
-    "@academorix/venue": "workspace:^"
+    "@academorix/venue-geometry": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -74,5 +74,8 @@
     "react": {
       "optional": true
     }
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

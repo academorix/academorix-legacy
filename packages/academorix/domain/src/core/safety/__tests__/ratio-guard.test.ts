@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../ids";
-import { ratioCheck } from "../../scheduling/conflicts";
+import type { Id } from "#core/ids";
+import { ratioCheck } from "#core/scheduling/conflicts";
 import { DEFAULT_RATIO_RULES, safetyRatioGuard, type RatioRule } from "../ratio";
 
 const team = "tea_u8" as Id<"team">;

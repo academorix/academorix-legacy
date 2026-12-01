@@ -1,5 +1,5 @@
 /**
- * What sits around a character without being part of it (`apps/academorix/docs/src/internal/standards/ui.md`, "Avatars"):
+ * What sits around a character without being part of it (`apps/academorix/help/src/internal/standards/ui.md`, "Avatars"):
  *
  * - **Seasonal themes**: a background, a few shapes behind the bust, a small prop in a top
  *   corner (never over the face) and a ring. *When* a theme shows is decided in

@@ -11,7 +11,7 @@
  * Pure (no React): `checkout-attempt.test.ts` pins the rules.
  */
 
-import { registerRequestKeyReset } from "../../functions/request-keys.function";
+import { registerRequestKeyReset } from "#functions/request-keys.function";
 
 export interface CheckoutAttempt {
   key: string;

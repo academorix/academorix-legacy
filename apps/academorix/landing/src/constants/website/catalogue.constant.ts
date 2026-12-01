@@ -35,7 +35,7 @@ import type {
 
 import { defaultCurrencyFor, priceTable, resolvePrices } from "@/src/constants/marketing/prices";
 
-import { readCatalogue } from "../../functions/website/client.function";
+import { readCatalogue } from "#functions/website/client.function";
 
 export type { PublicCatalogue } from "@academorix/api";
 

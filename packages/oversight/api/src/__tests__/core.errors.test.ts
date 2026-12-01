@@ -18,7 +18,7 @@ import {
 } from "../index";
 
 /*
- * The error wire format (apps/academorix/docs/src/internal/specs/oversight-api.md, "Wire protocol"): the platform's own, Encore's
+ * The error wire format (apps/academorix/help/src/internal/specs/oversight-api.md, "Wire protocol"): the platform's own, Encore's
  * error JSON `{ code, message, details }` with the stable code in `details.fields`, and the network
  * failure and the cancellation each have one typed shape every screen and the retry policy agree on.
  */

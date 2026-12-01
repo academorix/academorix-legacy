@@ -1,7 +1,7 @@
-import type { ExportFile, ExportReason } from "../../contracts/exports";
-import type { UploadPurpose, UploadRefusal } from "../../contracts/files";
-import type { DeliveryChannel, DeliveryRecipient } from "../../contracts/deliveries";
-import type { ReportFormat } from "../../contracts/reports";
+import type { ExportFile, ExportReason } from "#contracts/exports";
+import type { UploadPurpose, UploadRefusal } from "#contracts/files";
+import type { DeliveryChannel, DeliveryRecipient } from "#contracts/deliveries";
+import type { ReportFormat } from "#contracts/reports";
 import { ApiError, CancelledError, errorToWire, networkError, type ApiErrorCode } from "../errors";
 import {
   registerFixtureObjectStore,

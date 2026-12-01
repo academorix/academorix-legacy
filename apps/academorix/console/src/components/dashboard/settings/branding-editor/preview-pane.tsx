@@ -5,8 +5,8 @@ import { useId, useState } from "react";
 import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
 
-import { PageTabs } from "../../layout/page-tabs";
-import { ViewSegment } from "../../layout/view-segment";
+import { PageTabs } from "#components/dashboard/layout/page-tabs";
+import { ViewSegment } from "#components/dashboard/layout/view-segment";
 import { ConsoleSample } from "./console-sample";
 import { EmailSample } from "./email-sample";
 import { CoachSample, ParentSample } from "./phone-samples";

@@ -29,7 +29,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-import { loadRoot, loadUnits } from "../../functions/runway-lib.function.mjs";
+import { loadRoot, loadUnits } from "#core/runway/functions/runway-lib.function.mjs";
 
 export const ENVS = [
   "dev",

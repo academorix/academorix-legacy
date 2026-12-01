@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readSource, tagProps } from "../../pilot-states/contract";
+import { readSource, tagProps } from "#components/pilot-states/contract";
 
 /*
  * F10 (HIGH RISK verdicts): the safeguarding case reference is the only handle the person keeps, so it can

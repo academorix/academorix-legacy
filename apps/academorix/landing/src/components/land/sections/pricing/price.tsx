@@ -2,7 +2,7 @@
 
 import type { PricingPlan, PricingRegion } from "@/src/constants/marketing/content";
 
-import { useSiteCopy } from "../../util/site-copy";
+import { useSiteCopy } from "#components/land/util/site-copy";
 import { formatPrice } from "./format";
 import { PriceLine } from "./price-line";
 import { priceIn } from "./pricing-math";

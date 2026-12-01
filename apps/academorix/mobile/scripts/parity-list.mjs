@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * The capture list for the design parity check (mobile revamp, queue step 4). Reads the generated
- * route inventory (apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md) and src/app/_layout.tsx and writes
- * apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md: every route with its persona, whether it
+ * route inventory (apps/academorix/help/src/internal/specs/050-mobile-e2e/inventory.generated.md) and src/app/_layout.tsx and writes
+ * apps/academorix/help/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md: every route with its persona, whether it
  * opens as a sheet, the states to capture, and the file name each picture gets. It only reads files
  * and writes the one document; it never starts the app. Run: node scripts/parity-list.mjs
  */

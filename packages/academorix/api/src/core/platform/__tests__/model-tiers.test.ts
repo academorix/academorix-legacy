@@ -25,7 +25,7 @@ import {
   MODEL_TIER_FLAG_KEYS,
   legacyKeyOf,
   moveLegacyOverrides,
-} from "../../flags";
+} from "#core/flags";
 
 /*
  * The Bedrock model tiers (ACA-2616): the owner's allow-lists and defaults, the fallback map that

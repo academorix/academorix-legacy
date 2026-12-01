@@ -16,7 +16,7 @@ import {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { More, Section, Title } from "../../kit/base";
+import { More, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { DocCard, DotLine } from "./cards";
 import { Cover } from "./cover";

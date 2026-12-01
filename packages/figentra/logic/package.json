@@ -57,5 +57,8 @@
     "react": {
       "optional": true
     }
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

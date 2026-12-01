@@ -39,11 +39,11 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { AiMark } from "../../brand/ai-mark";
-import { Pictogram } from "../../brand/pictogram";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { Pictogram } from "#components/land/brand/pictogram";
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
-import { Head, Section } from "../../kit/base";
-import { Stagger, Wipe } from "../../kit/motion";
+import { Head, Section } from "#components/land/kit/base";
+import { Stagger, Wipe } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
 import { NewTabMark } from "./parts";

@@ -18,8 +18,8 @@ import {
   text,
   typed,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
-import { SHIP_STATUSES } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 
 const req = { required: true };
 const kebab = { pattern: /^[a-z0-9-]+$/, name: "kebab-case" };

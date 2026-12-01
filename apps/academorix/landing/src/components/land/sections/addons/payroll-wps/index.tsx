@@ -32,14 +32,14 @@ import type {
   AoPayrollRunSection,
 } from "@/src/constants/marketing/content";
 
-import { Head, Status } from "../../../kit/base";
-import { demoPeople } from "../../../kit/demo-people";
-import { ExampleRow } from "../../../kit/example-controls";
-import { ExamplePicture } from "../../../kit/example-picture";
-import { LandPerson } from "../../../kit/land-person";
-import { LoopStage } from "../../../kit/loop-stage";
-import { Roll } from "../../../kit/motion";
-import type { SectionProps } from "../../types";
+import { Head, Status } from "#components/land/kit/base";
+import { demoPeople } from "#components/land/kit/demo-people";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { ExamplePicture } from "#components/land/kit/example-picture";
+import { LandPerson } from "#components/land/kit/land-person";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import { Roll } from "#components/land/kit/motion";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;

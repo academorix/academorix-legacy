@@ -2,9 +2,9 @@ import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { backoffMs, createEngine, stepKey, toJson } from "../engine";
-import { workflowTablesSql } from "../../stores/migration.store";
+import { workflowTablesSql } from "#core/stores/migration.store";
 import { createStep, StepResponse } from "../step";
-import { drain, fakeClock, memoryStore } from "../../testing";
+import { drain, fakeClock, memoryStore } from "#core/testing";
 import { createWorkflow } from "../workflow";
 
 const A = newPublicId("tenant");

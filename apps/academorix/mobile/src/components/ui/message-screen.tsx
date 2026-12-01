@@ -34,7 +34,7 @@ export type MessageScreenProps = {
   description?: string;
   /**
    * The brand illustration (`primer-kiosk`, `payment`), always: a whole-screen message is a full-page
-   * state (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always carry a brand illustration"; the
+   * state (apps/academorix/help/src/internal/standards/ui.md, "Full-page states always carry a brand illustration"; the
    * nearest-drawing table when the set has no subject of its own).
    */
   illustration: SpotName;

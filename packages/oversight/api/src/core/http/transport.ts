@@ -1,6 +1,6 @@
 /*
  * The HTTP transport of the Oversight adapter: one place that knows how a request travels
- * (apps/academorix/docs/src/internal/specs/oversight-api.md section 7, "Wire protocol") and nothing about any call. The adapter
+ * (apps/academorix/help/src/internal/specs/oversight-api.md section 7, "Wire protocol") and nothing about any call. The adapter
  * (`adapter.ts`) turns a call into a `TransportRequest` from the route table; this file sends it.
  *
  * What it does, for every call:
@@ -38,7 +38,7 @@ import {
   networkError,
   sessionEndReason,
 } from "../errors";
-import type { SessionEndReason } from "../../contracts/auth";
+import type { SessionEndReason } from "#contracts/auth";
 import { newIdempotencyKey } from "../idempotency";
 
 export type TransportVerb = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

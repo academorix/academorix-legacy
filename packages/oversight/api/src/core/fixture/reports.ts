@@ -1,4 +1,4 @@
-import type { AgeBand, Count, SportKey } from "../../contracts/common";
+import type { AgeBand, Count, SportKey } from "#contracts/common";
 import type {
   MinisterReport,
   ReportCard,
@@ -10,9 +10,9 @@ import type {
   ReportSchedule,
   ReportsApi,
   ScheduledReport,
-} from "../../contracts/reports";
-import { REPORT_EXPORT_FILTERS } from "../../contracts/exports";
-import type { OfficialRole } from "../../contracts/session";
+} from "#contracts/reports";
+import { REPORT_EXPORT_FILTERS } from "#contracts/exports";
+import type { OfficialRole } from "#contracts/session";
 import { ApiError } from "../errors";
 import { adminOf, recordAudit } from "./admin-state";
 import { LEAVES, LOCAL_NOW, LOCAL_TODAY, OFFICES, type OfficialKey } from "./base";

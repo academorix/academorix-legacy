@@ -18,9 +18,9 @@ import type { ReactNode } from "react";
 import type { UiLabels } from "@/src/constants/marketing/content";
 import { BETA_PLATFORM_EVENT } from "@/src/functions/marketing/store-link.function";
 
-import { Cta } from "../../kit/cta";
-import { useNewTabLabel } from "../../kit/link";
-import { motion } from "../../kit/motion";
+import { Cta } from "#components/land/kit/cta";
+import { useNewTabLabel } from "#components/land/kit/link";
+import { motion } from "#components/land/kit/motion";
 
 /** Where the beta form sits on the page. */
 export const BETA_ANCHOR = "#beta";

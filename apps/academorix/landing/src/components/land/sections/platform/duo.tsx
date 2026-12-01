@@ -1,5 +1,5 @@
 /**
- * `platformDuo` — "05 · Families and growth" (ACA-2306, "Duo with a runner" in apps/academorix/docs/src/internal/standards/ui.md
+ * `platformDuo` — "05 · Families and growth" (ACA-2306, "Duo with a runner" in apps/academorix/help/src/internal/standards/ui.md
  * 5g.2): the band's head, then the family's app on a phone beside the academy's own site, and under
  * the site the enquiry's outcome in words (a new lead in Enrolment, the count going up by one). Then
  * the area's other capabilities as a row of linked cards. Sample data, no person's name on the
@@ -16,10 +16,10 @@
  */
 import type { PlatformDuoSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { ExamplePicture } from "../../kit/example-picture";
-import { BrowserFrame, PhoneFrame } from "../../kit/frames";
-import { Roll } from "../../kit/motion";
+import { Section } from "#components/land/kit/base";
+import { ExamplePicture } from "#components/land/kit/example-picture";
+import { BrowserFrame, PhoneFrame } from "#components/land/kit/frames";
+import { Roll } from "#components/land/kit/motion";
 import { ShotScreen } from "../home/shot-parts";
 import type { SectionProps } from "../types";
 import { SplitHead } from "./overview";

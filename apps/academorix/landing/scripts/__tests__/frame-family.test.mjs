@@ -1,5 +1,5 @@
 /**
- * The mockup system's frame family (owner, 28 Nov, all boards approved; ACA-2527; apps/academorix/docs/src/internal/standards/ui.md
+ * The mockup system's frame family (owner, 28 Nov, all boards approved; ACA-2527; apps/academorix/help/src/internal/standards/ui.md
  * "Surfaces" item 5, "Frames", "Overlays", "Feedback"). Five members and no other path for a product
  * picture: the browser / desktop window, the phone frame, the in-frame drawer, the floating card or toast,
  * and the table panel. Each rule below fails here, not in a person's eye, when a later edit undoes it:

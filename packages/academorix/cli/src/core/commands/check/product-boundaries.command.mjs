@@ -2,17 +2,17 @@
 // Purpose: `academorix check product-boundaries`: fails on a NEW cross-product import (the existing ones are the baseline in .generated/product-boundaries-baseline.json).
 // Boundary: reads the tree through the product map; --write rewrites the baseline from the tree (a person's call: it accepts every crossing that exists); nothing else is written.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 11), packages/academorix/cli/AGENTS.md
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 11), packages/academorix/cli/AGENTS.md
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import {
   BASELINE_PATH,
   boundaryRows,
   compareBoundaries,
   renderBaseline,
-} from "../../structure/functions/product-boundaries.function.mjs";
-import { buildMap } from "../../structure/functions/product-map.function.mjs";
+} from "#core/structure/functions/product-boundaries.function.mjs";
+import { buildMap } from "#core/structure/functions/product-map.function.mjs";
 
 export default defineCommand({
   group: "check",

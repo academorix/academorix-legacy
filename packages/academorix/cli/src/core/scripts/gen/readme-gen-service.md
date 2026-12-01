@@ -6,7 +6,7 @@ Both are plain Node scripts with no dependency of their own (they use the reposi
 
 Background and decisions: `cbc6fc6270:docs/plans/encore-generator-study-2026-11.md` (the study and the proof, section 13),
 `cbc6fc6270:docs/plans/encore-generator-decision-2026-11.md`, `cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md` (the file format),
-`apps/academorix/docs/src/internal/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
+`apps/academorix/help/src/internal/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
 The scripts' own tests are `packages/academorix/cli/__tests__/gen/gen-service.test.mjs`.
 
 Status on development (27 Nov 2026): 16 services are declared in `service.declaration.ts` and generated. Twelve came
@@ -37,7 +37,7 @@ Top-level keys (anything else is G12): `name`, `summary`, `preset`, `middlewares
 An endpoint is one `defineAction({...})` (a write: permission, idempotency, audit, one tenant transaction) or one
 `defineQuery({...})` (a read: no idempotency, no audit, GET unless a `postReason` says why it is a POST). The handler stays a
 plain function `(ctx, req, prepared) => { out, audit }` in a hand-written file and imports nothing from `encore.dev`; the
-declaration points at it with `handler: { file, export }`. A worked example is in `apps/academorix/docs/src/internal/standards/service-declaration.md`.
+declaration points at it with `handler: { file, export }`. A worked example is in `apps/academorix/help/src/internal/standards/service-declaration.md`.
 
 An endpoint that cannot keep today's order (authorise inside the replay, a `dryRun` bypass, several transactions, secrets read
 before the transaction) is not generated. It stays hand-written and is listed in `handWritten.endpoints`; the generator checks
@@ -281,4 +281,4 @@ v1, so a v1 topic is written exactly as before. `packages/academorix/cli/src/cor
 payload's relative type import and passes the generated file too.
 
 **Endpoint registry.** The `defineEndpoint()` options of the plan are the `endpoint` of each action and query; the registry rows are
-`--registry` (`apps/academorix/docs/src/internal/standards/service-declaration.md`, "The endpoint registry").
+`--registry` (`apps/academorix/help/src/internal/standards/service-declaration.md`, "The endpoint registry").

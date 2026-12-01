@@ -1,6 +1,6 @@
 /*
  * StoryRing: the ring around a 64 face in a story tray, a profile head or a team header
- * (kit: `mk-sr`; apps/academorix/docs/src/internal/standards/ui.md 5g.2 faces and community stories). States: unseen (thick
+ * (kit: `mk-sr`; apps/academorix/help/src/internal/standards/ui.md 5g.2 faces and community stories). States: unseen (thick
  * programme-toned ring), seen (thin hairline), live (red ring and a tag under it), own (dashed ring
  * and a plus: add yours). Colour is never the only signal: thickness, dash, tag and plus differ too,
  * and `stateLabel` tells assistive tech which one it is.

@@ -1,5 +1,5 @@
 import { info, warn } from "encore.dev/log";
-import { identity, notifications, support } from "~encore/clients";
+import { accounts as identity, notifications, support } from "~encore/clients";
 
 import { assertFakesAllowed } from "#lib/provider-mode";
 

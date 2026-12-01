@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RecordRef } from "../activity";
-import { recordRefLoader } from "../../react/activity";
+import { recordRefLoader } from "#core/react/activity";
 
 const ref = (publicId: string, n: number): RecordRef => ({
   type: "athlete",

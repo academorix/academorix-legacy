@@ -27,14 +27,14 @@ import type {
   SectionBase,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { MoreLabel, More, Picto, Section, Status } from "../../kit/base";
-import { InverseStage } from "../../kit/inverse-stage";
-import { Faq } from "../../kit/faq";
-import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
-import { Rail } from "../../kit/rail";
-import { Shot } from "../../kit/shot";
-import { SmartLink } from "../../util/smart-link";
+import { Icon } from "#components/land/brand/icon";
+import { MoreLabel, More, Picto, Section, Status } from "#components/land/kit/base";
+import { InverseStage } from "#components/land/kit/inverse-stage";
+import { Faq } from "#components/land/kit/faq";
+import { motion, PRESS, Roll, Wipe } from "#components/land/kit/motion";
+import { Rail } from "#components/land/kit/rail";
+import { Shot } from "#components/land/kit/shot";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import {
   ANCHOR_CLASS,

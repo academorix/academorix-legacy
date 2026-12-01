@@ -5,8 +5,8 @@ import type {
   ApiKeyScope,
   ApiKeyState,
   CreatedApiKey,
-} from "../../contracts/api-keys";
-import { API_KEY_SCOPES } from "../../contracts/api-keys";
+} from "#contracts/api-keys";
+import { API_KEY_SCOPES } from "#contracts/api-keys";
 import { ApiError, type ApiFieldError } from "../errors";
 import { sha256Hex } from "../sha256";
 import { refuseAPerson } from "./academy-notes";

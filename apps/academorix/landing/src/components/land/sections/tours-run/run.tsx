@@ -33,13 +33,13 @@ import type {
 import { inReviewWord } from "@/src/functions/marketing/status-words.function";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 
-import { Icon } from "../../brand/icon";
-import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { FamilyLockup } from "../../kit/family";
-import { Roll, WipeBars, motion } from "../../kit/motion";
-import { Photo } from "../../kit/photo";
-import { SmartLink } from "../../util/smart-link";
+import { Icon } from "#components/land/brand/icon";
+import { Bars, Eyebrow, More, Section, Status } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { FamilyLockup } from "#components/land/kit/family";
+import { Roll, WipeBars, motion } from "#components/land/kit/motion";
+import { Photo } from "#components/land/kit/photo";
+import { SmartLink } from "#components/land/util/smart-link";
 import { ANCHOR_CLASS, CheckList, Guides, Label, MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
 

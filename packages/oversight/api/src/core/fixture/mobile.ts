@@ -1,6 +1,6 @@
-import type { OversightApi } from "../../contracts/api";
-import type { PendingAction } from "../../contracts/approvals";
-import type { Page } from "../../contracts/common";
+import type { OversightApi } from "#contracts/api";
+import type { PendingAction } from "#contracts/approvals";
+import type { Page } from "#contracts/common";
 import {
   DAY_BRIEF_KINDS,
   PUSH_PLATFORMS,
@@ -13,7 +13,7 @@ import {
   type SyncPullAnswer,
   type SyncRemoval,
   type SyncUpsert,
-} from "../../contracts/mobile";
+} from "#contracts/mobile";
 import { ApiError, isApiError } from "../errors";
 import { sha256Hex } from "../sha256";
 import { LOCAL_TODAY } from "./base";

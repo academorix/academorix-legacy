@@ -22,7 +22,7 @@
     "any": 0
    }
   },
-  "apps/academorix/docs": {
+  "apps/academorix/help": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -62,7 +62,7 @@
     "any": 0
    }
   },
-  "apps/e2e": {
+  "apps/academorix/journeys": {
    "never": 3,
    "unknownAs": 0,
    "any": 0,
@@ -72,7 +72,7 @@
     "any": 21
    }
   },
-  "apps/oversight/oversight": {
+  "apps/oversight/console": {
    "never": 4,
    "unknownAs": 2,
    "any": 0,
@@ -82,7 +82,7 @@
     "any": 0
    }
   },
-  "apps/oversight/oversight-mobile": {
+  "apps/oversight/mobile": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -92,7 +92,7 @@
     "any": 0
    }
   },
-  "apps/sites/sites": {
+  "apps/sites/renderer": {
    "never": 0,
    "unknownAs": 7,
    "any": 0,
@@ -152,7 +152,7 @@
     "any": 0
    }
   },
-  "packages/academorix/footbar": {
+  "packages/shared/integrations/footbar": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -322,7 +322,7 @@
     "any": 0
    }
   },
-  "packages/integrations/shopify": {
+  "packages/shared/integrations/shopify": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -342,7 +342,7 @@
     "any": 0
    }
   },
-  "packages/platform/console-kit": {
+  "packages/shared/ui/console-kit": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -352,7 +352,7 @@
     "any": 0
    }
   },
-  "packages/platform/ui": {
+  "packages/shared/ui/core": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -362,7 +362,7 @@
     "any": 0
    }
   },
-  "packages/platform/web-ui": {
+  "packages/shared/ui/web": {
    "never": 0,
    "unknownAs": 0,
    "any": 0,
@@ -372,7 +372,7 @@
     "any": 0
    }
   },
-  "packages/venue/venue": {
+  "packages/shared/venue-geometry": {
    "never": 1,
    "unknownAs": 3,
    "any": 0,

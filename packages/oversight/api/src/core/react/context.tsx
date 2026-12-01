@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { OversightApi } from "../../contracts/api";
+import type { OversightApi } from "#contracts/api";
 
 const OversightApiContext = createContext<OversightApi | null>(null);
 

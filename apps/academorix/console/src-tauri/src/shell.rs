@@ -24,7 +24,7 @@ pub const MAIN_WINDOW: &str = "main";
 /// (`window.__ACADEMORIX_TITLEBAR__` is not set, so `html[data-titlebar]` never matches).
 pub const OVERLAY_TITLE_BAR: bool = cfg!(target_os = "macos");
 /// The token that marks a request as coming from the desktop app; the server labels such a
-/// sign-in "Academorix desktop app" (`services/id/identity/src/modules/sign_in/services/sign-in-alert.service.ts`). It carries
+/// sign-in "Academorix desktop app" (`services/platform/identity/accounts/src/modules/sign_in/services/sign-in-alert.service.ts`). It carries
 /// the app's own version and nothing about the device or the person.
 pub const USER_AGENT_TOKEN: &str = "AcademorixDesktop";
 

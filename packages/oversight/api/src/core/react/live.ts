@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { ChangeFeed, LiveConnection, LiveStatus, LiveSurface } from "../../contracts/live";
+import type { ChangeFeed, LiveConnection, LiveStatus, LiveSurface } from "#contracts/live";
 import { useOversightApi } from "./context";
 import { oversightReadOptions, refreshOversight, useOversightRead } from "./hooks";
 

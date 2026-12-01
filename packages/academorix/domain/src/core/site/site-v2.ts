@@ -874,7 +874,7 @@ export const isSiteV2 = (
   d: SiteDocument | SiteDocumentV2 | null | undefined,
 ): d is SiteDocumentV2 => !!d && (d as { schema?: unknown }).schema === 2;
 
-/** The languages a v1 page has a title in (= apps/sites/sites `pageLocales`), default first. */
+/** The languages a v1 page has a title in (= apps/sites/renderer `pageLocales`), default first. */
 function v1Locales(doc: SiteDocument): SiteLocale[] {
   const seen = new Set<SiteLocale>([doc.defaultLocale]);
   for (const p of doc.pages ?? [])

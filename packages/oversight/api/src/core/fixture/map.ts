@@ -1,4 +1,4 @@
-import type { Band, Count, LicenceStatus, LngLat, SportKey } from "../../contracts/common";
+import type { Band, Count, LicenceStatus, LngLat, SportKey } from "#contracts/common";
 import type {
   CoverageAreaView,
   CoverageGap,
@@ -17,7 +17,7 @@ import type {
   MapApi,
   MapAreaCluster,
   MapOfficeCluster,
-} from "../../contracts/map";
+} from "#contracts/map";
 import { ApiError } from "../errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";

@@ -7,7 +7,7 @@ import {
   resolveCardPayments,
   type CardPayments,
   type SheetWallet,
-} from "../../functions/stripe.function";
+} from "#functions/stripe.function";
 
 /** Card payments for the active academy: its Payment Config first, the build env key otherwise. */
 export function useCardPayments(): {

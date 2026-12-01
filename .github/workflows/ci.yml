@@ -16,7 +16,7 @@
 # on this private repo: never merge on red); backend.yml's staging deploy waits for it on the commit
 # it rolls out.
 #
-# Turbo remote cache (apps/academorix/docs/src/internal/runbooks/ci.md §5): our own S3-backed cache server in our AWS account. OFF:
+# Turbo remote cache (apps/academorix/help/src/internal/runbooks/ci.md §5): our own S3-backed cache server in our AWS account. OFF:
 # used only when the owner has set the repository variable TURBO_REMOTE_CACHE=true AND the secrets
 # TURBO_API and TURBO_TEAM exist (synced from Infisical /ci); until then the local cache below is the
 # only one. Not to be turned on before the two preconditions in ci.md §5 hold. Pull requests into
@@ -95,14 +95,14 @@ jobs:
         run: |
           { echo "TURBO_SCM_BASE=$(git rev-parse HEAD^1)"; echo "TURBO_SCM_HEAD=$(git rev-parse HEAD)"; } >> "$GITHUB_ENV"
           echo "::notice::verify: the workspaces this pull request affects (turbo --affected against HEAD^1)"
-      # Turbo remote cache (apps/academorix/docs/src/internal/runbooks/ci.md §5), a no-op unless the repository variable
+      # Turbo remote cache (apps/academorix/help/src/internal/runbooks/ci.md §5), a no-op unless the repository variable
       # TURBO_REMOTE_CACHE is exactly `true` and TURBO_API and TURBO_TEAM exist. The gates of main
       # never read it: a pull request into main uses the local cache only, a push to main writes only.
       # No write credential ever reaches a pull request: pull requests read with TURBO_READ_TOKEN,
       # which the server only lets read. A push trades this job's GitHub OIDC token (audience
       # turbo-cache) for a short-lived write token at $TURBO_API/ci/token; the server grants it only for
       # event_name push, ref exactly refs/heads/main or refs/heads/integrate/launch, and
-      # job_workflow_ref pinned to this file on that ref (apps/academorix/docs/src/internal/runbooks/ci.md §5). Any other push reads.
+      # job_workflow_ref pinned to this file on that ref (apps/academorix/help/src/internal/runbooks/ci.md §5). Any other push reads.
       - name: Turbo remote cache (when configured)
         env:
           ENABLED: ${{ vars.TURBO_REMOTE_CACHE }}
@@ -160,10 +160,10 @@ jobs:
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
             export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            bash .github/actions/encore-cli/with-lock.sh /tmp/academorix-ci-apt.lock 900 pnpm --filter @academorix/e2e exec playwright install-deps chromium
-            pnpm --filter @academorix/e2e exec playwright install chromium
+            bash .github/actions/encore-cli/with-lock.sh /tmp/academorix-ci-apt.lock 900 pnpm --filter @academorix/journeys exec playwright install-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install chromium
           else
-            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+            pnpm --filter @academorix/journeys exec playwright install --with-deps chromium
           fi
       - name: Format
         run: pnpm academorix check format
@@ -188,7 +188,7 @@ jobs:
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
         run: pnpm academorix test ci && pnpm academorix check tailwind-variants && pnpm academorix check illustrations && pnpm academorix check glass && pnpm academorix check links && pnpm academorix check migrations && pnpm academorix check lint-budget
-      - name: Repository layout (strict, blocking; apps/academorix/docs/src/internal/standards/repo-layout.md)
+      - name: Repository layout (strict, blocking; apps/academorix/help/src/internal/standards/repo-layout.md)
         # ACA-2841 (Window B): names, layout, product placement, kind suffixes, stale paths and shims all read zero; any finding fails the job.
         # The per-rule counts print first. Locally: pnpm academorix structure check --strict
         run: pnpm academorix structure check --strict

@@ -113,7 +113,7 @@ test("coverage names every secret('…'), Worker binding, workflow secret and AW
         name: "EDGE_PROOF",
         file: "apps/academorix/landing/a.ts",
       },
-      { app: "sites", dir: "apps/sites/sites", name: "SITES_TOKEN", file: "apps/sites/sites/b.ts" },
+      { app: "sites", dir: "apps/sites/renderer", name: "SITES_TOKEN", file: "apps/sites/renderer/b.ts" },
     ],
     workflow: new Map([
       ["GITHUB_TOKEN", new Set(["ci.yml"])],
@@ -124,7 +124,7 @@ test("coverage names every secret('…'), Worker binding, workflow secret and AW
   assert.deepEqual(problems, [
     `secret("Unlisted") has no encore staging row (run manifest.mjs --write)`,
     `secret("Unlisted") has no encore prod row (run manifest.mjs --write)`,
-    "Worker binding SITES_TOKEN (apps/sites/sites, apps/sites/sites/b.ts) has no worker row",
+    "Worker binding SITES_TOKEN (apps/sites/renderer, apps/sites/renderer/b.ts) has no worker row",
     "GitHub secret DEPLOY_TOKEN (deploy.yml) has no github row",
     "sync-secrets.sh entry TUNNEL|me-central-1|academorix/x has no aws row",
   ]);

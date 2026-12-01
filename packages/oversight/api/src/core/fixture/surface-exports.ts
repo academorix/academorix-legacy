@@ -1,4 +1,4 @@
-import type { ReportFormat } from "../../contracts/reports";
+import type { ReportFormat } from "#contracts/reports";
 
 /*
  * The exports of list and figure screens (boards CcRegister, CcOverview, CcNational, CcCompare,

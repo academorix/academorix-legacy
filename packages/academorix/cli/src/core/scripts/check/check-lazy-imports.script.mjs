@@ -29,15 +29,15 @@ export const HEAVY = {
   "@ai-sdk/anthropic":
     "lazyRequire as in services/platform/ai/src/modules/ai/functions/engine.function.ts",
   "node-forge":
-    "lazyRequire as in services/pay/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
+    "lazyRequire as in services/academorix/money/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
   "@node-saml/node-saml":
-    "lazyRequire as in services/id/identity/src/modules/sso/actions/sso.action.ts",
+    "lazyRequire as in services/platform/identity/accounts/src/modules/sso/actions/sso.action.ts",
   qrcode:
-    "lazyRequire as in services/pay/commerce/src/modules/pdf/functions/invoice-document.function.tsx",
+    "lazyRequire as in services/academorix/money/commerce/src/modules/pdf/functions/invoice-document.function.tsx",
   jsonwebtoken:
     "lazyRequire as in services/platform/support/src/modules/support_chat/queries/intercom.query.ts",
   "@better-auth/infra":
-    "lazyRequire as in services/id/identity/src/modules/identity/services/better-auth.service.ts",
+    "lazyRequire as in services/platform/identity/accounts/src/modules/identity/services/better-auth.service.ts",
 };
 
 const SKIP_DIRS = new Set([

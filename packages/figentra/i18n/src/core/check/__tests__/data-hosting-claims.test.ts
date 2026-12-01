@@ -21,7 +21,7 @@ import ru from "../../../../assets/lang/ru.json";
  *
  * Covered: the en / ar / ru catalogues, the twelve beta catalogues (a hosting text there must
  * fall back to English until a native reader translates the new words), the Help Centre articles
- * (apps/academorix/docs, the MDX behind help.academorix.com) and the assistant's generated help corpora.
+ * (apps/academorix/help, the MDX behind help.academorix.com) and the assistant's generated help corpora.
  */
 
 const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url));
@@ -327,8 +327,8 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
       d.isDirectory() ? mdx(join(dir, d.name)) : d.name.endsWith(".mdx") ? [join(dir, d.name)] : [],
     );
 
-  it("no Help Centre article (apps/academorix/docs) claims UAE storage", () => {
-    const files = mdx(join(ROOT, "apps/academorix/docs/src/content/docs"));
+  it("no Help Centre article (apps/academorix/help) claims UAE storage", () => {
+    const files = mdx(join(ROOT, "apps/academorix/help/src/content/docs"));
     expect(files.length).toBeGreaterThan(10);
     const offenders = files.filter((f) => claims("en", prose(readFileSync(f, "utf8"))));
     expect(offenders.map((f) => f.slice(ROOT.length))).toEqual([]);
@@ -339,7 +339,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
       readFileSync(
         join(
           ROOT,
-          "apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
+          "apps/academorix/help/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
         ),
         "utf8",
       ),
@@ -360,7 +360,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
 
   it("the in-app help corpus (help-corpus.ts) makes no UAE storage claim in en, ar or ru", () => {
     const corpus = literals(
-      "services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts",
+      "services/academorix/insights/assistant/src/modules/assistant/generated/help-corpus.ts",
     );
     expect(Object.keys(corpus).sort()).toEqual(["ar", "en", "ru"]);
     const offenders = (["en", "ar", "ru"] as const).flatMap((lang) =>
@@ -376,7 +376,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
   // words are fixed by ACA-2108. Until that lands and the corpus is regenerated this test is
   it("the public help corpus makes no UAE storage claim", () => {
     const corpus = literals(
-      "services/academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts",
+      "services/academorix/insights/assistant/src/modules/assistant/generated/public-help-corpus.ts",
     );
     const text = corpus.PUBLIC_HELP_CORPUS!;
     expect(text.length).toBeGreaterThan(1000);

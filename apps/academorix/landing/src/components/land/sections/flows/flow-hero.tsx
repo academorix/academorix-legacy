@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
 
-import { Bars, Eyebrow, Title, type TitleSize } from "../../kit/base";
+import { Bars, Eyebrow, Title, type TitleSize } from "#components/land/kit/base";
 
 export function FlowHero({
   eyebrow,

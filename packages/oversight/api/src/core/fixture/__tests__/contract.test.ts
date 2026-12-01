@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { AUTHORITY_DEFINITIONS } from "../authorities";
 import { worldOf } from "../world";
-import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex } from "../../people";
+import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex } from "#core/people";
 import { createFixtureOversightApi } from "../index";
-import { createHttpOversightApi } from "../../http/index";
-import { createMockFetch } from "../../http/mock-server";
+import { createHttpOversightApi } from "#core/http/index";
+import { createMockFetch } from "#core/http/mock-server";
 import {
   composeOversightApi,
   isApiError,
@@ -24,13 +24,13 @@ import {
   type OversightApi,
   type OversightTextKeyGroup,
   type Rate,
-} from "../../../index";
-import { applied } from "../../../testing/approvals-test-kit";
+} from "#index";
+import { applied } from "#testing/approvals-test-kit";
 
 /*
  * The contract suite. It is written against `OversightApi`, not against the fixture: every
  * adapter in ADAPTERS must pass it. Today that is the fixture adapter; the HTTP adapter joins the
- * list when `services/oversight` exists (apps/academorix/docs/src/internal/specs/oversight-api.md), pointed at a seeded
+ * list when `services/oversight` exists (apps/academorix/help/src/internal/specs/oversight-api.md), pointed at a seeded
  * environment that holds the same sample world.
  */
 
@@ -3824,7 +3824,7 @@ for (const adapter of ADAPTERS) {
         const files = readdirSync(
           fileURLToPath(
             new URL(
-              "../../../../../../../apps/oversight/oversight/public/people/",
+              "../../../../../../../apps/oversight/console/public/people/",
               import.meta.url,
             ),
           ),

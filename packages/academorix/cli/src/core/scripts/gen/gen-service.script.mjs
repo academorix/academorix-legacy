@@ -19,7 +19,7 @@
 //
 // A service is `services/<id>/src/service.declaration.ts`: one `export const declaration =
 // defineService({...})` made only of literals. It is READ with the TypeScript parser, never run.
-// From it the generator writes the services layout (core/gen/layout.function.mjs, apps/academorix/docs/src/internal/standards/repo-layout.md
+// From it the generator writes the services layout (core/gen/layout.function.mjs, apps/academorix/help/src/internal/standards/repo-layout.md
 // section 3): `encore.service.ts` at the root; `src/database/database.ts` (the SQLDatabase, beside its migrations),
 // `src/database/orm.ts`; `src/infra/database.ts` (re-exports the database), `src/infra/cache.ts`, and when the
 // declaration asks `src/infra/secrets.ts`, `src/infra/topics.ts`, `src/infra/cron.ts`; and in the service's own
@@ -41,8 +41,8 @@ import {
 } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { finding, report, summarize } from "../../check/functions/findings.function.mjs";
-import { loadTypeScript } from "../../api/functions/handler-facts.function.mjs";
+import { finding, report, summarize } from "#core/check/functions/findings.function.mjs";
+import { loadTypeScript } from "#core/api/functions/handler-facts.function.mjs";
 import {
   CHECK,
   declarationHash,
@@ -51,23 +51,23 @@ import {
   refusal,
   validateDeclaration,
   validateFolder,
-} from "../../gen/functions/declaration.function.mjs";
-import { applyPreset, readApp } from "../../gen/functions/app.function.mjs";
-import { emitAll } from "../../gen/functions/emit.function.mjs";
-import { mergeRegistry, registryRows } from "../../gen/functions/registry-rows.function.mjs";
-import { readServiceFrom } from "../../gen/functions/read-service.function.mjs";
+} from "#core/gen/functions/declaration.function.mjs";
+import { applyPreset, readApp } from "#core/gen/functions/app.function.mjs";
+import { emitAll } from "#core/gen/functions/emit.function.mjs";
+import { mergeRegistry, registryRows } from "#core/gen/functions/registry-rows.function.mjs";
+import { readServiceFrom } from "#core/gen/functions/read-service.function.mjs";
 import {
   DECLARATION_FILE,
   GENERATOR_PATH,
   GENERATOR_VERSION,
-} from "../../gen/functions/registry.function.mjs";
+} from "#core/gen/functions/registry.function.mjs";
 import {
   DECLARATION_PATH,
   ENTITIES_PATH,
   coreModule,
   places,
-} from "../../gen/functions/layout.function.mjs";
-import { isSurfaceFile, renderSurface, surfaceOf } from "../../gen/functions/surface.function.mjs";
+} from "#core/gen/functions/layout.function.mjs";
+import { isSurfaceFile, renderSurface, surfaceOf } from "#core/gen/functions/surface.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** The repository that holds this script: its oxfmt and its config format every file. */

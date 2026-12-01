@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../ids";
+import type { Id } from "#core/ids";
 import { applyFormation, boardFormations, lineupBoard, type Lineup } from "../board-ops";
 import {
   checkFormationDraft,

@@ -586,7 +586,7 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
     },
   });
   // ACA-2199: a one-time link is never consumed by a GET. Better Auth's own `magicLink.verify` is a GET, so the
-  // app confirms through the server's POST (`/links/confirm`, services/id/identity/src/modules/identity/functions/one-time-links.function.ts);
+  // app confirms through the server's POST (`/links/confirm`, services/platform/identity/accounts/src/modules/identity/functions/one-time-links.function.ts);
   // the response, and the bearer token the success hook keeps, are the same as the GET's were. There is no GET
   // fallback (ACA-2234 removed it once production served the confirm route): every answer of the POST is final.
   type Raw = Record<string, unknown> & {

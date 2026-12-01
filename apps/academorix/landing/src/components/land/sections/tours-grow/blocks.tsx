@@ -16,11 +16,11 @@ import type {
   GrowStepsSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Checks, More, Picto, Section, Status } from "../../kit/base";
-import { shotForLocale } from "../../kit/live-shot-variants";
-import { motion, Roll } from "../../kit/motion";
-import { Rail } from "../../kit/rail";
+import { Icon } from "#components/land/brand/icon";
+import { Checks, More, Picto, Section, Status } from "#components/land/kit/base";
+import { shotForLocale } from "#components/land/kit/live-shot-variants";
+import { motion, Roll } from "#components/land/kit/motion";
+import { Rail } from "#components/land/kit/rail";
 import type { SectionProps } from "../types";
 import { BAND, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 

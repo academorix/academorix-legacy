@@ -10,11 +10,11 @@ import type {
 } from "@/src/constants/marketing/content";
 import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
-import { Cap, Eyebrow, Picto, Section, Title, type TitleSize } from "../../kit/base";
-import { Lift } from "../../kit/frames";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
-import { motion } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
+import { Cap, Eyebrow, Picto, Section, Title, type TitleSize } from "#components/land/kit/base";
+import { Lift } from "#components/land/kit/frames";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
+import { motion } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
 
 /**
  * Proof points of a safety section (the board's `lr-pts`): an icon on its pale tile spanning two

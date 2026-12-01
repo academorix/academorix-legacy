@@ -6,7 +6,7 @@
  * `siteSettings.forms.common.server`.
  */
 // Relative, so the table test (scripts/__tests__/post-form.test.mjs) can load this file in node.
-import { sendForm } from "../../../../functions/forms/post.function";
+import { sendForm } from "#functions/forms/post.function";
 import type { FormServerCopy } from "@/src/constants/marketing/content";
 
 export type ApplyResult =

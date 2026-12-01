@@ -95,7 +95,7 @@ legacy:
     - packages/academorix/api/**
     - packages/academorix/brand/**
     - packages/academorix/domain/**
-    - packages/venue/venue/**
+    - packages/shared/venue-geometry/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
     - packages/figentra/collaboration/**
@@ -111,6 +111,6 @@ legacy:
 notes:
   - Releases are by tag or dispatch, not by push; frontends.yml and deploy-frontends.sh never touch the desktop app.
   - The signing and Apple/Azure/Linux values come from Infisical /ci through the vault-secrets OIDC action; the R2 token pair comes from the desktop-staging and desktop-production GitHub Environments (the account id is the repository variable R2_ACCOUNT_ID). Windows ships unsigned unless the Azure values are set. Linux (ACA-1225) gets a detached GPG signature from LinuxReleaseGpgKey; a production run skips the Linux leg until that key is placed.
-  - The staging channel still names the old staging hosts (apps/academorix/docs/src/internal/runbooks/review-loop.md section 5).
+  - The staging channel still names the old staging hosts (apps/academorix/help/src/internal/runbooks/review-loop.md section 5).
   - paths.extra keeps apps/academorix/console/** because the shell embeds the console build and this folder has no package.json of its own, so the dependency closure cannot reach the console package from here.
   - "Shadow mode (17 Nov): an extra glob that is a whole workspace package (apps/academorix/console/**) now also brings that package's workspace dependency closure into the derived triggers (packages/academorix/cli/src/core/runway/src/functions/derive.function.mjs), so a change in a package the console uses rebuilds the desktop shell as the old trigger list said. paths.extra also lists the console build gates (packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs, .json and console-no-fixtures.mjs) because tauri:build runs the console build that chains them."

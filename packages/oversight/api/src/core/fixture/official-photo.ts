@@ -5,7 +5,7 @@ import {
   type OfficialPhotoApi,
   type OfficialPhotoReview,
   type OfficialPhotoStatus,
-} from "../../contracts/official-photo";
+} from "#contracts/official-photo";
 import { ApiError } from "../errors";
 import { isAdministrator } from "./access";
 import { LOCAL_TODAY } from "./base";

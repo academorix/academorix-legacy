@@ -54,12 +54,12 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
-  // Self-service requirements (ACA-2165, services/platform/tenancy)
+  // Self-service requirements (ACA-2165, services/platform/identity/tenancy)
   | "agreement"
   | "requirement"
-  // OCR / document processing (services/platform/ocr)
+  // OCR / document processing (services/academorix/insights/ocr)
   | "ocr_job"
-  // wallet passes (services/pay/wallet)
+  // wallet passes (services/academorix/money/wallet)
   | "wallet_pass"
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
@@ -69,7 +69,7 @@ export type AuditTargetType =
   // an outside AI app's consent to read the member's data; a guide the assistant saved
   | "ai_connector_grant"
   | "ai_saved_guide"
-  // a member account (services/id/identity): the id only, never the name or email
+  // a member account (services/platform/identity/accounts): the id only, never the name or email
   | "user"
   | "setting"
   | "medical_card"
@@ -143,7 +143,7 @@ export type AuditTargetType =
   | "facility_hire_series"
   // Venue in 3D: a venue's shape (ADR 0058)
   | "venue"
-  // Planner by Academorix: a plan for a new venue or a change (services/planner/planner)
+  // Planner by Academorix: a plan for a new venue or a change (services/academorix/operations/venue-planner)
   | "venue_plan"
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
@@ -167,7 +167,7 @@ export type AuditTargetType =
   | "support_grant"
   | "support_session"
   | "support_ticket"
-  // the desktop app's own session (backlog 3D.4, services/id/identity/src/modules/identity/actions/desktop-sign-in.action.ts)
+  // the desktop app's own session (backlog 3D.4, services/platform/identity/accounts/src/modules/identity/actions/desktop-sign-in.action.ts)
   | "desktop_session"
   // marketing (spec 048)
   | "campaign"
@@ -196,16 +196,16 @@ export type AuditTargetType =
   | "background_job"
   | "webhook_endpoint"
   | "form_definition"
-  // workforce: duty rota, swaps, availability, leave, clocking (services/workforce/workforce)
+  // workforce: duty rota, swaps, availability, leave, clocking (services/academorix/operations/shifts)
   | "workforce_shift"
   | "workforce_swap"
   | "workforce_availability"
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
-  // media day: an AI studio portrait job (services/showcase/mediaday)
+  // media day: an AI studio portrait job (services/academorix/coaching/media-day)
   | "portrait"
-  // academy community (spec 055, services/community/community)
+  // academy community (spec 055, services/academorix/comms/community)
   | "community_post"
   | "community_comment"
   | "community_live"
@@ -446,7 +446,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
   // A member's account erased: their contact details cleared from the academy's people records
-  // (services/academorix/people/src/modules/guardians/listeners/member-erasure.listener.ts); ids and counts only.
+  // (services/academorix/academy/people/src/modules/guardians/listeners/member-erasure.listener.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
   // Same account erasure in the other services: ids and counts only, never a value.
   "messaging_member.erased": a(
@@ -595,7 +595,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
-  // Shop collections (ACA-774, services/pay/commerce/src/modules/shop/actions/collections.action.ts): ids and counts only
+  // Shop collections (ACA-774, services/academorix/money/commerce/src/modules/shop/actions/collections.action.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
@@ -821,7 +821,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
   "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
   // A member's account erased: saved-card details and the provider customer reference cleared
-  // (services/pay/commerce/src/modules/commerce/listeners/member-erasure.listener.ts); ids and counts only. Financial records stay.
+  // (services/academorix/money/commerce/src/modules/commerce/listeners/member-erasure.listener.ts); ids and counts only. Financial records stay.
   "commerce_member.erased": a(
     "Member's saved payment details erased",
     "billing",
@@ -1048,10 +1048,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
-  // wallet passes (services/pay/wallet): ids and kind only, never the QR token
+  // wallet passes (services/academorix/money/wallet): ids and kind only, never the QR token
   "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
   "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),
-  // identity verification (services/platform/verification): ids, statuses and reason codes only
+  // identity verification (services/platform/identity/verification): ids, statuses and reason codes only
   "verification_case.opened": a("Identity check opened", "safety", "verification_case", "create"),
   "verification_case.session_created": a(
     "Identity check started",
@@ -1140,8 +1140,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "transition",
   ),
-  // AI engine (services/platform/ai, apps/academorix/docs/src/internal/adr/0007-ai-engine.md): ids and counts only, never prompt text
-  // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
+  // AI engine (services/platform/ai, apps/academorix/help/src/internal/adr/0007-ai-engine.md): ids and counts only, never prompt text
+  // OCR (services/academorix/insights/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
   "ocr_job.confirmed": a("Document scan confirmed", "settings", "ocr_job", "transition"),
   "ocr_job.discarded": a("Document scan discarded", "settings", "ocr_job", "transition"),
@@ -1171,7 +1171,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
   ),
   // A member opted in to (or out of) a scheduled AI workflow for themself: the workflow kind and
-  // the optedIn flag only (services/academorix/assistant/src/modules/workflows/actions/api.action.ts)
+  // the optedIn flag only (services/academorix/insights/assistant/src/modules/workflows/actions/api.action.ts)
   "assistant.workflow_opted_in": a(
     "AI workflow turned on",
     "settings",
@@ -1185,7 +1185,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
-  // ceiling: field names and values of the choice only (services/academorix/assistant/src/modules/sidekick/actions/permissions.action.ts)
+  // ceiling: field names and values of the choice only (services/academorix/insights/assistant/src/modules/sidekick/actions/permissions.action.ts)
   "assistant.permissions_changed": a(
     "AI assistant permissions changed",
     "settings",
@@ -1199,7 +1199,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   // An outside AI app was connected, disconnected or used a tool with the member's consent: client
-  // name, scopes, expiry and tool name only (services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts)
+  // name, scopes, expiry and tool name only (services/academorix/insights/assistant/src/modules/connectors/actions/connectors.action.ts)
   "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
   "assistant.connector_revoked": a(
     "AI app disconnected",
@@ -1254,7 +1254,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "view",
   ),
   "requirement.review_viewed": a("Requirement review opened", "settings", "requirement", "view"),
-  // Ops asks an academy for a document (ACA-2444, services/platform/verification): kind, requester
+  // Ops asks an academy for a document (ACA-2444, services/platform/identity/verification): kind, requester
   // and state only. A reveal is an operator's step-up read of the full reference (licence number):
   // the record names the field and the reason, never the value, so there is nothing to mask.
   "requirement.asked": a("Requirement asked of the academy", "settings", "requirement", "create"),
@@ -1303,7 +1303,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "update",
   ),
-  // tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): closing an academy and cancelling it
+  // tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
@@ -1661,7 +1661,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
   // A member's account erased: reports' directory row, saved-report owner name and an adult
-  // athlete's own row masked (services/academorix/reports/src/modules/reports/listeners/member-erasure.listener.ts, ACA-2104); counts only.
+  // athlete's own row masked (services/academorix/insights/reports/src/modules/reports/listeners/member-erasure.listener.ts, ACA-2104); counts only.
   "reports_member.erased": a("Member's name in reports erased", "reports", "user", "delete"),
   // messaging (M10) — safeguarding evidence: kept with the thread's retention
   "message_thread.created": a(
@@ -2377,7 +2377,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
-  // seed account was signed in without its password (services/id/identity/src/database/seeders/dev-seed-sign-in.seeder.ts).
+  // seed account was signed in without its password (services/platform/identity/accounts/src/database/seeders/dev-seed-sign-in.seeder.ts).
   // Ids, the environment and the salted hash of the Cloudflare Access identity only.
   "auth.dev_sign_in": a(
     "Seed account signed in from Dev tools",
@@ -2387,7 +2387,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
-  // services/id/identity/src/modules/member/actions/member-auth.action.ts): the member id and the purpose only.
+  // services/platform/identity/accounts/src/modules/member/actions/member-auth.action.ts): the member id and the purpose only.
   "identity.member_auth_issued": a(
     "Member access issued to an AI workflow",
     "access",
@@ -2633,7 +2633,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
   ),
   "form_definition.assigned": a("Form use changed", "settings", "form_definition", "update"),
-  // Workforce (services/workforce/workforce): ids, states, kinds, flags and counts only. Never a
+  // Workforce (services/academorix/operations/shifts): ids, states, kinds, flags and counts only. Never a
   // coordinate, a note's text or a leave reason.
   "workforce_shift.created": a("Duty shift created", "scheduling", "workforce_shift", "create"),
   "workforce_shift.assigned": a("Duty shift assigned", "scheduling", "workforce_shift", "update"),
@@ -2679,7 +2679,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
-  // Media day (services/showcase/mediaday): ids, status words and counts only. Never a file
+  // Media day (services/academorix/coaching/media-day): ids, status words and counts only. Never a file
   // name, a file id, a prompt or the provider's raw error text.
   "portrait.requested": a("AI portrait requested", "development", "portrait", "create"),
   "portrait.started": a("AI portrait started", "development", "portrait", "transition"),

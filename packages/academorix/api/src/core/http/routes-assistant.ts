@@ -1,6 +1,6 @@
 /**
- * Assistant — services/academorix/assistant (capabilities, saved prompts, saved conversations) and services/platform/ai (the engine's
- * settings); apps/academorix/docs/src/internal/adr/0007-ai-engine.md. The chat stream is `assistant-chat.ts` (Realtime).
+ * Assistant — services/academorix/insights/assistant (capabilities, saved prompts, saved conversations) and services/platform/ai (the engine's
+ * settings); apps/academorix/help/src/internal/adr/0007-ai-engine.md. The chat stream is `assistant-chat.ts` (Realtime).
  * Safeguarding / medical kinds are refused server-side too.
  */
 import type { AcademorixClient } from "../client";

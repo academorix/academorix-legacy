@@ -46,8 +46,8 @@ produced by string dictionaries (`translate.ts`: English text → translation, e
 
 1. **Content first.** Write or change the document in `lib/marketing/content/docs/land/<area>.ts`
    (export `DOCS`). A document there with the same `_type` and `slug` as an earlier one (in
-   `apps/academorix/docs/src/internal/*.ts`) **replaces** it: copy the earlier document over and change it, keeping every section
-   that is still true (never drop a section silently). Never edit `apps/academorix/docs/src/internal/*.ts`, `local.ts` or the
+   `apps/academorix/help/src/internal/*.ts`) **replaces** it: copy the earlier document over and change it, keeping every section
+   that is still true (never drop a section silently). Never edit `apps/academorix/help/src/internal/*.ts`, `local.ts` or the
    registries.
 2. **Types.** An existing section type keeps its type. A new one goes in
    `schema/land/<area>.ts` (extends `SectionBase`, add it to that file's union) and in
@@ -148,9 +148,9 @@ can look at it.
 
 ## The UI standard is mandatory (owner, 14 Nov 2026)
 
-`apps/academorix/docs/src/internal/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
+`apps/academorix/help/src/internal/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
 the file; the current version (rules index, 5e, 5f, 5g) is on `build/integrate-2026-11-15`: read it
-with `git show build/integrate-2026-11-15:apps/academorix/docs/src/internal/standards/ui.md` until the branch is rebased (at least
+with `git show build/integrate-2026-11-15:apps/academorix/help/src/internal/standards/ui.md` until the branch is rebased (at least
 the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
 of 14 and 15 Nov that the file records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the
 landing's own additions are proposed in `.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
@@ -247,7 +247,7 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
 
 ## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
 
-Read `apps/academorix/docs/src/internal/standards/ui.md` section 5e "Every interactive element has every state". For this app:
+Read `apps/academorix/help/src/internal/standards/ui.md` section 5e "Every interactive element has every state". For this app:
 
 - A pressable is a HeroUI / HeroUI Pro component, a kit part (`Cta`, `More`) or a real `a` /
   `button` / `summary`; never a clickable `div`, `span` or `li`.
@@ -339,7 +339,7 @@ LandCoachStudioShowcase). Other areas use those section types and do not build t
   hidden behind a switch. What truly cannot be built inside this app (it needs a backend that does
   not exist, or it lives on another host) is reported under notBuilt with exactly what it needs.
 - Follow the boards 100%: section order, words, pictures, components, states. Do not redesign,
-  simplify or "improve". Where a board and apps/academorix/docs/src/internal/standards/ui.md disagree, the standard wins and you
+  simplify or "improve". Where a board and apps/academorix/help/src/internal/standards/ui.md disagree, the standard wins and you
   report it.
 - Status chips say what the board says. Do not add a "Coming" chip the board does not have and do
   not remove one it has.

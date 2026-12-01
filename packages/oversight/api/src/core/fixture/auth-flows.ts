@@ -15,8 +15,8 @@ import {
   type PortalSession,
   type PortalSignInStep,
   type StepUpPurpose,
-} from "../../contracts/auth";
-import type { OversightDemoApi, OfficialRole } from "../../contracts/session";
+} from "#contracts/auth";
+import type { OversightDemoApi, OfficialRole } from "#contracts/session";
 import { ApiError } from "../errors";
 import { isSuspended } from "./access";
 import { academyViewers, signInAsAcademy } from "./academy-side";

@@ -12,9 +12,9 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
-import { CountryFlag } from "../../kit/country-flag";
-import { InverseStage } from "../../kit/inverse-stage";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { CountryFlag } from "#components/land/kit/country-flag";
+import { InverseStage } from "#components/land/kit/inverse-stage";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
 import type {
   EntCrop,
   EntLabel as EntLabelData,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { FormationSlot } from "../../studio/formations";
+import type { FormationSlot } from "#core/studio/formations";
 import { VIDEO_FAKE_RESULT_V1 } from "../fixtures/result-v1";
 import { planVsActual, type PlanTrack } from "../plan-vs-actual";
 

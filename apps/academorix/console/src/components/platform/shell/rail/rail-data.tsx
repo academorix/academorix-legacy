@@ -7,7 +7,7 @@ import {
 } from "@academorix/api/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { notify } from "../../notify";
+import { notify } from "#components/platform/notify";
 
 import { movePin, readPinned, togglePin, type RailCountValues } from "./rail-model";
 

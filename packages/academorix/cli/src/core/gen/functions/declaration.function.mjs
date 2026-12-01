@@ -4,7 +4,7 @@
 // (G8). Encore sees a harmless file with no resource in it.
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
-import { finding } from "../../check/functions/findings.function.mjs";
+import { finding } from "#core/check/functions/findings.function.mjs";
 import { ENTITIES_PATH, fixedHandFiles, places } from "./layout.function.mjs";
 import {
   ACTION_KEYS,
@@ -772,7 +772,7 @@ export function validateDeclaration(d, ctx) {
       }
     }
   }
-  // G22: the event versions of the generated topics (apps/academorix/docs/src/internal/standards/event-versioning.md, from the declaration)
+  // G22: the event versions of the generated topics (apps/academorix/help/src/internal/standards/event-versioning.md, from the declaration)
   if (isObj(d.generated) && Array.isArray(d.generated.topics))
     for (const x of topicVersionProblems(d.generated.topics)) no("G22", x.path, x.message);
   // G23: `workflows: true` writes the engine's triggers; nothing else in the declaration may take their names

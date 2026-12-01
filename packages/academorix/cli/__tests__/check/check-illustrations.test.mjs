@@ -111,8 +111,8 @@ test("the repository's apps and shared packages pass with the committed allow-li
     "apps/academorix/mobile/src/app",
     "apps/academorix/mobile/src",
     "apps/academorix/ops/src",
-    "apps/sites/sites/src/app",
-    "apps/sites/sites/src",
+    "apps/sites/renderer/src/app",
+    "apps/sites/renderer/src",
     // The shared packages (`pnpm academorix check illustrations`).
     ...["packages/academorix", "packages/figentra", "packages/oversight", "packages/venue"].flatMap(
       (root) => readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),
@@ -133,13 +133,13 @@ test("the repository check reads the shared packages' src/, not the CLI or the b
       "packages/academorix/cli/src",
       "packages/academorix/docs-only",
       "packages/figentra/db/src",
-      "packages/platform/ui/src",
-      "packages/integrations/shopify/src",
+      "packages/shared/ui/core/src",
+      "packages/shared/integrations/shopify/src",
     ])
       mkdirSync(join(root, d), { recursive: true });
     assert.deepEqual(
       sharedSourceDirs(root).map((d) => d.slice(root.length + 1)),
-      ["packages/academorix/api/src", "packages/figentra/db/src", "packages/platform/ui/src"],
+      ["packages/academorix/api/src", "packages/figentra/db/src", "packages/shared/ui/core/src"],
     );
   } finally {
     rmSync(root, { recursive: true, force: true });

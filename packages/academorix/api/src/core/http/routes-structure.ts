@@ -9,9 +9,9 @@ import type { HttpRoutes, RouteContext } from "./routes";
  * honest by `routes-structure.fit.ts` (typecheck) and the contract scenarios.
  *
  *   tenancy   structure, seasons, sports, branches, regions, teams (+ create / edit), staff,
- *             the coach's teams, team detail — services/platform/tenancy/src/modules/tenancy/actions/console.action.ts
- *   iam       staff invites — services/platform/iam/src/modules/staff_invites/actions/invites.action.ts
- *   people    rosters (board, add / edit / end), the team page roster — services/academorix/people/src/modules/enrollment/actions/rosters.action.ts
+ *             the coach's teams, team detail — services/platform/identity/tenancy/src/modules/tenancy/actions/console.action.ts
+ *   iam       staff invites — services/platform/identity/iam/src/modules/staff_invites/actions/invites.action.ts
+ *   people    rosters (board, add / edit / end), the team page roster — services/academorix/academy/people/src/modules/enrollment/actions/rosters.action.ts
  *   attendance  register review = scheduling's sessions + attendance's register summaries
  *
  * Next / upcoming sessions are joined from `GET /events` (one call per screen).
@@ -361,7 +361,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // staff official photos (2026-11-14) — services/platform/tenancy/src/modules/staff/actions/staff-photos.action.ts
+  // staff official photos (2026-11-14) — services/platform/identity/tenancy/src/modules/staff/actions/staff-photos.action.ts
   myStaffPhoto: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff/me/photo",
@@ -381,7 +381,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.tenancy.removeMyStaffPhoto({ idempotencyKey: i.idempotencyKey })),
   },
-  // ACA-1473 — services/platform/tenancy/src/modules/staff/actions/staff-photo-reuse.action.ts
+  // ACA-1473 — services/platform/identity/tenancy/src/modules/staff/actions/staff-photo-reuse.action.ts
   photosElsewhere: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff/me/photo/elsewhere",

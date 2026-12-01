@@ -11,8 +11,8 @@ import type {
   PublicHandshakeResult,
   Representative,
   VisitReceipt,
-} from "../../contracts/handshake";
-import type { AcademyPersonRole } from "../../contracts/presence";
+} from "#contracts/handshake";
+import type { AcademyPersonRole } from "#contracts/presence";
 import { contentHashOf, HANDSHAKE_ROTATE_SECONDS, visitKindOf } from "../checklist";
 import { handshakeCodeMatches } from "./demo-proofs";
 import { ApiError } from "../errors";

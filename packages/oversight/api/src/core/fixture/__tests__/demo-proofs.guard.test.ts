@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import * as shared from "../../checklist";
+import * as shared from "#core/checklist/index";
 import * as fixtureEntry from "../index";
-import * as root from "../../../index";
+import * as root from "#index";
 import * as demo from "../demo-proofs";
 
 /*
@@ -72,7 +72,7 @@ describe("demo-grade proofs", () => {
 
   it("are imported in the app only by the demo's own file (src/functions/demo/device-proofs.function.ts) and by tests", () => {
     const allowed = new Set(["src/functions/demo/device-proofs.function.ts"]);
-    const app = join(repo, "apps/oversight/oversight");
+    const app = join(repo, "apps/oversight/console");
     const files = sources(join(app, "src"), (f) => !/\.test\./.test(f));
     expect(files.length).toBeGreaterThan(100);
     const offenders = files

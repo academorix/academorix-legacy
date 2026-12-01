@@ -1,4 +1,4 @@
-import type { Building } from "@academorix/venue";
+import type { Building } from "@academorix/venue-geometry";
 import {
   ArrowLeft,
   ArrowUturnCcwLeft,

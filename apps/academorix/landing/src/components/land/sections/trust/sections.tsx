@@ -17,13 +17,13 @@ import type {
   TrustPracticesSection,
 } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
-import { Stagger } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
+import { Icon } from "#components/land/brand/icon";
+import { Checks, Eyebrow, More, Picto, Section, Title } from "#components/land/kit/base";
+import { Stagger } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
-import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "#components/land/kit/country-flag";
 import { PlaceChip } from "./place-chip";
 import { resolvePlaces } from "./places";
 import { ResidencyMap } from "./residency-map";

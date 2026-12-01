@@ -23,7 +23,7 @@ const manifest = (over = {}) => ({
   ...over,
 });
 const CATALOGUE = { wearables: { minimumPlan: "starter" }, payroll: { minimumPlan: "starter" } };
-const DIRS = { wearables: "services/academorix/wearables", finance: "services/pay/finance" };
+const DIRS = { wearables: "services/academorix/coaching/wearables", finance: "services/academorix/money/finance" };
 const rules = (list) => list.map((f) => f.rule).sort();
 
 test("a clean manifest has no findings", () => {
@@ -94,7 +94,7 @@ test("importSpecifiers and encoreClientNames read the forms services use", () =>
     'import { a } from "../wearables/events";',
     'export * from "./x";',
     'const m = await import("../../y");',
-    'import { development, wearables as w, tenancy } from "~encore/clients";',
+    'import { player_development as development, wearables as w, tenancy } from "~encore/clients";',
   ].join("\n");
   assert.deepEqual(
     importSpecifiers(text).map((s) => [s.spec, s.line]),
@@ -112,22 +112,22 @@ test("importSpecifiers and encoreClientNames read the forms services use", () =>
   ]);
 });
 
-const WHOLE = [{ id: "wearables", name: "wearables", dir: "services/academorix/wearables" }];
+const WHOLE = [{ id: "wearables", name: "wearables", dir: "services/academorix/coaching/wearables" }];
 
 test("a core service or package importing a whole-service add-on is reported", () => {
   const hits = coreImports({
     addOns: WHOLE,
     files: [
       {
-        path: "services/academorix/development/a.ts",
+        path: "services/academorix/coaching/player-development/a.ts",
         text: 'import { t } from "../wearables/events";',
       },
       {
-        path: "services/pay/finance/b.ts",
+        path: "services/academorix/money/finance/b.ts",
         text: 'import { t } from "../../academorix/wearables/events";',
       },
       {
-        path: "services/platform/tenancy/c.ts",
+        path: "services/platform/identity/tenancy/c.ts",
         text: 'import { wearables } from "~encore/clients";',
       },
       {
@@ -139,9 +139,9 @@ test("a core service or package importing a whole-service add-on is reported", (
   assert.deepEqual(
     hits.map((h) => h.path),
     [
-      "services/academorix/development/a.ts",
-      "services/pay/finance/b.ts",
-      "services/platform/tenancy/c.ts",
+      "services/academorix/coaching/player-development/a.ts",
+      "services/academorix/money/finance/b.ts",
+      "services/platform/identity/tenancy/c.ts",
       "packages/academorix/x/src/d.ts",
     ],
   );
@@ -153,16 +153,16 @@ test("files inside the add-on, and unrelated imports, are not reported", () => {
     addOns: WHOLE,
     files: [
       {
-        path: "services/academorix/wearables/a.ts",
+        path: "services/academorix/coaching/wearables/a.ts",
         text: 'import { t } from "./events";\nimport { wearables } from "~encore/clients";',
       },
-      { path: "services/academorix/wearables/sub/b.ts", text: 'import { t } from "../events";' },
+      { path: "services/academorix/coaching/wearables/sub/b.ts", text: 'import { t } from "../events";' },
       {
-        path: "services/academorix/development/c.ts",
+        path: "services/academorix/coaching/player-development/c.ts",
         text: 'import { t } from "../wearables-other/x";\nimport { people } from "~encore/clients";',
       },
       {
-        path: "services/academorix/development/d.md",
+        path: "services/academorix/coaching/player-development/d.md",
         text: 'import { t } from "../wearables/events";',
       },
     ],

@@ -50,19 +50,19 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findDeclarations, generate, oxfmt } from "../../gen/gen-service.script.mjs";
-import { canonicalJson, parseDeclaration } from "../../../gen/functions/declaration.function.mjs";
-import { emitAll } from "../../../gen/functions/emit.function.mjs";
-import { loadTypeScript } from "../../../api/functions/handler-facts.function.mjs";
-import { DECLARATION_PATH } from "../../../gen/functions/layout.function.mjs";
-import { camel, kebab, walkFolder } from "../../../gen/functions/read-service.function.mjs";
+import { findDeclarations, generate, oxfmt } from "#core/scripts/gen/gen-service.script.mjs";
+import { canonicalJson, parseDeclaration } from "#core/gen/functions/declaration.function.mjs";
+import { emitAll } from "#core/gen/functions/emit.function.mjs";
+import { loadTypeScript } from "#core/api/functions/handler-facts.function.mjs";
+import { DECLARATION_PATH } from "#core/gen/functions/layout.function.mjs";
+import { camel, kebab, walkFolder } from "#core/gen/functions/read-service.function.mjs";
 import {
   convertServiceFile,
   endpointComments,
   layoutDir,
   printEndpointFile,
   proposeKey,
-} from "../../../gen/functions/write-format.function.mjs";
+} from "#core/gen/functions/write-format.function.mjs";
 
 const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../..");
 

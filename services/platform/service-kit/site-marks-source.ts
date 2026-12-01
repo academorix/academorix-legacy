@@ -3,14 +3,14 @@
  *
  * The platform decides who is verified; the website only shows the answer. This file is the whole
  * contract between the two: `SiteMarksSource`, one read, typed and small. Marketing's live data
- * reads it through ONE function (`siteMarksOf`, services/academorix/marketing/src/modules/site/services/site-marks.service.ts) and passes
+ * reads it through ONE function (`siteMarksOf`, services/academorix/comms/marketing/src/modules/site/services/site-marks.service.ts) and passes
  * what comes back through the domain's `cleanSiteMarks`, so a source can hand over more than it
  * should without any of it reaching a public page.
  *
  * DEFAULT: `NO_MARKS_SOURCE`, which returns no marks. Until the verification service registers a
  * source (`useSiteMarksSource`), no academy site shows a mark; a site never works one out. The only
  * other source in this repo is the non-production stand-in the demo seed fills
- * (services/academorix/marketing/src/modules/site/services/site-marks-demo.service.ts); production never uses it.
+ * (services/academorix/comms/marketing/src/modules/site/services/site-marks-demo.service.ts); production never uses it.
  *
  * What a source may say, and nothing else (the exact interface for whoever builds the verification
  * service is in the sites-revamp notes, MARKS-CONTRACT.md):

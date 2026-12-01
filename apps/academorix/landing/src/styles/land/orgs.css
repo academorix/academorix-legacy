@@ -4,7 +4,7 @@
    cards with a real edge and fill; no column guides, no decorative hairlines. One band is the
    page's inverse stage (`en-stage`, the kit's InverseStage: Night on a light page, Paper on a dark
    one, PAGE-TYPES 18), drawn as a panel by land.css 0d. Tokens only; logical properties;
-   everything inside @layer components. Breakpoints: 640, 768, 1024 (apps/academorix/docs/src/internal/standards/ui.md 5g.2). */
+   everything inside @layer components. Breakpoints: 640, 768, 1024 (apps/academorix/help/src/internal/standards/ui.md 5g.2). */
 @layer components {
   /* ── the page: bands, the raised colour, cards ─────────────────────────────────────────────── */
   /* the drop under a lifted card or a cut screen: soft ink on Paper, deep on Night (per scope, so a

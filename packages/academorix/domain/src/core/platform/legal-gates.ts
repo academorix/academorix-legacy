@@ -5,7 +5,7 @@
  * Gates (platform settings, operators only; the Settings Service audits every change):
  *
  *   legal.gates.clinicalNotes     T02 / L04, restricted clinical processing: the clinical notes and
- *                                 clinical injury entries of services/care/medical (diagnosis,
+ *                                 clinical injury entries of services/academorix/care/medical (diagnosis,
  *                                 treatment, scans). While closed, nothing new is written and
  *                                 nothing stored is read back; the stored records stay untouched.
  *   legal.gates.under13Accounts   L03, the UAE child digital safety decree-law: NEW athlete records
@@ -76,7 +76,7 @@ export function isUnder13(dateOfBirth: string, on: Date = new Date()): boolean {
  * Data Protection Officer's would be. A role and a role address, never a person's own details:
  * both settings are empty by default and nothing is seeded. Until the email is set, every surface
  * shows nothing here. No DPO is named: whether one is mandatory before launch is assessed first
- * (apps/academorix/docs/src/internal/runbooks/privacy-lead.md).
+ * (apps/academorix/help/src/internal/runbooks/privacy-lead.md).
  */
 export const PRIVACY_LEAD_KEYS = {
   name: "legal.privacyLead.name",

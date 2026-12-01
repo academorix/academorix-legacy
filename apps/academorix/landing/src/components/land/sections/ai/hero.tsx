@@ -10,9 +10,9 @@ import type { AiJourneyHeroSection } from "@/src/constants/marketing/content/sch
 import { LOCALE_META, copyLocale } from "@/src/functions/i18n/locale.function";
 import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
 
-import { Eyebrow, More, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { hasPhoto } from "../../kit/photo";
+import { Eyebrow, More, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { hasPhoto } from "#components/land/kit/photo";
 import type { SectionProps } from "../types";
 import { HeroCarousel, type HeroSlide } from "./hero-carousel";
 

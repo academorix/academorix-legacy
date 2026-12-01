@@ -111,7 +111,7 @@ test("private until behind Cloudflare Access (CTO 27 Nov), never serving without
   // the daily two-step count stays as a second signal behind Access
   assert.match(read("infra/figentra-ops/chatwoot/main.tf"), /job: "chatwoot-access-check"/);
   assert.match(
-    read("apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md"),
+    read("apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md"),
     /Two-step stays a second signal/,
   );
 });
@@ -204,7 +204,7 @@ test("no proxy path: a public Chatwoot needs Access, and the super admin is made
     block(rootVars, 'variable "chatwoot_behind_cloudflare_access"'),
     /var\.chatwoot_behind_cloudflare_access \|\| var\.chatwoot_public_access != true/,
   );
-  const runbook = read("apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md");
+  const runbook = read("apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md");
   assert.doesNotMatch(runbook, /chatwoot_super_admin_made = true/);
   assert.doesNotMatch(runbook, /gcloud run services proxy figentra-chatwoot/);
   assert.match(runbook, /Figentra Desk \(super admin\)/);
@@ -221,7 +221,7 @@ test("two-step for every agent: policy plus a daily count of who has not (no nam
   const check = script.slice(script.indexOf("chatwoot-access-check"));
   assert.doesNotMatch(check, /email|display_name|full_name|pluck/);
   assert.match(script, /rescue StandardError/);
-  const runbook = read("apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md");
+  const runbook = read("apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md");
   assert.match(runbook, /no setting that forces two-step/);
   assert.match(runbook, /without_two_step/);
 });
@@ -299,7 +299,7 @@ test("two-step sign-in: the MFA encryption keys come from secret names, never va
 
 test("Arabic and English: English before sign-in, Arabic per account and agent", () => {
   assert.match(env, /DEFAULT_LOCALE\s*=\s*"en"/);
-  assert.match(read("apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md"), /Arabic/);
+  assert.match(read("apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md"), /Arabic/);
 });
 
 test("files: the private bucket mounted with the runtime identity; no storage key or HMAC key anywhere", () => {
@@ -313,7 +313,7 @@ test("files: the private bucket mounted with the runtime identity; no storage ke
 });
 
 test("retention per privacy policy v1.0.1: at most 24 months after the last contact, run daily", () => {
-  const policy = read("apps/academorix/docs/src/internal/policies/legal/v1.0.1/privacy.en.md");
+  const policy = read("apps/academorix/help/src/internal/policies/legal/v1.0.1/privacy.en.md");
   assert.match(policy, /support data: your messages, call notes and anything you attach/);
   assert.match(policy, /demo and contact requests: up to 24 months after our last contact/);
   // CTO ruling 6: the period is a setting written in each tfvars (no default, no number in the job), the

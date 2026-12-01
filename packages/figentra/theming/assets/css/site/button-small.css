@@ -1,7 +1,7 @@
 /* site/button-small.css: the public site's small button, one step under the 48 px button (its key keeps a 2 px ledge, set by the site's key rule). HAND-WRITTEN.
-   A part of the academy sites' kit (apps/sites/sites: root class .ax, the st- prefix) kept in the library.
-   apps/sites/sites/src/styles/v3/20-kit.css imports it with `@import "@academorix/theming/site/button-small.css";` at the
-   place it holds in the cascade; apps/sites/sites/scripts/build-css.mjs puts the rules there, so the
+   A part of the academy sites' kit (apps/sites/renderer: root class .ax, the st- prefix) kept in the library.
+   apps/sites/renderer/src/styles/v3/20-kit.css imports it with `@import "@academorix/theming/site/button-small.css";` at the
+   place it holds in the cascade; apps/sites/renderer/scripts/build-css.mjs puts the rules there, so the
    site's sheet is the same as before the move. Tokens only (the theme's and the site's --st-*).
    Gated by test/site-css.test.ts. */
 .ax .st-btn-sm {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateResultInput, validateLineup } from "../matches";
-import type { Id } from "../../ids";
+import type { Id } from "#core/ids";
 
 describe("matches", () => {
   describe("validateResultInput", () => {

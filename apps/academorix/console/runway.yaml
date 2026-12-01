@@ -124,7 +124,7 @@ legacy:
     - packages/academorix/api/**
     - packages/academorix/brand/**
     - packages/academorix/domain/**
-    - packages/venue/venue/**
+    - packages/shared/venue-geometry/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
     - packages/figentra/collaboration/**

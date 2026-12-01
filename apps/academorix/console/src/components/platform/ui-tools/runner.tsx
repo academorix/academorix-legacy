@@ -37,7 +37,7 @@ import { useLatest } from "@/hooks/use-latest";
  * open events) and answers a status word. It never presses a control or submits anything:
  * spotlight only highlights with "Press here".
  *
- * Accessibility (ADR 0037 §8, apps/academorix/docs/src/internal/standards/ui.md "AI-driven changes and guides"): every change is
+ * Accessibility (ADR 0037 §8, apps/academorix/help/src/internal/standards/ui.md "AI-driven changes and guides"): every change is
  * announced in a polite live region; after a page change focus moves to the page's heading; an
  * opened drawer takes focus itself; spotlight never moves focus and announces the control's name;
  * under reduced motion nothing scrolls smoothly.

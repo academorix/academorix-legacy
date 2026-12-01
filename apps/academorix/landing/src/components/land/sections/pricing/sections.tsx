@@ -26,7 +26,7 @@ import type {
 } from "@/src/constants/marketing/content";
 import { faqLd } from "@/src/functions/marketing/ld.function";
 
-import { AiMark } from "../../brand/ai-mark";
+import { AiMark } from "#components/land/brand/ai-mark";
 import {
   Checks,
   Eyebrow,
@@ -37,11 +37,11 @@ import {
   Section,
   Status,
   Title,
-} from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Faq } from "../../kit/faq";
-import { RelatedFor } from "../../util/related-products";
-import { JsonLd } from "../../util/json-ld";
+} from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Faq } from "#components/land/kit/faq";
+import { RelatedFor } from "#components/land/util/related-products";
+import { JsonLd } from "#components/land/util/json-ld";
 import { FOUNDING_PLAN, FoundingPricingCallout } from "../founding/pricing-callout";
 import { foundingNow } from "../founding/load";
 import { offerText } from "../founding/offer";

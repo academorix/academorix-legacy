@@ -3,9 +3,9 @@ import type { CSSProperties } from "react";
 
 import type { ModuleHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { Land, MotionRuntime, motion, PRESS } from "../../kit/motion";
+import { Eyebrow } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { Land, MotionRuntime, motion, PRESS } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { BoardScene, Label, MarkTitle, Scene } from "./parts";
 

@@ -2,7 +2,7 @@ import { Check } from "@gravity-ui/icons";
 
 import type { RoleChecklistSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
+import { Section } from "#components/land/kit/base";
 import { ShipChip } from "../land-core";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";

@@ -11,7 +11,7 @@
 // names asked with .includes / .has; also such a helper reached as `ns.holdsRole(…)` or handed over
 // as a callback, `[a].every(seesAcademyGrants)`) admits a branch-scoped owner or admin as if it
 // held the whole academy: it asks which role the caller holds somewhere, never whether it holds a
-// permission on the record. The catalogue (apps/academorix/docs/src/internal/api/actions.json, `roleGates`, read by
+// permission on the record. The catalogue (apps/academorix/help/src/internal/api/actions.json, `roleGates`, read by
 // packages/academorix/cli/src/core/api/functions/handler-facts.function.mjs) lists the role-name gates each handler reaches.
 //
 // An exposed write that reaches one passes only when it also has, from the same catalogue row:
@@ -29,7 +29,7 @@
 // There is no allowlist: the fix is a permission on the node, an ownership check, or a reason.
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 import { LEDGER_PATH, REASONED, readCatalogue, readLedger } from "./write-permissions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -66,7 +66,7 @@ export function roleGateFindings(doc, ledger) {
         check: CHECK,
         rule: "catalogue-without-role-gates",
         severity: "error",
-        path: "apps/academorix/docs/src/internal/api/actions.json",
+        path: "apps/academorix/help/src/internal/api/actions.json",
         message: "The action catalogue carries no `roleGates` facts, so the guard cannot read it.",
         fix: "Run `pnpm academorix api catalogue`.",
       }),

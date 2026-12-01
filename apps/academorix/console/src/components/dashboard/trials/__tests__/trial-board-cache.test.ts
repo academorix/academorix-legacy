@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { TrialBoard, TrialCandidateView } from "@academorix/api";
 
-import { patchWithRollback } from "../../../platform/optimistic-model.ts";
+import { patchWithRollback } from "#components/platform/optimistic-model.ts";
 import { applyTrialMove, TRIAL_BOARD_CARDS } from "../move-rules.ts";
 
 const card = (id: string, status: string) =>

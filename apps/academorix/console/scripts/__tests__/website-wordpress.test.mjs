@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The widget set-up's WordPress tab (wave 10; board EmbedWordPress; packages/integrations/wordpress): the
+ * The widget set-up's WordPress tab (wave 10; board EmbedWordPress; packages/shared/integrations/wordpress): the
  * plugin's shortcode as the person's choices write it, that it is one the plugin accepts, and that
  * the tab's words exist in all three console languages. Part of `pnpm test`.
  */
@@ -42,7 +42,7 @@ test("a branch key the plugin would refuse is left out", () => {
 test("every widget of the set-up is a widget the plugin has a block for", () => {
   const php = readFileSync(
     new URL(
-      "../../../../../packages/integrations/wordpress/src/core/academorix-widgets/includes/widgets.php",
+      "../../../../../packages/shared/integrations/wordpress/src/core/academorix-widgets/includes/widgets.php",
       import.meta.url,
     ),
     "utf8",

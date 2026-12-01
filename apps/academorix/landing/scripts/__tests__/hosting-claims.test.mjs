@@ -496,7 +496,7 @@ test("no page, legal text or language dictionary says the data is on Neon", () =
   for (const v of ["v1.0", "v2.2"])
     for (const f of readdirSync(join(legal, v)).filter((x) => x.endsWith(".md")))
       if (NEON.test(readFileSync(join(legal, v, f), "utf8")))
-        bad.push(`apps/academorix/docs/src/internal/policies/legal/${v}/${f}`);
+        bad.push(`apps/academorix/help/src/internal/policies/legal/${v}/${f}`);
   assert.deepEqual(bad, []);
 });
 

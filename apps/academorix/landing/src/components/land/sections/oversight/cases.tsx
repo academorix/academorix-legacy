@@ -5,7 +5,7 @@
  */
 import { Check } from "@gravity-ui/icons";
 
-import { Eyebrow } from "../../kit/base";
+import { Eyebrow } from "#components/land/kit/base";
 import type { OvsCasesSection } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

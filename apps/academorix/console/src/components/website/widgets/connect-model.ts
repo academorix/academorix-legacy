@@ -7,7 +7,7 @@ import { WIDGET_CONNECT_SECRET_PATTERN, isWidgetConnectPlatform } from "@academo
 
 /*
  * Connecting a WordPress plugin or a Shopify app, the console's side (boards EmbedWordPress,
- * EmbedShopify, EmbedUsage; apps/academorix/docs/src/internal/integrations/connect-contract.md). Pure, so the approval page's
+ * EmbedShopify, EmbedUsage; apps/academorix/help/src/internal/integrations/connect-contract.md). Pure, so the approval page's
  * states, the address the sign-in brings a person back to, and the cards' grouping are tested
  * without a browser.
  *
@@ -96,7 +96,7 @@ export function connectCards(
 /**
  * The Install steps, in the order a person does them; the words are `connect.steps.*`. Both
  * platforms start a connection from the other side that an admin allows on the approval page:
- * the WordPress plugin from its settings, the Shopify app (packages/integrations/shopify/academorix-app)
+ * the WordPress plugin from its settings, the Shopify app (packages/shared/integrations/shopify/academorix-app)
  * from its screen in Shopify admin, where the shop owner presses Connect.
  */
 export const INSTALL_STEPS: Record<WidgetConnectPlatform, readonly string[]> = {

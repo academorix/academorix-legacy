@@ -5,8 +5,8 @@ import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import { useMemo, type ReactNode } from "react";
 
-import { dropPendingAppIcon } from "../../functions/app-icon.function";
-import { secureKV } from "../../functions/appearance.function";
+import { dropPendingAppIcon } from "#functions/app-icon.function";
+import { secureKV } from "#functions/appearance.function";
 import { AvatarPageProvider } from "../avatar-page/avatar-page";
 import { useSession } from "../session/session";
 

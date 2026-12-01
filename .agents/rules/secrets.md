@@ -10,7 +10,7 @@ Two kinds, two mechanisms. Never a third.
 - **Adding an application secret** (an agent's job): declare `secret("NAME")` in the service, name the key and its purpose in your report. **Setting, rotating or deleting a value is a human's job.** Never write a value into a file, a test, a fixture, a log, a comment, or a chat message.
 - **Adding a developer token**: add the `KEY=` line with a one-line comment to `.env.example`, reference it in `.mcp.json` as bare `$KEY` (not `${KEY}` — Claude Code expands that form itself and disables the server when unset), and say so in your report.
 - **Worker secrets** (a Cloudflare Worker's own secrets, never an Encore secret): the Shopify embedded app
-  (`packages/integrations/shopify/academorix-app`) reads two, named `SHOPIFY_API_KEY` (the app's client id) and
+  (`packages/shared/integrations/shopify/academorix-app`) reads two, named `SHOPIFY_API_KEY` (the app's client id) and
   `SHOPIFY_API_SECRET` (its client secret; it signs session tokens and webhooks). A human sets both in Infisical
   (`/apps/shopify-app`, env `staging` or `prod`) and copies them to the Worker with
   `pnpm academorix secrets sync-shopify-app <staging|prod>`; never `wrangler secret put` by hand with a typed

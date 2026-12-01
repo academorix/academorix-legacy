@@ -229,7 +229,7 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => (id) => wire(c.enc.notifications.markAnnouncementRead(id)),
   },
 
-  // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
+  // --- safety core (services/academorix/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
   familySafety: {
     service: "safety",
     endpoint: "GET /safety/family",
@@ -550,7 +550,7 @@ export const OPS_ROUTES: HttpRoutes = {
       wire(c.enc.safety.discardEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
   },
 
-  // --- medical (services/care/medical, its own database): status counts + clearance status only ------
+  // --- medical (services/academorix/care/medical, its own database): status counts + clearance status only ------
   medicalRoster: {
     service: "medical",
     endpoint: "GET /medical/roster",
@@ -562,7 +562,7 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => async (teamId) => wire((await c.enc.medical.teamMedicalStatus(teamId)).athletes),
   },
 
-  // --- documents (services/care/documents) + files (services/platform/files, private bucket) ------------------
+  // --- documents (services/academorix/care/documents) + files (services/platform/files, private bucket) ------------------
   documentQueue: {
     service: "documents",
     endpoint: "GET /documents/queue",

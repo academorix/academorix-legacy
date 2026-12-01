@@ -70,7 +70,7 @@ export interface DemoFailureCopy {
 }
 
 /**
- * The small words of the form's pickers (apps/academorix/docs/src/internal/standards/ui.md, "Choosing a value"): the country
+ * The small words of the form's pickers (apps/academorix/help/src/internal/standards/ui.md, "Choosing a value"): the country
  * is a picker without search, the sports a picker in multiple mode with chips. On a phone both
  * open as a bottom sheet.
  */

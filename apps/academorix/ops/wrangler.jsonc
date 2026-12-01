@@ -4,7 +4,7 @@
 // No secrets: the Worker holds no credential; the operator session lives in host-only cookies.
 //
 // ACA-2140: the ops console is reachable ONLY on hosts that Cloudflare Access covers
-// (apps/academorix/docs/src/internal/runbooks/ops-access.md). So no environment has a workers.dev address
+// (apps/academorix/help/src/internal/runbooks/ops-access.md). So no environment has a workers.dev address
 // (`workers_dev: false`) or version preview URLs (`preview_urls: false`): both would be a way in
 // that Access does not stand in front of. wrangler does not inherit either key, so every env
 // repeats them; workers/platform/edge/src/__tests__/edge.test.ts pins this.
@@ -37,7 +37,7 @@
       "routes": [{ "pattern": "staging.ops.academorix.com", "custom_domain": true }],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
-    // 2026-11-13; apps/academorix/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
+    // 2026-11-13; apps/academorix/help/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
     // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
     // ops.academorix.online is in the same Access application as the two hosts above.
     "staging-aws": {

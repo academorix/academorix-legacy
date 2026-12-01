@@ -2,7 +2,7 @@
 // Purpose: pins which Assistant answer rows carry a match-video time the answer can turn into a jump.
 // Boundary: pure functions only.
 // Runtime: node --test
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

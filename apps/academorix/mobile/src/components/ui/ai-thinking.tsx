@@ -7,7 +7,7 @@ import { useReducedMotion } from "@/src/components/motion/motion";
 import { AiMark } from "./ai-mark";
 
 /**
- * Academorix AI is thinking (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 8): the AI mark with its
+ * Academorix AI is thinking (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI", point 8): the AI mark with its
  * bars sprinting one after another, and the words ("Thinking…" by default), so the state never
  * rests on motion alone. Still under reduced motion. Announced politely once.
  */

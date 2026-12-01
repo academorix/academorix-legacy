@@ -2,7 +2,7 @@ import { Check } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
 /*
- * The chosen item's mark (apps/academorix/docs/src/internal/standards/ui.md "Selected / current": the accent-soft fill, its 1 px
+ * The chosen item's mark (apps/academorix/help/src/internal/standards/ui.md "Selected / current": the accent-soft fill, its 1 px
  * accent-tint ring "and its mark (check, filled dot)"). The tint is not a contrast edge, so a chosen
  * item never shows by colour alone (WCAG 1.4.1, 1.4.11): an item whose words take the strong weight
  * needs nothing more, and every other one (an icon, a picture, a row or a card whose words keep their

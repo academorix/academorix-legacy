@@ -60,7 +60,7 @@ Build-time values live in **EAS environment variables** (`development`, `preview
 not in `eas.json`; each build profile names its environment. `preview` (internal) and `staging`
 (TestFlight) both use the `preview` environment (staging API); `production` uses `production`.
 Profiles, workflows, OTA channels and the release runbook:
-[`apps/academorix/docs/src/internal/runbooks/mobile-release.md`](../docs/src/internal/runbooks/mobile-release.md).
+[`apps/academorix/help/src/internal/runbooks/mobile-release.md`](../help/src/internal/runbooks/mobile-release.md).
 
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
@@ -107,7 +107,7 @@ eas build --profile preview --platform ios     # install from the build page / Q
 
 `staging` is the store build of the same configuration (staging API), sent to TestFlight by the
 `staging` EAS Workflow, which is started by hand (`workflow_dispatch` only; it does not run on a push
-to `main`) — see [`apps/academorix/docs/src/internal/runbooks/mobile-release.md`](../docs/src/internal/runbooks/mobile-release.md).
+to `main`) — see [`apps/academorix/help/src/internal/runbooks/mobile-release.md`](../help/src/internal/runbooks/mobile-release.md).
 
 ## Card payments (Stripe test mode)
 

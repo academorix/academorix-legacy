@@ -2,7 +2,7 @@
 # academorix-prod and its children's data (CTO ruling 1, 27 Nov). The ONLY environment of this root (owner
 # decision 27 Nov: no staging ops infra). Nothing here is applied until the bootstrap has run, the owner has
 # set the apply switch after the cost yes and approved the production run; an app serves only after the
-# owner's cost yes for it (apps/academorix/docs/src/internal/runbooks/figentra-ops-cost.md).
+# owner's cost yes for it (apps/academorix/help/src/internal/runbooks/figentra-ops-cost.md).
 environment = "production"
 project     = "figentra-ops"
 region      = "me-central1"
@@ -23,42 +23,42 @@ redis_memory_gb      = 1
 redis_transit_encryption_mode = "SERVER_AUTHENTICATION"
 
 # The Cloud SQL Auth Proxy sidecar stays at 1 vCPU; a quarter vCPU (cost lever 1) would be a separate, later
-# change (apps/academorix/docs/src/internal/runbooks/figentra-ops-cost.md section 8).
+# change (apps/academorix/help/src/internal/runbooks/figentra-ops-cost.md section 8).
 cloud_sql_proxy_cpu    = "1"
 cloud_sql_proxy_memory = "256Mi"
 
 # Nothing serves yet: each app is added after the owner's yes and its secret values in Infisical.
 serve = {}
-# CTO ruling 4: no app serves before the owner's database ownership step (apps/academorix/docs/src/internal/runbooks/gcp-infra.md
+# CTO ruling 4: no app serves before the owner's database ownership step (apps/academorix/help/src/internal/runbooks/gcp-infra.md
 # section 13.6); set db_ownership_done = true here in a pull request once it is done and checked.
 db_ownership_done = false
 
 # Access, CTO ruling 1 (27 Nov):
 # GlitchTip takes SDK events from the internet; its web UI goes behind Cloudflare Access with the ingest
-# paths left out (apps/academorix/docs/src/internal/runbooks/gcp-glitchtip.md section 2).
+# paths left out (apps/academorix/help/src/internal/runbooks/gcp-glitchtip.md section 2).
 public_ingestion = true
 # Chatwoot (CTO 27 Nov, replacing "public for the widget and API"): the whole of desk.figentra.com sits
 # behind a Cloudflare Access Allow application; nothing is reachable until it exists. The super admin is made
 # through the same load balancer behind its own admin-only Access application (named admins, MFA, 1h), no
-# proxy (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 2; the Access definitions in
-# apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md).
+# proxy (apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md section 2; the Access definitions in
+# apps/academorix/help/src/internal/runbooks/figentra-ops-cloudflare-access.md).
 chatwoot_public_access            = false
 chatwoot_behind_cloudflare_access = false
 # Twenty starts closed: sign-up closed and nothing reachable. The setup window (sign-up open) is opened by a
 # pull request only once Twenty is public behind Cloudflare Access with the admin-only setup application, and
-# closed again when the first workspace exists (apps/academorix/docs/src/internal/runbooks/gcp-twenty.md section 2).
+# closed again when the first workspace exists (apps/academorix/help/src/internal/runbooks/gcp-twenty.md section 2).
 twenty_public_access = false
 twenty_setup_window  = false
 
 # Chatwoot keeps a support conversation this many days after its last activity (CTO ruling 6). 730 follows
 # privacy policy v1.0 section 11's contact line; no clause names support conversations, so the owner and
-# counsel confirm it (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 5).
+# counsel confirm it (apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md section 5).
 chatwoot_retention_days = 730
 
 # The load-balancer path (CTO 27 Nov, infra/figentra-ops/lb.tf): Cloud Armor admits these ranges ONLY.
 # Copied by hand from https://www.cloudflare.com/ips/ (https://www.cloudflare.com/ips-v4 and
 # https://www.cloudflare.com/ips-v6), read 27 Nov 2026; never fetched at plan time. When Cloudflare publishes
-# a change, a pull request updates this list (apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md section 5).
+# a change, a pull request updates this list (apps/academorix/help/src/internal/runbooks/figentra-ops-cloudflare-access.md section 5).
 cloudflare_ip_ranges = [
   "173.245.48.0/20",
   "103.21.244.0/22",

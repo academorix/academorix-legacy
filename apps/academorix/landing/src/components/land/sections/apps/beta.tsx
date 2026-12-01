@@ -8,7 +8,7 @@ import { getDownloadLinks } from "@/src/functions/marketing/desktop-release.func
 import { APP_LINKS, STORE_URLS } from "@/src/functions/marketing/site.function";
 import { inReviewWord } from "@/src/functions/marketing/status-words.function";
 
-import { Checks, Head, Section } from "../../kit/base";
+import { Checks, Head, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { BetaForm } from "./beta-form";
 import { StoreBadges } from "./store-badges";

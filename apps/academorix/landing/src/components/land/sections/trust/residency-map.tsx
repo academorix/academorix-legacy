@@ -36,8 +36,8 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } f
 
 import type { TrustResidencyMap } from "@/src/constants/marketing/content";
 
-import { useDemoInView } from "../../kit/in-view";
-import { CountryFlag as Flag } from "../../kit/country-flag";
+import { useDemoInView } from "#components/land/kit/in-view";
+import { CountryFlag as Flag } from "#components/land/kit/country-flag";
 import { LegendKey, MapDrawing } from "./map-drawing";
 import { PointPopover } from "./map-popover";
 import { PlaceChip } from "./place-chip";

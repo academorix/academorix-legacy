@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Purpose: report where the tracked files drift from apps/academorix/docs/src/internal/standards/repo-layout.md (ADR 0052); `--strict` is the blocking gate (ACA-2841, Window B).
+// Purpose: report where the tracked files drift from apps/academorix/help/src/internal/standards/repo-layout.md (ADR 0052); `--strict` is the blocking gate (ACA-2841, Window B).
 // Boundary: reads `git ls-files` and the text of tracked files only; never writes, moves or edits a file.
 // Runtime: Node 24, no dependencies (`pnpm academorix structure check --strict`, the ci.yml step "Repository layout (strict, blocking …)").
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md sections 1 to 7 and 9.
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md sections 1 to 7 and 9.
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure check                 a summary per rule, with counts
 //   node packages/academorix/cli/bin/academorix.mjs structure check --json          every finding: [{ rule, path, message }]
@@ -26,7 +26,7 @@
 //                   when its tests run on Vitest (a `vitest` call in its package.json scripts), and
 //                   only then: a unit whose tests run on `node --test`, jiti or Playwright has no such file
 //   test-location   a `*.test.*` / `*.spec.*` file outside a `__tests__/` folder (fixtures skipped; the
-//                   e2e unit, apps/e2e, is skipped: its specs sit in the folder of their journey)
+//                   e2e unit, apps/academorix/journeys, is skipped: its specs sit in the folder of their journey)
 //   service-database  a service whose database is not in the one form: declared in src/database/database.ts beside
 //                   src/database/migrations, re-exported by src/infra/database.ts (core/structure/services-database-form.function.mjs);
 //                   judged by path always, and by the text of the two files and a second `new SQLDatabase(` when
@@ -38,14 +38,14 @@
 //                   tool config, package docs, public/, __tests__/ and scripts/ (owner rule b); services, packages and workers
 //                   have their own src/ folders (core/structure/layout-units.function.mjs)
 //   product-placement  a unit that is not at <layer>/<product>/<unit> with a product key of .generated/product-map.json
-//                   (packages/figentra/* and packages/integrations/* are shared scopes; apps/e2e stays top-level)
+//                   (packages/figentra/* and packages/integrations/* are shared scopes; apps/academorix/journeys stays top-level)
 //   stale-path      a tracked file that names a path a move has taken away (needs the reader: the command line has it)
 //   shim            a temporary shim left at an old path
 //
 // What a unit is (decided from how the repo is laid out on 19 Nov 2026):
 //   - an app: `apps/<name>` with a package.json (a package.json deeper inside an app, such as
 //     apps/academorix/console/src-tauri/e2e, is part of that app, not a unit of its own);
-//   - a worker: `workers/<name>` with a package.json (workers/vision/video-analysis is Python today and has
+//   - a worker: `workers/<name>` with a package.json (workers/academorix/vision-worker is Python today and has
 //     none, so it is not read as a unit until it gets one);
 //   - a package: any folder under packages/ with a package.json (the families nest:
 //     packages/<family>/<name>, and deeper);
@@ -61,22 +61,22 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { databaseFormFindings } from "../../structure/functions/services-database-form.function.mjs";
+import { databaseFormFindings } from "#core/structure/functions/services-database-form.function.mjs";
 import {
   findUnits,
   layoutFindings,
   placementFindings,
   productKeys,
   productOfUnits,
-} from "../../structure/functions/layout-units.function.mjs";
+} from "#core/structure/functions/layout-units.function.mjs";
 import {
   kindSuffixFindings,
   namingFindings,
-} from "../../structure/functions/layout-naming.function.mjs";
+} from "#core/structure/functions/layout-naming.function.mjs";
 import {
   shimFindings,
   stalePathFindings,
-} from "../../structure/functions/stale-paths.function.mjs";
+} from "#core/structure/functions/stale-paths.function.mjs";
 
 export { findUnits };
 
@@ -165,9 +165,9 @@ export const ROOT_FOLDERS = [
 /** Where a root folder outside the list goes, when the standard says so. */
 const ROOT_FOLDER_HINTS = {
   ci: "merges into tools/ci/ (section 8, stage 1)",
-  docs: "goes: every document, the ADRs included, lives in apps/academorix/docs/src/internal/ (sections 1 and 8)",
+  docs: "goes: every document, the ADRs included, lives in apps/academorix/help/src/internal/ (sections 1 and 8)",
   ".opencode": "is deleted (section 8)",
-  tests: "open point (section 10): recommended to become the apps/e2e unit",
+  tests: "open point (section 10): recommended to become the apps/academorix/journeys unit",
 };
 
 /**
@@ -226,7 +226,7 @@ const UNIT_FILES = [
 const SERVICE_FILES = ["README.md", "AGENTS.md", "CHANGELOG.md"];
 
 /** The units whose whole job is tests: a spec sits in the folder of its journey, not in `__tests__/` (section 7). */
-export const E2E_UNITS = new Set(["apps/e2e"]);
+export const E2E_UNITS = new Set(["apps/academorix/journeys"]);
 
 const BANNED = new Set(["lib", "utils", "helpers"]);
 const TS_FILE = /\.[cm]?tsx?$/;
@@ -442,8 +442,8 @@ export function limitTo(findings, unit) {
 export function summary(findings, { examples = 3, strict = false } = {}) {
   const lines = [
     strict
-      ? "Repository layout (strict; apps/academorix/docs/src/internal/standards/repo-layout.md)"
-      : "Repository layout (report only; apps/academorix/docs/src/internal/standards/repo-layout.md)",
+      ? "Repository layout (strict; apps/academorix/help/src/internal/standards/repo-layout.md)"
+      : "Repository layout (report only; apps/academorix/help/src/internal/standards/repo-layout.md)",
   ];
   const width = Math.max(...RULES.map((r) => r.label.length));
   for (const r of RULES) {

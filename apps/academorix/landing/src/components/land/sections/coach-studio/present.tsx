@@ -4,9 +4,9 @@ import type { CSSProperties } from "react";
 
 import type { StudioPresentSection } from "@/src/constants/marketing/content";
 
-import { Cap, Eyebrow, Section } from "../../kit/base";
-import { Lift, TabletFrame } from "../../kit/frames";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { Cap, Eyebrow, Section } from "#components/land/kit/base";
+import { Lift, TabletFrame } from "#components/land/kit/frames";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
 import type { SectionProps } from "../types";
 
 /**

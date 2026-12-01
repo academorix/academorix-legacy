@@ -13,7 +13,7 @@ import { logOperatorAction } from "../../operator_roster/services/trail.service"
 
 /*
  * Operator-started academy erasure (ACA-2110; pilot agreement v1.3 clause 9.3,
- * apps/academorix/docs/src/internal/policies/tenant-erasure.md). The exit path when an academy's agreement ends and it does
+ * apps/academorix/help/src/internal/policies/tenant-erasure.md). The exit path when an academy's agreement ends and it does
  * not continue: an operator closes the academy for it, which starts the same chain as the owner's
  * own closure — `closing` (read-only, the owner may still cancel) → `due` → every service's
  * erasure run, files' objects first (services/platform/files/src/modules/files/listeners/erasure.listener.ts) → `erased`.

@@ -5,8 +5,8 @@ import type {
   StandardVersionField,
   StandardVersionRow,
   VersionPair,
-} from "../../contracts/standardcompare";
-import type { PackStandardRow, StandardPackView } from "../../contracts/standards";
+} from "#contracts/standardcompare";
+import type { PackStandardRow, StandardPackView } from "#contracts/standards";
 import { ApiError } from "../errors";
 import { DRAFT, PACK_IN_FORCE_ID } from "./standards-data";
 import { graceIn, measureOf, packView } from "./standards";

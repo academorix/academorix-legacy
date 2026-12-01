@@ -1,4 +1,4 @@
-import type { AuthApi, MySession } from "../../contracts/auth";
+import type { AuthApi, MySession } from "#contracts/auth";
 import { ApiError } from "../errors";
 import { LOCAL_NOW } from "./base";
 import { recordAudit } from "./admin-state";

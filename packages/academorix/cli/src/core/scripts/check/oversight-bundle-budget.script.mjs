@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Oversight bundle-size budget (modelled on console-bundle-budget.mjs). Run after `pnpm --filter @academorix/oversight build`.
+// Oversight bundle-size budget (modelled on console-bundle-budget.mjs). Run after `pnpm --filter @academorix/oversight-console build`.
 //
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget            check against the budget (exit 1 if over)
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --report   print sizes only
@@ -7,7 +7,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --lock     set the initial budget to the measured size
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --ratchet  after an Oversight version bump: initial budget -5%
 //
-// Measures gzip size of the emitted JS and CSS in apps/oversight/oversight/dist/assets (source maps,
+// Measures gzip size of the emitted JS and CSS in apps/oversight/console/dist/assets (source maps,
 // the service worker and workbox runtime excluded). Three numbers:
 //   - initial: what the first page load downloads, i.e. the entry script, its modulepreloads
 //     and the stylesheets that dist/index.html references. This is the budget users feel.
@@ -106,7 +106,7 @@ function measure() {
   const dist = i > 0 ? process.argv[i + 1] : join(root, "apps", "oversight", "oversight", "dist");
   const assets = join(dist, "assets");
   if (!existsSync(assets)) {
-    console.error(`No build output at ${assets}. Run: pnpm --filter @academorix/oversight build`);
+    console.error(`No build output at ${assets}. Run: pnpm --filter @academorix/oversight-console build`);
     process.exit(2);
   }
   const files = readdirSync(assets).filter((f) => /\.(js|css)$/.test(f));

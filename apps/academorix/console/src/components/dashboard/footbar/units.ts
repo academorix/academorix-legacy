@@ -1,7 +1,7 @@
 /*
  * Display conversions for wearable metrics. Storage and the API stay SI (m, s, m/s); the
  * console shows the academy's unit system (setting `units.system`, Settings → General → Units,
- * read through `useUnitFormat`). Metric mirrors packages/academorix/footbar/src/core/epts/units.ts so the console
+ * read through `useUnitFormat`). Metric mirrors packages/shared/integrations/footbar/src/core/epts/units.ts so the console
  * doesn't take a dependency on the provider adapter.
  */
 

@@ -14,8 +14,8 @@ import type {
   WlTrySection,
 } from "@/src/constants/marketing/content";
 
-import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
-import { RelatedFor } from "../../util/related-products";
+import { Eyebrow, More, Section, Status, Title } from "#components/land/kit/base";
+import { RelatedFor } from "#components/land/util/related-products";
 import type { SectionProps } from "../types";
 import { TryColour } from "./try-colour";
 

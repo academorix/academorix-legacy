@@ -4,10 +4,10 @@ import type { Dispatch } from "react";
 import { useT } from "@/components/i18n/i18n";
 import { useLatest } from "@/hooks/use-latest";
 
-import { autoMap } from "../../import-csv";
-import { uploadProblem, type ImportCheck } from "../../import-drawer-model";
-import { importKeys } from "../../import-route-model";
-import { errorSentence } from "../../notify";
+import { autoMap } from "#components/platform/import-csv";
+import { uploadProblem, type ImportCheck } from "#components/platform/import-drawer-model";
+import { importKeys } from "#components/platform/import-route-model";
+import { errorSentence } from "#components/platform/notify";
 import { MapStep } from "../import/map-step";
 import { UploadStep } from "../import/upload-step";
 import { useImportData, useImportFixes } from "../import/use-import-data";

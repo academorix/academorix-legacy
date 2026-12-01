@@ -3,7 +3,7 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
-import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
+import { REGISTRY_SPORT_COUNT } from "#constants/marketing/content/sport-counts.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

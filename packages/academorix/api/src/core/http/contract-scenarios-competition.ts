@@ -4,7 +4,7 @@ import type { Scenario } from "./contract-scenarios";
  * Contract scenarios for the competition lane: competitions, fixtures, and the coach's load
  * reports. Spread into `SCENARIOS` (contract-scenarios.ts); recorded by `smoke:http --record`
  * (after `/dev/seed-competition`), replayed by `contract.test.ts`. Reads only — ids come from
- * earlier reads; results and rescheduling are exercised by services/competitions/competition's own tests.
+ * earlier reads; results and rescheduling are exercised by services/academorix/coaching/competitions's own tests.
  */
 
 const DAY = 86_400_000;

@@ -12,7 +12,7 @@ import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 
-import { useExampleState } from "../../../kit/example-picture";
+import { useExampleState } from "#components/land/kit/example-picture";
 
 type Face = "drawn" | "front" | "back";
 

@@ -20,18 +20,18 @@ import type {
   PersonLinksOverviewWire,
   PersonLinkViewWire,
   SharedRecordWire,
-} from "../../../id/person-registry/src/modules/person_registry/actions/views.action";
+} from "../../identity/person-registry/src/modules/person_registry/actions/views.action";
 import type {
   ConnectStartWire,
   WearableConnectionViewWire,
-} from "../../../academorix/wearables/src/modules/wearables/actions/connect.action";
-import type { EptsQuoteWire } from "../../../academorix/wearables/src/modules/wearables/actions/epts.action";
-import type { EptsTimelineWire } from "../../../academorix/wearables/src/modules/wearables/functions/epts-view.function";
-import type { FootbarIntegrationWire } from "../../../academorix/wearables/src/modules/wearables/services/integration.service";
+} from "../../../academorix/coaching/wearables/src/modules/wearables/actions/connect.action";
+import type { EptsQuoteWire } from "../../../academorix/coaching/wearables/src/modules/wearables/actions/epts.action";
+import type { EptsTimelineWire } from "../../../academorix/coaching/wearables/src/modules/wearables/functions/epts-view.function";
+import type { FootbarIntegrationWire } from "../../../academorix/coaching/wearables/src/modules/wearables/services/integration.service";
 import type {
   WearableSessionDetailWire,
   WearableSessionRowWire,
-} from "../../../academorix/wearables/src/modules/wearables/services/sessions.service";
+} from "../../../academorix/coaching/wearables/src/modules/wearables/services/sessions.service";
 
 /*
  * Contract drift check for wearables (Footbar) and person-registry's Academorix ID links (type

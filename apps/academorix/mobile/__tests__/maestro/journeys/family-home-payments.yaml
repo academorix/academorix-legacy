@@ -1,5 +1,5 @@
 # J1 — Family core journey, Sara Al Mansoori (guardian of Adam and Layla, pays Adam's membership).
-# Spec 050 (apps/academorix/docs/src/internal/specs/050-mobile-e2e), criteria 6.1, 6.2, 10.3.
+# Spec 050 (apps/academorix/help/src/internal/specs/050-mobile-e2e), criteria 6.1, 6.2, 10.3.
 # SCAFFOLD — written against labels that exist in the code today, NOT yet run (task 7.5).
 #
 # sign in → Home → RSVP "going" for the first reply owed → Schedule → Progress → Payments
@@ -11,7 +11,7 @@
 # (src/app/family/(payments)/payments.tsx Section); "Invoice <number> …" (invoice row
 # accessibilityLabel); "Total" (src/app/invoices/[id].tsx). Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 #
-# Prerequisites: seeded backend (apps/academorix/docs/src/internal/runbooks/testing.md); Sara has ≥ 1 RSVP owed and ≥ 1 open invoice
+# Prerequisites: seeded backend (apps/academorix/help/src/internal/runbooks/testing.md); Sara has ≥ 1 RSVP owed and ≥ 1 open invoice
 # (seed expectations, task 4.5). Run:
 #   maestro test -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" [-e EMAIL_SARA=…] \
 #     apps/academorix/mobile/__tests__/maestro/journeys/family-home-payments.yaml

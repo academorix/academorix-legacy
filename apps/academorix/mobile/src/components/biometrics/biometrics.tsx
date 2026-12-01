@@ -9,11 +9,11 @@ import { Icon } from "@/src/components/ui/icon";
 import { Title } from "@/src/components/ui/typography";
 
 import { useT } from "../i18n/i18n";
-import type { T } from "../../types/message.type";
+import type { T } from "#types/message.type";
 
-import { PAYMENTS_KEY, UNLOCK_KEY } from "../../functions/biometric-keys.function";
-import { noteDeskActivity } from "../../functions/desk-activity.function";
-import { biometricGate } from "../../functions/identity.function";
+import { PAYMENTS_KEY, UNLOCK_KEY } from "#functions/biometric-keys.function";
+import { noteDeskActivity } from "#functions/desk-activity.function";
+import { biometricGate } from "#functions/identity.function";
 
 /*
  * Face ID preferences + the two uses of the BiometricGate:

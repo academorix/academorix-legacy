@@ -22,11 +22,11 @@ import type { ReactNode } from "react";
 
 import type { AoHeroBase, IconKey } from "@/src/constants/marketing/content";
 
-import { Chip, More, Picto, Status } from "../../../kit/base";
-import { Cta } from "../../../kit/cta";
-import { SiteLink } from "../../../kit/link";
-import { Roll } from "../../../kit/motion";
-import type { SiteContext } from "../../types";
+import { Chip, More, Picto, Status } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { SiteLink } from "#components/land/kit/link";
+import { Roll } from "#components/land/kit/motion";
+import type { SiteContext } from "#components/land/sections/types";
 import { AoMarked } from "./marked";
 import { AddOnNotify } from "./notify";
 import { AddOnSubnav } from "./subnav";

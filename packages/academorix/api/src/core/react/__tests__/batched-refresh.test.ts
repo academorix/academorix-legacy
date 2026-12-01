@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "../../errors";
+import { ApiError } from "#core/errors";
 import { batchedRefresh, isDataWrite, refreshOnWrites } from "../batched-refresh";
 
 describe("batchedRefresh", () => {

@@ -27,7 +27,7 @@ import {
   type LibraryDoc,
   type PostDoc,
   type PricingPlansSection,
-} from "../../../constants/marketing/content";
+} from "#constants/marketing/content/index";
 import { SITE_NAME } from "../site.function";
 import { renderOgCard, type OgCardInput } from "./card.function";
 import { aed } from "./frames.function";

@@ -1,6 +1,6 @@
 import type { DashboardWidgetInstance } from "@academorix/domain";
 
-import { sortNeedsYou, waitingItems } from "../../platform/activity/activity-model";
+import { sortNeedsYou, waitingItems } from "#components/platform/activity/activity-model";
 
 /*
  * Role homes (R1-20, R1-31, R1-44): which starting layout (a "home kind") a console role lands

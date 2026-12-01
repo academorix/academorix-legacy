@@ -2,7 +2,7 @@
 // Purpose: keeps a service's cron jobs, buckets and secrets in src/infra (cron.ts, buckets.ts, secrets.ts) instead of in the files that use them, the way the database, topics and keyspaces already are.
 // Boundary: moves the top-level `const x = new CronJob(...)`, `new Bucket(...)` and `secret("Name")` statements of a service's src and of its root encore.service.ts (not its tests, not src/infra); resource names and arguments are never touched; the old place imports or re-exports what other files still name; a second run changes nothing.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { codeFiles } from "./move-engine.function.mjs";

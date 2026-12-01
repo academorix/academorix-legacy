@@ -9,7 +9,7 @@ The Sanity Studio (v6) for the landing site (`apps/academorix/landing`): the wor
    then the schema here, then run the seed and typegen (`pnpm --filter @academorix/cms seed`, `typegen`);
    commit the regenerated landing's `sanity.types.ts` (`schema.json` is ignored by git).
 2. **Fifteen languages** (`env.ts` `LANGUAGES`). A new field is localised like its siblings; Arabic stays complete.
-3. **Legal documents are read-only here.** The landing serves them from `apps/academorix/docs/src/internal/policies/legal/`; the Studio shows
+3. **Legal documents are read-only here.** The landing serves them from `apps/academorix/help/src/internal/policies/legal/`; the Studio shows
    them with a "Read-only: from repo" badge. A legal change is a new approved version in the repo, then the
    owner runs `scripts/republish-legal-from-repo.ts` (dry run first).
 4. **No secret and no token in this repo.** The project id and dataset are public configuration; any token is set

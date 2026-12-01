@@ -1,7 +1,7 @@
 import { TRIAL_DAYS, notificationIntent, trialNoticeStage } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 
-import { trialReminder, type TrialReminderV1 } from "../../../../../tenancy/src/infra/topics";
+import { trialReminder, type TrialReminderV1 } from "../../../../../identity/tenancy/src/infra/topics";
 import { deliverIntent } from "../services/core.service";
 
 /*

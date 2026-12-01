@@ -7,7 +7,7 @@ import { addLabelKey } from "../pass-model";
 
 /*
  * M13 (HIGH RISK, a child's name on a pass; owner decision 18 Nov): the pass carries the child's FIRST
- * NAME only (the server's `passMemberName`, services/pay/wallet) and the words say so; they promise
+ * NAME only (the server's `passMemberName`, services/academorix/money/wallet) and the words say so; they promise
  * nothing that is not built: no reader at the gate, no gate scan, no instant removal from Wallet; and the
  * phone never offers an Apple Wallet file (M15), so no button says so.
  */

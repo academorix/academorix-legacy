@@ -17,11 +17,11 @@ import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { ProductShot, RoleArt, RoleArtLayer } from "@/src/constants/marketing/content";
 import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes.function";
 
-import { Cap } from "../../kit/base";
-import { FitBox } from "../../kit/fit-scale";
-import { BrowserFrame, PhoneFrame, TabletFrame, WindowFrame } from "../../kit/frames";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
-import { Photo } from "../../kit/photo";
+import { Cap } from "#components/land/kit/base";
+import { FitBox } from "#components/land/kit/fit-scale";
+import { BrowserFrame, PhoneFrame, TabletFrame, WindowFrame } from "#components/land/kit/frames";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
+import { Photo } from "#components/land/kit/photo";
 
 /** The screen itself: live markup when it was built, else the captured picture. */
 export function Screen({

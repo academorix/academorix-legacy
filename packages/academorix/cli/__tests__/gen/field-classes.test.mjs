@@ -200,7 +200,7 @@ test("findings: a special or secret field on an AI allow-list is an error", () =
   const { doc } = buildDocument(ts, [svc("a/one", CLASSES_TEXT)]);
   const lists = [
     {
-      path: "services/academorix/assistant/x.ts",
+      path: "services/academorix/insights/assistant/x.ts",
       line: 3,
       name: "OUT_FIELDS",
       fields: ["status", "body", "NoteRow.body", "BookingRow.body", "customerName"],
@@ -248,7 +248,7 @@ const EMPTY_FIELDS = [];
 test("textWithLocalImports adds a relative import of the export file", () => {
   const t = textWithLocalImports(
     root,
-    "services/care/medical/src/modules/medical/actions/account-export.action.ts",
+    "services/academorix/care/medical/src/modules/medical/actions/account-export.action.ts",
   );
   assert.match(t, /allergies/);
 });
@@ -302,7 +302,7 @@ test("incomplete names every unclassed field, misnamed class and unknown entity 
   const doc = {
     services: {
       "venue/facilities": {
-        file: "services/venue/facilities/src/database/entities/field-classes.ts",
+        file: "services/academorix/operations/facilities/src/database/entities/field-classes.ts",
         entities: {
           VenueModelRow: { fields: { id: "internal" }, missing: ["outline", "pin"], unknown: [] },
           VenueVersionRow: { fields: {}, missing: [], unknown: ["noteText"] },

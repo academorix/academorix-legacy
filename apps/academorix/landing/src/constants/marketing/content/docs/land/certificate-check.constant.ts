@@ -4,7 +4,7 @@
  * section holds all of them; the routes (`src/components/land/routes/certificate-route.tsx`) pick the
  * state from what the service answers. Kept out of search: an answer is about one certificate.
  */
-import type { AnyDoc, PageDoc } from "../../schema";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 
 const CHECK: PageDoc = {
   _type: "page",

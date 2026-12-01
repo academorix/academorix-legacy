@@ -7,9 +7,9 @@ import { Radio, RadioGroup } from "react-aria-components";
 
 import type { HomeAcademySite, HomeWebsitesSection } from "@/src/constants/marketing/content";
 
-import { ExampleNote, ExamplePress, useExampleNote, useIdleReset } from "../../kit/example-press";
-import { BrowserFrame } from "../../kit/frames";
-import { useDemoInView, useLoop } from "../../kit/in-view";
+import { ExampleNote, ExamplePress, useExampleNote, useIdleReset } from "#components/land/kit/example-press";
+import { BrowserFrame } from "#components/land/kit/frames";
+import { useDemoInView, useLoop } from "#components/land/kit/in-view";
 
 /** The frame changes academy every 4 s while on screen (board LandHomeV3P4; ACA-2384), the first
  * change 1.2 s after it comes into view. */

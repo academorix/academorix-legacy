@@ -1,7 +1,7 @@
 import type { WidgetDraft } from "./widgets-model";
 
 /*
- * The Code step's WordPress tab, pure (packages/integrations/wordpress/src/core/academorix-widgets). The plugin's
+ * The Code step's WordPress tab, pure (packages/shared/integrations/wordpress/src/core/academorix-widgets). The plugin's
  * shortcode is `[academorix widget="timetable" …]`; its options are the element's attributes, and
  * only what differs from the default is written, so a plain widget is one short line.
  */

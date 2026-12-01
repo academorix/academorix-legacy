@@ -1,5 +1,5 @@
-import type { ReviewFlag, VisitEventKind, VisitTimeOutlier } from "../../contracts/visit-mode";
-import { VISIT_TIME_OUTLIERS } from "../../contracts/visit-mode";
+import type { ReviewFlag, VisitEventKind, VisitTimeOutlier } from "#contracts/visit-mode";
+import { VISIT_TIME_OUTLIERS } from "#contracts/visit-mode";
 import { contentHashOf } from "./hash";
 
 /*

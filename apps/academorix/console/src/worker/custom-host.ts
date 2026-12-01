@@ -2,7 +2,7 @@
 //
 // A custom host (`portal.example.com`) can't share the academorix.com session cookie, and the
 // browser won't send a cookie of its own to `api.academorix.com`. So the console Worker on that
-// host does three things (the backend half is services/id/identity/src/modules/identity/actions/custom-host-sign-in.action.ts):
+// host does three things (the backend half is services/platform/identity/accounts/src/modules/identity/actions/custom-host-sign-in.action.ts):
 //
 //   GET /auth/start?next=/x   PKCE verifier + state into a short-lived host-only cookie, then
 //                             302 to auth.academorix.com/custom-host?return&state&code_challenge
@@ -82,7 +82,7 @@ export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
 
 /**
  * The host this page was served on, set by this Worker on every proxied API call (the visitor's own value is
- * dropped first): how the API's venue imagery proxy knows the custom domain (services/venue/facilities
+ * dropped first): how the API's venue imagery proxy knows the custom domain (services/academorix/operations/facilities
  * map-imagery-core.ts CUSTOM_HOST_HEADER, ACA-1914). The API still checks it is the caller's academy's.
  */
 export const CUSTOM_HOST_HEADER = "x-academorix-custom-host";

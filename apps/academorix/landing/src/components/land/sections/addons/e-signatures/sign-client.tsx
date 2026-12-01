@@ -11,7 +11,7 @@ import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { Checkbox } from "react-aria-components";
 
-import { useExampleState } from "../../../kit/example-picture";
+import { useExampleState } from "#components/land/kit/example-picture";
 
 export function SignAgree({ children }: { children: ReactNode }) {
   const [on, setOn] = useExampleState(true);

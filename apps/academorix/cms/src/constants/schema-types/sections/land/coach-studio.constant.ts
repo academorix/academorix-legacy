@@ -14,7 +14,7 @@ import {
   strList,
   text,
   typed,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const LAYER_KEYS = ["surface", "zones", "players", "runs", "setPieces", "comments", "ai"];
 const BOARD_KEYS = [

@@ -11,7 +11,7 @@ import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 
 import type { AboutChaptersSection } from "@/src/constants/marketing/content";
 
-import { Checks, More, Section } from "../../kit/base";
+import { Checks, More, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { AboutProofView } from "./about-proof";
 import { ChapterRail } from "./chapter-rail";

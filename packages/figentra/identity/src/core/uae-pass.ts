@@ -1,6 +1,6 @@
 /*
  * UAE PASS (backlog 16.4, ADR 0011 §9). The provider id the server registers (generic OAuth,
- * `services/id/identity/src/modules/identity/services/uae-pass.service.ts`) and the browser sign-out redirect: UAE PASS keeps
+ * `services/platform/identity/accounts/src/modules/identity/services/uae-pass.service.ts`) and the browser sign-out redirect: UAE PASS keeps
  * its own SSO cookie on its host, so ending our session alone leaves the person signed in there.
  */
 export const UAE_PASS = "uaepass" as const;

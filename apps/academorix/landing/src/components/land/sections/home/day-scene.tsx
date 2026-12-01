@@ -3,9 +3,9 @@
 import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { useDemoInView } from "../../kit/in-view";
-import { SliderLocale } from "../../util/slider-locale";
-import { TabProgress, tabProgressState } from "../../util/tab-progress";
+import { useDemoInView } from "#components/land/kit/in-view";
+import { SliderLocale } from "#components/land/util/slider-locale";
+import { TabProgress, tabProgressState } from "#components/land/util/tab-progress";
 
 /** One step of the busiest hour: which card of the scene it lifts, its time and its word. */
 export type DaySceneStep = { key: "kiosk" | "console" | "phone"; time: string; label: string };

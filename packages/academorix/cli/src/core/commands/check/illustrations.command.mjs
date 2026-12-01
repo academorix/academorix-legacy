@@ -8,8 +8,8 @@
 // Governing contract: .generated/structure/tools.json
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { runSteps } from "../../functions/run-steps.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { runSteps } from "#core/functions/run-steps.function.mjs";
 
 const SCRIPT =
   "@repo/packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs";

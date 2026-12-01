@@ -2,7 +2,7 @@
 // Purpose: applies the recorded edits of a structure replay (codemods/replay/<name>.json, the m1 record first): per area and replay step, the exact-text edits ({ file, from, to }), the conflict blocks a recorded side or text resolves, the recorded results kept by content hash ({ file, blob }) and the recorded deletions, so a replay of the areas never waits for a person to resolve the same spot again.
 // Boundary: writes only files inside the repository named by the record (repo-relative, no `..`); reads blobs with git; idempotent: an edit already made is reported as such and changes nothing; never stages, commits or runs another tool.
 // Runtime: node
-// Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
+// Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/help/src/internal/standards/repo-layout.md (section 4)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

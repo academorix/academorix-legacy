@@ -7,8 +7,8 @@ import type {
   StudioSport,
 } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { ExamplePicture } from "../../kit/example-picture";
+import { Section } from "#components/land/kit/base";
+import { ExamplePicture } from "#components/land/kit/example-picture";
 import type { SectionProps } from "../types";
 import { Block } from "./parts";
 import { Stack, type Pose } from "./stack";

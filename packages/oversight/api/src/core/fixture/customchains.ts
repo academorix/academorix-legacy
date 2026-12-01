@@ -1,10 +1,10 @@
-import type { ChainStep } from "../../contracts/access";
+import type { ChainStep } from "#contracts/access";
 import type {
   AddApprovalChainInput,
   CustomApprovalChain,
   CustomApprovalChainsView,
   CustomChainsApi,
-} from "../../contracts/customchains";
+} from "#contracts/customchains";
 import { ApiError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredCustomChain } from "./admin-state";

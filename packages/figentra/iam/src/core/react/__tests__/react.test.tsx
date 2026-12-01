@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { defineConditions, intersects, type IamSubject } from "../../conditions";
-import type { Grant } from "../../grants";
-import { createIam } from "../../iam";
-import { definePermissions } from "../../permissions";
-import { defineRoles } from "../../roles";
+import { defineConditions, intersects, type IamSubject } from "#core/conditions";
+import type { Grant } from "#core/grants";
+import { createIam } from "#core/iam";
+import { definePermissions } from "#core/permissions";
+import { defineRoles } from "#core/roles";
 import { createIamReact } from "../index";
 
 /*

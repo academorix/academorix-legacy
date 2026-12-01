@@ -2,10 +2,10 @@ import { fromPublicId, RLS_STATE_SQL, withGlobal, withTenant } from "@academorix
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import { info, warn } from "encore.dev/log";
 
-import type { TenantErasureHandledV1 } from "../tenancy/src/infra/topics";
+import type { TenantErasureHandledV1 } from "../identity/tenancy/src/infra/topics";
 
 /*
- * The shared core of every service's tenant-erasure handler (apps/academorix/docs/src/internal/policies/tenant-erasure.md):
+ * The shared core of every service's tenant-erasure handler (apps/academorix/help/src/internal/policies/tenant-erasure.md):
  * on `tenancy.tenant-erasure-requested` v1 `due` (the 30-day grace period ended; the academy is
  * `erasing` and can't be cancelled), remove or anonymise that one academy's data in this
  * service's own database.

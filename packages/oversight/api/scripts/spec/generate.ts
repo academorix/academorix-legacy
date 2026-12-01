@@ -1,10 +1,10 @@
 /*
  * Everything `gen-spec.ts` writes, as pure functions of the route table and the contract's types:
  *
- * - the route tables of `apps/academorix/docs/src/internal/specs/oversight-api.md` (one region per domain table, between
+ * - the route tables of `apps/academorix/help/src/internal/specs/oversight-api.md` (one region per domain table, between
  *   `<!-- gen:routes:start <key> -->` and `<!-- gen:routes:end -->`; every other line of the file
  *   is hand-written and is never touched),
- * - `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json` (OpenAPI 3.1),
+ * - `apps/academorix/help/src/internal/specs/oversight-api.openapi.json` (OpenAPI 3.1),
  * - `src/core/http/schemas.generated.json` (JSON Schema 2020-12, the input and output of each call).
  *
  * The drift test calls the same functions and compares with the committed files.
@@ -26,11 +26,11 @@ export const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..
 export const REPO_ROOT = resolve(PACKAGE_ROOT, "..", "..", "..");
 export const SPEC_PATH = resolve(
   REPO_ROOT,
-  "apps/academorix/docs/src/internal/specs/oversight-api.md",
+  "apps/academorix/help/src/internal/specs/oversight-api.md",
 );
 export const OPENAPI_PATH = resolve(
   REPO_ROOT,
-  "apps/academorix/docs/src/internal/specs/oversight-api.openapi.json",
+  "apps/academorix/help/src/internal/specs/oversight-api.openapi.json",
 );
 export const SCHEMAS_PATH = resolve(PACKAGE_ROOT, "src/core/http/schemas.generated.json");
 
@@ -174,7 +174,7 @@ export function applyRegions(markdown: string, regions: Record<string, string>):
   for (const key of Object.keys(regions))
     if (!(key in found))
       throw new Error(
-        `apps/academorix/docs/src/internal/specs/oversight-api.md has no \`gen:routes:start ${key}\` marker`,
+        `apps/academorix/help/src/internal/specs/oversight-api.md has no \`gen:routes:start ${key}\` marker`,
       );
   for (const key of Object.keys(found))
     if (!(key in regions))
@@ -485,7 +485,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
     info: {
       title: "Academorix Oversight API",
       version: pkg.version,
-      description: `The contract of \`services/oversight\`, generated from the route table and the contract's types (apps/academorix/docs/src/internal/specs/oversight-api.md is the prose; this file is derived: do not edit, ${REGENERATE_HINT}). A success is the call's result with no envelope; a failure is the platform's error body of section 7.2.`,
+      description: `The contract of \`services/oversight\`, generated from the route table and the contract's types (apps/academorix/help/src/internal/specs/oversight-api.md is the prose; this file is derived: do not edit, ${REGENERATE_HINT}). A success is the call's result with no envelope; a failure is the platform's error body of section 7.2.`,
     },
     servers: [
       {
@@ -499,12 +499,12 @@ export function openApiFile(schemas: GeneratedSchemas): string {
       {
         name: "service:identity",
         description:
-          "Owned by services/id/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight.",
+          "Owned by services/platform/identity/accounts (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight.",
       },
       {
         name: "service:tenancy",
         description:
-          "Owned by services/platform/tenancy (the sign-in session): the realm registry, the public sign-in context and an authority's sign-in policy. Not implemented by services/oversight.",
+          "Owned by services/platform/identity/tenancy (the sign-in session): the realm registry, the public sign-in context and an authority's sign-in policy. Not implemented by services/oversight.",
       },
     ],
     paths,

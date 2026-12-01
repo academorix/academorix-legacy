@@ -71,13 +71,13 @@ before(() => {
     "apps/academorix/console",
     "apps/academorix/ops",
     "apps/academorix/landing",
-    "apps/academorix/docs",
-    "apps/sites/sites",
+    "apps/academorix/help",
+    "apps/sites/renderer",
   ]) {
     mkdirSync(join(repo, app), { recursive: true });
     writeFileSync(join(repo, app, "wrangler.jsonc"), "{}\n");
   }
-  for (const app of ["apps/academorix/landing", "apps/academorix/docs", "apps/sites/sites"])
+  for (const app of ["apps/academorix/landing", "apps/academorix/help", "apps/sites/renderer"])
     writeFileSync(join(repo, app, "next-env.d.ts"), "// type reference\n");
   mkdirSync(join(repo, "apps/academorix/landing/public/i18n"), { recursive: true });
   writeFileSync(join(repo, "apps/academorix/landing/public/i18n/en.json"), "{}\n");
@@ -221,9 +221,9 @@ test("a failed landing build leaves a clean tree: the next staging sites run dep
 });
 
 test("a failed academy sites build puts its next-env.d.ts back too", () => {
-  const { rc, out } = deploy(["staging", "sites"], "@academorix/sites build:cf$", {
-    STUB_DIRTY: "@academorix/sites build:cf$",
-    STUB_DIRTY_FILES: join(repo, "apps/sites/sites/next-env.d.ts"),
+  const { rc, out } = deploy(["staging", "sites"], "@academorix/sites-renderer build:cf$", {
+    STUB_DIRTY: "@academorix/sites-renderer build:cf$",
+    STUB_DIRTY_FILES: join(repo, "apps/sites/renderer/next-env.d.ts"),
   });
   assert.equal(rc, 1, out);
   assert.ok(summary(out, "sites", 1), out);

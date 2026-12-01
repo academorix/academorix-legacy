@@ -14,8 +14,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { fixups as defaultFixups } from "../../../config/structure/docs-fixups.config.mjs";
-import * as defaults from "../../../config/structure/docs-homes.config.mjs";
+import { fixups as defaultFixups } from "#config/structure/docs-fixups.config.mjs";
+import * as defaults from "#config/structure/docs-homes.config.mjs";
 import { collectionOf } from "./docs-plan.function.mjs";
 import { makeMapper, rewriteReferences, treeOracle } from "./docs-rewrite.function.mjs";
 
@@ -164,9 +164,9 @@ export function internalIndex(plan) {
   const lines = [
     "# Internal documents",
     "",
-    "The internal collection of `apps/academorix/docs`: architecture decision records, runbooks, security, policies, DPIAs, specs and",
+    "The internal collection of `apps/academorix/help`: architecture decision records, runbooks, security, policies, DPIAs, specs and",
     "standards. It is read in the repository and is never part of the public Help Centre: `source.config.ts` builds only",
-    `\`${plan.publicRoot.replace("apps/academorix/docs/", "")}\`, and \`scripts/check-public-build.mjs\` fails the build when any`,
+    `\`${plan.publicRoot.replace("apps/academorix/help/", "")}\`, and \`scripts/check-public-build.mjs\` fails the build when any`,
     "document of this folder reaches the build output (`scripts/public-build.test.mjs` tests the check).",
     "",
     "Moved here from the root `docs/` folder by `academorix structure docs` (Window B, ACA-2841; the map is",

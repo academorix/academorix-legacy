@@ -49,8 +49,8 @@
     "apps/academorix/console/src/functions/number-format.function.ts": 1,
     "apps/academorix/console/src/functions/plan-price.function.ts": 1,
     "apps/academorix/console/src/routes/me-security.tsx": 2,
-    "apps/academorix/docs/src/components/help-home/help-home.tsx": 1,
-    "apps/academorix/docs/src/constants/copy.constant.ts": 1,
+    "apps/academorix/help/src/components/help-home/help-home.tsx": 1,
+    "apps/academorix/help/src/constants/copy.constant.ts": 1,
     "apps/academorix/landing/src/components/land/internal/motion-catalogue.tsx": 3,
     "apps/academorix/landing/src/components/land/sections/ai/tokens.ts": 1,
     "apps/academorix/landing/src/components/land/sections/apps/release.ts": 2,
@@ -106,14 +106,14 @@
     "apps/academorix/ops/src/screens/website/providers.tsx": 1,
     "apps/academorix/ops/src/screens/website/redirects.tsx": 3,
     "apps/academorix/ops/src/screens/website/status.tsx": 1,
-    "apps/sites/sites/src/components/sections/sections.tsx": 2,
-    "apps/sites/sites/src/functions/v2-view.function.ts": 7,
+    "apps/sites/renderer/src/components/sections/sections.tsx": 2,
+    "apps/sites/renderer/src/functions/v2-view.function.ts": 7,
     "packages/academorix/api/src/core/academy/registers.ts": 2,
-    "packages/academorix/footbar/src/core/epts/units.ts": 1,
+    "packages/shared/integrations/footbar/src/core/epts/units.ts": 1,
     "packages/figentra/pdf/src/index.ts": 2
   },
   "money-div-100": {
     "apps/academorix/ops/src/functions/website/prices.function.ts": 1,
-    "packages/venue/venue/src/core/planner/pack.ts": 1
+    "packages/shared/venue-geometry/src/core/planner/pack.ts": 1
   }
 }

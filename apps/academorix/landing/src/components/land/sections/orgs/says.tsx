@@ -5,7 +5,7 @@
  * each with its caption above and its frame cut by the stage's bottom edge (light frame, tray, no
  * bar). Tablets keep the organization home alone; phones its narrower screen, cut on two edges.
  */
-import { Shot } from "../../kit/shot";
+import { Shot } from "#components/land/kit/shot";
 import type { EntSaysSection, EntScreen } from "@/src/constants/marketing/content";
 
 import type { SectionProps } from "../types";

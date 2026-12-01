@@ -1,9 +1,9 @@
-import type { DelegationScope, ExtraRole } from "../../contracts/access";
-import type { GovernedAction } from "../../contracts/approvals";
-import type { AuditChange, AuditKind } from "../../contracts/audit";
-import type { TextRef } from "../../contracts/common";
-import type { AuthorityReach, OfficialRole } from "../../contracts/session";
-import type { BrandValues, SignInPolicy } from "../../contracts/settings";
+import type { DelegationScope, ExtraRole } from "#contracts/access";
+import type { GovernedAction } from "#contracts/approvals";
+import type { AuditChange, AuditKind } from "#contracts/audit";
+import type { TextRef } from "#contracts/common";
+import type { AuthorityReach, OfficialRole } from "#contracts/session";
+import type { BrandValues, SignInPolicy } from "#contracts/settings";
 import type { AcademyKey, OfficialKey } from "./base";
 import type { StoredApproval } from "./approvals";
 import type { Caller, FixtureRuntime } from "./runtime";

@@ -1,5 +1,5 @@
 /**
- * `platformBento` — "02 · Money" as a bento (ACA-2306, "Bento" in apps/academorix/docs/src/internal/standards/ui.md 5g.2): the
+ * `platformBento` — "02 · Money" as a bento (ACA-2306, "Bento" in apps/academorix/help/src/internal/standards/ui.md 5g.2): the
  * band's head, then a grid of tiles, 4 columns wide, 2 on a tablet, 1 on a phone. Every tile is one
  * capability with a real sample under its words: the site's one kanban (an invoice that moved from
  * Due to Paid), a chart, masked payroll rows, a figure, the shop's captured catalogue with priced
@@ -20,10 +20,10 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PlatformBentoSection, PlatformBentoTile } from "@/src/constants/marketing/content";
 
-import { More, MoreLabel, Section } from "../../kit/base";
-import { Kanban } from "../../kit/kanban";
-import { Roll, motion } from "../../kit/motion";
-import { SmartLink } from "../../util/smart-link";
+import { More, MoreLabel, Section } from "#components/land/kit/base";
+import { Kanban } from "#components/land/kit/kanban";
+import { Roll, motion } from "#components/land/kit/motion";
+import { SmartLink } from "#components/land/util/smart-link";
 import { ShotScreen } from "../home/shot-parts";
 import type { SectionProps } from "../types";
 import { MomentRegion } from "./moment-live-client";

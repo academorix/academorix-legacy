@@ -10,10 +10,10 @@ import Image from "next/image";
 
 import type { ProductShot, WlPlaceRow, WlPlacesSection } from "@/src/constants/marketing/content";
 
-import { Cap, Checks, Eyebrow, Section, Status, Title } from "../../kit/base";
-import { PhoneCrop } from "../../kit/frames";
-import { LiveShot, liveShotKey } from "../../kit/live-shot";
-import { Shot, type StatusWords } from "../../kit/shot";
+import { Cap, Checks, Eyebrow, Section, Status, Title } from "#components/land/kit/base";
+import { PhoneCrop } from "#components/land/kit/frames";
+import { LiveShot, liveShotKey } from "#components/land/kit/live-shot";
+import { Shot, type StatusWords } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 
 /** The crest the phone's found card shows for the academy (board LandWhiteLabelP1), drawn again

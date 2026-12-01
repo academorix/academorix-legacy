@@ -3,7 +3,7 @@ import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { opsWorld } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
+import { opsWorld } from "../../../../../../academorix/operations/scheduling/src/__tests__/test-world";
 import { AI_PLATFORM_OFF } from "../actions/api.action";
 
 /*

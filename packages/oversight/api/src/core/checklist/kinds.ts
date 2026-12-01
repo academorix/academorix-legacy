@@ -1,5 +1,5 @@
-import type { InspectionKind } from "../../contracts/common";
-import { VISIT_KIND_RULES, type VisitKind } from "../../contracts/visit-kinds";
+import type { InspectionKind } from "#contracts/common";
+import { VISIT_KIND_RULES, type VisitKind } from "#contracts/visit-kinds";
 
 /*
  * The nine kinds of visit and the older `InspectionKind`. The older vocabulary mixed two things (a

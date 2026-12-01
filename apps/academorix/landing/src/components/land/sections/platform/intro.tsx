@@ -1,6 +1,6 @@
 /**
  * `platformIntroHero` — the redesigned `/product` hero (ACA-2306, "Constellation hero" in
- * apps/academorix/docs/src/internal/standards/ui.md 5g.2): the label, the display line with its marked word, the lede, the tools
+ * apps/academorix/help/src/internal/standards/ui.md 5g.2): the label, the display line with its marked word, the lede, the tools
  * it replaces (struck through, plain words, not controls) and the actions on the reading-start side;
  * on the far side one sample record card with the page's six areas around it. Each area is an anchor
  * link to its band, so the constellation is also the page's "On this page" navigation. Server
@@ -14,10 +14,10 @@ import type { CSSProperties } from "react";
 
 import type { PlatformIntroHeroSection } from "@/src/constants/marketing/content";
 
-import { Marked } from "../../kit/base";
-import { Actions, Cta, type CtaVariant } from "../../kit/cta";
-import { Land, MotionRuntime, motion } from "../../kit/motion";
-import { SmartLink } from "../../util/smart-link";
+import { Marked } from "#components/land/kit/base";
+import { Actions, Cta, type CtaVariant } from "#components/land/kit/cta";
+import { Land, MotionRuntime, motion } from "#components/land/kit/motion";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { Lines, Tile } from "./parts";
 import { RunOnView } from "./run-client";

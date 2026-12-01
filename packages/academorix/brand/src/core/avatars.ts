@@ -1,5 +1,5 @@
 /**
- * The Academorix character avatars (owner decision, 2026-11-11; rule in `apps/academorix/docs/src/internal/standards/ui.md`,
+ * The Academorix character avatars (owner decision, 2026-11-11; rule in `apps/academorix/help/src/internal/standards/ui.md`,
  * "Avatars"). This file is the only drawing source: the console draws its nodes inline, the
  * mobile app hands its markup to react-native-svg, and `avatars.css`, `assets/avatars/*.svg`
  * and `assets/docs/generated/avatars.html` are generated from it (README, "Avatars").

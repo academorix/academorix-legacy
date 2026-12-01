@@ -13,8 +13,8 @@ import type { ReactNode } from "react";
 
 import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
-import { useSiteCopyOptional } from "../../../../site/site-copy";
-import { PicturePress } from "../../../kit/example-picture";
+import { useSiteCopyOptional } from "#components/site/site-copy";
+import { PicturePress } from "#components/land/kit/example-picture";
 
 type Kind = "back" | "call" | "more";
 

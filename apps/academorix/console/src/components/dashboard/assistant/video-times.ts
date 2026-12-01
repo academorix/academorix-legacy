@@ -2,7 +2,7 @@
 // Purpose: decides which answer rows and texts carry a match-video clock time the Assistant answer can turn into a jump (pure, no React).
 // Boundary: reads text and block items only; a row linked to a record never offers a jump (its card is already a link); the jump itself and its "only while a player is on the page" rule live in lib/video-seek.ts.
 // Runtime: any
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md
 
 import type { AssistantBlock, AssistantBlockItem } from "@academorix/api";
 import { findClockTimes, type ClockTime } from "@academorix/domain";

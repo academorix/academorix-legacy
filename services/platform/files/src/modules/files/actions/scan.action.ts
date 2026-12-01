@@ -40,7 +40,7 @@ import {
 } from "../../../infra/secrets";
 
 /*
- * Virus scanning (S.62, apps/academorix/docs/src/internal/adr/0004-malware-scanning-guardduty.md).
+ * Virus scanning (S.62, apps/academorix/help/src/internal/adr/0004-malware-scanning-guardduty.md).
  *
  * A completed upload is `scanning` and sits in `scan_queue` until a verdict lands; it is never
  * downloadable before (`downloadUrl` answers failed_precondition). Two providers behind

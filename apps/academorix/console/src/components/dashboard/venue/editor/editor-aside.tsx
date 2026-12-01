@@ -1,5 +1,5 @@
 import type { VenueScheduleSpace } from "@academorix/api";
-import { tally, type CheckResult, type Vec2, type VenueModel } from "@academorix/venue";
+import { tally, type CheckResult, type Vec2, type VenueModel } from "@academorix/venue-geometry";
 import {
   CircleCheckFill,
   CircleInfo,

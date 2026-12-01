@@ -7,8 +7,8 @@ import type {
   ModuleChange,
   PackModuleSlot,
   ProposedModule,
-} from "../../contracts/checklist-packs";
-import type { AcademyFacts, ItemCondition, VisitKind } from "../../contracts/visit-kinds";
+} from "#contracts/checklist-packs";
+import type { AcademyFacts, ItemCondition, VisitKind } from "#contracts/visit-kinds";
 import { holdsAPerson } from "../privacy/person-in-text";
 import { contentHashOf } from "./hash";
 

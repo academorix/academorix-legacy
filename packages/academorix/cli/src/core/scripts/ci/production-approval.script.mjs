@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Production approval gate, run by .github/workflows/approve-production.yml (runbook: apps/academorix/docs/src/internal/runbooks/ci.md
+// Production approval gate, run by .github/workflows/approve-production.yml (runbook: apps/academorix/help/src/internal/runbooks/ci.md
 // "Production approval"). GitHub Environment required reviewers need GitHub Enterprise on a private
 // repository, so the human yes is a comment on an issue instead:
 //
@@ -326,7 +326,7 @@ async function request() {
   const approvers = parseApprovers(process.env.APPROVERS);
   if (approvers.size === 0)
     throw new Error(
-      "repository variable PRODUCTION_APPROVERS is empty: nobody can approve, so production stays as it is (apps/academorix/docs/src/internal/runbooks/ci.md)",
+      "repository variable PRODUCTION_APPROVERS is empty: nobody can approve, so production stays as it is (apps/academorix/help/src/internal/runbooks/ci.md)",
     );
   const minutes = clampTimeout(process.env.TIMEOUT_MINUTES);
   const deadline = new Date(Date.now() + minutes * 60_000);

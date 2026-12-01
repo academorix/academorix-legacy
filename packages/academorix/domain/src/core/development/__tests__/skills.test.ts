@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sport } from "../../sports/sports";
+import { sport } from "#core/sports/sports";
 import { SKILL_CATEGORIES, skillProfile, skillSummary } from "../skills";
 
 describe("skillProfile", () => {

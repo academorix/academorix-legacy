@@ -2,7 +2,7 @@
 
 /**
  * The pricing page's display-currency picker (LandPricingCurrencies board). Seven short options,
- * so it is the picker without a search field (apps/academorix/docs/src/internal/standards/ui.md, "Choosing a value"): a React
+ * so it is the picker without a search field (apps/academorix/help/src/internal/standards/ui.md, "Choosing a value"): a React
  * Aria list box with radio semantics, grouped ("Gulf", "Elsewhere"), each row a flag, the code and
  * the name, the chosen one lit with the library's check at the end; under the list, why this currency is
  * shown and which currency the academy is billed in.

@@ -9,10 +9,10 @@ import { OperatorTenantLogRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
-import { fakeStripeBilling } from "../../../tenancy/src/__tests__/fake-stripe-billing";
-import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../../../tenancy/src/modules/founding/actions/founding-offer-ops.action";
-import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms.service";
-import { getOrm as tenancyOrm } from "../../../tenancy/src/database/orm";
+import { fakeStripeBilling } from "../../../identity/tenancy/src/__tests__/fake-stripe-billing";
+import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../../../identity/tenancy/src/modules/founding/actions/founding-offer-ops.action";
+import { overrideFoundingTerms } from "../../../identity/tenancy/src/modules/founding/services/founding-terms.service";
+import { getOrm as tenancyOrm } from "../../../identity/tenancy/src/database/orm";
 
 /*
  * ACA-2135 (owner scope, 23 Nov 2026): from Ops, per academy — grant founding, apply a coupon,

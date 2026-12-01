@@ -16,9 +16,9 @@ import { Check } from "@gravity-ui/icons";
 
 import type { PlatformStorySection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { InverseStage } from "../../kit/inverse-stage";
-import { SmartLink } from "../../util/smart-link";
+import { Section } from "#components/land/kit/base";
+import { InverseStage } from "#components/land/kit/inverse-stage";
+import { SmartLink } from "#components/land/util/smart-link";
 import type { SectionProps } from "../types";
 import { SplitHead } from "./overview";
 import { PhoneScreen } from "./phone-screen";

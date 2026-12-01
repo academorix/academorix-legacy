@@ -1,7 +1,7 @@
 import type { SubmitExpenseInput } from "@academorix/api";
 import { expenseVat, type ExpensePolicy, type FileRef } from "@academorix/domain";
 
-import { registerRequestKeyReset } from "../../functions/request-keys.function";
+import { registerRequestKeyReset } from "#functions/request-keys.function";
 import { parseMinor } from "../commerce/amount";
 import { FIRST_CHECKOUT_ATTEMPT, type CheckoutAttempt } from "../shop/checkout-attempt";
 

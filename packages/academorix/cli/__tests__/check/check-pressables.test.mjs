@@ -100,8 +100,8 @@ test("the repository's own baseline matches the tree", () => {
     "apps/academorix/ops/src",
     "apps/academorix/landing/src/app",
     "apps/academorix/landing/src/components",
-    "apps/sites/sites/src/app",
-    "apps/sites/sites/src/components",
+    "apps/sites/renderer/src/app",
+    "apps/sites/renderer/src/components",
   ].map((d) => join(repo, d));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);
@@ -110,12 +110,12 @@ test("the repository's own baseline matches the tree", () => {
 /** A temp repository root with the sites' folder, so the primitives' repo paths are real. */
 function sitesRoot(files) {
   const root = mkdtempSync(join(tmpdir(), "pressables-sites-"));
-  const site = join(root, "apps/sites/sites/src/components/site");
+  const site = join(root, "apps/sites/renderer/src/components/site");
   for (const [name, body] of Object.entries(files)) {
     mkdirSync(dirname(join(site, name)), { recursive: true });
     writeFileSync(join(site, name), body);
   }
-  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/sites/src/components")], {
+  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/renderer/src/components")], {
     encoding: "utf8",
     env: {
       ...process.env,

@@ -2,7 +2,7 @@ import { useMyAiCredits } from "@academorix/api/react";
 
 import { useT } from "@/components/i18n/i18n";
 
-import { AcademyCredits, MyCredits } from "../../settings/ai-credits-card";
+import { AcademyCredits, MyCredits } from "#components/dashboard/settings/ai-credits-card";
 
 /*
  * The Sidekick settings' Usage tab (plan ai-full-scope §8, Usage artboard): My usage for everyone

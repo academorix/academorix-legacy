@@ -58,7 +58,7 @@ const CASES: { file: string; calls: RegExp[]; name?: string }[] = [
   },
   // The family invite (academorix/people) goes through the internal transactional door.
   {
-    file: "../../../../academorix/people/src/modules/family_invites/actions/invites.action.ts",
+    file: "../../../../academorix/academy/people/src/modules/family_invites/actions/invites.action.ts",
     name: "notifications\\.sendTransactionalEmail",
     // The sender class and the academy's verified reply-to (the branding read above it).
     calls: [/(?=[\s\S]*sender:\s*"academy")(?=[\s\S]*replyTo:\s*branding\?\.email\.replyTo)/],

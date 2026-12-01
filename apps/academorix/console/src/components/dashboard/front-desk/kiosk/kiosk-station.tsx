@@ -18,7 +18,7 @@ import { classifyScan, pickupSessions, planCheckIn } from "@/functions/kiosk-sca
 import { createScanDeduper } from "@/functions/scanner.function";
 import { useScanner } from "@/hooks/use-scanner";
 
-import { errorText } from "../../commerce/kit";
+import { errorText } from "#components/dashboard/commerce/kit";
 import { ArrivalPill, timeOf } from "../kit";
 import { PickupSheet, type PickupGuard, type PickupTarget } from "../pickup-sheet";
 import { PinConfirm } from "./pin-confirm";

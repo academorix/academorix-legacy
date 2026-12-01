@@ -4,7 +4,7 @@ Written by `product-boundaries`, 19 Nov 2026, for the team plan (`/work/handover
 
 ## 1. The roles in use (one file each, two layers)
 
-Each file has a **company layer** (Figentra: product-neutral, written to move into the private registry package) and an **Academorix layer** (tenant from the session, money in minor units, `apps/academorix/docs/src/internal/standards/ui.md`, the privacy table, data in the UAE). The two layers sit between marker comments (`<!-- layer: company ... -->` and `<!-- layer: product, academorix ... -->`) so a tool can split them without reading the prose.
+Each file has a **company layer** (Figentra: product-neutral, written to move into the private registry package) and an **Academorix layer** (tenant from the session, money in minor units, `apps/academorix/help/src/internal/standards/ui.md`, the privacy table, data in the UAE). The two layers sit between marker comments (`<!-- layer: company ... -->` and `<!-- layer: product, academorix ... -->`) so a tool can split them without reading the prose.
 
 | Role                        | Band        | File                                                                   |
 | --------------------------- | ----------- | ---------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ These files were here before and are **kept as they are**. Their bands, models a
 | `dependency-steward`          | not used yet     | `steward`                                                                   |
 | `i18n-steward`                | not used yet     | language work is deferred until everything else is finished (owner)         |
 | `performance-engineer`        | not used yet     |                                                                             |
-| `accessibility-reviewer`      | not used yet     | `apps/academorix/docs/src/internal/standards/ui.md` is checked by `reviewer` today                       |
+| `accessibility-reviewer`      | not used yet     | `apps/academorix/help/src/internal/standards/ui.md` is checked by `reviewer` today                       |
 | `incident-commander`          | not used yet     | an incident goes to the lead and the owner                                  |
 | `data-lead`                   | not used yet     |                                                                             |
 | `ai-agents-builder`           | not used yet     | the AI day-one lane runs as `backend-builder`                               |

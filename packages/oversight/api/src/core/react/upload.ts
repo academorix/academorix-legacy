@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
-import type { OversightCalls } from "../../contracts/api";
-import type { FileRef, UploadPurpose } from "../../contracts/files";
+import type { OversightCalls } from "#contracts/api";
+import type { FileRef, UploadPurpose } from "#contracts/files";
 import { ApiError, CancelledError, isApiError, isCancelled } from "../errors";
 import { createIntentKey, type IntentKey } from "../idempotency";
 import { sha256OfBlob } from "../sha256";

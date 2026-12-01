@@ -12,7 +12,7 @@
     "gen:client:check": "node scripts/gen-client.mjs --check",
     "settings:gen": "node --no-warnings --experimental-transform-types --import ../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/settings-gen.ts",
     "settings:gen:check": "node --no-warnings --experimental-transform-types --import ../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/settings-gen.ts --check",
-    "evals": "vitest run academorix/assistant/src/modules/assistant/evals",
+    "evals": "vitest run academorix/insights/assistant/src/modules/assistant/evals",
     "ai:live": "node --no-warnings --experimental-transform-types --import ../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/ai-live.ts",
     "help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/help-corpus-gen.ts",
     "public-help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/public-help-corpus-gen.ts",
@@ -64,7 +64,7 @@
     "sharp": "catalog:",
     "yjs": "catalog:",
     "zod": "catalog:",
-    "@academorix/venue": "workspace:^",
+    "@academorix/venue-geometry": "workspace:^",
     "@node-saml/node-saml": "catalog:"
   },
   "devDependencies": {

@@ -33,13 +33,13 @@ import type {
   AoEmailSafeSection,
 } from "@/src/constants/marketing/content";
 
-import { Head } from "../../../kit/base";
-import { demoPeople } from "../../../kit/demo-people";
-import { ExampleRow } from "../../../kit/example-controls";
-import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
-import { LandPerson } from "../../../kit/land-person";
-import { LoopStage } from "../../../kit/loop-stage";
-import type { SectionProps } from "../../types";
+import { Head } from "#components/land/kit/base";
+import { demoPeople } from "#components/land/kit/demo-people";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { LandPerson } from "#components/land/kit/land-person";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import type { SectionProps } from "#components/land/sections/types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
 import { FolderChoice } from "./inbox-client";

@@ -1,6 +1,6 @@
 import type { ShareSnapshot } from "@academorix/api";
 
-import { fill } from "../../constants/marketing/copy.constant";
+import { fill } from "#constants/marketing/copy.constant";
 import type { ShareLabels } from "./labels.function";
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { endpointKey, invalidationKeys, type EndpointSpec } from "../../endpoint-registry";
-import { endpointSpecs } from "../../generated/query-keys";
+import { endpointKey, invalidationKeys, type EndpointSpec } from "#core/endpoint-registry";
+import { endpointSpecs } from "#core/generated/query-keys";
 import { enrollmentKeys } from "../enrollment";
 
 /*

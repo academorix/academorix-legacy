@@ -1,6 +1,6 @@
 /**
  * Goals and saves from match video (G-10, ACA-853). The worker's events stage finds them with rules
- * over the ball track and the goal mouth (`workers/vision/video-analysis/src/worker/stages/events.py`
+ * over the ball track and the goal mouth (`workers/academorix/vision-worker/src/worker/stages/events.py`
  * `goal_save_events`): a goal is the ball crossing the goal line between the posts followed by a
  * restart at the centre spot; a save is a goal-bound ball that a goalkeeper reaches and that does
  * not cross the line. Ball recall at distance is low (ACA-855) and the rules have no evaluation on

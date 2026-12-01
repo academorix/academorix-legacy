@@ -72,8 +72,8 @@ const FIXTURE = {
   "packages/figentra/kit/src/index.ts": "export const kit = 1;\n",
   "packages/figentra/core/package.json": json({ name: "@x/core" }),
   "packages/figentra/core/src/index.ts": "export const core = 1;\n",
-  "packages/platform/web-ui/package.json": json({ name: "@x/web-ui" }),
-  "packages/platform/web-ui/src/index.ts": "export const ui = 1;\n",
+  "packages/shared/ui/web/package.json": json({ name: "@x/web-ui" }),
+  "packages/shared/ui/web/src/index.ts": "export const ui = 1;\n",
   "apps/academorix/landing/package.json": json({
     name: "@x/web",
     dependencies: { "@x/web-ui": "workspace:^" },
@@ -120,11 +120,11 @@ const FIXTURE = {
   "services/platform/audit/trail.test.ts":
     'import { audit } from "~encore/clients";\naudit.auditTrail();\n',
 
-  "services/care/safety/encore.service.ts": service("safety"),
-  "services/care/safety/subscriptions.ts":
+  "services/academorix/care/safety/encore.service.ts": service("safety"),
+  "services/academorix/care/safety/subscriptions.ts":
     'import { Subscription } from "encore.dev/pubsub";\nimport { athleteChanged as changed } from "../../academy/people/src/infra/topics";\n' +
     'export const _ = new Subscription(changed, "safety-athlete", { handler: async () => {} });\n',
-  "services/care/safety/login.test.ts": "export {};\n",
+  "services/academorix/care/safety/login.test.ts": "export {};\n",
 
   "services/insights/feed/encore.service.ts": service("feed"),
   "services/insights/feed/flow.test.ts":
@@ -192,8 +192,8 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
 
 test("a package the backend doesn't import, docs and notes run nothing", () => {
   for (const changed of [
-    ["packages/platform/web-ui/src/index.ts", "apps/academorix/landing/page.tsx"],
-    ["apps/academorix/docs/src/internal/adr/0001.md", ".github/workflows/ci.yml"],
+    ["packages/shared/ui/web/src/index.ts", "apps/academorix/landing/page.tsx"],
+    ["apps/academorix/help/src/internal/adr/0001.md", ".github/workflows/ci.yml"],
     ["services/academy/people/README.md", "services/endpoints.json"],
     ["packages/figentra/kit/src/index.test.ts", "packages/figentra/kit/README.md"],
   ]) {
@@ -257,7 +257,7 @@ test("a deleted source file still reaches the tests importing it", () => {
 });
 
 test("a changed subscriber runs the tests that import its topic", () => {
-  const s = select(["services/care/safety/subscriptions.ts"]);
+  const s = select(["services/academorix/care/safety/subscriptions.ts"]);
   assert.deepEqual(s.files, ["care/safety/login.test.ts", "insights/feed/flow.test.ts"]);
 });
 
@@ -551,7 +551,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
   // Data tests read at run time, which no import reveals: still the full suite.
   for (const path of [
     "packages/figentra/i18n/assets/lang/en.json",
-    "apps/academorix/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
+    "apps/academorix/help/src/internal/domain-connect/academorix.com.custom-domain.json",
     "apps/academorix/mobile/src/app/index.tsx",
     "packages/academorix/cli/src/core/scripts/check/guard-queries.script.mjs",
     "services/academy/people/src/modules/athletes/services/core.ts",
@@ -614,7 +614,7 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
     ".npmrc",
     "turbo.jsonc",
     "packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs",
-    "apps/academorix/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
+    "apps/academorix/help/src/internal/domain-connect/academorix.com.custom-domain.json",
   ])
     assert.equal(scope([path, "apps/academorix/landing/page.tsx"]).affected, false, path);
   assert.equal(
@@ -642,7 +642,7 @@ test("step outputs refuse control characters", () => {
 const dir2 = (() => {
   const d = fixtureRepo();
   const extra = {
-    "services/care/safety/src/__tests__/consent-text.test.ts":
+    "services/academorix/care/safety/src/__tests__/consent-text.test.ts":
       'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/assets/lang/en.json"));\n',
     "services/academy/people/src/infra/database.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const db = new SQLDatabase("people", { migrations: "./migrations" });\n',
@@ -684,7 +684,7 @@ test("a migration runs the files reaching its database by name from another serv
 });
 
 test("the auth handler is a foundation: a change to it runs the full suite (M2)", () => {
-  assert.equal(AUTH_HANDLER, "services/id/identity/src/modules/identity/services/auth.service.ts");
+  assert.equal(AUTH_HANDLER, "services/platform/identity/accounts/src/modules/identity/services/auth.service.ts");
   // The real file: a rename must move the constant with it.
   assert.ok(
     /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../../../../..", AUTH_HANDLER), "utf8")),
@@ -706,7 +706,7 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
 test("a change under the marketing pages runs the public help corpus test", () => {
   const d = fixtureRepo();
   const t = "academorix/assistant/src/__tests__/public-help-corpus.test.ts";
-  mkdirSync(join(d, "services/academorix/assistant/src/__tests__"), { recursive: true });
+  mkdirSync(join(d, "services/academorix/insights/assistant/src/__tests__"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
     'import { AI_PAGES } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/ai";\n',

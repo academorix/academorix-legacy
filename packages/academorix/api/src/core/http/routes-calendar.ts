@@ -1,6 +1,6 @@
 /**
- * Calendar routes — staff two-way sync (`services/academorix/calendar-sync`: Google / Microsoft) and the
- * public ICS feed (`services/academorix/scheduling`, with the feeds it already serves).
+ * Calendar routes — staff two-way sync (`services/academorix/operations/calendar-sync`: Google / Microsoft) and the
+ * public ICS feed (`services/academorix/operations/scheduling`, with the feeds it already serves).
  *
  * Not one-to-one with the contract, and on purpose:
  *   - `connectCalendar` is a real OAuth round trip: the endpoint answers the provider's authorize

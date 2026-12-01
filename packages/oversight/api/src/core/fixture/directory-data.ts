@@ -1,4 +1,4 @@
-import type { DirectoryGroup } from "../../contracts/settings";
+import type { DirectoryGroup } from "#contracts/settings";
 import { LOCAL_TODAY, type OfficeSlot } from "./base";
 import type { World } from "./world";
 

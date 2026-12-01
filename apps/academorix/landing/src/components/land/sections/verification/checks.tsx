@@ -10,7 +10,7 @@ import { EyeSlash } from "@gravity-ui/icons";
 import type { VerifyCheck, VerifyChecksSection } from "@/src/constants/marketing/content";
 import type { IconKey } from "@/src/constants/marketing/content/schema/icons.constant";
 
-import { Head, Picto, Section } from "../../kit/base";
+import { Head, Picto, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { ChecksDemo } from "./checks-demo";
 

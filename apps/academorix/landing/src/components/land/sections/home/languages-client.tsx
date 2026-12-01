@@ -15,11 +15,11 @@ import Image from "next/image";
 
 import type { HomeLanguagesSection } from "@/src/constants/marketing/content";
 
-import { ExampleNote, ExamplePress, useExampleNote, useIdleReset } from "../../kit/example-press";
-import { BrowserFrame, PhoneCrop } from "../../kit/frames";
-import { useDemoInView, useLoop } from "../../kit/in-view";
-import { WipeBars, motion } from "../../kit/motion";
-import { SliderLocale } from "../../util/slider-locale";
+import { ExampleNote, ExamplePress, useExampleNote, useIdleReset } from "#components/land/kit/example-press";
+import { BrowserFrame, PhoneCrop } from "#components/land/kit/frames";
+import { useDemoInView, useLoop } from "#components/land/kit/in-view";
+import { WipeBars, motion } from "#components/land/kit/motion";
+import { SliderLocale } from "#components/land/util/slider-locale";
 
 /** The order of a language's lines (documented on `HomeLanguage`, schema/land/home.ts). */
 const L = {

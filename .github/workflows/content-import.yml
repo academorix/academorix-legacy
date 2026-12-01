@@ -15,7 +15,7 @@
 #            edits made since the last import of those documents), then fetches each id back and fails unless the
 #            dataset holds exactly the file's content. The GROQ webhook revalidates the pages. A re-run
 #            (run attempt above 1) stops before anything: each import needs a fresh /approve (ACA-2150).
-# Runbook: apps/academorix/docs/src/internal/runbooks/ci.md "Content import".
+# Runbook: apps/academorix/help/src/internal/runbooks/ci.md "Content import".
 name: content-import
 
 on:
@@ -110,7 +110,7 @@ jobs:
       SANITY_DATASET: production
     steps:
       # ACA-2150: "Re-run failed jobs" would import on the earlier /approve. Each import needs a fresh one, so a
-      # re-run stops here: start a new content-import run instead (runbook apps/academorix/docs/src/internal/runbooks/ci.md "Content import").
+      # re-run stops here: start a new content-import run instead (runbook apps/academorix/help/src/internal/runbooks/ci.md "Content import").
       - name: A fresh /approve for every import (no re-runs)
         run: |
           [ "$GITHUB_RUN_ATTEMPT" = "1" ] || { echo "::error::a re-run reuses the earlier /approve; start a new content-import run for a fresh /approve"; exit 1; }

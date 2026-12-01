@@ -20,10 +20,10 @@ import {
   VIDEO_PACKS,
   type AcademyPlanId,
   type AddOnId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { CURRENCY, price } from "../../../prices/tokens.constant";
-import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
+import { CURRENCY, price } from "#constants/marketing/prices/tokens.constant";
+import type { AoPriceCell, AoPriceTable, ShipStatus } from "#constants/marketing/content/schema/index";
 
 /** The sixteen add-on pages, in the order of the design lane's hand-off. */
 export const ADDON_SLUGS = [

@@ -1,4 +1,4 @@
-import type { LngLat } from "../../contracts/common";
+import type { LngLat } from "#contracts/common";
 import type {
   AssuranceLevel,
   DeviceKind,
@@ -6,7 +6,7 @@ import type {
   StampMethod,
   StampPlaceState,
   StampSignals,
-} from "../../contracts/presence";
+} from "#contracts/presence";
 
 /*
  * The proof of presence as pure rules (PRESENCE-AND-PROOF.md): how far a position is from a branch's

@@ -1,4 +1,4 @@
-// Event versioning check (apps/academorix/docs/src/internal/standards/event-versioning.md, row 14.20).
+// Event versioning check (apps/academorix/help/src/internal/standards/event-versioning.md, row 14.20).
 // node packages/academorix/cli/bin/academorix.mjs events versions   (pnpm academorix events versions; pnpm academorix test events runs the self-test)
 //
 // Every Topic in services/**/*.ts is checked:
@@ -143,7 +143,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (failures) {
     console.error(
-      `event-versions: ${failures} problem(s) — see apps/academorix/docs/src/internal/standards/event-versioning.md`,
+      `event-versions: ${failures} problem(s) — see apps/academorix/help/src/internal/standards/event-versioning.md`,
     );
     process.exit(1);
   }

@@ -17,7 +17,7 @@ import {
   validateMessage,
   type Message,
   type MessageThread,
-} from "../../messaging/threads";
+} from "#core/messaging/threads";
 
 const coach = { userId: "usr_coach", kind: "staff" as const, name: "Omar Haddad" };
 const minor = {

@@ -1,5 +1,5 @@
 /**
- * apps/academorix/docs/src/internal/standards/ui.md section 5 (what, why, action): a failed load names what did not load, so every
+ * apps/academorix/help/src/internal/standards/ui.md section 5 (what, why, action): a failed load names what did not load, so every
  * `QueryState` / `QueryPending` passes its own `title` (the generic "Couldn't load" is the fallback,
  * not the goal). A tag with a prop spread passes (its caller decides). The scan balances `{}` and
  * quotes, so a prop like `skeleton={<Skeleton />}` does not end the tag early.

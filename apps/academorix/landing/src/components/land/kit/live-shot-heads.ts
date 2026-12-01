@@ -1,6 +1,6 @@
 /**
  * The athletes' faces inside a product screen (owner, 15 Nov: the new character is the only athlete face
- * everywhere; apps/academorix/docs/src/internal/standards/ui.md "Avatars").
+ * everywhere; apps/academorix/help/src/internal/standards/ui.md "Avatars").
  *
  * A captured screen draws its people as `<img class="av ...">` whose picture is the canvas's old drawn head
  * (an SVG) and whose `alt` is empty. Here each of those heads is swapped, once per shot, for one of the

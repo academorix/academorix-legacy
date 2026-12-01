@@ -34,9 +34,9 @@ import type {
   HomeCapabilitiesSection,
 } from "@/src/constants/marketing/content";
 
-import { AiMark } from "../../brand/ai-mark";
-import { Cta } from "../../kit/cta";
-import { Head, More, Picto, Section, Title } from "../../kit/base";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { Cta } from "#components/land/kit/cta";
+import { Head, More, Picto, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { CapabilityStrip } from "./capability-strip";
 

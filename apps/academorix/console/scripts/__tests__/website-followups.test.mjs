@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Website editor reviewer follow-ups (plan sites-builder-2026-11-12 §7.2, §10), the part that needs
- * only the editor's model (website-model.ts) and apps/sites/sites: the preview address, publish toasts in
+ * only the editor's model (website-model.ts) and apps/sites/renderer: the preview address, publish toasts in
  * the member's language, and the preview settings. Behaviour is tested on the model; wiring is read
  * from the sources. The follow-ups that read the console's editor components (the staged brand, the
  * Publish dialog, Back to classic, the preview frame and its wiring) are in
@@ -21,8 +21,8 @@ test("the home page preview address has no trailing slash, and the sites route a
   assert.equal(previewUrl(o, "tok", "en", "en", "/"), `${o}/~preview/tok`);
   assert.equal(previewUrl(o, "tok", "ar", "en", "/"), `${o}/ar/~preview/tok`);
   assert.equal(previewUrl(o, "tok", "en", "en", "/camps/"), `${o}/~preview/tok/camps`);
-  // apps/sites/sites rewrites `/~preview/:token` (no path) as well as `/~preview/:token/:path`.
-  const next = read("../../../../sites/sites/next.config.mjs");
+  // apps/sites/renderer rewrites `/~preview/:token` (no path) as well as `/~preview/:token/:path`.
+  const next = read("../../../../sites/renderer/next.config.mjs");
   assert.match(next, /source: "\/_\/~preview\/:token",/);
   // The language prefix is every language of a site (fifteen), written once as LOCALE_ALT.
   assert.match(next, /source: `\/:locale\(\$\{LOCALE_ALT\}\)\/~preview\/:token`,/);
@@ -77,4 +77,4 @@ test("the 'not set up' preview names the missing setting", async () => {
   assert.equal(previewMissing(null, null, "http://localhost:3010"), null);
 });
 
-// (follow-up tests that need only the model and apps/sites/sites are added above this line)
+// (follow-up tests that need only the model and apps/sites/renderer are added above this line)

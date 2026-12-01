@@ -22,7 +22,7 @@ import {
   SERVICE_RULES,
   WORKER_RULES,
   WORKSPACE_GLOBS,
-} from "../../../config/structure/window-c.config.mjs";
+} from "#config/structure/window-c.config.mjs";
 
 export const AREA = "window-c-map";
 

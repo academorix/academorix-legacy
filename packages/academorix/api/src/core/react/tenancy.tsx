@@ -12,7 +12,7 @@ import { useApi } from "./api-context";
  * Generated (row 14.4): `useTenancy(enabled)` (fresh for 5 min), `useSaveScopeNode`, the academy
  * closure hooks (with the certificate of erasure link, ACA-854), the staff branch assignments and transfers (M8) and the regions page's
  * `useSaveRegion` come from `generated/hooks/tenancy.ts`
- * (`pnpm academorix gen hooks`). Closing the academy (apps/academorix/docs/src/internal/policies/tenant-erasure.md) is owner only: the
+ * (`pnpm academorix gen hooks`). Closing the academy (apps/academorix/help/src/internal/policies/tenant-erasure.md) is owner only: the
  * server checks `settings.ownership.transfer`; the console only hides the card from everyone else.
  * Two hooks stay here because a generated write cannot express them: the tenant switch (a reset,
  * not an invalidation) and the scope levels (refreshed only when applied).

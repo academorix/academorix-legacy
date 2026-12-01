@@ -17,10 +17,10 @@
  * The answer about changing or cancelling the time follows today's email flow; it names the confirmation email's
  * change and cancel links once the scheduler exists.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS } from "#functions/marketing/plan-facts.function";
 
-import { START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
-import type { AnyDoc, PageDoc } from "../../schema";
+import { START_TRIAL_HREF } from "#functions/marketing/site.function";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 
 /** The three steps, word for word as in the acknowledgement email (`lead-acknowledged`, demo). */
 const NEXT = [

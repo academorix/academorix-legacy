@@ -1,7 +1,7 @@
 # apps/academorix/landing — agent guide (the landing, academorix.com)
 
 Read this file, `README.md` (environment, deploy), `src/components/land/README.md` (how a page is built, the owner's
-page rules) and `apps/academorix/docs/src/internal/standards/ui.md` first. Decisions are in `apps/academorix/docs/src/internal/adr/0067` to `0070` (Proposed; renumbered
+page rules) and `apps/academorix/help/src/internal/standards/ui.md` first. Decisions are in `apps/academorix/help/src/internal/adr/0067` to `0070` (Proposed; renumbered
 from 0050 to 0053 on 18 Nov). Design source: the design lane's `PAGE-TYPES.md` (sections 11 to 25) and the canvas boards.
 
 ## What it is
@@ -418,7 +418,7 @@ pnpm --filter @academorix/landing test        # node:test files in scripts/*.tes
                                           # (plan-facts.test.mjs), pay-route, pay-state, recognition-client,
                                           # land-i18n-assemble, land-form-machine, check-pickers)
 pnpm --filter @academorix/landing build:cf && pnpm --filter @academorix/landing smoke:cf   # OpenNext build + workerd smoke
-pnpm academorix e2e landing                          # Playwright, apps/e2e/src/__tests__/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
+pnpm academorix e2e landing                          # Playwright, apps/academorix/journeys/src/__tests__/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
 node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
 ```
 
@@ -434,7 +434,7 @@ only for a file listed in `scripts/check-pickers-allow.json` with a reason and `
 written in the file are counted and must fit; or `exception: true`, today the footer language and currency pill only), and a
 listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
 a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/__tests__/category-picker.test.mjs`). The findings it was built from are in `cbc6fc6270:docs/plans/landing-states-pickers-2026-11-17.md`.
-The axe scan (`apps/e2e/src/__tests__/landing/a11y.spec.ts`) is report only.
+The axe scan (`apps/academorix/journeys/src/__tests__/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`lighthouse.config.json`; `pnpm academorix ci local` runs it, no workflow does); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
 

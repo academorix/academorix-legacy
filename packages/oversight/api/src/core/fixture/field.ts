@@ -1,5 +1,5 @@
-import type { FindingSeverity, TextRef } from "../../contracts/common";
-import type { ProofStamp } from "../../contracts/presence";
+import type { FindingSeverity, TextRef } from "#contracts/common";
+import type { ProofStamp } from "#contracts/presence";
 import type {
   ChecklistAnswer,
   ChecklistItem,
@@ -19,7 +19,7 @@ import type {
   VisitChecklist,
   VisitFinding,
   VisitPhoto,
-} from "../../contracts/field";
+} from "#contracts/field";
 import { ApiError } from "../errors";
 import { severityRaises, visitKindOf } from "../checklist";
 import { sha256Hex } from "../sha256";

@@ -10,8 +10,8 @@ import type { CSSProperties } from "react";
 
 import type { VerifyHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { Eyebrow, Status, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
 import type { SectionProps } from "../types";
 import { MarkName, VerifyMark } from "./mark";
 

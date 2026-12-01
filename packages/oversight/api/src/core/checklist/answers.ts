@@ -1,11 +1,11 @@
-import type { FindingSeverity, IsoDate } from "../../contracts/common";
+import type { FindingSeverity, IsoDate } from "#contracts/common";
 import type {
   ChecklistPackItem,
   FindingProposal,
   ItemAnswer,
   ScanReading,
-} from "../../contracts/checklist-packs";
-import type { ChecklistAnswer } from "../../contracts/field";
+} from "#contracts/checklist-packs";
+import type { ChecklistAnswer } from "#contracts/field";
 import { holdsAPerson } from "../privacy/person-in-text";
 
 /*

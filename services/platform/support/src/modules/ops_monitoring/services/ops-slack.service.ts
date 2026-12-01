@@ -2,7 +2,7 @@
 // Purpose: Turns tenant lifecycle audit events into non-personal Slack messages and posts them to the ops webhook.
 // Boundary: what ops-slack.service declares and nothing the rest of the ops_monitoring module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { appMeta } from "encore.dev";
 import { warn } from "encore.dev/log";
 

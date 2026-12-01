@@ -14,7 +14,7 @@ import { useI18n } from "@/src/components/i18n/i18n";
 import { toolKey } from "./blocks-model";
 
 /*
- * The approval card on mobile (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): a write the agent wants
+ * The approval card on mobile (apps/academorix/help/src/internal/standards/ui.md "Assistant answers"): a write the agent wants
  * to make on the person's behalf (book, cancel). Everything on it was built by the server — the
  * title, the lines, the amount (integer minor units, shown with formatMoney) — never by the
  * model, and the token it carries is checked inside the write itself (single use, bound to these

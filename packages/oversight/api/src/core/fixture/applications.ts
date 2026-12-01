@@ -6,9 +6,9 @@ import type {
   ApplicationsApi,
   ApplicationStatus,
   RegistrationOptions,
-} from "../../contracts/applications";
-import { APPLICANT_CONTACT_ROLES } from "../../contracts/applications";
-import type { ReportsThrough, SportKey } from "../../contracts/common";
+} from "#contracts/applications";
+import { APPLICANT_CONTACT_ROLES } from "#contracts/applications";
+import type { ReportsThrough, SportKey } from "#contracts/common";
 import { ApiError, type ApiFieldError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import {

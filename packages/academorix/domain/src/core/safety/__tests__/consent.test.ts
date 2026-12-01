@@ -20,7 +20,7 @@ import {
  * Review F8: the AI consent is opt-in, so its text must name everything a capability sends about
  * the child (assistant context.ts, Studio AI) and must not promise a coach reads every result:
  * family and adult-athlete answers are read directly in the app. The app's en / self texts are
- * checked against this one in services/care/safety/src/__tests__/consent-text.test.ts.
+ * checked against this one in services/academorix/care/safety/src/__tests__/consent-text.test.ts.
  */
 const AI_CONSENT_ITEMS = [
   "first name",

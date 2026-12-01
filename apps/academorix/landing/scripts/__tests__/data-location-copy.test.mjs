@@ -20,11 +20,11 @@
  *   2. no dictionary entry says either, used or not: the Arabic and Russian dictionaries and every
  *      language file the site serves (`public/i18n`, the twelve on-demand languages included);
  *   3. no served source file says either: every module of the website (`apps/academorix/landing` app, components
- *      and all of `lib`), the academy websites (`apps/sites/sites`), the console, the mobile apps and
+ *      and all of `lib`), the academy websites (`apps/sites/renderer`), the console, the mobile apps and
  *      their store listing (`apps/academorix/mobile/src/content/store`, `store.config.json`), the Oversight app, the
  *      operator console, the Studio, the customer pitch deck served at pitch.academorix.com
  *      (`apps/academorix/pitch`: the slide text and the served pages), the help centre articles
- *      (`apps/academorix/docs/src/content`), the domain package (the data-region registry's "Data hosted in"
+ *      (`apps/academorix/help/src/content`), the domain package (the data-region registry's "Data hosted in"
  *      note among them), the UI kits (`ui`, `web-ui`), the venue package, the emails, the i18n
  *      catalogues, the assistant's help corpora and the academy-site seed content; test files
  *      aside;
@@ -50,7 +50,7 @@
  *      screen as the site draws it. Each form fails as a planted fixture.
  *
  * Legal text is not marketing copy: the terms, privacy notice and DPA are the owner-approved
- * `apps/academorix/docs/src/internal/policies/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
+ * `apps/academorix/help/src/internal/policies/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
  * legal version (`legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`). So legal text is outside
  * this guard by FILE and TYPE only, never by sentence: `legal` documents, the legal modules
  * (`LEGAL_FILES`: the generated v1.0 modules, the `legal` documents module and the `legal` part of
@@ -330,7 +330,7 @@ export function termsInText(text, name) {
 
 /**
  * The files that hold legal text, outside the guard by file (see the header): the v1.0 modules
- * generated from `apps/academorix/docs/src/internal/policies/legal/v1.0` (English and Arabic), the generated v2.2 module (approved,
+ * generated from `apps/academorix/help/src/internal/policies/legal/v1.0` (English and Arabic), the generated v2.2 module (approved,
  * served only once `legal.version` moves), the `legal` documents module, and the `legal` part of
  * the Arabic and Russian dictionaries. Nothing else is skipped.
  */
@@ -515,27 +515,27 @@ const STORE_TEXT = [
 const SERVED_SOURCES = [
   "apps/academorix/landing/src/app",
   "apps/academorix/landing/src",
-  "apps/sites/sites/src/app",
-  "apps/sites/sites/src",
-  "apps/sites/sites/scripts",
+  "apps/sites/renderer/src/app",
+  "apps/sites/renderer/src",
+  "apps/sites/renderer/scripts",
   "apps/academorix/console/src",
   "apps/academorix/mobile/src/app",
   "apps/academorix/mobile/src",
   "apps/academorix/mobile/src/build/modules",
-  "apps/oversight/oversight/src",
-  "apps/oversight/oversight-mobile/src/app",
-  "apps/oversight/oversight-mobile/src",
+  "apps/oversight/console/src",
+  "apps/oversight/mobile/src/app",
+  "apps/oversight/mobile/src",
   "apps/academorix/ops",
   "apps/academorix/cms",
   "apps/academorix/pitch",
-  "apps/academorix/docs/src/content",
+  "apps/academorix/help/src/content",
   "packages/academorix/domain/src",
   "packages/academorix/emails/src",
-  "packages/platform/ui",
-  "packages/platform/web-ui",
-  "packages/venue/venue",
+  "packages/shared/ui/core",
+  "packages/shared/ui/web",
+  "packages/shared/venue-geometry",
   "packages/figentra/i18n/assets/lang",
-  "services/academorix/assistant/generated",
+  "services/academorix/insights/assistant/generated",
   "services/platform/service-kit/seed",
 ];
 
@@ -561,7 +561,7 @@ test("the scan reads the modules a fixed list once missed", () => {
     "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts",
     "packages/academorix/domain/src/core/platform/data-regions.ts",
     "packages/academorix/domain/src/core/company-facts.ts",
-    "apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
+    "apps/academorix/help/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
     "apps/academorix/pitch/public/index.html",
     "apps/academorix/pitch/public/ar/index.html",
     "apps/academorix/pitch/public/ru/index.html",
@@ -575,9 +575,9 @@ test("the scan reads the modules a fixed list once missed", () => {
     assert.ok(scanned.has(f), `${f} is scanned`);
   for (const root of [
     "apps/academorix/ops/src",
-    "packages/platform/ui",
-    "packages/platform/web-ui",
-    "packages/venue/venue",
+    "packages/shared/ui/core",
+    "packages/shared/ui/web",
+    "packages/shared/venue-geometry",
   ])
     assert.ok(
       [...scanned].some((f) => f.startsWith(`${root}/`)),
@@ -706,7 +706,7 @@ for (const locale of ["ar", "ru"])
 test("the academy websites' privacy notice names the same place", () => {
   for (const file of [
     "services/platform/service-kit/seed/site-content-elite.ts",
-    "apps/sites/sites/scripts/dev-api.mjs",
+    "apps/sites/renderer/scripts/dev-api.mjs",
   ]) {
     const src = readFileSync(join(ROOT, file), "utf8");
     for (const lang of ["en", "ar", "ru"])
@@ -1056,8 +1056,8 @@ for (const [file, wrap] of [
   ["apps/academorix/console/src/main.tsx", (s) => `// ${s}`],
   ["apps/academorix/mobile/src/app/settings.tsx", (s) => `const NOTE = ${JSON.stringify(s)};`],
   ["apps/academorix/mobile/src/app/_layout.tsx", (s) => `<Text>${s}</Text>`],
-  ["apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx", (s) => s],
-  ["apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.ar.mdx", (s) => s],
+  ["apps/academorix/help/src/content/docs/privacy-and-data/where-data-is-stored.mdx", (s) => s],
+  ["apps/academorix/help/src/content/docs/privacy-and-data/where-data-is-stored.ar.mdx", (s) => s],
   [
     "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts",
     (s) => `  note: ${JSON.stringify(s)},`,
@@ -1257,10 +1257,10 @@ test("the region chip and the sign-up card name the UAE as the region and Qatar 
 test("the pitch deck, help articles, help corpora and store listing pair the UAE with storage nowhere", () => {
   const texts = [
     ...Object.values(PITCH).flat(),
-    ...sourceFiles(join(ROOT, "apps/academorix/docs/src/content"), /\.mdx$/).map((f) =>
+    ...sourceFiles(join(ROOT, "apps/academorix/help/src/content"), /\.mdx$/).map((f) =>
       relative(ROOT, f),
     ),
-    ...sourceFiles(join(ROOT, "services/academorix/assistant/generated")).map((f) =>
+    ...sourceFiles(join(ROOT, "services/academorix/insights/assistant/generated")).map((f) =>
       relative(ROOT, f),
     ),
     ...STORE_TEXT.flatMap((p) => sourceFiles(join(ROOT, p), /\.(json|md)$/)).map((f) =>

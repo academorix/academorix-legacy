@@ -1,5 +1,5 @@
-import type { StandardSource } from "../../contracts/academies";
-import type { OfficialRef, TextRef } from "../../contracts/common";
+import type { StandardSource } from "#contracts/academies";
+import type { OfficialRef, TextRef } from "#contracts/common";
 import type {
   EvidenceApi,
   EvidenceDecision,
@@ -12,7 +12,7 @@ import type {
   EvidenceRow,
   EvidenceStatus,
   EvidenceValue,
-} from "../../contracts/evidence";
+} from "#contracts/evidence";
 import { ApiError } from "../errors";
 import { pdfBytes } from "../pdf";
 import { storeSystemFile } from "./files";

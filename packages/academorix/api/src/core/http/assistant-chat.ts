@@ -11,7 +11,7 @@ import type {
 } from "../insights/assistant";
 
 /*
- * The console Assistant's chat over `/assistant/chat` (services/academorix/assistant, api.streamInOut).
+ * The console Assistant's chat over `/assistant/chat` (services/academorix/insights/assistant, api.streamInOut).
  *
  * v1 — `ask()`: one socket per question: send `ask` (the question, the conversation so far, the
  * page's sanitized context), receive `delta` text, then `done` or `error`. Nothing is stored

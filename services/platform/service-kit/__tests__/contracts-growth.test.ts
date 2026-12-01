@@ -28,7 +28,7 @@ import type {
   CompetitionRowWire,
   EnterResultOutcomeWire,
   FixtureDetailWire,
-} from "../../../competitions/competition/src/modules/competition/functions/wire.function";
+} from "../../../academorix/coaching/competitions/src/modules/competition/functions/wire.function";
 import type {
   AthletePerformanceWire,
   AwardShareWire,
@@ -40,7 +40,7 @@ import type {
   ScoutingOverviewWire,
   TeamTestBoardWire,
   TestBatteryViewWire,
-} from "../../../academorix/development/src/modules/development/functions/wire.function";
+} from "../../../academorix/coaching/player-development/src/modules/development/functions/wire.function";
 import type {
   AttendanceAnalyticsWire,
   OwnerSnapshotWire,
@@ -49,7 +49,7 @@ import type {
   ReportRunWire,
   ReportScheduleViewWire,
   SavedReportViewWire,
-} from "../../../academorix/reports/src/modules/reports/functions/wire.function";
+} from "../../../academorix/insights/reports/src/modules/reports/functions/wire.function";
 
 /*
  * Contract drift check for the growth services (development, competition, reports) — the

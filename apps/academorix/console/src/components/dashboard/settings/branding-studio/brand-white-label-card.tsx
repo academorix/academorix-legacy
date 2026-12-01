@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import { LifecycleChip } from "@/components/platform";
 import { useI18n } from "@/components/i18n/i18n";
 
-import { ErrorNote, RowsSkeleton } from "../../ui";
+import { ErrorNote, RowsSkeleton } from "#components/dashboard/ui";
 import { SettingsCard } from "../kit";
 import { settingsHref, settingsItem } from "../registry";
 import { domainRows, whiteLabelRows } from "./brand-model";

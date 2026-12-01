@@ -6,7 +6,7 @@ import { isLocale } from "@/src/functions/i18n/locale.function";
 import { getAll, getPage } from "@/src/constants/marketing/content";
 import { docMetadata } from "@/src/functions/marketing/seo.function";
 
-import { LocalizedDocPage } from "../../page-route";
+import { LocalizedDocPage } from "#components/land/page-route";
 
 type Params = { params: Promise<{ locale: string; slug: string }> };
 

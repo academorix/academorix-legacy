@@ -14,10 +14,10 @@ import {
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
   type AcademyPlanId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { price as priceTok } from "../../../prices/tokens.constant";
-import { AI_PLANS_ANSWER } from "../../docs/land/ai.constant";
+import { price as priceTok } from "#constants/marketing/prices/tokens.constant";
+import { AI_PLANS_ANSWER } from "#constants/marketing/content/docs/land/ai.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

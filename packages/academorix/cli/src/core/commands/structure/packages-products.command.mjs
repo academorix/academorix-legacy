@@ -2,10 +2,10 @@
 // Purpose: `academorix structure packages-products`: plans and applies the products pass of the packages (ACA-2841, Window B): packages at packages/<product>/<package>, src holding only config/, contracts/, core/, testing/ and __tests__/, kind suffixes and kind folders, loose tests in __tests__/, the unit files every package carries.
 // Boundary: --plan writes .generated/structure/packages-products.json; --apply [--package <path>] applies the committed plan (idempotent); --check fails while the plan is stale or moves are pending. Public specifiers (exports-map keys) never change.
 // Runtime: node
-// Governing contract: packages/academorix/cli/AGENTS.md (structure commands), apps/academorix/docs/src/internal/standards/repo-layout.md (sections 5, 7 and 11)
+// Governing contract: packages/academorix/cli/AGENTS.md (structure commands), apps/academorix/help/src/internal/standards/repo-layout.md (sections 5, 7 and 11)
 import { existsSync, readFileSync } from "node:fs";
-import { defineCommand } from "../../functions/define-command.function.mjs";
-import { applyProductMoves } from "../../structure/functions/packages-products-apply.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
+import { applyProductMoves } from "#core/structure/functions/packages-products-apply.function.mjs";
 import {
   appliedState,
   buildProductsPlan,
@@ -14,12 +14,12 @@ import {
   onlyPackage,
   pendingAdds,
   pendingProductMoves,
-} from "../../structure/functions/packages-products-plan.function.mjs";
+} from "#core/structure/functions/packages-products-plan.function.mjs";
 import {
   planFile,
   runStructure,
   structureOptions,
-} from "../../functions/structure-plan.function.mjs";
+} from "#core/functions/structure-plan.function.mjs";
 
 export default defineCommand({
   group: "structure",

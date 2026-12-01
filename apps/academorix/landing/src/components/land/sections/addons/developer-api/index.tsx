@@ -36,11 +36,11 @@ import type {
   AoDevApiWebhooksSection,
 } from "@/src/constants/marketing/content";
 
-import { Head } from "../../../kit/base";
-import { ExampleChoice, ExampleRow } from "../../../kit/example-controls";
-import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
-import { LiveMoment, Roll } from "../../../kit/motion";
-import type { SectionProps } from "../../types";
+import { Head } from "#components/land/kit/base";
+import { ExampleChoice, ExampleRow } from "#components/land/kit/example-controls";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { LiveMoment, Roll } from "#components/land/kit/motion";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
 

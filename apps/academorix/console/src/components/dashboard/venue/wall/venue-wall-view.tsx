@@ -1,7 +1,7 @@
 import { useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
-import { choosableSpaces } from "@academorix/venue";
-import type { Quality } from "@academorix/venue/scene";
+import { choosableSpaces } from "@academorix/venue-geometry";
+import type { Quality } from "@academorix/venue-geometry/scene";
 import { TriangleExclamation } from "@gravity-ui/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
@@ -35,7 +35,7 @@ import { WallPlan } from "./wall-plan";
  * own clock, and when the data stops arriving a one-line "Updated hh:mm" says when it last did. It has no way
  * out of its own: no Back link and no Escape. The wall runs unattended on a held device, and a way into the live
  * page would be a way into the whole console; leaving is the browser's own navigation, by a person at the
- * device, and the runbook (apps/academorix/docs/src/internal/runbooks/venue-wall.md) says the device holds a limited account (facilities view
+ * device, and the runbook (apps/academorix/help/src/internal/runbooks/venue-wall.md) says the device holds a limited account (facilities view
  * only), never an owner's session. It is made to stay open for a day: it creates the view once, updates it in
  * place, and every timer and listener is removed on unmount.
  */

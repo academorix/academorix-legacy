@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*
- * A brand illustration (`@academorix/brand/illustrations`; apps/academorix/docs/src/internal/standards/ui.md, "Illustrations"),
+ * A brand illustration (`@academorix/brand/illustrations`; apps/academorix/help/src/internal/standards/ui.md, "Illustrations"),
  * drawn by the brand package's own renderer (`illustrationSvg`): this file draws nothing itself.
  * The colours are the `--illustration-*` variables of the theme it sits in (`illustrations.css`,
  * imported by `styles.css`), so light and dark follow the page, and the drawing mirrors in

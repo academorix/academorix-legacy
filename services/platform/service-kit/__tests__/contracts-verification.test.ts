@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import type {
   VerificationBadgeWire,
   VerificationCaseWire,
-} from "../../verification/src/modules/verification/services/wire.service";
-import { REVIEW_REASONS } from "../../verification/src/modules/verification/functions/domain.function";
+} from "../../identity/verification/src/modules/verification/services/wire.service";
+import { REVIEW_REASONS } from "../../identity/verification/src/modules/verification/functions/domain.function";
 
 /*
  * Contract drift check for verification (row 17.6, type level like contracts.test.ts): every

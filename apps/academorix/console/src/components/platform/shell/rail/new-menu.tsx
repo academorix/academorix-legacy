@@ -8,11 +8,11 @@ import { navItemById } from "@/components/dashboard/nav";
 import { useCanOpen } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
-import { SHORTCUTS } from "../../command-center/shortcuts";
-import { useAriaKeyShortcuts } from "../../command-center/shortcut-kbd";
-import { useShortcut } from "../../command-center/use-shortcut";
+import { SHORTCUTS } from "#components/platform/command-center/shortcuts";
+import { useAriaKeyShortcuts } from "#components/platform/command-center/shortcut-kbd";
+import { useShortcut } from "#components/platform/command-center/use-shortcut";
 
-import { useDeclaredCreateActions } from "../../actions";
+import { useDeclaredCreateActions } from "#components/platform/actions/index";
 
 import { mergeNewEntries, newMenuRows } from "./rail-model";
 import { RailTip } from "./rail-tip";

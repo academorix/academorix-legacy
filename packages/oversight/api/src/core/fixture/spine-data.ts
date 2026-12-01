@@ -1,4 +1,4 @@
-import type { AgeBand, IsoDateTime } from "../../contracts/common";
+import type { AgeBand, IsoDateTime } from "#contracts/common";
 import type {
   ChecklistModuleRef,
   ChecklistPackRef,
@@ -6,9 +6,9 @@ import type {
   ItemAnswer,
   SampleDraw,
   VisitAmendment,
-} from "../../contracts/checklist-packs";
-import type { ChecklistAnswer } from "../../contracts/field";
-import type { Representative } from "../../contracts/handshake";
+} from "#contracts/checklist-packs";
+import type { ChecklistAnswer } from "#contracts/field";
+import type { Representative } from "#contracts/handshake";
 import type {
   AcademyPersonRole,
   BoundDevice,
@@ -19,8 +19,8 @@ import type {
   RebindRequest,
   VisitExceptionDecision,
   VisitExceptionKind,
-} from "../../contracts/presence";
-import type { MysteryState } from "../../contracts/mystery";
+} from "#contracts/presence";
+import type { MysteryState } from "#contracts/mystery";
 import type {
   ImmediateMeasure,
   IncidentAction,
@@ -31,12 +31,12 @@ import type {
   VisitEventKind,
   VisitReviewDecision,
   VisitRules,
-} from "../../contracts/visit-mode";
+} from "#contracts/visit-mode";
 import {
   INSPECTION_ASSUMPTIONS,
   type AcademyFacts,
   type VisitKind,
-} from "../../contracts/visit-kinds";
+} from "#contracts/visit-kinds";
 import { PACK } from "./academies-data";
 import type { OfficialKey } from "./base";
 

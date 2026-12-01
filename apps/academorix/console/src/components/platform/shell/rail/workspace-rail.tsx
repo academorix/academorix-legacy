@@ -34,7 +34,7 @@ import { useI18n, useLabel, useT } from "@/components/i18n/i18n";
 import { landingUrl } from "@/functions/landing.function";
 import { useConsoleTours } from "@/components/walkthroughs/use-console-tours";
 
-import { ExternalLink } from "../../external-link";
+import { ExternalLink } from "#components/platform/external-link";
 import { usePanelRegistered, usePanelSlot } from "../panel-slot";
 
 import { GroupedRail } from "./grouped-rail";

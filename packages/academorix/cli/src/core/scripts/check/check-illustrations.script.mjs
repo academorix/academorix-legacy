@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * No screen draws its own illustration (apps/academorix/docs/src/internal/standards/ui.md, "Illustrations").
+ * No screen draws its own illustration (apps/academorix/help/src/internal/standards/ui.md, "Illustrations").
  *
  * Every illustration is a drawing of the brand set (`@academorix/brand/illustrations`), shown by
  * `SpotIllustration` / `BrandIllustration` (console, web) or `Illustration` (mobile). A file under

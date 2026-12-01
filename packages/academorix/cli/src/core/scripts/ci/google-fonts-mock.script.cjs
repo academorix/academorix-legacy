@@ -1,5 +1,5 @@
 /*
- * next/font/google offline shim for local builds (`pnpm academorix ci local`; apps/academorix/docs/src/internal/runbooks/staging.md → "Local CI").
+ * next/font/google offline shim for local builds (`pnpm academorix ci local`; apps/academorix/help/src/internal/runbooks/staging.md → "Local CI").
  * Real CI never uses it: GitHub's runners download the fonts normally.
  *
  * When this machine can't reach fonts.googleapis.com from Node / Turbopack (IPv4 or IPv6 timing

@@ -2,7 +2,7 @@
 // Purpose: keeps the Encore resource files of a service true to the layout: the database is declared beside its migrations (src/database/database.ts, `migrations: "./migrations"`, the only form Encore accepts: a migrations path may not leave the folder of the declaring file) and src/infra/database.ts re-exports it.
 // Boundary: moves the SQLDatabase declaration file and writes the thin re-export; the database name is never touched; a second run changes nothing.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";

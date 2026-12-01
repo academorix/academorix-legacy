@@ -23,9 +23,9 @@ import { Radio, RadioGroup, Switch } from "react-aria-components";
 
 import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
 
-import { AiMark } from "../../brand/ai-mark";
-import { ExampleChoice } from "../../kit/example-controls";
-import { PicturePress, useExampleState } from "../../kit/example-picture";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { ExampleChoice } from "#components/land/kit/example-controls";
+import { PicturePress, useExampleState } from "#components/land/kit/example-picture";
 import { ARCS, L, PLACES, TRACKS, landDots } from "./formations";
 
 type Box = { x0: number; y0: number; x1: number; y1: number };

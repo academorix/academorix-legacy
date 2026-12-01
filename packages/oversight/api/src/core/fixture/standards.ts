@@ -1,4 +1,4 @@
-import type { AcademyRef, TextRef } from "../../contracts/common";
+import type { AcademyRef, TextRef } from "#contracts/common";
 import type {
   PackChange,
   PackGroup,
@@ -17,7 +17,7 @@ import type {
   StandardPackView,
   StandardsApi,
   StandardView,
-} from "../../contracts/standards";
+} from "#contracts/standards";
 import { ApiError } from "../errors";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { govern, pendingApprovalIdOf, registerApplier, requireNoPending } from "./approvals";

@@ -30,7 +30,7 @@ const nextConfig = {
   agentRules: false,
   // Local review through a tunnel: let the dev server answer the tunnel's host (dev only).
   allowedDevOrigins: ["*.ngrok-free.app", "*.trycloudflare.com"],
-  // apps/e2e builds into its own dir so it never collides with a running `next dev`.
+  // apps/academorix/journeys builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // System status lives on Better Stack (STATUS_URL in src/functions/marketing/site.function.ts). The old
   // "coming soon" hub redirects there in every locale.
@@ -153,7 +153,7 @@ const nextConfig = {
       ),
       // 2026-11-15 (owner, PAGE-TYPES section 6, "no thin pages"): case studies and webinars are
       // withdrawn until real content exists (their documents stay in the content model), and the
-      // landing's own help index is replaced by the Help Centre (apps/academorix/docs, HELP_CENTRE_URL in
+      // landing's own help index is replaced by the Help Centre (apps/academorix/help, HELP_CENTRE_URL in
       // src/constants/marketing/content/collections.constant.ts), in the visitor's language. `:path*` also matches
       // the hub itself.
       ...LOCALE_ROOTS.flatMap((l) => [

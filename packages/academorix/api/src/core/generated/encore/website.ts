@@ -951,7 +951,7 @@ export namespace website {
         /**
          * What the Stripe catalogue sync WOULD do for this version: a report only. Nothing calls Stripe.
          * The real sync would run `stripeCatalogueObjects(book, version)` for the approved book and create
-         * what this lists as `create` through the billing provider (`services/platform/tenancy/src/modules/billing/services/billing-provider.service.ts`,
+         * what this lists as `create` through the billing provider (`services/platform/identity/tenancy/src/modules/billing/services/billing-provider.service.ts`,
          * the price-by-lookup-key creation next to `priceLookupKey`); `reuse` keeps the previous price.
          */
         public async websiteCatalogueStripeDryRun(version: number): Promise<StripeDryRun> {

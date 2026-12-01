@@ -4,7 +4,7 @@ import type { HireExtraView, HireQuoteDraft, HireQuoteView, HireTermsView } from
 import type { HttpRoutes } from "./routes";
 
 /*
- * Venue income (V24): hire terms, the extras catalogue and quotes (services/venue/facilities, `hire-*.ts`) —
+ * Venue income (V24): hire terms, the extras catalogue and quotes (services/academorix/operations/facilities, `hire-*.ts`) —
  * spread into `HTTP_ROUTES`. Path ids go in the path only; the body is built field by field so nothing else is sent.
  * `HIRE_ROUTE_FITS` below pins, at typecheck, that each contract result fits the wire its endpoint returns.
  */

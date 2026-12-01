@@ -14,7 +14,7 @@ import {
   buildMap,
   productSizes,
   splitReport,
-} from "../../structure/functions/product-map.function.mjs";
+} from "#core/structure/functions/product-map.function.mjs";
 import {
   candidateTable,
   crossings,
@@ -22,7 +22,7 @@ import {
   matrix,
   processorsOutsideSeam,
   splitEdges,
-} from "../../structure/functions/product-map-summary.function.mjs";
+} from "#core/structure/functions/product-map-summary.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 export const MAP_PATH = ".generated/product-map.json";

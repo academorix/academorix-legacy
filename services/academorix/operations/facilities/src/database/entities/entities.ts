@@ -1,0 +1,273 @@
+import { publicIdPk, publicIdRef, scopedColumns, scopedFilters } from "@academorix/db";
+import type {
+  FacilityPricing,
+  FacilityQuote,
+  HireQuoteLine,
+  HireSeriesRule,
+  PublicBookingRules,
+  QuoteTotals,
+  WeeklyHours,
+} from "@academorix/domain";
+import type { VenueModel } from "@academorix/venue-geometry";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * facilities' tables. A facility IS a scheduling resource: profiles, blocks and bookings key
+ * on the resource id and sit on the resource's branch node.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+
+/** Hours, pricing, public-booking rules and notes of a space (null fields inherit). */
+export const ProfileRow = defineEntity({
+  name: "ProfileRow",
+  tableName: "facility_profiles",
+  filters: scopedFilters(),
+  properties: {
+    resourceId: publicIdPk("resource").fieldName("resource_id"),
+    ...scopedColumns(),
+    openingHours: p.json<WeeklyHours | null>().nullable(),
+    pricing: p.json<FacilityPricing | null>().nullable(),
+    publicBooking: p.json<PublicBookingRules>(),
+    notes: p.text().nullable(),
+    version: p.integer(),
+    updatedAt: ts(),
+  },
+});
+
+/** A blackout or maintenance window on a space (and everything under it). */
+export const BlockRow = defineEntity({
+  name: "BlockRow",
+  tableName: "facility_blocks",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("facilityBlock"),
+    ...scopedColumns(),
+    resourceId: publicIdRef("resource"),
+    kind: p.text(),
+    reason: p.text(),
+    startsAt: ts(),
+    endsAt: ts(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    removedAt: ts().nullable(),
+  },
+});
+
+/** A hold (academy use) or a hire (member / external), checked against sessions. */
+export const BookingRow = defineEntity({
+  name: "BookingRow",
+  tableName: "facility_bookings",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("facilityBooking"),
+    ...scopedColumns(),
+    resourceId: publicIdRef("resource"),
+    kind: p.text(),
+    status: p.text(),
+    title: p.text(),
+    startsAt: ts(),
+    endsAt: ts(),
+    headcount: p.integer(),
+    customerKind: p.text(),
+    customerUserId: publicIdRef("user").nullable(),
+    customerName: p.text(),
+    customerEmail: p.text().nullable(),
+    customerPhone: p.text().nullable(),
+    quote: p.json<FacilityQuote | null>().nullable(),
+    orderId: p.text().nullable(),
+    orderNumber: p.text().nullable(),
+    orderPaid: p.boolean(),
+    source: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    cancelledAt: ts().nullable(),
+    cancelReason: p.text().nullable(),
+    version: p.integer(),
+    /** Set on an occurrence of a recurring hire. */
+    seriesId: publicIdRef("hireSeries").nullable(),
+    /** Refundable deposit, integer minor units (0 = none). none|pending|held|released|kept. */
+    depositMinor: p.integer().default(0),
+    depositStatus: p.text().default("none"),
+    depositSettledAt: ts().nullable(),
+    depositSettledBy: publicIdRef("user").nullable(),
+    depositNote: p.text().nullable(),
+  },
+});
+
+/** A recurring hire: the weekly rule; its occurrences are bookings carrying `seriesId`. */
+export const HireSeriesRow = defineEntity({
+  name: "HireSeriesRow",
+  tableName: "facility_hire_series",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hireSeries"),
+    ...scopedColumns(),
+    resourceId: publicIdRef("resource"),
+    title: p.text(),
+    status: p.text(),
+    rule: p.json<HireSeriesRule>(),
+    headcount: p.integer(),
+    customerKind: p.text(),
+    customerUserId: publicIdRef("user").nullable(),
+    customerName: p.text(),
+    customerEmail: p.text().nullable(),
+    customerPhone: p.text().nullable(),
+    depositMinor: p.integer(),
+    currency: p.text().nullable(),
+    skippedDates: p.json<string[]>(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    cancelledAt: ts().nullable(),
+    cancelReason: p.text().nullable(),
+    version: p.integer(),
+  },
+});
+
+/**
+ * The draft of a venue's shape (Venue in 3D, ADR 0058): one `VenueModel` document per venue resource.
+ * Places only, never a person (D7).
+ */
+export const VenueModelRow = defineEntity({
+  name: "VenueModelRow",
+  tableName: "venue_models",
+  filters: scopedFilters(),
+  properties: {
+    venueId: publicIdPk("resource").fieldName("venue_id"),
+    ...scopedColumns(),
+    draft: p.json<VenueModel>(),
+    draftVersion: p.integer(),
+    publishedVersion: p.integer().nullable(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/** A published version of a venue's shape; append-only (restoring publishes a new version). */
+export const VenueVersionRow = defineEntity({
+  name: "VenueVersionRow",
+  tableName: "venue_versions",
+  filters: scopedFilters(),
+  properties: {
+    venueId: publicIdPk("resource").fieldName("venue_id"),
+    version: p.integer().primary(),
+    ...scopedColumns(),
+    model: p.json<VenueModel>(),
+    note: p.text().nullable(),
+    restoredFrom: p.integer().nullable(),
+    publishedBy: publicIdRef("user"),
+    publishedAt: ts(),
+  },
+});
+
+/**
+ * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`): the terms of a space for hire, one row per space
+ * (no row = not for hire). Integer minor units elsewhere; no hirer data here (that arrives with quotes, slice 3).
+ */
+export const HireTermsRow = defineEntity({
+  name: "HireTermsRow",
+  tableName: "hire_terms",
+  filters: scopedFilters(),
+  properties: {
+    resourceId: publicIdPk("resource").fieldName("resource_id"),
+    ...scopedColumns(),
+    ending: p.text(),
+    minMinutes: p.integer(),
+    maxMinutes: p.integer().nullable(),
+    leadMinHours: p.integer(),
+    leadMaxDays: p.integer(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/** One extra the academy offers with a hire (floodlights, goods, a referee, a room); price in integer minor units. */
+export const HireExtraRow = defineEntity({
+  name: "HireExtraRow",
+  tableName: "hire_extras",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hireExtra"),
+    ...scopedColumns(),
+    name: p.text(),
+    kind: p.text(),
+    priceMinor: p.integer(),
+    unit: p.text(),
+    /** Resource public ids the extra is offered on; empty = every space for hire. */
+    spaceIds: p.json<string[]>(),
+    active: p.boolean(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A line of a stored quote: the pure line plus a free name for every kind but a hire (never a hirer's detail). */
+export type HireQuoteLineRecord = HireQuoteLine & { name?: string };
+
+/**
+ * Venue income, slice 3 (wave 6; flag `facilities.hireIncome`): one quote (a hire, a sponsorship, a group deal or another
+ * one-off), numbered QT-<year>-NNNN per academy and year (`hire_quote_counters`, written with SQL in the insert's
+ * transaction, so it has no entity). Integer minor units. The hirer's name, organisation, email and phone are personal data.
+ */
+export const HireQuoteRow = defineEntity({
+  name: "HireQuoteRow",
+  tableName: "hire_quotes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hireQuote"),
+    ...scopedColumns(),
+    number: p.text(),
+    year: p.integer(),
+    kind: p.text(),
+    status: p.text(),
+    spaceId: publicIdRef("resource").nullable(),
+    startsAt: ts().nullable(),
+    endsAt: ts().nullable(),
+    lines: p.json<HireQuoteLineRecord[]>(),
+    vatMode: p.text(),
+    vatRateBps: p.integer(),
+    depositMinor: p.integer(),
+    payToConfirmBps: p.integer(),
+    totals: p.json<QuoteTotals>(),
+    currency: p.text(),
+    validUntil: ts(),
+    hirerName: p.text(),
+    hirerOrganisation: p.text().nullable(),
+    hirerEmail: p.text(),
+    hirerPhone: p.text().nullable(),
+    minorsTakePart: p.boolean(),
+    replacedBy: publicIdRef("hireQuote").nullable(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+// The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
+
+export const ENTITIES = [
+  ProfileRow,
+  BlockRow,
+  BookingRow,
+  HireSeriesRow,
+  VenueModelRow,
+  VenueVersionRow,
+  HireTermsRow,
+  HireExtraRow,
+  HireQuoteRow,
+];
+export type Profile = InferEntity<typeof ProfileRow>;
+export type Block = InferEntity<typeof BlockRow>;
+export type Booking = InferEntity<typeof BookingRow>;
+export type HireSeries = InferEntity<typeof HireSeriesRow>;
+export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
+export type VenueVersion = InferEntity<typeof VenueVersionRow>;
+export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
+export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
+export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;

@@ -17,7 +17,7 @@ export {
   withPriceTokens,
   wireText,
   type CatalogueRead,
-} from "../../constants/website/catalogue.constant";
+} from "#constants/website/catalogue.constant";
 export {
   promotionEnded,
   promotionsFor,

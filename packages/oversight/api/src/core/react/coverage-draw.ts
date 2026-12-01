@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import type { DrawnAreaQuery } from "../../contracts/coverage-draw";
+import type { DrawnAreaQuery } from "#contracts/coverage-draw";
 import { useOversightApi } from "./context";
 
 /**

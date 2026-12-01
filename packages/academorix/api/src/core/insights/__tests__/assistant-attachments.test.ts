@@ -20,8 +20,8 @@ import {
   type AttachmentDraft,
 } from "../assistant-attachments";
 import { applyError, newTurn } from "../assistant-turns";
-import { ApiError } from "../../errors";
-import { UploadsUnavailableError } from "../../platform/files";
+import { ApiError } from "#core/errors";
+import { UploadsUnavailableError } from "#core/platform/files";
 
 const MB = 1024 * 1024;
 const pdf = (name = "plan.pdf", size = 200_000) => ({ name, type: "application/pdf", size });

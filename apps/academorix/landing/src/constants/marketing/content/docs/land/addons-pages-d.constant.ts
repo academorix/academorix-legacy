@@ -11,7 +11,7 @@
  * editor, the key list, the gate, the credentials table). Fictional cast only; every reference
  * and key is masked.
  */
-import type { AoCredCell, AoHeroBase, Section } from "../../schema";
+import type { AoCredCell, AoHeroBase, Section } from "#constants/marketing/content/schema/index";
 
 /** What `addons-build.ts` hands a page: the shared hero words, capsule and status. */
 export type AoHeroWords = Omit<AoHeroBase, "_key">;

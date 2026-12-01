@@ -16,9 +16,9 @@ import type {
   PlanBandId,
   PlanView,
   SignInHelp,
-} from "../../contracts/onboarding";
-import { BETA_INTERESTS, PILOT_STEPS } from "../../contracts/onboarding";
-import type { Idempotent } from "../../contracts/common";
+} from "#contracts/onboarding";
+import { BETA_INTERESTS, PILOT_STEPS } from "#contracts/onboarding";
+import type { Idempotent } from "#contracts/common";
 import { ApiError, type ApiFieldError } from "../errors";
 import { LOCAL_TODAY, PILLARS, type AcademyKey, type OfficialKey } from "./base";
 import {

@@ -14,7 +14,7 @@ import {
   text,
   typed,
   typedList,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 import {
   COMPANY_ICON_KEYS,
   CONTACT_AUDIENCE_IDS,
@@ -23,7 +23,7 @@ import {
   PRESS_PATTERNS,
   PRESS_TYPE_FACES,
 } from "../../../../../../landing/src/constants/marketing/content/schema/land/company.constant";
-import { ICONS, SHIP_STATUSES } from "../../lists.constant";
+import { ICONS, SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 import { playerCardFields, playerCardLabelFields } from "./home.constant";
 
 const FLAGS = ["AE", "SA", "QA"];

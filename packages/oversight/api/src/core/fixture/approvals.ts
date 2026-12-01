@@ -1,4 +1,4 @@
-import type { ChainAction, ChainStep, ExtraRole } from "../../contracts/access";
+import type { ChainAction, ChainStep, ExtraRole } from "#contracts/access";
 import type {
   ApprovalAction,
   ApprovalRule,
@@ -11,8 +11,8 @@ import type {
   GovernedAction,
   PendingAction,
   PendingApprovalAnswer,
-} from "../../contracts/approvals";
-import type { CaseLadderStep } from "../../contracts/cases";
+} from "#contracts/approvals";
+import type { CaseLadderStep } from "#contracts/cases";
 import {
   approversOf,
   buildSteps,

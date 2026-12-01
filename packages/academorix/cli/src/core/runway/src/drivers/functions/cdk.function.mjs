@@ -10,7 +10,7 @@
 //   explain({ unit, doc, env, root, rootDoc, options }) -> { driver, commands, notes, equivalentTo }
 //   verifyEquivalence({ root, unit, doc, env, options }) -> { ok, problems }
 
-import { loadRoot } from "../../../functions/runway-lib.function.mjs";
+import { loadRoot } from "#core/runway/functions/runway-lib.function.mjs";
 import {
   envOf,
   literal,

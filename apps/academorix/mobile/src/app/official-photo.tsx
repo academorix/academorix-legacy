@@ -41,7 +41,7 @@ const CHECK_POLL_MS = 4000;
 const CHECK_POLL_MAX = 30;
 
 /**
- * Me › "Official photo" (owner decision 2026-11-14; apps/academorix/docs/src/internal/standards/ui.md "Avatars" › "Staff
+ * Me › "Official photo" (owner decision 2026-11-14; apps/academorix/help/src/internal/standards/ui.md "Avatars" › "Staff
  * official photos"), a formSheet over any tab and over the arrival journey. A staff member takes
  * or chooses a square photo, sends it for approval (upload purpose `staff_official_photo`, then
  * `PUT /tenancy/staff/me/photo`), and sees it being checked, waiting, failed, rejected with the

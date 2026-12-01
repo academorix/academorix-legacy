@@ -4,7 +4,7 @@ import type { AcademorixClient } from "../client";
 import type { HttpRoutes } from "./routes";
 
 /*
- * Development beyond goals (services/academorix/development): performance tests + norms + PB
+ * Development beyond goals (services/academorix/coaching/player-development): performance tests + norms + PB
  * suggestions, pathways + promotions, scouting (restricted: the backend's `viewerOf()` refuses
  * athletes and guardians whatever their grants), awards, and the player card's extras (academy
  * card settings, special cards, the consent-gated photo). Spread into `HTTP_ROUTES`.

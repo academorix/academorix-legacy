@@ -5,7 +5,7 @@ import type { ComponentType } from "react";
 import { APP_ENV } from "./config.function";
 
 /*
- * Error reporting (TASKLIST M.10 / L.29, ADR apps/academorix/docs/src/internal/adr/0008-sentry-mobile-errors.md): Sentry for
+ * Error reporting (TASKLIST M.10 / L.29, ADR apps/academorix/help/src/internal/adr/0008-sentry-mobile-errors.md): Sentry for
  * crashes and handled errors. `EXPO_PUBLIC_SENTRY_DSN` is public configuration (a DSN only lets
  * a client send events), set per EAS environment; without it nothing is initialised and
  * `reportError` only logs in development.

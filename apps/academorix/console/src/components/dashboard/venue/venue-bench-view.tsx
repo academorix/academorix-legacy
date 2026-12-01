@@ -17,8 +17,8 @@ import {
   tally,
   type CheckResult,
   type VenueModel,
-} from "@academorix/venue";
-import type { Quality, SceneCounts, VenueView } from "@academorix/venue/scene";
+} from "@academorix/venue-geometry";
+import type { Quality, SceneCounts, VenueView } from "@academorix/venue-geometry/scene";
 import {
   CircleCheckFill,
   CircleInfo,

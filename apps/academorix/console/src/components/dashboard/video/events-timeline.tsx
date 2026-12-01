@@ -2,7 +2,7 @@
 // Purpose: the Events tab of a match video: the run's events on a timeline with marks, a list with the player and the confidence, and where the coach corrects, removes (with Undo) or adds an event before sharing.
 // Boundary: follows the VideoEvents board on standard console parts; the video itself is the Moment panel's player (their own copy, in this browser) reached through the jump channel; the server decides who may and when (review only); a player's name shows only for a linked, consented player, never an athlete id.
 // Runtime: browser
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md
 
 import {
   VIDEO_EVENT_KINDS,

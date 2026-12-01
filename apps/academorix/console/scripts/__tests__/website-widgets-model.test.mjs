@@ -96,7 +96,7 @@ test("a pinned loader: its own path, its integrity hash and crossorigin", () => 
 });
 
 test("the pinned loader is the one the sites build pins (public/embed/versions.json)", () => {
-  const file = new URL("../../../../sites/sites/public/embed/versions.json", import.meta.url);
+  const file = new URL("../../../../sites/renderer/public/embed/versions.json", import.meta.url);
   const pins = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(PINNED_LOADER.version, pins.latest);
   assert.equal(PINNED_LOADER.integrity, pins.versions[pins.latest]);

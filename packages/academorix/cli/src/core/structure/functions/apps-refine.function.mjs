@@ -2,7 +2,7 @@
 // Purpose: the refine stage of the apps area (ACA-2841, Window B): once a unit sits in its product folder, everything it owns goes under src/ (owner rule b), every file below a kind folder carries its kind (`<name>.<kind>.<ext>`), and every folder and file is lowercase kebab-case. This module plans those moves from the file list of a unit, with the same lists the strict layout check reads.
 // Boundary: pure planning: reads nothing, writes nothing; the moves are applied by the apps rule of the shared move tool (apply in apps-apply.function.mjs), which rewrites every import and path string they change.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 4 and 7) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (sections 4 and 7) and packages/academorix/cli/AGENTS.md (structure commands)
 import { posix } from "node:path";
 
 /** Kind folders: a code file below one carries the kind suffix. The strict layout check holds the same list (layout-rules.config.mjs, KIND_FOLDERS). */

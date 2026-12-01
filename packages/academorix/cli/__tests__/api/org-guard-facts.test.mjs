@@ -187,8 +187,8 @@ test("the reader stands alone over a handler node", () => {
 test("the organization hub writes of this checkout open with the organization guard", () => {
   const disk = createFactsReader(ts);
   const want = {
-    "services/platform/tenancy/src/modules/org/actions/org-site-hub.action.ts": ["saveOrgSiteHub"],
-    "services/platform/tenancy/src/modules/org/actions/org-site-hub-domains.action.ts": [
+    "services/platform/identity/tenancy/src/modules/org/actions/org-site-hub.action.ts": ["saveOrgSiteHub"],
+    "services/platform/identity/tenancy/src/modules/org/actions/org-site-hub-domains.action.ts": [
       "addOrgHubDomain",
       "verifyOrgHubDomain",
       "setOrgHubDomainMain",
@@ -212,19 +212,19 @@ test("the organization hub writes of this checkout open with the organization gu
 
 test("an organization's single sign-on opens with identity's organization guard (manage_sso)", () => {
   assert.deepEqual(ORG_GUARDS.requireOrgPermission.files, [
-    "services/platform/tenancy/src/modules/org/services/org-guard.service.ts",
-    "services/id/identity/src/modules/org/functions/org-guard.function.ts",
+    "services/platform/identity/tenancy/src/modules/org/services/org-guard.service.ts",
+    "services/platform/identity/accounts/src/modules/org/functions/org-guard.function.ts",
   ]);
   const disk = createFactsReader(ts);
   const want = {
-    "services/id/identity/src/modules/sso/actions/sso.action.ts": [
+    "services/platform/identity/accounts/src/modules/sso/actions/sso.action.ts": [
       "getOrganizationSso",
       "saveOrganizationSso",
       "organizationSsoDomain",
       "testOrganizationSso",
     ],
-    "services/id/identity/src/modules/identity/actions/scim.action.ts": ["organizationScim"],
-    "services/id/identity/src/modules/security/events/security-events.event.ts": [
+    "services/platform/identity/accounts/src/modules/identity/actions/scim.action.ts": ["organizationScim"],
+    "services/platform/identity/accounts/src/modules/security/events/security-events.event.ts": [
       "organizationSecurityEvents",
     ],
   };

@@ -19,12 +19,12 @@ import type {
   TrustHeroSection,
 } from "@/src/constants/marketing/content";
 
-import { Bars, Cap, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Lift } from "../../kit/frames";
-import { Shot } from "../../kit/shot";
+import { Bars, Cap, Eyebrow, More, Picto, Status, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Lift } from "#components/land/kit/frames";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
-import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "#components/land/kit/country-flag";
 import { HOSTING_PLACES } from "./geo";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";

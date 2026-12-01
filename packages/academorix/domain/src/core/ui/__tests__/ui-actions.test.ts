@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { AI_PERMISSIONS } from "../../ai/ai-permissions";
-import { RECORD_TYPE_KEYS } from "../../people/records";
+import { AI_PERMISSIONS } from "#core/ai/ai-permissions";
+import { RECORD_TYPE_KEYS } from "#core/people/records";
 import { checkUiFrame, NEVER_UI_WORDS, UI_ACTION_NAMES, UI_ACTIONS, uiTierOf } from "../ui-actions";
 import {
   drawerApps,

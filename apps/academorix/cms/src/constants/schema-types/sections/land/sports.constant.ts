@@ -14,8 +14,8 @@ import {
   text,
   typed,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
-import { SHIP_STATUSES } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 
 const status = (name = "status", description = "Leave empty for a shipped part.") =>
   str(name, { list: SHIP_STATUSES, description });

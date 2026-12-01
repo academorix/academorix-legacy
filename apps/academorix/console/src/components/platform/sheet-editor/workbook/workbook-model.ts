@@ -1,5 +1,5 @@
-import type { ImportMapping } from "../../import-csv";
-import type { ImportCheck, ImportCommitResult } from "../../import-drawer-model";
+import type { ImportMapping } from "#components/platform/import-csv";
+import type { ImportCheck, ImportCommitResult } from "#components/platform/import-drawer-model";
 
 /*
  * Import workbook model: one workbook of four sheets (teams, athletes, guardians, staff invites),

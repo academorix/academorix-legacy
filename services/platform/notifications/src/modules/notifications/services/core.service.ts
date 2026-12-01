@@ -42,7 +42,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
-import { assistant, commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
+import { assistant, commerce, iam, accounts as identity, people, settings, tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "#lib/audit";
 import { envConfig } from "#lib/env-config";

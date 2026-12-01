@@ -25,7 +25,7 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/academorix/console/scripts/check-cursors.mjs
-    - apps/sites/sites/src/functions/seo.function.ts
+    - apps/sites/renderer/src/functions/seo.function.ts
     - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
     - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
     - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
@@ -129,7 +129,7 @@ legacy:
     - packages/academorix/brand/**
     - packages/academorix/domain/**
     - packages/academorix/emails/**
-    - packages/venue/venue/**
+    - packages/shared/venue-geometry/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
     - packages/figentra/collaboration/**

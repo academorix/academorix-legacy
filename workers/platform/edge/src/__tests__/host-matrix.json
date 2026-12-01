@@ -55,37 +55,37 @@
         {
           "name": "Strict-Transport-Security",
           "value": "max-age=31536000",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         },
         {
           "name": "Content-Security-Policy",
           "value": "frame-ancestors 'none'",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         },
         {
           "name": "X-Frame-Options",
           "value": "DENY",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         },
         {
           "name": "X-Content-Type-Options",
           "value": "nosniff",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         },
         {
           "name": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         },
         {
           "name": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         },
         {
           "name": "X-Robots-Tag",
           "value": "noindex, nofollow",
-          "source": "apps/academorix/docs/src/functions/edge.function.mjs"
+          "source": "apps/academorix/help/src/functions/edge.function.mjs"
         }
       ]
     },
@@ -108,32 +108,32 @@
         {
           "name": "Strict-Transport-Security",
           "value": "max-age=31536000",
-          "source": "apps/sites/sites/public/_headers"
+          "source": "apps/sites/renderer/public/_headers"
         },
         {
           "name": "X-Frame-Options",
           "value": "DENY",
-          "source": "apps/sites/sites/public/_headers"
+          "source": "apps/sites/renderer/public/_headers"
         },
         {
           "name": "X-Content-Type-Options",
           "value": "nosniff",
-          "source": "apps/sites/sites/public/_headers"
+          "source": "apps/sites/renderer/public/_headers"
         },
         {
           "name": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin",
-          "source": "apps/sites/sites/public/_headers"
+          "source": "apps/sites/renderer/public/_headers"
         },
         {
           "name": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-          "source": "apps/sites/sites/public/_headers"
+          "source": "apps/sites/renderer/public/_headers"
         },
         {
           "name": "Content-Security-Policy",
           "value": "frame-ancestors 'none'",
-          "source": "apps/sites/sites/src/functions/security-headers.function.mjs"
+          "source": "apps/sites/renderer/src/functions/security-headers.function.mjs"
         }
       ],
       "note": "No academy has this slug: the sites Worker answers its own 'no academy website' page. The edge's own 404 says 'no Academorix page', and carries X-Academorix-Edge: unknown, so the two are told apart."

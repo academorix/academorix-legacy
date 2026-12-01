@@ -39,7 +39,7 @@
   there the check is a backstop, while opted-in attendance texts do go by WhatsApp and are exempt
   there too. A digest is metered unless every notice in it is on the list (`quota-safety.test.ts`).
   Of the account security kinds only `access_changed` is emitted as a notice today, and its one
-  producer is the staff credential-expiry reminder (care/safety `internal.ts`, 30 / 14 / 7 / 0 days
+  producer is the staff credential-expiry reminder (academorix/care/safety `internal.ts`, 30 / 14 / 7 / 0 days
   before a background check, licence or first-aid certificate lapses): that reminder is therefore
   free and unblocked by text, worded "Your access changed. Open the app for details." Identity
   mails the new sign-in and password notices itself and never texts them.
@@ -156,7 +156,7 @@ secret become the fixed `PREVIEW_SIGNING` values, so recorded callbacks replay t
 id is the provider message id a delivery keeps.
 
 Inbound WhatsApp replies (backlog 13.6): a plain reply publishes `whatsapp-inbound` v1 (sender user id + the sender's
-own text, never a number or hash) for the academy that last messaged the number; `academorix/messaging` appends it to the
+own text, never a number or hash) for the academy that last messaged the number; `academorix/comms/messaging` appends it to the
 sender's latest direct thread (inherits members, guardian copy and retention; never opens a thread).
 
 Short links (row 20.21): `short-links.ts`. SMS and WhatsApp text get a 30-day `go.academorix.com` link to the
@@ -164,6 +164,6 @@ notification's screen; email never does (owner decision). A `payments.payment_du
 pay page instead (row 2.59, `reminderPayLink`, minted per send): e-mail carries it whole, SMS / WhatsApp shorten it with
 the pay link's own expiry. That short link's target holds the pay token, so treat a reminder's short link as the credential. `GET /go/:code` is public; its one cross-academy read
 (`tenantOfCode`) sets the bypass clause for a single `SELECT tenant_id`, then the redirect runs in withTenant.
-One link rule (ACA-2146, `apps/academorix/docs/src/internal/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
+One link rule (ACA-2146, `apps/academorix/help/src/internal/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
 link in a message to a person and a secure code redirect and record nothing. `GET /go/:code` is limited to 60 resolves
 a minute per IP (`goLimits`).

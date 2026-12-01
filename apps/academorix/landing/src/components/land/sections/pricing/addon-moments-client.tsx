@@ -17,8 +17,8 @@ import { Checkbox } from "react-aria-components";
 
 import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
-import { useSiteCopyOptional } from "../../../site/site-copy";
-import { PicturePress, useExampleState } from "../../kit/example-picture";
+import { useSiteCopyOptional } from "#components/site/site-copy";
+import { PicturePress, useExampleState } from "#components/land/kit/example-picture";
 
 /** The play disc's name (no visible word): the copy languages, the others read English. */
 const PLAY: Record<CopyLocale, string> = {

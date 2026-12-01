@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { countByState, linkStateWords } from "../../facilities/global-id-links-model";
+import { countByState, linkStateWords } from "#components/dashboard/facilities/global-id-links-model";
 import { transferAudience, transferCost } from "../transfer-cost";
 
 describe("transferCost", () => {

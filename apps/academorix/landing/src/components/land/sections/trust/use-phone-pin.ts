@@ -2,7 +2,7 @@
 
 import { useState, type Dispatch, type SetStateAction } from "react";
 
-import { useMounted } from "../../util/use-mounted";
+import { useMounted } from "#components/land/util/use-mounted";
 
 /**
  * A map's stored point is open by default on a phone (the popover sits under the map there). Once

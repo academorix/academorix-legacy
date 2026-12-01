@@ -26,8 +26,8 @@ import type {
   ShareOpening,
   ShareRequestRow,
   WhatWeShare,
-} from "../../contracts/academy-side";
-import type { DemoAcademyViewer } from "../../contracts/session";
+} from "#contracts/academy-side";
+import type { DemoAcademyViewer } from "#contracts/session";
 import { ApiError, type ApiFieldError } from "../errors";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { refuseAPerson } from "./academy-notes";

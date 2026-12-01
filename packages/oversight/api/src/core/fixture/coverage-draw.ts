@@ -1,5 +1,5 @@
-import type { LngLat } from "../../contracts/common";
-import type { CoverageDrawApi, DrawnAreaView } from "../../contracts/coverage-draw";
+import type { LngLat } from "#contracts/common";
+import type { CoverageDrawApi, DrawnAreaView } from "#contracts/coverage-draw";
 import { ApiError } from "../errors";
 import { coverage, SPORTS_KEYS } from "./map";
 import type { FixtureRuntime } from "./runtime";

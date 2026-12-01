@@ -1,11 +1,11 @@
 import { LOCALE_META } from "@/src/functions/i18n/locale.function";
 import type { StudioLayersHeroSection, StudioSport } from "@/src/constants/marketing/content";
 
-import { AiMark } from "../../brand/ai-mark";
-import { Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { FamilyLockup } from "../../kit/family";
-import { MotionRuntime } from "../../kit/motion";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { FamilyLockup } from "#components/land/kit/family";
+import { MotionRuntime } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { SportSwitch } from "./sport-switch";
 import { settleFlat, Stack, type Pose } from "./stack";

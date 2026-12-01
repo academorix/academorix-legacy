@@ -29,7 +29,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 import { notificationKeys } from "./notifications";
 
 /*
- * Assistant hooks (services/academorix/assistant over services/platform/ai). A capability run is a
+ * Assistant hooks (services/academorix/insights/assistant over services/platform/ai). A capability run is a
  * draft — it writes nothing, so it refreshes only this month's usage (the AI settings read).
  *
  * Generated (row 14.4): `useAiSettings(enabled)` (whether AI is on for this academy and, for

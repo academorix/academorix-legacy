@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HEADER_MARK, headerFor } from "../../structure/functions/move-engine.function.mjs";
+import { HEADER_MARK, headerFor } from "#core/structure/functions/move-engine.function.mjs";
 import { wrap } from "./move-wave.script.mjs";
 import { actionFiles, sentenceFor } from "./tsdoc-wave.script.mjs";
 

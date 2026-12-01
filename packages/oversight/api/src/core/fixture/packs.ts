@@ -14,9 +14,9 @@ import type {
   VisitClosePreview,
   VisitPack,
   VisitPackProposal,
-} from "../../contracts/checklist-packs";
-import type { ChecklistAnswer } from "../../contracts/field";
-import { INSPECTION_ASSUMPTIONS, VISIT_KINDS, VISIT_KIND_RULES } from "../../contracts/visit-kinds";
+} from "#contracts/checklist-packs";
+import type { ChecklistAnswer } from "#contracts/field";
+import { INSPECTION_ASSUMPTIONS, VISIT_KINDS, VISIT_KIND_RULES } from "#contracts/visit-kinds";
 import {
   assemblePack,
   checkItemAnswer,

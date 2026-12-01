@@ -57,7 +57,7 @@ import { useSignedIn } from "@/src/components/session/session";
 import { useToast } from "@/src/functions/toast.function";
 
 /**
- * The avatar sheet (apps/academorix/docs/src/internal/standards/ui.md, "Avatars"), over any tab:
+ * The avatar sheet (apps/academorix/help/src/internal/standards/ui.md, "Avatars"), over any tab:
  *  - Me › "Your avatar": the member's own character builder (no params). Look, face, hair and
  *    extras; the outfit follows their role. A large live preview, steps, "Surprise me"; nothing is
  *    saved until Save. Saved to their own profile (no user id in the write). Presets only.

@@ -59,7 +59,7 @@ const gitShow = (repoRoot, ref, path) => {
  * @returns `{ packages, specifiers, exportsChanged, unresolved, skipped }`; the proof holds when the two lists are empty.
  */
 export function verifyPublicSpecifiers(repoRoot, { base } = {}) {
-  const ts = createRequire(join(toolRepo, "apps/e2e/package.json"))("typescript");
+  const ts = createRequire(join(toolRepo, "apps/academorix/journeys/package.json"))("typescript");
   const options = {
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,

@@ -22,9 +22,9 @@ import { Button, Radio, RadioGroup } from "react-aria-components";
 
 import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
-import { useSiteCopyOptional } from "../../../../site/site-copy";
-import { ExampleChoice, type ChoiceOption } from "../../../kit/example-controls";
-import { ExamplePicture, useExampleState, usePicture } from "../../../kit/example-picture";
+import { useSiteCopyOptional } from "#components/site/site-copy";
+import { ExampleChoice, type ChoiceOption } from "#components/land/kit/example-controls";
+import { ExamplePicture, useExampleState, usePicture } from "#components/land/kit/example-picture";
 import { AoCrest } from "../brand/crest";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;

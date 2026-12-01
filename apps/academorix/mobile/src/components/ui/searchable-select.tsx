@@ -10,7 +10,7 @@ import { Icon } from "./icon";
 import { chosenPairs, listState, type ListState } from "./searchable-state";
 
 /*
- * SearchableSelect — the one "pick a value from a list" control on mobile (apps/academorix/docs/src/internal/standards/ui.md
+ * SearchableSelect — the one "pick a value from a list" control on mobile (apps/academorix/help/src/internal/standards/ui.md
  * "Choosing a value: always the searchable picker"; backlog M4). HeroUI Native Pro ComboBox: typing
  * filters (case and diacritic insensitive), "No matches" when nothing fits, a clear button when the
  * field is optional, the chosen label shows when closed. Screens use this, never a wrap of chips or

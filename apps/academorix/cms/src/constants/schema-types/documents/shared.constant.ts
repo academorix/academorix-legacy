@@ -1,7 +1,7 @@
 /** Fields shared by every localised document type. */
 import { defineField, type SlugValidationContext } from "sanity";
 
-import { apiVersion } from "../../env.constant";
+import { apiVersion } from "#constants/env.constant";
 
 export const languageField = defineField({
   name: "language",

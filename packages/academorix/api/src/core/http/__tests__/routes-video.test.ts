@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { video_analysis } from "../../generated/encore-client";
+import { video_analysis } from "#core/generated/encore-client";
 import type { RouteContext } from "../routes";
 import { VIDEO_ROUTES } from "../routes-video";
 

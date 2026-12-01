@@ -49,10 +49,10 @@ import type {
   AoStoreStandsSection,
 } from "@/src/constants/marketing/content";
 
-import { Chip, Eyebrow, Head, Title } from "../../../kit/base";
-import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
-import { LoopStage } from "../../../kit/loop-stage";
-import type { SectionProps } from "../../types";
+import { Chip, Eyebrow, Head, Title } from "#components/land/kit/base";
+import { ExamplePicture, PicturePress } from "#components/land/kit/example-picture";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;

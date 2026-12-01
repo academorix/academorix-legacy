@@ -3,7 +3,7 @@
 // Boundary: reads only.
 // Runtime: node
 // Governing contract: .agents/README.md
-import { defineCommand } from "../../functions/define-command.function.mjs";
+import { defineCommand } from "#core/functions/define-command.function.mjs";
 import { agentsState } from "./functions/agents-state.function.mjs";
 
 export default defineCommand({

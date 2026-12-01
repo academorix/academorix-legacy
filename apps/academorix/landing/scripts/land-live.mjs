@@ -176,7 +176,7 @@ if (cmd !== "build") {
   process.exit(2);
 }
 
-const require = createRequire(join(REPO, "apps/e2e/package.json"));
+const require = createRequire(join(REPO, "apps/academorix/journeys/package.json"));
 const { chromium } = require("@playwright/test");
 const webRequire = createRequire(join(WEB, "package.json"));
 const postcss = webRequire("postcss");

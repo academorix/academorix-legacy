@@ -2,11 +2,11 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, scheduling } from "~encore/clients";
 
-import type { FixtureChangedV1 } from "../../../../../../competitions/competition/src/infra/topics";
+import type { FixtureChangedV1 } from "../../../../../../academorix/coaching/competitions/src/infra/topics";
 import {
   buildTestWorld,
   type TestWorld,
-} from "../../../../../../academorix/people/src/__tests__/testing";
+} from "../../../../../../academorix/academy/people/src/__tests__/testing";
 import { authAs } from "#lib/testing";
 import { onFixtures } from "../listeners/subscriptions.listener";
 

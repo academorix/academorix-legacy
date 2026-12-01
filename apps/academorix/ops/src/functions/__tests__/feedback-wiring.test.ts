@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-// apps/academorix/docs/src/internal/standards/ui.md "Feedback" (ACA-2039): Ops raises every toast through the ONE shared notify
+// apps/academorix/help/src/internal/standards/ui.md "Feedback" (ACA-2039): Ops raises every toast through the ONE shared notify
 // (`@academorix/ui/web`), with the shared rules, region and look; it keeps no copy of its own.
 const NOTIFY_USERS = [
   "../../app.tsx",
@@ -50,7 +50,7 @@ test("the signed-in Ops shell mounts the bridge that hands notify its live setti
 // The server registry (services/platform/config/src/modules/flags/functions/settings.function.ts, via the Settings Service) and the shared client clamps agree on every
 // default and bound, so Ops can never store a time the apps would throw away.
 test("the generated settings registry and the shared clamps agree", () => {
-  const shared = read("../../../../../../packages/platform/ui/src/core/feedback.ts");
+  const shared = read("../../../../../../packages/shared/ui/core/src/core/feedback.ts");
   const generated = read(
     "../../../../../../packages/academorix/api/src/core/generated/settings.ts",
   );

@@ -2,7 +2,7 @@ import type { ConfigPlatform } from "@academorix/api";
 import { withGlobal } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
-import { config, identity, settings, tenancy } from "~encore/clients";
+import { config, accounts as identity, settings, tenancy } from "~encore/clients";
 
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";

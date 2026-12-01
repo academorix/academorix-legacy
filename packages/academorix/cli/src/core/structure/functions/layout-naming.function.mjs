@@ -2,7 +2,7 @@
 // Purpose: the naming rules of the strict layout check: every folder and file under apps, packages, services and workers is lowercase kebab-case (framework-required names only through the explicit lists), and a code file below a kind folder carries its kind (`<name>.<kind>.<ext>`).
 // Boundary: pure functions over repository paths; reads and writes nothing. The lists live in config/structure/layout-rules.config.mjs; a new exception is a reviewed line there.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 7: file names and tests), ACA-2841 (Window B: naming rule)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 7: file names and tests), ACA-2841 (Window B: naming rule)
 import {
   FILE_ALLOW,
   FILE_NAME,
@@ -15,7 +15,7 @@ import {
   ROUTE_SEGMENT,
   ROUTE_TREE,
   SNAKE,
-} from "../../../config/structure/layout-rules.config.mjs";
+} from "#config/structure/layout-rules.config.mjs";
 
 const CODE = /\.[cm]?[jt]sx?$/;
 const TEST_OR_SPEC = /\.(?:test|spec)\.[cm]?[jt]sx?$/;

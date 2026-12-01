@@ -10,7 +10,7 @@
  *
  * Server component.
  */
-import { Land } from "../../kit/motion";
+import { Land } from "#components/land/kit/motion";
 
 /** The coast, from the east edge down to the west (viewBox 600 × 380). */
 const COAST =

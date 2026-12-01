@@ -22,9 +22,9 @@ import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
 import { THEME_DEFS } from "@/functions/theme-defs.function";
 
-import { ConfirmDialog, useMediaQuery } from "../../crud";
-import { ViewSegment } from "../../layout/view-segment";
-import { EnumCombobox } from "../../pickers";
+import { ConfirmDialog, useMediaQuery } from "#components/dashboard/crud/index";
+import { ViewSegment } from "#components/dashboard/layout/view-segment";
+import { EnumCombobox } from "#components/dashboard/pickers/index";
 import { BrandImportCard } from "../brand-import-card";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "../kit";
 import { BrandingHealthCard, ColorControl, controlOf, FindingList, toWire } from "./controls";

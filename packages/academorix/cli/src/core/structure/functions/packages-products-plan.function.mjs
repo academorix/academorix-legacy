@@ -2,7 +2,7 @@
 // Purpose: builds the reviewable map of the packages products pass (ACA-2841, Window B): which package moves to which product folder, which file goes where under src/{config,contracts,core,testing} and assets/, which file gets its kind suffix or its kind folder, which loose test goes into __tests__/, and which unit files a package still misses.
 // Boundary: reads the git index and the working tree only; deterministic (sorted); never writes (the command does). Rules, not a list: a file added by another branch is placed by the same rules when the plan is re-run on a merged tree.
 // Runtime: node
-// Governing contract: packages/academorix/cli/AGENTS.md (structure commands), apps/academorix/docs/src/internal/standards/repo-layout.md (sections 2, 5, 7 and 11)
+// Governing contract: packages/academorix/cli/AGENTS.md (structure commands), apps/academorix/help/src/internal/standards/repo-layout.md (sections 2, 5, 7 and 11)
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";

@@ -3,7 +3,7 @@
 import { Tabs } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { SliderLocale } from "../../util/slider-locale";
+import { SliderLocale } from "#components/land/util/slider-locale";
 
 /**
  * The sport switcher's row: the words with the sport chips on one side, the chosen sport's card on

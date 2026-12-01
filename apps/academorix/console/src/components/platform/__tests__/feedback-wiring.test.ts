@@ -30,7 +30,7 @@ test("every console notify kind forwards its options, timeout included, to the s
   assert.match(notify, /toastTimeout\(kind, \{ timeout: o\?\.timeout,/);
   assert.match(read("../../dashboard/desktop-menu.tsx"), /timeout: 0,/);
   assert.match(
-    read("../../../../../../../packages/platform/ui/src/core/web/notify.tsx"),
+    read("../../../../../../../packages/shared/ui/core/src/core/web/notify.tsx"),
     /o\.timeout \?\?/,
   );
 });
@@ -56,7 +56,7 @@ test("the one toast region is the shared NotifyRegion (bottom centre, 460 px, th
   assert.match(providers, /import \{ NotifyRegion \} from "@academorix\/ui\/web"/);
   assert.match(providers, /<NotifyRegion \/>/);
   assert.doesNotMatch(providers, /Toast\.Provider/);
-  const shared = read("../../../../../../../packages/platform/ui/src/core/web/notify.tsx");
+  const shared = read("../../../../../../../packages/shared/ui/core/src/core/web/notify.tsx");
   assert.match(shared, /placement="bottom"/);
   assert.match(shared, /NOTIFY_WIDTH = 460/);
 });

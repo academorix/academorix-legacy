@@ -17,7 +17,7 @@ import { useT } from "@/src/components/i18n/i18n";
 import { useSession } from "@/src/components/session/session";
 import { FormField } from "@/src/components/ui/form-field";
 
-/** E.164, as the server's validator (`isE164` in services/id/identity/src/modules/identity/services/phone-verify.service.ts). */
+/** E.164, as the server's validator (`isE164` in services/platform/identity/accounts/src/modules/identity/services/phone-verify.service.ts). */
 const E164 = /^\+[1-9]\d{7,14}$/;
 
 /**

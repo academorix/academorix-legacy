@@ -27,7 +27,7 @@ import {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Status } from "../../kit/base";
+import { Status } from "#components/land/kit/base";
 import { formatDate } from "./format";
 
 export type LibraryLabels = SiteSettingsDoc["labels"]["library"];

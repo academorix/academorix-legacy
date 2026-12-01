@@ -7,7 +7,7 @@ import { createFixtureOversightApi } from "../core/fixture/index";
 import { oversightReadOptions } from "../core/react/hooks";
 
 /*
- * Cancellation (apps/academorix/docs/src/internal/specs/oversight-api.md, "Wire protocol"): every call takes
+ * Cancellation (apps/academorix/help/src/internal/specs/oversight-api.md, "Wire protocol"): every call takes
  * `options?: { signal }`. A call whose signal is aborted before it starts or while it waits
  * rejects with `CancelledError`, and a write that had not committed does not commit.
  */

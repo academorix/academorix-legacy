@@ -1,5 +1,5 @@
-import type { FindingSeverity, InspectionKind, TextRef } from "../../contracts/common";
-import type { ChecklistAnswer, ChecklistSectionKey, CorrectiveStatus } from "../../contracts/field";
+import type { FindingSeverity, InspectionKind, TextRef } from "#contracts/common";
+import type { ChecklistAnswer, ChecklistSectionKey, CorrectiveStatus } from "#contracts/field";
 import {
   ACADEMY_STANDING,
   LOCAL_TODAY,

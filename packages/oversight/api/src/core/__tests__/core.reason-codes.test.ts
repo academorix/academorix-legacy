@@ -20,7 +20,7 @@ import {
 /*
  * Oversight's reasons on the platform's wire (core/reason-codes.ts): one stable code per reason,
  * the platform's where its catalogue has one, else a proposal for the build lane
- * (apps/academorix/docs/src/internal/specs/oversight-error-codes.md).
+ * (apps/academorix/help/src/internal/specs/oversight-error-codes.md).
  */
 
 const src = new URL("../../", import.meta.url).pathname;
@@ -81,7 +81,7 @@ describe("a filter that would isolate a suppressed group", () => {
     expect(reasonOfCode("oversight_suppressed_group")).toBe("suppressed_group");
     const doc = readFileSync(
       new URL(
-        "../../../../../../apps/academorix/docs/src/internal/specs/oversight-error-codes.md",
+        "../../../../../../apps/academorix/help/src/internal/specs/oversight-error-codes.md",
         import.meta.url,
       ),
       "utf8",
@@ -177,7 +177,7 @@ describe("the catalogue", () => {
 describe("the proposal for the build lane", () => {
   const doc = readFileSync(
     new URL(
-      "../../../../../../apps/academorix/docs/src/internal/specs/oversight-error-codes.md",
+      "../../../../../../apps/academorix/help/src/internal/specs/oversight-error-codes.md",
       import.meta.url,
     ),
     "utf8",

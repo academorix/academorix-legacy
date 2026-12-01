@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Invoice } from "../billing";
-import type { LedgerTransaction } from "../../commerce/ledger";
-import type { AttendanceStatus, RsvpStatus } from "../../scheduling/schedule";
+import type { LedgerTransaction } from "#core/commerce/ledger";
+import type { AttendanceStatus, RsvpStatus } from "#core/scheduling/schedule";
 import {
   ageingBucket,
   arrearsAgeing,
@@ -26,7 +26,7 @@ import {
   summariseAttendance,
   venueOccupancy,
   type AttendanceFact,
-} from "../../reports/index";
+} from "#core/reports/index";
 
 const NOW = new Date("2026-09-28T12:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();

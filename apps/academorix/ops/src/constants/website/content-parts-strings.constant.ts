@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /*
  * Words shared by the Website content screens (Pages, Page detail, Structure, Redirects,

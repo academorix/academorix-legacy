@@ -6,10 +6,10 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef } from "react";
 
 import { analytics } from "../analytics/analytics";
-import { setHapticsEnabled } from "../../functions/haptics.function";
+import { setHapticsEnabled } from "#functions/haptics.function";
 import { useDigitsPreference, useI18n } from "../i18n/i18n";
 import { setMotionPreference } from "../motion/motion";
-import { reconcile, type Pref, type Seen } from "../../functions/preferences-reconcile.function";
+import { reconcile, type Pref, type Seen } from "#functions/preferences-reconcile.function";
 
 /*
  * Signed in only: the member's language, digits (`appearance.locale` / `.digits`) and analytics
@@ -18,7 +18,7 @@ import { reconcile, type Pref, type Seen } from "../../functions/preferences-rec
  * the time before sign-in; `reconcile` decides which side moves (see its header).
  */
 
-// The fifteen values of the server's `appearance.locale` enum (services/id/identity/src/modules/identity/functions/settings.function.ts,
+// The fifteen values of the server's `appearance.locale` enum (services/platform/identity/accounts/src/modules/identity/functions/settings.function.ts,
 // LANG-L01d). Until the server offers them, a refused save is dropped (`onError` below) and the phone
 // keeps its own choice.
 const SERVER_LOCALES = new Set([

@@ -227,7 +227,7 @@ describe("what a submission must carry", () => {
 });
 
 describe("the legal documents an acceptance names", () => {
-  // The hash of each approved source file is checked in services/platform/tenancy/src/__tests__/requirements-documents.test.ts.
+  // The hash of each approved source file is checked in services/platform/identity/tenancy/src/__tests__/requirements-documents.test.ts.
   it("is looked up by kind, version and locale; an unknown one is null", () => {
     // v1.0 (the archive) and v1.0.1 (in force), three documents in two languages each.
     expect(LEGAL_DOCUMENTS.length).toBe(12);
@@ -252,7 +252,7 @@ describe("the legal documents an acceptance names", () => {
         expect(legalDocument(kind, "1.0.1", locale)?.sha256).not.toBe(
           legalDocument(kind, "1.0", locale)?.sha256,
         );
-    // The v1.0 hashes are production's (apps/academorix/docs/src/internal/policies/legal/v1.0/SHA256SUMS at 1867a1d118).
+    // The v1.0 hashes are production's (apps/academorix/help/src/internal/policies/legal/v1.0/SHA256SUMS at 1867a1d118).
     expect(legalDocument("terms", "1.0", "en")?.sha256).toBe(
       "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
     );

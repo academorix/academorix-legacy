@@ -5,7 +5,7 @@ import { Notice } from "@/src/components/ui/notice";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
- * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum; apps/academorix/docs/src/internal/standards/ui.md
+ * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum; apps/academorix/help/src/internal/standards/ui.md
  * "Processing location"): shown beside every video analysis output (match results and who is who,
  * the family summary, highlight reels, skills scores), on coach, family and athlete screens alike,
  * when the server says the result came from the GPU job in the EU (or its US fallback). The place is

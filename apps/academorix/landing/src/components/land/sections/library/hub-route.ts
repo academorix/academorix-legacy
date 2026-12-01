@@ -16,7 +16,7 @@
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 
-import { collectionRoute } from "../../page-route";
+import { collectionRoute } from "#components/land/page-route";
 import { DEFAULT_LOCALE, isLocale } from "@/src/functions/i18n/locale.function";
 
 import { hubState } from "./hub-state";

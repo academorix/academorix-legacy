@@ -5,7 +5,7 @@ import { error as logError } from "encore.dev/log";
 import {
   accountErased,
   type AccountErasedV1,
-} from "../../../../../../id/identity/src/infra/topics";
+} from "../../../../../identity/accounts/src/infra/topics";
 import { AiUsageRow, AiVideoUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

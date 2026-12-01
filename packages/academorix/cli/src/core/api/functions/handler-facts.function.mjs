@@ -13,7 +13,7 @@ import { isFollowedSpecifier, resolveImport } from "./resolve-import.function.mj
 
 /** The repository's TypeScript (the one the API inventory uses). */
 export function loadTypeScript(root) {
-  for (const from of ["apps/e2e/package.json", "services/package.json", "package.json"]) {
+  for (const from of ["apps/academorix/journeys/package.json", "services/package.json", "package.json"]) {
     try {
       return createRequire(join(root, from))("typescript");
     } catch {}

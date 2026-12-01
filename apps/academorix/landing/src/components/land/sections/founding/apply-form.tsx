@@ -6,7 +6,7 @@
  * as a founding application: the plan is the offer's plan and the message starts with `marker`
  * (the offer key), followed by what the academy uses today and the visitor's own words.
  *
- * Every state (apps/academorix/docs/src/internal/standards/ui.md, "Every interactive element has every state" and 5g.6):
+ * Every state (apps/academorix/help/src/internal/standards/ui.md, "Every interactive element has every state" and 5g.6):
  * - rest, hover and focus visible on every field (HeroUI fields, the picker, the sport chips);
  * - invalid: a field is checked when it loses focus with something in it, and every field when
  *   the visitor presses Send; the edge turns danger and the message sits under the field, icon and
@@ -46,10 +46,10 @@ import type {
   LabeledOption,
 } from "@/src/constants/marketing/content";
 
-import { Marked, More } from "../../kit/base";
-import { CountryFlag } from "../../kit/country-flag";
-import { Honeypot } from "../../util/honeypot";
-import { SmartLink } from "../../util/smart-link";
+import { Marked, More } from "#components/land/kit/base";
+import { CountryFlag } from "#components/land/kit/country-flag";
+import { Honeypot } from "#components/land/util/honeypot";
+import { SmartLink } from "#components/land/util/smart-link";
 import { WHY_NOW_MAX } from "./limits";
 import { FieldLabel, FieldMessage, LabelText, Picker } from "./picker";
 import { submitApplication } from "./submit";

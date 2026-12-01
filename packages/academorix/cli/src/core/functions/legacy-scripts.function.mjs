@@ -3,7 +3,7 @@
 // Boundary: pure lookup in config/legacy-scripts.config.mjs (written by `structure tools --apply`); a name that is not in the table is not a legacy name.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
-import { legacyScripts } from "../../config/legacy-scripts.config.mjs";
+import { legacyScripts } from "#config/legacy-scripts.config.mjs";
 
 /** @param {string} name an old root script name @param {Record<string, string>} [table] @returns {string[] | null} the words of the new command, or null */
 export function expandLegacy(name, table = legacyScripts) {

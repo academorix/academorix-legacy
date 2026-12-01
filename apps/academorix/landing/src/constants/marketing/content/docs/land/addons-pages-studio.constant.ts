@@ -16,7 +16,7 @@ import type {
   AoRotaCell,
   AoShopProduct,
   Section,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 
 /** What `addons-build.ts` hands a page: the shared hero words, capsule and status. */
 export type AoHeroWords = Omit<AoHeroBase, "_key">;

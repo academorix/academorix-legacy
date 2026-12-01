@@ -4,8 +4,8 @@
  */
 import type { FoundingTermsSection } from "@/src/constants/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { Head, Section } from "../../kit/base";
+import { Icon } from "#components/land/brand/icon";
+import { Head, Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { offerText, offerValuesNow } from "./offer";
 

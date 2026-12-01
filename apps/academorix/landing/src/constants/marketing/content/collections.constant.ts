@@ -12,14 +12,14 @@
  * - case studies and webinars are withdrawn until real content exists: no page, no link, their
  *   addresses redirect permanently to `/resources` (next.config.mjs); the documents stay in the
  *   content model;
- * - help articles live in the Help Centre (apps/academorix/docs, `HELP_CENTRE_URL`): `/resources/help` and
+ * - help articles live in the Help Centre (apps/academorix/help, `HELP_CENTRE_URL`): `/resources/help` and
  *   its entries redirect there.
  *
  * `scripts/__tests__/resources-index.test.mjs` pins these rules.
  */
 import type { LibraryCollection, LibraryDoc, LibraryType, LibraryTypeMap, PostDoc } from "./schema";
 
-/** The public Help Centre (apps/academorix/docs; `SITE_URL` in apps/academorix/docs/src/functions/site.function.ts). */
+/** The public Help Centre (apps/academorix/help; `SITE_URL` in apps/academorix/help/src/functions/site.function.ts). */
 export const HELP_CENTRE_URL = "https://help.academorix.com";
 
 /** A type of the library gets its own index page from this many published items. */

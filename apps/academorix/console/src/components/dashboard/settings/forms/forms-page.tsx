@@ -43,10 +43,10 @@ import { useNavigate, useParams } from "react-router";
 import { notify } from "@/components/platform";
 import { useI18n } from "@/components/i18n/i18n";
 
-import { Bound } from "../../commerce/kit";
-import { ConfirmDialog, type FieldValue, type FormField, type FormValues } from "../../crud";
-import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
-import { ErrorNote, FormSkeleton } from "../../ui";
+import { Bound } from "#components/dashboard/commerce/kit";
+import { ConfirmDialog, type FieldValue, type FormField, type FormValues } from "#components/dashboard/crud/index";
+import { OverlayForm, OverlaySheet, ResourceDrawer } from "#components/dashboard/drawer/index";
+import { ErrorNote, FormSkeleton } from "#components/dashboard/ui";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   FIELD_KINDS,

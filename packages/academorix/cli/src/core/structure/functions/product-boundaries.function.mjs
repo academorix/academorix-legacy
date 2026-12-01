@@ -2,13 +2,13 @@
 // Purpose: the product-boundaries gate: reads the crossings of the product map (a file of one product that imports a unit of another product, or reaches from the platform kernel into a product), names each by units and file, and compares them with the committed baseline.
 // Boundary: pure functions over the map's edge rows; the command reads the tree and the baseline file; a crossing in the baseline is allowed, one that is not in it fails, and the baseline only shrinks unless a person runs --write.
 // Runtime: node
-// Governing contract: .generated/product-boundaries-baseline.json, apps/academorix/docs/src/internal/standards/repo-layout.md (section 11)
+// Governing contract: .generated/product-boundaries-baseline.json, apps/academorix/help/src/internal/standards/repo-layout.md (section 11)
 import { crossings } from "./product-map-summary.function.mjs";
 
 /** The committed record of the crossings that exist today (the existing ones the gate allows). */
 export const BASELINE_PATH = ".generated/product-boundaries-baseline.json";
 
-/** `services/pay/commerce` becomes `services:commerce`: the layer and the unit name, so moving a unit between product folders changes no key. */
+/** `services/academorix/money/commerce` becomes `services:commerce`: the layer and the unit name, so moving a unit between product folders changes no key. */
 export function unitLabel(unit) {
   const parts = String(unit).split("/");
   return `${parts[0]}:${parts.at(-1)}`;

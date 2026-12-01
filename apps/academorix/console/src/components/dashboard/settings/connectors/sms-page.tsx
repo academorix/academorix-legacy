@@ -28,8 +28,8 @@ import { useT } from "@/components/i18n/i18n";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 
-import { ProviderStatusChip, useErrorText, useFormatDateTime } from "../../marketing/shared";
-import { ErrorNote, FormSkeleton } from "../../ui";
+import { ProviderStatusChip, useErrorText, useFormatDateTime } from "#components/dashboard/marketing/shared";
+import { ErrorNote, FormSkeleton } from "#components/dashboard/ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { Notice } from "@/components/platform";
 import { SmsSenderIdCard } from "./senders-panels";

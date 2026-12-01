@@ -75,7 +75,7 @@ export const UPLOAD_PURPOSES = [
   "site_download",
   // support (ACA-949): a file support asked for inside a case; read by support through the request.
   "support_file",
-  // Media day (services/showcase/mediaday): a child's reference photo and a kit photo.
+  // Media day (services/academorix/coaching/media-day): a child's reference photo and a kit photo.
   "portrait_reference",
   "portrait_kit",
   // assistant (ACA-1513): an image or PDF attached to one chat question (JPEG, PNG, WebP, PDF;

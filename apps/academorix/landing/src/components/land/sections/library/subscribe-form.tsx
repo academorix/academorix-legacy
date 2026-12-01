@@ -19,7 +19,7 @@ import { HONEYPOT } from "@/src/functions/forms/schemas.function";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import type { FormServerCopy, LibrarySubscribeWords } from "@/src/constants/marketing/content";
 
-import { FieldNote, RetryIcon, StateTile } from "../../kit/form-states";
+import { FieldNote, RetryIcon, StateTile } from "#components/land/kit/form-states";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

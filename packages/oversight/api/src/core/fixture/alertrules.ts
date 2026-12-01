@@ -5,10 +5,10 @@ import type {
   AlertRulesView,
   AlertThreshold,
   AlertThresholdUnit,
-} from "../../contracts/alertrules";
-import type { AlertLevel } from "../../contracts/common";
-import type { AlertSignal } from "../../contracts/overview";
-import type { OfficialRole } from "../../contracts/session";
+} from "#contracts/alertrules";
+import type { AlertLevel } from "#contracts/common";
+import type { AlertSignal } from "#contracts/overview";
+import type { OfficialRole } from "#contracts/session";
 import { ApiError } from "../errors";
 import { PACK } from "./academies-data";
 import { adminOf, recordAudit, type StoredAlertRule } from "./admin-state";

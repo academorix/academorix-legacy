@@ -3,7 +3,7 @@ import type {
   QuickNoteApi,
   QuickNotes,
   QuickNoteTarget,
-} from "../../contracts/quicknote";
+} from "#contracts/quicknote";
 import { ApiError } from "../errors";
 import { refuseAPerson } from "./academy-notes";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";

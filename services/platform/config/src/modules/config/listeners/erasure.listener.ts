@@ -5,11 +5,11 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*
- * config's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
+ * config's part of tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * tenant-owned flag overrides. The platform tables (release policies, status, global / user
  * overrides and the append-only override history) are not an academy's data — they stay.
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.

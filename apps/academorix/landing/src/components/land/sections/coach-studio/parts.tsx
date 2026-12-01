@@ -26,9 +26,9 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { StudioBlock, StudioChip, StudioLayerWords } from "@/src/constants/marketing/content";
 
-import { AiMark } from "../../brand/ai-mark";
-import { ExampleRow } from "../../kit/example-controls";
-import { Photo } from "../../kit/photo";
+import { AiMark } from "#components/land/brand/ai-mark";
+import { ExampleRow } from "#components/land/kit/example-controls";
+import { Photo } from "#components/land/kit/photo";
 import { ActionLive, ChipLive, StepsLive } from "./parts-client";
 
 /** A line of words where `{n}` paints a shirt number and `[[words]]` an attached chip. */

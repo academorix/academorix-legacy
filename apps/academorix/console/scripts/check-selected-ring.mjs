@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Selected / current ring (apps/academorix/docs/src/internal/standards/ui.md "Selected / current", owner test 27 Nov 2026): the chosen
+ * Selected / current ring (apps/academorix/help/src/internal/standards/ui.md "Selected / current", owner test 27 Nov 2026): the chosen
  * tab, segment, radio card, toggle, tag, menu item or page shows the accent-soft fill with ONE 1 px inset
  * ring in the accent TINT (`--lit-edge`; a segment's thumb `--segment-lit-edge`), drawn by the shared
  * theme (packages/figentra/theming/assets/css/controls*.css) or spelled with that token. Never the dark readable
@@ -669,7 +669,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (problems.length) {
     console.error(`check-selected-ring: ${problems.length} problem(s):\n`);
     for (const p of problems) console.error(`  ${p}`);
-    console.error('\nSee apps/academorix/docs/src/internal/standards/ui.md "Selected / current".');
+    console.error('\nSee apps/academorix/help/src/internal/standards/ui.md "Selected / current".');
     process.exit(1);
   }
   console.log(`check-selected-ring: ok (${files.length} files)`);

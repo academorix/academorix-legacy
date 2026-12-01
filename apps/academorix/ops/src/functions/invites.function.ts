@@ -99,7 +99,7 @@ const CONSOLE_ORIGINS = new Map<string, string>([
   ["staging.ops.academorix.com", "https://staging.console.academorix.com"],
   // staging-aws: the host map on its own domain (owner direction 2026-11-13).
   ["ops.academorix.online", "https://app.academorix.online"],
-  // Dev on workers.dev (apps/academorix/docs/src/internal/runbooks/review-loop.md): the Workers of the same environment.
+  // Dev on workers.dev (apps/academorix/help/src/internal/runbooks/review-loop.md): the Workers of the same environment.
   [
     "academorix-operator-dev.academorix.workers.dev",
     "https://academorix-console-dev.academorix.workers.dev",

@@ -16,8 +16,8 @@
 //     usable and says so in its `problems`.
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { DECLARATION_PATH } from "../../gen/functions/layout.function.mjs";
-import { readServiceFrom, walkFolder } from "../../gen/functions/read-service.function.mjs";
+import { DECLARATION_PATH } from "#core/gen/functions/layout.function.mjs";
+import { readServiceFrom, walkFolder } from "#core/gen/functions/read-service.function.mjs";
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 

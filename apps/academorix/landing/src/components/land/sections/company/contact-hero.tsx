@@ -11,7 +11,7 @@ import { Clock, TriangleExclamation } from "@gravity-ui/icons";
 
 import type { ContactHeroSection } from "@/src/constants/marketing/content";
 
-import { Chip, Eyebrow, More, Title } from "../../kit/base";
+import { Chip, Eyebrow, More, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { ContactPicker } from "./contact-picker";
 

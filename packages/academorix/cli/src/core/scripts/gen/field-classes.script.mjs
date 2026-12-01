@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Field classes of every entity (platform foundations, F7, wave 1) -> apps/academorix/docs/src/internal/privacy/field-classes.json
+// Field classes of every entity (platform foundations, F7, wave 1) -> apps/academorix/help/src/internal/privacy/field-classes.json
 //
 //   pnpm academorix gen field-classes            write it
 //   pnpm academorix gen field-classes --check    fail if the committed file is stale, or a field has no class
@@ -26,13 +26,13 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "../../check/functions/findings.function.mjs";
-import { loadTypeScript } from "../../api/functions/handler-facts.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
+import { loadTypeScript } from "#core/api/functions/handler-facts.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 
-export const FIELD_CLASSES_PATH = "apps/academorix/docs/src/internal/privacy/field-classes.json";
+export const FIELD_CLASSES_PATH = "apps/academorix/help/src/internal/privacy/field-classes.json";
 export const FIELD_CLASSES_VERSION = 1;
 export const CLASSES = ["public", "internal", "personal", "special", "secret"];
 export const CHECK_ID = "field-classes";
@@ -396,7 +396,7 @@ export function textWithLocalImports(repoRoot, rel) {
 
 // ---- AI allow-lists -----------------------------------------------------------------------------
 const ALLOW_NAME = /(ALLOW|FIELDS?)/i;
-const ASSISTANT = "services/academorix/assistant";
+const ASSISTANT = "services/academorix/insights/assistant";
 
 function walkFiles(dir, out = []) {
   for (const n of readdirSync(dir).sort(byCodePoint)) {
@@ -446,13 +446,13 @@ export function collectAllowLists(repoRoot, ts) {
         .join("/");
       lists.push(...readAllowLists(ts, rel, readFileSync(abs, "utf8")));
     }
-  const actions = read(repoRoot, "apps/academorix/docs/src/internal/api/actions.json");
+  const actions = read(repoRoot, "apps/academorix/help/src/internal/api/actions.json");
   if (actions) {
     for (const a of JSON.parse(actions).actions ?? []) {
       const f = a.tool?.fields ?? a.tool?.outputFields;
       if (Array.isArray(f) && f.length)
         lists.push({
-          path: "apps/academorix/docs/src/internal/api/actions.json",
+          path: "apps/academorix/help/src/internal/api/actions.json",
           line: null,
           name: a.tool?.name ?? a.key,
           fields: sorted(new Set(f.filter((x) => typeof x === "string"))),

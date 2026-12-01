@@ -8,7 +8,7 @@ import { textHasVideoTimes } from "./video-times";
 import { ClockText, VideoJumpHint } from "./video-times-view";
 
 /*
- * The answer's text (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"). The model writes plain text with
+ * The answer's text (apps/academorix/help/src/internal/standards/ui.md "Assistant answers"). The model writes plain text with
  * light markdown; this renders paragraphs, bullet and numbered lists, headings as bold lines and
  * **bold** — as React elements, never HTML, and never a link or an image from the model (a URL
  * stays plain text). HeroUI Pro `Markdown` replaces it once its peers are approved for the bundle.

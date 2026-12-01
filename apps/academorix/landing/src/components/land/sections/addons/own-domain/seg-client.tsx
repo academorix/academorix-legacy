@@ -6,8 +6,8 @@
  * React Aria radio group named by the frames' words, the chosen option raised and bold as drawn (not
  * only a colour). Back to the console after 20 s untouched. LOCAL STATE ONLY: nothing is saved.
  */
-import { ExampleChoice } from "../../../kit/example-controls";
-import { useExampleWords } from "../../../kit/example-press";
+import { ExampleChoice } from "#components/land/kit/example-controls";
+import { useExampleWords } from "#components/land/kit/example-press";
 
 export function DomainSeg({ items }: { items: readonly string[] }) {
   const words = useExampleWords();

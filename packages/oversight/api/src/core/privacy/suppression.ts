@@ -1,4 +1,4 @@
-import type { BandedCount, Count, Rate } from "../../contracts/common";
+import type { BandedCount, Count, Rate } from "#contracts/common";
 
 /*
  * The suppression rules, applied "server side" by the fixture adapter exactly where the real

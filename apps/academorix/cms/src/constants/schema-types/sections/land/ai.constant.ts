@@ -7,7 +7,7 @@
  * price book in `@academorix/domain` by the site's document; the journey's words carry
  * `{credits.<plan>}` / `{video.<plan>}` tokens the site fills from the same book.
  */
-import { SHIP_STATUSES } from "../../lists.constant";
+import { SHIP_STATUSES } from "#constants/schema-types/lists.constant";
 import {
   bool,
   ctaList,
@@ -21,7 +21,7 @@ import {
   text,
   typed,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const TOKENS =
   "Numbers are tokens the site fills from the price book: {credits.starter}, {credits.pro}, {credits.business}, {credits.enterprise}, {credits.trial}, {video.starter} … {video.enterprise}.";
@@ -97,7 +97,7 @@ export const aiJourneyHero = defineSection(
         required: true,
         max: 6,
         description:
-          "The sport carousel: at most six slides (apps/academorix/docs/src/internal/standards/ui.md, Carousels).",
+          "The sport carousel: at most six slides (apps/academorix/help/src/internal/standards/ui.md, Carousels).",
         preview: { select: { title: "aiTitle", subtitle: "sport" } },
       },
     ),

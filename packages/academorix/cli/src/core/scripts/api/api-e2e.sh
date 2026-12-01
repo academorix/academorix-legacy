@@ -11,7 +11,7 @@
 #   API_E2E_KEEP=1            leave an `encore run` that this script started running afterwards
 #   API_SWEEP_WRITES=0        sweeps send GET requests only
 #   API_SWEEP_SERVICE=a,b     sweep only these services
-# Exit code: 0 when every test passed, else Playwright's. Findings: apps/e2e/src/__tests__/api/report/FINDINGS.md
+# Exit code: 0 when every test passed, else Playwright's. Findings: apps/academorix/journeys/src/__tests__/api/report/FINDINGS.md
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
@@ -86,7 +86,7 @@ fi
 
 echo "running the api project"
 status=0
-(cd "$root" && pnpm --filter @academorix/e2e api:e2e -- "$@") || status=$?
+(cd "$root" && pnpm --filter @academorix/journeys api:e2e -- "$@") || status=$?
 
 report="$root/apps/e2e/src/__tests__/api/report/FINDINGS.md"
 echo

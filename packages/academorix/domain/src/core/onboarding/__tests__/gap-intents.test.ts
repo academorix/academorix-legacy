@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_LEAD_BODY, NO_LEAD_TITLE, noSafeguardingLeadIntents } from "../../safety/intents";
+import { NO_LEAD_BODY, NO_LEAD_TITLE, noSafeguardingLeadIntents } from "#core/safety/intents";
 
 import {
   approvalDecidedIntent,
@@ -39,7 +39,7 @@ import {
   type NotificationChannel,
   type NotificationIntent,
   type Preference,
-} from "../../comms/notifications";
+} from "#core/comms/notifications";
 import {
   DETAIL_FREE_KINDS,
   KIND_CHANNELS,
@@ -47,7 +47,7 @@ import {
   kindChannels,
   kindKeyOf,
   textRule,
-} from "../../comms/notification-policy";
+} from "#core/comms/notification-policy";
 
 const AT = "2026-11-11T10:00:00.000Z";
 const U1 = "usr_01JUSERONE000000000000000";

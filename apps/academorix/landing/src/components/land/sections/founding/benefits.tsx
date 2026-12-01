@@ -8,9 +8,9 @@ import {
   showsHostingFlag,
 } from "@/src/functions/marketing/hosting-flag.function";
 
-import { Picto, Section } from "../../kit/base";
-import { CountryFlag } from "../../kit/country-flag";
-import { Shot } from "../../kit/shot";
+import { Picto, Section } from "#components/land/kit/base";
+import { CountryFlag } from "#components/land/kit/country-flag";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { offerText, offerValuesNow } from "./offer";
 

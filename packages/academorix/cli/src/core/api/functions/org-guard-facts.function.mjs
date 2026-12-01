@@ -26,18 +26,18 @@ import { isFollowedSpecifier, resolveImport } from "./resolve-import.function.mj
 /**
  * The organization guards, each named with the files that define it.
  *
- *   requireOrgPermission(id, action)  services/platform/tenancy/src/modules/org/services/org-guard.service.ts: the caller's
+ *   requireOrgPermission(id, action)  services/platform/identity/tenancy/src/modules/org/services/org-guard.service.ts: the caller's
  *                                     organization membership (not_found otherwise) and
  *                                     `orgMayTake` for `action` (argument 1, a string literal);
- *                                     services/id/identity/src/modules/org/functions/org-guard.function.ts: the same guard,
+ *                                     services/platform/identity/accounts/src/modules/org/functions/org-guard.function.ts: the same guard,
  *                                     asked of tenancy as the caller (identity keeps no
  *                                     organization table), for an organization's single sign-on
  */
 export const ORG_GUARDS = Object.freeze({
   requireOrgPermission: Object.freeze({
     files: Object.freeze([
-      "services/platform/tenancy/src/modules/org/services/org-guard.service.ts",
-      "services/id/identity/src/modules/org/functions/org-guard.function.ts",
+      "services/platform/identity/tenancy/src/modules/org/services/org-guard.service.ts",
+      "services/platform/identity/accounts/src/modules/org/functions/org-guard.function.ts",
     ]),
     actionArgument: 1,
   }),

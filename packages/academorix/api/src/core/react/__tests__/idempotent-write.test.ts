@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AcademorixClient } from "../../client";
+import type { AcademorixClient } from "#core/client";
 import { idempotentWriteOptions } from "../idempotent-write";
 
 const client = (impl: (a: unknown) => unknown) =>

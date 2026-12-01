@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { databaseNames } from "../../../api/functions/encore-databases.function.mjs";
+import { databaseNames } from "#core/api/functions/encore-databases.function.mjs";
 
 const root = fileURLToPath(new URL("../../../../../../../..", import.meta.url));
 const services = join(root, "services");

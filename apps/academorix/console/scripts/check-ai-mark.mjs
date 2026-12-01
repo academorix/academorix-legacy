@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The Academorix AI look (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"): AI is drawn with the brand AI
+ * The Academorix AI look (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI"): AI is drawn with the brand AI
  * mark (`AiMark` / `AiAction` in src/components/platform), never a stock sparkle. This fails on a
  * sparkle icon in an AI component: a `Sparkles` / `Sparkle` / `WandSparkles` import from
  * lucide or @gravity-ui/icons, the SF Symbol "sparkles" or the Material symbol "auto_awesome".
@@ -80,7 +80,7 @@ function main() {
       if (!existsSync(join(src, f))) problems.push(`check-ai-mark: listed file src/${f} is gone`);
   if (problems.length) {
     console.error(
-      "A stock sparkle in an AI component — use AiMark / AiAction (apps/academorix/docs/src/internal/standards/ui.md):",
+      "A stock sparkle in an AI component — use AiMark / AiAction (apps/academorix/help/src/internal/standards/ui.md):",
     );
     for (const p of problems) console.error(`  ${p}`);
     process.exit(1);

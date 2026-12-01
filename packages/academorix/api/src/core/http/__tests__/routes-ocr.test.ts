@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ocrReading, ocrValue, type OcrJob } from "../../ocr";
+import { ocrReading, ocrValue, type OcrJob } from "#core/ocr";
 import type { RouteContext } from "../routes";
 import { OCR_ROUTES } from "../routes-ocr";
 

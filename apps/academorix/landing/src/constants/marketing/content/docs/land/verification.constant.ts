@@ -13,7 +13,7 @@
  *
  * People and the academy in the drawn screens are samples (board names), labelled as samples.
  */
-import type { AnyDoc, PageDoc } from "../../schema";
+import type { AnyDoc, PageDoc } from "#constants/marketing/content/schema/index";
 
 const HOW_ACADEMIES_ARE_VERIFIED: PageDoc = {
   _type: "page",

@@ -22,7 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { listFiles, loadRoot, loadUnits } from "../../functions/runway-lib.function.mjs";
+import { listFiles, loadRoot, loadUnits } from "#core/runway/functions/runway-lib.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const NAME = /^[A-Za-z][A-Za-z0-9_]*$/;

@@ -2,7 +2,7 @@
 // Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, `join(root, "lib", "x.ts")`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups, then the generated files a move makes stale (rebuilt by their own tool); idempotent.
 // Boundary: edits only what a move makes stale (paths, never logic); record documents, the lockfile and the structure plans are never edited; what it cannot rewrite safely (a folder named in a script, a path built from segments) is reported for a fixup in apps-layout.json.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -653,7 +653,7 @@ export function runFixups(repoRoot, fixups = [], report, touched) {
 /**
  * Applies the pending moves of one app and every rewrite they need; returns a report.
  * `rel` is the unit's folder when it is not `apps/<name>`: the refine stage (src/ folders, kind suffixes, kebab-case names) runs after
- * the products pass, in the folder the unit was placed in (`apps/academorix/landing`, `workers/platform/edge`, `packages/integrations/shopify`).
+ * the products pass, in the folder the unit was placed in (`apps/academorix/landing`, `workers/platform/edge`, `packages/shared/integrations/shopify`).
  * `runs` also rewrites the paths written as a run of string arguments (the refine stage: it renames files by their name, which an import does not name).
  * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean, rel?: string, runs?: boolean }} opts
  */

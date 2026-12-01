@@ -2,7 +2,7 @@
 // Purpose: Pure rules of the service: the submission targets, the form key pattern, document preparation, next-version and field-count helpers, and the answer check against a stored version.
 // Boundary: what forms-domain.function declares and nothing the rest of the forms module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { formFromStored, storedFormSchema, type StoredForm } from "@academorix/forms/stored";
 
 /*

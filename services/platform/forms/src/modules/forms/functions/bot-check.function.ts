@@ -2,7 +2,7 @@
 // Purpose: bot check function, part of the forms module.
 // Boundary: what bot-check.function declares and nothing the rest of the forms module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /*
@@ -16,7 +16,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  *   fast, has expired or was used before; a small proof of work the page solves in the browser
  *   (SHA-256 with leading zero bits); and the per-network and per-host rate limits below.
  * - `turnstile`: an opt-in residency exception. Cloudflare Turnstile replaces the proof of work,
- *   on form pages only (the page policy in `apps/sites/sites/src/functions/security-headers.function.mjs` adds Cloudflare's
+ *   on form pages only (the page policy in `apps/sites/renderer/src/functions/security-headers.function.mjs` adds Cloudflare's
  *   challenge origin there and nowhere else), and the form's notice names Cloudflare. The other
  *   first-party checks still run. The token and the visitor's IP go to Cloudflare's siteverify.
  *

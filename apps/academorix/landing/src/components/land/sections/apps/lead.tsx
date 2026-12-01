@@ -17,8 +17,8 @@ import {
   type VisitorPlatform,
 } from "@/src/functions/marketing/store-link.function";
 
-import { More, Status } from "../../kit/base";
-import { Cta } from "../../kit/cta";
+import { More, Status } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
 import { NotifyLink, StoreBadges, type StoreLinks } from "./store-badges";
 
 /** One platform's panel, decided on the server. */

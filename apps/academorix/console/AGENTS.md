@@ -1,8 +1,8 @@
 # apps/academorix/console — agent guide
 
 The academy management console: a Vite + React Router + Refine single-page app on a Cloudflare Worker, wrapped by
-Tauri for the desktop app (`src-tauri/`). Read `README.md`, `apps/academorix/docs/src/internal/standards/ui.md` and
-`apps/academorix/docs/src/internal/standards/console-conventions.md` first; the root `AGENTS.md` rules hold here.
+Tauri for the desktop app (`src-tauri/`). Read `README.md`, `apps/academorix/help/src/internal/standards/ui.md` and
+`apps/academorix/help/src/internal/standards/console-conventions.md` first; the root `AGENTS.md` rules hold here.
 
 ## Rules
 
@@ -14,7 +14,7 @@ Tauri for the desktop app (`src-tauri/`). Read `README.md`, `apps/academorix/doc
    desktop app the session token lives in the OS keychain only.
 4. **Server's answer decides permissions.** Hide what a persona cannot do, rely on `canManage` and the like.
 5. **One UI:** HeroUI v3 / HeroUI Pro and the brand theme tokens, light and dark, RTL, an accessible label on
-   every control (`apps/academorix/docs/src/internal/standards/ui.md`).
+   every control (`apps/academorix/help/src/internal/standards/ui.md`).
 6. **Public build variables are not secrets** (`VITE_*`); no key, token or licence value goes into a file.
 7. **Desktop:** what the app keeps on the device is listed in `src-tauri/README.md` ("On the device"); a change
    to it updates that list and the PII table in the root `AGENTS.md`.

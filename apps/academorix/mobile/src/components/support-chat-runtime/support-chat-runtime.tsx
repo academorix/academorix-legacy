@@ -2,8 +2,8 @@ import type { IntercomIdentity } from "@academorix/api";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
-import { mobileChatAttributes } from "../../functions/support-chat.function";
-import { useMobileSupportChat } from "../../hooks/use-support-chat";
+import { mobileChatAttributes } from "#functions/support-chat.function";
+import { useMobileSupportChat } from "#hooks/use-support-chat";
 
 /*
  * The native Intercom Messenger runtime (spec 046, criterion 6.10, row 4.15). Nothing here

@@ -29,7 +29,7 @@ import {
 
 import type { TrustMapCard, TrustPlaceKind } from "@/src/constants/marketing/content";
 
-import { useDemoInView } from "../../kit/in-view";
+import { useDemoInView } from "#components/land/kit/in-view";
 import { PointPopover } from "./map-popover";
 import { ResidencyDots } from "./map-drawing";
 import type { FlagCode } from "./geo";

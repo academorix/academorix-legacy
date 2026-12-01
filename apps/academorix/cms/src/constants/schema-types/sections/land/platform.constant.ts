@@ -15,7 +15,7 @@ import {
   strList,
   text,
   typed,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 /** Mirrors `PLATFORM_ICONS` (the glyph on a capability card's tile). */
 const PLATFORM_ICONS = [

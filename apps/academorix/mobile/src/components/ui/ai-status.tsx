@@ -30,7 +30,7 @@ const TONE: Record<(typeof AI_STATE_SPEC)[AiState]["tone"], Tone> = {
 };
 
 /**
- * The state of an Academorix AI request (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 6), as a
+ * The state of an Academorix AI request (apps/academorix/help/src/internal/standards/ui.md, "Academorix AI", point 6), as a
  * soft status chip: "Working · 6s" (the mark's bars sprint), "Done", "Needs your approval",
  * "Paused · 150 credits used", "Not allowed for this child". Words and an icon on every state, so
  * colour is never the only signal; only "working" moves, never under reduced motion. Same states,

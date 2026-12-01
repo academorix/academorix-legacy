@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /* Ops > Website > Activity (board OpsWebsiteAudit): who changed what, and what the site served from a fallback. */
 export const activityStrings = defineStrings(

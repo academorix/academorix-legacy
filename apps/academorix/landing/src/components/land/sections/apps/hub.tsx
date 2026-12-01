@@ -27,10 +27,10 @@ import {
 import { APP_LINKS, STORE_URLS } from "@/src/functions/marketing/site.function";
 import { inReviewWord } from "@/src/functions/marketing/status-words.function";
 
-import { Eyebrow, Head, Picto, Section, Status, Title } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { ExternalMark, SiteLink } from "../../kit/link";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, Head, Picto, Section, Status, Title } from "#components/land/kit/base";
+import { Cta } from "#components/land/kit/cta";
+import { ExternalMark, SiteLink } from "#components/land/kit/link";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { LeadPanel, type LeadAction } from "./lead";
 import { fileKind, fileSize, getReleaseInfo, releaseDate } from "./release";

@@ -2,7 +2,7 @@
 // Purpose: Reads the published help topics from the Studio over Sanity's public CDN, caches them per locale, filters by persona and falls back to the article map.
 // Boundary: what help-topics.service declares and nothing the rest of the help_desk module owns.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
+// Governing contract: apps/academorix/help/src/internal/standards/member-standard-2026-11.md
 import { warn } from "encore.dev/log";
 
 import { articlesFor } from "../../support/functions/help-articles.function";

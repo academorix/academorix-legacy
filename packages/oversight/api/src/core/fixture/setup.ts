@@ -1,5 +1,5 @@
-import type { IsoDateTime } from "../../contracts/common";
-import type { FirstRunView, SetupApi, SetupWaiting } from "../../contracts/setup";
+import type { IsoDateTime } from "#contracts/common";
+import type { FirstRunView, SetupApi, SetupWaiting } from "#contracts/setup";
 import { ApiError } from "../errors";
 import { LOCAL_TODAY, type AcademyKey, type OfficialKey } from "./base";
 import { addDays } from "./reach";

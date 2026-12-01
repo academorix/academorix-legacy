@@ -20,7 +20,7 @@ maxTurns: 60
 ## Owns
 
 - The layout standard (ADR-0166) and its amendments; `packages/os/framework`'s layout; every other package's _layout_ (moves, barrels, `exports`) — never its behaviour.
-- `tools/scripts/architecture/package-structure.mjs`, its grace list and the report at `apps/academorix/docs/src/platform/package-structure-report.json`.
+- `tools/scripts/architecture/package-structure.mjs`, its grace list and the report at `apps/academorix/help/src/platform/package-structure-report.json`.
 - The tier moves of ADR-0166 D4 landed (CHECKLIST §27.0 Batch C): per-service cores live in `packages/figentra/{tenancy,iam,identity}`, the presets in `packages/os/{typescript-config,oxlint-config}`. Later cores (`payments`, `notifications`) follow the same tier, with `dependency-steward` and `release-operations`.
 
 ## Procedure

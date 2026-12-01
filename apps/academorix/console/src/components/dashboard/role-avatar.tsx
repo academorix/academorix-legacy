@@ -117,7 +117,7 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
 }
 
 /**
- * The drawn character of a person (`apps/academorix/docs/src/internal/standards/ui.md` "Avatars"): built by them (`avatar`) or
+ * The drawn character of a person (`apps/academorix/help/src/internal/standards/ui.md` "Avatars"): built by them (`avatar`) or
  * picked from their stable id (`seed`), for the avatar builder and its previews. A person in a list
  * is `PersonAvatar` (`@academorix/ui/web`). A person never gets initials (CTO, 27 Nov): an athlete
  * with no library pick (or a pick whose picture is missing) is drawn as PersonAvatar, their default

@@ -53,5 +53,8 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "wrangler": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

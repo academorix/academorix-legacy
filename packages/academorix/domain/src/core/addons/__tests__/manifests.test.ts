@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ADD_ONS, METERS } from "../../billing/pricing-catalogue";
+import { ADD_ONS, METERS } from "#core/billing/pricing-catalogue";
 import { defineAddOn, type AddOnManifest } from "../manifest";
 import { ADD_ON_MANIFESTS } from "../manifests";
 

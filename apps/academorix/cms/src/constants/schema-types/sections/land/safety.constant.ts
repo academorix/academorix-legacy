@@ -14,7 +14,7 @@ import {
   typed,
   typedList,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const lift = () => [
   typed("lift", "productShot", {

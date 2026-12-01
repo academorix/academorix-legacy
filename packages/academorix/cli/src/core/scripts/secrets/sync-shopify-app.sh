@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Give the Shopify embedded app's Worker its two secrets: SHOPIFY_API_KEY (the app's client id) and
 # SHOPIFY_API_SECRET (its client secret), from Infisical /apps/shopify-app to the Worker's own secrets.
-# Code: packages/integrations/shopify/academorix-app (wrangler.jsonc, README.md).
+# Code: packages/shared/integrations/shopify/academorix-app (wrangler.jsonc, README.md).
 #
 # A HUMAN runs this. The values flow Infisical -> stdin of `wrangler secret put`; they are never
 # printed, written to a file or put on a command line.
@@ -9,7 +9,7 @@
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-shopify-app prod       # the production app Worker
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-shopify-app staging    # the UAE staging app Worker (staging-aws)
 #
-# Set both names in Infisical first (owner steps: apps/academorix/docs/src/internal/runbooks/owner-steps-plugins.md, Shopify one-click app).
+# Set both names in Infisical first (owner steps: apps/academorix/help/src/internal/runbooks/owner-steps-plugins.md, Shopify one-click app).
 # The Worker must exist before a secret can be put: deploy it once (`pnpm run owner:deploy-worker`
 # in the app folder, the owner's or CI's step), then run this.
 set -euo pipefail

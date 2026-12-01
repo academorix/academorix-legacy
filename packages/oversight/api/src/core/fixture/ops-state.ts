@@ -1,11 +1,11 @@
-import type { AssistantAnswer, AssistantContext } from "../../contracts/assistant";
-import type { ApiKeyScope } from "../../contracts/api-keys";
-import type { ApplicationEventKind, ApplicationStatus } from "../../contracts/applications";
-import type { CallOutcome, CallerRelation } from "../../contracts/calls";
-import type { ConnectionState } from "../../contracts/customconnections";
-import type { DirectoryAttributeMap, DirectoryProtocol } from "../../contracts/directory";
-import type { AuthorityReach } from "../../contracts/session";
-import type { BoundaryFinding } from "../../contracts/boundary-import";
+import type { AssistantAnswer, AssistantContext } from "#contracts/assistant";
+import type { ApiKeyScope } from "#contracts/api-keys";
+import type { ApplicationEventKind, ApplicationStatus } from "#contracts/applications";
+import type { CallOutcome, CallerRelation } from "#contracts/calls";
+import type { ConnectionState } from "#contracts/customconnections";
+import type { DirectoryAttributeMap, DirectoryProtocol } from "#contracts/directory";
+import type { AuthorityReach } from "#contracts/session";
+import type { BoundaryFinding } from "#contracts/boundary-import";
 import type { OfficialKey } from "./base";
 import type { FixtureRuntime } from "./runtime";
 

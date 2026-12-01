@@ -8,7 +8,7 @@
  * listener, as before; the form itself sends no analytics event.
  *
  * Checks run when a field loses focus and on the action; once a field shows an error it re-checks
- * as the visitor types and clears as soon as it is right (apps/academorix/docs/src/internal/standards/ui.md 5g.6).
+ * as the visitor types and clears as soon as it is right (apps/academorix/help/src/internal/standards/ui.md 5g.6).
  */
 import {
   useEffect,

@@ -185,7 +185,7 @@ const PURPOSES = [
   // scanned; support attaches it to the file request (one owner for good). Its uploader reads it;
   // the operator gets a link only through support (`ownedFileUrl`, request + purpose), never public.
   "support_file",
-  // media day (services/showcase/mediaday): a child's reference photo and the kit photos of one
+  // media day (services/academorix/coaching/media-day): a child's reference photo and the kit photos of one
   // portrait job. Attached to the athlete by mediaday; never readable through `downloadUrl`.
   "portrait_reference",
   "portrait_kit",
@@ -207,7 +207,7 @@ const VARIANT_ONLY: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Media day files (services/showcase/mediaday): the reference photo and kit photos a portrait job
+ * Media day files (services/academorix/coaching/media-day): the reference photo and kit photos a portrait job
  * reads, and the portrait it makes. Private: the generic download route answers nobody for them
  * (not even the uploader); only mediaday signs a portrait, through `ownedFileUrl`, once its own
  * consent, review and approval checks pass.
@@ -1230,7 +1230,7 @@ const GENERATED: Record<string, readonly string[]> = {
   // Trial-day assessment (video.trialDay): one trialist's blurred clip, owned by the assessment
   // (video-analysis); removed on consent withdrawal and when the trial's retention ends.
   trial_clip: ["video/mp4"],
-  // Media day (services/showcase/mediaday): the portrait a job made, owned by the athlete;
+  // Media day (services/academorix/coaching/media-day): the portrait a job made, owned by the athlete;
   // removed with the athlete's consent withdrawal. Image types as `checkPortraitResult` accepts.
   portrait_result: ["image/png", "image/jpeg", "image/webp"],
 };

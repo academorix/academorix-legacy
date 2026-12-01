@@ -57,7 +57,7 @@ import type {
   VisitorLogWire,
   VisitorViewWire,
   WalkInMatchWire,
-} from "../../../desk/front-desk/src/modules/front_desk/functions/wire.function";
+} from "../../../academorix/academy/reception/src/modules/front_desk/functions/wire.function";
 import type {
   MyRoleCardWire,
   MyRoleViewWire,
@@ -73,12 +73,12 @@ import type {
   StudioPlanViewWire,
   StudioSquadWire,
   StudioTeamWire,
-} from "../../../studio/studio/src/modules/studio/functions/wire.function";
-import type { StudioAiProposalWire } from "../../../studio/studio/src/modules/ai/actions/ai.action";
+} from "../../../academorix/coaching/studio/src/modules/studio/functions/wire.function";
+import type { StudioAiProposalWire } from "../../../academorix/coaching/studio/src/modules/ai/actions/ai.action";
 import type {
   EventMapWire,
   MapEventWire,
-} from "../../../studio/studio/src/modules/event_maps/actions/event-map.action";
+} from "../../../academorix/coaching/studio/src/modules/event_maps/actions/event-map.action";
 import type {
   AccountWire,
   BusinessEntityWire,
@@ -196,7 +196,7 @@ import type {
   WaitlistRunResult,
 } from "@academorix/api";
 
-import type * as P from "../../../academorix/people/src/modules/people/functions/wire.function";
+import type * as P from "../../../academorix/academy/people/src/modules/people/functions/wire.function";
 
 describe("people wire types cover the client contract", () => {
   it("compiles", () => {
@@ -260,10 +260,10 @@ import type {
   VerifyPickupResult,
 } from "@academorix/api";
 
-import type * as CareDocs from "../../../care/documents/src/modules/documents/functions/wire.function";
-import type * as CareMed from "../../../care/medical/src/modules/medical/functions/wire.function";
-import type * as CareMsg from "../../../academorix/messaging/src/modules/messaging/actions/api.action";
-import type * as CareSafety from "../../../care/safety/src/modules/safety/functions/wire.function";
+import type * as CareDocs from "../../../academorix/care/documents/src/modules/documents/functions/wire.function";
+import type * as CareMed from "../../../academorix/care/medical/src/modules/medical/functions/wire.function";
+import type * as CareMsg from "../../../academorix/comms/messaging/src/modules/messaging/actions/api.action";
+import type * as CareSafety from "../../../academorix/care/safety/src/modules/safety/functions/wire.function";
 
 describe("care wire types cover the client contract", () => {
   it("compiles", () => {

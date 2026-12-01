@@ -1,11 +1,11 @@
-import type { OversightCalls } from "../../contracts/api";
-import { EXPORT_MAX_ROWS } from "../../contracts/exports";
+import type { OversightCalls } from "#contracts/api";
+import { EXPORT_MAX_ROWS } from "#contracts/exports";
 import {
   OVERSIGHT_STEP_UP,
   STEP_UP_FOLLOWS_POLICY,
   type AuthMethod,
   type StepUpPurpose,
-} from "../../contracts/auth";
+} from "#contracts/auth";
 import { ApiError, CancelledError, type ApiErrorCode } from "../errors";
 
 /** The calls that answer before a second factor is held: what is needed to give one, and to end the session. */
@@ -24,10 +24,10 @@ const PERSONAL_CALLS: ReadonlySet<string> = new Set([
   "finishPasskeyRegistration",
   "removePasskey",
 ]);
-import type { SportKey } from "../../contracts/common";
-import type { DemoShows, OversightSection } from "../../contracts/session";
-import type { DeviceProofKind } from "../../contracts/visit-mode";
-import type { DeviceAuditEvent } from "../../contracts/field";
+import type { SportKey } from "#contracts/common";
+import type { DemoShows, OversightSection } from "#contracts/session";
+import type { DeviceProofKind } from "#contracts/visit-mode";
+import type { DeviceAuditEvent } from "#contracts/field";
 import { adminOf, freshAdminState, recordAudit, type AdminState } from "./admin-state";
 import {
   authStateOf,

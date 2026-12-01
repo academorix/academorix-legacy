@@ -13,10 +13,10 @@ import Link from "@/src/components/land/kit/page-link";
 
 import type { Cta as CtaRef, PricingHeroSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, More, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Lift } from "../../kit/frames";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, More, Title } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { Lift } from "#components/land/kit/frames";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 import { HeroPicker } from "./hero-picker";
 import { plansFor } from "./plans-source";

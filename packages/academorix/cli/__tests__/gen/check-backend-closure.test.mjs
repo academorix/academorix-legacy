@@ -54,7 +54,7 @@ const OFFENDING = {
     react: "catalog:",
     "react-dom": "catalog:",
   }),
-  "services/care/safety/mail.ts": `import { Title } from "@academorix/emails";\nexport { Title };\n`,
+  "services/academorix/care/safety/mail.ts": `import { Title } from "@academorix/emails";\nexport { Title };\n`,
   "packages/academorix/emails/package.json": pkg("@academorix/emails", {
     "@academorix/ui": "workspace:^",
     react: "catalog:",
@@ -179,15 +179,15 @@ test("services/tsconfig.json paths are followed, as Encore follows them", () => 
 test("a UI import in the services' own sources is found; type-only and test files pass", () => {
   const files = {
     "services/package.json": pkg("@academorix/backend"),
-    "services/care/safety/a.ts": `import { Button } from "@heroui/react";\nexport { Button };\n`,
-    "services/care/safety/b.ts": `import type { Props } from "@academorix/ui/web";\nimport { type A } from "react-native";\nexport type P = Props & A;\n`,
-    "services/care/safety/c.test.ts": `import { Button } from "@heroui/react";\nexport { Button };\n`,
-    "services/care/safety/d.ts": `// import x from "@academorix/ui";\n/*\n * import y from "react-native";\n */\nexport type T = typeof import("react-native");\n`,
+    "services/academorix/care/safety/a.ts": `import { Button } from "@heroui/react";\nexport { Button };\n`,
+    "services/academorix/care/safety/b.ts": `import type { Props } from "@academorix/ui/web";\nimport { type A } from "react-native";\nexport type P = Props & A;\n`,
+    "services/academorix/care/safety/c.test.ts": `import { Button } from "@heroui/react";\nexport { Button };\n`,
+    "services/academorix/care/safety/d.ts": `// import x from "@academorix/ui";\n/*\n * import y from "react-native";\n */\nexport type T = typeof import("react-native");\n`,
   };
   const { findings } = scanBackendClosure(repo(files));
   assert.deepEqual(
     findings.map((f) => `${f.path}:${f.line}`),
-    ["services/care/safety/a.ts:1"],
+    ["services/academorix/care/safety/a.ts:1"],
   );
 });
 
@@ -246,7 +246,7 @@ test("the shared logic package is checked even when no service imports it", () =
 const EMAILS_BEFORE_FIX = {
   "services/tsconfig.json": STAR_PATHS,
   "services/package.json": pkg("@academorix/backend", { "@academorix/emails": "workspace:^" }),
-  "services/care/safety/mail.ts": `import { Title } from "@academorix/emails";\nexport { Title };\n`,
+  "services/academorix/care/safety/mail.ts": `import { Title } from "@academorix/emails";\nexport { Title };\n`,
   "packages/academorix/emails/package.json": pkg("@academorix/emails", {
     "@academorix/domain": "workspace:^",
   }),

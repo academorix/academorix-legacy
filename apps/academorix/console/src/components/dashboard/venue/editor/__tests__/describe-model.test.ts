@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { VenueDraft } from "@academorix/api";
-import { downtown, emptyVenue, marina, type VenueModel } from "@academorix/venue";
+import { downtown, emptyVenue, marina, type VenueModel } from "@academorix/venue-geometry";
 
 import { applyDraft, draftReplacesDrawing, draftView } from "../describe-model.ts";
 

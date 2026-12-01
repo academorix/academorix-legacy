@@ -19,7 +19,7 @@ import { useId, useState } from "react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
 
-import { ViewSegment } from "../../layout/view-segment";
+import { ViewSegment } from "#components/dashboard/layout/view-segment";
 import { filterGroups, PRESETS } from "./permissions-model";
 
 /*

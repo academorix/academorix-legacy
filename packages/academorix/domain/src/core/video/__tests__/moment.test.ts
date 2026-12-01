@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseBoardContent } from "../../studio/schema";
-import { SURFACES } from "../../studio/surfaces";
+import { parseBoardContent } from "#core/studio/schema";
+import { SURFACES } from "#core/studio/surfaces";
 import { VIDEO_FAKE_RESULT_V1 } from "../fixtures/result-v1";
 import {
   videoClipRange,
@@ -18,7 +18,7 @@ import { VideoResultV1 } from "../result-schema";
 /*
  * "Open this moment in Coach Studio" (`video.studioMoment`): positions at a moment from the
  * sampled paths, mapped onto the sport's Studio surface. The service decides who may see which
- * name (moment.test.ts in services/vision/video-analysis); here only the mapping.
+ * name (moment.test.ts in services/academorix/coaching/video-analysis); here only the mapping.
  */
 
 const path = (xy: (number | null)[], stepMs = 1000) => ({ trackId: "t1", stepMs, xy });

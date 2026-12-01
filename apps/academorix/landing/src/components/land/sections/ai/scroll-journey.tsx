@@ -37,9 +37,9 @@ import { Link, RouterProvider } from "react-aria-components";
 
 import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
 
-import { ExamplePicture } from "../../kit/example-picture";
-import { useExampleWords } from "../../kit/example-press";
-import { useDemoInView, useTabHidden } from "../../kit/in-view";
+import { ExamplePicture } from "#components/land/kit/example-picture";
+import { useExampleWords } from "#components/land/kit/example-press";
+import { useDemoInView, useTabHidden } from "#components/land/kit/in-view";
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
 import { START } from "./motion";

@@ -10,7 +10,7 @@ import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { Checkbox } from "react-aria-components";
 
-import { useExampleState } from "../../../kit/example-picture";
+import { useExampleState } from "#components/land/kit/example-picture";
 
 export function TaskBox({ done, label }: { done: boolean; label: string }) {
   const [on, setOn] = useExampleState(done);

@@ -2,7 +2,7 @@
  * The 2026-11 redesign's documents, by area. `../../local.constant.ts` merges them over the earlier
  * snapshot: a document here replaces the earlier one of the same type and slug.
  */
-import type { AnyDoc } from "../../schema";
+import type { AnyDoc } from "#constants/marketing/content/schema/index";
 
 import { DOCS as HOME } from "./home.constant";
 import { DOCS as PRICING } from "./pricing.constant";

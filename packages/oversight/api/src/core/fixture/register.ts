@@ -1,11 +1,11 @@
-import type { InspectionKind, SportKey } from "../../contracts/common";
+import type { InspectionKind, SportKey } from "#contracts/common";
 import { GENERIC_SPORT } from "../sports";
 import type {
   PublicInspectionResult,
   PublicRegisterCard,
   PublicRegisterEntry,
   RegisterApi,
-} from "../../contracts/register";
+} from "#contracts/register";
 import { ApiError } from "../errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import { BRANCHES, LICENCE_CONDITIONS, LICENCE_FIRST } from "./academies-data";

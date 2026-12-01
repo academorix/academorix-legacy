@@ -1,4 +1,4 @@
-import { defineStrings } from "../../functions/website/i18n.function";
+import { defineStrings } from "#functions/website/i18n.function";
 
 /*
  * Ops > Website > Promotions and the promotion editor (boards OpsPromotions, OpsPromotionEditor):

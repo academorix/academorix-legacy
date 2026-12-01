@@ -13,7 +13,7 @@ import { intlTag } from "@/src/functions/i18n/locale.function";
 import type { DemoCallSection } from "@/src/constants/marketing/content/schema/land/demo.constant";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { Eyebrow, Section, Title } from "../../kit/base";
+import { Eyebrow, Section, Title } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { DemoCallBar } from "./call-bar";
 

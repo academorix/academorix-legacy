@@ -1,4 +1,4 @@
-import { kindOf, liveLabel, type VenueLive, type VenueLiveStatus } from "@academorix/venue";
+import { kindOf, liveLabel, type VenueLive, type VenueLiveStatus } from "@academorix/venue-geometry";
 import { CircleCheckFill } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 

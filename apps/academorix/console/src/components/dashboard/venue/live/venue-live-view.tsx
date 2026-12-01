@@ -1,6 +1,6 @@
 import { useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
-import { choosableSpaces, type VenueModel } from "@academorix/venue";
-import type { Quality, VenueView } from "@academorix/venue/scene";
+import { choosableSpaces, type VenueModel } from "@academorix/venue-geometry";
+import type { Quality, VenueView } from "@academorix/venue-geometry/scene";
 import { useTenant } from "@academorix/tenancy";
 import {
   ArrowRotateLeft,

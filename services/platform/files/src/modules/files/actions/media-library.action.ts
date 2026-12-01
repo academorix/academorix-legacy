@@ -3,7 +3,7 @@ import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academo
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { community, development, settings, tenancy } from "~encore/clients";
+import { community, player_development as development, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, tenantCaller } from "#lib/authz";

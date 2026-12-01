@@ -1,5 +1,5 @@
 import type { VenueScheduleSpace } from "@academorix/api";
-import { KINDS, kindOf, type VenueModel } from "@academorix/venue";
+import { KINDS, kindOf, type VenueModel } from "@academorix/venue-geometry";
 import { Link as LinkIcon, Plus } from "@gravity-ui/icons";
 import { Button, Label, SearchField, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";

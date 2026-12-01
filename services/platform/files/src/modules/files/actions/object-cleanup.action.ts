@@ -25,7 +25,7 @@ import { careFilesOps, type PrefixBucket } from "../../video/actions/video-job-f
  * then daily), deleting it once the object is gone. At the platform's
  * `files.cleanup.stuckAttempts` (default 5), once, it writes the audit line
  * `file.object_cleanup_stuck` (object key and attempts, never a name) and a `warn` with the count,
- * the operator's signal for a permissions regression (runbook `apps/academorix/docs/src/internal/runbooks/file-cleanup.md`).
+ * the operator's signal for a permissions regression (runbook `apps/academorix/help/src/internal/runbooks/file-cleanup.md`).
  *
  * `object_cleanup` is global by design (like `scan_queue` and `export_expiry`): bucket, object
  * key, tenant uuid, a reason word and an error class name only.

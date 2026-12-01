@@ -26,5 +26,8 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "imports": {
+    "#*": "./src/*"
   }
 }

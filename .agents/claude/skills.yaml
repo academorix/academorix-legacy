@@ -1,5 +1,5 @@
 # Skills linked into .claude/skills (as symlinks into .agents/skills). Only a skill that a role file, AGENTS.md or
-# apps/academorix/docs/src/internal/standards/ui.md names is linked: every linked skill adds its description to every session's context. The other skills
+# apps/academorix/help/src/internal/standards/ui.md names is linked: every linked skill adds its description to every session's context. The other skills
 # stay in .agents/skills, unlinked; add one here when something names it. `academorix agents sync` reads this list.
 link:
   - accessibility

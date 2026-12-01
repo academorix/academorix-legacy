@@ -1,4 +1,4 @@
-import type { ScoreGuide, ScoreGuideApi } from "../../contracts/score-guide";
+import type { ScoreGuide, ScoreGuideApi } from "#contracts/score-guide";
 import { ApiError } from "../errors";
 import {
   GATE_FOUND_ON,

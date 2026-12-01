@@ -2,7 +2,7 @@
 // After the Worker has verified the Cloudflare Access token (access.ts), it adds `X-Academorix-Ops-Claim`: a short-lived
 // statement "this request passed Access, for this person, on this host", signed with a secret only the Worker and the API
 // hold (`OPS_CLAIM_SECRET` here, `OpsClaimSecret` in the API). The API grants operator authority only to a request that
-// carries a valid claim for the session's own user (services/id/identity/src/modules/identity/services/ops-claim.service.ts), so a session made on the
+// carries a valid claim for the session's own user (services/platform/identity/accounts/src/modules/identity/services/ops-claim.service.ts), so a session made on the
 // console, or a request that skipped the Worker, is never an Ops session. Any claim a client sends is dropped first.
 //
 // Format: `v1.<base64url(JSON payload)>.<base64url(HMAC-SHA256 of "v1.<payload>")>`.

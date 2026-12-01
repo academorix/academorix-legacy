@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DATA_LOCATION } from "../../company-facts";
+import { DATA_LOCATION } from "#core/company-facts";
 
 import {
   DATA_REGION_HELP_URL,

@@ -5,7 +5,7 @@ import type {
   MysteryScenario,
   MysteryState,
   MysteryVisit,
-} from "../../contracts/mystery";
+} from "#contracts/mystery";
 import { checkItemAnswer, reasonProblem } from "../checklist";
 import { ApiError } from "../errors";
 import { LOCAL_TODAY, type AcademyKey } from "./base";

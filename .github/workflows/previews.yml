@@ -1,9 +1,9 @@
-# previews — one review link set per pull request (apps/academorix/docs/src/internal/runbooks/review-loop.md), posted as ONE PR
+# previews — one review link set per pull request (apps/academorix/help/src/internal/runbooks/review-loop.md), posted as ONE PR
 # comment that is updated on every push:
 #
 #   API      Encore Cloud's own preview environment for the PR (`pr<N>`, made by Encore's GitHub
 #            integration, not by this file): https://pr<N>-academorix-xt52.encr.app. Every provider
-#            is fake there and the demo world loads itself at start (services/platform/tenancy/
+#            is fake there and the demo world loads itself at start (services/platform/identity/tenancy/
 #            preview-seed.ts), so nothing here seeds it.
 #   console  a version of the Worker `academorix-console-preview` with the alias `pr-<N>`:
 #            https://pr-<N>-academorix-console-preview.academorix.workers.dev. Never deployed to a
@@ -64,7 +64,7 @@ jobs:
           has() { grep -qE "$1" <<<"$files" && echo true || echo false; }
           {
             # The console preview is the review link for any change but docs and notes.
-            if grep -qvE '^(docs/|apps/academorix/docs/src/internal/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
+            if grep -qvE '^(docs/|apps/academorix/help/src/internal/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
             echo "web=$(has '^(apps/academorix/landing/|packages/|pnpm-lock\.yaml$)')"
             echo "mobile=$(has '^apps/academorix/mobile/')"
             # Native: config, plugins, native modules or dependencies. An update can't carry these.
@@ -225,9 +225,9 @@ jobs:
           | Mobile app | $mobile_line |
           | API (Encore preview \`pr$PR\`) | [$api]($api/health): $api_state · [Encore dashboard](https://app.encore.dev/$ENCORE_APP/envs/pr$PR) |
 
-          **Sign in** with a demo account, e.g. \`reem@elite.academy\` (owner) or \`omar@elite.academy\` (coach + parent); every persona is in [apps/academorix/docs/src/internal/standards/demo-accounts.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md). The password is \`DemoAccountPassword\` in Infisical (never in this comment). The demo world loads itself when the preview API first starts (about half an hour); providers are fakes, so nothing is really sent or charged.
+          **Sign in** with a demo account, e.g. \`reem@elite.academy\` (owner) or \`omar@elite.academy\` (coach + parent); every persona is in [apps/academorix/help/src/internal/standards/demo-accounts.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md). The password is \`DemoAccountPassword\` in Infisical (never in this comment). The demo world loads itself when the preview API first starts (about half an hour); providers are fakes, so nothing is really sent or charged.
 
-          **Feedback:** comment on this PR (agents pick it up). Built from ${HEAD_SHA::9}. Everything merged so far: dev, [console](https://academorix-console-dev.$WORKERS_DEV). How it all fits: [apps/academorix/docs/src/internal/runbooks/review-loop.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/apps/academorix/docs/src/internal/runbooks/review-loop.md).
+          **Feedback:** comment on this PR (agents pick it up). Built from ${HEAD_SHA::9}. Everything merged so far: dev, [console](https://academorix-console-dev.$WORKERS_DEV). How it all fits: [apps/academorix/help/src/internal/runbooks/review-loop.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/apps/academorix/docs/src/internal/runbooks/review-loop.md).
           EOF
           )
           id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \

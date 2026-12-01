@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # infra/gcp-vision/scripts/bootstrap.sh: the owner's ONE-TIME set-up of one app project for the vision root
 # (ACA-847, ACA-841). Agents never run it; CI runs it only with --dry-run, which prints the commands and
-# changes nothing. Runbook: apps/academorix/docs/src/internal/runbooks/gcp-vision.md section 3.
+# changes nothing. Runbook: apps/academorix/help/src/internal/runbooks/gcp-vision.md section 3.
 #
 #   infra/gcp-vision/scripts/bootstrap.sh --env staging    [--dry-run]
 #   infra/gcp-vision/scripts/bootstrap.sh --env production [--dry-run]

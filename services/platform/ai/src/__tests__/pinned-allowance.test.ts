@@ -4,7 +4,7 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { overridePriceClock } from "../../../tenancy/src/modules/tenancy/actions/plans.action";
+import { overridePriceClock } from "../../../identity/tenancy/src/modules/tenancy/actions/plans.action";
 
 /*
  * M5 (pricing review 2026-11-14): the ledger's allowances follow the running subscription's

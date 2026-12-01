@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addBuilding, addSpace, emptyVenue, nextSpaceId } from "@academorix/venue";
+import { addBuilding, addSpace, emptyVenue, nextSpaceId } from "@academorix/venue-geometry";
 
 import { placeKind } from "../place.ts";
 

@@ -15,7 +15,7 @@ import { flagStoreUnreachableForTest } from "../services/store.service";
  * must then be "off", or an academy an operator switched the community off for would get it back.
  *
  * The modules with a server gate that reads this answer, and so fail closed here:
- *   - `community`: every exposed endpoint (`services/community/community/src/modules/access/services/gate.service.ts`), and the settings
+ *   - `community`: every exposed endpoint (`services/academorix/comms/community/src/modules/access/services/gate.service.ts`), and the settings
  *     write for `community.*` keys (`services/platform/settings/src/modules/settings/services/write.service.ts`, MODULE_SETTING_PREFIXES);
  *   - the notification categories a module owns (`NOTIFICATION_CATEGORY_MODULES`: community only).
  * Every other module is a client-side switch (nav, mobile entries); the server's own protection

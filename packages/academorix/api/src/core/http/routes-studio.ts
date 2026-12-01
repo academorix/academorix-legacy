@@ -2,7 +2,7 @@ import type { AcademorixClient } from "../client";
 import type { HttpRoutes } from "./routes";
 
 /*
- * Coach Studio (services/studio/studio): tactics boards, drills, session plans, lineups, what a
+ * Coach Studio (services/academorix/coaching/studio): tactics boards, drills, session plans, lineups, what a
  * session has attached, and the athlete's "my role" cards. Spread into `HTTP_ROUTES`.
  *
  * Every method of `StudioApi` is mapped, so the "studio" service is coherent over http. The

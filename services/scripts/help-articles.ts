@@ -1,20 +1,20 @@
-// The Help Centre articles (apps/academorix/docs/src/content/docs, help.academorix.com) as `HelpArticle`s for
+// The Help Centre articles (apps/academorix/help/src/content/docs, help.academorix.com) as `HelpArticle`s for
 // the assistant's help corpus, in the Help Centre's own reading order (each folder's meta.json
 // `pages`). English reads `<name>.mdx`; Arabic and Russian read only `<name>.ar.mdx` /
 // `<name>.ru.mdx`: an untranslated article stands in English on the site but stays out of that
 // language's corpus. An article with `assistant: false` in its frontmatter stays out of every
 // corpus (one that is mostly special-category, which the output checks would strip to fragments).
-// Used by help-corpus-gen.ts and academorix/assistant/src/__tests__/help-corpus.test.ts.
+// Used by help-corpus-gen.ts and academorix/insights/assistant/src/__tests__/help-corpus.test.ts.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import type {
   HelpArticle,
   HelpLocale,
-} from "../academorix/assistant/src/modules/help/functions/help-corpus-build.function";
+} from "../academorix/insights/assistant/src/modules/help/functions/help-corpus-build.function";
 
 /** The Help Centre's content folder, from the repository root. */
-export const HELP_ARTICLES_DIR = "apps/academorix/docs/src/content/docs";
+export const HELP_ARTICLES_DIR = "apps/academorix/help/src/content/docs";
 
 /** Where the articles are published (the production Help Centre). */
 export const HELP_CENTRE_URL = "https://help.academorix.com";

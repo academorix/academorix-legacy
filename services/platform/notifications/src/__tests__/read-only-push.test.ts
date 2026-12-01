@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { makeWorld, type World } from "../../../../pay/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../academorix/money/commerce/src/__tests__/test-world";
 import { authAs, grant, idem } from "#lib/testing";
 
 /*

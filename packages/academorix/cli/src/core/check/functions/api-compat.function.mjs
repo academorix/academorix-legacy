@@ -2,11 +2,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BASELINE, compareApi } from "../../scripts/api/api-compat.script.mjs";
+import { BASELINE, compareApi } from "#core/scripts/api/api-compat.script.mjs";
 import { finding } from "./findings.function.mjs";
 
-const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
-const CATALOGUE = "apps/academorix/docs/src/internal/api/actions.json";
+const INVENTORY = "apps/academorix/journeys/src/__tests__/api/inventory.json";
+const CATALOGUE = "apps/academorix/help/src/internal/api/actions.json";
 
 export async function run({ root }) {
   const baselinePath = join(root, BASELINE);

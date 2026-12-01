@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing, the help centre (apps/academorix/docs) and/or the ops console (apps/academorix/ops) to Cloudflare. .github/workflows/frontends.yml
+# Deploy the console, the landing, the help centre (apps/academorix/help) and/or the ops console (apps/academorix/ops) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
-# (apps/academorix/docs/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
+# (apps/academorix/help/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/academorix/help/src/internal/runbooks/review-loop.md.
 #
 #   environment  hosts                                   API
 #   prod         academorix.com host map                 https://api.academorix.com
@@ -107,7 +107,7 @@ if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
 # CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
 # (apps/academorix/landing/src/functions/forms/persist.function.ts). Leave it unset until the API runs in the UAE (AWS cutover);
-# apps/academorix/docs/src/internal/runbooks/ops-integrations-uae.md.
+# apps/academorix/help/src/internal/runbooks/ops-integrations-uae.md.
 # CF_ACCESS_AUD (console Worker, staging only; CTO 27 Nov): the AUD tag of the Access app in front of
 # Dev tools' routes on staging.console. The Worker verifies the Access token against it before it
 # forwards /api/dev/* and /api/auth/dev/* (apps/academorix/console/src/worker/access-jwt.ts). It is never in
@@ -289,22 +289,22 @@ deploy_docs() {
   # runtime secret and no optional key; NEXT_PUBLIC_APP_ENV decides robots / noindex, and the
   # Worker's own ACADEMORIX_APP_ENV var (wrangler.jsonc per env) the X-Robots-Tag header.
   echo "== help centre: build"
-  build_workspace_deps @academorix/docs
+  build_workspace_deps @academorix/help
   NEXT_PUBLIC_SITE_URL="$help_url" \
   NEXT_PUBLIC_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/docs build:cf || { local rc=$?; restore_build_outputs apps/academorix/docs; return "$rc"; }
-  restore_build_outputs apps/academorix/docs
+    vault pnpm --filter @academorix/help build:cf || { local rc=$?; restore_build_outputs apps/academorix/help; return "$rc"; }
+  restore_build_outputs apps/academorix/help
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
   # smoke and the upload, while there is still a margin (ACA-2031).
-  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/academorix/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
+  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/academorix/help || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== help centre: smoke run under workerd"
-  pnpm --filter @academorix/docs smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
+  pnpm --filter @academorix/help smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== help centre: deploy"
   # opennextjs-cloudflare deploy uploads the prerendered pages with the Worker's assets (its
   # static-assets page cache, open-next.config.ts).
-  (cd apps/academorix/docs && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  (cd apps/academorix/help && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 deploy_operator() {
@@ -317,32 +317,32 @@ deploy_operator() {
 }
 
 deploy_sites() {
-  # Runtime vars (API URL, env) live in apps/sites/sites/wrangler.jsonc per env; the build needs none.
+  # Runtime vars (API URL, env) live in apps/sites/renderer/wrangler.jsonc per env; the build needs none.
   # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
   # writes their ids into wrangler.jsonc of this checkout only. The tree was clean (checked
   # above), so the restore on the way out puts back exactly what is committed (with next-env.d.ts,
   # which its build rewrites), whether the step ends or fails.
   (
-    trap 'git -C "$root" checkout --quiet -- apps/sites/sites/wrangler.jsonc; restore_build_outputs apps/sites/sites' EXIT
+    trap 'git -C "$root" checkout --quiet -- apps/sites/renderer/wrangler.jsonc; restore_build_outputs apps/sites/renderer' EXIT
     # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
     # KV namespace and D1 database are created only once the owner turns the page cache on.
     if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then
       echo "== sites: cache bindings"
-      vault node apps/sites/sites/scripts/cache-bindings.mjs "$env_name"
+      vault node apps/sites/renderer/scripts/cache-bindings.mjs "$env_name"
     fi
     echo "== sites: build"
-    build_workspace_deps @academorix/sites
-    vault pnpm --filter @academorix/sites build:cf
+    build_workspace_deps @academorix/sites-renderer
+    vault pnpm --filter @academorix/sites-renderer build:cf
     # The built Worker must render a site, drop nothing it shouldn't, and fill a 404, under
     # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
     # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
     # smoke and the upload, while there is still a margin (ACA-2031).
-    node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/sites/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
+    node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/sites/renderer || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
     echo "== sites: smoke run under workerd"
-    pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
+    pnpm --filter @academorix/sites-renderer smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
     echo "== sites: deploy"
     # opennextjs-cloudflare deploy also prepares the D1 tag cache (its revalidations table).
-    cd apps/sites/sites
+    cd apps/sites/renderer
     vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"}
   )
 }

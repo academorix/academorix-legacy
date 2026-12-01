@@ -11,7 +11,7 @@
  *
  * What a document holds is exactly what the site serves, built the way the site builds it:
  * - English: the landing's snapshot (`LOCAL_DOCS`), whose terms, privacy policy and DPA are
- *   `apps/academorix/docs/src/internal/policies/legal/v1.0.1` through the generated `legal-v1.generated.ts` modules;
+ *   `apps/academorix/help/src/internal/policies/legal/v1.0.1` through the generated `legal-v1.generated.ts` modules;
  * - Arabic and Russian: that English document drafted by the language's dictionary (`draftDoc`, the
  *   loader's `untranslated` for a pinned document), with the dictionaries the site loads
  *   (`apps/academorix/landing/public/i18n/<language>.json`). Arabic v1.0 is final; Russian v1.0 is the full English

@@ -1,12 +1,12 @@
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
-import type { SessionChangedV1 } from "../../../../academorix/scheduling/src/infra/topics";
+import type { SessionChangedV1 } from "../../../../academorix/operations/scheduling/src/infra/topics";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, scheduling } from "~encore/clients";
 
 import {
   buildTestWorld,
   type TestWorld,
-} from "../../../../academorix/people/src/__tests__/testing";
+} from "../../../../academorix/academy/people/src/__tests__/testing";
 import { authAs } from "#lib/testing";
 import { fakeEmail } from "../modules/providers/functions/fake-email.function";
 import {

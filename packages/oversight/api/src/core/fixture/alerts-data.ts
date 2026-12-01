@@ -1,6 +1,6 @@
-import type { AlertDismissReason, AlertReturnRule } from "../../contracts/alerts";
-import type { AlertLevel } from "../../contracts/common";
-import type { AlertSignal } from "../../contracts/overview";
+import type { AlertDismissReason, AlertReturnRule } from "#contracts/alerts";
+import type { AlertLevel } from "#contracts/common";
+import type { AlertSignal } from "#contracts/overview";
 import { BASE_ACADEMIES, type AcademyKey, type LeafSlot, type OfficialKey } from "./base";
 import type { World } from "./world";
 

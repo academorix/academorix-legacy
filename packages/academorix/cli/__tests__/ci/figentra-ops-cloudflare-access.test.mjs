@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ACA-2119, ACA-2121, ACA-2122: the Cloudflare Access definitions for the ops hosts (CTO, 27 Nov), read from
-   apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md: every host behind an Allow application for @figentra.com and
+   apps/academorix/help/src/internal/runbooks/figentra-ops-cloudflare-access.md: every host behind an Allow application for @figentra.com and
    @academorix.com, GlitchTip's ingest paths bypassed (the list of gcp-glitchtip.md section 2), Chatwoot's
    widget paths bypassed later, exactly the paths cited from the Chatwoot v4.19.1 source, and nothing of the
    agent dashboard. Idris applies these bodies through the Cloudflare API; nothing here calls Cloudflare. */
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const read = (p) => readFileSync(join(repo, p), "utf8");
 const runbook = read(
-  "apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md",
+  "apps/academorix/help/src/internal/runbooks/figentra-ops-cloudflare-access.md",
 );
 const bodies = [...runbook.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]));
 const app = (name) => {
@@ -164,10 +164,10 @@ test("super-admin and setup applications: path-scoped, the admin policy, one hou
 
 test("no proxy path anywhere in the ops runbooks, and the Twenty routes are flagged to verify at build", () => {
   for (const f of [
-    "apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md",
-    "apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md",
-    "apps/academorix/docs/src/internal/runbooks/gcp-twenty.md",
-    "apps/academorix/docs/src/internal/runbooks/gcp-infra.md",
+    "apps/academorix/help/src/internal/runbooks/figentra-ops-cloudflare-access.md",
+    "apps/academorix/help/src/internal/runbooks/gcp-chatwoot.md",
+    "apps/academorix/help/src/internal/runbooks/gcp-twenty.md",
+    "apps/academorix/help/src/internal/runbooks/gcp-infra.md",
   ]) {
     const text = read(f).replace(/\s+/g, " ");
     // the only mentions left say it is closed or gone, never an instruction to run it
@@ -221,7 +221,7 @@ for (const env of ["production"]) {
   test(`${env}: GlitchTip's Bypass is exactly the ingest list of gcp-glitchtip.md section 2`, () => {
     const listed = [
       ...section(
-        read("apps/academorix/docs/src/internal/runbooks/gcp-glitchtip.md"),
+        read("apps/academorix/help/src/internal/runbooks/gcp-glitchtip.md"),
         "## 2. Access",
       ).matchAll(/^\s*\| `errors\.figentra\.com(\/[^`]*)` \|/gm),
     ].map((m) => m[1]);

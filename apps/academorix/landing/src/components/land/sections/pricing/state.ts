@@ -13,7 +13,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import type { PricingCurrency, PricingRegion } from "@/src/constants/marketing/content";
 
-import { useSiteCopy } from "../../util/site-copy";
+import { useSiteCopy } from "#components/land/util/site-copy";
 import { isSupportedCurrency, setCurrency, useCurrency } from "./currency";
 import type { Billing } from "./pricing-math";
 

@@ -10,7 +10,7 @@ import {
   type AcademyPlanId,
   type CatalogueCurrency,
   type MonthUsage,
-} from "../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
 export const EXAMPLE_PLAN: AcademyPlanId = "pro";
 export const EXAMPLE_UP: AcademyPlanId = "business";

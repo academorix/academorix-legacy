@@ -395,7 +395,7 @@ describe("wiring and the audit", () => {
     const doc = readFileSync(
       resolve(
         ROOT,
-        "apps/academorix/docs/src/internal/security/landing-analytics-audit-2026-11-17.md",
+        "apps/academorix/help/src/internal/security/landing-analytics-audit-2026-11-17.md",
       ),
       "utf8",
     );

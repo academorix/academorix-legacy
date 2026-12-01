@@ -1,4 +1,4 @@
-import type { BadgePlace, AcademyViewerRole } from "../../contracts/academy-side";
+import type { BadgePlace, AcademyViewerRole } from "#contracts/academy-side";
 import type { AcademyKey } from "./base";
 
 /*

@@ -12,9 +12,9 @@ import {
   ACADEMY_PLANS,
   ADD_ONS,
   type AcademyPlanId,
-} from "../../../../../functions/marketing/plan-facts.function";
+} from "#functions/marketing/plan-facts.function";
 
-import { DEMO_HREF } from "../../../../../functions/marketing/site.function";
+import { DEMO_HREF } from "#functions/marketing/site.function";
 import type {
   AddOnNeedsSection,
   AddOnRelatedSection,
@@ -26,7 +26,7 @@ import type {
   AoPayrollRunSection,
   PageDoc,
   Section,
-} from "../../schema";
+} from "#constants/marketing/content/schema/index";
 import {
   ADDON_OF,
   ADDON_SLUGS,

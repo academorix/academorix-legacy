@@ -43,8 +43,8 @@ import {
 } from "@/src/functions/marketing/hero-board-words.function";
 import type { FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 
-import { useSiteCopyOptional } from "../../../site/site-copy";
-import { FitBox } from "../../kit/fit-scale";
+import { useSiteCopyOptional } from "#components/site/site-copy";
+import { FitBox } from "#components/land/kit/fit-scale";
 import {
   ACADEMY,
   BOARD_TIME,

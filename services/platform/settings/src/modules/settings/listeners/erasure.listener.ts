@@ -7,11 +7,11 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/src/infra/topics";
+} from "../../../../../identity/tenancy/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*
- * settings' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
+ * settings' part of tenant erasure (apps/academorix/help/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * academy's values, history, secrets and data keys. `requested` / `cancelled` change nothing
  * here. Idempotent: a redelivery deletes zero rows. A person's own `user_values` survive (they
  * belong to the person, not the academy).

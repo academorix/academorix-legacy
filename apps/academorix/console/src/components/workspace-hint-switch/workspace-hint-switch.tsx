@@ -10,8 +10,8 @@ import {
   WORKSPACE_HINT,
   hintSwitchTarget,
   withoutWorkspaceHint,
-} from "../../functions/workspace-hint.function";
-import { markWorkspaceActive } from "../../functions/workspace-directory.function";
+} from "#functions/workspace-hint.function";
+import { markWorkspaceActive } from "#functions/workspace-directory.function";
 
 /**
  * Spec 054 B7: honours `?workspace=<slug>` for a signed-in session. A member of that academy is

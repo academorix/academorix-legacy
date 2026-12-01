@@ -2,7 +2,7 @@
 // Purpose: replays `academorix structure apps --apply` on a scratch clone of the base commit and compares the result with the committed tree, so the restructure is proved reproducible by the CLI and its layout alone (every one-off pass and hand edit is a fixup or a regeneration step in apps-layout.json, or the tip is not the replay; the hand-written unit files of the standard, AGENTS.md and the like, are the layout's `authored` list: the tip owns them, the replay lays them over the base).
 // Boundary: works only in a scratch folder that is new or empty (never the repository, never a folder that holds files); reads the repository with git and writes nothing in it; the replay runs the scratch clone's own CLI after the tip's CLI, tests and plan are laid over the base; installs only from the offline store, without lifecycle scripts.
 // Runtime: node
-// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/help/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,7 +10,7 @@ import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 /** What the tip owns besides the apps themselves: the CLI that does the move, its guide and structure tests, the committed plan, and the layout standard the check reads. */
 export const OVERLAY = [
-  "apps/academorix/docs/src/internal/standards/repo-layout.md",
+  "apps/academorix/help/src/internal/standards/repo-layout.md",
   "packages/academorix/cli/AGENTS.md",
   "packages/academorix/cli/src",
   "packages/academorix/cli/__tests__/structure",

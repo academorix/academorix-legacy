@@ -1,4 +1,4 @@
-import type { AuditQuery } from "../../contracts/audit";
+import type { AuditQuery } from "#contracts/audit";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The audit log, newest first. */

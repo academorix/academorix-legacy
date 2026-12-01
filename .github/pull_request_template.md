@@ -5,11 +5,11 @@
 ## Verify
 
 - [ ] `pnpm verify`
-- [ ] e2e for the touched routes (`pnpm --filter @academorix/e2e e2e:console`, needs `encore run` + seed)
+- [ ] e2e for the touched routes (`pnpm --filter @academorix/journeys e2e:console`, needs `encore run` + seed)
 
 ## Console screens changed?
 
-Paste and tick [apps/academorix/docs/src/internal/standards/console-pr-checklist.md](../apps/academorix/docs/src/internal/standards/console-pr-checklist.md),
+Paste and tick [apps/academorix/help/src/internal/standards/console-pr-checklist.md](../apps/academorix/help/src/internal/standards/console-pr-checklist.md),
 or write "no console screens".
 
 ## Delegated work

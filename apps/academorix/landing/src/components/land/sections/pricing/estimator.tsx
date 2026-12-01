@@ -22,14 +22,14 @@ import type {
 } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 
-import { More } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { useSiteCopy } from "../../util/site-copy";
+import { More } from "#components/land/kit/base";
+import { Actions, Cta } from "#components/land/kit/cta";
+import { useSiteCopy } from "#components/land/util/site-copy";
 import { Amounts } from "./amounts";
 import { formatAmount, formatPrice } from "./format";
 import { PriceLine } from "./price-line";
 import { BillingSwitch, Stepper } from "./controls";
-import { SliderLocale } from "../../util/slider-locale";
+import { SliderLocale } from "#components/land/util/slider-locale";
 import { billed, formatFee, priceIn, quote, type Billing, type Quote } from "./pricing-math";
 import { usePricing } from "./state";
 

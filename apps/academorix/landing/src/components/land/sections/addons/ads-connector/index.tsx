@@ -34,9 +34,9 @@ import type {
   AoAdsLeavesSection,
 } from "@/src/constants/marketing/content";
 
-import { Head } from "../../../kit/base";
-import { LoopStage } from "../../../kit/loop-stage";
-import type { SectionProps } from "../../types";
+import { Head } from "#components/land/kit/base";
+import { LoopStage } from "#components/land/kit/loop-stage";
+import type { SectionProps } from "#components/land/sections/types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
 

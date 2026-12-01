@@ -4,7 +4,7 @@
  */
 import type { ComponentType } from "react";
 
-import type { SectionProps } from "../../types";
+import type { SectionProps } from "#components/land/sections/types";
 import { DomainHero, DomainShows, DomainThread } from "../own-domain";
 import { EmailHero, EmailProof, EmailSafe } from "../email-sender";
 import { WaHero, WaTemplates } from "../whatsapp-number";

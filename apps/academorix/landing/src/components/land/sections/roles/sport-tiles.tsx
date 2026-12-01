@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { SportTilesSection } from "@/src/constants/marketing/content";
 import { SmartLink } from "@/src/components/land/util/smart-link";
 
-import { Section } from "../../kit/base";
+import { Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 
 /**

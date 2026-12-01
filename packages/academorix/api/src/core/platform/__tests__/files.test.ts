@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "../../errors";
+import { ApiError } from "#core/errors";
 import {
   checkUploadFile,
   fileStatusVia,

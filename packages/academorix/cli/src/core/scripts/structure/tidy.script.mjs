@@ -15,12 +15,12 @@
 //                               library) whose file name no other tracked text file mentions
 //
 // Not covered, by design: dead source files and unused dependencies (needs an import graph, which
-// is a person's or a tool's call), generated files, migrations, anything under apps/academorix/docs/src/internal/policies.
+// is a person's or a tool's call), generated files, migrations, anything under apps/academorix/help/src/internal/policies.
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "../../check/functions/findings.function.mjs";
+import { finding, report } from "#core/check/functions/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");

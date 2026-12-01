@@ -2,9 +2,9 @@ import { cn } from "@heroui/styles";
 
 import type { StudioKindsSection } from "@/src/constants/marketing/content";
 
-import { Eyebrow, Section } from "../../kit/base";
-import { LiveMoment } from "../../kit/motion";
-import { Shot } from "../../kit/shot";
+import { Eyebrow, Section } from "#components/land/kit/base";
+import { LiveMoment } from "#components/land/kit/motion";
+import { Shot } from "#components/land/kit/shot";
 import type { SectionProps } from "../types";
 
 const TONE = { default: "", muted: "alt", night: "dark ld-band" } as const;

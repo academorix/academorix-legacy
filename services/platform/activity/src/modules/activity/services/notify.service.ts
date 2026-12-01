@@ -1,6 +1,6 @@
 import { roleMayHave } from "@academorix/iam";
 import { warn } from "encore.dev/log";
-import { iam, identity, notifications, studio } from "~encore/clients";
+import { iam, accounts as identity, notifications, studio } from "~encore/clients";
 
 import { tenantCaller } from "#lib/authz";
 

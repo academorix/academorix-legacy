@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeTax, entityTaxRegime } from "../../../index";
+import { computeTax, entityTaxRegime } from "#index";
 
 describe("an entity that is not VAT-registered charges no VAT (money audit D-B1)", () => {
   it("no tax number: rate 0, regime 'No VAT', no e-invoicing — 500.00 stays 500.00", () => {

@@ -2,8 +2,8 @@
 // Sources: services/endpoints.json + packages/academorix/api/src/core/generated/encore-client.ts + packages/academorix/api/hooks.config.json.
 // Regenerate with `pnpm academorix gen hooks`; `pnpm academorix gen hooks --check` fails on drift.
 
-import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import type { AcademorixClient } from "#core/client";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "#core/react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*

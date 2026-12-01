@@ -16,7 +16,7 @@ import {
   text,
   typed,
   typedList,
-} from "../../helpers.constant";
+} from "#constants/schema-types/helpers.constant";
 
 const req = { required: true };
 

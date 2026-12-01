@@ -8,18 +8,18 @@ import {
   coachNoteShared,
   type AwardIssuedV1,
   type CoachNoteSharedV1,
-} from "../../../../../../academorix/development/src/infra/topics";
+} from "../../../../../../academorix/coaching/player-development/src/infra/topics";
 import { fileQuarantined, type FileQuarantinedV1 } from "../../../../../files/src/infra/topics";
 import {
   reportDigestRequested,
   weeklyDigestRequested,
   type ReportDigestRequestedV1,
   type WeeklyDigestRequestedV1,
-} from "../../../../../../academorix/reports/src/infra/topics";
+} from "../../../../../../academorix/insights/reports/src/infra/topics";
 import {
   wearableConnectionChanged,
   type WearableConnectionChangedV1,
-} from "../../../../../../academorix/wearables/src/modules/wearables/events/wearable-events.event";
+} from "../../../../../../academorix/coaching/wearables/src/modules/wearables/events/wearable-events.event";
 import { sendEmail, type SendOutcome } from "../services/channels.service";
 import {
   APP_URL,

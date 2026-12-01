@@ -123,7 +123,7 @@ export interface TeamImportResult extends ImportJobFields {
 /** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */
 export type StaffImportResult = TeamImportResult;
 
-// --- staff official photos (2026-11-14, services/platform/tenancy/src/modules/staff/actions/staff-photos.action.ts) -----------------
+// --- staff official photos (2026-11-14, services/platform/identity/tenancy/src/modules/staff/actions/staff-photos.action.ts) -----------------
 
 /** The caller's own official photo in the active academy (`GET /tenancy/staff/me/photo`). */
 export interface MyStaffPhoto {

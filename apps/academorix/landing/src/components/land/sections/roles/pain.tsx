@@ -2,7 +2,7 @@ import { ArrowDown, ArrowRight } from "@gravity-ui/icons";
 
 import type { PainOutcomeSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
+import { Section } from "#components/land/kit/base";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";
 

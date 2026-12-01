@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AcademorixClient } from "../../client";
+import type { AcademorixClient } from "#core/client";
 import { deskWriteOptions } from "../front-desk";
 
 const api = { deskCheckIn: vi.fn(async (a: unknown) => a) } as unknown as AcademorixClient;

@@ -14,7 +14,7 @@
 //   ... --tests    also run the typecheck and the unit tests of what the plan moved (lane-test per service)
 //   ... --root <tree>   another worktree
 //
-// 1. Inventory: apps/e2e/src/__tests__/api/inventory.json lists every endpoint (service, name, path, auth, fields, response) and the file and
+// 1. Inventory: apps/academorix/journeys/src/__tests__/api/inventory.json lists every endpoint (service, name, path, auth, fields, response) and the file and
 //    line it is declared at. A move may change only that `source`. So: the inventory with `source` removed must be byte-identical
 //    before and after, and the committed file must be what the generator writes now (`api-inventory --check`).
 // 2. Client: the generated Encore client must keep every line (it lists services by directory, so a move may only reorder it;
@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
+const INVENTORY = "apps/academorix/journeys/src/__tests__/api/inventory.json";
 const CLIENT = "packages/academorix/api/src/core/generated/encore-client.ts";
 
 const sha = (text) => createHash("sha256").update(text).digest("hex");

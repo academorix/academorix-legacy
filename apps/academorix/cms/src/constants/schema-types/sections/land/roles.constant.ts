@@ -15,8 +15,8 @@ import {
   text,
   typed,
   PRICE_TOKEN_NOTE,
-} from "../../helpers.constant";
-import { SHIP_STATUSES, SOLUTION_KINDS, SPORT_TINTS } from "../../lists.constant";
+} from "#constants/schema-types/helpers.constant";
+import { SHIP_STATUSES, SOLUTION_KINDS, SPORT_TINTS } from "#constants/schema-types/lists.constant";
 
 /**
  * A composed picture (`RoleArt`): a pale panel in board pixels with screens placed in it and at

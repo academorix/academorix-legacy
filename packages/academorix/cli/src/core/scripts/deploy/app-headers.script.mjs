@@ -5,13 +5,13 @@
 // Runtime: node
 // Governing contract: Stackra ADR 0007 (every authored file opens with a contract header), our prefix `Academorix file contract:`
 //
-//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/academorix/docs        edits the files and prints them
-//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/academorix/docs --dry  prints what it would edit
+//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/academorix/help        edits the files and prints them
+//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/academorix/help --dry  prints what it would edit
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { leadingPurpose } from "../structure/headers-wave.script.mjs";
-import { HEADER_MARK, headerFor } from "../../structure/functions/move-engine.function.mjs";
+import { HEADER_MARK, headerFor } from "#core/structure/functions/move-engine.function.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const SKIP = new Set([

@@ -1,7 +1,7 @@
 import type { HomeLanguagesSection } from "@/src/constants/marketing/content";
 
-import { Section } from "../../kit/base";
-import { MotionRuntime } from "../../kit/motion";
+import { Section } from "#components/land/kit/base";
+import { MotionRuntime } from "#components/land/kit/motion";
 import type { SectionProps } from "../types";
 import { LanguagesDemo } from "./languages-client";
 

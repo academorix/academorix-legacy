@@ -1256,7 +1256,7 @@ test("one build at a time: a held lock refuses a second run", () => {
 // ---- T14: the eas-cli pin ----
 const EAS_STEP = (tail) =>
   new RegExp(
-    `eas-cli 27\\.11\\.0: run the eas-cli block of apps/academorix/docs/src/internal/runbooks/mobile-release\\.md section 4f \\(npm ci --ignore-scripts from the committed lockfile into \\S+/eas-cli; nothing from PATH is used\\): ${tail}`,
+    `eas-cli 27\\.11\\.0: run the eas-cli block of apps/academorix/help/src/internal/runbooks/mobile-release\\.md section 4f \\(npm ci --ignore-scripts from the committed lockfile into \\S+/eas-cli; nothing from PATH is used\\): ${tail}`,
   );
 const EAS_CASES = [
   {
@@ -1442,7 +1442,7 @@ test("--check and a build accept the real committed lockfile under the tool's ow
   assert.ok(calls(build, "eas").length >= 2);
 });
 
-// ---- the runbook's owner block (apps/academorix/docs/src/internal/runbooks/mobile-release.md, section 4f step 3): the CTO's rules, checked ----
+// ---- the runbook's owner block (apps/academorix/help/src/internal/runbooks/mobile-release.md, section 4f step 3): the CTO's rules, checked ----
 const RUNBOOK = readFileSync(
   join(
     HERE,

@@ -61,7 +61,7 @@ restate it, and note here anything it got wrong or did not reach.]
 
   Worked example of the shape, from a pnpm + Turborepo monorepo:
 
-  | `apps/academorix/docs/src/adr/0004-package-internal-structure.md` | layer direction inside a package | `.oxlintrc.jsonc` no-restricted-imports |
+  | `apps/academorix/help/src/adr/0004-package-internal-structure.md` | layer direction inside a package | `.oxlintrc.jsonc` no-restricted-imports |
   | `.agents/rules/versions.md` | catalog references, never literal versions | `pnpm validate` |
 -->
 

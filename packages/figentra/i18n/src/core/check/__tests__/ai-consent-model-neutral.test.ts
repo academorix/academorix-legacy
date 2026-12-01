@@ -18,7 +18,7 @@ import ru from "../../../../assets/lang/ru.json";
 /*
  * ACA-2872 r7 (owner-approved, relayed by the CTO, 30 Nov 2026): the guardian's and the adult
  * athlete's AI consent descriptions (`mobile.safety.consentKind.ai.description` and
- * `.descriptionSelf`, apps/academorix/docs/src/internal/policies/ai-consent-texts.md A2 and A2a) lose the stale ", if Academorix
+ * `.descriptionSelf`, apps/academorix/help/src/internal/policies/ai-consent-texts.md A2 and A2a) lose the stale ", if Academorix
  * switches to it" clause, the same correction r6 made to the academy notice
  * (ai-notice-model-neutral.test.ts). Neither text named a model, so that clause is the only thing
  * that goes. Every processor, place, hosting and no-training statement is word for word what it
@@ -152,7 +152,7 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     expect(src).toContain("2026-11-30.1 (ACA-2872 r7)");
     expect(src).toContain("2026-11-23.1 (ACA-2125");
     expect(src).toContain(
-      "2026-11-13.1 (apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9)",
+      "2026-11-13.1 (apps/academorix/help/src/internal/policies/ai-consent-texts.md A9)",
     );
   });
 });

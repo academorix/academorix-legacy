@@ -3,7 +3,7 @@
  * without rendering. No React, no native imports (so the icon is a name here; the component maps it to
  * a glyph).
  *
- * What the rules protect (apps/academorix/docs/src/internal/standards/ui.md): colour is never the only signal (every tone has a
+ * What the rules protect (apps/academorix/help/src/internal/standards/ui.md): colour is never the only signal (every tone has a
  * default icon, and the words always come with it); role `alert` only for what must interrupt (a
  * danger notice by default), everything else is information read out politely; tokens only.
  */

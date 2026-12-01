@@ -1,4 +1,4 @@
-import type { StandardKey } from "../../contracts/academies";
+import type { StandardKey } from "#contracts/academies";
 import type {
   CaseDeadlineKind,
   CaseEntryKind,
@@ -6,9 +6,9 @@ import type {
   CaseMeasure,
   CaseOrigin,
   IssueCaseStepKind,
-} from "../../contracts/cases";
-import type { AppealAgainst } from "../../contracts/appeals";
-import type { LicenceStatus, TextRef } from "../../contracts/common";
+} from "#contracts/cases";
+import type { AppealAgainst } from "#contracts/appeals";
+import type { LicenceStatus, TextRef } from "#contracts/common";
 import {
   appealOf,
   appealPending,

@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { Cta } from "../../kit/cta";
+import { Cta } from "#components/land/kit/cta";
 import { browserTicks, NO_TICKS, parseTicks, type Ticks } from "./tick-store";
 
 export interface PlaybookStepView {

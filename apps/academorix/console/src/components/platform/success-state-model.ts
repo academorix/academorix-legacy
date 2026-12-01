@@ -1,5 +1,5 @@
 /*
- * The pure half of `SuccessState` (T14, apps/academorix/docs/src/internal/standards/ui.md "The last step"): how the outcome
+ * The pure half of `SuccessState` (T14, apps/academorix/help/src/internal/standards/ui.md "The last step"): how the outcome
  * reads from the counts, whether the step may close itself, and the countdown's next value.
  */
 

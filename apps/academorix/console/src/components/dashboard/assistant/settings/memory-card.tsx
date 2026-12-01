@@ -6,7 +6,7 @@ import { InlineConfirm } from "@/components/platform/inline-confirm";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
 
-import { formatDate } from "../../format";
+import { formatDate } from "#components/dashboard/format";
 import { summariseThreads, THREAD_PURGE_DAYS } from "./memory-model";
 
 /*

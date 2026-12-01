@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Report packages that drift from apps/academorix/docs/src/internal/standards/package.md (ADR 0010).
+// Report packages that drift from apps/academorix/help/src/internal/standards/package.md (ADR 0010).
 //
 //   node packages/academorix/cli/bin/academorix.mjs check package-shape [packages/<dir> …] [--strict] [--json]
 //

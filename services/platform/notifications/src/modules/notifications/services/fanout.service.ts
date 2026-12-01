@@ -7,7 +7,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { identity, people, settings } from "~encore/clients";
+import { accounts as identity, people, settings } from "~encore/clients";
 
 import { announce, memberChange } from "#lib/realtime/changes";
 import { authAs } from "#lib/synthetic-auth";

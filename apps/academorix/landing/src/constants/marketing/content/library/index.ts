@@ -4,7 +4,7 @@
  * `seed/library.ndjson`. Case studies have no published fallback on purpose: illustrative
  * drafts live only in `apps/academorix/cms/scripts/case-study-drafts.ts` and never render.
  */
-import type { CopyLocale } from "../../../../functions/i18n/locale.function";
+import type { CopyLocale } from "#functions/i18n/locale.function";
 
 import type { LibraryType, LibraryTypeMap } from "../schema";
 import { CHANGELOG } from "./changelog";

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The sub-page back arrow (apps/academorix/docs/src/internal/standards/ui.md, "Sub-pages: the back header"): history back only
+ * The sub-page back arrow (apps/academorix/help/src/internal/standards/ui.md, "Sub-pages: the back header"): history back only
  * when the previous entry is a console page, otherwise the fallback.
  *
  *   node --test scripts/*.test.mjs    (= `pnpm --filter @academorix/console test`)

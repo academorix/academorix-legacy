@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /*
- * Picker rule (apps/academorix/docs/src/internal/standards/console-conventions.md "Console conventions"): every dropdown is a ComboBox from
+ * Picker rule (apps/academorix/help/src/internal/standards/console-conventions.md "Console conventions"): every dropdown is a ComboBox from
  * `src/components/dashboard/pickers/` (EnumCombobox / EntityCombobox / ScopeCombobox), and
  * view switches are ViewSegment. This fails on a raw `<select>`, a HeroUI `Select`, or a
  * HeroUI Pro `NativeSelect` anywhere else in the console (and in @academorix/forms' web
  * adapter, which every defineForm select renders through).
  *
- * Every picker is searchable (owner decision 2026-11-11, apps/academorix/docs/src/internal/standards/ui.md "Choosing a value"),
+ * Every picker is searchable (owner decision 2026-11-11, apps/academorix/help/src/internal/standards/ui.md "Choosing a value"),
  * so a raw Select is a non-searchable dropdown and fails lint.
  *
  *   node scripts/check-pickers.mjs          (also part of `pnpm lint`)
@@ -73,7 +73,7 @@ if (problems.length) {
   console.error(`check-pickers: ${problems.length} raw picker(s) outside the shared picker:\n`);
   for (const p of problems) console.error(`  ${p}`);
   console.error(
-    "\nSee apps/academorix/docs/src/internal/standards/console-conventions.md → Console conventions → Pickers.",
+    "\nSee apps/academorix/help/src/internal/standards/console-conventions.md → Console conventions → Pickers.",
   );
   process.exit(1);
 }

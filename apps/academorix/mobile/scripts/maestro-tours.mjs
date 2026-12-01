@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Coming-soon sweep + per-persona screenshot tour, generated from the route inventory
- * (spec 050 tasks 7.9, 7.10). Reads `apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md` (routes →
+ * (spec 050 tasks 7.9, 7.10). Reads `apps/academorix/help/src/internal/specs/050-mobile-e2e/inventory.generated.md` (routes →
  * module flag) and `MODULE_FLAGS` in `@academorix/api` (`pilot`), writes
  * `.maestro/generated/{coming-soon-sweep,tour-<persona>}.yaml`. `--check` exits 1 when stale.
  *
@@ -12,7 +12,7 @@
  *   is reported as a warning, not a failure, so one broken screen does not hide the rest.
  *
  * shortcut: routes with a `[param]` are skipped (they need a seeded id); add per-persona ids when
- * the seed exports them (apps/e2e/src/__tests__/mobile-contract/seed-expectations.ts).
+ * the seed exports them (apps/academorix/journeys/src/__tests__/mobile-contract/seed-expectations.ts).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

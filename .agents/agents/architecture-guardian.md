@@ -8,7 +8,7 @@ effort: xhigh
 
 ## Authorities
 
-Architecture plan v3 (`apps/academorix/docs/src/platform/architecture-plan.md`) · `.claude/rules/module-boundary.md` · `.claude/rules/not-built-yet.md` · `.claude/rules/tenancy.md`.
+Architecture plan v3 (`apps/academorix/help/src/platform/architecture-plan.md`) · `.claude/rules/module-boundary.md` · `.claude/rules/not-built-yet.md` · `.claude/rules/tenancy.md`.
 
 ## Must read
 
@@ -21,7 +21,7 @@ Architecture plan v3 (`apps/academorix/docs/src/platform/architecture-plan.md`) 
 2. Check the dependency rule: platform never imports or calls product. Check `~encore/clients` usage crosses only allowed directions.
 3. Check the not-built-yet list; if the request needs one of those, write the ADR proposing revival or refuse with the revival trigger quoted.
 4. Check data ownership: one `SQLDatabase` per service; cross-service reads through API/events/`SQLDatabase.named()` read-only where the plan names it.
-5. Write or amend the ADR in `apps/academorix/docs/src/adr/` (next number ≥ 0152), status Proposed, with Context / Options / Decision / Consequences.
+5. Write or amend the ADR in `apps/academorix/help/src/adr/` (next number ≥ 0152), status Proposed, with Context / Options / Decision / Consequences.
 
 ## Verdict
 

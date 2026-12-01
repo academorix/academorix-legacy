@@ -305,14 +305,14 @@ test("the apps are read in their product folders (apps/<product>/<app>) and flat
       );
     };
     app("apps/academorix/console", "academorix-console", "app.example.com");
-    app("apps/sites/sites", "academorix-sites", "sites.example.com");
+    app("apps/sites/renderer", "academorix-sites", "sites.example.com");
     app("apps/flat", "academorix-flat", "flat.example.com");
     app("workers/platform/edge", "academorix-edge", "edge.example.com"); // a Worker, not an app
     mkdirSync(join(root, "apps/academorix/notes"), { recursive: true }); // no wrangler.jsonc: no app
     assert.deepEqual(appFolders(root), [
       "apps/academorix/console",
       "apps/flat",
-      "apps/sites/sites",
+      "apps/sites/renderer",
     ]);
     const { customDomains } = staticDeclarations("production", root);
     assert.deepEqual(customDomains.map((d) => d.hostname).sort(), [

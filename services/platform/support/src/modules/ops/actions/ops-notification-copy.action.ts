@@ -1,5 +1,5 @@
 import { api, type Header } from "encore.dev/api";
-import { identity, notifications } from "~encore/clients";
+import { accounts as identity, notifications } from "~encore/clients";
 
 import { guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";

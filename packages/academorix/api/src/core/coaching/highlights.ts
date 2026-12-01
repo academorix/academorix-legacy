@@ -4,7 +4,7 @@ import type { Idempotent } from "../idempotency";
 import type { VideoProcessedIn } from "../vision/video";
 
 /*
- * Player highlight reels (AI scope wave 2; services/vision/video-analysis highlights*.ts). Every
+ * Player highlight reels (AI scope wave 2; services/academorix/coaching/video-analysis highlights*.ts). Every
  * endpoint answers not_found while `video.highlights` (or `video.analysis`) is off. A reel shows
  * one confirmed, video-consented player; everyone else in the picture is blurred. A coach approves
  * it with a single-use token before the player's family sees it. Never another child's name, a

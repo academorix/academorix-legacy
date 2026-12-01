@@ -2,7 +2,7 @@
 // Purpose: the pure rules of the pitch calibration screen: which landmarks are marked and still to mark, whether enough are marked, and whether they all lie on one line (which no pitch calibration can use).
 // Boundary: no React, no network; landmarks are positions on the pitch in metres (from the server), marks are shares of the video picture; only the pitch positions are checked here, the server judges the save.
 // Runtime: browser
-// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/help/src/internal/adr/0041-video-analysis-pipeline.md
 
 /** The shared rule's words for marks that cannot fix the pitch (`checkVideoCalibration`). */
 export const NOT_ON_ONE_LINE = "Pick landmarks that are not on one line";

@@ -12,7 +12,7 @@ import {
   ACADEMORIX_VETTED_FONTS,
 } from "@academorix/brand/theme-definitions";
 
-import type { PressTypeFace } from "../../constants/marketing/content/schema/land/company.constant";
+import type { PressTypeFace } from "#constants/marketing/content/schema/land/company.constant";
 
 /** LOGO.md "Minimum size" and "Clear space". */
 export const LOGO_RULES = {

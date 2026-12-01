@@ -1,6 +1,6 @@
 // node --test packages/academorix/cli/__tests__/gen/gen-layout.test.mjs
 //
-// Where `gen service` writes each file of a service (the services layout, apps/academorix/docs/src/internal/standards/repo-layout.md section 3) and how the
+// Where `gen service` writes each file of a service (the services layout, apps/academorix/help/src/internal/standards/repo-layout.md section 3) and how the
 // generated files import what they use. The table is core/gen/layout.function.mjs; the structure planner places the files of a
 // generator-managed service from the same table, so a moved service and a generated one agree.
 import assert from "node:assert/strict";

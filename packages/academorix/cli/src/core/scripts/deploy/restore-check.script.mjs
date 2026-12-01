@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Backup restore drill check (backlog 1.1, apps/academorix/docs/src/internal/runbooks/backups-and-restore.md).
+// Backup restore drill check (backlog 1.1, apps/academorix/help/src/internal/runbooks/backups-and-restore.md).
 //
 //   RESTORE_CHECK_URL=<staging branch URL> node packages/academorix/cli/bin/academorix.mjs deploy restore-check snapshot > snap.json
 //   RESTORE_CHECK_URL=<restored branch URL> node packages/academorix/cli/bin/academorix.mjs deploy restore-check verify snap.json
@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { databaseNames } from "../../api/functions/encore-databases.function.mjs";
+import { databaseNames } from "#core/api/functions/encore-databases.function.mjs";
 
 // ANALYZE reads every row of a table up to 300 x default_statistics_target (100) rows.
 export const SAMPLE_EXACT = 30_000;

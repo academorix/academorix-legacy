@@ -1,4 +1,4 @@
-import type { AgeBand, ReportsThrough, SportKey } from "../../contracts/common";
+import type { AgeBand, ReportsThrough, SportKey } from "#contracts/common";
 import type { LeafSlot } from "./base";
 import { figureParts } from "./figures";
 

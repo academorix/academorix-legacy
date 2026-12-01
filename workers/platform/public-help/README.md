@@ -48,6 +48,32 @@ link, drops lines with an email, phone or prefixed id (the site's own contact li
 any page that still carries one, and writes one Markdown object per page plus `manifest.json`. It
 uploads nothing.
 
+## The retrieval eval (picks the embedding model)
+
+ADR 0083 A2: EmbeddingGemma (`@cf/google/embeddinggemma-300m`) against bge-m3 (`@cf/baai/bge-m3`)
+on Workers AI, over the same corpus `corpus:build` writes. The query set (`eval/queries.ts`) is ten
+visitor questions written in all fifteen languages (150 queries), each with the corpus keys that
+answer it; a query is found when one of them is in the top five pages (recall@5). Bars: 0.8 for
+Arabic, Urdu, Malayalam and Chinese, 0.7 for every other locale. The pick: among the models that
+pass every bar, the higher mean recall@5; none passing means nothing is switched on.
+
+**The one command** (CTO, from the repository folder, with `wrangler login` to the Academorix
+account):
+
+```bash
+pnpm --filter @academorix/public-help-worker eval:retrieval
+```
+
+It starts the eval Worker (`eval/worker.ts`, `eval/wrangler.jsonc`) under `wrangler dev` (its AI
+binding is remote, so the run is billed to the account: about 660 chunks and 150 queries per
+model), embeds with both models, stops the Worker, prints a Markdown table to paste on ACA-2942
+with the embedded counts for the cost line, and writes every query's top five to a JSON file. The
+eval Worker is never deployed. `-- --check` checks the query set against the corpus offline;
+`-- --fake` runs the whole pipeline with an offline stand-in embedder (no cloud call; its scores
+say nothing about the models); `-- --endpoint <url>` uses an eval Worker already running.
+
+The non-English wording of the queries is a draft for a native read; a changed query is a new run.
+
 ## Apply steps (CTO or owner; agents make no cloud write)
 
 1. **Flag mirror**: create the KV namespaces (`wrangler kv namespace create academorix-public-help-flags`
@@ -59,7 +85,7 @@ uploads nothing.
    s3://academorix-public-help-corpus --delete --exclude manifest.json --endpoint-url
    https://8c6048c0174bc3ae148c88792e7db5a9.r2.cloudflarestorage.com`).
 3. **AI Search**: create instances `academorix-public-help` and `…-staging` over those buckets, with
-   the embedding model the A2 retrieval eval picks; no crawler source.
+   the embedding model the retrieval eval picks (above); no crawler source.
 4. **AI Gateway**: create the gateway (authenticated; Anthropic key stored in the gateway, BYOK;
    request logs off; no Logpush job for it; rate limit on; cost analytics on), paste its id into
    `AI_GATEWAY_URL`.

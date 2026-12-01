@@ -16,6 +16,8 @@ Read `README.md` and ADR 0083 section 6 with the S4 addendum first.
 5. **Nothing on GCP at request time.** Flags from KV, counters in the Durable Object.
 6. **Tests use fakes.** Never call Cloudflare or Claude from a test.
 7. **No cloud writes by agents.** Ids in `wrangler.jsonc` are placeholders the CTO fills.
+8. **The retrieval eval runs on the CTO's login.** Agents run `eval:retrieval -- --check` or
+   `-- --fake` only (no cloud call); the eval Worker (`eval/`) is never deployed.
 
 ## PII
 

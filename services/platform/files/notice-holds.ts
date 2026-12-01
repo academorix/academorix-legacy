@@ -26,6 +26,7 @@ import {
   type SourcePhotoState,
 } from "./notice-hold";
 import { getOrm } from "./orm";
+import { pgArrayLiteral } from "./pg-array-literal";
 
 /*
  * Staff photo notice holds (ACA-683 promotion #8c: ACA-2964 Showcase, ACA-2965 library copies),
@@ -154,19 +155,21 @@ export async function sourcePhotoRow(
 /**
  * Copies (by id) whose bytes are a staff photo's stored width or original (`staff_photo_hashes`,
  * #8d d1), for copies whose chain broke before their source was recorded: copy id → the staff
- * photo file id. A library copy is the source's 1024 px (or 256 px) WebP byte for byte.
+ * photo file id. A library copy is the source's 1024 px (or 256 px) WebP byte for byte. Exported
+ * for its Encore case (ACA-683).
  */
-async function sourcesBySha(
+export async function sourcesBySha(
   em: EntityManager,
   copies: readonly { id: string; sha256: string | null }[],
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const shas = [...new Set(copies.flatMap((c) => (c.sha256 ? [c.sha256] : [])))];
   if (shas.length === 0) return out;
+  // ONE array literal: a JS array is spread by the driver into `?, ?, …` and the query fails (ACA-683).
   const rows = await em.execute<{ file_id: string; byte_sha256: string }[]>(
     `SELECT file_id::text AS file_id, byte_sha256 FROM staff_photo_hashes
       WHERE byte_sha256 = ANY(?::text[]) AND byte_sha256 <> ''`,
-    [shas],
+    [pgArrayLiteral(shas)],
   );
   const bySha = new Map(rows.map((r) => [r.byte_sha256, toPublicId("file", r.file_id)]));
   for (const c of copies) {

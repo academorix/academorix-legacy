@@ -3322,6 +3322,7 @@ export namespace marketing {
             this.checkWidgetPage = this.checkWidgetPage.bind(this)
             this.chooseMetaAdAccount = this.chooseMetaAdAccount.bind(this)
             this.confirmMarketingConsent = this.confirmMarketingConsent.bind(this)
+            this.confirmMarketingConsentPage = this.confirmMarketingConsentPage.bind(this)
             this.confirmSiteForm = this.confirmSiteForm.bind(this)
             this.confirmStaffDeclaration = this.confirmStaffDeclaration.bind(this)
             this.connectMetaAds = this.connectMetaAds.bind(this)
@@ -3501,6 +3502,7 @@ export namespace marketing {
             this.unpublishSite = this.unpublishSite.bind(this)
             this.unpublishSiteNews = this.unpublishSiteNews.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
+            this.unsubscribeLink = this.unsubscribeLink.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
             this.updateAutomation = this.updateAutomation.bind(this)
             this.updateBoost = this.updateBoost.bind(this)
@@ -3964,12 +3966,23 @@ export namespace marketing {
         }
 
         /**
-         * `GET|POST /marketing/confirm/:token` — PUBLIC (the link in the double opt-in email). GET only
-         * shows a confirm button (link scanners must not opt anyone in); POST records the opt-in. The
-         * token is random, stored hashed, and nothing about the person is shown. Rate-limited per IP.
+         * `GET|POST /marketing/confirm/:token` — LEGACY (trace leak f2): the link in opt-in emails sent before
+         * the fragment form. GET → one 303 to the fragment form (never the data); POST still confirms;
+         * through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
          */
         public async confirmMarketingConsent(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/marketing/confirm/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `GET|POST /marketing/confirm` — PUBLIC (the link in the double opt-in email). The token rides the
+         * FRAGMENT of the emailed link (`#t=`), never the path (ACA-2952 trace leak f2). GET only shows a
+         * confirm button (link scanners must not opt anyone in) whose script moves the token into the form;
+         * POST records the opt-in. The token is random, stored hashed, and nothing about the person is
+         * shown. No-store, no Referer, noindex on every answer. Rate-limited per IP.
+         */
+        public async confirmMarketingConsentPage(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/marketing/confirm`, body, options)
         }
 
         public async confirmSiteForm(params: {
@@ -6052,7 +6065,9 @@ export namespace marketing {
 
         /**
          * `GET /public/marketing/l/:code` — PUBLIC (no sign-in by design): a scanned or clicked short
-         * link. 302 to the target when active; 410 when expired, revoked or the academy has the
+         * link. The code is a NAME, not a credential (trace leak f2, policy `tokenPaths.reviewed`): it
+         * only redirects to a public page (`createShortLink` refuses a target that carries a secret) and
+         * grants no data or session; the answer is a bare 302 (no body, no cookie) or the gone text. 302 to the target when active; 410 when expired, revoked or the academy has the
          * `marketing` module off; 404 otherwise. Never
          * cached, so revocation and scan counts take effect at once. Rate-limited per IP.
          */
@@ -7307,13 +7322,25 @@ export namespace marketing {
         }
 
         /**
-         * `GET|POST /marketing/unsubscribe/:token` — PUBLIC (the link in every marketing email, and the
-         * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
-         * scanners must not unsubscribe anyone); POST appends the opt-out. The token is random, stored
-         * hashed, and addresses one send; nothing about the person is shown. Rate-limited per IP.
+         * `GET|POST /marketing/unsubscribe/:token` — LEGACY (trace leak f2): the link in emails sent before
+         * the fragment form. GET → one 303 to `/marketing/unsubscribe#t=…`; POST (an old one-click) still
+         * unsubscribes; through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
          */
         public async unsubscribe(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/marketing/unsubscribe/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `GET|POST /marketing/unsubscribe` — PUBLIC (the link in every marketing email, and the
+         * `List-Unsubscribe` one-click POST, RFC 8058). The emailed link carries the token in the FRAGMENT
+         * (`#t=`), never the path (ACA-2952 trace leak f2): GET only shows a confirmation button (link
+         * scanners must not unsubscribe anyone) whose script moves the token into the form; POST appends
+         * the opt-out (token in the form body, or the query of the one-click header URL). The token is
+         * random, stored hashed, and addresses one send; nothing about the person is shown. Rate-limited per
+         * IP.
+         */
+        public async unsubscribeLink(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/marketing/unsubscribe`, body, options)
         }
 
         /**

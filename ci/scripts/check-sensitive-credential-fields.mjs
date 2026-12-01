@@ -33,11 +33,20 @@
 //                may carry a bearer value. A path parameter is token-named when one word of its
 //                name is a strong word (TOKEN_PATH_STRONG_WORDS: token, secret, signature, otp…) or
 //                its last word is a weak word (TOKEN_PATH_WEAK_WORDS: code, key, pin, ticket; so
-//                codeId and keyId do not fire). Every endpoint (exposed or internal) is read. A
-//                token-named segment fails unless `tokenPaths.baseline` lists it (the F3 paths,
-//                each "removed by trace-leak lane 2 (F3)"; the list only shrinks: at most
-//                TOKEN_PATH_BASELINE_MAX entries) or `tokenPaths.reviewed` names it as not a
-//                credential (a weak word only: a `:key` that is a setting's name).
+//                codeId and keyId do not fire), read without regard to case and inside one
+//                run-together word too (`:apikey`, `:accesstoken`, `:urlsig`; trace leak f2). Every
+//                wildcard (`*path`) counts as well: it takes the rest of the URL whatever it is
+//                named. Every endpoint (exposed or internal) is read. Such a segment fails unless
+//                `tokenPaths.reviewed` names it as not a credential (a weak word or a wildcard:
+//                a `:key` that is a setting's name, `/auth/*path`), or `tokenPaths.legacy` lists it
+//                as an old path form kept for a dated window (legacyProblem; past `removeAfter`
+//                the check fails). `tokenPaths.baseline` (the F3 paths of 1 Dec 2026) is EMPTY
+//                since f2 and TOKEN_PATH_BASELINE_MAX is 0.
+//                The QUERY of a sensitive endpoint is where a GET-only credential goes (a calendar
+//                feed, an upload URL, a provider webhook, the List-Unsubscribe one-click): Encore
+//                1.58.8 records `rpc.path` = `uri.path()` (api/endpoint.rs:724, no query) and
+//                writes '<redacted>' for the payload of a sensitive endpoint (trace/protocol.rs:228,
+//                :262); `path_and_query` is never written to a trace.
 //   actor-labels AuthData carries ids only, and Encore writes a server-built one (lib/synthetic-auth.ts
 //                `authAs`, an `actorLabel`) into x-encore-meta-authdata and every trace of its calls:
 //                its label is a fixed server actor name (a string literal, an UPPER_SNAKE constant,
@@ -421,28 +430,63 @@ export const TOKEN_PATH_STRONG_WORDS = [
 export const TOKEN_PATH_WEAK_WORDS = ["code", "key", "pin", "ticket"];
 
 /**
- * The most entries `tokenPaths.baseline` may hold: the F3 paths known on 1 Dec 2026 (16, plus the
- * calendar feed's `:token`, named `:file` until the f1v verify found it). Lane 2 removes
- * them one by one and lowers this number with each; it never goes up (a new token path is fixed,
- * not baselined).
+ * The most entries `tokenPaths.baseline` may hold. It was 17 on 1 Dec 2026 (the F3 paths); trace-leak
+ * lane 2 (f2) moved every one out of the path, so it is 0: the baseline is EMPTY and stays empty (a
+ * new token path is fixed, never baselined).
  */
-export const TOKEN_PATH_BASELINE_MAX = 17;
+export const TOKEN_PATH_BASELINE_MAX = 0;
 
 /** The words a baseline entry's reason must carry: who removes it. */
 export const BASELINE_OWNER = "removed by trace-leak lane 2 (F3)";
+
+/**
+ * The last day any `tokenPaths.legacy` window may run to (CTO 1 Dec 2026: the calendar feed's
+ * compatibility window, the longest one). A legacy entry dated later is refused, so no window is
+ * extended past it by editing the policy.
+ */
+export const TOKEN_PATH_LEGACY_LATEST = "2027-01-31";
 
 const STRONG = new Set(TOKEN_PATH_STRONG_WORDS);
 const WEAK = new Set(TOKEN_PATH_WEAK_WORDS);
 const singular = (w) => (w.endsWith("s") ? w.slice(0, -1) : w);
 
-/** Whether a path parameter's name (`token`, `inviteToken`, `key`) is token-named. */
+/**
+ * The strong words matched INSIDE one run-together word (f2, T2 blind spots: `:apitoken`,
+ * `:accesstoken`, `:clientsecret`). Only words of 5+ letters: a short one (sig, otp, jwt) inside
+ * another word is too often a different word (design, assignment), so those match only as the
+ * whole word, its start or its end (`:urlsig`, `:emailotp`, `:sigv4`).
+ */
+const STRONG_INNER = TOKEN_PATH_STRONG_WORDS.filter((w) => w.length >= 5);
+const STRONG_EDGE = TOKEN_PATH_STRONG_WORDS.filter((w) => w.length < 5);
+
+/** Whether one lower-case word holds a strong word (whole, inside, or at an edge for short ones). */
+function holdsStrong(w) {
+  if (STRONG.has(w) || STRONG.has(singular(w))) return true;
+  if (STRONG_INNER.some((s) => w.includes(s))) return true;
+  return STRONG_EDGE.some((s) => w.startsWith(s) || w.endsWith(s) || singular(w).endsWith(s));
+}
+
+/** Whether a run-together last word ends in a weak word (`:apikey`, `:authcode`, `:resetpin`). */
+function endsWeak(w) {
+  const s = singular(w);
+  return TOKEN_PATH_WEAK_WORDS.some((k) => w.endsWith(k) || s.endsWith(k));
+}
+
+/**
+ * Whether a path parameter's name (`token`, `inviteToken`, `key`) is token-named. Matched without
+ * regard to case (`:APIKEY`, `:ApiKey`, `:apikey` all fire, f2), and one run-together lower-case
+ * word is read for the words inside it (`:apikey`, `:accesstoken`, `:urlsig`).
+ */
 export function isTokenParamName(name) {
   const words = nameWords(name);
   if (!words.length) return false;
   const last = words[words.length - 1];
   if (last === "id" || last === "ids") return false;
-  if (words.some((w) => STRONG.has(w) || STRONG.has(singular(w)))) return true;
-  return WEAK.has(last) || WEAK.has(singular(last));
+  // `:credentialid`, `:tokenid`, `:codeid` written as one word: the row's id, like credentialId.
+  const stem = last.replace(/ids?$/, "");
+  if (stem !== last && (STRONG.has(stem) || WEAK.has(stem))) return false;
+  if (words.some(holdsStrong)) return true;
+  return WEAK.has(last) || WEAK.has(singular(last)) || endsWeak(last);
 }
 
 /** The path parameters of a path as written (`:token`, `*rest`), with their marker. */
@@ -451,9 +495,16 @@ export const pathParamSegments = (path) =>
     .split("/")
     .filter((s) => s.startsWith(":") || s.startsWith("*"));
 
-/** The token-named segments of an endpoint's path: [":token"]. */
-export const tokenSegments = (endpoint) =>
-  pathParamSegments(endpoint.path).filter((s) => isTokenParamName(s.slice(1)));
+/**
+ * Whether one segment as written needs an entry: a token-named `:param`, or ANY wildcard (`*path`,
+ * f2: a wildcard takes every rest of the URL, so a token can ride it whatever it is named; each
+ * wildcard route is reviewed with its reason).
+ */
+export const isTokenSegment = (segment) =>
+  segment.startsWith("*") || isTokenParamName(segment.slice(1));
+
+/** The token-named segments of an endpoint's path: [":token"], and every wildcard. */
+export const tokenSegments = (endpoint) => pathParamSegments(endpoint.path).filter(isTokenSegment);
 
 const ENDPOINT_ID = /^[A-Z*,]+ \/\S*$/;
 
@@ -511,9 +562,11 @@ export function readPolicy(path) {
   const pub = data.public ?? [];
   const baseline = data.tokenPaths?.baseline ?? [];
   const reviewed = data.tokenPaths?.reviewed ?? [];
+  const legacy = data.tokenPaths?.legacy ?? [];
   if (!Array.isArray(pub)) throw new Error(`${path}: "public" is an array`);
   if (!Array.isArray(baseline)) throw new Error(`${path}: "tokenPaths.baseline" is an array`);
   if (!Array.isArray(reviewed)) throw new Error(`${path}: "tokenPaths.reviewed" is an array`);
+  if (!Array.isArray(legacy)) throw new Error(`${path}: "tokenPaths.legacy" is an array`);
   const seen = new Set();
   pub.forEach((e, i) => {
     const at = `${path} public ${i} (${e?.endpoint ?? "?"})`;
@@ -532,11 +585,12 @@ export function readPolicy(path) {
     throw new Error(
       `${path}: tokenPaths.baseline holds ${baseline.length} entries, more than ${TOKEN_PATH_BASELINE_MAX}: the baseline only shrinks; move the token out of the path instead`,
     );
+  const seenSeg = new Set();
   for (const [list, name] of [
     [baseline, "baseline"],
     [reviewed, "reviewed"],
+    [legacy, "legacy"],
   ]) {
-    const seenSeg = new Set();
     list.forEach((e, i) => {
       const at = `${path} tokenPaths.${name} ${i} (${e?.endpoint ?? "?"})`;
       if (typeof e?.endpoint !== "string" || !ENDPOINT_ID.test(e.endpoint))
@@ -545,18 +599,19 @@ export function readPolicy(path) {
         throw new Error(`${at}: "segment" is the path parameter as written (":token")`);
       if (!pathParamSegments(e.endpoint.split(" ")[1]).includes(e.segment))
         throw new Error(`${at}: "${e.segment}" is not a segment of ${e.endpoint}`);
-      if (!isTokenParamName(e.segment.slice(1)))
+      if (!isTokenSegment(e.segment))
         throw new Error(`${at}: "${e.segment}" is not token-named, so it needs no entry`);
       if (typeof e.reason !== "string" || e.reason.trim().length < 12)
         throw new Error(`${at}: "reason" must say why`);
       if (name === "baseline" && !e.reason.includes(BASELINE_OWNER))
         throw new Error(`${at}: a baseline entry says "${BASELINE_OWNER}"`);
-      if (name === "reviewed") {
-        const words = nameWords(e.segment.slice(1));
-        if (words.some((w) => STRONG.has(w) || STRONG.has(singular(w))))
-          throw new Error(
-            `${at}: "${e.segment}" names a token, secret or signature: it is never reviewed as not a credential (move it out of the path)`,
-          );
+      if (name === "reviewed" && nameWords(e.segment.slice(1)).some(holdsStrong))
+        throw new Error(
+          `${at}: "${e.segment}" names a token, secret or signature: it is never reviewed as not a credential (move it out of the path)`,
+        );
+      if (name === "legacy") {
+        const problem = legacyProblem(e);
+        if (problem) throw new Error(`${at}: ${problem}`);
       }
       const key = `${e.endpoint}\0${e.segment}`;
       if (seenSeg.has(key)) throw new Error(`${at}: listed twice`);
@@ -575,8 +630,44 @@ export function readPolicy(path) {
     if (seenFixture.has(e.file)) throw new Error(`${at}: listed twice`);
     seenFixture.add(e.file);
   });
-  return { public: pub, tokenPaths: { baseline, reviewed }, actorLabels: { fixtures } };
+  return { public: pub, tokenPaths: { baseline, reviewed, legacy }, actorLabels: { fixtures } };
 }
+
+/**
+ * What is wrong with a `tokenPaths.legacy` entry, or null (f2). A legacy row is an old path form kept
+ * for a dated window after its token moved out of the path (old app builds, sent emails, a
+ * provider's registered URL, a calendar app's subscription). It needs
+ *   removeAfter  a YYYY-MM-DD date no later than TOKEN_PATH_LEGACY_LATEST; past it the check FAILS
+ *                (compareTokenPaths `overdue`): delete the route, then the entry;
+ *   replacedBy   the "<METHOD> <path>" that took the token out of the path;
+ *   answers      what the old row still answers inside the window: "hint" (a redirect or an error
+ *                naming the new form, never the data), "gone" (410), "action" (it still does its one
+ *                write, with no data in the answer: a push revoke, an unsubscribe, a webhook ack) or
+ *                "serve" (it still answers its data: only with the CTO's `ruling`, the calendar feed's
+ *                compatibility window);
+ *   window       the row's key in services/lib/legacy-window.ts LEGACY_WINDOWS (the runtime gate,
+ *                whose date services/lib/legacy-window.test.ts pins to `removeAfter`).
+ */
+export function legacyProblem(e) {
+  if (typeof e.removeAfter !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.removeAfter))
+    return `"removeAfter" is a YYYY-MM-DD date`;
+  if (e.removeAfter > TOKEN_PATH_LEGACY_LATEST)
+    return `"removeAfter" ${e.removeAfter} is past ${TOKEN_PATH_LEGACY_LATEST}, the longest window`;
+  if (typeof e.replacedBy !== "string" || !ENDPOINT_ID.test(e.replacedBy))
+    return `"replacedBy" is the "<METHOD> <path>" of the form that took the token out of the path`;
+  if (pathParamSegments(e.replacedBy.split(" ")[1]).some(isTokenSegment))
+    return `"replacedBy" ${e.replacedBy} still carries a token-named segment`;
+  if (!["hint", "gone", "action", "serve"].includes(e.answers))
+    return `"answers" is "hint", "gone", "action" or "serve"`;
+  if (e.answers === "serve" && (typeof e.ruling !== "string" || e.ruling.trim().length < 12))
+    return `"answers": "serve" (the row still answers its data) needs the CTO's "ruling" that allows it`;
+  if (typeof e.window !== "string" || !/^[a-z][A-Za-z]+$/.test(e.window))
+    return `"window" names the row's window in services/lib/legacy-window.ts (LEGACY_WINDOWS)`;
+  return null;
+}
+
+/** Today as YYYY-MM-DD (UTC), the day legacy windows are read at. */
+export const todayUtc = (now = new Date()) => now.toISOString().slice(0, 10);
 
 /**
  * T1. Every exposed endpoint is `sensitive` or listed under `public`.
@@ -653,19 +744,22 @@ export function compareExposed(inventory, policy = { public: [] }) {
 }
 
 /**
- * T2. Every token-named path segment (any endpoint, exposed or internal) is in the baseline or
- * reviewed.
+ * T2. Every token-named path segment and every wildcard (any endpoint, exposed or internal) is
+ * reviewed (a name, not a credential), or a dated legacy row (the baseline is empty since f2).
  *   unlisted  [{ endpoint, source, segment }]: the failures
+ *   overdue   [{ endpoint, segment, removeAfter }]: legacy rows past their date (failures too)
  *   stale     entries whose endpoint or segment is gone (lane 2 removed it: delete the entry)
- *   counted   { tokenPaths, baseline, reviewed }
+ *   counted   { tokenPaths, baseline, reviewed, legacy }
  */
 export function compareTokenPaths(
   inventory,
-  policy = { tokenPaths: { baseline: [], reviewed: [] } },
+  policy = { tokenPaths: { baseline: [], reviewed: [], legacy: [] } },
+  today = todayUtc(),
 ) {
   const entries = [
     ...(policy.tokenPaths?.baseline ?? []).map((e) => ({ ...e, list: "baseline" })),
     ...(policy.tokenPaths?.reviewed ?? []).map((e) => ({ ...e, list: "reviewed" })),
+    ...(policy.tokenPaths?.legacy ?? []).map((e) => ({ ...e, list: "legacy" })),
   ];
   const byKey = new Map(entries.map((e) => [`${e.endpoint}\0${e.segment}`, e]));
   const used = new Set();
@@ -684,10 +778,20 @@ export function compareTokenPaths(
     .filter((e) => !used.has(e))
     .map((e) => `tokenPaths.${e.list} "${e.endpoint}" ${e.segment} (gone)`);
   const count = (list) => entries.filter((e) => e.list === list && used.has(e)).length;
+  // A legacy window that has ended fails, used or not: the route and the entry both go (f2).
+  const overdue = entries
+    .filter((e) => e.list === "legacy" && e.removeAfter < today)
+    .map((e) => ({ endpoint: e.endpoint, segment: e.segment, removeAfter: e.removeAfter }));
   return {
     unlisted,
+    overdue,
     stale,
-    counted: { tokenPaths, baseline: count("baseline"), reviewed: count("reviewed") },
+    counted: {
+      tokenPaths,
+      baseline: count("baseline"),
+      reviewed: count("reviewed"),
+      legacy: count("legacy"),
+    },
   };
 }
 
@@ -928,7 +1032,11 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
   const policy = existsSync(policyPath)
     ? readPolicy(policyPath)
-    : { public: [], tokenPaths: { baseline: [], reviewed: [] }, actorLabels: { fixtures: [] } };
+    : {
+        public: [],
+        tokenPaths: { baseline: [], reviewed: [], legacy: [] },
+        actorLabels: { fixtures: [] },
+      };
   let code = 0;
   const results = {};
   if (modes.includes("fields"))
@@ -974,18 +1082,24 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
     results.tokenPaths = r;
     if (!values.json) {
       for (const s of r.stale) log(`stale sensitive-by-default entry (delete it): ${s}`);
-      if (!r.unlisted.length)
+      if (!r.unlisted.length && !r.overdue.length)
         log(
-          `token-paths: ${r.counted.tokenPaths} token-named path segments; ${r.counted.baseline} on the F3 baseline, ${r.counted.reviewed} reviewed as not a credential.`,
+          `token-paths: ${r.counted.tokenPaths} token-named path segments; ${r.counted.baseline} on the F3 baseline, ${r.counted.reviewed} reviewed as not a credential, ${r.counted.legacy} dated legacy rows.`,
         );
       else {
-        err(
-          "A token in a URL path is recorded in every trace, sensitive or not (docs/standards/security.md): move it into the body or a header of a sensitive endpoint.",
-        );
-        for (const u of r.unlisted) err(`  ${u.endpoint}  (${u.source})  ${u.segment}`);
+        if (r.unlisted.length) {
+          err(
+            "A token in a URL path is recorded in every trace, sensitive or not (docs/standards/security.md): move it into the body, a header, or the query of a sensitive endpoint.",
+          );
+          for (const u of r.unlisted) err(`  ${u.endpoint}  (${u.source})  ${u.segment}`);
+        }
+        for (const o of r.overdue)
+          err(
+            `  legacy window ended ${o.removeAfter}: ${o.endpoint} ${o.segment}: delete the route, then its tokenPaths.legacy entry`,
+          );
       }
     }
-    if (r.unlisted.length) code = 1;
+    if (r.unlisted.length || r.overdue.length) code = 1;
   }
   if (modes.includes("actor-labels")) {
     const r = actorLabelGaps(root, policy);

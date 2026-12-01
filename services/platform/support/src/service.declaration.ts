@@ -459,6 +459,13 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "operatorVideoSamplePurge",
         file: "./modules/support/actions/video-operator.action",
       },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
+      { export: "operatorDslRotaHealth", file: "./modules/support/actions/dsl-rota-ops" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "operatorClearDslRotaDeadLetters",
+        file: "./modules/support/actions/dsl-rota-ops",
+      },
       // hand-written on a branch that landed in train 22d after this service was declared
       { export: "declareOperatorIncident", file: "./modules/support/actions/incidents" },
       // hand-written on a branch that landed in train 22d after this service was declared

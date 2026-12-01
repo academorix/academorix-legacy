@@ -25790,5 +25790,10 @@
   "status.banner.open": "সিস্টেমের অবস্থা",
   "status.banner.close": "অবস্থার ব্যানার বন্ধ করুন",
   "status.banner.postedOn": "অবস্থার পাতায়",
-  "status.banner.details": "বিস্তারিত অবস্থার পাতায়"
+  "status.banner.details": "বিস্তারিত অবস্থার পাতায়",
+  "console.settings.webhooks.api.title": "API রেফারেন্স",
+  "console.settings.webhooks.api.helper": "পাবলিক API দিয়ে তৈরি করুন। রেফারেন্সে প্রতিটি কলের জন্য কপি করার মতো অনুরোধ আছে; একটি API কী ব্যবহার করুন।",
+  "console.settings.webhooks.api.open": "API রেফারেন্স খুলুন",
+  "console.settings.webhooks.api.events": "ওয়েবহুক ইভেন্ট",
+  "console.settings.webhooks.api.base": "API-র মূল ঠিকানা"
 }

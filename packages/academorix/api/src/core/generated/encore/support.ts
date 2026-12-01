@@ -74,7 +74,9 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorClearDslRotaDeadLetters = this.operatorClearDslRotaDeadLetters.bind(this)
             this.operatorConfirmSafeguardingLead = this.operatorConfirmSafeguardingLead.bind(this)
+            this.operatorDslRotaHealth = this.operatorDslRotaHealth.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
             this.operatorFactorResets = this.operatorFactorResets.bind(this)
@@ -1133,6 +1135,27 @@ export namespace support {
 }
         }
 
+        /**
+         * Clears the `safety-dsl-rota` dead-letter count after the replay. The reason goes into the
+         * operator trail before anything runs; the count cleared is added once safety answers. A second
+         * clear is harmless (it answers 0).
+         */
+        public async operatorClearDslRotaDeadLetters(params: ClearDeadLettersRequest): Promise<ClearDeadLettersResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/safeguarding/dsl-rota/dead-letters/clear`, JSON.stringify(body), {headers})
+            return await resp.json() as ClearDeadLettersResult
+        }
+
         public async operatorConfirmSafeguardingLead(confirmationId: string, params: {
     idempotencyKey: string
     /**
@@ -1153,6 +1176,16 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/safeguarding-lead/confirmations/${encodeURIComponent(confirmationId)}/confirm`, JSON.stringify(body), {headers})
             return await resp.json() as OpsDslConfirmResult
+        }
+
+        /**
+         * The rota's routing health now: a yes / no, the reasons and three counts. Every operator reads
+         * (like the other Ops Health lines); the answer carries no academy, person, grant or case.
+         */
+        public async operatorDslRotaHealth(): Promise<DslRotaHealth> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/safeguarding/dsl-rota/health`)
+            return await resp.json() as DslRotaHealth
         }
 
         public async operatorErasure(id: string): Promise<OperatorErasureStatusWire> {
@@ -2874,6 +2907,21 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface ClearDeadLettersRequest {
+        idempotencyKey: string
+        /**
+         * Why the count is cleared: the replay was done and handled (the platform's reason rule).
+         */
+        reason: string
+    }
+
+    /**
+     * How many dead letters the clear removed from the count.
+     */
+    export interface ClearDeadLettersResult {
+        cleared: number
+    }
+
     export interface ClearRequest {
         idempotencyKey: string
         /**
@@ -3010,6 +3058,25 @@ export namespace support {
          */
         canConfirm: boolean
     }
+
+    /**
+     * The rota's routing health, as the internal read `GET /internal/safety/dsl-rota-delivery/health`
+     * answers it to the Pub/Sub canary: a yes / no, the reasons and three counts. Tenant-free; no
+     * message id, person, grant or case.
+     */
+    export interface DslRotaHealth {
+        healthy: boolean
+        reasons: DslRotaUnhealthyReason[]
+        /**
+         * Whole minutes, rounded down; null when nothing is undelivered.
+         */
+        oldestUndeliveredMinutes: number | null
+
+        retryingMessages: number
+        deadLetters: number
+    }
+
+    export type DslRotaUnhealthyReason = "routing_delayed" | "failed_attempts" | "dead_letter"
 
     /**
      * * Operator override of the automatic suspension stages (row 2.71, D-10): hold an unpaid academy

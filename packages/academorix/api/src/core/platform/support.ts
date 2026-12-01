@@ -18,6 +18,8 @@ import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@acade
 
 import type { OperatorFactorReset } from "./operator-recovery";
 import type {
+  OperatorDslRotaCleared,
+  OperatorDslRotaHealth,
   OperatorSafeguardingLeadConfirmations,
   SafeguardingLeadConfirmation,
 } from "./safeguarding-lead";
@@ -1915,6 +1917,21 @@ export interface SupportApi {
     confirmationId: string;
     reason: string;
   }): Promise<{ tenantId: string; confirmation: SafeguardingLeadConfirmation }>;
+  /**
+   * `GET /support/operator/safeguarding/dsl-rota/health` (ACA-2960) — the safeguarding rota's
+   * delivery health on Ops Health: a yes / no, the reasons and counts only. Every operator reads.
+   */
+  operatorDslRotaHealth(): Promise<OperatorDslRotaHealth>;
+  /**
+   * `POST /support/operator/safeguarding/dsl-rota/dead-letters/clear` (ACA-2960) — clears the
+   * safeguarding-routing dead-letter count after the replay (runbook incident.md 5b step 5). Roster
+   * `support`, a fresh second factor and a reason (10–500); the operator trail keeps the reason and
+   * the count, nothing else. A second clear answers 0.
+   */
+  clearOperatorDslRotaDeadLetters(input: {
+    idempotencyKey: string;
+    reason: string;
+  }): Promise<OperatorDslRotaCleared>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**

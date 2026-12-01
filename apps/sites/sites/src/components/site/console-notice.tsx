@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { siteNoticeOptions } from "@/src/functions/console-notice";
+import { siteNoticeOptions } from "@/src/functions/console-notice.function";
 
 /**
  * The DevTools warning (ACA-2865, `@academorix/console-notice`) on an academy site: production

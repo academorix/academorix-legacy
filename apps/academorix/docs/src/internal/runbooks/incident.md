@@ -192,8 +192,12 @@ pages on it.
      dead-letter queue back to its source queue (SQS → the dead-letter queue → **Start DLQ
      redrive**); it reaches safety only. Delete a message that no longer holds from the
      dead-letter queue first.
-5. **Clear the dead-letter count** once every replayed message was handled (its trace has no error):
-   call `safety.clearDslRotaDeadLetters` (`POST /internal/safety/dsl-rota-delivery/dead-letters/clear`,
+5. **Clear the dead-letter count** once every replayed message was handled (its trace has no error).
+   **Use Ops → Health → "Safeguarding routing" → Clear dead-letter count** (ACA-2960): the roster's
+   `support` capability, a fresh second factor and a reason; the operator trail keeps who, when, the
+   reason and the count (`dsl_rota.dead_letters_clear_requested`, `dsl_rota.dead_letters_cleared`),
+   never an academy, person or case. The same section shows the health read of step 6. The API
+   explorer route below is the fallback when Ops is unreachable: call `safety.clearDslRotaDeadLetters` (`POST /internal/safety/dsl-rota-delivery/dead-letters/clear`,
    no body; it answers `{ "cleared": <count> }`) by the route below. The health read is healthy
    again, the canary pings on its next run (within 5 minutes) and Better Stack closes the heartbeat
    incident by itself.
@@ -231,12 +235,13 @@ recorded (who, when) in the runbook's practice log (below, "Practice log").
   message body (step 4).
 - **Trail**: the call shows in that environment's traces in Encore Cloud (endpoint
   `safety.clearDslRotaDeadLetters`), and safety logs `dsl_rota_dead_letters_cleared` at warn level
-  with the subscription and the count. No reason is asked and nothing is written to the audit log,
-  so the incident record is where the reason goes.
-- **If the API explorer does not list `safety` → `clearDslRotaDeadLetters` for that environment**,
-  stop and tell the CTO: production then has no supported route for this step. The fallback is an
-  audited Ops action (roster `support`, step-up, a reason, counts only), which does not exist yet
-  (ACA-2933 r3 finding).
+  with the subscription and the count. Through the API explorer no reason is asked and nothing is
+  written to the operator trail, so the incident record is where the reason goes; through Ops
+  (step 5) the reason and the count are in the operator trail.
+- **If Ops is unreachable and the API explorer does not list `safety` → `clearDslRotaDeadLetters`
+  for that environment**, stop and tell the CTO: production then has no supported route for this
+  step. The audited Ops action (roster `support`, step-up, a reason, counts only) is the supported
+  route (ACA-2960, closing the ACA-2933 r3 finding).
 
 **Practice log.** One row per practice run of the route above (health, clear, health again, incident
 note). Write only the date (UTC), who ran it, the environment and the result in counts (for example

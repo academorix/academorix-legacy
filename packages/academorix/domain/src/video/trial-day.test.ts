@@ -53,6 +53,15 @@ describe("trialVideoConsentValid", () => {
     expect(trialVideoConsentGiverError("guardian", 20)).toMatch(/own/);
     expect(trialVideoConsentGiverError("coach", 9)).toMatch(/Say who/);
   });
+  it("fails closed on an unreadable age (R6, ACA-2584): neither giver fits, nothing counts", () => {
+    expect(trialVideoConsentGiverError("guardian", Number.NaN)).toMatch(/date of birth/);
+    expect(trialVideoConsentGiverError("trialist", Number.NaN)).toMatch(/date of birth/);
+    expect(trialVideoConsentGiverError("coach", Number.NaN)).toMatch(/Say who/);
+    expect(trialVideoConsentValid(consent(), Number.NaN)).toBe(false);
+    expect(trialVideoConsentValid(consent({ givenBy: "trialist" }), Number.NaN)).toBe(false);
+    // Blurred and kept (ask again), never deleted for it.
+    expect(trialVideoConsentState(consent(), Number.NaN)).toBe("ask_again");
+  });
 });
 
 describe("trialVideoConsentState: ask again is not a refusal (ACA-2125)", () => {

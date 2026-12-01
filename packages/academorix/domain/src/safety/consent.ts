@@ -202,13 +202,12 @@ export function consentTextVersion(kind: ConsentCenterKind): string | null {
   return CONSENT_TEXT_VERSIONS[kind] ?? null;
 }
 
-/** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
-export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = [
-  "ai",
-  "video_analysis",
-  "leaderboard_name",
-  "skills_challenges",
-];
+/**
+ * Consent kinds an adult athlete (18+) decides for themselves: every kind (R6, ACA-2584, CTO ruling
+ * FIG-88, 28 Nov). From the 18th birthday a guardian takes no new decision on any kind; their
+ * answers from the athlete's childhood stay on record.
+ */
+export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = CONSENT_CENTER_KINDS;
 
 /**
  * Skills challenges: may this athlete record attempts, be scored and appear (anonymously) on the

@@ -11,6 +11,7 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
+import { ADULT_DECIDES_CONSENT, guardianDecidesConsent } from "../../lib/adult-consent";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -137,6 +138,9 @@ export async function saveGuardianLinkAs(
   opts: { holdInvites?: boolean } = {},
 ): Promise<GuardianViewWire> {
   const orm = await getOrm();
+  // h5: staff linking a guardian to their OWN athlete record (an athlete who is also staff) record
+  // no consent ticks on it: a staff grant never lets an athlete decide their own consent.
+  let ownRecord = false;
   const athlete = await withTenant(orm, a, async (em) => {
     const v = await loadViewer(em, a);
     const { athlete: athleteInner3 } = await visibleAthlete(em, v, req.athleteId);
@@ -145,6 +149,9 @@ export async function saveGuardianLinkAs(
         "people_your_role_cannot_manage_guardians",
         "your role can't manage guardians",
       );
+    ownRecord =
+      v.selfAthleteId === athleteInner3.id ||
+      (athleteInner3.userId != null && athleteInner3.userId === a.userID);
     return athleteInner3;
   });
   const g = await resolveGuardian(
@@ -183,6 +190,13 @@ export async function saveGuardianLinkAs(
         canPickUp: req.canPickUp,
         communication: req.communication as CommunicationPrefs | undefined,
         consents: req.consents as Partial<Record<ConsentKind, boolean>>,
+        // R6: from 18 (or unknown age) the link's consent ticks are not recorded; h5: nor on the
+        // caller's own athlete record (no birth date passed = no ticks, fails closed).
+        // h5v: nor on a link whose guardian is the athlete's own login.
+        athleteDateOfBirth:
+          ownRecord || (athlete.userId != null && athlete.userId === g.userId)
+            ? null
+            : athlete.dateOfBirth,
       },
       actorOf(a),
     );
@@ -315,7 +329,12 @@ interface SetConsentsRequest {
   guardianUserId?: string;
 }
 
-/** Guardians record their own decision; staff record one on a guardian's behalf. */
+/**
+ * Guardians record their own decision; staff record one on a guardian's behalf. R6 (ACA-2584, CTO
+ * ruling FIG-88, 28 Nov; main hotfix 1 Dec): from the athlete's 18th birthday neither takes a new
+ * decision on any kind (`people_adult_decides_consent`), nor for an athlete with no readable birth
+ * date (fails closed); only the athlete decides. Decisions already on record are not changed.
+ */
 export const setConsents = api(
   { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/consents" },
   async (req: SetConsentsRequest): Promise<GuardianViewWire> =>
@@ -341,6 +360,24 @@ export const setConsents = api(
             const v = await loadViewer(em, a);
             const { athlete: athleteInner } = await visibleAthlete(em, v, req.athleteId);
             const as = guardianOrStaff(v, athleteInner, "guardians.manage", "record consent");
+            // R6: a guardian's decision (theirs, or staff recording it for them) never counts for
+            // an athlete of 18 or over, or of unknown age. After the access check, so another
+            // family's athlete still answers as before.
+            if (!guardianDecidesConsent(athleteInner.dateOfBirth))
+              throw coded.failedPrecondition("people_adult_decides_consent", ADULT_DECIDES_CONSENT);
+            // h5: a staff grant never lets a child record a guardian's consent on their own record
+            // (an athlete who is also staff, e.g. a 17-year-old assistant coach). h5v: nor does a
+            // guardian link to themself, and no one records it as the athlete's own login's.
+            const ownLogin = athleteInner.userId ?? null;
+            if (
+              v.selfAthleteId === athleteInner.id ||
+              (ownLogin !== null &&
+                (ownLogin === a.userID || (as === "staff" && req.guardianUserId === ownLogin)))
+            )
+              throw coded.permissionDenied(
+                "people_only_athlete_s_guardians",
+                "only the athlete's guardians or other staff can record consent",
+              );
             const targetInner =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
             if (as === "guardian" && targetInner !== a.userID)

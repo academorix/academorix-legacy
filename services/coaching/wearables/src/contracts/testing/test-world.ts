@@ -12,6 +12,7 @@ import {
 } from "../../../../../../packages/academorix/footbar/src/__recorded__/recorded";
 import type { AuthData } from "../../../../../lib/auth-data";
 import { authAs, grant, testSlug } from "../../../../../lib/testing";
+import { setConsentDeciderForTests } from "../../modules/wearables/access/adult-consent.policy";
 import { applyEnrollment } from "../../modules/wearables/listeners/placements-read-model.listener";
 import {
   footbarJson,
@@ -35,6 +36,16 @@ export interface WearablesWorld {
   stranger: AuthData;
 }
 
+/**
+ * The athletes of these worlds are placed here only (people has no birth date for them), so the
+ * Footbar consent rule (R6) would read them as of unknown age and refuse every connect. They are
+ * children here by default: a guardian or staff may record the consent for them. A test that needs
+ * an adult, a missing birth date or people down sets its own answer (adult-consent.test.ts).
+ */
+const worldAthletes = new Set<string>();
+const CHILD = { guardianDecides: true, selfDecides: false };
+const UNKNOWN = { guardianDecides: false, selfDecides: false };
+
 export async function wearablesWorld(label = "wr"): Promise<WearablesWorld> {
   const tenantId = newPublicId("tenant");
   const root = testSlug(label);
@@ -57,6 +68,8 @@ export async function wearablesWorld(label = "wr"): Promise<WearablesWorld> {
     transferId: null,
     occurredAt: new Date().toISOString(),
   });
+  worldAthletes.add(athleteId);
+  setConsentDeciderForTests(async (id) => (worldAthletes.has(id) ? CHILD : UNKNOWN));
   return {
     tenantId,
     teamId,

@@ -15,6 +15,7 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, tenancy } from "~encore/clients";
+import { guardianDecidesConsent } from "../../lib/adult-consent";
 import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -264,20 +265,42 @@ export function consentsFrom(
   return { consents, consentLog };
 }
 
-/** Link (or relink) a guardian and renumber the athlete's contact order. */
+/**
+ * The consent ticks a guardian link may take for this athlete. R6 (ACA-2584, main hotfix 1 Dec):
+ * from the athlete's 18th birthday, or with no readable birth date (fails closed,
+ * `guardianDecidesConsent`), a guardian decides no consent kind, so the ticks sent with a link
+ * (the console's create flow and "Link guardian", the API) are not recorded: nothing new is
+ * decided and what is already on the link stays as it is. Under 18 they pass through unchanged.
+ */
+export function guardianConsentInput(
+  athleteDateOfBirth: string | null,
+  input: Partial<Record<ConsentKind, boolean>> | undefined,
+  now: Date = new Date(),
+): Partial<Record<ConsentKind, boolean>> | undefined {
+  return guardianDecidesConsent(athleteDateOfBirth, now) ? input : undefined;
+}
+
+/**
+ * Link (or relink) a guardian and renumber the athlete's contact order. The athlete's birth date
+ * is required so a guardian's consent ticks are taken only for a child (R6, `guardianConsentInput`).
+ */
 export async function linkGuardian(
   em: EntityManager,
   tenantId: string,
   athleteId: string,
   g: ResolvedGuardian,
-  input: GuardianInput & { order?: number },
+  input: GuardianInput & { order?: number; athleteDateOfBirth: string | null },
   recorder: Actor,
 ): Promise<GuardianLinkEntity> {
   await saveGuardian(em, tenantId, g);
   const now = new Date();
   const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
   let link = links.find((l) => l.userId === g.userId);
-  const { consents, consentLog } = consentsFrom(input.consents, recorder, link);
+  const { consents, consentLog } = consentsFrom(
+    guardianConsentInput(input.athleteDateOfBirth, input.consents, now),
+    recorder,
+    link,
+  );
   if (!link) {
     const status = await newLinkStatus(em, g.userId, input.via ?? "staff");
     link = em.create(GuardianLinkRow, {

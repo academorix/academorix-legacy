@@ -31,6 +31,7 @@ import {
   athleteAccess,
   requireForAthlete,
 } from "./src/modules/wearables/access/athlete-access.policy";
+import { requireFootbarConsentDecider } from "./src/modules/wearables/access/adult-consent.policy";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { idempotencyStore } from "./cache";
@@ -272,7 +273,9 @@ export const connectFootbar = api(
           const now = new Date();
           const { connectionId, scopePath } = await withTenant(orm, a, async (em) => {
             const acc = await athleteAccess(em, req.athleteId);
-            await requireForAthlete(a, "wearables.connect", acc);
+            // R6 (ACA-2584): a guardian's consent only for a child, the athlete's own from 18;
+            // the age is read from people now and an unreadable one refuses (no row is written).
+            await requireFootbarConsentDecider(a, acc);
             const why = checkCanConnect("footbar", acc.sports as SportKey[]);
             if (why) throw coded.failedPrecondition("wearables_connect_not_allowed_now", why);
             const consent = em.create(ConsentRow, {

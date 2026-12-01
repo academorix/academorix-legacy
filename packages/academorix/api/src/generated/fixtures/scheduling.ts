@@ -111,6 +111,7 @@ export const calendarFeedsFixture: Res<scheduling.ServiceClient, "calendarFeeds"
       lastFetchedAt: null,
       ownerName: "ownerName",
       active: false,
+      oldLink: false,
     },
   ],
   options: [
@@ -147,6 +148,7 @@ export const createCalendarFeedFixture: Res<scheduling.ServiceClient, "createCal
     lastFetchedAt: null,
     ownerName: "ownerName",
     active: false,
+    oldLink: false,
   },
   url: "url",
   webcalUrl: "webcalUrl",
@@ -178,6 +180,7 @@ export const revokeCalendarFeedFixture: Res<scheduling.ServiceClient, "revokeCal
   lastFetchedAt: null,
   ownerName: "ownerName",
   active: false,
+  oldLink: false,
 };
 
 /** `GET /schedule/board` (scheduling.scheduleBoard) */

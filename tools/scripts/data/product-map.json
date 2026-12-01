@@ -95,7 +95,7 @@
    "files": 1722,
    "source": 1143,
    "tests": 342,
-   "lines": 169560,
+   "lines": 169572,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 3038,
    "source": 1100,
    "tests": 163,
-   "lines": 304827,
+   "lines": 304830,
    "database": null,
    "tables": []
   },
@@ -327,7 +327,7 @@
    "files": 734,
    "source": 344,
    "tests": 107,
-   "lines": 89895,
+   "lines": 89949,
    "database": null,
    "tables": []
   },
@@ -370,10 +370,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 697,
+   "files": 698,
    "source": 399,
-   "tests": 286,
-   "lines": 162584,
+   "tests": 287,
+   "lines": 162717,
    "database": null,
    "tables": []
   },
@@ -954,7 +954,7 @@
    "files": 197,
    "source": 96,
    "tests": 69,
-   "lines": 47721,
+   "lines": 47718,
    "database": "people",
    "tables": [
     "athlete_consents",
@@ -1017,7 +1017,7 @@
    "files": 99,
    "source": 41,
    "tests": 38,
-   "lines": 20577,
+   "lines": 20669,
    "database": "scheduling",
    "tables": [
     "busy_blocks",
@@ -1194,7 +1194,7 @@
    "files": 128,
    "source": 78,
    "tests": 27,
-   "lines": 22147,
+   "lines": 22205,
    "database": "development",
    "tables": [
     "assessments",
@@ -1368,7 +1368,7 @@
    "files": 69,
    "source": 49,
    "tests": 14,
-   "lines": 10064,
+   "lines": 10162,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1427,7 +1427,7 @@
    "files": 234,
    "source": 113,
    "tests": 66,
-   "lines": 65174,
+   "lines": 65161,
    "database": "marketing",
    "tables": [
     "audiences",
@@ -1648,10 +1648,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 242,
-   "source": 130,
-   "tests": 91,
-   "lines": 37802,
+   "files": 247,
+   "source": 133,
+   "tests": 93,
+   "lines": 38262,
    "database": null,
    "tables": []
   },
@@ -1668,7 +1668,7 @@
    "files": 333,
    "source": 160,
    "tests": 113,
-   "lines": 74966,
+   "lines": 74967,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -1935,10 +1935,10 @@
     "os:files"
    ],
    "shell": false,
-   "files": 153,
-   "source": 73,
-   "tests": 60,
-   "lines": 28886,
+   "files": 155,
+   "source": 74,
+   "tests": 61,
+   "lines": 28954,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -2008,7 +2008,7 @@
    "files": 453,
    "source": 225,
    "tests": 167,
-   "lines": 94233,
+   "lines": 94235,
    "database": "identity",
    "tables": [
     "account",
@@ -2097,10 +2097,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 218,
-   "source": 105,
-   "tests": 81,
-   "lines": 45419,
+   "files": 220,
+   "source": 106,
+   "tests": 82,
+   "lines": 45704,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2502,10 +2502,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8096,
+    "files": 8097,
     "source": 4104,
-    "tests": 1663,
-    "lines": 1216016
+    "tests": 1664,
+    "lines": 1216343
    },
    "care": {
     "files": 504,
@@ -2541,7 +2541,7 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249831
+    "lines": 249833
    },
    "pay": {
     "files": 106,
@@ -2556,10 +2556,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4924,
-    "source": 2598,
-    "tests": 1396,
-    "lines": 725572
+    "files": 4933,
+    "source": 2603,
+    "tests": 1400,
+    "lines": 726435
    },
    "shop": {
     "files": 69,
@@ -2571,7 +2571,7 @@
     "files": 181,
     "source": 122,
     "tests": 25,
-    "lines": 25856
+    "lines": 25913
    },
    "sites": {
     "files": 745,
@@ -2601,7 +2601,7 @@
     "files": 421,
     "source": 168,
     "tests": 100,
-    "lines": 65365
+    "lines": 65366
    },
    "workforce": {
     "files": 33,
@@ -2615,13 +2615,13 @@
     "files": 756,
     "source": 370,
     "tests": 252,
-    "lines": 170253
+    "lines": 170254
    },
    "notify": {
-    "files": 460,
-    "source": 271,
-    "tests": 134,
-    "lines": 98191
+    "files": 462,
+    "source": 272,
+    "tests": 135,
+    "lines": 98530
    },
    "os:access": {
     "files": 131,
@@ -2663,49 +2663,49 @@
     "files": 300,
     "source": 157,
     "tests": 78,
-    "lines": 72334
+    "lines": 72321
    },
    "os:files": {
-    "files": 153,
-    "source": 73,
-    "tests": 60,
-    "lines": 28886
+    "files": 155,
+    "source": 74,
+    "tests": 61,
+    "lines": 28954
    },
    "os:identity": {
     "files": 495,
     "source": 248,
     "tests": 180,
-    "lines": 99032
+    "lines": 99034
    },
    "os:integrations": {
     "files": 69,
     "source": 49,
     "tests": 14,
-    "lines": 10064
+    "lines": 10162
    },
    "os:marketing": {
     "files": 234,
     "source": 113,
     "tests": 66,
-    "lines": 65174
+    "lines": 65161
    },
    "os:pricing": {
     "files": 294,
     "source": 135,
     "tests": 101,
-    "lines": 67917
+    "lines": 67918
    },
    "os:scheduling-calendar": {
     "files": 272,
     "source": 149,
     "tests": 82,
-    "lines": 62160
+    "lines": 62252
    },
    "os:security-center": {
     "files": 453,
     "source": 225,
     "tests": 167,
-    "lines": 94233
+    "lines": 94235
    },
    "os:settings": {
     "files": 145,
@@ -2732,10 +2732,10 @@
     "lines": 82901
    },
    "os:unknown": {
-    "files": 14422,
-    "source": 7508,
-    "tests": 2921,
-    "lines": 2127305
+    "files": 14430,
+    "source": 7512,
+    "tests": 2925,
+    "lines": 2128253
    },
    "os:verification": {
     "files": 58,
@@ -2783,7 +2783,7 @@
    },
    "platform": {
     "links": 2513,
-    "sites": 3808
+    "sites": 3819
    },
    "unplaced": {
     "links": 99,
@@ -2844,8 +2844,8 @@
   },
   "platform": {
    "platform": {
-    "links": 2286,
-    "sites": 3605
+    "links": 2288,
+    "sites": 3610
    },
    "unplaced": {
     "links": 76,
@@ -2971,7 +2971,7 @@
   "showcase": {
    "platform": {
     "links": 86,
-    "sites": 132
+    "sites": 133
    },
    "showcase": {
     "links": 66,
@@ -39737,11 +39737,11 @@
   },
   {
    "path": "services/platform/notifications/api.ts",
-   "line": 108,
+   "line": 109,
    "lines": [
-    108,
-    110,
-    1181
+    109,
+    111,
+    1203
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/people",
@@ -39766,9 +39766,9 @@
   },
   {
    "path": "services/platform/notifications/api.ts",
-   "line": 1070,
+   "line": 1092,
    "lines": [
-    1070
+    1092
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/scheduling",
@@ -39923,9 +39923,9 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 331,
+   "line": 332,
    "lines": [
-    331
+    332
    ],
    "from": "services/platform/notifications",
    "to": "services/insights/assistant",
@@ -39949,10 +39949,10 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 1200,
+   "line": 1201,
    "lines": [
-    1200,
-    1221
+    1201,
+    1222
    ],
    "from": "services/platform/notifications",
    "to": "services/money/commerce",
@@ -40383,9 +40383,9 @@
   },
   {
    "path": "services/platform/notifications/short-links.ts",
-   "line": 13,
+   "line": 15,
    "lines": [
-    13
+    15
    ],
    "from": "services/platform/notifications",
    "to": "packages/academorix/domain",
@@ -134932,10 +134932,10 @@
   },
   {
    "path": "services/money/commerce/pay-links.ts",
-   "line": 15,
+   "line": 16,
    "lines": [
-    15,
-    16
+    16,
+    17
    ],
    "from": "services/money/commerce",
    "to": "services/money/commerce",
@@ -135628,10 +135628,11 @@
    "lines": [
     12,
     13,
-    20,
-    36,
+    14,
+    21,
     37,
-    38
+    38,
+    39
    ],
    "from": "services/platform/files",
    "to": "services/platform/files",
@@ -135647,18 +135648,18 @@
    "names": [
     "careFiles",
     "uploadSlots",
+    "uploadUrlFor",
     "GcsResumableVideoStorage",
     "metadataIdentity",
     "GcsIdentity",
     "GcsVideoSource",
-    "abortMultipartUpload",
-    "completeMultipartUpload"
+    "abortMultipartUpload"
    ],
    "toPaths": [
     "services/platform/files/bucket",
     "services/platform/files/cache",
-    "services/platform/files/gcs-video",
-    "services/platform/files/s3-multipart"
+    "services/platform/files/upload-url",
+    "services/platform/files/gcs-video"
    ]
   },
   {
@@ -139645,7 +139646,7 @@
    "linksIn": 228,
    "sitesIn": 309,
    "shellIn": 0,
-   "kernelOut": 237,
+   "kernelOut": 238,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-platform.ts:411",

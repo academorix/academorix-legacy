@@ -128,12 +128,17 @@ export function useLiveDoc(
     let s: LiveDocSession | null = null;
     let off: (() => void) | null = null;
     let gone = false;
-    void realtime.liveDoc(boardId).then((doc) => {
-      if (gone) return doc.close();
-      s = doc.start();
-      setSession(s);
-      off = s.subscribe(setState);
-    });
+    void realtime.liveDoc(boardId).then(
+      (doc) => {
+        if (gone) return doc.close();
+        s = doc.start();
+        setSession(s);
+        off = s.subscribe(setState);
+      },
+      // The session's lazy chunk failed to load (ACA-2931): no session, so the board stays a
+      // single-editor board (it saves with the version guard) instead of an unhandled rejection.
+      () => undefined,
+    );
     return () => {
       gone = true;
       off?.();
@@ -154,6 +159,18 @@ export function useSiteCoeditEnabled(): boolean {
   const coedit = useFlag("sites.coedit");
   return builder && coedit && !!c.realtime;
 }
+
+/** The site session's state when its lazy chunk would not load: closed, with nothing synced. */
+const SESSION_LOAD_FAILED: DocSessionState = {
+  status: "unavailable",
+  canEdit: false,
+  synced: false,
+  peers: [],
+  error: "load_failed",
+  saved: null,
+  refused: null,
+  lostChange: null,
+};
 
 /**
  * The academy website's shared live draft (`/website/sync`) while mounted and `enabled`.
@@ -188,27 +205,35 @@ export function useSiteLiveDoc(enabled: boolean): {
     let off: (() => void) | null = null;
     let gone = false;
     let retry: ReturnType<typeof setTimeout> | null = null;
-    void realtime.siteDoc().then((doc) => {
-      if (gone) return doc.close();
-      s = doc.start();
-      setSession(s);
-      off = s.subscribe((next) => {
-        if (next.status === "live") failures.current = 0;
-        // The refusal ends the connection and this copy with it: remember it for the new one.
-        if (next.lostChange) setLost(next.lostChange);
-        if (next.status === "reconnecting" && !retry) {
-          // Drop this copy now; join again later with a fresh one.
-          off?.();
-          s?.close();
-          s = null;
-          setSession(null);
-          setState({ ...next, synced: false, peers: [] });
-          retry = setTimeout(() => setRound((r) => r + 1), backoffDelay(failures.current++));
-          return;
-        }
-        setState(next);
-      });
-    });
+    void realtime.siteDoc().then(
+      (doc) => {
+        if (gone) return doc.close();
+        s = doc.start();
+        setSession(s);
+        off = s.subscribe((next) => {
+          if (next.status === "live") failures.current = 0;
+          // The refusal ends the connection and this copy with it: remember it for the new one.
+          if (next.lostChange) setLost(next.lostChange);
+          if (next.status === "reconnecting" && !retry) {
+            // Drop this copy now; join again later with a fresh one.
+            off?.();
+            s?.close();
+            s = null;
+            setSession(null);
+            setState({ ...next, synced: false, peers: [] });
+            retry = setTimeout(() => setRound((r) => r + 1), backoffDelay(failures.current++));
+            return;
+          }
+          setState(next);
+        });
+      },
+      // The session's lazy chunk failed to load (ACA-2931). The browser may keep that failure
+      // cached, so a retry here would fail the same way: say "unavailable" (the editor shows the
+      // reload prompt) rather than staying "connecting" for ever. Nothing was edited yet.
+      () => {
+        if (!gone) setState(SESSION_LOAD_FAILED);
+      },
+    );
     return () => {
       gone = true;
       if (retry) clearTimeout(retry);

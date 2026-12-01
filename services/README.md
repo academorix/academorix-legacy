@@ -55,7 +55,7 @@ ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # demo
 pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
 pnpm gen                                         # from the repo root: typed client, contract, hooks + Refine map (commit them)
-pnpm gen:check                                   # from the repo root (CI): names each stage whose committed output is stale
+pnpm academorix gen api --check                                   # from the repo root (CI): names each stage whose committed output is stale
 ```
 
 ## Frontends against the local backend

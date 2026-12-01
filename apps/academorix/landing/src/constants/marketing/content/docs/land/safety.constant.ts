@@ -16,11 +16,11 @@
  *
  * Children appear by first name only; staff are the sample cast.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /* ---------------------------------------------------------------------------------- shots */
 
@@ -622,7 +622,7 @@ const SAFETY: PageDoc = {
       title: "See the safety features live",
       body: "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
-      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+      secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
       fine: "The trial needs no card. No VAT charged on Academorix prices.",
     },
   ],

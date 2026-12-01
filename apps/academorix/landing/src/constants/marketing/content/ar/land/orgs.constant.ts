@@ -236,15 +236,17 @@ export const STRINGS: Record<string, string> = {
     "خطة إعداد بترتيب المنتج: المنظمة، الأكاديميات، الفريق، الاستيراد، المدفوعات، الموقع.",
   "The Enterprise plan in short": "خطة Enterprise باختصار",
   Capacity: "السعة",
-  "2,000 athletes and 5 academies, more as agreed": "2,000 رياضي و5 أكاديميات، والمزيد حسب الاتفاق",
+  "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
+    "{{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies}} أكاديميات، والمزيد حسب الاتفاق",
   Price: "السعر",
-  "From {{price:plan.enterprise.month}} a month, 12 months. No VAT charged":
-    "من {{price:plan.enterprise.month}} شهرياً، لمدة 12 شهراً. دون ضريبة قيمة مضافة",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
+    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. دون ضريبة قيمة مضافة",
   "Own domain": "نطاق خاص",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "إضافة بـ {{price:addon.own_domain.starter}} شهرياً، على كل خطة",
   Billing: "الفوترة",
-  "One invoice from us, in AED": "فاتورة واحدة منا، بالدرهم AED",
+  "One invoice from us, in {{plan:plans.currency}}":
+    "فاتورة واحدة منا، بالدرهم {{plan:plans.currency}}",
   "Group, federation or authority": "مجموعة أو اتحاد أو هيئة",
   "you@yourgroup.example": "you@yourgroup.example",
   "Operations or academy manager": "العمليات أو مدير أكاديمية",

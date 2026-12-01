@@ -5,11 +5,11 @@
  *
  * Owner decision 2026-10-03: four plans and a 15-day free trial (no Free plan). Short labels
  * shared with the site copy ("Branches", "Unlimited"…) live in `./site.constant.ts`; the trial buttons
- * ("Start free trial", "Start 15-day free trial") live in `./landing.constant.ts`.
+ * ("Start free trial", "Start {{plan:trial.days}}-day free trial") live in `./landing.constant.ts`.
  */
 export const STRINGS: Record<string, string> = {
-  "Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
-    "أربع خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بعملات الخليج أو الدولار، مع تجربة مجانية لمدة 15 يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
+  "{{plan:plans.count|Word}} plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a {{plan:trial.days}}-day free trial. Coach, family and athlete apps in every plan.":
+    "{{plan:plans.count|Word}} خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بعملات الخليج أو الدولار، مع تجربة مجانية لمدة {{plan:trial.days}} يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "Pay for the academy you run": "ادفع مقابل الأكاديمية التي تديرها",
   "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
     "ابدأ بتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية، ثم اختر الخطة التي تناسب رياضييك وفروعك وموظفيك. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور.",
@@ -36,14 +36,16 @@ export const STRINGS: Record<string, string> = {
   "Player cards and notifications": "بطاقات اللاعبين والإشعارات",
   Starter: "البداية",
   "Small academies getting off spreadsheets.": "أكاديميات صغيرة تودّع جداول البيانات.",
-  "50 athletes · 1 branch · 5 staff logins": "50 رياضياً · فرع واحد · 5 حسابات دخول للموظفين",
+  "{{plan:starter.athletes}} athletes · {{plan:starter.branches}} branch · {{plan:starter.staff_logins}} staff logins":
+    "{{plan:starter.athletes}} رياضياً · {{plan:starter.branches}} فرع · {{plan:starter.staff_logins}} حسابات دخول للموظفين",
   "Memberships & payment plans": "العضويات وخطط الدفع",
   "Coach Studio (tactics)": "استوديو المدرّب (التكتيك)",
   "Your crest & colours in the apps": "شعارك وألوانك في التطبيقات",
   "Email support": "دعم عبر البريد الإلكتروني",
   Pro: "الاحترافية",
   "Growing academies with more squads and programmes.": "أكاديميات نامية بفرق وبرامج أكثر.",
-  "200 athletes · 2 branches · 15 staff logins": "200 رياضي · فرعان · 15 حساب دخول للموظفين",
+  "{{plan:pro.athletes}} athletes · {{plan:pro.branches}} branches · {{plan:pro.staff_logins}} staff logins":
+    "{{plan:pro.athletes}} رياضي · {{plan:pro.branches}} فروع · {{plan:pro.staff_logins}} حساب دخول للموظفين",
   "Everything in Starter": "كل ما في خطة البداية",
   "Trials, leads & waitlist": "التجارب والعملاء المحتملون وقائمة الانتظار",
   "Private sessions": "الحصص الخاصة",
@@ -54,8 +56,8 @@ export const STRINGS: Record<string, string> = {
   "Most popular": "الأكثر شيوعاً",
   Business: "الأعمال",
   "Multi-branch academies.": "أكاديميات متعددة الفروع.",
-  "750 athletes · 5 branches · unlimited staff logins":
-    "750 رياضياً · 5 فروع · حسابات دخول للموظفين بلا حدود",
+  "{{plan:business.athletes}} athletes · {{plan:business.branches}} branches · unlimited staff logins":
+    "{{plan:business.athletes}} رياضياً · {{plan:business.branches}} فروع · حسابات دخول للموظفين بلا حدود",
   "Everything in Pro": "كل ما في الخطة الاحترافية",
   "Multi-branch & regions": "تعدد الفروع والمناطق",
   "Finance, expenses & payroll": "المالية والمصروفات والرواتب",
@@ -66,8 +68,8 @@ export const STRINGS: Record<string, string> = {
   "Priority support": "دعم ذو أولوية",
   Enterprise: "المؤسسات",
   "Groups, federations and schools.": "المجموعات والاتحادات والمدارس.",
-  "2,000 athletes · unlimited branches · unlimited staff logins":
-    "2,000 رياضي · فروع بلا حدود · حسابات دخول للموظفين بلا حدود",
+  "{{plan:enterprise.athletes}} athletes · unlimited branches · unlimited staff logins":
+    "{{plan:enterprise.athletes}} رياضي · فروع بلا حدود · حسابات دخول للموظفين بلا حدود",
   "Everything in Business": "كل ما في خطة الأعمال",
   "SSO & choice of data location": "تسجيل الدخول الموحّد واختيار موقع البيانات",
   "SLA & dedicated manager": "اتفاقية مستوى الخدمة ومدير مخصّص",
@@ -147,8 +149,8 @@ export const STRINGS: Record<string, string> = {
   "On a paid plan nothing stops when you pass your plan's athletes. Billing for extra athletes is coming: we'll publish its price and give you notice before it starts. The free trial stops at 200 athletes, so you choose a plan to add more.":
     "في الخطط المدفوعة لا يتوقف شيء عند تجاوز عدد رياضيي خطتك. فوترة الرياضيين الإضافيين قادمة: سننشر سعرها ونُشعرك مسبقاً قبل بدئها. التجربة المجانية تتوقف عند 200 رياضي، فتختار خطة لإضافة المزيد.",
   "What is the payment fee?": "ما رسوم الدفع؟",
-  "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business and 0.5% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.":
-    "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏1.5% في البداية، و1% في الاحترافية، و0.75% في الأعمال، و0.5% في المؤسسات. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix، وتظهر قبل تفعيل المدفوعات. وعند ردّ مبلغ لعائلة، يُردّ الجزء المقابل من رسومنا أيضاً.",
+  "A percentage of each online payment families make to your academy through Academorix: {{plan:starter.fee_pct}}% on Starter, {{plan:pro.fee_pct}}% on Pro, {{plan:business.fee_pct}}% on Business and {{plan:enterprise.fee_pct}}% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.":
+    "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏{{plan:starter.fee_pct}}% في البداية، و{{plan:pro.fee_pct}}% في الاحترافية، و{{plan:business.fee_pct}}% في الأعمال، و{{plan:enterprise.fee_pct}}% في المؤسسات. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix، وتظهر قبل تفعيل المدفوعات. وعند ردّ مبلغ لعائلة، يُردّ الجزء المقابل من رسومنا أيضاً.",
   "Can I switch plans?": "هل يمكنني تغيير الخطة؟",
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "نعم. الترقية تُطبَّق فوراً وتُحتسب بالتناسب، والانتقال إلى خطة أدنى يُطبَّق في نهاية فترة الفوترة. وبياناتك وسجلّك وإعداداتك تنتقل معك.",

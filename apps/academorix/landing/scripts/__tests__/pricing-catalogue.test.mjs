@@ -150,8 +150,14 @@ const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
 );
 const AI_DOCS = (await import("../../src/constants/marketing/content/docs/land/ai.constant.ts"))
   .DOCS;
-const { AI_PLANS_ANSWER } =
+const { AI_PLANS_ANSWER: AI_PLANS_ANSWER_TOKENS } =
   await import("../../src/constants/marketing/content/docs/land/ai.constant.ts");
+// The documents carry plan-value tokens (`{{plan:pro.ai_credits}}`); the page prints them filled from
+// the plan tables, so the guardrail checks what a visitor reads.
+const { resolvePlanValues } = await import("../../src/constants/marketing/prices/plan-tokens.ts");
+const { codePlanValues } = await import("../../src/constants/marketing/prices/plan-values.ts");
+const shown = (value) => resolvePlanValues(value, { locale: "en", table: codePlanValues() });
+const AI_PLANS_ANSWER = shown(AI_PLANS_ANSWER_TOKENS);
 const compareRow = (feature) => {
   const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
   const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === feature);
@@ -162,7 +168,7 @@ const compareRow = (feature) => {
 test("the AI credits row in the comparison matches the catalogue", () => {
   const { row, planIds } = compareRow("AI credits");
   assert.deepEqual(
-    row.values,
+    shown(row.values),
     planIds.map((id) => ({ text: AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US") })),
   );
 });
@@ -170,7 +176,7 @@ test("the AI credits row in the comparison matches the catalogue", () => {
 test("the Video Analytics row in the comparison shows footage hours from the catalogue (D5)", () => {
   const { row, planIds } = compareRow("Video analysis, footage hours");
   assert.deepEqual(
-    row.values,
+    shown(row.values),
     planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}` })),
   );
 });
@@ -180,7 +186,7 @@ test("the AI page's credits table and plan answer name every plan's credits", ()
   assert.ok(allowance, "the /ai page has its credits section");
   const creditsRow = allowance.rows.find((r) => r.label === "AI credits a month");
   assert.deepEqual(
-    creditsRow?.values,
+    shown(creditsRow?.values),
     ACADEMY_PLAN_IDS.map((id) => AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US")),
   );
   for (const id of ACADEMY_PLAN_IDS) {

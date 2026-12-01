@@ -422,6 +422,8 @@ const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
 const LinkChat = named(() => import("@/routes/link-chat"), "default");
 // "This wasn't me" on an email-unlock notice (ACA-2901 f4).
 const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
+// The undo link of an address change, mailed to the previous address (ACA-2977).
+const EmailUndo = named(() => import("@/routes/email-undo"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -1004,6 +1006,12 @@ export const routes: RouteObject[] = [
       {
         path: "security/wasnt-me",
         element: fullPage("auth.wasntMe.docTitle", <WasntMe />),
+      },
+      // "This wasn't me" from the previous address of an address change: public, no session; the
+      // mailbox is the proof and the token is in the fragment (ACA-2977).
+      {
+        path: "email/undo",
+        element: fullPage("auth.emailUndo.docTitle", <EmailUndo />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {

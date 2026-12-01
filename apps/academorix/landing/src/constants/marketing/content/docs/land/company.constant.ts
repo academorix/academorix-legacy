@@ -34,7 +34,6 @@
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113). No price or count is typed here.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { PRESS_FILES } from "../../../../../functions/marketing/press-files.function";
 import { PRESS_SHEET_HREF } from "../../../../../functions/marketing/press-sheet";
@@ -48,6 +47,7 @@ import {
 import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -56,7 +56,7 @@ const HELLO = "hello@academorix.com";
 /** The Help Centre (the separate docs app). */
 const HELP = "https://help.academorix.com";
 const LEGAL = "legal@academorix.com";
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 
 /** The careers card, on About (#careers) and on /careers. */
 const CAREERS_BAND = {
@@ -603,7 +603,7 @@ const ABOUT: PageDoc = {
       _type: "cta",
       _key: "cta",
       title: "Help shape Academorix",
-      body: `Our first academies shape what we build next. See it with your own squads in a demo, or start a ${TRIAL_DAYS}-day free trial.`,
+      body: `Our first academies shape what we build next. See it with your own squads in a demo, or start a ${TRIAL_DAYS_TOKEN}-day free trial.`,
       primary: { label: "Book a demo", href: DEMO_HREF },
       secondary: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
     },

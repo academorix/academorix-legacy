@@ -183,6 +183,20 @@ export const ALWAYS = [
   // backend change.
   "platform/tenancy/src/__tests__/requirements-documents.test.ts",
   "platform/tenancy/src/modules/tenancy/__tests__/review-run-memory.test.ts",
+  // Reads apps/academorix/docs/src/content/docs (mdx notes select nothing): the help corpus must match them (ACA-3015).
+  "academorix/assistant/src/__tests__/docs-help-corpus.test.ts",
+  // Reads the DPIA addendum and checks every file it cites exists (a note, so it runs on every backend change).
+  "academorix/assistant/src/__tests__/security/dpia-surface.test.ts",
+  // Reads the legal drafts and consent texts (notes) and checks every file they cite exists.
+  "academorix/assistant/src/__tests__/security/legal-wording.test.ts",
+  // Reads the AI-surface threat model (a note) and the files it names.
+  "academorix/assistant/src/__tests__/security/threats.test.ts",
+  // Scans every service folder for databases and their migrations.
+  "platform/config/src/__tests__/deploy-migrations-coverage.test.ts",
+  // Scans every service for the subscribers of the grant-changed topic.
+  "platform/iam/src/modules/grants/__tests__/grant-changed-subscribers.test.ts",
+  // Scans every service for account-merge moves.
+  "platform/service-kit/__tests__/account-merge-coverage.test.ts",
   "platform/tenancy/src/modules/tenancy/__tests__/review-run.test.ts",
 ];
 
@@ -280,6 +294,43 @@ export const READS = {
     "packages/academorix/api/src/core/comms/website.ts",
     "apps/academorix/landing/src/functions/i18n/locale.function.ts",
   ],
+  // Reads the flag registry and its all-on list in packages/academorix/api, and the action catalogue.
+  "academorix/assistant/src/__tests__/consent-channels-rule.test.ts": [
+    "packages/academorix/api/src/core/flags.ts",
+    "packages/academorix/api/src/core/flags.meta.ts",
+    "packages/academorix/api/src/core/__tests__/flags.test.ts",
+    "apps/academorix/docs/src/internal/api/actions.json",
+  ],
+  // Reads the action catalogue, the MCP manifest, the field classes and every platform/config migration.
+  "academorix/assistant/src/__tests__/security/generated-tools.test.ts": [
+    "apps/academorix/docs/src/internal/api/actions.json",
+    "apps/academorix/docs/src/internal/api/mcp-manifest.json",
+    "apps/academorix/docs/src/internal/privacy/field-classes.json",
+    "services/platform/config/src/database/migrations/",
+  ],
+  // Reads the action catalogue and the field classes.
+  "academorix/assistant/src/__tests__/security/safety-lines.test.ts": [
+    "apps/academorix/docs/src/internal/api/actions.json",
+    "apps/academorix/docs/src/internal/privacy/field-classes.json",
+  ],
+  // Reads the operator trail wording of platform/support (another service).
+  "id/identity/src/modules/identity/__tests__/account-events.test.ts": [
+    "services/platform/support/src/modules/support_access/actions/internal.action.ts",
+  ],
+  // Reads the demo world money seeder of platform/tenancy (another service).
+  "pay/commerce/src/modules/commerce/__tests__/dev-seed-plan.test.ts": [
+    "services/platform/tenancy/src/database/seeders/demo-world-money.seeder.ts",
+  ],
+  // Reads the mobile app config (the passkey relying party id).
+  "platform/service-kit/__tests__/passkey-rp-id.test.ts": ["apps/academorix/mobile/app.config.ts"],
+  // Imports the oversight-api reason codes (outside services/).
+  "platform/service-kit/__tests__/sso-reauth-code.test.ts": [
+    "packages/oversight/api/src/core/reason-codes",
+  ],
+  // Reads identity's token-revocation-switch-api.ts (another service).
+  "platform/support/src/__tests__/revocation-check-rule.test.ts": [
+    "services/id/identity/src/modules/identity/actions/token-revocation-switch-api.ts",
+  ],
 };
 
 /** Tests that read files of their own service only (covered as tests of a changed service). */
@@ -294,6 +345,56 @@ export const OWN_SERVICE_READERS = [
   "platform/config/src/modules/flags/__tests__/owner-all-on-store.test.ts",
   // Reads dev-seed.test.ts beside it; the "../../care/safety/…" strings are import names it looks for.
   "platform/tenancy/src/modules/tenancy/__tests__/dev-seed-consents.test.ts",
+  // Read their own service folder (a migration, a source file, a fixture) along a path that climbs out of the test folder (ACA-3015).
+  "academorix/assistant/src/__tests__/channels/link-scan.test.ts",
+  "academorix/assistant/src/__tests__/channels/metering-wiring.test.ts",
+  "academorix/assistant/src/__tests__/migrations.test.ts",
+  "academorix/assistant/src/modules/agent/__tests__/role-set.test.ts",
+  "academorix/assistant/src/modules/assistant/evals/__tests__/generated-tools.test.ts",
+  "academorix/assistant/src/modules/assistant/evals/__tests__/live.test.ts",
+  "academorix/assistant/src/modules/assistant/evals/__tests__/role-tools.test.ts",
+  "academorix/marketing/src/__tests__/widget-events-list.test.ts",
+  "academorix/marketing/src/modules/site/__tests__/meta-ads-audience.test.ts",
+  "academorix/marketing/src/modules/site/__tests__/widget-counts-cap-pins.test.ts",
+  "academorix/messaging/src/modules/messaging/__tests__/gate.test.ts",
+  "academorix/people/src/__tests__/migrations.test.ts",
+  "academorix/people/src/modules/athletes/__tests__/consent-mirror-backfill.test.ts",
+  "care/safety/src/__tests__/dsl-rota-delivery-model.test.ts",
+  "care/safety/src/__tests__/migrations-backfill.test.ts",
+  "community/community/src/modules/access/__tests__/gate.test.ts",
+  "id/identity/src/modules/account/__tests__/account-erase-job.test.ts",
+  "id/identity/src/modules/identity/__tests__/jsonb-strings-migration.test.ts",
+  "id/identity/src/modules/identity/__tests__/legacy-session-cookie.test.ts",
+  "id/identity/src/modules/identity/__tests__/password-turnstile-rule.test.ts",
+  "id/identity/src/modules/identity/__tests__/token-revocation-paths.test.ts",
+  "oversight/oversight/src/modules/oversight/__tests__/route-guards.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/connect-balance.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/money-gate.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/raise-while-paused.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/terminal.test.ts",
+  "pay/commerce/src/modules/entitlements/__tests__/academy-cancel-tripwire.test.ts",
+  "pay/commerce/src/modules/entitlements/__tests__/charge-safety.test.ts",
+  "platform/ai/src/modules/ai/__tests__/bedrock-adapter.test.ts",
+  "platform/config/src/__tests__/attestation-read.test.ts",
+  "platform/config/src/__tests__/deploy-ledger-rls.test.ts",
+  "platform/config/src/__tests__/owner-all-on.test.ts",
+  "platform/files/src/__tests__/no-storage-in-transaction.test.ts",
+  "platform/files/src/modules/files/__tests__/staff-photo-hash.test.ts",
+  "platform/files/src/modules/files/__tests__/visit-answer-purpose.test.ts",
+  "platform/settings/src/modules/settings/__tests__/retire-chatwoot.test.ts",
+  "platform/settings/src/modules/settings/__tests__/retire-intercom.test.ts",
+  "platform/settings/src/modules/settings/__tests__/secrets.test.ts",
+  "platform/support/src/__tests__/ops-auth.test.ts",
+  "platform/tenancy/src/__tests__/dpa-acceptance.test.ts",
+  "platform/tenancy/src/modules/site/__tests__/site-host.test.ts",
+  "platform/tenancy/src/modules/tenancy/__tests__/data-region.test.ts",
+  "scripts/__tests__/test-subscriptions.test.ts",
+  "sites/website/src/__tests__/migrations.test.ts",
+  "sites/website/src/modules/providers/__tests__/provider-locations.test.ts",
+  "venue/facilities/src/__tests__/space-money-gates.test.ts",
+  "vision/video-analysis/src/__tests__/access-as-caller.test.ts",
+  "vision/video-analysis/src/__tests__/no-faces.test.ts",
+  "vision/video-analysis/src/modules/video_analysis/__tests__/trial-day-gate.test.ts",
 ];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;

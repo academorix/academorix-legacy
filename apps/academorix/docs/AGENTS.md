@@ -12,11 +12,11 @@ internal documents, `source.config.ts` builds only `src/content/docs/`, and `scr
 `pnpm build` when one of them reaches the output. Never link a public article to one.
 
 - Write for the current product only: check the code, the i18n catalogs and the specs before stating anything.
-- Write to `src/internal/standards/docs.md` (the style guide). `pnpm docs:lint` checks sentence length, banned,
+- Write to `src/internal/standards/docs.md` (the style guide). `pnpm academorix check docs-lint` checks sentence length, banned,
   internal, sport and sample words, bold labels against that language's catalogue, shot ids and the frontmatter; it
   runs in this unit's `lint`. A new page has no baseline entry; `src/functions/style-lint.baseline.json` only comes
   down.
-- `pnpm docs:check` (nightly in `packages/academorix/cli/src/core/scripts/ci/full-checks.sh`) lists each article the
+- `pnpm academorix check docs-check` (nightly in `packages/academorix/cli/src/core/scripts/ci/full-checks.sh`) lists each article the
   code no longer backs: a gone source, module, permission, label, app place, shot route or in-app help target. Fix
   the page (and its `updated` day) or the code; on the build box each drifted page becomes one ledger "new issue"
   line, never a Linear write.

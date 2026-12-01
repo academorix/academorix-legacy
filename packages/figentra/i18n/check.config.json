@@ -250,6 +250,10 @@
     },
     "except": {}
   },
+  "legalNamespaces": {
+    "why": "ACA-2987 (CTO, 1 Dec 2026): catalogues outside locales/ that the legal detector scans too. Each is a folder of <locale>.json files (paths relative to this package) whose en.json is the source; its flagged keys are listed in legal-fallback.keys as <name>:<dotted key>, and every file there but the approved ones (the keys file's first line) leaves them out, so the reader sees the approved English.",
+    "desktop": "../../../apps/console/src/desktop-strings"
+  },
   "allowIdentical": [
     "console.ai.channelPreview.channel.whatsapp",
     "console.ai.channelPreview.channel.telegram",

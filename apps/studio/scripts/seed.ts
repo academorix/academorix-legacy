@@ -339,6 +339,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // until their translation delta. Diff the live page-product-marketing first: `--replace` discards
   // Studio edits made since the last import.
   "change-2026-12-01-marketing-channels.ndjson": ["page-product-marketing"],
+  // ACA-2946 (owner ruling, CTO 1 Dec 2026): our working week is Monday to Friday, the weekend
+  // Saturday and Sunday. The Contact page's reply chip, "When we reply" and its drawn week, and the
+  // press contact line; English, Arabic and Russian rewritten, the twelve languages show English
+  // for the changed sentences until their delta. Diff page-contact and page-press first.
+  "change-2026-12-01-working-week.ndjson": ["page-contact", "page-press"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

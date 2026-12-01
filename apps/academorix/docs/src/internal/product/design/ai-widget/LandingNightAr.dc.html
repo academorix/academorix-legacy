@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الموقع، الوضع الليلي: الأداة العامة، سجّل الدخول للمتابعة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,800&amp;family=Barlow+Condensed:ital,wght@1,800;1,900&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;700&amp;family=Changa:wght@600;700&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+.paper{color-scheme:light;--background:oklch(0.985 0.008 120);--foreground:oklch(0.2 0.012 120);--surface:oklch(1 0 0);--surface-foreground:oklch(0.2 0.012 120);--surface-secondary:oklch(0.955 0.008 120);--surface-secondary-foreground:oklch(0.2 0.012 120);--surface-tertiary:oklch(0.925 0.008 120);--surface-tertiary-foreground:oklch(0.2 0.012 120);--overlay:oklch(1 0 0);--overlay-foreground:oklch(0.2 0.012 120);--muted:oklch(0.46 0.012 120);--border:oklch(0.87 0.008 120);--separator:oklch(0.92 0.008 120);--scrollbar:oklch(0.2 0.012 120 / 0.15);--segment:oklch(0.95 0.08 130);--segment-foreground:oklch(0.33 0.09 138);--segment-edge:oklch(0.58 0.008 120);--default:oklch(0.93 0.008 120);--default-foreground:oklch(0.2 0.012 120);--default-hover:oklch(0.9008 0.0082 120);--field-background:oklch(0.92 0.01 120);--field-foreground:oklch(0.2 0.012 120);--field-placeholder:oklch(0.47 0.01 120);--field-border:oklch(0.58 0.008 120);--field-border-hover:oklch(0.2 0.012 120);--field-border-focus:oklch(0.5 0.14 136);--accent:oklch(0.92 0.209 130);--accent-foreground:oklch(0.2 0.012 120);--accent-hover:oklch(0.848 0.1893 129.94);--accent-soft:oklch(0.95 0.08 130);--accent-soft-foreground:oklch(0.33 0.09 138);--accent-soft-hover:oklch(0.92 0.08 130);--focus:oklch(0.5 0.14 136);--link:oklch(0.5 0.14 136);--academy-accent:oklch(0.92 0.209 130);--academy-accent-foreground:oklch(0.2 0.012 120);--academy-accent-soft:oklch(0.95 0.08 130);--academy-accent-soft-foreground:oklch(0.33 0.09 138);--mark:oklch(0.5 0.14 136);--keyline:oklch(0.2 0.012 120);--chart-accent:oklch(0.92 0.209 130);--success:oklch(0.37 0.067 180);--success-foreground:oklch(1 0 0);--success-soft:oklch(0.95 0.03 180);--success-soft-hover:oklch(0.92 0.038 180);--success-soft-foreground:oklch(0.41 0.085 180);--warning:oklch(0.645 0.148 62);--warning-foreground:oklch(0.2 0.012 120);--warning-soft:oklch(0.95 0.042 65);--warning-soft-hover:oklch(0.92 0.053 65);--warning-soft-foreground:oklch(0.43 0.119 65);--warning-text:oklch(0.43 0.119 65);--danger:oklch(0.53 0.2 25);--danger-foreground:oklch(1 0 0);--danger-soft:oklch(0.95 0.045 25);--danger-soft-hover:oklch(0.92 0.056 25);--danger-soft-foreground:oklch(0.43 0.13 25);--backdrop:oklch(0.135 0.006 125 / 0.4);--radius:0.5rem;--field-radius:0.75rem;--field-border-width:1px;--field-shadow:0 0 0 0 transparent inset;--surface-row-hover:color-mix(in oklab, var(--foreground) 6%, var(--surface));--surface-selected:color-mix(in oklab, var(--accent) 28%, var(--surface));--brand-mark:oklch(0.5 0.14 136);--certificate-gold:#c9a227;--certificate-silver:#9aa4ad;--certificate-bronze:#b87333;--certificate-navy:#1f3a5f;--settings-accent-account:oklch(0.5 0.14 136);--settings-accent-people:oklch(0.5 0.14 136);--settings-accent-money:oklch(0.64 0.15 82);--settings-accent-communication:oklch(0.135 0.006 125);--settings-accent-safety:oklch(0.64 0.15 82);--settings-accent-data:oklch(0.2 0.012 120);--glass-ground:var(--background);--glass-mix:72%;--glass-blur:20px;--glass-saturate:1.6;--glass-hi:color-mix(in oklab, oklch(0.97 0.002 125) 70%, transparent);--glass-edge:var(--separator);--glass-muted:color-mix(in oklab, var(--muted) 70%, var(--foreground));--glass-danger:color-mix(in oklab, var(--danger) 60%, var(--foreground));--glass-link:color-mix(in oklab, var(--link) 60%, var(--foreground));--overlay-shadow:0px 0px 0px 1px oklch(0.135 0.006 125 / 0.08), 0px 8px 24px -4px oklch(0.135 0.006 125 / 0.14);--scrim:color-mix(in oklch,var(--background) 55%,transparent)}
+.night{color-scheme:dark;--background:oklch(0.145 0.006 125);--foreground:oklch(0.97 0.002 125);--surface:oklch(0.215 0.008 125);--surface-foreground:oklch(0.97 0.002 125);--surface-secondary:oklch(0.255 0.008 125);--surface-secondary-foreground:oklch(0.97 0.002 125);--surface-tertiary:oklch(0.295 0.008 125);--surface-tertiary-foreground:oklch(0.97 0.002 125);--overlay:oklch(0.235 0.008 125);--overlay-foreground:oklch(0.97 0.002 125);--muted:oklch(0.76 0.005 125);--border:oklch(0.39 0.008 125);--separator:oklch(0.3 0.008 125);--scrollbar:oklch(0.97 0.002 125 / 0.15);--segment:oklch(0.3 0.07 130);--segment-foreground:oklch(0.97 0.002 125);--segment-edge:oklch(0.58 0.006 125);--default:oklch(0.32 0.008 125);--default-foreground:oklch(0.97 0.002 125);--default-hover:oklch(0.346 0.0078 125);--field-background:oklch(0.3 0.008 125);--field-foreground:oklch(0.97 0.002 125);--field-placeholder:oklch(0.7 0.005 125);--field-border:oklch(0.58 0.006 125);--field-border-hover:oklch(0.97 0.002 125);--field-border-focus:oklch(0.92 0.209 130);--accent:oklch(0.92 0.209 130);--accent-foreground:oklch(0.135 0.006 125);--accent-hover:oklch(0.8415 0.1887 129.98);--accent-soft:oklch(0.3 0.07 130);--accent-soft-foreground:oklch(0.97 0.002 125);--accent-soft-hover:oklch(0.34 0.07 130);--focus:oklch(0.92 0.209 130);--link:oklch(0.92 0.209 130);--academy-accent:oklch(0.92 0.209 130);--academy-accent-foreground:oklch(0.135 0.006 125);--academy-accent-soft:oklch(0.3 0.07 130);--academy-accent-soft-foreground:oklch(0.97 0.002 125);--mark:oklch(0.92 0.209 130);--keyline:oklch(0.52 0.15 134);--chart-accent:oklch(0.92 0.209 130);--success:oklch(0.74 0.13 178);--success-foreground:oklch(0.135 0.006 125);--success-soft:oklch(0.3 0.05 178);--success-soft-hover:oklch(0.34 0.06 178);--success-soft-foreground:oklch(0.97 0.002 125);--warning:oklch(0.82 0.13 70);--warning-foreground:oklch(0.135 0.006 125);--warning-soft:oklch(0.3 0.05 70);--warning-soft-hover:oklch(0.34 0.06 70);--warning-soft-foreground:oklch(0.97 0.002 125);--warning-text:oklch(0.82 0.13 70);--danger:oklch(0.7 0.19 25);--danger-foreground:oklch(0.135 0.006 125);--danger-soft:oklch(0.3 0.05 25);--danger-soft-hover:oklch(0.34 0.06 25);--danger-soft-foreground:oklch(0.97 0.002 125);--backdrop:oklch(0.08 0.004 125 / 0.6);--radius:0.5rem;--field-radius:0.75rem;--field-border-width:1px;--field-shadow:0 0 0 0 transparent inset;--surface-shadow:0 0 0 1px var(--separator);--overlay-shadow:0 0 0 1px var(--border), 0 16px 32px -8px oklch(0 0 0 / 0.55);--surface-row-hover:color-mix(in oklab, var(--foreground) 9%, var(--surface));--surface-selected:color-mix(in oklab, var(--accent) 24%, var(--surface));--brand-mark:oklch(0.92 0.209 130);--certificate-gold:#c9a227;--certificate-silver:#9aa4ad;--certificate-bronze:#b87333;--certificate-navy:#1f3a5f;--settings-accent-account:oklch(0.92 0.209 130);--settings-accent-people:oklch(0.5 0.14 136);--settings-accent-money:oklch(0.83 0.15 82);--settings-accent-communication:oklch(0.97 0.002 125);--settings-accent-safety:oklch(0.83 0.15 82);--settings-accent-data:oklch(0.97 0.002 125);--glass-ground:oklch(0.145 0.006 125);--glass-mix:88%;--glass-blur:24px;--glass-saturate:1.5;--glass-hi:color-mix(in oklab, oklch(0.97 0.002 125) 5%, transparent);--glass-edge:color-mix(in oklab, oklch(0.97 0.002 125) 8%, oklch(0.145 0.006 125));--glass-muted:var(--muted);--glass-danger:var(--danger);--glass-link:var(--link);--scrim:color-mix(in oklch,var(--background) 55%,transparent)}
+
+body{margin:0}
+*{box-sizing:border-box}
+.scr{position:relative;overflow:hidden;background:var(--background);color:var(--foreground);font-family:Barlow,ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+.scr:lang(ar){font-family:Tajawal,'IBM Plex Sans Arabic',system-ui,sans-serif}
+.title{margin:0;font-family:'Barlow Condensed',Barlow,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+.scr:lang(ar) .title{font-family:Changa,Tajawal,sans-serif;font-style:normal;text-transform:none;font-weight:700;letter-spacing:0}
+.h2{margin:0;font-size:16px;font-weight:600}
+.lbl{margin:0;font-size:12px;line-height:1.3;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.scr:lang(ar) .lbl{letter-spacing:0;text-transform:none;font-size:12px}
+.muted{color:var(--muted)}
+.small{font-size:14px;line-height:1.45}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+p{margin:0}
+ul,ol{margin:0;padding:0;list-style:none}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.flip:dir(rtl){transform:scaleX(-1)}
+[dir=rtl] .flip{transform:scaleX(-1)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:20px}
+.float{background:var(--surface);border-radius:6px;box-shadow:var(--overlay-shadow)}
+.scrim{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* buttons */
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 16px;border-radius:4px;border:0;box-shadow:inset 0 0 0 1px var(--field-border);background:var(--surface);color:var(--foreground);font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;transition:background-color 140ms,box-shadow 140ms,color 140ms}
+.btn.sm{height:32px;padding:0 12px;font-size:14px}
+.btn:hover{background:var(--default)}
+.btn:active{background:var(--default)}
+.btn:focus-visible,.btn.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed;background:var(--surface)}
+.btn.quiet{box-shadow:none;background:transparent}
+.btn.quiet:hover,.btn.quiet:active{background:var(--default)}
+.btn.primary{background:var(--accent);color:var(--accent-foreground);border:1px solid var(--key-edge);box-shadow:inset 0 -3px 0 var(--key-edge);padding-bottom:3px}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.primary:active{box-shadow:inset 0 -1px 0 var(--key-edge);padding-bottom:1px;padding-top:2px}
+.btn.icon{width:32px;padding:0}
+.btn.icon.sm{width:32px}
+/* action link (C3), inside the product: arrow only moves */
+.alink{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--link);font-weight:600;font-size:14px;border-radius:4px}
+.alink:hover{color:var(--foreground)}
+.alink:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.alink .arr{transition:transform 140ms}
+.alink:hover .arr{transform:translateX(4px)}
+[dir=rtl] .alink:hover .arr{transform:scaleX(-1) translateX(4px)}
+/* status chips: pill, icon and word, one height */
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--default);color:var(--foreground)}
+.chip svg{flex-shrink:0}
+.chip.ok{background:var(--success-soft)}.chip.ok svg{color:var(--success)}
+.chip.warn{background:var(--warning-soft)}.chip.warn svg{color:var(--warning)}
+.chip.bad{background:var(--danger-soft)}.chip.bad svg{color:var(--danger)}
+/* fields (C4) */
+.field{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--field-border);border-radius:4px;background:var(--field-background);color:var(--foreground);font-size:16px}
+.field:focus-within,.field.is-focus{box-shadow:0 0 0 2px var(--focus);border-color:var(--focus)}
+.field input{all:unset;flex:1;min-width:0;font:inherit}
+.field .ph{color:var(--muted)}
+/* navigation */
+.nav a{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:4px;color:var(--foreground);text-decoration:none;font-size:14px}
+.nav a:hover{background:var(--surface-row-hover)}
+.nav a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent-soft-foreground);box-shadow:inset 0 0 0 1px var(--lit-edge);font-weight:600}
+/* source number [n] */
+.src{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;margin-inline-start:4px;border-radius:4px;border:1px solid var(--border);background:var(--surface-secondary);color:var(--foreground);font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;font-weight:500;line-height:1;vertical-align:2px;cursor:pointer;transition:background-color 140ms}
+.src::before{content:"";position:absolute;inset:-4px}
+.src:hover{background:var(--surface-row-hover)}
+.src:active{background:var(--glow-strong)}
+.src:focus-visible,.src.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.src[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-soft-foreground);border-color:var(--lit-edge);box-shadow:inset 0 0 0 1px var(--lit-edge);font-weight:600}
+.src+.src{margin-inline-start:4px}
+.src-run{white-space:nowrap}
+.phone .src{min-width:22px;height:22px;font-size:12px}
+.phone .src::before{inset:-11px}
+/* sources list rows */
+.srow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:8px;border-radius:4px;width:100%}
+.srow:hover{background:var(--surface-row-hover)}
+.srow:active{background:var(--glow-strong)}
+.srow:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.srow.lit{background:var(--accent-soft);color:var(--accent-soft-foreground);box-shadow:inset 0 0 0 1px var(--lit-edge);font-weight:600}
+.srow .n{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:4px;border:1px solid var(--border);background:var(--surface-secondary);font-family:'Geist Mono',ui-monospace,monospace;font-size:12px}
+.srow .kind{width:28px;height:28px;border-radius:4px;display:grid;place-items:center;background:var(--surface-secondary);color:var(--muted)}
+.srow .t{font-size:14px;font-weight:600;line-height:1.3}
+.srow .d{font-size:14px;color:var(--muted)}
+.disc{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 8px;border-radius:4px}
+.disc:hover{background:var(--surface-row-hover)}
+.disc:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* assistant answer */
+.ans p{font-size:16px;line-height:1.5}
+.ans p+p{margin-top:12px}
+.bubble{align-self:flex-end;max-width:80%;background:var(--surface-secondary);border-radius:6px;padding:8px 12px;font-size:14px}
+.kpi .v{font-family:'Barlow Condensed',Barlow,sans-serif;font-style:italic;font-weight:800;font-size:28px;line-height:1}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:start;padding:8px 12px;border-bottom:1px solid var(--separator)}
+.scr:lang(ar) .tbl th{letter-spacing:0;font-size:13px}
+.tbl td{padding:8px 12px;border-bottom:1px solid var(--separator)}
+.tbl tr:last-child td{border-bottom:0}
+/* phone */
+.phone{font-size:16px}
+.sbar{position:absolute;top:0;inset-inline:0;height:59px;display:flex;align-items:center;justify-content:space-between;padding-block:12px 0;padding-inline:32px;font-family:-apple-system,'SF Pro Text',Barlow,sans-serif;font-weight:600;font-size:17px;z-index:9}
+.island{position:absolute;top:11px;inset-inline:0;margin-inline:auto;width:126px;height:37px;border-radius:20px;background:var(--island);z-index:10}
+.homeind{position:absolute;bottom:8px;inset-inline:0;margin-inline:auto;width:134px;height:5px;border-radius:3px;background:var(--foreground);z-index:10}
+.tabbar{position:absolute;bottom:42px;inset-inline:16px;height:62px;border-radius:31px;background:color-mix(in oklab,var(--glass-ground) var(--glass-mix),transparent);backdrop-filter:blur(14px) saturate(1.8);-webkit-backdrop-filter:blur(14px) saturate(1.8);box-shadow:inset 0 1px 0 var(--glass-hi),var(--overlay-shadow);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--foreground);text-decoration:none;padding:6px 0;border-radius:24px}
+.tabbar a[aria-current=page]{color:var(--mark);background:var(--accent-soft)}
+.group{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.group .it{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 16px;border-bottom:1px solid var(--separator)}
+.group .it:last-child{border-bottom:0}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:var(--overlay-shadow)}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--border);margin:6px auto 0}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+
+.paper{--grass-volt:oklch(0.5 0.14 136);--ai-ink:var(--grass-volt);--ai-edge:color-mix(in oklab, var(--grass-volt) 60%, oklch(0.87 0.008 120))}
+.night{--volt:oklch(0.92 0.209 130);--ai-ink:var(--volt);--ai-edge:color-mix(in oklab, var(--volt) 60%, oklch(0.34 0.006 125))}
+.aimark{color:var(--ai-ink);flex-shrink:0}
+.scrim.sys-dim{background:var(--sys-dim);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* the AI streak while a turn runs: packages/academorix/brand/ai.css word for word; still under reduced motion */
+@keyframes ai-streak{0%,100%{transform:scaleX(0.3);opacity:0.5}40%{transform:scaleX(1);opacity:1}}
+.ai-mark-bars>rect{transform-box:fill-box;transform-origin:right center}
+.ai-thinking .ai-mark-bars>rect{animation:ai-streak var(--ai-streak-duration) var(--ai-streak-ease) infinite}
+.ai-thinking .ai-mark-bars>rect:nth-child(2){animation-delay:var(--ai-streak-stagger)}
+.ai-thinking .ai-mark-bars>rect:nth-child(3){animation-delay:calc(var(--ai-streak-stagger) * 2)}
+@keyframes caret{50%{opacity:0}}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--ai-ink);vertical-align:-2px;margin-inline-start:2px;animation:caret var(--duration-blink) var(--ease-blink) infinite}
+/* launcher: floating (landing, academy sites) */
+.launch{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:48px;padding-inline:12px 16px;border-radius:6px;background:var(--surface);border:1.5px solid var(--ai-edge);box-shadow:var(--overlay-shadow);font-weight:600;font-size:16px;color:var(--foreground);white-space:nowrap;transition:background-color 140ms}
+.launch:hover{background:var(--default)}
+.launch:active{background:var(--glow-strong)}
+.launch:focus-visible,.launch.is-focus{outline:2px solid var(--focus);outline-offset:3px}
+.launch[aria-expanded=true]{background:var(--accent-soft);border-color:var(--ai-ink)}
+.launch.solo{width:48px;padding:0;justify-content:center}
+.launch.glow{box-shadow:var(--overlay-shadow),0 0 0 6px color-mix(in oklch,var(--accent) 16%,transparent),0 0 36px 6px color-mix(in oklch,var(--accent) 30%,transparent)}
+.dock-end{position:absolute;bottom:24px;inset-inline-end:24px;z-index:6}
+/* launcher: the top bar (AssistantPill) in the console and Ops */
+.apill{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:4px;background:var(--surface);border:1.5px solid var(--ai-edge);font-weight:600;font-size:14px;color:var(--foreground);white-space:nowrap}
+.apill:hover{background:var(--default)}
+.apill:active{background:var(--glow-strong)}
+.apill:focus-visible,.apill.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.apill[aria-pressed=true]{background:var(--accent-soft);border-color:var(--ai-ink)}
+.tip{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:8;background:var(--foreground);color:var(--background);font-family:Geist,ui-sans-serif,system-ui,sans-serif;font-size:12px;line-height:1.4;font-weight:500;padding:4px 8px;border-radius:4px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tip kbd{font-family:'Geist Mono',ui-monospace,monospace;font-size:11px;opacity:.8}
+/* the panel */
+.wp{background:var(--surface);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.wp.float{border-radius:6px;box-shadow:var(--overlay-shadow)}
+.wp.dock{border-inline-start:1px solid var(--border)}
+.wh{display:flex;align-items:center;gap:8px;padding-block:8px;padding-inline:16px 8px;border-bottom:1px solid var(--separator);flex-shrink:0}
+.wh .nm{font-weight:600;flex:1;font-size:16px;line-height:1.4;white-space:nowrap}
+.wctx{display:flex;align-items:center;gap:6px;padding-block:8px 0;padding-inline:16px;flex-shrink:0;min-width:0}
+.ctx{display:inline-flex;align-items:center;gap:6px;height:28px;padding-inline:12px 4px;border-radius:999px;background:var(--surface-secondary);border:1px solid var(--border);font-size:14px;font-weight:500;min-width:0;max-width:100%}
+.ctx>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx svg{color:var(--muted);flex-shrink:0}
+.ctx .x{all:unset;cursor:pointer;flex-shrink:0;width:22px;height:22px;border-radius:999px;display:grid;place-items:center;color:var(--muted)}
+.ctx .x:hover{background:var(--surface-row-hover);color:var(--foreground)}
+.ctx .x:focus-visible,.ctx .x.is-focus{outline:2px solid var(--focus);outline-offset:1px}
+.wl{flex:1;min-height:0;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px;position:relative}
+.wl.end{justify-content:flex-end}
+.who{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.wc{padding-block:12px 16px;padding-inline:16px;border-top:1px solid var(--separator);display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.wf{display:flex;align-items:flex-end;gap:8px;min-height:44px;padding-block:6px;padding-inline:12px 6px;border:1px solid var(--field-border);border-radius:4px;background:var(--field-background)}
+.wf.is-focus{box-shadow:0 0 0 2px var(--focus);border-color:var(--focus)}
+.wf .tx{flex:1;padding:6px 0;font-size:16px}
+.wf .ph{color:var(--muted)}
+.phone .wf .tx{font-size:16px}
+.phone .wf{min-height:48px}
+.privacy{font-family:Geist,ui-sans-serif,system-ui,sans-serif;font-weight:500;font-size:12px;line-height:1.4;color:var(--muted)}
+.sugs{display:flex;flex-wrap:wrap;gap:8px}
+.sug{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:14px;font-weight:500}
+.sug:hover{background:var(--surface-row-hover)}
+.sug:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ill{display:block;border-radius:6px}
+.notice{display:flex;gap:12px;align-items:flex-start;padding-block:12px;padding-inline:14px 12px;border-radius:6px;border:1px solid var(--fb-edge);background:var(--fb-fill);color:var(--foreground);font-size:14px;line-height:1.45}
+.notice>svg{color:var(--fb-icon);margin-top:2px}
+.notice .t{font-weight:600;font-size:14px;line-height:1.35;color:var(--fb-title)}
+.hcard{border:1px solid var(--border);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px;background:transparent}
+.hcard .amt{font-family:'Barlow Condensed',Barlow,sans-serif;font-style:italic;font-weight:800;font-size:28px;line-height:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.capt{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:16px;line-height:1.4;font-weight:600}
+.capt::before{content:"";width:5px;height:16px;background:var(--ai-ink);transform:skewX(-12deg);flex-shrink:0}
+.capt span{font-weight:400;color:var(--muted);font-size:14px}
+.topbar{display:flex;align-items:center;gap:12px;height:56px;padding-inline:24px 16px;flex-shrink:0;background:color-mix(in oklab,var(--glass-ground) var(--glass-mix),transparent);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));box-shadow:inset 0 1px 0 var(--glass-hi);border-bottom:1px solid var(--glass-edge)}
+.crumb{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.crumb b{color:var(--foreground);font-weight:600}
+.lnav{display:flex;align-items:center;gap:4px}
+.lnav a{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:4px;color:var(--foreground);text-decoration:none;font-size:16px;font-weight:500}
+.lnav a:hover{background:var(--surface-row-hover)}
+.lnav a[aria-current=page]{background:var(--accent-soft);color:var(--accent-soft-foreground);box-shadow:inset 0 0 0 1px var(--lit-edge);font-weight:600}
+.fcard{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.fcard .pic{aspect-ratio:7/4;overflow:hidden}
+.fcard .pic svg{width:100%;height:100%;display:block}
+.fcard .bd{padding:16px 20px 20px;display:flex;flex-direction:column;gap:6px}
+.stat{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.stat.ok svg{color:var(--success)}.stat.warn svg{color:var(--warning)}.stat.bad svg{color:var(--danger)}
+.avt{width:28px;height:28px;border-radius:4px;background:var(--accent);color:var(--accent-foreground);display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0}
+.night .avt.alt{background:var(--accent-soft);color:var(--foreground)}
+.paper .avt.alt{background:var(--accent-soft);color:var(--foreground)}
+.hdrbtn{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:999px;display:grid;place-items:center;background:var(--surface);border:1.5px solid var(--ai-edge)}
+.hdrbtn[aria-expanded=true]{background:var(--accent-soft);border-color:var(--ai-ink)}
+
+/* ---- e1f, ACA-2942 board fix (1 Dec 2026) ---- */
+.tabbar a{font-size:11px}
+.pcut{overflow:hidden;border-radius:14px 14px 0 0}
+.phone .sheet .wc{padding-bottom:34px}
+.wp-dock{position:absolute;bottom:88px;inset-inline-end:24px;z-index:7}
+.hcard{padding:16px;gap:8px}
+.scr:lang(ar) .nav a{height:auto;min-height:32px;padding-block:4px}
+bdi{white-space:nowrap}
+.hc-art p{font-size:16px;line-height:1.5}
+.hc-art li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.5}
+.hc-art li svg{flex-shrink:0;margin-top:4px;color:var(--success)}
+/* Arabic type: body-ar 17 on 1.8, small-ar 15 on 1.7 (ui.md 5g.9 and the type scale; packages/academorix/brand/tokens.css) */
+.scr:lang(ar){font-size:17px;line-height:1.8}
+.scr:lang(ar) .ans p,.scr:lang(ar) .bubble,.scr:lang(ar) .notice,.scr:lang(ar) .notice .t,.scr:lang(ar) .wf .tx,.scr:lang(ar) .field,.scr:lang(ar) .hc-art p,.scr:lang(ar) .hc-art li{font-size:17px;line-height:1.8}
+.scr:lang(ar) .small,.scr:lang(ar) .who,.scr:lang(ar) .privacy,.scr:lang(ar) .kv,.scr:lang(ar) .hint,.scr:lang(ar) .crumb,.scr:lang(ar) .tbl,.scr:lang(ar) .srow .d,.scr:lang(ar) .srow .t,.scr:lang(ar) .stat,.scr:lang(ar) .tip{font-size:15px;line-height:1.7}
+.scr:lang(ar) .btn,.scr:lang(ar) .btn.sm,.scr:lang(ar) .sug,.scr:lang(ar) .ctx,.scr:lang(ar) .chip,.scr:lang(ar) .nav a,.scr:lang(ar) .lnav a,.scr:lang(ar) .apill,.scr:lang(ar) .disc,.scr:lang(ar) .alink{font-size:15px}
+.scr:lang(ar) .h2,.scr:lang(ar) .wh .nm,.scr:lang(ar) .launch,.scr:lang(ar) .capt{font-size:17px;line-height:1.6}
+.scr:lang(ar) .avt{font-size:15px}
+.scr:lang(ar) .tabbar a{font-size:12px;line-height:1.3}
+.scr:lang(ar) .kpi .v,.scr:lang(ar) .hcard .amt{font-family:Changa,Tajawal,sans-serif;font-style:normal;font-weight:700}
+.scr:lang(ar) .kpi .v{font-size:28px;line-height:1.4}
+/* ---- e1g, ACA-2942 second board fix (1 Dec 2026) ---- */
+/* Arabic text in the phone inherits body-ar 17 on 1.8 (no one-off sizes) */
+.scr:lang(ar) .phone{font-size:17px;line-height:1.8}
+/* the page lead: body-lg; Arabic body-lg-ar 19 on 1.8 (packages/academorix/brand/tokens.css) */
+.lead{font-size:18px;line-height:1.5}
+.scr:lang(ar) .lead{font-size:19px;line-height:1.8}
+/* a tooltip sits below its control when there is no room above: 6 px gap, centred (ui.md 5g.5) */
+.tip{top:calc(100% + 6px);inset-inline:0;margin-inline:auto;width:max-content}
+/* ---- e1h, ACA-2942 third board fix (1 Dec 2026) ---- */
+/* board-local colour values, declared once (README, Tokens) */
+.scr{--island:oklch(0 0 0);--sys-dim:oklch(0 0 0 / 0.3)}
+/* the top-bar pill shows no key cap on its face; its tooltip sits beside it, outside the button */
+.apill-at{position:relative;display:inline-flex}
+/* a KPI tile sets words in the body face; only a figure takes the display face (kpiValueKind, ui.md 5g.1) */
+.kpi .v.words{font-family:inherit;font-style:normal;font-weight:600;font-size:16px;line-height:1.4;text-transform:none}
+.scr:lang(ar) .kpi .v.words{font-family:inherit;font-weight:700;font-size:17px;line-height:1.6}
+/* ---- e1i, ACA-2942 fourth board fix (1 Dec 2026) ---- */
+/* the key edge, the selected ring and the pressed glow, word for word from packages/figentra/theming/css/controls.css (light block, dark block) */
+.paper{--key-edge:var(--keyline);--lit-edge:color-mix(in oklab, var(--accent) 50%, var(--accent-soft));--glow:color-mix(in oklab, var(--accent-soft) 42%, transparent);--glow-strong:color-mix(in oklab, var(--accent-soft) 80%, transparent)}
+.night{--key-edge:color-mix(in oklab, var(--accent) 55%, oklch(0 0 0));--lit-edge:color-mix(in oklab, var(--accent) 40%, var(--accent-soft));--glow:color-mix(in oklab, var(--accent-soft) 38%, transparent);--glow-strong:color-mix(in oklab, var(--accent-soft) 70%, transparent)}
+/* C1, the ledge (controls.css .button--primary): the keyline all round (1.5 px, inset), a 3 px ledge inside the height, travelling down when pressed */
+.btn.primary{border-style:solid;border-color:transparent transparent var(--key-edge) transparent;border-width:0 0 3px 0;background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--key-edge);padding-top:0;padding-bottom:0;transition:border-width 90ms ease-out,background-color 100ms ease-out,box-shadow 90ms ease-out}
+.btn.primary:active{border-width:3px 0 0 0;box-shadow:inset 0 0 0 1.5px var(--key-edge);padding-top:0;padding-bottom:0}
+/* the phone's main action has no ledge (ui.md C1): a solid key, no edge, no travel */
+.phone .btn.primary,.phone .btn.primary:active{border-width:0;box-shadow:none}
+/* controls set their own line so the label sits in the middle of the 36 / 44 px box; running text keeps body 1.8 in Arabic */
+.btn,.sug,.ctx,.chip,.apill,.launch,.lnav a,.disc,.alink,.wf .tx{line-height:1.25}
+.scr:lang(ar) :is(.btn,.btn.sm,.sug,.ctx,.chip,.apill,.launch,.lnav a,.disc,.alink){line-height:1.25}
+.scr:lang(ar) .wf .tx,.scr:lang(ar) .phone .wf .tx{line-height:1.25}
+.wf{align-items:center}
+/* the home indicator stays above a sheet and its dimming, as on iOS */
+.homeind{z-index:20}
+/* a date never breaks, like money */
+.nw{white-space:nowrap}
+/* ---- e1j, ACA-2942 merged fix (1 Dec 2026): every value from the code on development ---- */
+/* board-local copies of code tokens: packages/academorix/brand/tokens.css (radius-mark, ease-burst, blink) and ai.css (the streak) */
+.scr{--radius-mark:2px;--ease-burst:cubic-bezier(0.16, 1, 0.3, 1);--duration-blink:1000ms;--ease-blink:steps(1);--ai-streak-duration:900ms;--ai-streak-stagger:80ms;--ai-streak-ease:var(--ease-burst)}
+/* the feedback family (apps/web/styles/land.css .lk-toast, packages/academorix/ui/css/feedback.css): soft fill, one fine edge, the status tone */
+.notice{--fb-fill:var(--overlay);--fb-edge:var(--separator);--fb-icon:var(--muted);--fb-title:var(--foreground)}
+.notice.ok,.chip.ok{--fb-fill:var(--success-soft);--fb-edge:color-mix(in oklch, var(--success-soft-foreground) 25%, transparent);--fb-icon:var(--success-soft-foreground);--fb-title:var(--success-soft-foreground)}
+.notice.warn,.chip.warn{--fb-fill:var(--warning-soft);--fb-edge:color-mix(in oklch, var(--warning-soft-foreground) 30%, transparent);--fb-icon:var(--warning-soft-foreground);--fb-title:var(--warning-soft-foreground)}
+.notice.bad,.chip.bad{--fb-fill:var(--danger-soft);--fb-edge:color-mix(in oklch, var(--danger-soft-foreground) 30%, transparent);--fb-icon:var(--danger-soft-foreground);--fb-title:var(--danger-soft-foreground)}
+.night :is(.notice,.chip).ok{--fb-icon:var(--success);--fb-title:var(--foreground)}
+.night :is(.notice,.chip).warn{--fb-icon:var(--warning);--fb-title:var(--foreground)}
+.night :is(.notice,.chip).bad{--fb-icon:var(--danger);--fb-title:var(--foreground)}
+.chip:is(.ok,.warn,.bad){background:var(--fb-fill);color:var(--fb-title);box-shadow:inset 0 0 0 1px var(--fb-edge)}
+.chip:is(.ok,.warn,.bad) svg{color:var(--fb-icon)}
+.paper .stat.ok svg{color:var(--success-soft-foreground)}.paper .stat.warn svg{color:var(--warning-soft-foreground)}.paper .stat.bad svg{color:var(--danger-soft-foreground)}
+/* every interactive class has every state (ui.md 5e): hover one tint, pressed one step further (rows, sources and the launchers: --glow-strong), focus 2 px ring 2 px off */
+.alink:active{color:var(--foreground);text-decoration:underline;text-underline-offset:3px}
+.disc:active,.nav a:active,.lnav a:active,.sug:active,.ctx .x:active,.hdrbtn:active,.tabbar a:active{background:var(--glow-strong)}
+.lnav a:focus-visible,.tabbar a:focus-visible,.hdrbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sug:hover,.ctx .x:hover,.hdrbtn:hover{background:var(--default)}
+.tabbar a:hover{background:var(--glow)}
+.field:hover,.wf:hover{border-color:var(--field-border-hover)}
+.ctx .x:focus-visible,.ctx .x.is-focus,.alink:focus-visible,.disc:focus-visible,.sug:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hdrbtn[aria-expanded=true]:hover,.launch[aria-expanded=true]:hover,.apill[aria-pressed=true]:hover,.nav a[aria-current=page]:hover,.lnav a[aria-current=page]:hover{background:var(--accent-soft-hover)}
+/* the chosen tab on the phone: the accent tint with its ring and the strong weight (ui.md "Selected / current") */
+.tabbar a[aria-current=page]{background:var(--accent-soft);color:var(--accent-soft-foreground);box-shadow:inset 0 0 0 1px var(--lit-edge);font-weight:600}
+/* Send and Stop sit in the composer's one frame without a frame of their own (ui.md L14) */
+.wf .btn{box-shadow:none;background:transparent}
+.wf .btn:hover,.wf .btn:active{background:var(--default)}
+.wf .btn[aria-disabled=true],.wf .btn:disabled{background:transparent}
+/* the landing header's action is land.css .lk-head-cta: the lime key with a 1.5 px keyline round it, 120 px wide, no ledge */
+.btn.primary.cta,.btn.primary.cta:active{min-width:120px;border-width:0;box-shadow:0 0 0 1.5px var(--keyline)}
+/* 44 px touch targets on the phone and the 390 px sheet (ui.md 5g.2; controls-rows.css C9) */
+:is(.phone,.touch) :is(.btn,.btn.sm,.sug){min-height:44px}
+:is(.phone,.touch) .btn.icon{min-width:44px}
+:is(.phone,.touch) .alink{min-height:44px}
+:is(.phone,.touch) .ctx .x{position:relative}
+:is(.phone,.touch) .ctx .x::before{content:"";position:absolute;inset:-11px}
+@media (max-width:767px){.btn,.btn.sm,.sug{min-height:44px}.btn.icon{min-width:44px}.ctx .x{position:relative}.ctx .x::before{content:"";position:absolute;inset:-11px}}
+/* type from tokens (packages/academorix/brand/tokens.css): label 12 / 1.3; label-ar 13 / 1.5; title 28 / 1; title-ar 28 / 1.4; h3 16 / 600; body 16 / 1.5 on the phone */
+.scr:lang(ar) .lbl,.scr:lang(ar) .tbl th{font-size:13px;line-height:1.5;font-weight:500}
+.tbl th{font-size:11px}
+.phone .ans p,.phone .bubble{font-size:16px;line-height:1.5}
+.scr:lang(ar) .phone .ans p,.scr:lang(ar) .phone .bubble{font-size:17px;line-height:1.8}
+.scr:lang(ar) .title{line-height:1.4}
+.scr:lang(ar) .h2{font-weight:700}
+/* the attendance track is a mark: 2 px */
+.track{border-radius:var(--radius-mark)}
+/* the console rail foot: Pinned and Recent, folded (ui.md 5g.3) */
+.railfoot{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding-top:12px;border-top:1px solid var(--separator)}
+.railfoot .disc{height:32px;padding:0 12px;color:var(--muted);font-weight:600}
+/* Back and Forward before the breadcrumb (ui.md 5g.3) */
+.histnav{display:inline-flex;gap:4px}
+/* the phone list pads its last row clear of the floating tab bar: the 34 pt inset, 8 pt, the 62 pt bar, 8 pt (ui.md 5g.12) */
+.tabclear{padding-bottom:calc(34px + 8px + 62px + 8px)!important}
+/* the scroll edge (ui.md, frames: one board per flow): the log runs under the sheet's header, which turns to the system glass */
+.scrolled{position:relative}
+.scrolled :is(.wh,.wctx){position:relative;z-index:2;background:color-mix(in oklab,var(--surface) var(--glass-mix),transparent);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate))}
+.scrolled .wctx{padding-bottom:8px;border-bottom:1px solid var(--glass-edge)}
+.scrolled .wl{margin-top:-96px;padding-top:80px}
+/* StatesWeb: a component on the stage (ui.md, frames: a surface panel, radius 16, padding 24, the page's own theme) */
+.stage{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+/* StatesPhone: the one phone frame (apps/web/styles/land.css .ld-phoneframe, ui.md "Frame polish"), the 390 x 844 screen at 375 x 812:
+   screen corner 53, island 121 x 36, top inset 57; a thin titanium bezel, slim side buttons, one two-layer hardware shadow; cut by the card at 790 */
+.paper{--bezel:#0b0b0c;--bezel-edge:color-mix(in oklch, #8a8a86 70%, #0b0b0c);--bezel-inner:#1b1b1c;--hw-shadow:0 1px 2px oklch(0 0 0 / 0.18), 0 24px 48px -16px oklch(0 0 0 / 0.38)}
+.night{--bezel:#0b0b0c;--bezel-edge:color-mix(in oklch, #a9a9a4 80%, #0b0b0c);--bezel-inner:#242425;--hw-shadow:0 1px 2px oklch(0 0 0 / 0.3), 0 24px 48px -16px oklch(0 0 0 / 0.6)}
+.pcut{width:395px;height:790px;overflow:visible;border-radius:0;clip-path:inset(-56px -56px 0 -56px)}
+.pbody{position:relative;padding:10px;border-radius:63px;background:var(--bezel);box-shadow:inset 0 0 0 1.8px var(--bezel-edge),inset 0 0 0 3px var(--bezel-inner),var(--hw-shadow)}
+.pbody::before,.pbody::after{content:"";position:absolute;width:3.6px;border-radius:1.8px;background:var(--bezel-edge)}
+.pbody::before{left:-2.8px;top:95px;height:87px;clip-path:polygon(0 0,100% 0,100% 42%,0 42%,0 58%,100% 58%,100% 100%,0 100%)}
+.pbody::after{right:-2.8px;top:127px;height:59px}
+.phone.s375{position:relative;width:375px;height:812px;overflow:hidden;border-radius:53px;background:var(--background)}
+.s375 .island{top:11px;width:121px;height:36px;border-radius:18px}
+.s375 .sbar{height:57px}
+.s375 .homeind{width:129px}
+.wctx{gap:4px}
+.scr:lang(ar) .capt span{font-size:15px}
+/* the phone sheet at its 60 % detent keeps the intro, the two 44 px suggestions and the composer inside the log in both languages */
+.phone .wl{padding-block:12px}
+.phone .wl>.col[style*="margin-block:auto"]{gap:8px!important}
+.kv{margin:0}
+.caret{margin-inline-start:4px}
+.btn{flex-shrink:0}
+.scr:lang(ar) :is(.src,.srow .n){font-size:13px}
+/* Arabic captions and tooltips keep the Arabic family (caption-ar names IBM Plex Sans Arabic; the boards load Tajawal) */
+.scr:lang(ar) :is(.privacy,.tip){font-family:Tajawal,'IBM Plex Sans Arabic',system-ui,sans-serif}
+</style>
+</helmet>
+<div class="scr night" lang="ar" dir="rtl" style="width:1440px;height:900px">
+<header class="row" style="height:72px;padding-inline:48px;gap:24px"><a href="#" aria-label="أكاديموريكس" style="display:block"><svg class="" style="height:30px;width:auto;display:block" xmlns="http://www.w3.org/2000/svg" viewBox="-6.92 0 336.92 80" role="img" aria-label="أكاديموريكس" lang="ar"><title>أكاديموريكس</title><polygon points="304.7,14,320.33,14,329.95,62.1,314.32,62.1" fill="#B5FF56"/><path transform="translate(-2.92 56)" d="M57.86 -8.46L66.36 -8.46L66.36 0.00L49.63 0.00ZM15.79 11.28Q11.94 11.28 9.42 10.74Q6.91 10.20 5.45 8.91Q4.00 7.61 3.41 5.33Q2.82 3.06 2.82 -0.42Q2.82 -2.16 2.96 -3.83Q3.10 -5.50 3.43 -7.14Q3.76 -8.79 4.28 -10.39L11.75 -9.26Q11.14 -7.33 10.74 -5.50Q10.34 -3.67 10.34 -1.83Q10.34 -0.38 10.43 0.70Q10.53 1.79 10.76 2.82L16.92 2.82Q19.04 2.82 20.19 2.33Q21.34 1.83 21.34 0.33L21.34 -17.86L28.86 -17.86L28.86 -0.42Q28.86 3.01 28.34 5.29Q27.82 7.57 26.46 8.88Q25.10 10.20 22.51 10.74Q19.93 11.28 15.79 11.28ZM49.63 0.00Q46.06 0.00 43.78 -0.56Q41.50 -1.13 40.23 -2.47Q38.96 -3.81 38.47 -6.18Q37.98 -8.55 37.98 -12.13L37.98 -17.86L45.50 -17.86L45.50 -10.95Q45.50 -9.45 46.41 -8.95Q47.33 -8.46 48.97 -8.46L54.19 -8.46Q54.43 -9.16 54.52 -10.06Q54.61 -10.95 54.61 -12.13Q54.61 -14.34 54.24 -16.50Q53.86 -18.66 53.25 -20.96L60.72 -22.09Q61.29 -20.59 61.59 -19.04Q61.90 -17.48 62.02 -15.86Q62.13 -14.24 62.13 -12.60Q62.13 -7.61 60.72 -4.89Q59.31 -2.16 56.52 -1.08Q53.72 0.00 49.63 0.00ZM32.43 0.00L28.86 0.00L28.86 -8.46L34.50 -8.46Q36.14 -8.46 37.06 -8.95Q37.98 -9.45 37.98 -10.95L37.98 -17.86L45.50 -17.86L45.50 -12.13Q45.50 -8.55 44.98 -6.18Q44.46 -3.81 43.10 -2.47Q41.74 -1.13 39.15 -0.56Q36.57 0.00 32.43 0.00ZM96.30 -8.46L100.53 -8.46L100.53 0.00L96.30 0.00ZM64.48 0.00L64.48 -8.46L88.78 -8.46L88.78 -13.16L74.87 -13.16Q72.15 -13.16 70.66 -14.73Q69.18 -16.31 69.18 -19.22Q69.18 -21.06 69.75 -23.15Q70.31 -25.24 71.32 -27.38Q72.33 -29.52 73.70 -31.47Q75.06 -33.42 76.66 -34.92L82.63 -31.68Q81.78 -30.93 80.79 -29.66Q79.81 -28.39 78.87 -26.91Q77.93 -25.43 77.24 -24.04Q76.56 -22.65 76.33 -21.62L86.90 -21.62Q90.52 -21.62 92.57 -20.77Q94.61 -19.93 95.46 -17.88Q96.30 -15.84 96.30 -12.22L96.30 0.00ZM98.65 0.00L98.65 -8.46L105.70 -8.46L105.70 -22.09L113.22 -22.09L113.22 0.00ZM102.27 11.47Q101.52 11.47 100.58 10.76Q99.64 10.06 98.94 9.09Q98.23 8.13 98.23 7.43Q98.23 6.67 98.91 5.76Q99.59 4.84 100.53 4.16Q101.47 3.48 102.23 3.48Q103.02 3.48 103.94 4.16Q104.86 4.84 105.54 5.76Q106.22 6.67 106.22 7.47Q106.22 8.18 105.52 9.12Q104.81 10.06 103.89 10.76Q102.98 11.47 102.27 11.47ZM111.25 11.47Q110.50 11.47 109.56 10.76Q108.62 10.06 107.91 9.09Q107.21 8.13 107.21 7.43Q107.21 6.67 107.89 5.76Q108.57 4.84 109.51 4.16Q110.45 3.48 111.20 3.48Q112.00 3.48 112.92 4.16Q113.83 4.84 114.52 5.76Q115.20 6.67 115.20 7.47Q115.20 8.18 114.49 9.12Q113.79 10.06 112.87 10.76Q111.95 11.47 111.25 11.47ZM120.04 13.39L117.31 6.63Q119.19 5.83 120.13 4.98Q121.07 4.14 121.42 2.68Q121.78 1.22 121.78 -1.32L121.78 -22.09L129.30 -22.09L129.30 -1.32Q129.30 2.68 128.38 5.45Q127.46 8.22 125.44 10.13Q123.42 12.03 120.04 13.39ZM155.10 -8.46L163.09 -8.46L163.09 0.00L155.10 0.00ZM145.23 0.00Q142.55 0.00 140.58 -0.68Q138.60 -1.36 137.36 -2.80Q136.11 -4.23 135.50 -6.46Q134.89 -8.70 134.89 -11.75Q134.89 -14.62 135.62 -16.71Q136.35 -18.80 137.83 -20.14Q139.31 -21.48 141.63 -22.14Q143.96 -22.80 147.11 -22.80Q150.73 -22.80 153.34 -22.37Q155.95 -21.95 158.39 -20.91L158.39 -8.46L154.16 0.00ZM149.04 -8.46Q150.07 -8.46 150.47 -8.84Q150.87 -9.21 150.87 -10.25L150.87 -14.34L145.65 -14.34Q144.06 -14.34 143.47 -13.96Q142.88 -13.58 142.88 -12.55L142.88 -8.46ZM147.91 13.30L142.83 7.75Q144.67 6.20 146.15 4.25Q147.63 2.30 148.68 0.16Q149.74 -1.97 150.31 -4.16Q150.87 -6.34 150.87 -8.46L158.39 -8.46Q158.39 -5.59 157.64 -2.66Q156.89 0.28 155.52 3.10Q154.16 5.92 152.23 8.51Q150.31 11.09 147.91 13.30ZM191.71 -8.46L195.94 -8.46L195.94 0.00L191.71 0.00ZM181.84 -22.80Q185.27 -22.80 187.44 -21.93Q189.60 -21.06 190.66 -19.25Q191.71 -17.44 191.71 -14.57L191.71 0.00L161.21 0.00L161.21 -8.46L184.19 -8.46L184.19 -14.15Q183.58 -14.24 182.76 -14.29Q181.94 -14.34 180.90 -14.34Q178.65 -14.34 176.34 -14.03Q174.04 -13.72 171.60 -13.11L168.64 -20.59Q170.75 -21.34 172.94 -21.83Q175.12 -22.32 177.35 -22.56Q179.59 -22.80 181.84 -22.80ZM169.76 -2.44Q168.31 -4.09 167.79 -6.42Q167.27 -8.74 167.27 -11.89Q167.27 -14.19 167.63 -16.19Q167.98 -18.19 168.64 -20.59L176.49 -18.99Q175.69 -16.78 175.24 -15.20Q174.79 -13.63 174.79 -11.89Q174.79 -10.01 174.91 -8.86Q175.03 -7.71 175.33 -6.89Q175.64 -6.06 176.16 -5.17ZM194.06 0.00L194.06 -8.46L201.11 -8.46L201.11 -22.09L208.63 -22.09L208.63 0.00ZM197.68 11.47Q196.93 11.47 195.99 10.76Q195.05 10.06 194.35 9.09Q193.64 8.13 193.64 7.43Q193.64 6.67 194.32 5.76Q195.00 4.84 195.94 4.16Q196.88 3.48 197.64 3.48Q198.43 3.48 199.35 4.16Q200.27 4.84 200.95 5.76Q201.63 6.67 201.63 7.47Q201.63 8.18 200.93 9.12Q200.22 10.06 199.30 10.76Q198.39 11.47 197.68 11.47ZM206.66 11.47Q205.91 11.47 204.97 10.76Q204.03 10.06 203.32 9.09Q202.62 8.13 202.62 7.43Q202.62 6.67 203.30 5.76Q203.98 4.84 204.92 4.16Q205.86 3.48 206.61 3.48Q207.41 3.48 208.33 4.16Q209.24 4.84 209.93 5.76Q210.61 6.67 210.61 7.47Q210.61 8.18 209.90 9.12Q209.20 10.06 208.28 10.76Q207.36 11.47 206.66 11.47ZM212.86 0.00L212.86 -8.46L225.98 -8.46Q225.65 -10.25 225.22 -11.44Q224.80 -12.64 224.21 -13.35Q223.63 -14.05 222.76 -14.34Q221.89 -14.62 220.67 -14.62Q219.26 -14.62 217.80 -14.45Q216.34 -14.29 215.12 -14.01L213.05 -22.18Q214.56 -22.61 216.60 -22.84Q218.64 -23.08 220.67 -23.08Q223.30 -23.08 225.25 -22.63Q227.20 -22.18 228.66 -21.13Q230.11 -20.07 231.22 -18.19Q232.32 -16.31 233.21 -13.47Q234.11 -10.62 235.00 -6.58L235.00 0.00ZM240.64 0.00L240.64 -29.61L248.16 -29.61L248.16 -8.46L252.39 -8.46L252.39 0.00ZM250.51 0.00L250.51 -8.46L274.81 -8.46L274.81 -13.16L260.90 -13.16Q258.17 -13.16 256.69 -14.73Q255.21 -16.31 255.21 -19.22Q255.21 -21.06 255.77 -23.15Q256.34 -25.24 257.35 -27.38Q258.36 -29.52 259.72 -31.47Q261.09 -33.42 262.68 -34.92L268.65 -31.68Q267.81 -30.93 266.82 -29.66Q265.83 -28.39 264.89 -26.91Q263.95 -25.43 263.27 -24.04Q262.59 -22.65 262.35 -21.62L272.93 -21.62Q276.55 -21.62 278.59 -20.77Q280.64 -19.93 281.48 -17.88Q282.33 -15.84 282.33 -12.22L282.33 0.00ZM288.91 0.00L288.91 -22.09L296.43 -22.09L296.43 0.00ZM294.55 -32.43L298.22 -33.42L298.22 -29.99L287.12 -27.02L287.12 -30.41L288.82 -30.88Q288.67 -31.40 288.60 -31.91Q288.53 -32.43 288.53 -33.13Q288.53 -35.58 289.57 -37.01Q290.60 -38.45 292.48 -39.17Q294.36 -39.90 296.85 -40.14L296.85 -36.24Q295.72 -36.10 294.88 -35.88Q294.03 -35.67 292.95 -35.30L292.95 -33.32Q292.95 -32.62 293.30 -32.41Q293.66 -32.20 294.55 -32.43Z" fill="#F5F5F4"/></svg></a><nav class="lnav" aria-label="الرئيسية" style="flex:1"><a href="#">المنتج<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" data-icon="gravity:chevron-down"><path fill="currentColor" fill-rule="evenodd" d="M2.97 5.47a.75.75 0 0 1 1.06 0L8 9.44l3.97-3.97a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></a><a href="#" aria-current="page"><svg class="flip aimark" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style=""><g class="ai-mark-bars" transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"/><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"/><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"/></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"/></svg>الذكاء الاصطناعي</a><a href="#">الحلول<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" data-icon="gravity:chevron-down"><path fill="currentColor" fill-rule="evenodd" d="M2.97 5.47a.75.75 0 0 1 1.06 0L8 9.44l3.97-3.97a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></a><a href="#">الأسعار</a><a href="#">الموارد<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" data-icon="gravity:chevron-down"><path fill="currentColor" fill-rule="evenodd" d="M2.97 5.47a.75.75 0 0 1 1.06 0L8 9.44l3.97-3.97a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></a><a href="#">الشركة<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" data-icon="gravity:chevron-down"><path fill="currentColor" fill-rule="evenodd" d="M2.97 5.47a.75.75 0 0 1 1.06 0L8 9.44l3.97-3.97a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></a></nav><div class="row" style="gap:8px"><button type="button" class="btn quiet" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" data-icon="gravity:globe"><path fill="currentColor" fill-rule="evenodd" d="M9.208 12.346c-.485 1-.953 1.154-1.208 1.154s-.723-.154-1.208-1.154c-.372-.768-.647-1.858-.749-3.187a21 21 0 0 0 3.914 0c-.102 1.329-.377 2.419-.75 3.187m.788-4.699C9.358 7.714 8.69 7.75 8 7.75s-1.358-.036-1.996-.103c.037-1.696.343-3.075.788-3.993C7.277 2.654 7.745 2.5 8 2.5s.723.154 1.208 1.154c.445.918.75 2.297.788 3.993m1.478 1.306c-.085 1.516-.375 2.848-.836 3.874a5.5 5.5 0 0 0 2.843-4.364c-.621.199-1.295.364-2.007.49m1.918-2.043c-.572.204-1.21.379-1.901.514-.056-1.671-.354-3.14-.853-4.251a5.5 5.5 0 0 1 2.754 3.737m-8.883.514c.056-1.671.354-3.14.853-4.251A5.5 5.5 0 0 0 2.608 6.91c.572.204 1.21.379 1.901.514M2.52 8.463a5.5 5.5 0 0 0 2.843 4.364c-.46-1.026-.75-2.358-.836-3.874a15.5 15.5 0 0 1-2.007-.49M15 8A7 7 0 1 0 1 8a7 7 0 0 0 14 0" clip-rule="evenodd"/></svg>العربية</button><a href="#" class="btn quiet">تسجيل الدخول</a><a href="#" class="btn primary cta">احجز عرضًا</a></div></header><main style="padding:48px 48px 0;display:flex;flex-direction:column;gap:40px"><div class="col" style="gap:12px;max-width:760px"><p class="lbl">أكاديموريكس AI</p><h1 class="title" style="font-size:64px">إجابات بحسب دورك</h1><p class="muted lead">يقرأ أكاديموريكس AI ما يسمح به دورك فقط، ويُظهر مصادر إجاباته.</p></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:1344px"><article class="fcard"><div class="pic"><svg class="flip" style="" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 240"><rect width="280" height="240" fill="#141c0c"/><g transform="translate(21.16 0) skewX(-10)"><rect x="32" y="20" width="16" height="40" fill="#24361a"/><rect x="220" y="20" width="16" height="60" fill="#24361a"/><rect x="230" y="150" width="16" height="60" fill="#24361a"/><rect x="40" y="182" width="16" height="40" fill="#24361a"/><rect x="28" y="90" width="40" height="14" fill="#6e9432"/><rect x="12" y="118" width="56" height="14" fill="#8fbf3f"/><rect x="36" y="146" width="32" height="14" fill="#6e9432"/><rect x="86" y="58" width="108" height="146" rx="8" fill="#b5ff56"/><rect x="114" y="44" width="52" height="32" rx="4" fill="#8fbf3f"/><polyline points="110,136 132,158 170,112" fill="none" stroke="#10180a" stroke-width="16" stroke-linejoin="miter" stroke-linecap="butt"/></g></svg></div><div class="bd"><h2 class="h2">يعرف من حضر</h2><p class="small muted">اسأل عن الحضور والحصص والفرق، واحصل على الإجابة مع سجلاتها.</p></div></article><article class="fcard"><div class="pic"><svg class="flip" style="" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 240"><rect width="280" height="240" fill="#141c0c"/><g transform="translate(21.16 0) skewX(-10)"><rect x="32" y="20" width="16" height="40" fill="#24361a"/><rect x="220" y="20" width="16" height="60" fill="#24361a"/><rect x="230" y="150" width="16" height="60" fill="#24361a"/><rect x="40" y="182" width="16" height="40" fill="#24361a"/><rect x="28" y="90" width="40" height="14" fill="#6e9432"/><rect x="12" y="118" width="56" height="14" fill="#8fbf3f"/><rect x="36" y="146" width="32" height="14" fill="#6e9432"/><rect x="90" y="176" width="104" height="24" rx="12" fill="#b5ff56"/><rect x="100" y="144" width="104" height="24" rx="12" fill="#8fbf3f"/><rect x="84" y="112" width="104" height="24" rx="12" fill="#b5ff56"/><rect x="98" y="80" width="104" height="24" rx="12" fill="#8fbf3f"/><rect x="90" y="48" width="104" height="24" rx="12" fill="#b5ff56"/></g></svg></div><div class="bd"><h2 class="h2">يُبقي الأموال واضحة</h2><p class="small muted">الفواتير المتأخرة والمدفوعات والمبالغ المستردة، بحسب الدور والصلاحية.</p></div></article><article class="fcard"><div class="pic"><svg class="flip" style="" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 240"><rect width="280" height="240" fill="#141c0c"/><g transform="translate(21.16 0) skewX(-10)"><rect x="32" y="20" width="16" height="40" fill="#24361a"/><rect x="220" y="20" width="16" height="60" fill="#24361a"/><rect x="230" y="150" width="16" height="60" fill="#24361a"/><rect x="40" y="182" width="16" height="40" fill="#24361a"/><rect x="28" y="90" width="40" height="14" fill="#6e9432"/><rect x="12" y="118" width="56" height="14" fill="#8fbf3f"/><rect x="36" y="146" width="32" height="14" fill="#6e9432"/><rect x="170" y="76" width="36" height="126" rx="6" fill="#8fbf3f"/><rect x="78" y="56" width="108" height="146" rx="6" fill="#b5ff56"/><path d="M94 84H170" fill="none" stroke="#10180a" stroke-width="16" stroke-linejoin="miter" stroke-linecap="butt"/><rect x="94" y="108" width="34" height="34" rx="3" fill="#10180a"/><path d="M138 113H170" fill="none" stroke="#10180a" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M138 137H170" fill="none" stroke="#10180a" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M94 162H170" fill="none" stroke="#10180a" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M94 184H150" fill="none" stroke="#10180a" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt"/></g></svg></div><div class="bd"><h2 class="h2">يكتب المسودة، وأنت ترسل</h2><p class="small muted">تصل الرسائل والملاحظات مسودات. لا يُرسَل شيء حتى يرسله شخص.</p></div></article></div></main><section class="wp float wp-dock" role="complementary" aria-label="أكاديموريكس AI" style="width:400px;height:700px"><header class="wh"><svg class="flip aimark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><g class="ai-mark-bars" transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"/><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"/><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"/></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"/></svg><h2 class="nm" style="margin:0">أكاديموريكس AI</h2><button type="button" class="btn icon sm quiet" aria-label="إغلاق أكاديموريكس AI"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" data-icon="gravity:xmark"><path fill="currentColor" fill-rule="evenodd" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></button></header><div class="wctx"><span class="small muted" style="flex-shrink:0">تنظر إلى</span><span class="ctx"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" data-icon="gravity:file-text"><path fill="currentColor" fill-rule="evenodd" d="M5 13.5h6a1.5 1.5 0 0 0 1.5-1.5V7.243a1.5 1.5 0 0 0-.44-1.061L8.819 2.939a1.5 1.5 0 0 0-1.06-.439H5A1.5 1.5 0 0 0 3.5 4v8A1.5 1.5 0 0 0 5 13.5m9-6.257a3 3 0 0 0-.879-2.122L9.88 1.88A3 3 0 0 0 7.757 1H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3zM5 8.25a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 5 8.25m.75 2.25a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5z" clip-rule="evenodd"/></svg><span>أكاديموريكس AI</span><button type="button" class="x" aria-label="إزالة الصفحة من السؤال"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true" data-icon="gravity:xmark"><path fill="currentColor" fill-rule="evenodd" d="M3.47 3.47a.75.75 0 0 1 1.06 0L8 6.94l3.47-3.47a.75.75 0 1 1 1.06 1.06L9.06 8l3.47 3.47a.75.75 0 1 1-1.06 1.06L8 9.06l-3.47 3.47a.75.75 0 0 1-1.06-1.06L6.94 8 3.47 4.53a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></button></span></div><div class="wl" aria-live="polite"><p class="bubble">اشترِ 2,000 رصيد إضافي للذكاء الاصطناعي لأكاديميتي.</p><div class="col" style="gap:8px"><p class="who"><svg class="flip aimark" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><g class="ai-mark-bars" transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"/><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"/><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"/></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"/></svg>أكاديموريكس AI · استغرق ثانيتين</p><div class="ans"><p>لا أستطيع رؤية أكاديميتك أو تغيير شيء فيها من هذه الصفحة. يُشترى الرصيد من لوحة التحكم بعد تسجيل الدخول.</p><p>سعر حزمة 2,000 رصيد هو <bdi dir="ltr">AED 169.00</bdi><span class="src-run"><button type="button" class="src" aria-label="المصدر 1: صفحة عامة، الأسعار: رصيد الذكاء الاصطناعي" aria-expanded="false">1</button>.</span></p></div><a href="#" class="alink" style="align-self:flex-start" aria-label="سجّل الدخول للمتابعة">سجّل الدخول للمتابعة<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" class="flip arr" data-icon="gravity:arrow-right"><path fill="currentColor" fill-rule="evenodd" d="M1.25 8A.75.75 0 0 1 2 7.25h10.19L9.47 4.53a.75.75 0 0 1 1.06-1.06l4 4a.75.75 0 0 1 0 1.06l-4 4a.75.75 0 1 1-1.06-1.06l2.72-2.72H2A.75.75 0 0 1 1.25 8" clip-rule="evenodd"/></svg></a><p class="row small muted" style="gap:6px"><svg class="flip aimark" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style=""><g class="ai-mark-bars" transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"/><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"/><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"/></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"/></svg>كتبه أكاديموريكس AI من صفحاتنا العامة</p><section aria-labelledby="srch"><h3 id="srch" style="margin:0"><button type="button" class="disc" aria-expanded="true">المصادر · 1<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" style="transform:rotate(180deg)" data-icon="gravity:chevron-down"><path fill="currentColor" fill-rule="evenodd" d="M2.97 5.47a.75.75 0 0 1 1.06 0L8 9.44l3.97-3.97a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 0 1 0-1.06" clip-rule="evenodd"/></svg></button></h3><ol class="col" style="gap:4px"><li><a href="#" class="srow" aria-label="المصدر 1: صفحة عامة، الأسعار: رصيد الذكاء الاصطناعي"><span class="n">1</span><span class="kind"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" data-icon="gravity:file-text"><path fill="currentColor" fill-rule="evenodd" d="M5 13.5h6a1.5 1.5 0 0 0 1.5-1.5V7.243a1.5 1.5 0 0 0-.44-1.061L8.819 2.939a1.5 1.5 0 0 0-1.06-.439H5A1.5 1.5 0 0 0 3.5 4v8A1.5 1.5 0 0 0 5 13.5m9-6.257a3 3 0 0 0-.879-2.122L9.88 1.88A3 3 0 0 0 7.757 1H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3zM5 8.25a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5h-4.5A.75.75 0 0 1 5 8.25m.75 2.25a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5z" clip-rule="evenodd"/></svg></span><span class="col" style="min-width:0;gap:0"><span class="d">صفحة عامة</span><span class="t">الأسعار: رصيد الذكاء الاصطناعي</span></span><span class="muted"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" class="flip" data-icon="gravity:chevron-right"><path fill="currentColor" fill-rule="evenodd" d="M5.47 13.03a.75.75 0 0 1 0-1.06L9.44 8 5.47 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0" clip-rule="evenodd"/></svg></span></a></li></ol></section></div></div><div class="wc"><div class="wf"><span class="tx ph" role="textbox" aria-multiline="true" aria-label="سؤالك إلى أكاديموريكس AI">اسأل أكاديموريكس AI</span><button type="button" class="btn icon sm" aria-disabled="true" aria-label="إرسال"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" data-icon="gravity:arrow-up"><path fill="currentColor" fill-rule="evenodd" d="M8 14.75a.75.75 0 0 1-.75-.75V3.81L4.53 6.53a.75.75 0 0 1-1.06-1.06l4-4a.75.75 0 0 1 1.06 0l4 4a.75.75 0 0 1-1.06 1.06L8.75 3.81V14a.75.75 0 0 1-.75.75" clip-rule="evenodd"/></svg></button></div><p class="privacy">الإجابات من صفحاتنا العامة فقط. لا تشارك بيانات شخصية. لأي أمر يخص طفلًا، تواصل مع الأكاديمية.</p></div></section><div class="dock-end"><button type="button" class="launch glow" aria-expanded="true"><svg class="flip aimark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style=""><g class="ai-mark-bars" transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"/><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"/><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"/></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"/></svg><span>اسأل أكاديموريكس AI</span></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

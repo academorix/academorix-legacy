@@ -5,6 +5,9 @@ packages:
   - "packages/*/*"
   - "services"
   - "infra/*"
+  # Workers by layer then service (ADR 0083 R4: workers/platform/public-help). The one-level folders
+  # under workers/ (venue-recorder, video-analysis) have no package.json and keep their own tooling.
+  - "workers/*/*"
 
 # One version per UI dependency for every app (`"<name>": "catalog:"` in a package.json).
 # HeroUI Pro and Uniwind Pro are licensed: their install downloads the real build only with

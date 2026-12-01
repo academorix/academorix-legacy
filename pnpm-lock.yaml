@@ -3248,6 +3248,18 @@ importers:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
 
+  workers/platform/public-help:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.163.0(@types/node@20.19.43)
+
 packages:
   2g@1.0.1:
     resolution: {integrity: sha512-+uViadKOS/wwR4pFu5g8TPn3QHpKqoX19JHCnp8k/3cLpImdcXozwvZA6Q/5PeW3AcU8neL8faaMidBcv7o8CA==}

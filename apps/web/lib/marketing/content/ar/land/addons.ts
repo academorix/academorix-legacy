@@ -411,8 +411,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us you want it and we write to you when Own email sender opens. We have no date yet.":
     "أخبرنا برغبتك وسنراسلك حين يُفتح مرسل البريد الخاص. لا يوجد موعد بعد.",
   "Own WhatsApp number: Your number, your name": "رقم WhatsApp خاص بك: رقمك، واسمك",
-  "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
-    "رسائل إلى العائلات من رقم أكاديميتك. وترى العائلات اسم أكاديميتك أعلى المحادثة.",
+  "Coming: messages to families will come from your academy's own number, with your academy's name at the top of the chat.":
+    "قريباً: ستصل الرسائل إلى العائلات من رقم أكاديميتك، مع اسم أكاديميتك أعلى المحادثة.",
   "Your number, your name": "رقمك، واسمك",
   "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
     "شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية",

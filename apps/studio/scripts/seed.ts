@@ -471,6 +471,21 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "sport-tennis",
     "sport-volleyball",
   ],
+  // ACA-2971 follow-up (dev44b, CTO 1 Dec 2026, landing truth, risk normal): our own WhatsApp
+  // Business account is not set up, so nothing sells WhatsApp as live. The priced example month on
+  // /pricing/add-ons is built from add-ons on sale only (White label in Own WhatsApp number's place,
+  // no WhatsApp messages; the amounts come from the price book), and Own WhatsApp number's search
+  // and share description, which the related cards on the SMS sender and Ads connector pages also
+  // show, says Coming. Premium support's "WhatsApp line" left the price book and the store (code,
+  // not Sanity). English, Arabic and Russian rewritten; the twelve languages carry the two new
+  // sentences. Import after change-2026-12-01-whatsapp-ads.ndjson; diff each live document first:
+  // `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-whatsapp-support.ndjson": [
+    "page-add-on-ads-connector",
+    "page-add-on-sms-sender",
+    "page-add-on-whatsapp-number",
+    "page-pricing-add-ons",
+  ],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

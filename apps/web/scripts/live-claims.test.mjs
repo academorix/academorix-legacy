@@ -29,6 +29,12 @@
  *      store's production status, whatever the Ops record says, and in the generated catalogue the
  *      store serves; a store node (an app's name, sample message or "Also useful" id) or a hub
  *      app's name counts as Coming only while the store says Coming for it;
+ *   4b. what is drawn outside the documents (dev44b, ACA-2971): the store's own words for an app it
+ *      does not show as Coming (its name, tagline and search words, in the source, the generated
+ *      catalogue and the search index), the price book's add-on names, the priced example month on
+ *      /pricing/add-ons (built from what production runs: no Coming add-on, no add-on or meter of a
+ *      gate production cannot run), and the search and share description of a gate's Coming page
+ *      (it is read out of context, so it says Coming itself);
  *   5. the guard fails on planted claims, and passes once production is configured or the owner
  *      allows a gate.
  *
@@ -65,6 +71,10 @@ const { HUB_APP_OF } = await import("../lib/apps-store/hub.ts");
 const STORE_CATALOGUE = JSON.parse(
   readFileSync(resolve(WEB, "lib/apps-store/catalogue.generated.json"), "utf8"),
 );
+const STORE_SEARCH = JSON.parse(
+  readFileSync(resolve(WEB, "lib/apps-store/search.generated.json"), "utf8"),
+);
+const { EXAMPLE_USAGE } = await import("../lib/marketing/prices/example.ts");
 
 const TWELVE = ["hi", "ur", "bn", "ml", "fil", "fa", "zh-hans", "fr", "es", "pt-br", "de", "tr"];
 const ENV_CONFIG = readFileSync(resolve(ROOT, "services/lib/env-config.ts"), "utf8");
@@ -272,10 +282,6 @@ const MENTIONS = [
     why: "a share link on a library page: it opens the visitor's own WhatsApp, nothing of ours",
   },
   {
-    en: /^Own email sender, own WhatsApp number, /,
-    why: "the priced example month on /pricing/add-ons lists the add-on the owner kept listed with its price; it shows how the bill adds up, not that it can be switched on (finding of ACA-2971)",
-  },
-  {
     en: /^(?:A household with two guardians, a grandparent invited by WhatsApp|Channel settings with the app, push, email, text messages through Unifonic and WhatsApp|Billing and usage in the console: athletes, AI credits, SMS, storage and WhatsApp)/,
     why: "the description of a generated product frame that still draws WhatsApp: the words describe the picture for people who cannot see it; the frames are redrawn at the next shot run (finding of ACA-2971)",
   },
@@ -478,6 +484,110 @@ function adsPresentTense(doc) {
   return out;
 }
 
+/* ─── outside the documents: store words, price book names, the example month, share text ──── */
+
+/** The words of a store app (`{ en, ar }` name and tagline, `{ en: [], ar: [] }` search words). */
+function appWords(app) {
+  const out = [];
+  for (const field of ["name", "tagline", "searchWords"]) {
+    const v = app?.[field];
+    if (!v || typeof v !== "object") continue;
+    const en = [v.en].flat().filter((x) => typeof x === "string");
+    for (const lang of Object.keys(v))
+      [v[lang]].flat().forEach((text, i) => {
+        if (typeof text === "string") out.push({ field, lang, text, en: en[i] ?? en[0] ?? text });
+      });
+  }
+  return out;
+}
+
+/**
+ * The store's own words that name a gate for an app the store does not show as Coming in
+ * production (Premium support's "a WhatsApp line" tagline, dev44b). Read in the source rows, the
+ * generated catalogue the store serves and the search index; Coming is read from the English, as
+ * for the documents.
+ */
+function catalogueClaims(
+  gate,
+  { sources = STORE_APP_SOURCES, catalogue = STORE_CATALOGUE, search = STORE_SEARCH } = {},
+  store = STORE,
+) {
+  const out = [];
+  const check = (where, id, app, coming) => {
+    if (coming) return;
+    for (const w of appWords(app))
+      if (gate.names.test(w.text) && !SAYS_COMING.test(w.en))
+        out.push(`${where} ${id} ${w.field}.${w.lang}: ${w.text}`);
+  };
+  for (const row of sources) {
+    const id = storeAppId(row.ref);
+    check("store source", id, row, store.apps.has(id));
+  }
+  for (const e of catalogue.entries ?? [])
+    check("store catalogue", e.id, e, e.availability?.production?.status === "coming");
+  for (const e of search.apps ?? []) check("store search", e.id, e, store.apps.has(e.id));
+  return out;
+}
+
+/**
+ * Price book add-on names that name a gate, for an add-on on sale that is not the gate's own (the
+ * name the console, the Ops calculator and invoices show: Premium support's "WhatsApp line").
+ */
+function priceBookClaims(gate, addOns = ADD_ONS, notConfigured = NOT_CONFIGURED_ADD_ONS) {
+  const out = [];
+  for (const [id, a] of Object.entries(addOns))
+    if (
+      !gate.addOns.includes(id) &&
+      a.launchState === "live" &&
+      !notConfigured.includes(id) &&
+      gate.names.test(a.name) &&
+      !SAYS_COMING.test(a.name)
+    )
+      out.push(`price book ${id}: ${a.name}`);
+  return out;
+}
+
+/**
+ * The priced example month (`lib/marketing/prices/example.ts`) uses what production runs only: no
+ * add-on of a gate production cannot run, and no meter of its channel (`whatsapp.*`).
+ */
+function exampleClaims(gate, usage = EXAMPLE_USAGE) {
+  const out = [];
+  for (const a of usage.addOns ?? [])
+    if (gate.addOns.includes(a.id)) out.push(`example month: add-on ${a.id}`);
+  if (gate.channel)
+    for (const m of Object.keys(usage.meters ?? {}))
+      if (m.startsWith(`${gate.channel}.`)) out.push(`example month: meter ${m}`);
+  return out;
+}
+
+/** Any add-on in the example month that is not on sale (Coming or unlisted) or not configured. */
+function exampleOffSale(usage = EXAMPLE_USAGE, addOns = ADD_ONS) {
+  return (usage.addOns ?? [])
+    .filter((a) => addOns[a.id]?.launchState !== "live" || NOT_CONFIGURED_ADD_ONS.includes(a.id))
+    .map((a) => `example month: ${a.id} is not on sale in production`);
+}
+
+/**
+ * The search and share description of a gate's Coming page (its add-on pages and provider pages).
+ * The page itself is Coming, but its description is read out of context (a search result, a link
+ * preview), so it says Coming itself (Own WhatsApp number, dev44b).
+ */
+function shareClaims(gate, roots = ROOTS) {
+  const out = [];
+  const paths = [
+    ...gate.addOns.map((id) => `/pricing/add-ons/${slugOf(id)}`),
+    ...gate.providers.map((p) => `/integrations/${p}`),
+  ];
+  for (const doc of roots) {
+    if (!paths.includes(doc?.path)) continue;
+    const d = doc.seo?.description;
+    if (typeof d === "string" && !SAYS_COMING.test(d))
+      out.push(`${doc.path} seo.description: ${d}`);
+  }
+  return out;
+}
+
 /* ─── tests ───────────────────────────────────────────────────────────────────────────────── */
 
 test("each gate's production values are read from env-config.ts; the allow-list is the owner's", () => {
@@ -546,6 +656,24 @@ test("words, the twelve on-demand languages as served: none either", () => {
         [],
         `${gate.key} ${lang}`,
       );
+});
+
+test("words outside the documents: the store's words and the price book's names, none either", () => {
+  for (const gate of GATES.filter((g) => g.names && !isLive(g))) {
+    assert.deepEqual(catalogueClaims(gate), [], gate.key);
+    assert.deepEqual(priceBookClaims(gate), [], gate.key);
+  }
+});
+
+test("the priced example month uses what production runs only", () => {
+  assert.deepEqual(exampleOffSale(), []);
+  for (const gate of GATES.filter((g) => !isLive(g)))
+    assert.deepEqual(exampleClaims(gate), [], gate.key);
+});
+
+test("a gate's Coming page says Coming in its search and share description", () => {
+  for (const gate of GATES.filter((g) => !isLive(g)))
+    assert.deepEqual(shareClaims(gate), [], gate.key);
 });
 
 test("the Ads connector page says what it will do, never what it does today", () => {
@@ -661,6 +789,135 @@ test("the guard fails on planted claims and passes Coming, a configured producti
     { _type: "addOnRelated", items: [{ slug: "whatsapp-number", status: "shipped" }] },
   ]);
   assert.ok(statusClaims(whatsapp, [related]).some((c) => c.includes("is Live")));
+
+  // Premium support's store tagline and price book name with a WhatsApp line (dev44b); "(coming)"
+  // passes; the same words on an app the store shows as Coming pass.
+  const support = (tagline) => ({
+    sources: [
+      {
+        ref: { kind: "addOn", id: "premium_support" },
+        name: { en: "Premium support", ar: "الدعم المميز" },
+        tagline: { en: tagline, ar: "ردود خلال 4 ساعات وخط واتساب ومراجعة كل ثلاثة أشهر." },
+        searchWords: { en: ["support"], ar: ["دعم"] },
+      },
+    ],
+    catalogue: { entries: [] },
+    search: { apps: [] },
+  });
+  const line = support("Answers within 4 hours, a WhatsApp line and a quarterly review.");
+  assert.equal(catalogueClaims(whatsapp, line, NONE).length, 2, "the English and the Arabic");
+  assert.equal(
+    catalogueClaims(
+      whatsapp,
+      support("Answers within 4 hours, a WhatsApp line (coming) and a quarterly review."),
+      NONE,
+    ).length,
+    0,
+  );
+  assert.equal(
+    catalogueClaims(whatsapp, line, { apps: new Set(["premium-support"]), hubApps: new Set() })
+      .length,
+    0,
+  );
+  assert.equal(
+    catalogueClaims(
+      whatsapp,
+      {
+        sources: [],
+        catalogue: {
+          entries: [
+            {
+              id: "premium-support",
+              availability: { production: { status: "live" } },
+              tagline: { en: "Answers within 4 hours and a WhatsApp line." },
+            },
+          ],
+        },
+        search: { apps: [] },
+      },
+      NONE,
+    ).length,
+    1,
+    "the generated catalogue is read too",
+  );
+  assert.equal(
+    catalogueClaims(
+      whatsapp,
+      {
+        sources: [],
+        catalogue: { entries: [] },
+        search: {
+          apps: [
+            {
+              id: "premium-support",
+              tagline: { en: "Answers within 4 hours and a WhatsApp line." },
+            },
+          ],
+        },
+      },
+      NONE,
+    ).length,
+    1,
+    "and the search index",
+  );
+  const book = (name) => ({ premium_support: { name, launchState: "live" } });
+  assert.equal(
+    priceBookClaims(
+      whatsapp,
+      book("Premium support (4 h response, WhatsApp line, quarterly review)"),
+    ).length,
+    1,
+  );
+  assert.equal(
+    priceBookClaims(whatsapp, book("Premium support (4 h response, quarterly review)")).length,
+    0,
+  );
+  // The gate's own add-on keeps its name (it is Coming by status).
+  assert.equal(
+    priceBookClaims(whatsapp, {
+      whatsapp_number: { name: "Own WhatsApp number", launchState: "live" },
+    }).length,
+    0,
+  );
+
+  // The priced example month with Own WhatsApp number and WhatsApp messages in it; a Coming add-on.
+  const month = {
+    addOns: [{ id: "email_sender" }, { id: "whatsapp_number" }],
+    meters: { "ai.credits": 1, "whatsapp.utility.ae": 900 },
+  };
+  assert.deepEqual(exampleClaims(whatsapp, month), [
+    "example month: add-on whatsapp_number",
+    "example month: meter whatsapp.utility.ae",
+  ]);
+  assert.equal(exampleClaims(whatsapp, { addOns: [{ id: "email_sender" }], meters: {} }).length, 0);
+  assert.equal(exampleOffSale(month).length, 1, "Own WhatsApp number is not configured");
+  assert.equal(exampleOffSale({ addOns: [{ id: "ads_connector" }] }).length, 1, "Coming");
+  // Its row naming Own WhatsApp number is a word claim again (no reviewed mention any more).
+  const exampleRow = page([
+    {
+      _type: "pricingBestPrice",
+      example: { rows: [{ label: "Own email sender, own WhatsApp number, extra branch" }] },
+    },
+  ]);
+  assert.equal(wordClaims(whatsapp, [exampleRow], null, "en").length, 1);
+
+  // A Coming page's share description in the present tense.
+  const share = (description) => [
+    {
+      _id: "plant",
+      path: "/pricing/add-ons/whatsapp-number",
+      seo: { description },
+      sections: [{ slug: "whatsapp-number", capsule: {}, status: "coming" }],
+    },
+  ];
+  assert.equal(
+    shareClaims(whatsapp, share("Messages to families from your academy's own number.")).length,
+    1,
+  );
+  assert.equal(
+    shareClaims(whatsapp, share("Coming: messages to families will come from your number.")).length,
+    0,
+  );
 
   // A release note without its correction.
   const note = (points) => ({

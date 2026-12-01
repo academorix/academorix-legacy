@@ -114,6 +114,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(config, "capabilityFlag").mockImplementation(async () => ({
     on: flagOn,
@@ -273,6 +274,7 @@ describe("the gates: the module, the flag and the person", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     expect(await outcomeOf(mine(A.coach))).toBe("workforce_module_off");
   });

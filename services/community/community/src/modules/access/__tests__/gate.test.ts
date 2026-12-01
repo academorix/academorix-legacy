@@ -759,6 +759,7 @@ describe("community gate: while the facts copy is gone", () => {
       on: opts === undefined,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     }));
     try {
       const seen = await feedIds(W.guardian);

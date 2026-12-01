@@ -278,7 +278,8 @@ export const startWidgetConnect = api(
       return {
         code,
         poll,
-        approveUrl: `${envConfig().consoleUrl.replace(/\/$/, "")}/connect/${platform}?code=${code}`,
+        // ACA-2952: the code is the capability: it rides in the fragment, never the query.
+        approveUrl: `${envConfig().consoleUrl.replace(/\/$/, "")}/connect/${platform}#code=${code}`,
         expiresAt: expiresAt.toISOString(),
       };
     }),

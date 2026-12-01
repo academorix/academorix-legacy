@@ -57,7 +57,13 @@ export interface SearchableApp {
   /** The store's address segment (`odoo`, `own-domain`). */
   id: string;
   name: StoreText;
+  /** The line shown where the app is Live or Beta (its words are searched). */
   tagline: StoreText;
+  /**
+   * The line shown where it is Coming (lt6, ACA-2971; `storeTagline`), or null for an app Live
+   * everywhere. Shown, never searched: "Coming" is not what an app does.
+   */
+  comingTagline?: StoreText | null;
   /** What people call the thing it does. */
   searchWords: StoreWords;
   /** The partners it works with: key, product name and the other ways it is written. */
@@ -78,6 +84,9 @@ export function searchableOf(entry: SearchableApp): SearchableApp {
     id: entry.id,
     name: { en: entry.name.en, ar: entry.name.ar },
     tagline: { en: entry.tagline.en, ar: entry.tagline.ar },
+    comingTagline: entry.comingTagline
+      ? { en: entry.comingTagline.en, ar: entry.comingTagline.ar }
+      : null,
     searchWords: { en: [...entry.searchWords.en], ar: [...entry.searchWords.ar] },
     worksWith: entry.worksWith.map((p) => ({
       key: p.key,

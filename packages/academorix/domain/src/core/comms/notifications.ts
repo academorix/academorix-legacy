@@ -1516,6 +1516,12 @@ const jobLink = (v: unknown) =>
   typeof v === "string" && /^\/(?!\/)[\w\-/?=&.]*$/.test(v) ? v : "/";
 const s = (v: unknown) => (typeof v === "string" ? encodeURIComponent(v) : "");
 
+/**
+ * The "This wasn't me" page with its token (ACA-2901 f4). ACA-2952: `#token=` is the link's form;
+ * `?token=` is legacy, accepted only for a notice stored before the move. Nothing else passes.
+ */
+const WASNT_ME_LINK = /^\/security\/wasnt-me(?:#token=|\?token=)[\w.%-]+$/;
+
 /** The recovery page's path, a 256-bit token in its fragment (member-recovery.ts `recoveryLink`). */
 const RECOVERY_LINK = /^https?:\/\/[^/?#\s]+(\/recover\/cancel#t=[A-Za-z0-9_-]{43})$/;
 
@@ -1813,12 +1819,11 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: "/settings/requirements",
   }),
   // ACA-2901 f4: the notice opens its own "This wasn't me" page; anything else, Sign-in & security.
+  // ACA-2952: the link carries its token in the fragment (`#token=`, identity's wasntMePath); the
+  // query form (`?token=`) is kept only for notices stored before that change (legacy).
   "account.email_unlock": (d) => ({
     mobile: "/settings",
-    console:
-      typeof d.link === "string" && /^\/security\/wasnt-me\?token=[\w.%-]+$/.test(d.link)
-        ? d.link
-        : "/me/security",
+    console: typeof d.link === "string" && WASNT_ME_LINK.test(d.link) ? d.link : "/me/security",
   }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({

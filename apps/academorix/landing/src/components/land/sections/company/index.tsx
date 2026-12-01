@@ -11,7 +11,7 @@ import { AboutCompany, AboutStory, AboutTeam } from "./about";
 import { AboutChapters } from "./about-chapters";
 import { AboutProblem } from "./about-problem";
 import { CareersBand, CareersHiring, CareersRoles } from "./careers";
-import { ContactDesk, ContactRoutes, HelpChatBand } from "./contact";
+import { ContactDesk, ContactRoutes } from "./contact";
 import { ContactHero } from "./contact-hero";
 import { CompanyFacts } from "./facts";
 import { CompanyHero } from "./hero";
@@ -32,7 +32,6 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   contactHero: ContactHero as ComponentType<SectionProps<never>>,
   contactDesk: ContactDesk as ComponentType<SectionProps<never>>,
   contactRoutes: ContactRoutes as ComponentType<SectionProps<never>>,
-  helpChatBand: HelpChatBand as ComponentType<SectionProps<never>>,
   pressDownloads: PressDownloads as ComponentType<SectionProps<never>>,
   pressLogos: PressLogos as ComponentType<SectionProps<never>>,
   pressPictures: PressPictures as ComponentType<SectionProps<never>>,

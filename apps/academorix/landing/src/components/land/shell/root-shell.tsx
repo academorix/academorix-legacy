@@ -22,7 +22,7 @@ import { LandFooter } from "./footer";
 import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
-import { PageNav, PageTransition } from "./page-nav";
+import { PageExit, PageNav, PageTransition } from "./page-nav";
 import { ProductBar } from "./product-bar";
 import { TopStack } from "./top-stack";
 
@@ -146,12 +146,16 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                   {/* only the page's own content cross-fades; the header and the bar stay */}
                   <PageTransition>{children}</PageTransition>
                 </main>
-                <LandFooter
-                  darkPaths={darkPaths}
-                  locale={locale}
-                  nav={headerNav}
-                  settings={settings}
-                />
+                {/* a footer link's press comes from the footer: the footer fades out with the
+                    old page (ACA-2943; page-nav.tsx PageExit) */}
+                <PageExit>
+                  <LandFooter
+                    darkPaths={darkPaths}
+                    locale={locale}
+                    nav={headerNav}
+                    settings={settings}
+                  />
+                </PageExit>
                 <HelpChat />
                 <MotionRuntime />
                 <ConsoleNotice locale={meta.htmlLang} />

@@ -15,6 +15,7 @@ import {
 } from "@/functions/ai-brief-stop";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
+import { credentialSearch } from "@/functions/link-credentials";
 
 /*
  * `/ai/brief/stop?t=…` (ACA-2736; ui.md "The morning brief"): the page every morning brief's
@@ -35,10 +36,11 @@ type Pressed = "stopped" | "already" | "closed";
 export default function AiBriefStopPage() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const { status, me, signOut } = useConsoleSession();
   const id = useId();
-  const [token] = useState(() => briefStopTokenOf(search));
+  // ACA-2952: the token was taken out of the fragment at boot and is held for this page.
+  const [token] = useState(() => briefStopTokenOf(credentialSearch(pathname, search)));
   const stop = useStopMorningBrief();
   const [done, setDone] = useState<{ outcome: Pressed; message: string } | null>(null);
   const [failed, setFailed] = useState(false);

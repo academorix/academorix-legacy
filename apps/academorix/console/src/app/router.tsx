@@ -34,6 +34,7 @@ import { SettingsBackdropFrame } from "@/components/platform/settings-window/bac
 import { closeTarget } from "@/components/platform/settings-window/model";
 import { APP_ENV } from "@/functions/config.function";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/functions/legacy-routes.function";
+import { watchNavigatedCredentials } from "@/functions/link-credentials";
 
 import {
   AppRoot,
@@ -2008,6 +2009,10 @@ export const routes: RouteObject[] = [
 ];
 
 export const router = createBrowserRouter(routes);
+
+// ACA-2952 (F10): an in-app navigation to a credential page (the inbox's "This wasn't me" notice,
+// `/security/wasnt-me#token=…`) loses its fragment the way an emailed link does at boot.
+if (typeof window !== "undefined") watchNavigatedCredentials(router, window);
 
 // shortcut: one Set entry per visited path (dynamic ids included), bounded by a session's browsing.
 const prefetched = new Set<string>();

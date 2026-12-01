@@ -25,6 +25,8 @@ import { isDerivable } from "../../images/listeners/derive.listener";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import { fileDerive } from "../../../infra/topics";
 import { cleanupRows, recordCleanup } from "./object-cleanup.action";
+import { copyChain, noticeHideOn, staffPhotosPending } from "./notice-holds";
+import { copyRefusedForNotice, familyVisibleTarget, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
 import { sha256Of } from "../functions/reuse.function";
 import {
@@ -56,6 +58,13 @@ import {
  * Use: the console's MediaPicker copies an item's derived 1024 px WebP into a new file of the
  * slot's purpose for the caller, for the slots that may take library media (`MEDIA_USE_TARGETS`);
  * the copy remembers its source, so a take-down of the source reaches it.
+ *
+ * Staff photo notice (ACA-683 promotion #8c, flag `staffPhoto.hideUnacknowledgedPublished`, off
+ * everywhere): a copy into a slot families see (`familyVisibleTarget`: a community post) is refused
+ * while the staff photo it carries (the item, or the original a copy chain starts at) waits for its
+ * staff member's notice acknowledgement, or when anything in its chain is held
+ * (`files_media_staff_photo_notice_pending`). Copies already made are held by `notice-holds.ts`
+ * until the acknowledgement; a held item is offered to no family-facing use (Showcase).
  */
 
 /** The consented purposes the library lists, and nothing else. */
@@ -194,6 +203,36 @@ async function shownByOwner(
   items: readonly MediaOwnerItem[],
 ): Promise<ReadonlySet<string>> {
   return (await ownerAnswer(tenantId, purpose, items)).shown;
+}
+
+/**
+ * Does the staff photo notice refuse copying `src` into a `target` slot (ACA-683 #8c, ACA-2965)?
+ * Only for a family-visible target and with the flag not off (unreadable counts as on). The chain
+ * is read back to its original; unknown provenance, a held link, or an original staff photo whose
+ * notice is pending (or unknown) refuses (`copyRefusedForNotice`).
+ */
+async function noticeRefusesCopy(
+  a: AuthData & { tenantID: string },
+  src: FileEntity,
+  target: string,
+): Promise<boolean> {
+  if (!familyVisibleTarget(target)) return false;
+  const flagOn = await noticeHideOn();
+  if (flagOn === false) return false;
+  const chain = await withTenant(await getOrm(), a, (em) => copyChain(em, src));
+  const root = chain?.[chain.length - 1];
+  let rootPending: boolean | null = false;
+  if (root && root.purpose === STAFF_PHOTO_PURPOSE) {
+    const item = { fileId: root.id, ownerId: root.ownerId ?? "" };
+    if (!root.ownerId) rootPending = null;
+    else if (_mediaOwners.noticePending)
+      rootPending = (await _mediaOwners.noticePending(a.tenantID, [item])).includes(root.id);
+    else {
+      const pending = await staffPhotosPending(a.tenantID, [item]);
+      rootPending = pending === null ? null : pending.has(root.id);
+    }
+  }
+  return copyRefusedForNotice({ flagOn, target, chain, rootPending });
 }
 
 // --- helpers ------------------------------------------------------------------------------------------
@@ -361,7 +400,10 @@ async function listLibrary(
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   const nextCursor = rows.length > limit && last ? encodeCursor(last) : null;
-  const ready = page.filter((f) => f.variants.includes(THUMB));
+  // A file held for a staff photo notice (ACA-683 #8c) is offered to no family-facing use.
+  const ready = page.filter(
+    (f) => f.variants.includes(THUMB) && !(forFamilies && f.noticeHeldAt != null),
+  );
   const shown = new Set<string>();
   for (const purpose of purposes) {
     const items = ready
@@ -533,6 +575,12 @@ export const copyLibraryMedia = api(
             { fileId: src.id as string, ownerId: src.ownerId as string },
           ]);
           if (!shown.has(src.id)) throw coded.notFound("files_file_not_found", "file not found");
+          // ACA-683 #8c: never a waiting staff photo into a slot families see.
+          if (await noticeRefusesCopy(a, src, req.purpose))
+            throw coded.failedPrecondition(
+              "files_media_staff_photo_notice_pending",
+              "This photo can't go where families see it until the staff member in it acknowledges the photo notice.",
+            );
           const bytes = Buffer.from(await careFiles.download(variantKey(src.objectKey, variant)));
           const mime = variantMime(variant);
           const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
@@ -720,6 +768,8 @@ export const libraryMediaShown = api(
           if (r.noticePending.has(id)) noticePending.add(id);
         }
       }
+      // A file held for a staff photo notice (ACA-683 #8c) waits like the photo it carries.
+      for (const f of ready) if (f.noticeHeldAt != null && shown.has(f.id)) noticePending.add(f.id);
       const listed = ready.filter((f) => shown.has(f.id));
       return {
         items: listed.map((f) => ({
@@ -753,7 +803,14 @@ export const libraryMediaContent = api(
       if (!id) throw coded.notFound("files_file_not_found", "file not found");
       const f = await withTenant(await getOrm(), a, (em) => em.findOne(FileRow, { id }));
       const purpose = f?.purpose ?? "";
-      if (!f || !isMediaPurpose(purpose) || !f.ownerId || f.hiddenAt || f.status !== "clean")
+      if (
+        !f ||
+        !isMediaPurpose(purpose) ||
+        !f.ownerId ||
+        f.hiddenAt ||
+        f.noticeHeldAt ||
+        f.status !== "clean"
+      )
         throw coded.notFound("files_file_not_found", "file not found");
       const variant = f.variants.includes(PREVIEW)
         ? PREVIEW

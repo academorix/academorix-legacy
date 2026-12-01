@@ -142,6 +142,10 @@ const SAMPLES = [
     "the liability caps of the v1.0 terms (section 16) and DPA (section 14), AED 10,000 and AED 50,000: contract amounts, not prices",
   ],
   [/^settings\.labels\.charts\./, "the labels of a sample chart"],
+  [
+    /^page:product-marketing\.sections\[0\]\.reach\./,
+    "the Marketing hero's reach stage (ACA-2940): an invented academy's campaign and what it brought in",
+  ],
 ];
 
 const sampleReason = (path) => SAMPLES.find(([re]) => re.test(path))?.[1] ?? null;

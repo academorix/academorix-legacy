@@ -103,6 +103,13 @@ export async function reviewRows(entries) {
       ar: e.tagline.ar,
       where: `${e.id}, one line`,
     });
+    if (e.comingTagline)
+      rows.push({
+        key: `app.${e.id}.comingTagline`,
+        en: e.comingTagline.en,
+        ar: e.comingTagline.ar,
+        where: `${e.id}, one line where it is Coming`,
+      });
     rows.push({
       key: `app.${e.id}.search`,
       en: wordLine(e.searchWords.en),

@@ -16,6 +16,7 @@ import {
 } from "@/functions/ai-approve";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
+import { credentialSearch } from "@/functions/link-credentials";
 
 /*
  * `/ai/approve?c=…&s=…` (ACA-2724; ui.md "Approving by email link"): the page an email approval link
@@ -37,10 +38,11 @@ type Pressed = "approved" | "change" | "cancelled" | "refused";
 export default function AiApprovePage() {
   const { t, format, locale } = useI18n();
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const { status, me, signOut } = useConsoleSession();
   const id = useId();
-  const [link] = useState(() => approvalLinkOf(search));
+  // ACA-2952: the signature was taken out of the fragment at boot and is held for this page.
+  const [link] = useState(() => approvalLinkOf(credentialSearch(pathname, search)));
   const ready = status === "ready" && me !== null;
   const view = useApprovalLink(link ? { ...link, locale } : null, ready);
   const press = useApprovalLinkPress();

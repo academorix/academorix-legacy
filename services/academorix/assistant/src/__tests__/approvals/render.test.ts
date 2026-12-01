@@ -106,7 +106,7 @@ describe("approvalControlsForm", () => {
     if (f?.channel !== "email") throw new Error("email");
     expect(f.email.links.map((l) => l.action)).toEqual(["approve", "change", "cancel"]);
     expect(f.email.links[0]?.url).toBe(
-      `https://falcons.academorix.com/ai/approve?c=${encodeURIComponent(ids.approve)}&s=${"a".repeat(43)}`,
+      `https://falcons.academorix.com/ai/approve?c=${encodeURIComponent(ids.approve)}#s=${"a".repeat(43)}`,
     );
     expect(f.email.intro).toBe(APPROVAL_WORDS.en.emailIntro);
     expect(f.email.amount).toContain("AED");
@@ -144,7 +144,7 @@ describe("approvalControlsForm", () => {
 describe("approvalLinkUrl", () => {
   it("accepts https and local http only, never credentials in the origin", () => {
     expect(approvalLinkUrl("https://a.academorix.com/x?y=1", ids.approve, "s")).toBe(
-      `https://a.academorix.com/ai/approve?c=${encodeURIComponent(ids.approve)}&s=s`,
+      `https://a.academorix.com/ai/approve?c=${encodeURIComponent(ids.approve)}#s=s`,
     );
     expect(approvalLinkUrl("http://localhost:5173", ids.approve, "s")).toContain(
       "http://localhost:5173/ai/approve",

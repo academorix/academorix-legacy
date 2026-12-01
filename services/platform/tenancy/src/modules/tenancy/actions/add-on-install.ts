@@ -287,6 +287,23 @@ async function pilotSwitchOn(id: AddOnId): Promise<boolean> {
   }
 }
 
+/**
+ * The Apps store's status of an add-on in THIS environment, the one status source (`addOnStoreStatus`
+ * with its Ops chip, its pilot switch and `envConfig()`), or null when the store does not list it.
+ * The console's install reads it, and so do the academy's other own starts, its trial and its
+ * purchase on the Billing page (`selfServeStartRefusal`, ACA-2971 s2), so what the store shows
+ * Coming here is never started by the academy through another door.
+ *
+ * @param id - The price book id.
+ * @returns `live`, `beta` or `coming`, or null for an add-on the store does not list.
+ * @throws ApiError `failed_precondition` `tenancy_add_on_status_unavailable` when the Ops record or
+ *   the pilot switch can't be read (never a start on a guess).
+ */
+export async function storeStatusHere(id: AddOnId): Promise<AddOnStoreStatus | null> {
+  if (storeCategoryOfAddOn(id) === null) return null;
+  return addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig());
+}
+
 function offerWire(o: InstallOffer): InstallOfferWire {
   const none = {
     currency: null,
@@ -330,10 +347,7 @@ export async function buildQuote(
 ): Promise<InstallQuoteWire> {
   // Only an app of the store can be added here (an extra academy, branch or login is bought
   // elsewhere); its status is the one status source's, its pilot switch included.
-  const listed = storeCategoryOfAddOn(id) !== null;
-  const status = listed
-    ? addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig())
-    : null;
+  const status = await storeStatusHere(id);
   const tenant = fromPublicId("tenant", a.tenantID);
   const { plan, pending } = await withTenant(await getOrm(), a, async (em) => ({
     plan: await planOf(em, now),

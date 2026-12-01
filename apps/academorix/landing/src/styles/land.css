@@ -502,8 +502,10 @@ html[data-head="hide"] {
      cross-fades the main content only, 160 ms (2 x --motion-instant). The old page fades out where it
      was seen, the new one in at its top; nothing slides or scales. The top stack and the stuck bar are
      captured on their own while a transition runs, above the fading page, and swap at once; the rest
-     of the page (the root) swaps at once too. Reduced motion starts no transition (page-nav.tsx), and
-     the tokens are 0 ms there anyway. Browsers without View Transitions swap the page. */
+     of the page (the root) swaps at once too. The footer leaves with the old page (`PageExit`,
+     ACA-2943): from a footer link it is what is seen, and it fades out with `ld-page-out` over the new
+     page. Reduced motion starts no transition (page-nav.tsx), and the tokens are 0 ms there anyway.
+     Browsers without View Transitions swap the page. */
   html:active-view-transition .ld-stack {
     view-transition-name: ld-top;
   }
@@ -2367,6 +2369,19 @@ html[data-head="hide"] {
     background: var(--accent);
     color: var(--accent-foreground);
   }
+  /* ...and its glyph is ink on the lime, in both themes (ACA-2939): volt is a fill with ink on it.
+     The dark pictogram colour (`.dark .ld-picto svg`, section 8) is set on the svg itself, so the
+     current tile sets the svg too, one step more specific. A named product's glyph is a brand file
+     drawn twice (kit/family.tsx): on the lime tile the paper (ink) file shows in every theme. */
+  .ld-mlink:is(.on, [aria-current="page"]) .ld-picto svg {
+    color: var(--accent-foreground);
+  }
+  .ld-mlink:is(.on, [aria-current="page"]) .ld-picto .lk-fam:not(.is-night) > .ink-paper {
+    display: block;
+  }
+  .ld-mlink:is(.on, [aria-current="page"]) .ld-picto .lk-fam:not(.is-paper) > .ink-night {
+    display: none;
+  }
   .lk-ai-tile svg {
     width: 20px;
     height: 20px;
@@ -2400,6 +2415,52 @@ html[data-head="hide"] {
   }
   .ld-mlink.lk-ovs-row small {
     color: var(--muted);
+  }
+  /* Night inside a dark mega panel (ACA-2939; PAGE-TYPES 18, the Night-band exception): on a dark
+     page, or under a dark-toned header, the panel is the dark overlay, so the always-night Oversight
+     row and band would read as black holes in it. There they are the lifted surface with one
+     hairline. In light they stay Night on the light panel, as drawn. */
+  :root:is(.dark, [data-theme="dark"])
+    .lk-head:not(.light)
+    .ld-mega
+    :is(.lk-ovs-row, .lk-ovs-card.band),
+  .lk-head.dark .ld-mega :is(.lk-ovs-row, .lk-ovs-card.band) {
+    background: var(--surface-tertiary);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  /* The header strip over an open mega panel, dark (ACA-2939): not the near-black glass or the flush
+     page ground but the panel's own lifted surface, so header and panel read as one block; the
+     panel's top hairline (`.ld-mega` border) is the one line between them. Light is unchanged. */
+  :root:is(.dark, [data-theme="dark"]) .lk-head.ld-glass:not(.light):has(.ld-mega:not(.hidden)),
+  .lk-head.ld-glass.dark:has(.ld-mega:not(.hidden)) {
+    background-color: var(--overlay);
+    background-image: none;
+    border-block-end-color: transparent;
+    box-shadow: none;
+  }
+  /* The mega panel fits the window, no sideways overflow at 1280 or 1440 (ACA-2939): every column
+     may shrink, a long word breaks rather than pushing its column past the panel's edge, and the
+     Oversight band's note wraps and its sample wall shows only from 1440 px. */
+  .ld-mega .lk-mgrid > *,
+  .ld-mega .lk-mlist > li {
+    min-width: 0;
+  }
+  .ld-mega :is(.ld-mlink b, .ld-mlink small, .lk-mfeat) {
+    overflow-wrap: anywhere;
+  }
+  .ld-mega .lk-ovs-card.band {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, auto);
+  }
+  .ld-mega .lk-ovs-note {
+    white-space: normal;
+  }
+  @media (max-width: 1439px) {
+    .ld-mega .lk-ovs-wall {
+      display: none;
+    }
+    .ld-mega .lk-ovs-card.band {
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    }
   }
   /* the featured panel (PAGE-TYPES section 12): one on the right, filling the row's height; a
      photo (with a play mark and its length when it stands for a clip) or the fanned sport cards */

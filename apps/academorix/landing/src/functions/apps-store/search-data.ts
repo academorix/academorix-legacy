@@ -11,6 +11,7 @@
  * it is the shelves' (the one status source, for the environment the page is served in): a Coming
  * app is found and shows as Coming, never with a price.
  */
+import { storeTagline, type StoreAppStatus } from "./catalogue-model";
 import { STORE_SEARCH_EXAMPLES } from "./catalogue-source";
 import { buildStoreSearchIndex, type SearchableApp, type StoreSearchIndex } from "./search";
 import searchData from "./search.generated.json";
@@ -64,16 +65,19 @@ export function storeSearchExamples(
 }
 
 /**
- * An app's one line in the page's language: the catalogue writes it in English and Arabic (the
- * store's languages), so an Arabic page reads the Arabic and every other page the English; empty
- * when the catalogue holds no such app.
+ * An app's one line in the page's language, for the status the page shows beside it (lt6,
+ * ACA-2971: its Coming line while Coming, `storeTagline`): the catalogue writes it in English and
+ * Arabic (the store's languages), so an Arabic page reads the Arabic and every other page the
+ * English; empty when the catalogue holds no such app.
  */
 export function storeAppLine(
   id: string,
   locale: string,
+  status: StoreAppStatus | null,
   apps: readonly SearchableApp[] = STORE_SEARCHABLE,
 ): string {
   const app = apps.find((a) => a.id === id);
   if (!app) return "";
-  return locale === "ar" ? app.tagline.ar : app.tagline.en;
+  const line = storeTagline(app, status);
+  return locale === "ar" ? line.ar : line.en;
 }

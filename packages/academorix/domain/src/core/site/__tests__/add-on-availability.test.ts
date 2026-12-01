@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   ADD_ON_DELIVERY,
+  ADD_ON_NOT_AVAILABLE_MESSAGE,
+  PROVIDER_ENVS,
   addOnAvailability,
+  addOnEnvConfig,
+  addOnStartBlock,
   addOnWorks,
   addOnsSoldButNotWorking,
   isAddOnComing,
@@ -93,5 +97,72 @@ describe("guard: every add-on on sale works, or is marked Coming", () => {
       },
     };
     expect(isAddOnSold("own_domain", book)).toBe(false);
+  });
+});
+
+/*
+ * Starting an add-on (ACA-2971, CTO 1 Dec 2026): the one rule every entry point asks before any
+ * charge or entitlement reads the price book AND the environment's own configuration.
+ */
+describe("starting an add-on: never sell what this environment can't deliver", () => {
+  const PROD = addOnEnvConfig("production");
+  const STAGING = addOnEnvConfig("staging");
+  /** `encore run` / `encore test`: env-config's sandbox has no provider values at all. */
+  const SANDBOX = { whatsapp: { phoneNumberId: "" } };
+
+  it("production config: Own WhatsApp number is refused to an academy that does not hold it", () => {
+    expect(addOnStartBlock({ addOn: "whatsapp_number", holding: false, config: PROD })).toBe(
+      "not_configured",
+    );
+    expect(addOnStartBlock({ addOn: "whatsapp_number", holding: false, config: SANDBOX })).toBe(
+      "not_configured",
+    );
+    expect(ADD_ON_NOT_AVAILABLE_MESSAGE).toBe("This add-on isn't available yet.");
+  });
+
+  it("staging config (Meta's test number): Own WhatsApp number is allowed", () => {
+    expect(
+      addOnStartBlock({ addOn: "whatsapp_number", holding: false, config: STAGING }),
+    ).toBeNull();
+  });
+
+  it("a Coming add-on is refused in every environment, staging included", () => {
+    for (const env of PROVIDER_ENVS)
+      expect(
+        addOnStartBlock({ addOn: "ads_connector", holding: false, config: addOnEnvConfig(env) }),
+      ).toBe("coming");
+  });
+
+  it("a Live add-on that needs no configuration is allowed everywhere", () => {
+    const live = ADD_ON_IDS.filter(
+      (id) =>
+        !isAddOnComing(id) && addOnStartBlock({ addOn: id, holding: false, config: PROD }) === null,
+    );
+    expect(live).toContain("own_domain");
+    expect(live).not.toContain("whatsapp_number");
+    for (const id of live)
+      for (const config of [PROD, STAGING, SANDBOX])
+        expect(addOnStartBlock({ addOn: id, holding: false, config })).toBeNull();
+  });
+
+  it("an academy that already holds it keeps it: a replay or a renewal is not refused", () => {
+    expect(addOnStartBlock({ addOn: "whatsapp_number", holding: true, config: PROD })).toBeNull();
+    expect(addOnStartBlock({ addOn: "ads_connector", holding: true, config: PROD })).toBeNull();
+  });
+
+  it("follows the configuration: the day production's number is set, it starts there", () => {
+    const set = { whatsapp: { phoneNumberId: "123456789" } };
+    expect(addOnStartBlock({ addOn: "whatsapp_number", holding: false, config: set })).toBeNull();
+  });
+
+  it("follows the price book: a Live add-on taken back to Coming is refused", () => {
+    expect(
+      addOnStartBlock({
+        addOn: "own_domain",
+        holding: false,
+        config: STAGING,
+        addOns: withState("own_domain", "soon"),
+      }),
+    ).toBe("coming");
   });
 });

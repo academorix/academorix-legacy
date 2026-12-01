@@ -7,7 +7,9 @@ import {
   CONSUMING_GET_ROUTES,
   AUTH_BASE_PATH,
   NONCE_COOKIE,
+  FRAGMENT_SCRIPT_HASH,
   consumingKindOf,
+  fragmentFormOf,
   handleOneTimeLink,
   nonceCookieFor,
   parseConfirm,
@@ -69,9 +71,10 @@ const trust = { isTrustedOrigin: (o: string) => o === "https://console.test", li
 describe.each(KINDS)("%s link", (kind, route) => {
   it("a GET answers a page and consumes nothing: it is not handed to Better Auth, twice over", async () => {
     for (let i = 0; i < 2; i++) {
+      // ACA-2952: the emailed link's token is in the fragment, which never reaches the server.
       const { req, resp, out } = fake({
         method: "GET",
-        url: `${route}?token=${TOKEN}&callbackURL=${encodeURIComponent("https://console.test/home")}`,
+        url: `${route}?callbackURL=${encodeURIComponent("https://console.test/home")}`,
       });
       expect(await handleOneTimeLink(req, resp, trust)).toBe(true);
       expect(out.status).toBe(200);
@@ -79,25 +82,63 @@ describe.each(KINDS)("%s link", (kind, route) => {
       expect(out.headers["referrer-policy"]).toBe("no-referrer");
       expect(out.headers["content-security-policy"]).toContain("default-src 'none'");
       expect(out.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+      // Its one script, by hash only: nothing else runs.
+      expect(out.headers["content-security-policy"]).toContain(
+        `script-src '${FRAGMENT_SCRIPT_HASH}'`,
+      );
       // form-action is re-checked on the confirm's 302 to the callbackURL host: it must not be set (CTO read).
       expect(out.headers["content-security-policy"]).not.toMatch(/form-action/i);
-      // It sets only the nonce cookie: never a session.
+      // It sets only the page's nonce cookie: never a session.
+      const page = /name="page" value="([\w-]{32})"/.exec(out.body)?.[1];
+      expect(page).toBeTruthy();
       expect(out.headers["set-cookie"]).toMatch(
-        new RegExp(`^${nonceCookieFor(TOKEN)}=[\\w-]{20,};`),
+        new RegExp(`^${nonceCookieFor(page!)}=[\\w-]{20,};`),
       );
       expect(out.headers["set-cookie"]).not.toMatch(/session/i);
       expect(out.body).toContain(`action="${CONFIRM_ROUTE}"`);
       expect(out.body).toContain(`name="kind" value="${kind}"`);
-      expect(out.body).toContain(`value="${TOKEN}"`);
-      expect(out.body).not.toContain("<script");
+      // The page the server sends never holds a token: the fragment script fills it in.
+      expect(out.body).toContain('id="otl-token" value=""');
+      expect(out.body).toContain("location.hash");
+      expect(out.body).toContain("history.replaceState");
     }
   });
 
   it("a HEAD (a link preview) answers the same headers with no body and consumes nothing", async () => {
-    const { req, resp, out } = fake({ method: "HEAD", url: `${route}?token=${TOKEN}` });
+    const { req, resp, out } = fake({ method: "HEAD", url: route });
     expect(await handleOneTimeLink(req, resp, trust)).toBe(true);
     expect(out.status).toBe(200);
     expect(out.body).toBe("");
+  });
+
+  it("an old link (the token in the query) gets ONE no-store redirect to the fragment form and is not handed on", async () => {
+    const logged: string[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => {
+      const orig = console[m];
+      console[m] = (...a: unknown[]) => void logged.push(a.map(String).join(" "));
+      return () => (console[m] = orig);
+    });
+    try {
+      for (const method of ["GET", "HEAD"]) {
+        const cb = encodeURIComponent("https://console.test/home");
+        const { req, resp, out } = fake({
+          method,
+          url: `${route}?token=${TOKEN}&callbackURL=${cb}`,
+        });
+        expect(await handleOneTimeLink(req, resp, trust)).toBe(true);
+        expect(out.status).toBe(302);
+        expect(out.headers["cache-control"]).toBe("no-store");
+        expect(out.headers["referrer-policy"]).toBe("no-referrer");
+        expect(out.headers.location).toBe(`${route}?callbackURL=${cb}#token=${TOKEN}`);
+        expect(out.headers["set-cookie"]).toBeUndefined();
+        expect(out.body).toBe("");
+        expect(req.method).toBe(method);
+      }
+    } finally {
+      for (const undo of spies) undo();
+    }
+    // The value is never logged.
+    expect(logged.join("\n")).not.toContain(TOKEN);
   });
 
   it("the POST confirm with the page's nonce becomes the original verify GET", async () => {
@@ -175,9 +216,10 @@ describe.each(KINDS)("%s link", (kind, route) => {
     expect(evil.req.method).toBe("POST");
   });
 
-  it("a GET with no token is left to Better Auth (nothing to consume)", async () => {
-    const { req, resp } = fake({ method: "GET", url: route });
-    expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
+  it("the redirect's fragment form keeps the other query keys and drops nothing else", () => {
+    expect(fragmentFormOf(route, `?token=${TOKEN}&callbackURL=x`)).toBe(
+      `${route}?callbackURL=x#token=${TOKEN}`,
+    );
   });
 });
 
@@ -252,12 +294,20 @@ describe("every spelling of a consuming route and every method is safe", () => {
     "/auth//VERIFY-EMAIL",
     "/auth/delete-user/callback/",
   ];
-  it.each(VARIANTS)("a GET on %s answers the page and is not handed on", async (path) => {
-    const { req, resp, out } = fake({ method: "GET", url: `${path}?token=${TOKEN}` });
-    expect(await handleOneTimeLink(req, resp, trust)).toBe(true);
-    expect(out.status).toBe(200);
-    expect(out.body).toContain(`action="${CONFIRM_ROUTE}"`);
-  });
+  it.each(VARIANTS)(
+    "a GET on %s answers the page or the redirect and is not handed on",
+    async (path) => {
+      const page = fake({ method: "GET", url: path });
+      expect(await handleOneTimeLink(page.req, page.resp, trust)).toBe(true);
+      expect(page.out.status).toBe(200);
+      expect(page.out.body).toContain(`action="${CONFIRM_ROUTE}"`);
+      const old = fake({ method: "GET", url: `${path}?token=${TOKEN}` });
+      expect(await handleOneTimeLink(old.req, old.resp, trust)).toBe(true);
+      expect(old.out.status).toBe(302);
+      expect(old.out.headers.location).toContain(`#token=${TOKEN}`);
+      expect(old.out.headers.location).not.toContain(`?token=`);
+    },
+  );
 
   it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "post"])(
     "%s on a consuming route is refused with 405 and not handed on, in any content type",
@@ -538,24 +588,22 @@ describe("replaceRequest on a plain Node request", () => {
 
 describe("each link has its own nonce cookie (ACA-2233)", () => {
   it("a second link's page never replaces the first page's nonce", async () => {
-    const pageOf = async (token: string) => {
-      const { req, resp, out } = fake({
-        method: "GET",
-        url: `/auth/magic-link/verify?token=${token}`,
-      });
+    // ACA-2952: the server never sees the token on the GET, so the cookie is per PAGE (a random id).
+    const pageOf = async () => {
+      const { req, resp, out } = fake({ method: "GET", url: "/auth/magic-link/verify" });
       await handleOneTimeLink(req, resp, trust);
       const [name, value] = out.headers["set-cookie"]!.split(";")[0]!.split("=");
-      return { name: name!, value: value! };
+      const page = /name="page" value="([\w-]{32})"/.exec(out.body)![1]!;
+      return { name: name!, value: value!, page };
     };
-    const a = await pageOf("token-a");
-    const b = await pageOf("token-b");
-    expect(a.name).toBe(nonceCookieFor("token-a"));
-    expect(b.name).toBe(nonceCookieFor("token-b"));
+    const a = await pageOf();
+    const b = await pageOf();
+    expect(a.name).toBe(nonceCookieFor(a.page));
+    expect(b.name).toBe(nonceCookieFor(b.page));
     expect(a.name).not.toBe(b.name);
     expect(a.name.startsWith(`${NONCE_COOKIE}-`)).toBe(true);
-    expect(a.name).not.toContain("token-a");
     // The browser holds both; the first tab's button still works, and only with its own nonce.
-    const press = async (token: string, nonce: string) => {
+    const press = async (token: string, page: string, nonce: string) => {
       const { req, resp, out } = fake({
         method: "POST",
         url: CONFIRM_ROUTE,
@@ -564,16 +612,50 @@ describe("each link has its own nonce cookie (ACA-2233)", () => {
           cookie: `${a.name}=${a.value}; ${b.name}=${b.value}`,
           origin: "null",
         },
-        body: new URLSearchParams({ kind: "magic-link", token, nonce }).toString(),
+        body: new URLSearchParams({ kind: "magic-link", token, page, nonce }).toString(),
       });
       return { answered: await handleOneTimeLink(req, resp, trust), req, out };
     };
-    const first = await press("token-a", a.value);
+    const first = await press("token-a", a.page, a.value);
     expect(first.answered).toBe(false);
     expect(first.req.url).toBe("/auth/magic-link/verify?token=token-a");
-    const crossed = await press("token-a", b.value);
+    const crossed = await press("token-a", a.page, b.value);
     expect(crossed.answered).toBe(true);
     expect(crossed.out.status).toBe(403);
+  });
+
+  it("a page served before ACA-2952 (cookie named by the token, no page id) still confirms", async () => {
+    const nonce = "p".repeat(32);
+    const { req, resp } = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        cookie: `${nonceCookieFor("token-z")}=${nonce}`,
+        origin: "null",
+      },
+      body: new URLSearchParams({ kind: "magic-link", token: "token-z", nonce }).toString(),
+    });
+    expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
+  });
+});
+
+describe("Better Auth's built-in reset redirect (ACA-2952 audit row 4)", () => {
+  const reset = { ...trust, resetPage: () => "https://auth.test/reset-password" };
+  it("answers one no-store redirect to the console page with the token in the fragment", async () => {
+    const { req, resp, out } = fake({
+      method: "GET",
+      url: `/auth/reset-password/${TOKEN}?callbackURL=x`,
+    });
+    expect(await handleOneTimeLink(req, resp, reset)).toBe(true);
+    expect(out.status).toBe(302);
+    expect(out.headers.location).toBe(`https://auth.test/reset-password#token=${TOKEN}`);
+    expect(out.headers["cache-control"]).toBe("no-store");
+    expect(out.headers["referrer-policy"]).toBe("no-referrer");
+  });
+  it("the POST reset itself is left to Better Auth", async () => {
+    const { req, resp } = fake({ method: "POST", url: "/auth/reset-password" });
+    expect(await handleOneTimeLink(req, resp, reset)).toBe(false);
   });
 });
 

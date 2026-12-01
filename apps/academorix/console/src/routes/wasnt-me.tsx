@@ -16,9 +16,10 @@ import {
   wasntMeView,
   type WasntMePhase,
 } from "@/functions/wasnt-me";
+import { credentialSearch } from "@/functions/link-credentials";
 
 /*
- * `/security/wasnt-me?token=…` (ACA-2901 f4): the "This wasn't me" link of an email-unlock notice
+ * `/security/wasnt-me#token=…` (ACA-2901 f4): the "This wasn't me" link of an email-unlock notice
  * (email and inbox). The rules are lib/wasnt-me.ts; the server (POST /identity/me/wasnt-me)
  * decides everything:
  *
@@ -30,16 +31,19 @@ import {
  *   done         every session ended, this one too: Sign in
  *
  * Public route like sign-in (a full page outside the console's gate), so the confirmation stays on
- * screen after this session ends. The token stays in the address and the one request.
+ * screen after this session ends. The token is held since boot, or since the in-app navigation that
+ * opened the page (an inbox notice, lib/link-credentials.ts), never in the address, and is sent in the
+ * one request (ACA-2952).
  */
 /** The "This wasn't me" page (see the header). */
 export default function WasntMePage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const { status, signOut } = useConsoleSession();
   const endAll = useEndEverySessionFromNotice();
-  const [token] = useState(() => wasntMeTokenFrom(search));
+  // ACA-2952: the token was taken out of the fragment at boot and is held for this page.
+  const [token] = useState(() => wasntMeTokenFrom(credentialSearch(pathname, search)));
   const [phase, setPhase] = useState<WasntMePhase>("idle");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

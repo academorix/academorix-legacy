@@ -3,6 +3,9 @@
 **Approved for use: see FIG-88, 30 Nov 2026.** The CTO may post these texts on the product's status page
 without asking each time. A change to the wording needs the owner's approval again.
 
+**Wording change approved by the owner, 1 Dec 2026 (FIG-88):** inside Arabic text, `{product}` is written in
+Arabic script (for Academorix: أكاديموريكس).
+
 These templates serve every Figentra product. `{product}` is the product's name. Used by
 `apps/academorix/docs/src/internal/runbooks/incident-standard.md` (step 4 and section 5). Each product's annex names its status page and
 the names for `{affected}`. For Academorix: `apps/academorix/docs/src/internal/runbooks/incident-annex-academorix.md` (sections 2 and
@@ -16,14 +19,17 @@ the names for `{affected}`. For Academorix: `apps/academorix/docs/src/internal/r
 - Never say that data was, or was not, exposed. Only a decider says that (`incident-standard.md` section 3).
 - Never promise a fix time. Promise only the time of the next update, and keep it.
 - Post the English and the Arabic text together, English first, in the same post.
-- Arabic is Modern Standard Arabic, written first-hand. Write `{product}` in Latin script, also inside
-  Arabic text (`apps/academorix/docs/src/internal/standards/arabic-glossary.md`).
+- Arabic is Modern Standard Arabic, written first-hand.
+- Write `{product}` in Latin script in English and in any other Latin-script text, and in Arabic script inside
+  Arabic text: for Academorix, أكاديموريكس (owner, 1 Dec 2026; the 30 Nov Arabic-name ruling). The product's
+  annex gives the Arabic name. For status posts this rule wins over the Latin-only row in
+  `apps/academorix/docs/src/internal/standards/arabic-glossary.md`.
 
 ## Placeholders
 
 | Placeholder | Write | Example |
 | --- | --- | --- |
-| `{product}` | The product's name, in Latin script in both languages. It starts every title and appears in the first line. | Academorix |
+| `{product}` | The product's name: in Latin script in English (and other Latin-script) text, in Arabic script inside Arabic text. The product's annex gives the Arabic name. It starts every title and appears in the first line. | Academorix / أكاديموريكس |
 | `{affected}` | The service, as users know it, in the language of the text. The product's annex lists the names. | sign-in / تسجيل الدخول |
 | `{time}` | A time with its time zone. | 14:30 UAE time (UTC+4) / 14:30 بتوقيت الإمارات |
 | `{next_update}` | The time of the next update, with its time zone. | 15:00 UAE time / 15:00 بتوقيت الإمارات |

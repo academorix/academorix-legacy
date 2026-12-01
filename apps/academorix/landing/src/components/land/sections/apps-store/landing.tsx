@@ -51,7 +51,7 @@ import {
 } from "@/src/constants/marketing/content/apps-store";
 import type { PlanRow } from "@/src/functions/apps-store/app-page";
 import { storePageApps } from "@/src/functions/apps-store/catalogue";
-import type { StoreAppEntry } from "@/src/functions/apps-store/catalogue-model";
+import { storeTagline, type StoreAppEntry } from "@/src/functions/apps-store/catalogue-model";
 import { storeListedApps } from "@/src/functions/apps-store/category";
 import {
   landingCounts,
@@ -413,7 +413,7 @@ function SearchFragment({
             {kit.tileOf(entry, 32)}
             <span className="flex min-w-0 flex-col">
               <span className="as-frag-strong">{kit.appName(entry)}</span>
-              <span className="as-frag-note">{entry.tagline[lang]}</span>
+              <span className="as-frag-note">{storeTagline(entry, status)[lang]}</span>
             </span>
           </span>
           {status === "live" ? null : kit.statusOf(status)}

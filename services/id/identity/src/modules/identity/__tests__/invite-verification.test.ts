@@ -99,7 +99,7 @@ describe("invite membership waits for email verification", () => {
     const { entry } = await identity.signupOutbox({ email });
     expect(entry?.kind).toBe("verify_email");
     await getAuth().api.verifyEmail({
-      query: { token: new URL(entry!.url).searchParams.get("token")! },
+      query: { token: new URLSearchParams(new URL(entry!.url).hash.slice(1)).get("token")! },
     });
     expect(await tenants()).toEqual([]); // identity publishes email-verified; people decides
     const m = await identity.addMembership({ userId, tenantId, personas: ["family"] });

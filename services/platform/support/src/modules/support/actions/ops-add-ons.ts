@@ -4,6 +4,7 @@ import { info } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../../../service-kit/auth-data";
+import { envConfig } from "../../../../../service-kit/env-config";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { recordAudit } from "../functions/audit-publish.function";
@@ -71,7 +72,7 @@ function lineOf(
     endedAt: state?.active ? null : (state?.endedAt ?? null),
     endsAt: state?.active ? state.endsAt : null,
     onPlan: onPlanOf(id, plan),
-    grantable: grantRefusal(id, plan, state) === null,
+    grantable: grantRefusal(id, plan, state, envConfig()) === null,
     endable: endRefusal(state) === null,
   };
 }
@@ -175,10 +176,13 @@ export const grantTenantAddOn = api(
         },
         async () => {
           const before = (await statesOf(t.id)).get(addOn) ?? null;
-          const refusal = grantRefusal(addOn, t.plan, before);
+          // Before the trail and before tenancy: the one start rule for this environment (ACA-2971).
+          const refusal = grantRefusal(addOn, t.plan, before, envConfig());
           if (refusal)
             throw coded.failedPrecondition(
-              "support_add_on_not_grantable",
+              refusal === "not_available"
+                ? "support_add_on_not_available"
+                : "support_add_on_not_grantable",
               GRANT_REFUSAL_MESSAGE[refusal],
             );
           await logOperatorAction(

@@ -38,7 +38,7 @@ const RECORD_BYTES = 107586;
 const RECORD_SHA256 = "11fcd0a3ff0627d1cc9063291f342df03f4bd1d197dfb4f2ca91c2d31d5f8e2b";
 
 const git = (...args) =>
-  execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
+  execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
 /**
@@ -81,7 +81,16 @@ test("1: no app, package, service or tool names the approval record", async () =
 });
 
 test("1: only the generator, the legal modules and the tests name the v2.2 folder; no glob copies it", () => {
-  const code = ["apps", "packages", "services", "tools", "ci", ".github"];
+  const code = [
+    "apps",
+    "packages",
+    "services",
+    "tools",
+    "ci",
+    ".github",
+    // the internal documents (docs/ on development) are not code: Window B keeps them in the docs app
+    ":!apps/academorix/docs/src/internal",
+  ];
   assert.deepEqual(
     grepFiles("apps/academorix/docs/src/internal/policies/legal/v2.2", code).sort(),
     [
@@ -95,6 +104,11 @@ test("1: only the generator, the legal modules and the tests name the v2.2 folde
       "apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts",
       "apps/academorix/landing/src/constants/marketing/content/legal-pin.constant.ts",
       "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
+      // Two later tests name the folder only to skip or quote it, never to read or copy it: the
+      // no-VAT-claims check leaves published legal versions alone, and the DPIA surface test checks
+      // the addendum cites the folder.
+      "packages/figentra/i18n/src/core/check/__tests__/no-vat-claims.test.ts",
+      "services/academorix/assistant/src/__tests__/security/dpia-surface.test.ts",
     ],
   );
   // A whole-folder copy or serve of the legal folders (CI path filters on apps/academorix/docs/src/internal/** only trigger runs).

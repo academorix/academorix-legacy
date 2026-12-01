@@ -12,13 +12,13 @@
   "services": 46,
   "servicesWithClasses": 10,
   "entities": 446,
-  "fields": 5299,
-  "classed": 1245,
+  "fields": 5302,
+  "classed": 1246,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 15,
-   "internal": 1138,
+   "internal": 1139,
    "personal": 57,
    "special": 29,
    "secret": 6
@@ -545,6 +545,7 @@
       "language": "internal",
       "mime": "internal",
       "noAthletesConfirmed": "internal",
+      "noticeHiddenAt": "internal",
       "pieceId": "internal",
       "publishedAt": "internal",
       "publishedBy": "internal",
@@ -905,7 +906,7 @@
   "platform/files": {
    "file": null,
    "entities": 1,
-   "fields": 22
+   "fields": 23
   },
   "platform/forms": {
    "file": null,

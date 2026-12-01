@@ -453,6 +453,416 @@
   }
   .co-route-area {
   }
+  /* ── where we are, direction B "Night flight" (ACA-2941, board ContactMap B): the seat-back
+     screen stays Night in both page themes (a .dark stage); the mark is lime, the route ahead a
+     dotted chalk line, city lights decorative. Marks and labels sit on physical left / top in
+     percent of the map box (geography never mirrors). Tokens only. ──────────────────────────── */
+  .cm-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  @media (max-width: 767px) {
+    .cm-sec {
+      gap: 20px;
+    }
+  }
+  .cm-top {
+    display: grid;
+    gap: 20px;
+    align-items: end;
+  }
+  @media (min-width: 900px) {
+    .cm-top {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 452px);
+      gap: 48px;
+    }
+  }
+  .cm-top .ld-head {
+    margin: 0;
+  }
+  .cm-place {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    font: 400 16px / 1.5 var(--font-sans);
+    color: var(--muted);
+  }
+  .cm-place b {
+    font: 600 17px / 1.35 var(--font-sans);
+    color: var(--foreground);
+  }
+  .cm-screen {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--night);
+    color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  /* the map box; the status bar sits over it, outside the picture, so readers reach it */
+  .cm-mapbox {
+    position: relative;
+  }
+  .cm-smap {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1200 / 540;
+  }
+  @media (max-width: 767px) {
+    .cm-smap {
+      aspect-ratio: 350 / 260;
+    }
+  }
+  .cm-sky {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      120% 90% at 78% 92%,
+      color-mix(in oklab, var(--volt) 7%, transparent),
+      transparent 60%
+    );
+  }
+  .cm-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .cm-land {
+    fill: color-mix(in oklab, var(--chalk) 7%, transparent);
+  }
+  .cm-dot {
+    fill: color-mix(in oklab, var(--chalk) 24%, transparent);
+  }
+  .cm-light {
+    fill: color-mix(in oklab, var(--amber) 70%, var(--chalk));
+    opacity: 0.85;
+  }
+  .cm-glow {
+    fill: color-mix(in oklab, var(--amber) 40%, transparent);
+    opacity: 0.35;
+  }
+  .cm-flown {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .cm-ahead {
+    fill: none;
+    stroke: color-mix(in oklab, var(--chalk) 62%, transparent);
+    stroke-width: 1.75;
+    stroke-dasharray: 2 7;
+    stroke-linecap: round;
+  }
+  .cm-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .cm-mk {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .cm-mk > i {
+    position: absolute;
+    display: block;
+    border-radius: var(--radius-full);
+  }
+  .cm-mk.is-home > .core {
+    /* rtl-physical: a mark's box centres on its map point, which never mirrors */
+    left: -8px;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    background: var(--mark);
+    box-shadow: 0 0 0 3px var(--night);
+  }
+  .cm-mk.is-home > .halo {
+    /* rtl-physical: a mark's box centres on its map point, which never mirrors */
+    left: -26px;
+    top: -26px;
+    width: 52px;
+    height: 52px;
+    background: color-mix(in oklab, var(--mark) 22%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 50%, transparent);
+  }
+  .cm-mk.is-data > .core {
+    /* rtl-physical: a mark's box centres on its map point, which never mirrors */
+    left: -11px;
+    top: -11px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--chalk);
+    box-shadow: 0 0 0 3px var(--night);
+  }
+  .cm-mk.is-data svg {
+    position: absolute;
+    /* rtl-physical: a mark's box centres on its map point, which never mirrors */
+    left: -7px;
+    top: -7px;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--night);
+    stroke-width: 2.6;
+    stroke-linecap: square;
+  }
+  .cm-mk.is-orig > .core {
+    /* rtl-physical: a mark's box centres on its map point, which never mirrors */
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    background: var(--night);
+    box-shadow: inset 0 0 0 2.5px var(--chalk);
+  }
+  .cm-lab {
+    position: absolute;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 11px 7px;
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--night) 82%, var(--chalk));
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--chalk) 14%, transparent);
+    font: 400 12.5px / 1.3 var(--font-sans);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .cm-lab b {
+    font: 600 14px / 1.25 var(--font-sans);
+    color: var(--foreground);
+  }
+  .cm-lab.is-home {
+    box-shadow: 0 0 0 1.5px var(--mark);
+  }
+  .cm-plane {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .cm-plane > span {
+    position: absolute;
+    /* rtl-physical: a mark's box centres on its map point, which never mirrors */
+    left: -17px;
+    top: -17px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--mark) 16%, transparent);
+  }
+  .cm-plane svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: var(--chalk);
+  }
+  .cm-sbar {
+    position: absolute;
+    inset-block-start: 18px;
+    inset-inline: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  @media (max-width: 767px) {
+    .cm-sbar {
+      inset-block: auto 12px;
+      inset-inline: 12px;
+    }
+  }
+  /* the working-day status: an icon and words, never colour alone */
+  .cm-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding-block: 4px;
+    padding-inline: 10px 12px;
+    border-radius: var(--radius-full);
+    font: 600 13px / 1.3 var(--font-sans);
+  }
+  .cm-status svg,
+  .cm-zone svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+  .cm-status.is-ok {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .cm-status.is-off {
+    background: var(--default);
+    color: var(--default-foreground);
+  }
+  .cm-zone {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    margin-inline-start: auto;
+    padding-inline: 12px;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--night) 70%, var(--chalk));
+    font: 500 12.5px / 1 var(--font-sans);
+    color: var(--foreground);
+  }
+  @media (max-width: 767px) {
+    .cm-zone {
+      display: none;
+    }
+  }
+  /* the instruments: a term and a value each */
+  .cm-inst {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    margin: 0;
+    border-block-start: 1px solid color-mix(in oklab, var(--chalk) 12%, transparent);
+  }
+  .cm-inst > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 18px 20px 20px;
+  }
+  .cm-inst > div + div {
+    border-inline-start: 1px solid color-mix(in oklab, var(--chalk) 12%, transparent);
+  }
+  .cm-inst dt {
+    font: 600 12px / 1.2 var(--font-sans);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] .cm-inst dt {
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 13px;
+  }
+  .cm-inst dd {
+    margin: 0;
+    font: 600 17px / 1.25 var(--font-sans);
+    color: var(--foreground);
+  }
+  .cm-inst dd small {
+    display: block;
+    margin-block-start: 5px;
+    font: 500 13px / 1.25 var(--font-sans);
+    color: var(--muted);
+  }
+  .cm-big {
+    display: block;
+    font: italic 900 40px / 0.86 var(--font-display);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+  .cm-unit {
+    font-size: 0.6em;
+    font-style: normal;
+    letter-spacing: 0;
+  }
+  [lang="ar"] .cm-unit {
+    font-family: var(--font-arabic-display, var(--font-arabic));
+  }
+  .cm-inst dd.is-ok {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .cm-inst dd.is-ok > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-block-start: 1px;
+    color: var(--success);
+  }
+  @media (max-width: 767px) {
+    .cm-inst {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cm-inst > div {
+      padding: 14px 16px 16px;
+      border-block-start: 1px solid color-mix(in oklab, var(--chalk) 12%, transparent);
+    }
+    .cm-inst > div:nth-child(-n + 2) {
+      border-block-start: 0;
+    }
+    .cm-inst > div + div {
+      border-inline-start: 0;
+    }
+    .cm-inst > div:nth-child(even) {
+      border-inline-start: 1px solid color-mix(in oklab, var(--chalk) 12%, transparent);
+    }
+    .cm-big {
+      font-size: 34px;
+    }
+    .cm-inst dd {
+      font-size: 15px;
+    }
+  }
+  /* under the screen: where the route comes from, and the quiet way to the form */
+  .cm-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .cm-priv {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font: 400 13.5px / 1.45 var(--font-sans);
+    color: var(--muted);
+  }
+  .cm-priv svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+  /* the facts under the map: three columns, rows on a phone */
+  .cm-facts {
+    display: grid;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 768px) {
+    .cm-facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px;
+    }
+  }
+  .cm-fact {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .cm-fact-t {
+    margin: 0 0 4px;
+    font: 600 16px / 1.3 var(--font-sans);
+  }
+  .cm-fact-b {
+    margin: 0 0 8px;
+    font: 400 14px / 1.5 var(--font-sans);
+    color: var(--muted);
+  }
+
   /* ── the press kit's pictures: each in its frame on a pale tile that cuts it, caption under ── */
   .co-pics {
     display: grid;
@@ -2192,31 +2602,163 @@
     flex: none;
   }
 
-  /* ── where Academorix stands today: cards with the title in display type ───────────────────── */
+  /* ── where Academorix stands today (ACA-2945, boards LandAboutToday*): six fact cards, a thumbnail
+     each. A card is a data container: the surface, one fine edge, no shadow; no lime action in this
+     section. Under 640 px one card a row, the thumbnail at the start and the words beside it; from
+     640 two, from 900 three and from 1,200 six in a row, each card a subgrid of four rows (picture,
+     title, text, link) so they line up across the row whatever their length. ─────────────────── */
   .co-ab-facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 16px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .co-ab-fact-v {
+  .co-ab-fact {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-areas: "p t" "p b" "p l";
+    grid-template-rows: auto auto 1fr;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  /* a fact with no thumbnail (a dataset document from before ACA-2945): the words take the card */
+  .co-ab-fact.is-bare {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "t" "b" "l";
+  }
+  .co-ab-thumb {
+    grid-area: p;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    min-height: 100px;
+    background: var(--illustration-panel);
+    border-inline-end: 1px solid var(--border);
+  }
+  .co-ab-fact-v {
+    grid-area: t;
     margin: 0;
-    font: italic 800 clamp(28px, 2.6vw, 40px) / 1 var(--font-display);
+    padding: 14px 14px 0;
+    font: italic 800 22px / 0.96 var(--font-display);
     text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: break-word;
     font-variant-numeric: tabular-nums;
   }
+  .co-ab-flags {
+    margin-inline-end: 8px;
+    vertical-align: 0.08em;
+  }
+  .co-ab-fact-b {
+    grid-area: b;
+    margin: 6px 0 0;
+    padding: 0 14px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .co-ab-fact-l {
+    grid-area: l;
+    display: flex;
+    align-items: end;
+    padding: 2px 14px 12px;
+  }
+  .co-ab-fact-l:empty {
+    padding-block: 0 12px;
+  }
   [lang="ar"] .co-ab-fact-v {
-    font-family: var(--font-arabic-display);
-    font-style: normal;
-    font-weight: 700;
+    font: 700 19px / 1.32 var(--font-arabic-display);
     text-transform: none;
-    line-height: 1.25;
+  }
+  [lang="ar"] .co-ab-fact-b {
+    line-height: 1.7;
+  }
+  /* a Latin name is a left-to-right run, so the Arabic «و» before it sits on its right: the hair of space goes there */
+  [dir="rtl"] .co-ab-lat {
+    /* rtl-physical: the side of the «و» is physical inside the left-to-right run */
+    margin-right: 0.24em;
+  }
+  @media (min-width: 640px) {
+    /* the card rows: no row gap between the subgrids' own rows, a margin under each card instead */
+    .co-ab-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 0;
+    }
+    .co-ab-fact {
+      grid-row: span 4;
+      grid-template-columns: none;
+      grid-template-areas: none;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      margin-block-end: 16px;
+    }
+    .co-ab-fact.is-bare {
+      grid-template-columns: none;
+      grid-template-areas: none;
+    }
+    .co-ab-thumb {
+      grid-area: auto;
+      display: block;
+      min-height: 0;
+      border-inline-end: 0;
+      border-block-end: 1px solid var(--border);
+    }
+    .co-ab-fact-v {
+      grid-area: auto;
+      padding: 16px 16px 0;
+      font-size: 24px;
+    }
+    .co-ab-fact-b {
+      grid-area: auto;
+      margin-block-start: 10px;
+      padding: 0 16px;
+    }
+    .co-ab-fact-l {
+      grid-area: auto;
+      padding: 6px 16px 16px;
+    }
+    .co-ab-fact-l:empty {
+      padding-block: 0 16px;
+    }
+    [lang="ar"] .co-ab-fact-v {
+      font-size: 20px;
+    }
+  }
+  @media (min-width: 900px) {
+    .co-ab-facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1200px) {
+    .co-ab-facts {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .co-ab-fact {
+      margin-block-end: 0;
+    }
+  }
+}
+
+/* the fact cards' one moment (ACA-2945): they rise 12 px and fade in once, 60 ms apart in reading
+   order, when the row first comes into view (AboutPlay); nothing loops; at rest with reduced motion */
+@keyframes co-ab-card {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-co-arm]:not([data-co-play]) .co-ab-fact {
+    opacity: 0;
+  }
+  [data-co-play] .co-ab-fact {
+    animation: co-ab-card var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
   }
 }
 

@@ -37,6 +37,57 @@ adult athlete may not. The connection view's `canConnect` / `blockedReason` give
 With the flag off, or a flag store that can't be read, whoever holds `wearables.connect` records it,
 as before. When the flag is on for good, delete it and the `fromEighteen` branches.
 
+## Webhook authentication
+
+Footbar does **not** sign its webhook deliveries and publishes **no** source IP ranges (its developer
+guide, `GET https://developers.footbar.com/schema/`, section "Using webhooks", checked 1 Dec 2026; the
+copy in `packages/academorix/footbar/assets/spec/footbar-v1.yaml` says the same). So there is no signature to
+verify and no allow-list to apply; the intake (`src/modules/wearables/actions/footbar-webhook.action.ts`,
+checks in `src/modules/wearables/functions/webhook-auth.function.ts`) relies on the path token, and with
+the platform flag `wearables.webhookAuthV2` (ACA-2952, HIGH; global only; on in development and staging,
+OFF in production until it is verified there) also on:
+
+| Check            | With the flag on                                                                                     | Answer                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | -------------------------- |
+| Path token       | `FootbarWebhookPathToken` is one value or a rotation pair `<new>,<old>`; both compared (hashed, constant time); under 32 characters counts as unset | wrong / unset: `404`        |
+| Rate limit       | per client network: 300 requests a minute (sliding); 10 wrong tokens in 10 minutes                  | `429` + `Retry-After`      |
+| Replay window    | `event_time` older than 24 h, more than 5 min ahead, or unreadable: dropped                         | `200` (Footbar won't retry) |
+| Dedupe           | `(object_id, aspect_type, event_time)` in `webhook_deliveries`; keys kept 8 days (longer than the window) | replay: `200`, not queued |
+
+The body stays a hint: the worker re-fetches the session through the API with the stored token. Logs
+carry outcomes only (`queued`, `duplicate`, `stale`, `not_found`, `rate_limited`, top-level field names
+of a bad body), never the token, the body or a value from it. With the flag off the intake is as
+before: one token compared whole, no window, no limit. A flag store that can't be read keeps the last
+answer (off when there is none).
+
+**Rotate the path token** (flag on; a human sets every value, generate with `openssl rand -hex 32`, never
+base64: a `/` breaks the URL path):
+
+1. Set `FootbarWebhookPathToken` to `<new>,<old>` (Infisical `/services/backend`, then sync to Encore).
+2. In the Footbar developer portal, change the app's webhook callback to
+   `{API}/integrations/footbar/webhook/<new>`.
+3. Watch the log line "footbar webhook on the previous path token": once it stops (and at least 24 h,
+   the replay window, after step 2), set `FootbarWebhookPathToken` to `<new>` alone.
+
+With the flag off a pair is compared whole and every delivery is refused, so never set a pair while
+the flag is off in that environment.
+
+**A revoke claim is checked with Footbar** (flag on, ACA-2981; `functions/revoke-check.function.ts`).
+A delivery saying `authorized: "false"` is a claim only: anyone holding the path token could send it.
+The worker makes one read-only call with the connection's stored token (`GET /v1/session/list/`, same
+token store and advisory lock as every refresh) and then:
+
+| Footbar answers                                   | The connection                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 401 to the GET (after one refresh) or `invalid_grant` | revoked and its tokens purged, as before (kept if it was reconnected after the check began)          |
+| 2xx                                               | kept; "revoke claim refused" logged (ids only) and counted as a path-token miss on the sender's network; new claims within 10 min refused without a probe |
+| timeout, network error, 5xx, 429, 403, budget spent, a token endpoint error with no OAuth `error` | kept, marked `revoke_check` pending; the delivery is retried on the worker's retry policy (30 s doubling, capped at 10 min); after 5 probes the check gives up and nothing is purged |
+
+One check runs per connection at a time (a compare-and-set on `connections.revoke_check`). The GET
+times out after 10 s; a refresh the probe starts is never aborted (an aborted refresh Footbar already
+rotated would lose the one-time refresh token and turn the next probe into a false `invalid_grant`). With
+the flag off the claim purges on its word, as before.
+
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, edge proof, database, idempotency, audit, erasure,
@@ -53,7 +104,7 @@ purge endpoints are written by hand. The secrets (`config.ts`) are never generat
 | ------------------------------------------- | ---------- | -------------------------------------------------------------- |
 | `FootbarClientSecret`                       | secret     | server-side code exchange + refresh                            |
 | `FootbarTokenEncryptionKey`                 | secret     | keyring `<kid>:<base64 32 bytes>[,…]`; the first key encrypts  |
-| `FootbarWebhookPathToken`                   | secret     | the unguessable webhook path segment (deliveries are unsigned) |
+| `FootbarWebhookPathToken`                   | secret     | the unguessable webhook path segment (deliveries are unsigned); `<new>,<old>` while rotating (flag `wearables.webhookAuthV2` on) |
 | client id, redirect URI, tier | code config | `footbar` in `../../platform/service-kit/env-config.ts`, per environment (no process env on Encore Cloud): staging = the "Academorix Staging" app on the free Discovery plan; production client id is empty (feature reports not configured) until the production app is registered; local / test = sandbox |
 
 Tests need none: local / test use a development keyring and a scripted fetch

@@ -506,7 +506,11 @@ export default defineConfig(({ mode }) => {
               handler: "NetworkFirst",
               // No network timeout: a slow network must not get the last (possibly stale) shell;
               // the cached copy is used only when the request fails (offline).
-              options: { cacheName: "console-shell" },
+              // ACA-2952 v1: only a page (200) is kept. Workbox's default also keeps status 0, which
+              // is how a navigation's redirect reaches the worker (an opaque redirect): an old link's
+              // one redirect (`/reset-password?token=…` → the fragment form) must never be stored
+              // under its address in Cache Storage.
+              options: { cacheName: "console-shell", cacheableResponse: { statuses: [200] } },
             },
           ],
         },

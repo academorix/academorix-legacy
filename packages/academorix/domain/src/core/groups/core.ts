@@ -66,6 +66,7 @@ export * from "../ui/pinned-pages";
 export * from "../ui/console-layout";
 export * from "../site/layout-overview";
 export * from "../ui/short-links";
+export * from "../site/link-credentials";
 export * from "../ui/app-icons";
 export * from "../ui/search";
 export * from "../onboarding/onboarding-scope";

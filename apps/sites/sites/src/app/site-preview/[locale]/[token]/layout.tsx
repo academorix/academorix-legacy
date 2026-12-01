@@ -26,8 +26,14 @@ const V2_STYLESHEET = "/v3/site.css?v=1";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string; token: string }> };
 
-/** A draft is never listed, whatever the environment (the Worker sends X-Robots-Tag too). */
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+/**
+ * A draft is never listed, whatever the environment (the Worker sends X-Robots-Tag too), and its
+ * address (a capability URL, ACA-2952) never leaves in a Referer (the Worker sends the header too).
+ */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
 
 export const viewport: Viewport = {
   width: "device-width",

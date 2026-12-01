@@ -11,7 +11,10 @@
  *     when none does, and for one of our own apps its tile of the app icon family; never one of
  *     our tiles on a partner's app;
  *   - its name and one line in English and Arabic (the Arabic in Arabic script; a missing `ar` is a
- *     problem), and no ranking word ("popular", ratings, installs …) in either;
+ *     problem), and no ranking word ("popular", ratings, installs …) in either; an app Coming in
+ *     any environment also has a Coming line (`comingTagline`, lt6, ACA-2971) that starts
+ *     "Coming: " / "قريباً: " in both languages, while its live line never starts so (it is shown
+ *     beside a Live chip);
  *   - a category of the shared list;
  *   - in each environment, the status the one status source gives (`store-status.ts`); a Coming
  *     app carries no price, offer or install card; a Live or Beta app is sold on a plan;
@@ -51,6 +54,7 @@ import { INTEGRATION_DIRECTORY } from "../../components/land/sections/integratio
 import { STORE_ADD_ON_IDS, type StatusRecord } from "../../constants/marketing/content/apps-store";
 import { partnerName, processingCountry, storeAppId } from "./catalogue";
 import {
+  COMING_LINE_START,
   DATA_KINDS,
   DISCONNECT_KINDS,
   STORE_ENVS,
@@ -336,6 +340,31 @@ function availabilityProblems(entry: StoreAppEntry, refs: StoreCheckRefs): strin
   return out;
 }
 
+/**
+ * The lines of an app (lt6, ACA-2971): wherever it is Coming it shows its Coming line, which says
+ * Coming at its start in every store language; its live line, shown beside a Live or Beta chip,
+ * never does. An app Coming nowhere needs no Coming line.
+ */
+export function comingLineProblems(
+  entry: Pick<StoreAppEntry, "availability" | "tagline" | "comingTagline">,
+): string[] {
+  const out: string[] = [];
+  const comingIn = STORE_ENVS.filter((env) => entry.availability[env].status === "coming");
+  if (comingIn.length > 0 && !entry.comingTagline)
+    out.push(`comingTagline: Coming in ${comingIn.join(", ")}, so it needs its Coming line`);
+  for (const lang of STORE_LANGS) {
+    const start = COMING_LINE_START[lang];
+    const coming = entry.comingTagline?.[lang];
+    if (typeof coming === "string" && !coming.startsWith(start))
+      out.push(`comingTagline.${lang} does not start "${start}"`);
+    if (entry.tagline[lang]?.startsWith(start))
+      out.push(
+        `tagline.${lang} says Coming; it is the live line (the Coming one is comingTagline)`,
+      );
+  }
+  return out;
+}
+
 /** The app is Coming in every environment (nothing of it is built yet). */
 export const comingEverywhere = (entry: StoreAppEntry): boolean =>
   STORE_ENVS.every((env) => entry.availability[env].status === "coming");
@@ -394,6 +423,7 @@ export function storeEntryProblems(entry: StoreAppEntry, refs: StoreCheckRefs): 
   // Words
   out.push(...textProblems("name", entry.name, entry.ref.kind === "addOn"));
   out.push(...textProblems("tagline", entry.tagline, true));
+  out.push(...comingLineProblems(entry));
 
   // Category
   if (!APP_STORE_CATEGORY_IDS.includes(entry.category))
@@ -524,6 +554,7 @@ export function storeSourceProblems(sources: readonly StoreAppSource[]): string[
     out.push(...blobProblems(s, id));
     if (s.name) out.push(...textProblems(`${id}: name`, s.name, true));
     out.push(...textProblems(`${id}: tagline`, s.tagline, true));
+    if (s.comingTagline) out.push(...textProblems(`${id}: comingTagline`, s.comingTagline, true));
   }
   return out;
 }

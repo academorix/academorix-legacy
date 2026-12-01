@@ -55,9 +55,12 @@ const connection = (over = {}) => ({
 });
 
 test("a sign-in may return to the approval address and nothing wider", () => {
-  assert.ok(CONNECT_NEXT.test(`/connect/wordpress?code=${CODE}`));
-  assert.ok(CONNECT_NEXT.test(`/connect/shopify?code=${CODE}`));
+  // ACA-2952: the code is held since boot (its fragment), never in the sign-in's next.
+  assert.ok(CONNECT_NEXT.test("/connect/wordpress"));
+  assert.ok(CONNECT_NEXT.test("/connect/shopify"));
   for (const bad of [
+    `/connect/wordpress?code=${CODE}`,
+    `/connect/shopify?code=${CODE}`,
     `/connect/wix?code=${CODE}`,
     `/connect/wordpress?code=${CODE.slice(1)}`,
     `/connect/wordpress?code=${CODE}x`,
@@ -66,10 +69,11 @@ test("a sign-in may return to the approval address and nothing wider", () => {
     `//connect/wordpress?code=${CODE}`,
     `https://evil.example/connect/wordpress?code=${CODE}`,
     `/connect/wordpress?code=${CODE.slice(0, 42)}/`,
-    "/connect/wordpress",
+    "/connect/wix",
+    "/connect/wordpress/",
   ])
     assert.equal(CONNECT_NEXT.test(bad), false, bad);
-  assert.equal(connectPath("shopify", CODE), `/connect/shopify?code=${CODE}`);
+  assert.equal(connectPath("shopify", CODE), "/connect/shopify");
   assert.ok(CONNECT_NEXT.test(connectPath("wordpress", CODE)));
 });
 

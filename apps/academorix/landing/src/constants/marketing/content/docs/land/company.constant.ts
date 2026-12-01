@@ -14,8 +14,9 @@
  * - `/contact` (board LandContact, revamped by ACA-2339, design
  *   ui-landing-pages-designs/contact.html): the hero's "I am…" picker leads to the route that fits
  *   (the choice in the URL hash), beside the "Write to us" form; safeguarding and data and privacy
- *   stay in an always-on band; where we are (a drawn plate beside the facts and the working week)
- *   now comes before the help chat band, as in the design.
+ *   stay in an always-on band; where we are (the night-flight map from the visitor's time zone to
+ *   our office in Dubai, ACA-2941, board ContactMap B, its instruments and the facts under it)
+ *   comes before the help chat band, as in the design.
  * - `/careers` (boards LandCareers, LandCareersEmpty): replaces the careers page of
  *   `docs/pages.ts`. Hidden while `siteSettings.careersVisible` is false (the route redirects to
  *   /about), like before. No role is open, so the empty card shows; hiring steps and benefits
@@ -37,6 +38,7 @@ import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.functi
 
 import { PRESS_FILES } from "../../../../../functions/marketing/press-files.function";
 import { PRESS_SHEET_HREF } from "../../../../../functions/marketing/press-sheet";
+import { LOCALES } from "../../../../../functions/i18n/locale.function";
 import {
   DEMO_HREF,
   LEGAL_ENTITY,
@@ -448,34 +450,51 @@ const ABOUT: PageDoc = {
       eyebrow: "What we have built so far",
       title: "Where Academorix stands today",
       titleMark: "today",
-      lede: "Building with our first academies in the Gulf.",
+      // ACA-2945 (boards LandAboutToday*): a thumbnail per fact from the brand illustration set, and the
+      // worldwide line: the lede, the languages card (the landing's own count, `LOCALES`) and the
+      // place card, which names the company by its registered name (`LEGAL_ENTITY`).
+      lede: "Built in the UAE, for academies everywhere.",
       items: [
         {
           title: `${REGISTRY_SPORT_COUNT} sports`,
           body: "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.",
+          illustration: "sports",
         },
         {
-          title: "English · العربية · Русский",
+          title: `${LOCALES.length} languages`,
           body: "The app, the console and this site, right to left in Arabic.",
+          illustration: "language",
         },
         {
           title: "Web, desktop, phone",
           body: "Web console, Mac and Windows, iPhone and Android",
+          illustration: "sample-data",
         },
         {
+          // Kept as written (lt6, ACA-2971): the product bills academies in USD today. A billing
+          // country outside the listed markets, and MA, TN, DZ, IQ and PK, is quoted and charged in
+          // USD: packages/academorix/domain/src/core/billing/price-books.ts:55-63 (MARKET_CURRENCY,
+          // FOREIGN_CURRENCY), :127 and :156 (the low and Gulf books' USD prices), :278-280
+          // (priceQuote picks USD); services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:273 (the academy's quote);
+          // services/platform/tenancy/src/modules/billing/actions/billing.action.ts:456-463 (the Stripe price in quote.currency).
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
+          illustration: "fees",
         },
         {
           title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
+          illustration: "security",
         },
         {
-          title: "United Arab Emirates, Saudi Arabia, across the Gulf",
-          body: "Where our first academies train.",
-          flags: ["AE", "SA"],
+          // The approved board card (ACA-2945, ACA-2946): worldwide, the registered name and its
+          // country. Never a country where academies train: nothing live shows academies there,
+          // and the brand check allows KSA only as a local option (the live-claims guard).
+          title: "Academies anywhere in the world",
+          body: `${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
+          illustration: "venue",
         },
       ],
     },
@@ -791,43 +810,72 @@ const CONTACT: PageDoc = {
       },
     },
     {
+      // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026): the map from the
+      // visitor's time zone to our office in Dubai, its instruments and the facts under it. The map
+      // marks only our office (Dubai) and where academy data is stored (Doha); no country is drawn
+      // as where academies are. The local options sit under "Where we work" (CTO, 1 Dec).
       _type: "companyFacts",
       _key: "facts",
       anchor: "where",
-      layout: "place",
+      layout: "flight",
       eyebrow: "Where we are",
-      title: "From the Emirates to the Gulf's academies",
+      title: "From the Emirates to academies everywhere",
       titleMark: "Emirates",
       place: {
         title: "United Arab Emirates",
         body: `${LEGAL_ENTITY.legalName}. Visits by appointment.`,
         zone: "GMT+4",
       },
+      flight: {
+        screenLabel: "Where we are: a flight map to our office in Dubai",
+        mapHome: "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.",
+        mapRoute:
+          "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.",
+        dubai: "Dubai",
+        office: "Our office",
+        doha: "Doha",
+        stored: "Academy data stored",
+        yourZone: "Your time zone",
+        gulfTime: "Gulf time, GMT+4",
+        working: "Working day in Dubai",
+        weekend: "Weekend in Dubai: we reply on Monday",
+        destination: "Destination",
+        destinationValue: "Dubai, United Arab Emirates",
+        timeIn: "Time in Dubai",
+        zone: "GMT+4",
+        yourTime: "Your time",
+        ahead: "Ahead of you",
+        behind: "Behind you",
+        same: "Same time as you",
+        hours: "{n} h",
+        distance: "Distance",
+        km: "{n} km",
+        reply: "Our reply",
+        replyValue: "Within one working day",
+        week: {
+          label: "Working days: Monday to Friday",
+          // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
+          days: [
+            { name: "Mon", on: true },
+            { name: "Tue", on: true },
+            { name: "Wed", on: true },
+            { name: "Thu", on: true },
+            { name: "Fri", on: true },
+            { name: "Sat" },
+            { name: "Sun" },
+          ],
+        },
+        privacy: "The route starts from your device's time zone. It stays on your device.",
+        write: { label: "Write to us", href: "#routes" },
+      },
       items: [
         {
-          title: "When we reply",
-          body: "Within one working day. Our working week is Monday to Friday.",
-          icon: "clock",
-          week: {
-            label: "Working days: Monday to Friday",
-            // Monday to Friday, the weekend Saturday and Sunday (owner ruling, CTO 1 Dec 2026).
-            days: [
-              { name: "Mon", on: true },
-              { name: "Tue", on: true },
-              { name: "Wed", on: true },
-              { name: "Thu", on: true },
-              { name: "Fri", on: true },
-              { name: "Sat" },
-              { name: "Sun" },
-            ],
-          },
-        },
-        {
           title: "Where we work",
-          // ACA-2946 (CTO 1 Dec 2026, lt5): the local-options sentence, exactly. Never VAT, tax or
-          // e-invoices here: Figentra is not VAT-registered and ZATCA e-invoicing is Coming.
-          body: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
-          flags: ["AE", "SA"],
+          body: `Academies anywhere in the world, with the apps and this site in ${LOCALES.length} languages.`,
+          // ACA-2946 (CTO 1 Dec 2026, lt5) + ACA-2941: the local-options sentence, exactly, under
+          // "Where we work". Never VAT, tax or e-invoices here: Figentra is not VAT-registered and
+          // ZATCA e-invoicing is Coming. No country flags: no country is shown as where academies are.
+          note: "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
           icon: "globe",
         },
         {
@@ -844,25 +892,6 @@ const CONTACT: PageDoc = {
           link: { label: "About us", href: "/about" },
         },
       ],
-    },
-    {
-      _type: "helpChatBand",
-      _key: "ask",
-      anchor: "ask",
-      tone: "muted",
-      eyebrow: "Quick questions",
-      title: "Ask Academorix AI",
-      lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
-      button: "Ask a question",
-      href: HELP,
-      note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
-      shot: {
-        frame: "stage",
-        src: "/shots/company/help-chat.webp",
-        width: 1422,
-        height: 987,
-        alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
-      },
     },
   ],
 };
@@ -1294,7 +1323,6 @@ const PRESS: PageDoc = {
       items: [
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-console.webp",
           width: 1008,
           height: 783,
@@ -1303,7 +1331,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-academy-site.webp",
           width: 1008,
           height: 675,
@@ -1314,7 +1341,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "phone",
-          theme: "light",
           src: "/shots/company/press-family-week.webp",
           width: 963,
           height: 2079,
@@ -1323,7 +1349,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "tablet",
-          theme: "light",
           src: "/shots/company/press-coach-studio.webp",
           width: 1008,
           height: 783,
@@ -1332,7 +1357,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-station.webp",
           width: 1008,
           height: 783,
@@ -1341,7 +1365,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-coach-register.webp",
           width: 1008,
           height: 783,

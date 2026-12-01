@@ -1,12 +1,23 @@
 #!/usr/bin/env node
 /*
  * ACA-2727: the card bundles' content-security policy and the build's Stackra tree-shaking mark.
+ * ACA-2952: a bundle's base64 never spells what the company-name rule refuses.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 
-import { cardCsp, cardHtml, cspMatches, markStackraPure } from "../mcp-apps.mjs";
+import { FORBIDDEN } from "../../../landing/scripts/company-name-rule.mjs";
+import {
+  cardCsp,
+  cardHtml,
+  cspMatches,
+  markStackraPure,
+  PACK_LEVELS,
+  packed,
+  unpacked,
+} from "../mcp-apps.mjs";
 
 const hash = (s) => `'sha256-${createHash("sha256").update(s, "utf8").digest("base64")}'`;
 
@@ -55,4 +66,26 @@ test("marks only Stackra's top-level initialisers pure", () => {
       "const other = make();",
     ].join("\n"),
   );
+});
+
+test("ACA-2952: a bundle's base64 never spells what the company-name rule refuses", () => {
+  const js = Array.from({ length: 300 }, (_, i) => `f${(i * 7919) % 1000}();`).join("");
+  const html = cardHtml(js, "body{}");
+  const at = (level) => gzipSync(Buffer.from(html, "utf8"), { level }).toString("base64");
+  const best = at(9);
+  // Clean at level 9: kept as it is, and it holds the HTML.
+  assert.doesNotMatch(best, FORBIDDEN);
+  assert.equal(packed(html), best);
+  assert.equal(unpacked(packed(html)), html);
+  // A level whose text the rule refuses is skipped for the next one down; the HTML is unchanged.
+  const piece = best.slice(40, 52);
+  const refuses = new RegExp(piece.replace(/[+/]/g, "\\$&"));
+  const next = PACK_LEVELS.map(at).find((gz) => !refuses.test(gz));
+  assert.ok(next && next !== best, "some lower level packs it another way");
+  const gz = packed(html, refuses);
+  assert.equal(gz, next);
+  assert.doesNotMatch(gz, refuses);
+  assert.equal(unpacked(gz), html);
+  // Never written when every level spells a refused form.
+  assert.throws(() => packed(html, /./), /every gzip level/);
 });

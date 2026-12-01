@@ -37,7 +37,8 @@
     "product:map:check": "node packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs --check",
     "locales:baseline": "node packages/figentra/i18n/scripts/check.mjs --ratchet",
     "locales:baseline:write": "node packages/figentra/i18n/scripts/check.mjs --ratchet --write",
-    "locales:baseline:test": "node --test packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs"
+    "locales:baseline:test": "node --test packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs",
+    "url-credentials:check": "node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

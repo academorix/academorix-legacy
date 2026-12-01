@@ -25,6 +25,7 @@ import {
 } from "../../marketing/functions/audit-publish.function";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { academyName } from "../../campaigns/services/campaigns.service";
+import { CONFIRM_PAGE_HEADERS, confirmPage } from "../../site/actions/confirm-page";
 import { appendConsent, effectiveFor, ledgerOf } from "../services/consent.service";
 import { gate } from "../../marketing/functions/gate.function";
 import { getOrm } from "../../../database/orm";
@@ -607,14 +608,6 @@ export async function confirmByToken(token: string, now = new Date()): Promise<C
   return out.outcome;
 }
 
-const page = (title: string, body: string, form: string | null) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${title}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;color:#1f2328;background:#fff}
-@media (prefers-color-scheme:dark){body{color:#e6edf3;background:#0d1117}}
-button{font:inherit;padding:.6rem 1.2rem;border-radius:.5rem;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}</style>
-</head><body><h1>${title}</h1><p>${body}</p>${form ?? ""}</body></html>`;
-
 /**
  * `GET|POST /marketing/confirm/:token` — PUBLIC (the link in the double opt-in email). GET only
  * shows a confirm button (link scanners must not opt anyone in); POST records the opt-in. The
@@ -624,20 +617,20 @@ export const confirmMarketingConsent = api.raw(
   { expose: true, auth: false, method: "*", path: "/marketing/confirm/:token" },
   async (req, resp) => {
     const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
-    resp.setHeader("cache-control", "no-store");
-    resp.setHeader("content-type", "text/html; charset=utf-8");
+    // ACA-2952: a capability URL: no-store, no Referer, noindex on every answer (confirm-page.ts).
+    for (const [name, value] of Object.entries(CONFIRM_PAGE_HEADERS)) resp.setHeader(name, value);
     try {
       await hitIp(sendLimits, CONFIRM_LIMIT);
     } catch (e) {
       resp.statusCode = 429;
       resp.setHeader("Retry-After", String(retryAfterOf(e) ?? 60));
-      resp.end(page("Try again later", "Too many requests from this network.", null));
+      resp.end(confirmPage("Try again later", "Too many requests from this network.", null));
       return;
     }
     if (req.method === "GET") {
       resp.statusCode = 200;
       resp.end(
-        page(
+        confirmPage(
           "Confirm / تأكيد",
           "Get news and offers from this academy? You can unsubscribe at any time. — هل تريد تلقي الأخبار والعروض من هذه الأكاديمية؟ يمكنك إلغاء الاشتراك في أي وقت.",
           `<form method="post"><button type="submit">Yes, confirm · نعم، أؤكد</button></form>`,
@@ -656,24 +649,24 @@ export const confirmMarketingConsent = api.raw(
     } catch (e) {
       error("consent confirmation failed", { error: e instanceof Error ? e.message : "unknown" });
       resp.statusCode = 500;
-      resp.end(page("Something went wrong", "Please try the link again in a minute.", null));
+      resp.end(confirmPage("Something went wrong", "Please try the link again in a minute.", null));
       return;
     }
     resp.statusCode = outcome === "confirmed" ? 200 : outcome === "expired" ? 410 : 404;
     resp.end(
       outcome === "confirmed"
-        ? page(
+        ? confirmPage(
             "Thank you / شكرًا",
             "You're subscribed. Every message has a way to unsubscribe. — تم الاشتراك. كل رسالة تتضمن طريقة لإلغاء الاشتراك.",
             null,
           )
         : outcome === "expired"
-          ? page(
+          ? confirmPage(
               "Link expired / انتهت صلاحية الرابط",
               "Ask the academy to send a new one. — اطلب من الأكاديمية رابطًا جديدًا.",
               null,
             )
-          : page("Link not recognised", "This confirmation link is not valid.", null),
+          : confirmPage("Link not recognised", "This confirmation link is not valid.", null),
     );
   },
 );

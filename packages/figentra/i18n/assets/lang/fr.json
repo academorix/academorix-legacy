@@ -17573,6 +17573,7 @@
   "error.code.files_media_cannot_be_used_here": "Les médias de la médiathèque ne peuvent pas être utilisés ici. Importez plutôt un fichier.",
   "error.code.files_media_manage_required": "Seuls les propriétaires et les administrateurs de l'académie peuvent gérer la médiathèque.",
   "error.code.files_media_purpose_not_in_library": "La médiathèque ne contient que les photos de la communauté, des objectifs et du personnel.",
+  "error.code.files_media_staff_photo_notice_pending": "Cette photo ne peut pas aller là où les familles la voient tant que le membre du personnel qui y figure n'a pas accepté l'avis sur les photos.",
   "error.code.files_media_takedown_reason_required": "Indiquez pourquoi cette photo est retirée.",
   "nav.item.media-library": "Médiathèque",
   "nav.desc.media-library": "Photos avec consentement, et leur retrait",
@@ -38401,5 +38402,6 @@
   "status.banner.affected.app": "Application Academorix",
   "status.banner.open": "État du système",
   "status.banner.close": "Fermer la bannière d'état",
-  "status.banner.postedOn": "Sur la page d'état"
+  "status.banner.postedOn": "Sur la page d'état",
+  "status.banner.details": "Détails sur la page d'état"
 }

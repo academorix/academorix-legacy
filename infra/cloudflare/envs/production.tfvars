@@ -8,6 +8,7 @@ turnstile_domains = [
   "console.academorix.com",
   "academorix.com",
   "www.academorix.com",
+  "apps.academorix.com",
   "help.academorix.com",
   "docs.academorix.com",
 ]

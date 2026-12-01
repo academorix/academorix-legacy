@@ -66,7 +66,9 @@ sequenceDiagram
 
 ## Webhooks
 
-- Deliveries are **unsigned**. Treat the body as a **hint only**:
+- Deliveries are **unsigned**, and Footbar publishes no source IP ranges (developer guide, checked
+  1 Dec 2026). The receiver's token rotation, replay window and rate limits are in
+  `services/academorix/wearables/README.md` (Webhook authentication). Treat the body as a **hint only**:
   1. The callback URL carries an unguessable path token, which is itself a secret.
   2. Ack `200` within 2 s and enqueue.
   3. A worker **re-fetches** the session through the API with the stored token.

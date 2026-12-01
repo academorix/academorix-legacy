@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -8,6 +8,8 @@ import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { authAs, grant, idem, testSlug } from "../../../../../service-kit/testing";
 import { addOnSettlements, addOnTerms } from "../actions/add-on-purchase-rule";
 import { handleBillingWebhook } from "../../billing/actions/billing.action";
+import { getOrm as websiteOrm } from "../../../../../../sites/website/src/database/orm";
+import { billingProvider } from "../../billing/services/billing-provider.service";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -69,6 +71,18 @@ function event(type: string, object: Record<string, unknown>) {
     data: { object },
   });
   return handleBillingWebhook(body, signStripePayload(body, SECRET), SECRET);
+}
+
+/** Set the Ops status chip of the White label's landing page (migration 5 seeds it Live). */
+async function setWhiteLabelChip(status: "coming" | "live") {
+  await withGlobal(await websiteOrm(), (em) =>
+    em.execute(
+      `INSERT INTO website_status_chips (key, label, kind, status, notes, changed_by, changed_at, reason)
+       VALUES (?, 'Add-on: White label', 'page', ?, '{}', NULL, now(), 'add-on purchase test')
+       ON CONFLICT (key) DO UPDATE SET status = EXCLUDED.status, changed_at = now()`,
+      ["/pricing/add-ons/white-label", status],
+    ),
+  );
 }
 
 async function ownDomain(authData: ReturnType<typeof authAs>) {
@@ -227,6 +241,95 @@ describe("buying an add-on", () => {
     await expect(
       tenancy.buyAddOn({ idempotencyKey: idem(), addOn: "e_signatures" }, { authData: A.owner }),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("never charges for an add-on this environment can't run (ACA-2971): refused first, nothing bought", async () => {
+    // `encore test` has no WhatsApp phone number id, like production today: Own WhatsApp number is
+    // not configured here. The one start rule answers before the plan, the terms or any charge.
+    const before = (await tenancy.billingAddOns({ authData: A.owner })).addOns.find(
+      (x) => x.id === "whatsapp_number",
+    );
+    expect(before).toMatchObject({ active: false, canBuy: false });
+    await expect(
+      tenancy.buyAddOn({ idempotencyKey: idem(), addOn: "whatsapp_number" }, { authData: A.owner }),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("This add-on isn't available yet."),
+    });
+    // No add-on subscription at the provider (nothing charged) and no entitlement row.
+    const p = billingProvider();
+    if (!p) throw new Error("the local fake billing provider is missing");
+    const subs = await p.addOnSubscriptions(await customerOf(A.tenantId));
+    expect(subs.filter((x) => x.addOn === "whatsapp_number")).toEqual([]);
+    const after = (await tenancy.billingAddOns({ authData: A.owner })).addOns.find(
+      (x) => x.id === "whatsapp_number",
+    );
+    expect(after).toMatchObject({ active: false, source: null, canCancel: false });
+    const rows = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT 1 AS n FROM tenant_add_ons WHERE add_on = 'whatsapp_number'`,
+      ),
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it("no trial of an add-on this environment can't run either (ACA-2971)", async () => {
+    await expect(
+      tenancy.startAddOnTrial(
+        { idempotencyKey: idem(), addOn: "whatsapp_number" },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("This add-on isn't available yet."),
+    });
+    const rows = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT 1 AS n FROM tenant_add_ons WHERE add_on = 'whatsapp_number'`,
+      ),
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it("never sells or tries an add-on the Apps store shows Coming here (Ops chip; ACA-2971 s2)", async () => {
+    // The academy's own starts read the store's status here, as the console's install does. The
+    // White label's Ops chip is switched to Coming for this test and back to Live after it.
+    const whiteLabel = async () =>
+      (await tenancy.billingAddOns({ authData: A.owner })).addOns.find(
+        (x) => x.id === "white_label",
+      );
+    await setWhiteLabelChip("coming");
+    try {
+      expect(await whiteLabel()).toMatchObject({ active: false, notSold: null, canBuy: false });
+      const notAvailable = {
+        code: "failed_precondition",
+        message: expect.stringContaining("This add-on isn't available yet."),
+      };
+      await expect(
+        tenancy.buyAddOn({ idempotencyKey: idem(), addOn: "white_label" }, { authData: A.owner }),
+      ).rejects.toMatchObject(notAvailable);
+      await expect(
+        tenancy.startAddOnTrial(
+          { idempotencyKey: idem(), addOn: "white_label" },
+          { authData: A.owner },
+        ),
+      ).rejects.toMatchObject(notAvailable);
+      // Nothing charged at the provider, no entitlement row.
+      const p = billingProvider();
+      if (!p) throw new Error("the local fake billing provider is missing");
+      const subs = await p.addOnSubscriptions(await customerOf(A.tenantId));
+      expect(subs.filter((x) => x.addOn === "white_label")).toEqual([]);
+      const rows = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT 1 AS n FROM tenant_add_ons WHERE add_on = 'white_label'`,
+        ),
+      );
+      expect(rows).toEqual([]);
+    } finally {
+      await setWhiteLabelChip("live");
+    }
+    // Back to Live: the Billing page offers it again.
+    expect(await whiteLabel()).toMatchObject({ active: false, canBuy: true });
   });
 
   it("stops at the end of the paid period, and buying it again resumes it", async () => {

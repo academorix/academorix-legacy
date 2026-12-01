@@ -190,6 +190,15 @@
   with no verified account share the hourly ceiling, and once it is spent no link is sent to such an
   address (same answer, no oracle); verified accounts are never counted. App Attest / Play Integrity is
   the follow-up that closes the `Origin` bypass.
+- **Turnstile on the password forms** (ACA-2952 wave 2; `password-turnstile-rule.ts` pure, the gate
+  `requirePasswordTurnstile` in `turnstile.ts`): password sign-in (`/auth/sign-in/email`), the reset
+  request (`POST /identity/password/forgot`, `/auth/request-password-reset`, `/auth/forget-password`) and
+  the reset confirm (`POST /identity/password/reset`, `/auth/reset-password`), actions `password-sign-in`,
+  `password-reset`, `password-reset-confirm`. Switch: the global flag `identity.turnstile.passwordForms`
+  (off everywhere; unreadable = the last reading, else off, so sign-in never waits on config). Asked only
+  of a request with an `Origin` that is not the Ops origin (native apps and Ops are not asked; the same
+  `Origin` bypass as the sign-in link). Once asked, fail closed with the `identity_turnstile_*` codes.
+  `GET /signup/availability` answers `passwordCaptcha` so the console renders the widget.
 
 - **Staff second-step reset** (ACA-2767, `staff-factor-reset.ts`, README "Staff second-step reset"): owners and
   admins of the WHOLE academy only (`staff.security.reset`, role-only in `@academorix/iam`: never a custom role, a

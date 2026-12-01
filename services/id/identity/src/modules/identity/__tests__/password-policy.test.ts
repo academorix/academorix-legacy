@@ -155,7 +155,9 @@ describe("Property 3: the Platform Minimum on every route that sets a password",
     const signedUp = await register(address, "an original passphrase");
     await clickVerificationLink(address, cookiePair(signedUp.setCookie));
     await identity.forgotPassword({ email: address });
-    const token = new URL(devOutboxEntry(address)!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(devOutboxEntry(address)!.url).hash.slice(1)).get(
+      "token",
+    )!;
     await expect(
       identity.resetPassword({ token, newPassword: "breached-pass-3" }),
     ).rejects.toMatchObject({ code: "invalid_argument", message: BREACHED_MESSAGE });

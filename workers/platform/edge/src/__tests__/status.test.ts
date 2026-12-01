@@ -3,7 +3,8 @@
 // free text, checked against the approved templates file, the 24-hour backstop, empty, malformed, links
 // off the status page), the cron (writes only a change or a heartbeat, keeps the last answer on a bad
 // feed), the route (served on the switched hosts only, from KV, with the API down and while maintenance
-// is on), and the staging-only override that production never reads (r2).
+// is on), and the staging-only override that production never reads (r2). The product lead is read in
+// either script, "Academorix:" or "أكاديموريكس:" (N1 r2), with a test per language.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +16,9 @@ import { MAINTENANCE_KEYS, resetMaintenanceCache } from "../functions/maintenanc
 import {
   cleanTitle,
   INCIDENT_QUIET_MS,
+  LEAD_SEPARATORS,
   parseStatusFeed,
+  PRODUCT_LEADS,
   readFeed,
   RUNNING_QUIET_MS,
   type StatusFile,
@@ -274,6 +277,176 @@ test("free text that says resolved or complete does not close: only the fixed op
   assert.equal(planned.state, "maintenance");
 });
 
+// The product lead in either script (ACA-2938 N1 r2): the templates write {product} in Latin in English
+// text and as أكاديموريكس inside Arabic text (owner, 1 Dec 2026), so an Arabic-first post opens with
+// the Arabic name. One list of leads (PRODUCT_LEADS) and one of separators (LEAD_SEPARATORS).
+const AR = "أكاديموريكس";
+const AR_OPEN_TITLE = `${AR}: نتحقق من مشكلة في تسجيل الدخول`;
+const AR_OPEN_TEXT = `${AR}: نتحقق حاليًا من مشكلة في تسجيل الدخول. قد يواجه بعض المستخدمين صعوبة في الاستخدام في الوقت الحالي.`;
+const AR_RESOLVED_TEXT = `${AR}: تم حل المشكلة في تسجيل الدخول، وكل شيء يعمل بشكل طبيعي منذ 19:55 بتوقيت الإمارات.`;
+const EN_RESOLVED_TEXT =
+  "Academorix: The problem with sign-in is resolved. Everything has worked normally since 19:55 UAE time.";
+const AR_DONE_TEXT = `${AR}: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام تسجيل الدخول مجددًا. شكرًا لتفهّمكم.`;
+const EN_DONE_TEXT =
+  "Academorix: The planned maintenance is complete, and you can use sign-in again. Thank you for your patience.";
+
+/** An Arabic-first incident report (opened in Arabic), then one newer post with `title` and `text`. */
+const arIncidentAfter = (title: string, text = "") =>
+  parse(
+    rss(
+      item({ title: AR_OPEN_TITLE, path: "incident/90", at: NOW - 30 * MIN, text: AR_OPEN_TEXT }),
+      item({ title, path: "incident/90", at: NOW - MIN, hash: "n", text }),
+    ),
+  )!.state;
+/** Maintenance under way, then one newer post with `title` and `text`. */
+const maintenanceAfter = (title: string, text = "") =>
+  parse(
+    rss(
+      item({
+        title: `Maintenance: ${AR}: صيانة مجدولة يوم الاثنين 7 ديسمبر 2026`,
+        path: "maintenance/91",
+        at: NOW - 30 * MIN,
+        category: "Maintenance",
+      }),
+      item({
+        title,
+        path: "maintenance/91",
+        at: NOW - MIN,
+        hash: "n",
+        category: "Maintenance",
+        text,
+      }),
+    ),
+  )!.state;
+
+test("the product leads are one list: the Latin and the Arabic name, with the templates' colon", () => {
+  assert.deepEqual([...PRODUCT_LEADS], ["Academorix", "أكاديموريكس"]);
+  assert.deepEqual([...LEAD_SEPARATORS], [":"]);
+});
+
+test("Arabic: an Arabic-first resolved update closes the banner, by title or by text (N1 r2)", () => {
+  // The open report reads as an incident, its title as posted (the lead stays on the shown title).
+  const f = parse(
+    rss(
+      item({ title: AR_OPEN_TITLE, path: "incident/90", at: NOW - 30 * MIN, text: AR_OPEN_TEXT }),
+    ),
+  )!;
+  assert.equal(f.state, "incident");
+  assert.equal(f.title, AR_OPEN_TITLE);
+  // (a) the closing template's Arabic title, after the Arabic lead.
+  for (const title of [
+    `${AR}: تم حل المشكلة في تسجيل الدخول`,
+    `‏${AR}: تم حل المشكلة في تسجيل الدخول`,
+    `${AR}‏: تم حل المشكلة في تسجيل الدخول`,
+    `  ${AR} :  تم حل المشكلة في تسجيل الدخول`,
+  ])
+    assert.equal(arIncidentAfter(title, "تحديث."), "operational", title);
+  // (b) the closing template's Arabic text, after the Arabic lead, under the report's first title.
+  for (const text of [
+    AR_RESOLVED_TEXT,
+    `‏${AR_RESOLVED_TEXT}`,
+    `<p>${AR_RESOLVED_TEXT}</p>`,
+    `${AR_RESOLVED_TEXT} ${EN_RESOLVED_TEXT}`,
+  ])
+    assert.equal(arIncidentAfter(AR_OPEN_TITLE, text), "operational", text);
+  // Maintenance completed (section 6), Arabic first, by title and by text.
+  for (const title of [`Maintenance: ${AR}: اكتملت الصيانة`, `${AR}: اكتملت الصيانة`])
+    assert.equal(maintenanceAfter(title), "operational", title);
+  const runningTitle = `Maintenance: ${AR}: صيانة مجدولة يوم الاثنين 7 ديسمبر 2026`;
+  for (const text of [AR_DONE_TEXT, `${AR_DONE_TEXT} ${EN_DONE_TEXT}`])
+    assert.equal(maintenanceAfter(runningTitle, text), "operational", text);
+});
+
+test("English: an English-first resolved update still closes the banner (N1 r2)", () => {
+  for (const title of [
+    "Academorix: Resolved: the problem with sign-in",
+    "  academorix :  resolved: sign-in",
+    // The Latin lead on Arabic text, as posted before the 1 Dec wording, still closes.
+    "Academorix: تم حل المشكلة في تسجيل الدخول",
+  ])
+    assert.equal(arIncidentAfter(title, "Update."), "operational", title);
+  for (const text of [
+    EN_RESOLVED_TEXT,
+    `${EN_RESOLVED_TEXT} ${AR_RESOLVED_TEXT}`,
+    "Academorix: تم حل المشكلة في تسجيل الدخول",
+  ])
+    assert.equal(
+      arIncidentAfter("Academorix: We are investigating a problem with sign-in", text),
+      "operational",
+      text,
+    );
+  for (const title of [
+    "Maintenance: Academorix: Maintenance complete",
+    "Academorix: Maintenance completed",
+  ])
+    assert.equal(maintenanceAfter(title), "operational", title);
+  for (const text of [EN_DONE_TEXT, `${EN_DONE_TEXT} ${AR_DONE_TEXT}`])
+    assert.equal(
+      maintenanceAfter(
+        "Maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026",
+        text,
+      ),
+      "operational",
+      text,
+    );
+});
+
+test("mixed and unknown leads behave as before: only a listed name and the colon at the very start (N1 r2)", () => {
+  // Mixed posts: only the opening is read, so a non-closing opening keeps it open in either order.
+  for (const text of [
+    `${AR_OPEN_TEXT} ${EN_RESOLVED_TEXT}`,
+    `Academorix: We are investigating a problem with sign-in. ${AR_RESOLVED_TEXT}`,
+    // Free text after the Arabic lead, as after the Latin one.
+    `${AR}: نتحقق حاليًا من مشكلة في تسجيل الدخول؛ تم حل جزء منها.`,
+    `${AR}: تم حل جزء من المشكلة في تسجيل الدخول`,
+    `${AR}: تم حل المشكلات في تسجيل الدخول`,
+    `${AR}: We have resolved part of the problem with sign-in.`,
+  ])
+    assert.equal(arIncidentAfter(AR_OPEN_TITLE, text), "incident", text);
+  // Unknown leads: another name, another spelling, no separator, a separator the templates do not
+  // use, or the name not at the start. None is stripped, so none closes (the 24 h backstop applies).
+  const closingAr = "تم حل المشكلة في تسجيل الدخول";
+  for (const lead of [
+    "أكاديمية: ",
+    "Other product: ",
+    "اكاديموريكس: ",
+    `${AR} `,
+    `${AR}، `,
+    `${AR}؛ `,
+    `${AR}ات: `,
+    `تحديث ${AR}: `,
+    "Academorix ",
+  ]) {
+    assert.equal(arIncidentAfter(`${lead}${closingAr}`, "تحديث."), "incident", `title ${lead}`);
+    assert.equal(arIncidentAfter(AR_OPEN_TITLE, `${lead}${closingAr}`), "incident", `text ${lead}`);
+  }
+  // A closing word that is not the template's prefix stays open after the Arabic lead too.
+  for (const title of [
+    `${AR}: لم يتم حل المشكلة بعد`,
+    `${AR}: We are investigating; تم حل جزء منها`,
+  ])
+    assert.equal(arIncidentAfter(title, "تحديث."), "incident", title);
+});
+
+test("the 24-hour backstop is unchanged for a report under the Arabic lead (N1 r2)", () => {
+  assert.equal(INCIDENT_QUIET_MS, 24 * 3600 * 1000);
+  assert.equal(RUNNING_QUIET_MS, 24 * 3600 * 1000);
+  const aged = (age: number) =>
+    parse(
+      rss(
+        item({
+          title: `${AR}: نتحقق من مشكلة في المدفوعات`,
+          path: "incident/92",
+          at: NOW - age,
+          text: `${AR}: تم حل جزء من المشكلة في المدفوعات.`,
+        }),
+      ),
+    )!.state;
+  assert.equal(aged(23 * 60 * MIN), "incident");
+  assert.equal(aged(INCIDENT_QUIET_MS - MIN), "incident");
+  assert.equal(aged(INCIDENT_QUIET_MS + MIN), "operational");
+});
+
 // The approved templates themselves (apps/academorix/docs/src/internal/runbooks/status-page-templates.md), placeholders filled.
 const TEMPLATES_MD = readFileSync(
   join(
@@ -305,7 +478,7 @@ const FILL: Record<Lang, Record<string, string>> = {
     end: "03:00 UAE time",
   },
   ar: {
-    product: "Academorix",
+    product: "أكاديموريكس",
     affected: "تسجيل الدخول",
     time: "14:30 بتوقيت الإمارات",
     next_update: "15:00 بتوقيت الإمارات",
@@ -360,8 +533,10 @@ test("the approved templates: sections 4 and 6 close by title alone and by text 
   const all = approvedTemplates();
   assert.equal(all.length, 12, "six templates, English and Arabic");
   for (const t of all) {
-    assert.ok(t.title.startsWith("Academorix: "), `${t.section} ${t.lang} title`);
-    assert.ok(t.text.startsWith("Academorix: "), `${t.section} ${t.lang} text`);
+    // The lead is the name in the post's own script: Latin in English, Arabic inside Arabic (1 Dec).
+    const lead = `${FILL[t.lang].product}: `;
+    assert.ok(t.title.startsWith(lead), `${t.section} ${t.lang} title`);
+    assert.ok(t.text.startsWith(lead), `${t.section} ${t.lang} text`);
     assert.doesNotMatch(`${t.title} ${t.text}`, /[{}[\]]/, `${t.section} ${t.lang} filled`);
   }
   const maint = (section: number) => section >= 5;

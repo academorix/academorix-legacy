@@ -339,8 +339,16 @@ export function fromBetterAuthClient(
       return { ...r, email: normalizeEmail(email) };
     },
 
-    signInPassword: async ({ email, password }) =>
-      outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
+    signInPassword: async ({ email, password, turnstileToken }) =>
+      outcome(
+        await unwrap(
+          ba.signIn.email({
+            email: normalizeEmail(email),
+            password,
+            ...(turnstileToken ? { turnstileToken } : {}),
+          }),
+        ),
+      ),
 
     async signInPasskey(input) {
       if (!opts.nativePasskeyGet)

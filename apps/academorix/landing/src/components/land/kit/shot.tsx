@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { ProductShot, ShipStatus } from "@/src/constants/marketing/content";
 import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
+import { frameTheme } from "@/src/functions/marketing/frame-theme";
 import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes.function";
 
 import { Cap, Status } from "./base";
@@ -92,7 +93,8 @@ export function Shot({
       width={shot.width}
     />
   );
-  const theme = shot.theme ?? SHOT_THEMES[shot.src];
+  // A live screen's frame follows the page with it; a picture's frame keeps the picture's theme.
+  const theme = frameTheme(shot.theme, Boolean(live), SHOT_THEMES[shot.src]);
   // The document's frame settings win over the component's (the board decides per shot).
   const inTray = shot.tray ?? tray;
   const cut: FrameFlush | undefined = shot.flush?.length ? shot.flush : flush;

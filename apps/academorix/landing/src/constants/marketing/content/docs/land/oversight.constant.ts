@@ -150,7 +150,6 @@ const OVERSIGHT_PAGE: PageDoc = {
         src: "/shots/oversight/know-stage.webp",
         width: 1600,
         height: 1502,
-        theme: "light",
         alt: "The command centre wall of an invented authority with a scorecard lifted in front of it: sessions on now, athletes training now counted and never named, academies licensed, alerts by region, and the scorecard of the sample Elite Sports Academy, 86, meets standards. Sample data.",
       },
       label: { lead: "Know" },

@@ -4,7 +4,7 @@
  "totals": {
   "topics": 138,
   "subscriptions": 328,
-  "cronJobs": 160,
+  "cronJobs": 161,
   "services": 50
  },
  "topics": [
@@ -3868,35 +3868,35 @@
    "service": "facilities",
    "schedule": "20 3 * * *",
    "every": null,
-   "source": "services/venue/facilities/src/modules/venues/functions/cron.ts"
+   "source": "services/venue/facilities/src/infra/cron.ts"
   },
   {
    "name": "facilities-recorder-retention",
    "service": "facilities",
    "schedule": "40 3 * * *",
    "every": null,
-   "source": "services/venue/facilities/src/modules/venues/functions/cron.ts"
+   "source": "services/venue/facilities/src/infra/cron.ts"
   },
   {
    "name": "facilities-session-videos",
    "service": "facilities",
    "schedule": "*/5 * * * *",
    "every": null,
-   "source": "services/venue/facilities/src/modules/venues/functions/cron.ts"
+   "source": "services/venue/facilities/src/infra/cron.ts"
   },
   {
    "name": "facilities-stream-gate",
    "service": "facilities",
    "schedule": "* * * * *",
    "every": null,
-   "source": "services/venue/facilities/src/modules/venues/functions/cron.ts"
+   "source": "services/venue/facilities/src/infra/cron.ts"
   },
   {
    "name": "facilities-stream-retention",
    "service": "facilities",
    "schedule": "50 3 * * *",
    "every": null,
-   "source": "services/venue/facilities/src/modules/venues/functions/cron.ts"
+   "source": "services/venue/facilities/src/infra/cron.ts"
   },
   {
    "name": "files-export-purge",
@@ -3904,6 +3904,13 @@
    "schedule": null,
    "every": "1h",
    "source": "services/platform/files/src/modules/files/actions/exports.action.ts"
+  },
+  {
+   "name": "files-notice-hold-sweep",
+   "service": "files",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/platform/files/src/modules/files/actions/notice-holds.ts"
   },
   {
    "name": "files-object-cleanup",

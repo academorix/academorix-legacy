@@ -5,6 +5,7 @@ import {
   frameOf,
   hintOfLink,
   renderAuthEmail,
+  withFragmentLinks,
   type AuthEmail,
 } from "../services/mailer.service";
 
@@ -114,5 +115,37 @@ describe("the academy a link names (V.14)", () => {
     ).toBeNull();
     expect(hintOfLink("not a url", origin)).toBeNull();
     expect(hintOfLink(link("https://a.b.academorix.com/"), origin)).toBeNull();
+  });
+});
+
+describe("every account email's link carries its credential in the fragment (ACA-2952)", () => {
+  it("moves a token or code out of the query, whoever built the link", () => {
+    const verify = withFragmentLinks({
+      kind: "verify_email",
+      to: "a@example.test",
+      url: "https://api.test/auth/verify-email?token=t1&callbackURL=https%3A%2F%2Fconsole.test%2F",
+    });
+    expect(verify.url).toBe(
+      "https://api.test/auth/verify-email?callbackURL=https%3A%2F%2Fconsole.test%2F#token=t1",
+    );
+    const reset = withFragmentLinks({
+      kind: "reset_password",
+      to: "a@example.test",
+      url: "https://auth.test/reset-password#token=t3",
+    });
+    expect(reset.url).toBe("https://auth.test/reset-password#token=t3");
+    const plain = withFragmentLinks({
+      kind: "account_exists",
+      to: "a@example.test",
+      url: "https://auth.test/sign-in",
+    });
+    expect(plain.url).toBe("https://auth.test/sign-in");
+    // The app's magic link keeps the form its flag chose (identity.appLinksInFragment).
+    const app = withFragmentLinks({
+      kind: "magic_link",
+      to: "a@example.test",
+      url: "https://academorix.com/auth/magic?token=t4",
+    });
+    expect(app.url).toBe("https://academorix.com/auth/magic?token=t4");
   });
 });

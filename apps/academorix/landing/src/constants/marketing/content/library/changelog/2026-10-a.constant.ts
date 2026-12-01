@@ -21,6 +21,7 @@ export const RELEASES_2026_10_A = [
           "Files you upload are checked for malware before anyone can open them.",
           "Two-step verification and passkeys, and an academy setting that requires a second factor. The app shows a notice with a grace period before it applies.",
           "**Correction, 1 December 2026:** WhatsApp is not available yet. Messages go by push, email and SMS.",
+          "**Correction, 1 December 2026:** Connecting an academy's own Stripe account is not available yet.",
         ],
       },
       ar: {
@@ -34,6 +35,7 @@ export const RELEASES_2026_10_A = [
           "تُفحص الملفات التي ترفعها بحثاً عن البرمجيات الضارة قبل أن يتمكن أحد من فتحها.",
           "التحقق بخطوتين ومفاتيح المرور، وإعداد للأكاديمية يشترط عاملاً ثانياً. ويعرض التطبيق تنبيهاً بمهلة قبل تطبيقه.",
           "**تصحيح، 1 ديسمبر 2026:** واتساب غير متاح بعد. تصل الرسائل عبر الإشعارات الفورية والبريد الإلكتروني والرسائل النصية.",
+          "**تصحيح، 1 ديسمبر 2026:** ربط الأكاديمية حسابها الخاص في Stripe غير متاح بعد.",
         ],
       },
       ru: {
@@ -47,6 +49,7 @@ export const RELEASES_2026_10_A = [
           "Загруженные файлы проверяются на вредоносные программы, прежде чем их кто-либо откроет.",
           "Двухэтапная проверка и ключи доступа, а также настройка академии, требующая второй фактор. Приложение заранее показывает уведомление с отсрочкой.",
           "**Исправление от 1 декабря 2026 года:** WhatsApp пока недоступен. Сообщения отправляются push-уведомлениями, по email и SMS.",
+          "**Исправление от 1 декабря 2026 года:** подключение собственного аккаунта Stripe академии пока недоступно.",
         ],
       },
     },

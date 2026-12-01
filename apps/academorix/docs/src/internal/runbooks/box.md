@@ -167,3 +167,19 @@ it copies the new shell and leaves the key, the pinned host key and the key line
 Over the existing access, delete the `box1-ro` line from box 1's `~/.ssh/authorized_keys` and remove
 `/home/build/bin/box1-ro-shell`. Lukas removes the sshd drop-in with the line above. On the Mac, delete
 `~/.ssh/academorix_box1_ro*` and `~/.ssh/known_hosts_box1_ro`.
+
+## Typecheck `services` on box 1
+
+Box 1 has the Encore CLI only as a mise shim with no version set (`mise.toml` does not pin it), so `pnpm --filter
+./services typecheck` (`encore gen wrappers && tsc --noEmit`) stops at `mise ERROR No version is set for shim:
+encore`. Run its two steps by hand, from `services/` in the worktree, with the Encore CLI pinned to the
+lockfile's `encore.dev` version (1.58.8 today; the same pin CI's `encore-cli` action reads) and a 12 GB heap for
+`tsc`:
+
+```bash
+mise x aqua:encoredev/encore@1.58.8 -- encore gen wrappers
+NODE_OPTIONS=--max-old-space-size=12288 node_modules/.bin/tsc --noEmit
+```
+
+`encore gen wrappers` writes only `encore.gen/` (gitignored), so the worktree stays clean. When the lockfile's
+`encore.dev` version changes, use the new one here.

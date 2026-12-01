@@ -27,11 +27,11 @@ Linear queue for issues with the `incident` label. The monitor set-up and the on
 The monitors are listed in `infra/platform/config/betterstack.json`. Each production monitor has a staging
 twin. A staging failure is SEV3 at most. The "Status page name" column is the `{affected}` text for the
 status page templates. The names are the ones approved with the templates (see FIG-88, 30 Nov 2026), word
-for word.
+for word. The Arabic names write the product أكاديموريكس (owner, 1 Dec 2026, FIG-88).
 
 | Component | Production monitor | What a failure usually means | Starting level | Status page name (EN / AR) |
 | --- | --- | --- | --- | --- |
-| API | "Academorix API" (`/health`) | The backend does not answer, or its database is down. | SEV1 | all Academorix services / جميع خدمات Academorix |
+| API | "Academorix API" (`/health`) | The backend does not answer, or its database is down. | SEV1 | all Academorix services / جميع خدمات أكاديموريكس |
 | API deep health | "Academorix API deep health" (`/health/deep`) | One area fails: the database, jobs, sign-in, payments or notifications. The answer names it (`incident.md` section 1). | SEV2 (SEV1 for the database) | the area that fails, from the rows below |
 | Sign-in | "Academorix sign-in" (`/auth/ok`) | Nobody can sign in. | SEV1 | sign-in / تسجيل الدخول |
 | Console | "Academorix console" | Academy staff cannot open the console. | SEV1 | the academy console / لوحة إدارة الأكاديمية |
@@ -43,7 +43,7 @@ for word.
 | Notifications | Deep health `notifications`, heartbeat "Academorix notifications sender" | Messages and reminders stop sending. | SEV2 | notifications / الإشعارات |
 | Emergency alerts | Heartbeat "Academorix emergency alerts sender" | Emergency alerts may not reach families and coaches. This touches child safety. | SEV1, privacy and safeguarding track | notifications / الإشعارات |
 | Scheduled jobs | Deep health `jobs`, heartbeat "Academorix scheduled jobs" | Background work (reminders, reports, clean-up) has stopped. | SEV3, SEV2 if customers see it | the service that is late, from the rows above |
-| Mobile app | No own monitor. It depends on the API and sign-in. | The app cannot load data. | The level of the API or sign-in | the Academorix app / تطبيق Academorix |
+| Mobile app | No own monitor. It depends on the API and sign-in. | The app cannot load data. | The level of the API or sign-in | the Academorix app / تطبيق أكاديموريكس |
 
 **Billing state.** The billing account state is part of every hourly check (from 30 Nov 2026). A closed or
 failing account is a SEV1 warning (standard, section 6).
@@ -54,8 +54,8 @@ failing account is a SEV1 warning (standard, section 6).
   (`STATUS_URL` in `apps/academorix/landing/src/functions/marketing/site.function.ts`).
 - **What is automatic:** only the first "Investigating" post, with fixed text (`incident.md`, "Status page
   posts"). Every other post is written by hand.
-- **Words:** `apps/academorix/docs/src/internal/runbooks/status-page-templates.md`, with `{product}` = `Academorix`. Write it in Latin
-  script in the Arabic text too (`apps/academorix/docs/src/internal/standards/arabic-glossary.md`).
+- **Words:** `apps/academorix/docs/src/internal/runbooks/status-page-templates.md`, with `{product}` = `Academorix` in the English text
+  and `أكاديموريكس` in the Arabic text (owner, 1 Dec 2026, FIG-88; the 30 Nov Arabic-name ruling).
 - **Who posts:** comms (named in step 3). The templates are approved for use (see FIG-88, 30 Nov 2026):
   the CTO may post them without asking each time.
 

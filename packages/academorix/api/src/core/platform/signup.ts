@@ -538,6 +538,8 @@ export interface SignupApi {
   requestPasswordReset(input: {
     email: string;
     locale: "en" | "ar" | "ru";
+    /** Cloudflare Turnstile token (action `password-reset`), sent while `passwordCaptcha` is true. */
+    turnstileToken?: string;
   }): Promise<{ status: "reset_sent" }>;
   /**
    * `POST /identity/password/reset` (public): the emailed link's token + a new password (12–128
@@ -547,6 +549,8 @@ export interface SignupApi {
   resetPassword(input: {
     token: string;
     newPassword: string;
+    /** Cloudflare Turnstile token (action `password-reset-confirm`), sent while `passwordCaptcha` is true. */
+    turnstileToken?: string;
   }): Promise<{ status: "password_reset" }>;
   /**
    * The last link sent to `email` — fixture and a LOCAL backend only (`GET /dev/signup-outbox`);
@@ -559,8 +563,12 @@ export interface SignupApi {
    * `failed_precondition` there.
    */
   verifyAccount(input: { token: string }): Promise<{ token: string }>;
-  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only; `captcha` when Turnstile is enforced. */
-  signupAvailability(): Promise<{ open: boolean; captcha: boolean }>;
+  /**
+   * `GET /signup/availability` (public) — `open: false` while sign-up is invite-only; `captcha` when
+   * Turnstile is enforced on sign-up and the sign-in link; `passwordCaptcha` when it is on password
+   * sign-in and password reset (ACA-2952 wave 2).
+   */
+  signupAvailability(): Promise<{ open: boolean; captcha: boolean; passwordCaptcha: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
   /** `GET /signup/data-regions` — the cell's data region and whether the choice is shown. */

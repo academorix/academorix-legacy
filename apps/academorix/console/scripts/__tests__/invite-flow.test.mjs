@@ -69,6 +69,25 @@ describe("invite link, read once (ACA-2144)", () => {
     assert.equal(inviteFromLocation("/invite/accept", "?token=<script>"), null);
     assert.equal(inviteFromLocation("/teams", `?token=${TOKEN}`), null);
     assert.equal(inviteFromLocation("/i/", ""), null);
+    // ACA-2952: the emailed form, the code (or an older token) in the fragment.
+    assert.deepEqual(inviteFromLocation("/invite/accept", "", "#code=K7QM-4XPA"), {
+      code: "K7QM-4XPA",
+    });
+    assert.deepEqual(inviteFromLocation("/invite/accept", "", `#token=${TOKEN}`), { token: TOKEN });
+    assert.equal(inviteFromLocation("/invite/accept", "", "#code=<x>"), null);
+    assert.equal(inviteFromLocation("/teams", "", "#code=K7QM-4XPA"), null);
+  });
+
+  it("the fragment form leaves the address the same way (ACA-2952)", () => {
+    const url = new URL("https://console.academorix.com/invite/accept#code=K7QM-4XPA");
+    const w = {
+      location: { pathname: url.pathname, search: url.search, hash: url.hash },
+      replaced: [],
+      history: { replaceState: (_s, _u, to) => void w.replaced.push(to) },
+    };
+    assert.equal(captureInviteLink(w), true);
+    assert.deepEqual(w.replaced, [INVITE_PATH]);
+    assert.deepEqual(heldInvite(), { code: "K7QM-4XPA" });
   });
 
   it("after load the address has no code: it is replaced, held in memory, and only a flag is stored", () => {

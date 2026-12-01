@@ -57,6 +57,12 @@ export type FormOutcome = FormReply | null;
 const FAILURES: Record<string, keyof FormServerCopy> = {
   unavailable: "unavailable",
   delivery_failed: "deliveryFailed",
+  // Cloudflare Turnstile on the contact form (ACA-2952 wave 2): a refused or missing check reads
+  // as "couldn't send, try again" (the next try asks for a fresh token); Cloudflare down as
+  // "unavailable". Never the "invalid" banner: the visitor's fields are fine.
+  turnstile_required: "deliveryFailed",
+  turnstile_failed: "deliveryFailed",
+  turnstile_unavailable: "unavailable",
 };
 
 /** Seconds to wait when a 429 names no `Retry-After`. */

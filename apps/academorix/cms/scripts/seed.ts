@@ -505,6 +505,63 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-product-marketing",
     "page-product-shop",
   ],
+  // ACA-2941 (owner, 30 Nov 2026): the contact page no longer carries the "Ask Academorix AI" band
+  // (`helpChatBand`, gone from the Studio schema and the landing); the site-wide launcher stays.
+  // Until this is imported the landing serves the snapshot contact page (a dataset page with a
+  // section it cannot draw is not served). Diff page-contact first: `--replace` discards Studio edits.
+  "change-2026-11-30-contact-no-ask-band.ndjson": ["page-contact"],
+  // ACA-2608 (CTO, 30 Nov 2026): one integrations entry everywhere. The footer drops its injected
+  // "Integrations" item (the phone footer picks "Apps and integrations" instead). /product/apps is
+  // the appsLanding page (change-apps-landing-a5 above): its store band opens the Apps store and its
+  // works strip links to /integrations. Import after the landing-truth sets above; diff
+  // page-product-apps and navigation-en first: `--replace` discards Studio edits.
+  "change-2026-11-30-apps-one-integrations-entry.ndjson": ["page-product-apps", "navigation-en"],
+  // ACA-2971 / ACA-2946 lt6 (dev44d, CTO 1 Dec 2026, landing truth, risk normal): About's fact
+  // card "United Arab Emirates, Saudi Arabia, across the Gulf" left for the ACA-2946 worldwide line;
+  // its "AED, SAR or USD" card stays (the product bills in USD outside its listed markets). The card
+  // itself is the approved board's (ACA-2945 re-merge, 1 Dec 2026): "Academies anywhere in the world"
+  // / the registered name, United Arab Emirates, with the venue drawing; lt6's "Our first academies
+  // train in the United Arab Emirates and Saudi Arabia." is dropped (no academies-in-a-country claim;
+  // KSA only as a local option, the live-claims guard), so this set and
+  // change-2026-12-01-about-today.ndjson carry the same page-about. English, Arabic and Russian
+  // rewritten; the twelve languages carry the lede. The 2026-10-13 release's dated ZATCA correction line is in
+  // library.ndjson. The Apps store's Coming lines are code, not Sanity. Import after
+  // change-2026-12-01-landing-truth-lt5.ndjson; diff the live document first: `--replace` discards
+  // Studio edits made since the last import.
+  "change-2026-12-01-landing-truth-lt6.ndjson": ["page-about"],
+  // ACA-2971 lt7 (dev44e, CTO 1 Dec 2026, landing truth, risk normal): no page changes, so no change
+  // set. Three release notes gain a dated correction line (English, Arabic, Russian; release notes
+  // have no twelve-language twins, so they cannot be a change set): 2026-10-13 and Academorix 1.0
+  // (Payroll is not available yet) and 2026-10-11 (an academy's own Stripe account). They ride in
+  // library.ndjson; re-import its three changelogEntry documents (and their -ar twins) after
+  // change-2026-12-01-landing-truth-lt6.ndjson, diffing the live documents first.
+  // ACA-2940 (owner approved the boards, CTO go 1 Dec 2026, risk normal): the Marketing hero is hero A,
+  // "One yes, every channel": the hero gains `reach` (the stage's words: the composer, the four
+  // channels a campaign is sent on today, the consent record, the unsubscribe, the website, the
+  // results and the two "no" chips); the ad channels stay in the Coming row, never on the stage, and
+  // the Arabic lead writes the name in Arabic letters. Deploy the Studio schema first (`growHero.reach`).
+  // English, Arabic and Russian written; the twelve languages show English for the stage's words
+  // until their translation delta. Import after change-2026-12-01-marketing-channels.ndjson,
+  // change-2026-12-01-whatsapp-ads.ndjson and change-2026-12-01-landing-truth-lt5.ndjson; diff the
+  // live page-product-marketing first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-marketing-hero.ndjson": ["page-product-marketing"],
+  // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026; CTO go, risk normal):
+  // the Contact page's "Where we are" becomes the night-flight map (companyFacts layout `flight`
+  // and its words), the title and "Where we work" take the worldwide line, and the local-options
+  // sentence sits under "Where we work". Deploy the Studio schema first (layout `flight`, the
+  // `flight` object, an item's `note`). English, Arabic and Russian are written; the twelve
+  // languages carry the translation delta. Import after change-2026-12-01-landing-truth-lt5.ndjson;
+  // diff the live page-contact first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-contact-map.ndjson": ["page-contact"],
+  // ACA-2945 (boards LandAboutToday*, owner-approved 1 Dec 2026, risk normal): About's "Where Academorix
+  // stands today" cards each name a thumbnail of the brand set (`illustration`) and take the worldwide
+  // line: the lede, the languages card (the landing's count) and the place card (the registered name,
+  // United Arab Emirates); Arabic writes أكاديموريكس in the title. English, Arabic and Russian are
+  // rewritten; the twelve languages show English for the changed sentences until their delta. Deploy
+  // the Studio schema first (`companyFact.illustration`), then diff the live page-about: `--replace`
+  // discards Studio edits made since the last import. Import last, after
+  // change-2026-12-01-landing-truth-lt6.ndjson (the same page-about).
+  "change-2026-12-01-about-today.ndjson": ["page-about"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

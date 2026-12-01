@@ -64,6 +64,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Landing: the header is one glass bar with one bottom hairline (dark glass in dark mode); the sub-nav is a centred floating glass pill under it in the one sticky stack (a chip row with the switcher pinned on phones); never a second full-width band, never below the hero or any other section | [Sub-nav pill](#floating-sub-nav-pill-landing) |
 | MUST | Landing: one lime action in view; while the page's primary CTA is on screen the header's Book a demo is ghost, and it turns lime once that CTA scrolls out, on every landing page | [Sub-nav pill](#floating-sub-nav-pill-landing) |
 | MUST | Landing mega menus: neutral `surface-tertiary` tiles with a hairline and a `mark` pictogram; only the current page is lime (Ink pictogram); one hover look, one current look, one tile size per column; no black bands in dark | [Mega-menu tiles](#mega-menu-tiles-landing-both-themes) |
+| MUST | Landing Contact map: the night-flight map marks only our office (Dubai) and academy data (Doha); the route starts from the device's time zone and is never sent; Night screen in both themes; the map in words and the instruments as terms and values; motion once on first view, at rest under reduced motion; no lime button | [Contact night-flight map](#contact-where-we-are-the-night-flight-map-landing-aca-2941) |
 | MUST | Landing: two hero types, standard (contained, on the ground) and immersive (full bleed under the glass header and sub-nav, tone `media`, moving layers below the bars); immersive only on home, AI, Studio, Sites and Enterprise | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
 | MUST | Landing: a Night or Volt band is always inset, with equal gaps on both sides and to its neighbours, one gap value per page; never edge to edge, never mixed | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
 | MUST | Landing: standard section rhythm, no large gap between a section title and its content | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
@@ -3336,6 +3337,48 @@ ragged columns.
   keeps a normal tile. Today the Product panel drops it: Studio keeps its normal tile in "Coaching and the app" (CTO, 1 Dec
   2026, ACA-2939).
 
+#### About fact cards (landing, ACA-2945)
+
+About's "Where Academorix stands today" (boards `LandAboutTodayDark`, `LandAboutTodayLight`, `LandAboutTodayPhone`;
+`companyFacts` layout `grid`).
+
+- **MUST** Each fact is a data container (the surface, one fine edge, no shadow) with a thumbnail of the brand
+  illustration set (`BrandIllustration` `thumb`: the panel behind the drawing, cropped to the object), decorative;
+  the title says the fact. No lime action in the section.
+- **MUST** From 1,200 px six in one row, each card a subgrid of four rows (picture, title, text, link) so they line
+  up across the row; three from 900, two from 640; below, one a row with the thumbnail at the start.
+- **MUST** Right to left mirrors the row, the text and the drawings, except a drawing whose object is a symbol: the
+  shield's tick never mirrors (`upright`). A Latin name after an Arabic "و" is its own isolated run
+  (`<bdi lang="en">`, a hair of space on its right), so the "و" stays an Arabic letter.
+- **MUST** The registered company name is one isolated Latin run (`bdi`) in every language and never breaks inside
+  its legal form (`LEGAL_FORM`).
+- **SHOULD** Once, when the row first comes into view, the cards rise 12 px and fade in, 60 ms apart in reading
+  order, and a number in a title rolls into place; nothing loops; at rest with reduced motion.
+#### Contact "Where we are": the night-flight map (landing, ACA-2941)
+
+Owner, 1 Dec 2026 (board ContactMap B "Night flight": LandContactMapBDark, BLight, BPhone, BStill on
+academorix-site-canvas; CTO go). The Contact page's "Where we are" is a seat-back moving map from the visitor's time
+zone to our office in Dubai (`companyFacts` layout `flight`, `components/land/sections/company/flight*.tsx`).
+
+- **MUST** Places are facts only: the map marks our office (Dubai) and where academy data is stored (Doha), each with
+  its words beside the mark; no country is drawn as where academies are, and no street address. The UAE and Saudi
+  Arabia appear only as the local-options line under "Where we work".
+- **MUST** The route starts from the device's time zone (`Intl`, a zone → place table), read in the browser and never
+  sent; the line under the screen says so. A Gulf zone or one the table does not know: no route, the plane rests at
+  Dubai and the map frames the Gulf (the server render).
+- **MUST** The screen stays Night in both page themes (a `.dark` stage); the mark is lime, the route ahead a dotted
+  chalk line, city lights decorative and hidden from readers. The map is the Trust kit's dotted land; geography never
+  mirrors in Arabic.
+- **MUST** The map box is `role="img"` with the route in words, and every instrument is a term and a value (a
+  description list: destination, time in Dubai, your time, the difference, the distance, our reply), so the meaning
+  never rests on the picture. The working-day status is an icon and words, never colour alone.
+- **MUST** Motion runs once, on first view: the route draws (900 ms), then the plane flies to 62 % of the way (1.6 s,
+  `--ease-burst`) and stops. Nothing loops. Scrolled away or hidden mid-flight, it shows the resting state on return,
+  never a replay. Reduced motion: the resting state from the first frame. The clock changes once a minute while the
+  screen is in view and the tab visible, minutes only, never a live region.
+- **MUST** No lime button in the section: the form above keeps the page's one lime action; "Write to us" here is a
+  ghost button.
+
 ### The record timeline
 
 Every record page, in the console and in Ops, has the same timeline
@@ -4156,9 +4199,14 @@ How the public site moves between pages and to sections. Built in
   scrolls smoothly to it and lands just below the stuck stack (header when it shows, plus the stuck bar);
   under reduced motion it jumps. The address takes the hash and focus moves to the section.
 - **MUST** A page change cross-fades the main content only, about 160 ms (`2 × --motion-instant`,
-  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3). The header and the stuck
-  stack carry their own `view-transition-name` while a transition runs and do not animate. No slide, no
-  scale, no long fade. Off under reduced motion; a browser without View Transitions just swaps the page.
+  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3; no `next.config` flag:
+  `experimental.viewTransition` was removed in Next 16.3). The header and the stuck stack carry their own
+  `view-transition-name` while a transition runs and do not animate. No slide, no scale, no long fade. Off
+  under reduced motion; a browser without View Transitions just swaps the page.
+- **MUST** A page change from the footer fades too: the footer leaves with the old page (`PageExit`,
+  ACA-2943). React animates a `<ViewTransition>` only when part of it is in the viewport, and from a
+  footer link the page's content is all above the screen, so the footer is what fades out. No wheel
+  smoothing or scroll-jacking library (Lenis and the like) on the site.
 - **MUST** Only a navigation typed as a page change fades: every internal link uses
   `components/land/kit/page-link.tsx` (or `SiteLink`), never `next/link` directly; `router.push` from a
   HeroUI control goes through the shell's `RouterProvider`, which adds the type.
@@ -5124,9 +5172,11 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
+| 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |
 | 1 Dec 2026 | System status banner (ACA-2938): `status` goes second in the app strip (it joins `STRIP_ORDER` with the console build), seven states on the console strip and the phone banner, the localised line per stage in fifteen languages (`status.banner.*`), the posted title as secondary text only; boards on signin-canvas (5e "System status banner") |
+| 1 Dec 2026 | Contact "Where we are" is the night-flight map (ACA-2941, board ContactMap B, owner approved with the CTO's go): the route from the visitor's time zone to our office in Dubai, marks for Dubai and Doha only, the instruments as a description list, motion once on first view, the local-options line under "Where we work" (5e "Contact 'Where we are': the night-flight map"; rules index) |
 | 30 Nov 2026 | Email-unlock notice (ACA-2901 f4, CTO): an unlock or step-up with the emailed code by a member with a passkey or an app is audited and told by email and inbox with **This wasn't me**, whose page (`/security/wasnt-me`) ends every session after a fresh second factor and stays on its confirmation; behind `identity.emailStepUpForEnrolled` ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Ops never offers "Code by email" (ACA-2901 f3, CTO): Ops lists it only when the server's factor answer (`emailCode`) allows it, never for an operator; the console still always lists it; an operator with no other way sees "Ask another operator for help", never an empty choice ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |

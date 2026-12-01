@@ -44,6 +44,9 @@ const CREDENTIAL_PATHS = [
   "/check",
   "/check/ACM-2026-0001",
   "/auth/magic",
+  // ACA-2952: the fragment forms' pages (the token never reaches the server; still no Referer).
+  "/join",
+  "/delete-account",
 ];
 
 describe("referrer policy response headers", () => {
@@ -85,7 +88,7 @@ describe("referrer policy response headers", () => {
 
   it("marketing routes do not get the header by accident", () => {
     for (const root of ROOTS) {
-      for (const path of ["", "/pricing", "/pay", "/join", "/product", "/documents"]) {
+      for (const path of ["", "/pricing", "/pay", "/product", "/documents"]) {
         assert.equal(
           headerFor(`${root}${path}` || "/", "Referrer-Policy"),
           undefined,

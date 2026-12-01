@@ -1,6 +1,6 @@
 import { showcaseOutputName, type ShowcaseFormat } from "@academorix/domain";
 import { warn } from "encore.dev/log";
-import { community, development, files, iam, notifications } from "~encore/clients";
+import { community, config, development, files, iam, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../platform/service-kit/auth-data";
 import { inChunks, withoutNoticePending } from "./rules";
@@ -23,6 +23,7 @@ import { inChunks, withoutNoticePending } from "./rules";
  * that (`inChunks`), so an id past the cap is never read as "not listed" or "not standing".
  *   development  the athlete a goal check-in photo belongs to
  *   iam, notifications   who is told, and the fixed sentences
+ *   config       the platform flag `staffPhoto.hideUnacknowledgedPublished` (ACA-683 #8c)
  */
 
 export type As = { authData: AuthData } | undefined;
@@ -203,6 +204,33 @@ export async function hideOutputFiles(outputIds: readonly string[], reason: stri
 export async function holdOutputFiles(outputIds: readonly string[], held: boolean, as: As) {
   if (outputIds.length === 0) return;
   await files.holdShowcaseOutputs({ outputIds: [...outputIds], held }, as);
+}
+
+/**
+ * Hide (or restore) published outputs from families for a staff photo notice (ACA-683 promotion
+ * #8c, ACA-2964): files holds the community copies made from them (and any copy of those), so they
+ * are signed for nobody, and releases them on restore. Never a take-down: nothing is deleted.
+ */
+export async function noticeHoldOutputFiles(outputIds: readonly string[], held: boolean, as: As) {
+  if (outputIds.length === 0) return;
+  await files.noticeHoldShowcaseOutputs({ outputIds: [...outputIds], held }, as);
+}
+
+/** The platform flag gating the staff photo notice hide (off everywhere until verified). */
+const NOTICE_HIDE_FLAG = "staffPhoto.hideUnacknowledgedPublished";
+
+/**
+ * The flag as the platform reads it; `null` when the flag store did not answer (the sweep then
+ * changes nothing: a hide is never placed or dropped on an answer it didn't get).
+ */
+export async function noticeHideOn(): Promise<boolean | null> {
+  try {
+    const f = await config.platformCapabilityFlag({ key: NOTICE_HIDE_FLAG });
+    return f.source === "store" ? f.on : null;
+  } catch (e) {
+    warn("showcase: the staff photo notice flag could not be read", { error: errName(e) });
+    return null;
+  }
 }
 
 /** The community copy of an output, uploaded as the caller, remembering its source. */

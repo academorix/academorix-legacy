@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { files } from "~encore/clients";
+import { config, files, tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { authAs } from "#lib/synthetic-auth";
@@ -12,6 +12,7 @@ import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { careFiles, variantKey } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { _mediaOwners, MEDIA_LIBRARY_PURPOSES } from "../actions/media-library.action";
+import { noticeHoldTenant } from "../actions/notice-holds";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -509,5 +510,139 @@ describe("the staff photo notice line in Showcase's library", () => {
     waiting.delete(staff.id);
     const ok = await files.libraryMediaContent({ fileId: staff.id }, { authData: A.owner });
     expect(ok.base64.length).toBeGreaterThan(0);
+  });
+});
+
+describe("staff photo notice holds (ACA-683 #8c, flag staffPhoto.hideUnacknowledgedPublished)", () => {
+  /** Staff photos whose staff member has not acknowledged the notice (tenancy stubbed). */
+  const waiting = new Set<string>();
+  const flag = (on: boolean) =>
+    vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({ on, source: "store" });
+
+  beforeEach(() => {
+    waiting.clear();
+    _mediaOwners.noticePending = async (_tenant, items) =>
+      items.filter((i) => waiting.has(i.fileId)).map((i) => i.fileId);
+    vi.spyOn(tenancy, "staffPhotosShown").mockImplementation(async (req) => ({
+      fileIds: req.items.map((i) => i.fileId),
+      noticePending: req.items.filter((i) => waiting.has(i.fileId)).map((i) => i.fileId),
+    }));
+  });
+
+  const copyInto = (w: OpsWorld, fileId: string, purpose: string) =>
+    files.copyLibraryMedia({ idempotencyKey: idem(), fileId, purpose }, { authData: w.owner });
+
+  /** A copy attached to a community post, its 1024 px copy made, as the feed signs it. */
+  async function postedCopy(w: OpsWorld, staffId: string) {
+    const { file } = await copyInto(w, staffId, "community_media");
+    const postId = newPublicId("communityPost");
+    const key = await withTenant(await getOrm(), w.owner, async (em) => {
+      const f = await em.findOneOrFail(FileRow, {
+        id: toPublicId("file", fromPublicId("file", file.id)),
+      });
+      f.variants = ["1024"];
+      return f.objectKey;
+    });
+    await careFiles.upload(variantKey(key, "1024"), Buffer.from("v"));
+    await files.attachFiles(
+      { fileIds: [file.id], ownerId: postId, readers: [] },
+      { authData: w.owner },
+    );
+    return { id: file.id, postId };
+  }
+
+  const feedSigns = async (w: OpsWorld, c: { id: string; postId: string }) =>
+    (
+      await files.ownedFileUrls(
+        {
+          items: [{ fileId: c.id, ownerId: c.postId }],
+          purpose: "community_media",
+          variant: "1024",
+        },
+        { authData: w.guardian },
+      )
+    ).urls.length > 0;
+
+  const heldAt = async (w: OpsWorld, id: string) =>
+    withTenant(
+      await getOrm(),
+      w.owner,
+      async (em) =>
+        (await em.findOneOrFail(FileRow, { id: toPublicId("file", fromPublicId("file", id)) }))
+          .noticeHeldAt ?? null,
+    );
+
+  it("copyLibraryMedia refuses a waiting staff photo for a community post, not for staff", async () => {
+    flag(true);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    waiting.add(staff.id);
+    await expect(copyInto(A, staff.id, "community_media")).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    // An Activity comment is staff only: allowed.
+    await expect(copyInto(A, staff.id, "activity_attachment")).resolves.toBeTruthy();
+    waiting.delete(staff.id);
+    await expect(copyInto(A, staff.id, "community_media")).resolves.toBeTruthy();
+  });
+
+  it("with the flag off the copy is allowed and nothing is held", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    waiting.add(staff.id);
+    const c = await postedCopy(A, staff.id);
+    await noticeHoldTenant(A.tenantId, false);
+    expect(await heldAt(A, c.id)).toBeNull();
+    expect(await feedSigns(A, c)).toBe(true);
+  });
+
+  it("a copy already posted is held until the acknowledgement, then restored by itself", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    waiting.add(staff.id);
+    const held = await noticeHoldTenant(A.tenantId, true);
+    expect(held.held).toBeGreaterThanOrEqual(1);
+    expect(await heldAt(A, c.id)).not.toBeNull();
+    expect(await feedSigns(A, c)).toBe(false);
+    // A copy of the held copy is refused too.
+    flag(true);
+    await expect(copyInto(A, c.id, "community_media")).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    // The acknowledgement: the next sweep restores it, nothing deleted.
+    waiting.delete(staff.id);
+    const back = await noticeHoldTenant(A.tenantId, true);
+    expect(back.restored).toBeGreaterThanOrEqual(1);
+    expect(await heldAt(A, c.id)).toBeNull();
+    expect(await feedSigns(A, c)).toBe(true);
+  });
+
+  it("the flag turned off releases every hold; no answer changes nothing", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    waiting.add(staff.id);
+    await noticeHoldTenant(A.tenantId, true);
+    expect(await heldAt(A, c.id)).not.toBeNull();
+    await noticeHoldTenant(A.tenantId, null);
+    expect(await heldAt(A, c.id)).not.toBeNull();
+    await noticeHoldTenant(A.tenantId, false);
+    expect(await heldAt(A, c.id)).toBeNull();
+  });
+
+  it("audits hold and restore with ids only", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    const sent = vi.spyOn(auditRecorded, "publish");
+    waiting.add(staff.id);
+    await noticeHoldTenant(A.tenantId, true);
+    waiting.delete(staff.id);
+    await noticeHoldTenant(A.tenantId, true);
+    const mine = sent.mock.calls
+      .map(([m]) => m)
+      .filter((m) => m.target.id === c.id && m.action.startsWith("file.notice_"));
+    expect(mine.map((m) => m.action)).toEqual(["file.notice_held", "file.notice_restored"]);
+    for (const m of mine) expect(JSON.stringify(m)).not.toContain(FILE_NAME);
   });
 });

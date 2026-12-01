@@ -29,6 +29,21 @@ form or on another host:
 | Console web sign-in link (`POST /auth/sign-in/magic-link`): the sign-in code rides on this request, and the AI apps' sign-in (the OAuth consent page, ACA-2714) signs in on this same sign-in host | `magic-link` | the same | the same |
 | Landing help chat (`POST /assistant/public/help`) | `public-help` | `services/academorix/assistant/src/modules/ai_consent/functions/public-turnstile.ts` | flag `ai.publicHelp.turnstile` |
 | Help Centre Assistant (`POST /assistant/public/docs-help`) | `docs-help` | the same | the same |
+| Console password sign-in (`POST /auth/sign-in/email`), wave 2 | `password-sign-in` | `services/id/identity/src/modules/identity/services/turnstile.service.ts` `requirePasswordTurnstile` (rules: `password-turnstile-rule.ts`) | flag `identity.turnstile.passwordForms` |
+| Console "Forgot password?" (`POST /identity/password/forgot`; Better Auth's own `/auth/request-password-reset`, `/auth/forget-password`), wave 2 | `password-reset` | the same | the same |
+| Console reset page (`POST /identity/password/reset`; Better Auth's own `/auth/reset-password`), wave 2 | `password-reset-confirm` | the same | the same |
+| Landing contact form (`POST /api/forms/contact`), wave 2 | `contact` | `apps/academorix/landing/src/functions/forms/turnstile.ts` (the landing Worker itself) | Worker var `CONTACT_TURNSTILE=on` |
+
+**Wave 2 (ACA-2952, promoted).** No new host: the password forms run on the console hosts and the contact
+form on the landing hosts, which the widget already covers. The password forms are asked only of a browser
+(a request with an `Origin`) that is not the Ops origin: the native apps send none and stay bounded by the
+per-address limits and the f2 edge rules, as for the sign-in link; Ops is passwordless and behind Access.
+Once asked they fail closed (no token, a failed check, another form or host, an unreachable Cloudflare or an
+unset secret refuse); an unreadable flag keeps its last reading, else off, so a config outage never stops
+sign-in. The contact form fails closed while its switch is on; the landing reads the keys as Worker secrets
+of the same names (`TurnstileSecretKey`, `TurnstileSiteKey`, the way it already reads `ResendApiKey`), and
+`GET /api/forms/contact` hands the form the site key only while the check is on and both keys are set.
+Academy custom-domain widgets stay frozen (out of scope).
 
 The public AI fails closed while its flag is on: no token, a failed check, another form or host, an
 unreachable Cloudflare or a key that is unset (empty, or the reserved value `unset`, ACA-2736) all refuse,
@@ -41,6 +56,7 @@ and an unreadable flag counts as on. Its status endpoints hide the AI while a ke
 | `TurnstileSecretKey` | Encore secret, per environment (Infisical first) | the widget's secret key |
 | `TurnstileSiteKey` | Encore secret, per environment (Infisical first) | the widget's site key (`terraform output turnstile_site_key`) |
 | `VITE_TURNSTILE_SITE_KEY` | GitHub Environment secret for the console build (`.github/workflows/frontends.yml`) | the same site key |
+| `TurnstileSecretKey`, `TurnstileSiteKey` (wave 2) | Worker secrets of the landing Worker (`academorix-web-<env>`), placed by the owner | the same two values as the Encore secrets |
 
 Until a key is placed it holds the reserved value `unset` (ACA-2736), which every reader treats as missing.
 The secret key is never a Terraform output and never printed: the owner copies it from the dashboard
@@ -68,8 +84,8 @@ dashboard with the owner, who places them as `TurnstileSecretKey`; they are neve
 
 | Environment | Site key (public) | Domains | Var-file | State |
 | --- | --- | --- | --- | --- |
-| staging | `0x4AAAAAAGadA3p20OQ_2Oga` | 9 (`envs/staging.tfvars`) | `envs/staging.tfvars` | `envs/staging.gcs.tfbackend` |
-| production | `0x4AAAAAAGadBc0t0oLsuume` | 7 (`envs/production.tfvars`) | `envs/production.tfvars` | `envs/production.gcs.tfbackend` |
+| staging | `0x4AAAAAAGadA3p20OQ_2Oga` | 10 (`envs/staging.tfvars`), the most a widget takes | `envs/staging.tfvars` | `envs/staging.gcs.tfbackend` |
+| production | `0x4AAAAAAGadBc0t0oLsuume` | 8 (`envs/production.tfvars`) | `envs/production.tfvars` | `envs/production.gcs.tfbackend` |
 
 The import id is `<account id>/<site key>`; the account id comes from the same variable as the plan.
 
@@ -78,13 +94,13 @@ cd infra/cloudflare
 export CLOUDFLARE_API_TOKEN=…            # the f1 token below; from the CTO's own vault, never a file
 export TF_VAR_cloudflare_account_id=…    # the Academorix account id (not the Figentra account)
 
-# Staging (9 domains)
+# Staging (10 domains)
 terraform init -reconfigure -backend-config=envs/staging.gcs.tfbackend
 terraform import -var-file=envs/staging.tfvars \
   cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/0x4AAAAAAGadA3p20OQ_2Oga"
 terraform plan -var-file=envs/staging.tfvars -out=staging.tfplan
 
-# Production (7 domains)
+# Production (8 domains)
 terraform init -reconfigure -backend-config=envs/production.gcs.tfbackend
 terraform import -var-file=envs/production.tfvars \
   cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/0x4AAAAAAGadBc0t0oLsuume"
@@ -124,6 +140,13 @@ token is never asked to do the other's job.
 2. Staging: Ops > flags > `ai.publicHelp.turnstile` on (global); check the help chat on
    `staging.academorix.com` and the Assistant on `staging.help.academorix.com`.
 3. Production: the same two, through the production approval.
+4. Wave 2, staging: Ops > flags > `identity.turnstile.passwordForms` on (global); check password sign-in,
+   "Forgot password?" and the reset page on `staging.console.academorix.com` (the console build needs
+   `VITE_TURNSTILE_SITE_KEY`), and that the mobile app still signs in with a password.
+5. Wave 2, staging: once the owner has placed the landing Worker's two secrets, set the Worker var
+   `CONTACT_TURNSTILE` to `on` for the staging landing (a deploy-config change in a pull request, like
+   `CRM_HANDOFF`) and check the contact form on `staging.academorix.com/en/contact`.
+6. Production: steps 4 and 5 through the production approval.
 
 Turning a switch off again is the rollback; nothing else changes.
 
@@ -312,7 +335,7 @@ Monitoring is zone-wide: every proxied host of the zone is sampled.
 | Zone | Carries | Public sites on it |
 | --- | --- | --- |
 | `academorix.online` | `staging-aws` (test data only) | landing `academorix.online`, `www`; Help Centre `help`; console `app`, `auth`, `console` |
-| `academorix.com` | `staging` and `prod` | landing `academorix.com`, `www`, `staging`; Help Centre `help`, `docs`, `staging.help`; console `app`, `auth`, `console`, `staging.console`; academy sites |
+| `academorix.com` | `staging` and `prod` | landing `academorix.com`, `www`, `apps`, `staging`; Help Centre `help`, `docs`, `staging.help`; console `app`, `auth`, `console`, `staging.console`; academy sites |
 
 The test checks every landing, Help Centre and console route host in the apps' `wrangler.jsonc` against
 this table.

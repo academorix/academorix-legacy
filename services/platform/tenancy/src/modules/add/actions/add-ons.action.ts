@@ -5,6 +5,7 @@ import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
+import { envConfig } from "../../../../../service-kit/env-config";
 import { startRefusal, startRefusalMessage } from "../../tenancy/actions/add-on-sale-rule";
 import { recordSystemAudit } from "../../tenancy/functions/audit-publish.function";
 import { getOrm } from "../../../database/orm";
@@ -32,8 +33,11 @@ import { getOrm } from "../../../database/orm";
  *
  * An add-on the catalogue marks Coming (add-on-availability.ts; the Ads connector, CTO 28 Nov) is
  * never started for an academy that does not already hold it, whatever the source, with
- * `tenancy_add_on_not_launched` (add-on-sale-rule.ts); one that holds it keeps its running stretch,
- * and a replay or renewal of it still answers as before.
+ * `tenancy_add_on_not_launched` (add-on-sale-rule.ts); nor is one this environment is not
+ * configured to run (`envConfig()`; Own WhatsApp number in production, ACA-2971), with
+ * `tenancy_add_on_not_available`. One that holds it keeps its running stretch, and a replay or
+ * renewal of it still answers as before. Every entry point that charges first asks the same rule
+ * before its charge (`assertAddOnStartable`).
  *
  * The purchase flow itself (pricing decision D28) is the build lane's: it calls `start` / `end`.
  * Tenant ids come from the calling service (its own caller's session or its own rows), never
@@ -201,6 +205,21 @@ function sourcesOf(raw: unknown): readonly AddOnSource[] | null {
 }
 
 /**
+ * Refuse (`failed_precondition`) to start `addOn` for an academy in THIS environment: the one check
+ * (`startRefusal`, the domain's `addOnStartBlock`) that `startAddOn` makes before it writes and
+ * that every entry point which charges makes before its charge (ACA-2971).
+ *
+ * @param addOn - The price book id, already checked against the catalogue.
+ * @param holding - The academy has a running stretch of it (it keeps it: replay or renewal).
+ * @throws ApiError `failed_precondition`, `tenancy_add_on_not_launched` (Coming) or
+ *   `tenancy_add_on_not_available` ("This add-on isn't available yet.").
+ */
+export function assertAddOnStartable(addOn: AddOnId, holding: boolean): void {
+  const refusal = startRefusal({ addOn, holding, config: envConfig() });
+  if (refusal) throw coded.failedPrecondition(refusal, startRefusalMessage(addOn, refusal));
+}
+
+/**
  * `POST /internal/tenancy/add-ons/start` — start an add-on for one academy (a no-op while it
  * already runs: the running stretch keeps its date). `at` defaults to now. While an end is still
  * scheduled the stretch runs: a start whose `at` is LATER than the stretch's own start (or has
@@ -286,16 +305,16 @@ export const startAddOn = api(
           }
           return start;
         }
-        // Off sale (Coming): no new stretch for an academy that does not already hold one. A running
-        // stretch (the insert below would be a no-op) is the academy's own and goes on.
-        if (startRefusal({ addOn, holding: false })) {
+        // Off sale (Coming) or not configured in this environment (ACA-2971): no new stretch for an
+        // academy that does not already hold one, before anything is written. A running stretch (the
+        // insert below would be a no-op) is the academy's own and goes on.
+        if (startRefusal({ addOn, holding: false, config: envConfig() })) {
           const held = await em.execute<{ add_on: string }[]>(
             `SELECT add_on FROM tenant_add_ons
               WHERE tenant_id = ?::uuid AND add_on = ? AND ended_at IS NULL LIMIT 1`,
             [tenant, addOn],
           );
-          const refusal = startRefusal({ addOn, holding: held.length > 0 });
-          if (refusal) throw coded.failedPrecondition(refusal, startRefusalMessage(addOn));
+          assertAddOnStartable(addOn, held.length > 0);
         }
         const rows = await em.execute<{ add_on: string }[]>(
           `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since, created_by)

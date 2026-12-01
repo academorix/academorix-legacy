@@ -338,8 +338,15 @@ export interface StoreAppSource {
    * (a product name, never translated) and carries none.
    */
   name?: StoreText;
-  /** One line about what it does. */
+  /** One line about what it does, shown where the app is Live or Beta (it may say what it does). */
   tagline: StoreText;
+  /**
+   * The line shown where the app is Coming (lt6, ACA-2971): "Coming: …" / "قريباً: …", never the
+   * present tense. Required for an app that is Coming in any environment; the page picks the line
+   * by the status it shows (`storeTagline`), so staging's Live app reads its live line and
+   * production's Coming app the Coming line.
+   */
+  comingTagline?: StoreText;
   /** What people call the thing it does, for the store's search (at least three per language). */
   searchWords: StoreWords;
   screens: StoreScreens;
@@ -464,7 +471,10 @@ export interface StoreAppEntry {
   availability: Readonly<Record<AppEnv, StoreAvailability>>;
   icon: StoreIcon;
   name: StoreText;
+  /** The line shown where the app is Live or Beta. */
   tagline: StoreText;
+  /** The line shown where the app is Coming (`storeTagline`); null for an app Live everywhere. */
+  comingTagline: StoreText | null;
   /** The row's search words, as written. */
   searchWords: StoreWords;
   screens: { none: NoScreensReason } | { shots: readonly StoreScreenshot[] };
@@ -485,4 +495,20 @@ export interface StoreAppEntry {
 export interface StoreCatalogueFile {
   $comment: string;
   entries: readonly StoreAppEntry[];
+}
+
+/** What says Coming at the start of a Coming line, in each store language (lt6, ACA-2971). */
+export const COMING_LINE_START: StoreText = { en: "Coming: ", ar: "قريباً: " };
+
+/**
+ * The one line an app shows where its status is `status` (lt6, ACA-2971): its Coming line while
+ * Coming, else its live line. The status is the page's own (the one status source, for the
+ * environment the page is served in: `storeAddOnConfig` and the pilot switches), so the line and the
+ * chip beside it always agree. An app with no Coming line (Live everywhere) shows its live line.
+ */
+export function storeTagline(
+  app: { tagline: StoreText; comingTagline?: StoreText | null },
+  status: StoreAppStatus | null,
+): StoreText {
+  return status === "coming" && app.comingTagline ? app.comingTagline : app.tagline;
 }

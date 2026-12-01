@@ -7,6 +7,9 @@ import {
   statusBanner,
   statusDismissKey,
   statusFileUrl,
+  statusLine,
+  statusSecondary,
+  statusTitleLanguage,
   type StatusFile,
 } from "../status-file";
 
@@ -103,5 +106,96 @@ describe("statusFileUrl", () => {
       `https://console.academorix.com${STATUS_FILE_PATH}`,
     );
     expect(statusFileUrl("not a url")).toBeNull();
+  });
+});
+
+const asFile = (v: unknown) => parseStatusFile(v) as StatusFile;
+
+describe("statusLine: the localised line comes first (ACA-2938 bb3)", () => {
+  it("an incident reads as investigating, all services, while the file is version 1", () => {
+    expect(statusLine(asFile(incident))).toEqual({
+      stage: "investigating",
+      affected: "all",
+      start: "2026-11-30T18:00:00.000Z",
+      end: null,
+    });
+  });
+
+  it("maintenance reads as its phase, with the window for {date}, {start} and {end}", () => {
+    const window = { start: "2026-12-06T02:00:00.000Z", end: "2026-12-06T04:00:00.000Z" };
+    expect(statusLine(asFile({ ...planned, ...window }))).toEqual({
+      stage: "maintenanceSoon",
+      affected: "all",
+      ...window,
+    });
+    expect(statusLine(asFile({ ...running, ...window }))?.stage).toBe("maintenanceRunning");
+  });
+
+  it("operational or no file asks for no line", () => {
+    expect(statusLine(null)).toBeNull();
+    expect(
+      statusLine(asFile({ v: 1, state: "operational", phase: null, url: STATUS_URL })),
+    ).toBeNull();
+  });
+});
+
+describe("statusSecondary: the posted title only in its own language (ACA-2938 bb3)", () => {
+  const POST = `${STATUS_URL}/incident/481207`;
+  const EN = "Academorix: We are investigating a problem with sign-in";
+  const AR = "أكاديموريكس: نتحقق من مشكلة في تسجيل الدخول";
+
+  it("reads a title's language from its script, without the product's name", () => {
+    expect(statusTitleLanguage(EN)).toBe("en");
+    expect(statusTitleLanguage(AR)).toBe("ar");
+    // the templates' {product} lead is Latin in both languages
+    expect(statusTitleLanguage("Academorix: نتحقق من مشكلة في تسجيل الدخول")).toBe("ar");
+    expect(statusTitleLanguage(`${EN} / ${AR}`)).toBeNull();
+    expect(statusTitleLanguage("Academorix: 2026")).toBeNull();
+    expect(statusTitleLanguage(null)).toBeNull();
+  });
+
+  it("the post carries the screen's language: the title shows", () => {
+    expect(statusSecondary({ title: EN, url: POST }, "en")).toEqual({
+      kind: "title",
+      title: EN,
+      lang: "en",
+    });
+    expect(statusSecondary({ title: AR, url: POST }, "ar")).toEqual({
+      kind: "title",
+      title: AR,
+      lang: "ar",
+    });
+    expect(statusSecondary({ title: AR, url: POST }, "ar-AE").kind).toBe("title");
+  });
+
+  it("an Arabic title writes the product أكاديموريكس, never the Latin name", () => {
+    const posted = "Academorix: نتحقق من مشكلة في تسجيل الدخول";
+    const s = statusSecondary({ title: posted, url: POST }, "ar");
+    expect(s).toEqual({ kind: "title", title: AR, lang: "ar" });
+    expect(s.kind === "title" && /[A-Za-z]/.test(s.title)).toBe(false);
+  });
+
+  it("the post lacks the screen's language: no title, the link to the post instead", () => {
+    // an English post on an Arabic screen never shows its Latin title
+    expect(statusSecondary({ title: EN, url: POST }, "ar")).toEqual({ kind: "details", url: POST });
+    // the templates are approved in English and Arabic only: every other screen links
+    for (const lang of ["fr", "de", "ur", "fa", "zh-Hans", "pt-BR"])
+      expect(statusSecondary({ title: EN, url: POST }, lang)).toEqual({
+        kind: "details",
+        url: POST,
+      });
+    expect(statusSecondary({ title: AR, url: POST }, "en")).toEqual({ kind: "details", url: POST });
+  });
+
+  it("a mixed or missing title links to the post on every screen", () => {
+    expect(statusSecondary({ title: `${EN} / ${AR}`, url: POST }, "en").kind).toBe("details");
+    expect(statusSecondary({ title: null, url: POST }, "en")).toEqual({
+      kind: "details",
+      url: POST,
+    });
+    expect(statusSecondary({ title: null, url: STATUS_URL }, "ar")).toEqual({
+      kind: "details",
+      url: STATUS_URL,
+    });
   });
 });

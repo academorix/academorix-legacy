@@ -982,10 +982,33 @@ describe("account.email_unlock (ACA-2901 f4)", () => {
     expect(textRule(i, "whatsapp")).toBe("never");
   });
 
-  it("opens its own This wasn't me page, and nothing else", () => {
+  it("opens its own This wasn't me page with the token in the fragment (ACA-2952)", () => {
+    const link = `/security/wasnt-me#token=${TOKEN}`;
+    const opened = deepLinkFor(notice(link))?.console;
+    expect(opened).toBe(link);
+    const url = new URL(opened ?? "", "https://console.academorix.com");
+    expect(url.pathname).toBe("/security/wasnt-me");
+    expect(url.search).toBe("");
+    expect(new URLSearchParams(url.hash.slice(1)).get("token")).toBe(TOKEN);
+  });
+
+  it("still opens a notice stored before the move (legacy ?token=)", () => {
     const link = `/security/wasnt-me?token=${TOKEN}`;
     expect(deepLinkFor(notice(link))?.console).toBe(link);
-    for (const other of ["https://evil.example/x", "//evil.example", "/settings?token=x", ""])
+  });
+
+  it("opens nothing else", () => {
+    for (const other of [
+      "https://evil.example/x",
+      "//evil.example",
+      "/settings?token=x",
+      "/settings#token=x",
+      "/security/wasnt-me",
+      "/security/wasnt-me#token=",
+      "/security/wasnt-me#token=x&next=//evil.example",
+      "/security/wasnt-me#other=x",
+      "",
+    ])
       expect(deepLinkFor(notice(other))?.console, other).toBe("/me/security");
   });
 });

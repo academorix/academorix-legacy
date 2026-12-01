@@ -20451,6 +20451,7 @@
   "error.code.files_media_cannot_be_used_here": "লাইব্রেরির মিডিয়া এখানে ব্যবহার করা যাবে না। এর বদলে একটি ফাইল আপলোড করুন।",
   "error.code.files_media_manage_required": "শুধু একাডেমির মালিক ও অ্যাডমিনরা মিডিয়া লাইব্রেরি পরিচালনা করতে পারেন।",
   "error.code.files_media_purpose_not_in_library": "মিডিয়া লাইব্রেরিতে শুধু কমিউনিটি, লক্ষ্য ও স্টাফের ছবি থাকে।",
+  "error.code.files_media_staff_photo_notice_pending": "পরিবারগুলো যেখানে দেখে সেখানে এই ছবিটি যেতে পারবে না, যতক্ষণ না এতে থাকা কর্মী সদস্য ছবির নোটিশটি স্বীকার করেন।",
   "error.code.files_media_takedown_reason_required": "ছবিটি কেন সরানো হচ্ছে তা লিখুন।",
   "nav.item.media-library": "মিডিয়া লাইব্রেরি",
   "nav.desc.media-library": "সম্মতিপ্রাপ্ত ছবি, এবং সেগুলো সরিয়ে নেওয়া",
@@ -25770,5 +25771,6 @@
   "status.banner.affected.app": "Academorix অ্যাপ",
   "status.banner.open": "সিস্টেমের অবস্থা",
   "status.banner.close": "অবস্থার ব্যানার বন্ধ করুন",
-  "status.banner.postedOn": "অবস্থার পাতায়"
+  "status.banner.postedOn": "অবস্থার পাতায়",
+  "status.banner.details": "বিস্তারিত অবস্থার পাতায়"
 }

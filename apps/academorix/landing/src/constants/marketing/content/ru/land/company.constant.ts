@@ -3,13 +3,27 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { LOCALES } from "../../../../../functions/i18n/locale.function";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
-import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { DATA_LOCATION, LEGAL_NAME } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_RU = DATA_LOCATION.ru;
 
 /** The title of the About facts' sport count: "10 видов спорта" (the registry's count, Russian plural). */
+/** The About facts' language count: "15 языков" (the landing's languages, Russian plural). */
+function ruLanguages(n: number): string {
+  const d10 = n % 10;
+  const d100 = n % 100;
+  const noun =
+    d10 === 1 && d100 !== 11
+      ? "язык"
+      : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)
+        ? "языка"
+        : "языков";
+  return `${n} ${noun}`;
+}
+
 function ruSports(n: number): string {
   const d10 = n % 10;
   const d100 = n % 100;
@@ -40,7 +54,6 @@ export const STRINGS: Record<string, string> = {
     "На английском, арабском и русском с первого дня, с ценами в дирхамах ОАЭ, саудовских риялах или долларах США.",
   "United Arab Emirates, Saudi Arabia, across the Gulf":
     "ОАЭ, Саудовская Аравия, весь регион Залива",
-  "Where our first academies train.": "Там, где тренируются наши первые академии.",
   "The app, the console and this site, right to left in Arabic.":
     "Приложение, панель управления и этот сайт, с письмом справа налево на арабском.",
   "AED, SAR or USD": "AED, SAR или USD",
@@ -114,14 +127,6 @@ export const STRINGS: Record<string, string> = {
   "How concerns are handled": "Как рассматриваются обращения",
   "Interviews, partnerships and pictures of the product for articles.":
     "Интервью, партнёрства и изображения продукта для статей.",
-  "Quick questions": "Быстрые вопросы",
-  "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.":
-    "Вопросы о продукте, тарифах или о том, как что-то работает: ответы берутся из наших открытых страниц, со ссылками на источники. Ассистент никогда не видит данные вашей академии.",
-  "Ask a question": "Задать вопрос",
-  "Health or safeguarding questions get a fixed answer that points you to the right person.":
-    "На вопросы о здоровье или защите детей даётся стандартный ответ, который направляет вас к нужному человеку.",
-  'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.':
-    "Чат помощи «Вопросы об Academorix» отвечает на вопрос «Платят ли семьи за приложение?»: нет, подписку оформляют академии, а родители и спортсмены пользуются приложением бесплатно, на английском, арабском или русском. Ответ помечен как написанный ИИ Academorix по нашим открытым страницам.",
   "Where we work": "Где мы работаем",
   "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
     "Местные варианты для ОАЭ и Саудовской Аравии: счета в AED или SAR; НДС добавляется там, где этого требует закон.",
@@ -448,13 +453,15 @@ export const STRINGS: Record<string, string> = {
     "Автор не может прочитать его снова · каждый просмотр записывается",
   "What we have built so far": "Что мы уже построили",
   "Where Academorix stands today": "Где Academorix сегодня",
-  "Building with our first academies in the Gulf.":
-    "Создаём вместе с первыми академиями в регионе Залива.",
+  // ACA-2945: the worldwide line.
+  "Built in the UAE, for academies everywhere.": "Создано в ОАЭ для академий по всему миру.",
+  [`${LOCALES.length} languages`]: ruLanguages(LOCALES.length),
+  "Academies anywhere in the world": "Академии в любой точке мира",
+  [`${LEGAL_NAME}, United Arab Emirates.`]: `${LEGAL_NAME}, ОАЭ.`,
   // The sport count is the registry's (../../sport-counts.ts), so the title follows it.
   [`${REGISTRY_SPORT_COUNT} sports`]: ruSports(REGISTRY_SPORT_COUNT),
   "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.":
     "Заложены в реестр видов спорта, у каждого своя терминология. Любой другой спорт работает на универсальном профиле.",
-  "English · العربية · Русский": "English · العربية · Русский",
   "Web, desktop, phone": "Веб, компьютер, телефон",
   QA: "QA",
   "Four promises shape every screen": "Четыре обещания определяют каждый экран",
@@ -495,7 +502,6 @@ export const STRINGS: Record<string, string> = {
   "Always here": "Всегда здесь",
   "Safety and privacy, whatever you asked":
     "Безопасность и конфиденциальность, о чём бы вы ни спросили",
-  "From the Emirates to the Gulf's academies": "Из Эмиратов к академиям Залива",
   "Figentra Technologies FZ-LLC. Visits by appointment.":
     "Figentra Technologies FZ-LLC. Визиты по предварительной записи.",
   "GMT+4": "GMT+4",
@@ -503,6 +509,36 @@ export const STRINGS: Record<string, string> = {
   "Within one working day. Our working week is Monday to Friday.":
     "В течение одного рабочего дня. Наша рабочая неделя — с понедельника по пятницу.",
   "Working days: Monday to Friday": "Рабочие дни: с понедельника по пятницу",
+  // ACA-2941: the night-flight map on the Contact page (board ContactMap B).
+  "From the Emirates to academies everywhere": "Из Эмиратов к академиям по всему миру",
+  "Academies anywhere in the world, with the apps and this site in 15 languages.":
+    "Академии в любой точке мира, а приложения и этот сайт — на 15 языках.",
+  "Where we are: a flight map to our office in Dubai":
+    "Где мы: карта полёта до нашего офиса в Дубае",
+  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
+    "Карта Залива: наш офис в Дубае и данные академий, которые хранятся в Дохе, Катар.",
+  "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
+    "Карта полёта от вашего часового пояса ({origin}) до нашего офиса в Дубае, {distance} км.",
+  "Our office": "Наш офис",
+  Doha: "Доха",
+  "Academy data stored": "Здесь хранятся данные академий",
+  "Your time zone": "Ваш часовой пояс",
+  "Gulf time, GMT+4": "Время Залива, GMT+4",
+  "Working day in Dubai": "Рабочий день в Дубае",
+  "Weekend in Dubai: we reply on Monday": "Выходные в Дубае: ответим в понедельник",
+  Destination: "Пункт назначения",
+  "Dubai, United Arab Emirates": "Дубай, Объединённые Арабские Эмираты",
+  "Time in Dubai": "Время в Дубае",
+  "Your time": "Ваше время",
+  "Ahead of you": "Опережает вас на",
+  "Behind you": "Отстаёт от вас на",
+  "Same time as you": "Как у вас",
+  "{n} h": "{n} ч",
+  "{n} km": "{n} км",
+  "Our reply": "Наш ответ",
+  "Within one working day": "В течение одного рабочего дня",
+  "The route starts from your device's time zone. It stays on your device.":
+    "Маршрут начинается с часового пояса вашего устройства и не покидает его.",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
   Night: "Ночь",
@@ -613,8 +649,8 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "From the Emirates to academies everywhere": "Эмиратов",
   "Safety and privacy, whatever you asked": "о чём бы",
-  "From the Emirates to the Gulf's academies": "Эмиратов",
   "Building with our first academies in the Gulf": "Заливе",
   "As parents, we felt it first": "родители",
   "One academy, five tools and a group chat": "групповой чат",

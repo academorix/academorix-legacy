@@ -23,6 +23,7 @@ import {
   enabledSocialProviders,
   getAuth,
   isTrustedCallbackURL,
+  resetPageURLFor,
 } from "../services/better-auth.service";
 import { handleOneTimeLink } from "../functions/one-time-links.function";
 import { answerTranslated } from "./auth-translate";
@@ -65,6 +66,8 @@ export async function serveAuthMount(req: IncomingMessage, resp: ServerResponse)
     await handleOneTimeLink(req, resp, {
       isTrustedOrigin: isTrustedCallbackURL,
       links: linkChecks,
+      // ACA-2952: Better Auth's built-in reset redirect goes to the sign-in host's page, token in the fragment.
+      resetPage: () => resetPageURLFor(null),
     })
   )
     return;

@@ -1,5 +1,6 @@
 /**
- * `/join/<token>` — where a family invite email points (services/academorix/people/src/modules/family_invites/actions/invites.action.ts) and
+ * `/join#token=<token>` (ACA-2952: the token in the fragment, behind the server flag
+ * `identity.appLinksInFragment`) or `/join/<token>` — where a family invite email points (services/academorix/people/src/modules/family_invites/actions/invites.action.ts) and
  * the address staff share from the app (apps/academorix/mobile app/share-academy.tsx). With the app
  * installed, iOS / Android open the link in the app (applinks `/join/*` in
  * `/.well-known/apple-app-site-association`, the `autoVerify` intent filter in apps/academorix/mobile
@@ -26,6 +27,7 @@ import { PlainShell } from "@/src/components/land/shell/plain-shell";
 import { FlowHero, FlowLabel } from "@/src/components/land/sections/flows/flow-hero";
 import { OpenInApp } from "@/src/components/land/sections/flows/open-in-app";
 import { FlowStoreBadges } from "@/src/components/land/sections/flows/store-badges";
+import { JoinOpen } from "@/src/components/join/join-open";
 import {
   DEFAULT_LOCALE,
   copyLocale,
@@ -203,6 +205,9 @@ export function joinRoute(kind: OpenInAppKind = "join") {
       const rawToken = t ?? id ?? "";
       const locale = localeOf(raw);
       const token = TOKEN.test(rawToken) ? rawToken : null;
+      // ACA-2952: the bare `/join` page is the fragment form (`/join#token=…`): the token is read in the
+      // browser only (JoinOpen), so the server shows the invitation's words and the button finds it.
+      const fragmentForm = kind === "join" && !rawToken;
       const rawRef = kind === "join" ? (await searchParams)?.ref : undefined;
       const ref = normalizeReferralCode(typeof rawRef === "string" ? rawRef : null);
       const copy = copyLocale(locale);
@@ -211,8 +216,8 @@ export function joinRoute(kind: OpenInAppKind = "join") {
       return (
         <FlowHero
           eyebrow={labels.eyebrow}
-          illustration={token ? ART[kind] : "error"}
-          lede={token ? labels.body : labels.missing}
+          illustration={token || fragmentForm ? ART[kind] : "error"}
+          lede={token || fragmentForm ? labels.body : labels.missing}
           title={labels.title}
           titleId="join-title"
         >
@@ -234,6 +239,15 @@ export function joinRoute(kind: OpenInAppKind = "join") {
             locale={locale}
             newTabLabel={settings.labels.library.opensInNewTab}
           />
+          {fragmentForm ? (
+            <JoinOpen
+              missing={labels.missing}
+              open={labels.open}
+              opening={labels.opening}
+              refCode={ref}
+              stillHere={labels.stillHere}
+            />
+          ) : null}
           {token ? (
             <OpenInApp
               opening={labels.opening}

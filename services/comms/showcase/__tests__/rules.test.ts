@@ -6,6 +6,8 @@ import {
   inChunks,
   jobTakenDown,
   noticeBlocks,
+  noticeHideChange,
+  noticeHideWanted,
   outputShowable,
   reviewHoldChange,
   SHOWCASE_ASK_MAX,
@@ -304,5 +306,66 @@ describe("the staff photo notice line in Showcase", () => {
   it("the take-down sweep reads the staff listing: a wait is never a take-down", () => {
     const staffListed = new Set(answer([STAFF]).listed.keys());
     expect(takedownReason(out, staffCarried, staffListed, roster({}), null)).toBeNull();
+  });
+});
+
+describe("published outputs and the staff photo notice (ACA-683 #8c, ACA-2964)", () => {
+  const STAFF = "fil_staff";
+  const OTHER = "fil_other";
+  const published = { state: "published" };
+  /** One sweep's decision for an output: hidden now? → the change. */
+  const step = (hidden: boolean, pending: ReadonlySet<string> | null, flagOn: boolean | null) =>
+    noticeHideChange(hidden, noticeHideWanted(published, [STAFF, OTHER], pending, flagOn));
+
+  it("hidden while the staff photo it carries waits for the acknowledgement", () => {
+    expect(noticeHideWanted(published, [STAFF, OTHER], new Set([STAFF]), true)).toBe(true);
+    expect(step(false, new Set([STAFF]), true)).toBe("hide");
+    // Still waiting: nothing more to do (no second audit).
+    expect(step(true, new Set([STAFF]), true)).toBeNull();
+  });
+
+  it("restored by itself once the staff member acknowledges (no manual step)", () => {
+    expect(noticeHideWanted(published, [STAFF, OTHER], new Set(), true)).toBe(false);
+    expect(step(true, new Set(), true)).toBe("restore");
+    expect(step(false, new Set(), true)).toBeNull();
+  });
+
+  it("the flag off never hides, and restores what an earlier run hid", () => {
+    expect(noticeHideWanted(published, [STAFF], new Set([STAFF]), false)).toBe(false);
+    expect(step(false, new Set([STAFF]), false)).toBeNull();
+    expect(step(true, new Set([STAFF]), false)).toBe("restore");
+  });
+
+  it("no answer changes nothing: an unreadable flag or library neither hides nor restores", () => {
+    for (const hidden of [true, false]) {
+      expect(step(hidden, new Set([STAFF]), null)).toBeNull();
+      expect(step(hidden, null, true)).toBeNull();
+    }
+  });
+
+  it("only what the output carries counts; another output's waiting photo does not", () => {
+    expect(noticeHideWanted(published, [OTHER], new Set([STAFF]), true)).toBe(false);
+    expect(noticeHideWanted(published, [], new Set([STAFF]), true)).toBe(false);
+  });
+
+  it("an output families can't see is left alone (unpublished, or taken down for good)", () => {
+    for (const state of ["ready", "taken_down"])
+      expect(noticeHideWanted({ state }, [STAFF], new Set([STAFF]), true)).toBeNull();
+  });
+
+  it("staff and console views are unchanged: the staff listing still shows the waiting output", () => {
+    // The console reads outputs through the staff listing (`listedItems`), which keeps a waiting
+    // staff photo listed; hiding works on the community copies only.
+    const staffListed = new Set([STAFF, OTHER]);
+    const shown: OutputFacts = {
+      state: "published",
+      format: "collage",
+      destination: "community",
+      fileId: "fil_out",
+      communityPostId: "pst_1",
+    };
+    expect(outputShowable(shown, [{ kind: "file", refId: STAFF }], staffListed, roster({}))).toBe(
+      true,
+    );
   });
 });

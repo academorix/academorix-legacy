@@ -210,6 +210,10 @@ function WebSignInPage() {
   const captcha = turnstileMode(availability?.captcha);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
+  // Cloudflare Turnstile on password sign-in (ACA-2952 wave 2): its own switch and its own widget.
+  const passwordCaptcha = turnstileMode(availability?.passwordCaptcha);
+  const [passwordToken, setPasswordToken] = useState<string | null>(null);
+  const [passwordReset, setPasswordReset] = useState(0);
   // The quick methods above the email field (Google, Apple, passkey first) change how people sign
   // in, so they ship behind `earlyAccess` (off in every environment); off = the layout as before.
   const quick = useFlag("earlyAccess");
@@ -633,16 +637,28 @@ function WebSignInPage() {
 
   /** Every method ends here: create the session (or ask for the second factor). */
   async function complete(method: "password" | "passkey", target: Chosen<Workspace>) {
+    if (method === "password") {
+      if (passwordCaptcha === "unconfigured") return setError(t("console.turnstile.unconfigured"));
+      if (passwordCaptcha === "on" && !passwordToken)
+        return setError(t("console.turnstile.required"));
+    }
     setBusy(method);
     setError(null);
     setNotice(null);
     setAppOnly(null);
     const input: ConsoleSignIn =
       method === "password"
-        ? { email: target.email, method, password }
+        ? {
+            email: target.email,
+            method,
+            password,
+            ...(passwordCaptcha === "on" && passwordToken ? { turnstileToken: passwordToken } : {}),
+          }
         : { email: target.email, method };
     const r = await signIn(input);
     setBusy(null);
+    // A token is single use: ask the widget for a new one after every password attempt.
+    if (method === "password" && passwordCaptcha === "on") setPasswordReset((n) => n + 1);
     if (!r.ok) {
       step$("method", method, "failure");
       if (r.reason === "two_factor") {
@@ -671,6 +687,9 @@ function WebSignInPage() {
         if (step.kind === "identify") setError(t("auth.signIn.useMobile", { name: r.name }));
         else setAppOnly(r.name);
       } else if (r.reason === "unknown_account") setError(t("auth.signIn.error.credentials"));
+      // The check was refused: the server's own sentence for its code, not "try again".
+      else if (r.reason === "turnstile")
+        setError(t.dynamic(`error.code.${r.code}`, t("auth.signIn.error.generic")));
       else setError("message" in r ? r.message : t("auth.signIn.error.generic"));
       return;
     }
@@ -1193,6 +1212,16 @@ function WebSignInPage() {
     />
   ) : null;
 
+  // The Turnstile check for password sign-in (ACA-2952 wave 2): above "Sign in".
+  const passwordTurnstile = (
+    <TurnstileField
+      action="password-sign-in"
+      mode={passwordCaptcha}
+      resetKey={passwordReset}
+      onToken={setPasswordToken}
+    />
+  );
+
   if (step.kind === "code") {
     const chosen: Chosen<Workspace> = {
       email: step.email,
@@ -1241,6 +1270,7 @@ function WebSignInPage() {
           quick,
           password: ways.password,
         })}
+        passwordTurnstile={passwordTurnstile}
         turnstile={linkTurnstile}
         onBack={() =>
           backTo(

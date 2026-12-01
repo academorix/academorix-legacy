@@ -1,5 +1,7 @@
 /**
- * `/auth/magic?token=…` — where the mobile app's magic-link email points (services/id/identity
+ * `/auth/magic#token=…` (ACA-2952: the token in the fragment, which the server never sees; behind the
+ * server flag `identity.appLinksInFragment`), or an older `/auth/magic?token=…` — where the mobile
+ * app's magic-link email points (services/id/identity
  * better-auth.ts `magicLinkURL`). With the app installed, iOS / Android open the link in the app
  * (applinks `/auth/magic*` in `/.well-known/apple-app-site-association`, the `autoVerify` intent
  * filter in apps/academorix/mobile app.json) and this page is never seen. Here it means the link was opened
@@ -13,7 +15,7 @@ import type { Metadata } from "next";
 
 import { PlainShell } from "@/src/components/land/shell/plain-shell";
 import { FlowHero } from "@/src/components/land/sections/flows/flow-hero";
-import { OpenInApp } from "@/src/components/land/sections/flows/open-in-app";
+import { MagicLinkOpen } from "@/src/components/auth/magic-link-open";
 import {
   DEFAULT_LOCALE,
   copyLocale,
@@ -85,24 +87,23 @@ export function magicLinkRoute() {
       const labels = await labelsFor(params);
       const raw = (await searchParams).token;
       const token = typeof raw === "string" && /^[\w-]{8,256}$/.test(raw) ? raw : null;
+      // The fragment form's token is read in the browser only (MagicLinkOpen): the server never sees it.
       return (
         <FlowHero
           eyebrow={labels.eyebrow}
-          illustration={token ? "security" : "error"}
-          lede={token ? labels.body : labels.missing}
+          illustration="security"
+          lede={labels.body}
           title={labels.title}
           titleId="magic-title"
         >
           <PlainShell bare />
-          {token ? (
-            <OpenInApp
-              opening={labels.opening}
-              stillHere={labels.stillHere}
-              href={`academorix://magic-link?token=${encodeURIComponent(token)}`}
-            >
-              {labels.open}
-            </OpenInApp>
-          ) : null}
+          <MagicLinkOpen
+            missing={labels.missing}
+            open={labels.open}
+            opening={labels.opening}
+            queryToken={token}
+            stillHere={labels.stillHere}
+          />
         </FlowHero>
       );
     },

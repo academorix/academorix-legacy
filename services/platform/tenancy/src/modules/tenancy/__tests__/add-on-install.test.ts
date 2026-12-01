@@ -235,6 +235,25 @@ describe("install: only an owner, only a Live priced app, never a client price o
     expect(await B.running()).not.toContain("own_domain");
   });
 
+  it("an app this environment can't run is Coming here and never installed (ACA-2971)", async () => {
+    // `encore test` has no WhatsApp phone number id, like production today.
+    const quote = await tenancy.addOnInstallQuote(
+      { addOn: "whatsapp_number" },
+      { authData: A.owner },
+    );
+    expect(quote).toMatchObject({ status: "coming", decision: "refused", refusal: "coming" });
+    expect(quote.offer.amountMinor).toBeNull();
+    expect(
+      await outcomeOf(
+        tenancy.installAddOn(
+          { idempotencyKey: idem(), addOn: "whatsapp_number" },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("tenancy_add_on_coming");
+    expect(await A.running()).not.toContain("whatsapp_number");
+  });
+
   it("a replay with the same key adds it once; adding it again is refused as running", async () => {
     const key = idem();
     const first = await tenancy.installAddOn(

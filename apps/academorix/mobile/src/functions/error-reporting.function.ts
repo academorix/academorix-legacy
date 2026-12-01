@@ -34,10 +34,18 @@ if (errorReportingConfigured) {
     tracesSampleRate: 0,
     // Breadcrumbs from the console and network carry URLs and messages: keep navigation, and the
     // value-free passkey failure (ACA-2765: ceremony, error name, app), read back strictly.
-    beforeBreadcrumb: (b) =>
-      b.category === "navigation" ? b : b.category === "passkey" ? scrubBreadcrumb(b) : null,
+    // ACA-2952 (gap G2): navigation too goes through the scrub, so a route that carries a token
+    // (`join/<token>`, `s/<token>`, `magic-link?token=`, `support/enter?token=`) never leaves the phone.
+    beforeBreadcrumb: keptBreadcrumb,
   });
   Sentry.getGlobalScope().setTag("expo-update-id", Updates.updateId ?? "embedded");
+}
+
+/** What `beforeBreadcrumb` keeps (pure; tested): navigation and passkey, scrubbed; nothing else. */
+export function keptBreadcrumb<
+  T extends { category?: string; message?: string; data?: Record<string, unknown> },
+>(b: T): T | null {
+  return b.category === "navigation" || b.category === "passkey" ? scrubBreadcrumb(b) : null;
 }
 
 /** Report a handled error with a short, value-free context (`area`, token names, codes). */

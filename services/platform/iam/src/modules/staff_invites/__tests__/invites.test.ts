@@ -454,11 +454,13 @@ describe("staff invites", () => {
         })
       ).userId;
 
-    it("the email carries only the /i/<code> link, never the token", async () => {
+    it("the email carries only the #code=<code> link, never the token or a code in the path or query", async () => {
       const { code, token } = await invite("mail");
       expect(code).toMatch(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/);
       const link = inviteLink(code);
-      expect(link).toMatch(/\/i\/[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+      // ACA-2952: the code is in the fragment only.
+      expect(link).toMatch(/\/invite\/accept#code=[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+      expect(new URL(link).search).toBe("");
       const mail = await renderEmail("staff-invite", {
         academy: { name: "Link academy", logoUrl: null, logoOn: "light" },
         inviterName: "Olivia Owner",
@@ -469,11 +471,11 @@ describe("staff invites", () => {
         locale: "en",
       });
       const all = JSON.stringify(mail);
-      expect(all).toContain(`/i/${code.slice(0, 4)}-${code.slice(4)}`);
+      expect(all).toContain(`/invite/accept#code=${code.slice(0, 4)}-${code.slice(4)}`);
       expect(all).not.toContain(token);
       expect(all).not.toContain(token.split(".")[1]!);
       expect(all).not.toContain("token=");
-      expect(all).not.toContain("/invite/accept");
+      expect(all).not.toContain("/i/");
     });
 
     it("exchange: single-use, the code and token never echoed, accept reads only the cookie", async () => {

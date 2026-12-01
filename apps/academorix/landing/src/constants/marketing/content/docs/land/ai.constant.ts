@@ -72,7 +72,6 @@ export const AI_PLANS_ANSWER = `Every plan. ${plan("starter")} has ${credits("st
 const SHOTS = {
   draft: {
     frame: "browser",
-    theme: "light",
     tray: true,
     flush: ["b"],
     src: "/shots/ai/answer-draft.webp",

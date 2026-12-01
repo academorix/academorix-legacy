@@ -6,6 +6,7 @@
 - Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
 - Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
 - Amended: 2026-11-26 §8 (the form bot check is a setting; Turnstile is an opt-in residency exception, ACA-1059)
+- Amended: 2026-12-01 §8 and §10 (no visitor IP is sent to Cloudflare `siteverify`, ACA-2952)
 
 ## Context
 
@@ -267,9 +268,9 @@ them is ADR 0050 section 2; this section is the same text kept beside the policy
   `Cookie` and `Authorization` before the app and `Set-Cookie` on the way out, and the console refuses a site
   origin everywhere, so the risk is limited to tossing, which the follow-up nonce policy (limits above)
   and the separate site domain remove.
-- **Residency.** Turnstile sees the visitor's IP address and browser signals in Cloudflare's network, and the
-  marketing service sends the visitor's IP and the token to Cloudflare's `siteverify`
-  (`services/comms/marketing/site-forms.ts`). That is personal data leaving the UAE, the one exception to
+- **Residency.** Turnstile sees the visitor's IP address and browser signals in Cloudflare's network. The
+  marketing service sends only the widget token to Cloudflare's `siteverify`
+  (`services/academorix/marketing/src/modules/site/actions/challenge-siteverify.ts`); no visitor IP is sent to `siteverify` (1 Dec 2026). That is personal data leaving the UAE, the one exception to
   "all personal data stays in the UAE" for the public site. It is limited to a visitor who opens a form,
   carries no form content, and is recorded in the AGENTS.md PII row of the website booking forms. Open for
   the owner: confirm the exception, and add Cloudflare Turnstile to the processor and residency lists of
@@ -333,8 +334,8 @@ longer sends every visitor to Cloudflare by default.
   - **`turnstile` (opt-in).** Cloudflare Turnstile replaces the proof of work; the honeypot, the
     signed challenge, the timing, the nonce claim and the limits still run. It is the **one
     residency exception** for the public site: Cloudflare sees the visitor's IP address and browser
-    signals in its network, and the server sends the token and the visitor's IP to Cloudflare's
-    `siteverify` (secret by name `TurnstileSecretKey`). Fail closed: no token, no verifier, a
+    signals in its network, and the server sends only the token to Cloudflare's `siteverify`
+    (secret by name `TurnstileSecretKey`); no visitor IP is sent to `siteverify` (1 Dec 2026). Fail closed: no token, no verifier, a
     failed check or an unreachable Cloudflare refuses the post.
 - **Form pages only.** With `turnstile`, only a page that draws a form adds
   `https://challenges.cloudflare.com` to `script-src` and a `frame-src` for it

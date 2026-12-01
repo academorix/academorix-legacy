@@ -25,7 +25,7 @@ import type { AoSubnav } from "@/src/constants/marketing/content";
 import { Cta } from "../../../kit/cta";
 import { NAV_SCROLL_END, navScrolling, onSectionLink } from "../../../shell/section-scroll";
 import { useLineWatch, useStackTone } from "../../../shell/top-stack";
-import { STACK_EVENT, stackLine } from "../../../shell/top-stack-state";
+import { STACK_EVENT, barRoom, pillGap, stackLine } from "../../../shell/top-stack-state";
 import { useAfterChange } from "../../../util/use-after-change";
 import { AddOnNotifyOpen } from "./notify";
 
@@ -113,7 +113,9 @@ export function AddOnSubnav({
 
   // A press scrolls to its section and lights that topic at once.
   const onSection = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (onSectionLink(e, id, nav.current?.offsetHeight ?? 56))
+    const bar = nav.current;
+    // the pill's room: its height and the gap above and below it (ACA-2939)
+    if (onSectionLink(e, id, bar ? barRoom(bar.offsetHeight, pillGap(bar)) : 72))
       setCurrent(TOPICS.includes(id as (typeof TOPICS)[number]) ? id : null);
   };
 

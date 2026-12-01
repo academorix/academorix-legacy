@@ -414,7 +414,7 @@ const HERO_TODAY = shot(
   1600,
   588,
   "The owner's home at 17:00 for Elite Sports Academy: 41 athletes in of 44 expected across four sessions, AED 3,375.00 overdue on 11 invoices, and 12 pickups due by 18:30 with one new person waiting for approval.",
-  { theme: "light", url: CONSOLE },
+  { url: CONSOLE },
 );
 
 const INDEX_GROUPS: PlatformIndexSection["groups"] = AREAS.map((a) => ({
@@ -782,7 +782,7 @@ const PRODUCT: PageDoc = {
               1152,
               900,
               "The shop's items list: a match shirt for U10 Boys football, a swim cap and a karate gi, each with its sizes",
-              { theme: "light", url: CONSOLE },
+              { url: CONSOLE },
             ),
             items: [
               { _key: "kit", name: "Team kit", price: aed(12_000), note: "24 in stock" },
@@ -993,7 +993,7 @@ const PRODUCT: PageDoc = {
         1600,
         1281,
         "An academy's own site for the sample Elite Sports Academy: its programmes, this week's timetable and a free trial form",
-        { theme: "light", url: "elitesports.sites.academorix.com" },
+        { url: "elitesports.sites.academorix.com" },
       ),
       lead: {
         chip: "New lead",

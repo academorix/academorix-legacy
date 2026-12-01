@@ -113,7 +113,24 @@ test("one invite host: email and the app's share sheet both mint <site>/join/…
     "actions",
     "invites.action.ts",
   );
-  assert.match(invites, /envConfig\(\)\.siteUrl\}\/join\//);
+  assert.match(invites, /joinLink\(envConfig\(\)\.siteUrl, token,/);
+  // ACA-2952: the fragment form behind identity.appLinksInFragment, the path form while it is off.
+  const link = read(
+    WEB,
+    "..",
+    "..",
+    "..",
+    "services",
+    "academorix",
+    "people",
+    "src",
+    "modules",
+    "athletes",
+    "actions",
+    "join-link.ts",
+  );
+  assert.match(link, /\$\{site\}\/join#\$\{new URLSearchParams\(\{ token \}\)/);
+  assert.match(link, /\$\{site\}\/join\/\$\{encodeURIComponent\(token\)\}/);
   const share = read(WEB, "..", "mobile", "src", "app", "share-academy.tsx");
   assert.match(share, /siteUrl\(`\/join\//);
   assert.equal(/consoleUrl\(`\/join/.test(share), false);
@@ -150,11 +167,13 @@ test("a link without a usable token says it is incomplete, in every kind and lan
   assert.equal(lines.filter((l) => /[؀-ۿ]{3,}/.test(l)).length, 3);
   assert.equal(lines.filter((l) => /[Ѐ-ӿ]{3,}/.test(l)).length, 3);
   // The page says it in place of the lede; the app button is not drawn without a token.
-  assert.match(route, /lede=\{token \? labels\.body : labels\.missing\}/);
+  assert.match(route, /lede=\{token \|\| fragmentForm \? labels\.body : labels\.missing\}/);
   assert.match(route, /\{token \? \(\s*<OpenInApp/);
-  // The magic-link page has the same state for a missing or malformed token.
+  // ACA-2952: the fragment form's button says it in the browser when the fragment has no token.
+  assert.match(route, /<JoinOpen\s+missing=\{labels\.missing\}/);
+  // The magic-link page has the same state for a missing or malformed token (read in the browser).
   const magic = read(WEB, "src", "components", "auth", "magic-link-route.tsx");
-  assert.match(magic, /lede=\{token \? labels\.body : labels\.missing\}/);
+  assert.match(magic, /<MagicLinkOpen\s+missing=\{labels\.missing\}/);
 });
 
 test("one invite host in every environment: the app's origin is the origin the invite emails use (11.21)", () => {
@@ -202,5 +221,5 @@ test("one invite host in every environment: the app's origin is the origin the i
     "actions",
     "invites.action.ts",
   );
-  assert.match(invites, /\$\{envConfig\(\)\.siteUrl\}\/join\/\$\{encodeURIComponent\(token\)\}/);
+  assert.match(invites, /joinLink\(envConfig\(\)\.siteUrl, token, await appLinksInFragment\(\)\)/);
 });

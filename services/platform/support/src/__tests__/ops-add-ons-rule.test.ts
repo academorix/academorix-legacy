@@ -1,4 +1,4 @@
-import { ADD_ONS } from "@academorix/domain";
+import { ADD_ONS, addOnEnvConfig } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -18,6 +18,10 @@ import {
  * What Ops may grant or end (ACA-2501). Pure: no Encore runtime needed.
  */
 
+/** The configuration each environment's server passes (`envConfig()` selects the same values). */
+const PROD = addOnEnvConfig("production");
+const STAGING = addOnEnvConfig("staging");
+
 const off = { active: false, source: null, endsAt: null };
 const running = (source: string, endsAt: string | null = null) => ({
   active: true,
@@ -34,33 +38,46 @@ describe("what Ops may grant", () => {
   });
 
   it("the own domain on Starter and Pro, where it is sold, while it does not run", () => {
-    expect(grantRefusal("own_domain", "starter", off)).toBeNull();
-    expect(grantRefusal("own_domain", "pro", null)).toBeNull();
+    expect(grantRefusal("own_domain", "starter", off, PROD)).toBeNull();
+    expect(grantRefusal("own_domain", "pro", null, PROD)).toBeNull();
     // An academy with no plan on record has nothing that includes it.
-    expect(grantRefusal("own_domain", null, off)).toBeNull();
+    expect(grantRefusal("own_domain", null, off, PROD)).toBeNull();
   });
 
   it("never where the plan includes it (Business, Enterprise)", () => {
-    expect(grantRefusal("own_domain", "business", off)).toBe("included");
-    expect(grantRefusal("own_domain", "enterprise", off)).toBe("included");
+    expect(grantRefusal("own_domain", "business", off, PROD)).toBe("included");
+    expect(grantRefusal("own_domain", "enterprise", off, PROD)).toBe("included");
   });
 
   it("never while it runs: a purchase, a trial, another grant or a contract keeps its stretch", () => {
     for (const source of ["purchase", "trial", "operator", "contract"])
-      expect(grantRefusal("own_domain", "starter", running(source))).toBe("running");
+      expect(grantRefusal("own_domain", "starter", running(source), PROD)).toBe("running");
     // An end set for later still runs.
-    expect(grantRefusal("own_domain", "pro", running("purchase", "2026-12-31T00:00:00.000Z"))).toBe(
-      "running",
-    );
+    expect(
+      grantRefusal("own_domain", "pro", running("purchase", "2026-12-31T00:00:00.000Z"), PROD),
+    ).toBe("running");
   });
 
-  it("an add-on Ops does not grant is refused first, whatever the plan", () => {
-    expect(grantRefusal("white_label", "pro", off)).toBe("not_offered");
-    expect(grantRefusal("payroll", "starter", off)).toBe("not_offered");
+  it("an add-on this environment can't run, or one that is Coming, is refused first (ACA-2971)", () => {
+    // Production: Own WhatsApp number is not configured; staging (Meta's test number) is, so
+    // there it falls through to Ops's own list. The Ads connector is Coming everywhere.
+    expect(grantRefusal("whatsapp_number", "starter", off, PROD)).toBe("not_available");
+    expect(grantRefusal("whatsapp_number", "starter", off, STAGING)).toBe("not_offered");
+    for (const config of [PROD, STAGING])
+      expect(grantRefusal("ads_connector", "pro", off, config)).toBe("not_available");
+    // A Live add-on Ops grants is granted in every environment.
+    for (const config of [PROD, STAGING])
+      expect(grantRefusal("own_domain", "starter", off, config)).toBeNull();
+    expect(GRANT_REFUSAL_MESSAGE.not_available).toBe("This add-on isn't available yet.");
+  });
+
+  it("of the add-ons on sale here, one Ops does not grant is refused, whatever the plan", () => {
+    expect(grantRefusal("white_label", "pro", off, PROD)).toBe("not_offered");
+    expect(grantRefusal("payroll", "starter", off, PROD)).toBe("not_offered");
   });
 
   it("each refusal has words for the operator", () => {
-    for (const k of ["not_offered", "included", "running"] as const)
+    for (const k of ["not_available", "not_offered", "included", "running"] as const)
       expect(GRANT_REFUSAL_MESSAGE[k].length).toBeGreaterThan(10);
   });
 });

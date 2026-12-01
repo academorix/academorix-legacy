@@ -320,6 +320,13 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
     "/auth/magic/",
     "/auth/magic?token=abcdefgh12",
     "/ar/auth/magic#x",
+    // ACA-2952 v1: the fragment forms of the family invite and the deletion link (`#token=…`) are
+    // private pages too: a destination library reads the fragment with `location.href`.
+    "/join",
+    "/join#token=abcdefgh12",
+    "/ar/join/?ref=AB12#token=abcdefgh12",
+    "/delete-account",
+    "/fr/delete-account#token=abcdefgh12",
   ])
     assert.equal(P.isPrivatePath(p), true, p);
   assert.equal(P.isPrivatePath("/Pay/abc"), true);
@@ -333,7 +340,6 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
     "/check/",
     "/ar/check",
     "/pay",
-    "/join",
     "/s",
     "/c",
     "/documents/sign",
@@ -343,7 +349,8 @@ test("isPrivatePath: every private form, with a language prefix, query, hash and
     "/auth/magical",
     "/auth/sign-in",
     "/legal/privacy",
-    "/delete-account",
+    "/joined",
+    "/delete-accounts",
     "/legal/delete-account",
     "/ar/legal/delete-account",
   ])

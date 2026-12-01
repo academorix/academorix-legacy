@@ -1,6 +1,6 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, stableErrorCode } from "@academorix/api";
 import { firstPasswordProblem } from "@academorix/identity";
-import { useResetPassword } from "@academorix/api/react";
+import { useResetPassword, useSignupAvailability } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -10,18 +10,27 @@ import { authErrors } from "@/components/auth/field-errors";
 import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
+import { TurnstileField } from "@/components/signup/turnstile-field";
 import { useI18n } from "@/components/i18n/i18n";
+import { dropCredential, heldCredential } from "@/functions/link-credentials";
 import { isNetworkFailure } from "@/functions/network-error.function";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile.function";
+
+const RESET_PATH = "/reset-password";
 
 /*
- * /reset-password (public): the page the reset email links to — `?token=…`, or
- * `?error=INVALID_TOKEN` when Better Auth already refused the link. The token is read once
- * into state and then dropped from the address bar, so it doesn't linger in history or get
- * copied along with the URL. New password + confirmation → `resetPassword`; the server signs
+ * /reset-password (public): the page the reset email links to — `#token=…` (ACA-2952: the token in
+ * the fragment, never the path or query; the Worker redirects an older `?token=…` link to it), or
+ * `?error=INVALID_TOKEN` when Better Auth already refused the link. Boot takes the token out of the
+ * address bar before anything else reads it (lib/link-credentials.ts); the page reads it once into
+ * state, and drops it once the password is set. New password + confirmation → `resetPassword`; the server signs
  * the account's other sessions out. The rule is the account's effective Password Policy (spec
  * 044: the Platform Minimum, or a stricter academy minimum), shown as a live checklist; the
  * server repeats it and adds the breach check. A spent or expired token shows the
  * "invalid link" state with a way to request a new one.
+ *
+ * Cloudflare Turnstile (ACA-2952 wave 2): while the server asks (`passwordCaptcha`), the widget
+ * (action `password-reset-confirm`) renders above the button and its single-use token goes along.
  */
 
 type View = "form" | "invalid" | "done";
@@ -33,9 +42,9 @@ export default function ResetPasswordPage() {
   const [params] = useSearchParams();
   const reset = useResetPassword();
 
-  // Read once: the URL is cleaned right after (below), the token stays in memory only.
+  // Read once: boot already took it out of the address (ACA-2952); an error answer has none.
   const [token] = useState(() => {
-    const value = params.get("token");
+    const value = heldCredential(RESET_PATH, "token");
     return value && params.get("error") === null ? value : null;
   });
   const [view, setView] = useState<View>(token ? "form" : "invalid");
@@ -45,13 +54,15 @@ export default function ResetPasswordPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const captcha = turnstileMode(useSignupAvailability().data?.passwordCaptcha);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const policy = usePasswordPolicy(token);
   const MIN = policy.minLength;
   const MAX = policy.maxLength;
 
   useEffect(() => {
-    if (params.has("token") || params.has("error"))
-      void navigate("/reset-password", { replace: true });
+    if (params.has("token") || params.has("error")) void navigate(RESET_PATH, { replace: true });
   }, [params, navigate]);
 
   // A state change (invalid link, success) moves focus to its heading.
@@ -72,15 +83,32 @@ export default function ResetPasswordPage() {
     setErrors(next);
     setFormError(null);
     if (next.password || next.confirm) return;
+    if (captcha === "unconfigured") return setFormError(t("console.turnstile.unconfigured"));
+    if (captcha === "on" && !turnstileToken) return setFormError(t("console.turnstile.required"));
     reset.mutate(
-      { token, newPassword: password },
       {
+        token,
+        newPassword: password,
+        ...(captcha === "on" && turnstileToken ? { turnstileToken } : {}),
+      },
+      {
+        onSettled: () => {
+          // A token is single use: ask the widget for a new one (a no-op while it is off).
+          if (captcha === "on") setTurnstileReset((n) => n + 1);
+        },
         onSuccess: () => {
+          dropCredential(RESET_PATH);
           setPassword("");
           setConfirm("");
           setView("done");
         },
         onError: (err) => {
+          // The check was refused: its own words, not "invalid link" or "try again".
+          const refused = turnstileRefusalCode(stableErrorCode(err));
+          if (refused)
+            return setFormError(
+              t.dynamic(`error.code.${refused}`, t("console.passwordReset.error.generic")),
+            );
           // Server codes → the password field, in the person's language (field-errors.ts).
           const mapped = authErrors(err, "reset");
           if (mapped.expired) return setView("invalid");
@@ -180,6 +208,12 @@ export default function ResetPasswordPage() {
                 setConfirm(v);
                 setErrors((e) => ({ ...e, confirm: undefined }));
               }}
+            />
+            <TurnstileField
+              action="password-reset-confirm"
+              mode={captcha}
+              resetKey={turnstileReset}
+              onToken={setTurnstileToken}
             />
             {formError ? (
               <p aria-live="assertive" className="type-small text-danger" role="alert">

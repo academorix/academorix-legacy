@@ -16,13 +16,13 @@ import { WIDGET_CONNECT_SECRET_PATTERN, isWidgetConnectPlatform } from "@academo
  */
 
 /**
- * The approval address a sign-in may return to: the platform's page and the request code
- * (32 random bytes, base64url). The code is the capability, so nothing else may ride along.
- * `safeNext` (lib/console-session.tsx) accepts exactly this shape.
+ * The approval address a sign-in may return to: the platform's page, bare. ACA-2952: the request
+ * code (the capability) rides in the link's fragment and the page holds it since boot
+ * (lib/link-credentials.ts), never in `next`. `safeNext` accepts exactly this shape.
  */
-export const CONNECT_NEXT = /^\/connect\/(wordpress|shopify)\?code=[A-Za-z0-9_-]{43}$/;
+export const CONNECT_NEXT = /^\/connect\/(wordpress|shopify)$/;
 
-/** The code in a page address (`?code=…`), or null when it is missing or not a code. */
+/** The code in a page's (held) query (`code=…`), or null when it is missing or not a code. */
 export function connectCodeFrom(search: string): string | null {
   const code = new URLSearchParams(search).get("code");
   return code && WIDGET_CONNECT_SECRET_PATTERN.test(code) ? code : null;
@@ -32,9 +32,9 @@ export function connectCodeFrom(search: string): string | null {
 export const connectPlatformFrom = (param: string | undefined): WidgetConnectPlatform | null =>
   isWidgetConnectPlatform(param) ? param : null;
 
-/** Where the sign-in brings the person back to. */
-export const connectPath = (platform: WidgetConnectPlatform, code: string): string =>
-  `/connect/${platform}?code=${code}`;
+/** Where the sign-in brings the person back to: the bare page (ACA-2952). */
+export const connectPath = (platform: WidgetConnectPlatform, _code: string): string =>
+  `/connect/${platform}`;
 
 /**
  * What the approval page shows:

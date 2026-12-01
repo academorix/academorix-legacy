@@ -7,7 +7,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { identity, notifications, tenancy } from "~encore/clients";
+import { config, identity, notifications, tenancy } from "~encore/clients";
+
+import { joinLink } from "../../athletes/actions/join-link";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, caller, tenantCaller } from "#lib/authz";
@@ -221,11 +223,21 @@ export async function deliverText(
   token: string,
 ): Promise<string | null> {
   if (isLocal()) devTokens.set(invite.id, token);
-  return sendInviteText(
-    tenantId,
-    invite,
-    `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`,
-  );
+  return sendInviteText(tenantId, invite, await joinUrlFor(token));
+}
+
+/** The flag, read per call; unreadable reads off (the path form every app opens). */
+async function appLinksInFragment(): Promise<boolean> {
+  try {
+    return (await config.platformCapabilityFlag({ key: "identity.appLinksInFragment" })).on;
+  } catch {
+    warn("family invite: the app-links flag is unreadable; it reads off");
+    return false;
+  }
+}
+
+async function joinUrlFor(token: string): Promise<string> {
+  return joinLink(envConfig().siteUrl, token, await appLinksInFragment());
 }
 
 /** The join email (best effort: a delivery outage never undoes the invite — staff can resend). */
@@ -243,11 +255,7 @@ export async function deliver(
   }
   if (invite.channel !== "email") return;
   // NS11: the same link by SMS / WhatsApp where the academy turned it on (notifications decides).
-  await sendInviteText(
-    tenantId,
-    invite,
-    `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`,
-  );
+  await sendInviteText(tenantId, invite, await joinUrlFor(token));
   try {
     const academy = (await academyOf(tenantId)) ?? {
       name: "Academorix",
@@ -255,7 +263,7 @@ export async function deliver(
       logoOn: "light" as const,
       locale: "en" as const,
     };
-    const joinUrl = `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`;
+    const joinUrl = await joinUrlFor(token);
     // #65: the frame (logo pair, palette, footer contact) from tenancy's one branding read.
     const branding = await tenancy
       .brandingFor({ tenantId })

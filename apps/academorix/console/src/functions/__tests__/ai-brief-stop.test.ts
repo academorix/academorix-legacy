@@ -42,21 +42,20 @@ describe("briefStopTokenOf", () => {
 });
 
 describe("the way through sign-in", () => {
-  it("comes back to this exact link and nowhere else", () => {
-    assert.equal(aiBriefStopPath(t), `/ai/brief/stop?t=${t}`);
-    assert.equal(
-      aiBriefStopSignInPath(t),
-      `/sign-in?next=${encodeURIComponent(`/ai/brief/stop?t=${t}`)}`,
-    );
+  it("comes back to this page and nowhere else, never with the token (ACA-2952)", () => {
+    assert.equal(aiBriefStopPath(t), "/ai/brief/stop");
+    assert.equal(aiBriefStopSignInPath(t), `/sign-in?next=${encodeURIComponent("/ai/brief/stop")}`);
     assert.equal(aiBriefStopSignInPath(null), null);
-    assert.ok(AI_BRIEF_STOP_NEXT.test(`/ai/brief/stop?t=${t}`));
+    assert.equal(aiBriefStopPath("not-a-token"), null);
+    assert.ok(AI_BRIEF_STOP_NEXT.test("/ai/brief/stop"));
+    assert.ok(!AI_BRIEF_STOP_NEXT.test(`/ai/brief/stop?t=${t}`));
     assert.ok(!AI_BRIEF_STOP_NEXT.test(`/ai/brief/stop?t=${t}&next=//evil.example`));
     assert.ok(!AI_BRIEF_STOP_NEXT.test(`//evil.example/ai/brief/stop?t=${t}`));
   });
 
   it("a family member keeps their session for it (no console role needed)", () => {
     assert.ok(roleless("/ai/brief/stop"));
-    assert.ok(aiBriefStopPending(`?next=${encodeURIComponent(`/ai/brief/stop?t=${t}`)}`));
+    assert.ok(aiBriefStopPending(`?next=${encodeURIComponent("/ai/brief/stop")}`));
     assert.ok(!aiBriefStopPending("?next=%2Fdashboard"));
     // Without sessionStorage (node), the tab flag is a no-op and never throws.
     rememberAiBriefStop();

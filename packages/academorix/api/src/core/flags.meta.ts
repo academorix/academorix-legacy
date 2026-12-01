@@ -352,6 +352,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "identity.turnstile.passwordForms": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2952 (HIGH, Cloudflare-first wave 2): password sign-in and password reset ask for a Cloudflare Turnstile token from a browser, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
+  },
   "identity.desktopBrowserSignIn": {
     owner: "platform",
     expires: "2027-03-31",
@@ -451,6 +457,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "ACA-2901 f3/f4 step-up by emailed code for enrolled members: on in development and staging; OFF in production, and turned on there only after identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov)",
     removal: "ACA-2901",
   },
+  "identity.appLinksInFragment": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ACA-2952 app-bound links (the app's magic link, the family invite) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
+    removal: "ACA-2952",
+  },
   "identity.tokenRevocationCheck": {
     owner: "platform",
     permanent: true,
@@ -470,6 +483,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the from-18 rule for the Footbar data-sharing consent (ACA-2674): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/academorix/wearables/README.md (Who gives the Footbar consent)",
+  },
+  "wearables.webhookAuthV2": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "the Footbar webhook's token rotation, replay window and rate limits (ACA-2952, HIGH): on in development and staging, off in production until verified there; then on for good and removed",
+    removal: "services/academorix/wearables/README.md (Webhook authentication)",
   },
   "collaboration.liveBoards": {
     owner: "coaching",
@@ -1257,6 +1277,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "server only (ACA-1837): off everywhere until the screens exist and a Platform Operator turns it on for an academy",
     removal: "services/workforce/workforce/README.md",
+  },
+  "staffPhoto.hideUnacknowledgedPublished": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "HIGH-risk rollout (ACA-683 promotion #8c): off until the adversarial verify passes, then on everywhere and the flag removed",
+    removal: "ACA-2964",
   },
   "console.shell.v2": {
     owner: "build-lane",

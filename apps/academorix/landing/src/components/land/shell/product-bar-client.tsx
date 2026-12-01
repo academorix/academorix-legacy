@@ -19,7 +19,6 @@ import { fill } from "@/src/constants/marketing/copy.constant";
 import { barOf } from "@/src/functions/marketing/product-bar.function";
 
 import { Status } from "../kit/base";
-import { Cta } from "../kit/cta";
 import { ExternalMark } from "../kit/link";
 import { FamilyLockup } from "../kit/family";
 import { OversightPictogram } from "../kit/oversight";
@@ -27,8 +26,7 @@ import { usePagePath } from "../util/page-path";
 import { useSiteCopy } from "../util/site-copy";
 import { NAV_SCROLL_END, navScrolling, onSectionLink } from "./section-scroll";
 import { useLineWatch, useStackTone } from "./top-stack";
-import { STACK_EVENT, stackLine, stackVar } from "./top-stack-state";
-import { useOtherVolt } from "./volt";
+import { STACK_EVENT, barRoom, pillGap, stackLine, stackVar } from "./top-stack-state";
 
 /** What the bar needs of the site copy (three languages). */
 export interface ProductBarCopy {
@@ -121,16 +119,19 @@ function TopicLink({
 }
 
 /**
- * The product bar (board LandProductBar): the page's name, which switches to its siblings, then
- * Overview and the page's topics (anchors on this page), then Help. At rest it sits under the top
- * stack (banner and header) over the hero's top padding; once the page scrolls it pins under the
- * stack, and when the stack hides it slides up into its place and shows the page's lime action
- * (stepped down while another lime action is in view). It never decides anything from the scroll
- * itself: the stack's controller does (top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449).
+ * The product sub-nav, a floating pill (ui.md "Floating sub-nav pill (landing)", boards
+ * LandSubnavPillDark / Light / Phone; ACA-2939): the page's name, which switches to its siblings, a
+ * separator, Overview and the page's topics (anchors on this page), More when they do not fit, a
+ * separator, then Help. It is centred on the page column `--ld-pill-gap` under the header and hugs
+ * its content; on a phone it is a chip row of the page column with the switcher pinned at the start.
+ * At rest it floats under the top stack (banner and header) over the hero's top padding; once the
+ * page scrolls it pins there, and when the stack hides it slides up by the same distance and rests
+ * `--ld-pill-gap` under the top. It has no action of its own. It never decides anything from the
+ * scroll itself: the stack's controller does (top-stack.tsx; ui.md, "The landing's top stack").
  *
- * Nothing moves after the first paint: the bar takes no height of its own (the hero's top padding
- * holds it), topics that do not fit wrap onto a hidden second line and are offered under More, the
- * button's place is kept while it is hidden. A topic whose section has no anchor yet never lights.
+ * Nothing moves after the first paint: the pill takes no height of its own (the hero's top padding
+ * holds it, `--lk-pbar-h`), topics that do not fit wrap onto a hidden second line and are offered
+ * under More. A topic whose section has no anchor yet never lights.
  */
 export function ProductBarClient({
   bars,
@@ -217,7 +218,6 @@ function Bar({
   const [open, setOpen] = useState<"siblings" | "more" | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [folded, setFolded] = useState<string[]>([]);
-  const others = useOtherVolt(pathname, 56);
 
   // A page under the bar's own (a resource article): topics lead to the bar's page, and the topic
   // that holds this page is lit.
@@ -232,9 +232,9 @@ function Bar({
   const anchorKey = anchors.join(" ");
 
   // Stuck: the line where the bar rests has scrolled up under the top stack (sticky, at the top
-  // of the window). Pinned, the bar sits at the stack's foot while it shows and slides up to the
-  // top while it is hidden (land.css `.lk-pbar.is-stuck`, `--ld-stack-y`); pinned under a shown
-  // stack it is where it rested, so becoming stuck moves nothing. The stack's height is measured
+  // of the window). Pinned, the pill floats `--ld-pill-gap` under the stack's foot while it shows
+  // and under the top while it is hidden (land/top-nav.css `.lk-pbar.is-stuck`, `--ld-stack-y`);
+  // pinned under a shown stack it is where it rested, so becoming stuck moves nothing. The stack's height is measured
   // by its controller (`--ld-stack-h`); the header's token stands in until it has.
   const [stackH, setStackH] = useState(72);
   useEffect(() => {
@@ -428,8 +428,10 @@ function Bar({
   // A press on a topic of this page scrolls to its section and lights that topic at once (one lit
   // topic, never the sections passed on the way; section-scroll.ts).
   const onSection = (e: MouseEvent<HTMLAnchorElement>, topicId: string) => {
-    if (onSectionLink(e, topicId, navRef.current?.offsetHeight ?? 56))
-      setCurrent(topicId === "main" ? null : topicId);
+    const nav = navRef.current;
+    // the pill's room: its height and the gap above and below it (ACA-2939)
+    const room = nav ? barRoom(nav.offsetHeight, pillGap(nav)) : 72;
+    if (onSectionLink(e, topicId, room)) setCurrent(topicId === "main" ? null : topicId);
   };
 
   const switchLabel = fill(pbar.switchLabel, { name: bar.name, group: bar.groupLabel });
@@ -437,7 +439,6 @@ function Bar({
   const moreId = `${id}-more`;
   const foldedTopics = bar.topics.filter((t) => folded.includes(t.id ?? t.href ?? t.label));
   const help = bar.help?.href;
-  const cta = bar.barCta;
 
   return (
     <>
@@ -506,6 +507,7 @@ function Bar({
               <SiblingLinks bar={bar} copy={copy} onPick={() => close()} />
             </div>
           </span>
+          <span aria-hidden="true" className="lk-pbar-sep" />
 
           <ul ref={listRef} className="lk-pbar-topics">
             <li>
@@ -552,7 +554,7 @@ function Bar({
             ) : null}
           </ul>
 
-          {/* Its place is kept while empty (no layout shift when topics fold into it). */}
+          {/* Shown only when topics fold into it (the pill hugs its content, land/top-nav.css). */}
           <span
             aria-hidden={foldedTopics.length ? undefined : true}
             className={cn("lk-pbar-more-wrap", !foldedTopics.length && "is-empty")}
@@ -594,33 +596,23 @@ function Bar({
           </span>
 
           {help ? (
-            // states: styled by `.lk-pbar-t` in land.css
-            <a
-              aria-label={fill(pbar.helpLabel, { name: bar.name })}
-              className="lk-pbar-t lk-pbar-help"
-              href={help}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {pbar.help}
-              <ExternalMark />
-            </a>
-          ) : null}
-
-          {cta ? (
-            // Kept in place while hidden (visibility), so showing it moves nothing.
-            <span className="lk-pbar-cta">
-              <Cta
-                href={cta.href}
-                size="sm"
-                track="cta.pbar.primary"
-                variant={others ? "secondary" : "primary"}
-                volt={false}
+            <>
+              <span aria-hidden="true" className="lk-pbar-sep lk-pbar-sep-help" />
+              {/* states: styled by `.lk-pbar-t` in land.css */}
+              <a
+                aria-label={fill(pbar.helpLabel, { name: bar.name })}
+                className="lk-pbar-t lk-pbar-help"
+                href={help}
+                rel="noopener noreferrer"
+                target="_blank"
               >
-                {cta.label}
-              </Cta>
-            </span>
+                {pbar.help}
+                <ExternalMark />
+              </a>
+            </>
           ) : null}
+          {/* No action of its own (ACA-2939): the pill is switcher, sections and Help; the page's one
+              lime action is the hero's, then the header's (ui.md "Floating sub-nav pill"). */}
         </div>
       </nav>
 

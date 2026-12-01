@@ -63,7 +63,9 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
     expect(entry?.kind).toBe("verify_email");
     const url = new URL(entry!.url);
     expect(url.searchParams.get("callbackURL")).toBe(CALLBACK);
-    await getAuth().api.verifyEmail({ query: { token: url.searchParams.get("token")! } });
+    await getAuth().api.verifyEmail({
+      query: { token: new URLSearchParams(url.hash.slice(1)).get("token")! },
+    });
     expect(await verified(address)).toBe(true);
 
     // A real Better Auth session (as after the link's auto sign-in) → AuthData with no tenant.
@@ -101,7 +103,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
     expect(await register(address, null)).toMatchObject({ method: "magic_link" });
     const { entry } = await identity.signupOutbox({ email: address });
     expect(entry?.kind).toBe("magic_link");
-    const token = new URL(entry!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(entry!.url).hash.slice(1)).get("token")!;
     await getAuth().api.magicLinkVerify({ query: { token }, headers: new Headers() });
     expect(await verified(address)).toBe(true);
   });
@@ -193,7 +195,7 @@ describe("POST /signup/status (the signing-up tab learns the link was opened els
   /** Open the last emailed link (as the phone would). */
   async function openLink(address: string) {
     const { entry } = await identity.signupOutbox({ email: address });
-    const token = new URL(entry!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(entry!.url).hash.slice(1)).get("token")!;
     if (entry!.kind === "magic_link")
       await getAuth().api.magicLinkVerify({ query: { token }, headers: new Headers() });
     else await getAuth().api.verifyEmail({ query: { token } });

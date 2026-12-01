@@ -137,6 +137,50 @@ export const isAddOnNotConfigured = (
 ): boolean =>
   typeof id === "string" && (notConfiguredAddOns(config) as readonly string[]).includes(id);
 
+/*
+ * Starting an add-on for an academy (ACA-2971, CTO 1 Dec 2026: never sell what we can't deliver).
+ * The ONE rule every entry point asks before any charge, entitlement, quote acceptance or state
+ * change: tenancy's `startAddOn` (the entitlement store) and, ahead of it, the add-on purchase
+ * (before the charge), the trial, the console install, checkout's stacking quote and the Ops
+ * grant. An add-on is not started for an academy that does not already hold it while it is
+ * Coming in the price book (`isAddOnComing`) or while the environment the server runs in is not
+ * configured to run it (`isAddOnNotConfigured` with that environment's own configuration, the
+ * same list the Apps store reads there through `storeAddOnConfig`): Own WhatsApp number in
+ * production until its number is set, while staging, with Meta's test number, can start it.
+ *
+ * An academy that already holds the add-on keeps it (CTO 28 Nov, no silent removal): a replay or
+ * a renewal of its running stretch is not refused here. The rule reads code only (the price book
+ * and the environment's configuration), so no request field can lift it, and the caller passes
+ * its environment's configuration: there is no default that would forget it.
+ */
+
+/** Why an add-on may not be started here: Coming in the price book, or not configured here. */
+export type AddOnStartBlock = "coming" | "not_configured";
+
+/**
+ * Why this academy may not start `addOn` now, or null when it may.
+ *
+ * @param input.addOn - The price book id, already checked against the catalogue by the caller.
+ * @param input.holding - The academy has a running stretch of the add-on (it keeps it).
+ * @param input.config - The configuration of the environment the caller runs in (`envConfig()`).
+ * @param input.addOns - The price book to read (a test's copy); the code's by default.
+ * @returns `coming`, `not_configured`, or null.
+ */
+export function addOnStartBlock(input: {
+  addOn: AddOnId;
+  holding: boolean;
+  config: AddOnEnvConfig;
+  addOns?: AvailabilityBook;
+}): AddOnStartBlock | null {
+  if (input.holding) return null;
+  if (isAddOnComing(input.addOn, input.addOns)) return "coming";
+  if (isAddOnNotConfigured(input.addOn, input.config)) return "not_configured";
+  return null;
+}
+
+/** The plain sentence an add-on this environment can't run is refused with (ACA-2971). */
+export const ADD_ON_NOT_AVAILABLE_MESSAGE = "This add-on isn't available yet.";
+
 /** An entry of the integrations registry, as far as these rules read it (`INTEGRATIONS`). */
 export interface RegisteredIntegration {
   id: string;

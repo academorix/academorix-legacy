@@ -312,6 +312,74 @@ describe("an add-on that is off sale (Coming: the Ads connector, CTO 28 Nov)", (
   });
 });
 
+/*
+ * ACA-2971 (CTO 1 Dec 2026): never sell what this environment can't deliver. `encore test` runs on
+ * env-config's sandbox, which has no WhatsApp phone number id, exactly like production today: Own
+ * WhatsApp number is not configured here, so it stands for production's case. (Staging's case, Meta's
+ * test number, is the pure suites': add-on-sale-rule.test.ts and the domain's.)
+ */
+describe("an add-on this environment is not configured to run (Own WhatsApp number, ACA-2971)", () => {
+  const NOT_AVAILABLE = { code: "failed_precondition", stable: "tenancy_add_on_not_available" };
+
+  it("is never started for an academy that does not hold it, whatever the source: no row", async () => {
+    const A = await addOnAcademy("aonotcfg");
+    const by = newPublicId("user");
+    for (const req of [
+      { tenantId: A.tenantId, addOn: "whatsapp_number" },
+      { tenantId: A.tenantId, addOn: "whatsapp_number", source: "purchase" },
+      { tenantId: A.tenantId, addOn: "whatsapp_number", source: "trial" },
+      { tenantId: A.tenantId, addOn: "whatsapp_number", source: "operator", by },
+      { tenantId: A.tenantId, addOn: "whatsapp_number", source: "contract", by },
+      { tenantId: A.tenantId, addOn: "whatsapp_number", source: "purchase", at: iso(-DAY) },
+    ])
+      expect(await refusalOf(tenancy.startAddOn(req))).toEqual(NOT_AVAILABLE);
+    expect(await A.rows("whatsapp_number")).toEqual([]);
+  });
+
+  it("case and alias tricks on the key are unknown add-ons, never another way in", async () => {
+    const A = await addOnAcademy("aonotcfgkey");
+    for (const addOn of [
+      "WHATSAPP_NUMBER",
+      "Whatsapp_Number",
+      "whatsapp-number",
+      "whatsapp_number ",
+    ])
+      await expect(tenancy.startAddOn({ tenantId: A.tenantId, addOn })).rejects.toMatchObject({
+        code: "invalid_argument",
+      });
+    expect(await A.rows("whatsapp_number")).toEqual([]);
+  });
+
+  it("an academy that already holds it keeps it: a replay and a renewal still answer", async () => {
+    const A = await addOnAcademy("aonotcfgheld");
+    const since = new Date(Date.now() - 30 * DAY);
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since)
+         VALUES (?::uuid, 'whatsapp_number', 'purchase', ?)`,
+        [fromPublicId("tenant", A.tenantId), since],
+      ),
+    );
+    const again = await tenancy.startAddOn({
+      tenantId: A.tenantId,
+      addOn: "whatsapp_number",
+      at: since.toISOString(),
+    });
+    expect(again.addOn).toMatchObject({ active: true, since: since.toISOString() });
+    // Once it has ended, it is not started again here.
+    await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "whatsapp_number" });
+    expect(
+      await refusalOf(tenancy.startAddOn({ tenantId: A.tenantId, addOn: "whatsapp_number" })),
+    ).toEqual(NOT_AVAILABLE);
+  });
+
+  it("a Live add-on that needs no configuration still starts here", async () => {
+    const A = await addOnAcademy("aonotcfglive");
+    const { addOn } = await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain" });
+    expect(addOn.active).toBe(true);
+  });
+});
+
 describe("an end limited to some sources (ACA-2501: Ops ends only its own grants)", () => {
   const OPERATOR = newPublicId("user");
 

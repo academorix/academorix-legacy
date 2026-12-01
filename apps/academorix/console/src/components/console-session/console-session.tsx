@@ -53,6 +53,7 @@ import { identity } from "../../functions/identity.function";
 import { sessionLock } from "../../functions/session-lock.function";
 import { isNetworkFailure } from "../../functions/network-error.function";
 import { orgSsoRefusal } from "../../functions/sign-in-realm";
+import { turnstileRefusalCode } from "../../functions/turnstile.function";
 import { browserPeers, startupSessionState } from "../../functions/session-check.function";
 import {
   holdsConsoleSession,
@@ -130,14 +131,25 @@ export type SignInResult =
    * `ORGANIZATION_SSO_REQUIRED`): the words name it and its sign-in.
    */
   | { ok: false; reason: "sso_required"; words: ReturnType<typeof orgSsoRefusal> }
-  | { ok: false; reason: "unknown_account" | "error"; message: string };
+  | { ok: false; reason: "unknown_account" | "error"; message: string }
+  /**
+   * The Cloudflare Turnstile check was refused (ACA-2952 wave 2): `code` is the lower-case
+   * `identity_turnstile_*` code, which names its `error.code.*` copy.
+   */
+  | { ok: false; reason: "turnstile"; code: string };
 
 /**
  * How the sign-in page proves the account. A magic link isn't here: it is emailed, and opening
  * it signs the browser in (the session check on load picks it up).
  */
 export type ConsoleSignIn =
-  | { email: string; method: "password"; password: string }
+  | {
+      email: string;
+      method: "password";
+      password: string;
+      /** Cloudflare Turnstile token (action `password-sign-in`) while the server asks (ACA-2952). */
+      turnstileToken?: string;
+    }
   /** Google One Tap: the ID token Google issued to this page (the server verifies it). */
   | { email: string; method: "google_token"; idToken: string }
   | {
@@ -478,6 +490,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
             : { ok: false, reason: "passkey", errorName };
         }
         if (isIdentityError(e, "cancelled")) return { ok: false, reason: "cancelled" };
+        const turnstile = isIdentityError(e) ? turnstileRefusalCode(e.detail) : null;
+        if (turnstile) return { ok: false, reason: "turnstile", code: turnstile };
         return {
           ok: false,
           reason: "error",
@@ -640,7 +654,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
 function start(input: ConsoleSignIn): Promise<SignInOutcome> {
   switch (input.method) {
     case "password":
-      return identity.signInPassword({ email: input.email, password: input.password });
+      return identity.signInPassword({
+        email: input.email,
+        password: input.password,
+        ...(input.turnstileToken ? { turnstileToken: input.turnstileToken } : {}),
+      });
     case "google_token":
       return identity.signInSocial({
         provider: "google",

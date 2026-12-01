@@ -5,7 +5,9 @@
  * gate checks again against people (the owner of guardian links), so a racing, late, lost or stale
  * event cannot release a child; the gate honours people's pickup switch (`canPickUp`) at decision
  * time, failing closed when people does not answer, including for the people a pickup-off guardian
- * added and the codes they issued for them (c2); and the refusal is neutral (no reason, no name).
+ * added and the codes they issued for them (c2); a code naming another guardian stands on that
+ * guardian's own standing and switch, whatever the issuer's (c3); and the refusal is neutral (no
+ * reason, no name).
  */
 import { newPublicId, withTenant } from "@academorix/db";
 import { PICKUP_CODE_NO_LONGER_VALID, PICKUP_NOT_ON_LIST } from "@academorix/domain";
@@ -559,5 +561,41 @@ describe("pickup codes from a removed guardian (ACA-2769)", () => {
     } finally {
       await restore();
     }
+  });
+
+  it("a code naming another guardian stands on that guardian's own pickup switch, not the issuer's (c3)", async () => {
+    const kid = w.u10.athletes[1]!;
+    const issuer = await newGuardian(kid, "Issuing Ilham");
+    const named = await newGuardian(kid, "Named Basma");
+    const ov = await safety.pickupOverview({ athleteId: kid }, { authData: issuer });
+    const basma = ov.people.find((p) => p.isGuardian && p.name === "Named Basma")!;
+    // Both issued for B while the issuer's pickup was on.
+    const first = await issue(issuer, kid, basma.id);
+    const second = await issue(issuer, kid, basma.id);
+    const names = ["Ilham", "Basma"];
+
+    // The issuer's pickup is off, B's is on: the code releases to B.
+    await peoplePickup(issuer.userID, kid, false);
+    const s1 = await arrivedSession([kid]);
+    const released = await verify(s1, { kind: "code", code: first.code }, kid);
+    expect(released).toMatchObject({ outcome: "released", athleteId: kid });
+    expect(released.collector?.name).toBe("Named Basma");
+
+    // The same, but B's pickup is off too: refused, neutrally, and not cancelled.
+    await peoplePickup(named.userID, kid, false);
+    const s2 = await arrivedSession([kid]);
+    expectNeutral(
+      await verify(s2, { kind: "code", code: second.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    expect((await codeRow(second.codeId)).cancelledAt).toBeNull();
+
+    // B's pickup back on (the issuer's still off): the same code releases to B.
+    await peoplePickup(named.userID, kid, true);
+    const s3 = await arrivedSession([kid]);
+    expect(await verify(s3, { kind: "code", code: second.code }, kid)).toMatchObject({
+      outcome: "released",
+    });
   });
 });

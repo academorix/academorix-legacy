@@ -406,6 +406,71 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // supersedes change-ru-words-r5.ndjson for page-product. Diff the live document first: `--replace`
   // discards Studio edits made since the last import.
   "change-ru-words-r6.ndjson": ["page-product"],
+  // ACA-2970 (CTO 1 Dec 2026, landing truth, risk normal): the Marketing page names the channels a
+  // campaign really uses (email, push, text and in-app) and no longer offers WhatsApp marketing,
+  // Meta or social posting as Marketing; Meta and TikTok are the Ads connector's, Coming. English,
+  // Arabic and Russian are rewritten; the twelve languages show English for the changed sentences
+  // until their translation delta. Diff the live page-product-marketing first: `--replace` discards
+  // Studio edits made since the last import.
+  "change-2026-12-01-marketing-channels.ndjson": ["page-product-marketing"],
+  // ACA-2946 (owner ruling, CTO 1 Dec 2026): our working week is Monday to Friday, the weekend
+  // Saturday and Sunday. The Contact page's reply chip, "When we reply" and its drawn week, and the
+  // press contact line; English, Arabic and Russian rewritten, the twelve languages show English
+  // for the changed sentences until their delta. Diff page-contact and page-press first.
+  "change-2026-12-01-working-week.ndjson": ["page-contact", "page-press"],
+  // ACA-2971 (CTO 1 Dec 2026, landing truth, risk normal; follows ACA-2970): production has no
+  // WhatsApp number and the Ads connector is off sale, so the landing sells neither as live.
+  // WhatsApp is Coming on /product/messaging, /product/enrolment, /product/apps, /integrations
+  // (every integration page carries the directory's words) and /pricing; it left every sport page's
+  // works-with line; Own WhatsApp number and the plans' WhatsApp allowance stay listed with their
+  // price and a Coming chip. The Ads connector page speaks in the future tense. English, Arabic
+  // and Russian are rewritten; the twelve languages carry the translation delta. The changelog's
+  // dated correction lines are in library.ndjson. The re-merge with the Apps store (dev43): the
+  // store's Reach families rule no longer names WhatsApp (page-apps-store; after the store's own
+  // change sets above), and Marketing's Works with lede keeps "Works with, not endorsed by" with
+  // the ad channels Coming (page-product-marketing, after change-integrations-hub-a5). Diff each
+  // live document first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-whatsapp-ads.ndjson": [
+    "page-add-on-ads-connector",
+    "page-add-on-sms-sender",
+    "page-add-on-whatsapp-number",
+    "page-apps-store",
+    "page-integration-footbar",
+    "page-integration-freshdesk",
+    "page-integration-google-calendar",
+    "page-integration-meta",
+    "page-integration-odoo",
+    "page-integration-quickbooks",
+    "page-integration-resend",
+    "page-integration-stripe",
+    "page-integration-tawk-to",
+    "page-integration-tiktok",
+    "page-integration-twilio",
+    "page-integration-uae-pass",
+    "page-integration-unifonic",
+    "page-integration-webhooks-api",
+    "page-integration-whatsapp",
+    "page-integration-xero",
+    "page-integration-zapier",
+    "page-integration-zendesk",
+    "page-integrations",
+    "page-pricing",
+    "page-pricing-add-ons",
+    "page-product-apps",
+    "page-product-enrolment",
+    "page-product-marketing",
+    "page-product-messaging",
+    "sport-athletics",
+    "sport-basketball",
+    "sport-football",
+    "sport-gymnastics",
+    "sport-handball",
+    "sport-karate",
+    "sport-padel",
+    "sport-swimming",
+    "sport-tennis",
+    "sport-volleyball",
+  ],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

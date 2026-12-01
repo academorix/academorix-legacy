@@ -57,6 +57,7 @@ import {
   exampleHasAdjustment,
 } from "../../../prices/example";
 import { formatFeeBps } from "../../../prices/percent";
+import { isAddOnNotConfigured, isChannelNotConfigured } from "../../../production-config";
 import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens";
 import { DEMO_HREF, LEGAL_ENTITY, START_TRIAL_HREF } from "../../../site";
 import type {
@@ -1051,8 +1052,17 @@ const comingCard = (f: PricingAddOnsLand["items"][number]): PricingAddOnsLand["i
   };
 };
 
+/**
+ * A card of an add-on production is not configured for yet (Own WhatsApp number, ACA-2971): it stays
+ * listed with its price (owner decision) and carries the Coming chip.
+ */
+const notConfiguredCard = (
+  f: PricingAddOnsLand["items"][number],
+): PricingAddOnsLand["items"][number] =>
+  isAddOnNotConfigured(f.id) ? { ...f, status: "coming" } : f;
+
 const ADD_ON_FACTS: PricingAddOnsLand["items"] = ADD_ON_FACTS_BASE.map((f) => ({
-  ...comingCard(f),
+  ...notConfiguredCard(comingCard(f)),
   ...DECOR[f.id],
 }));
 
@@ -1072,11 +1082,17 @@ const COMPARED_ADD_ONS: Readonly<Record<string, AddOnId>> = {
   "Premium support, 4-hour response": "premium_support",
   "Guided onboarding, once": "guided_onboarding",
 };
-const COMPARISON_STATUSES: { feature: string; status: ShipStatus }[] = Object.entries(
-  COMPARED_ADD_ONS,
-)
-  .filter(([, id]) => isAddOnComing(id))
-  .map(([feature]) => ({ feature, status: "coming" }));
+/** The plans' WhatsApp allowance row: listed, Coming until production can send WhatsApp (ACA-2971). */
+const WHATSAPP_ALLOWANCE = "WhatsApp messages";
+
+const COMPARISON_STATUSES: { feature: string; status: ShipStatus }[] = [
+  ...Object.entries(COMPARED_ADD_ONS)
+    .filter(([, id]) => isAddOnComing(id) || isAddOnNotConfigured(id))
+    .map(([feature]) => ({ feature, status: "coming" as const })),
+  ...(isChannelNotConfigured("whatsapp")
+    ? [{ feature: WHATSAPP_ALLOWANCE, status: "coming" as const }]
+    : []),
+];
 
 /** The closing band of both pages: the page's one lime action (Book a demo), the trial beside it. */
 const closing = (
@@ -1247,7 +1263,7 @@ const PRICING: PageDoc = {
         "Incidents",
         "Emergency alerts",
       ],
-      note: "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.",
+      note: "The messages these send, by push, email or SMS, are never counted against an allowance.",
     },
     {
       _type: "pricingEnterprise",
@@ -1581,7 +1597,7 @@ const PRICING_ADD_ONS: PageDoc = {
             perPlan("Storage", (p) => `${n(storageGb(p) ?? 0)} GB`),
             perPlan("Video analysis, footage hours", (p) => n(footageHours(p))),
             perPlan("SMS segments", (p) => n(PLAN_CATALOGUE[p].allowances.sms)),
-            perPlan("WhatsApp messages", (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
+            perPlan(WHATSAPP_ALLOWANCE, (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
             perPlan("Bulk and marketing email", (p) =>
               n(PLAN_CATALOGUE[p].allowances["email.bulk"]),
             ),

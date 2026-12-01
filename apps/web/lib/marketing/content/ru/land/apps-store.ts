@@ -188,7 +188,7 @@ export const STRINGS: Record<string, string> = {
   Sorted: "Сортировка",
   "Staff see the last digits of an IBAN. The full number leaves only inside a bank file.":
     "Сотрудники видят последние цифры IBAN. Полный номер покидает систему только в банковском файле.",
-  "Texts, WhatsApp and email never carry them.": "SMS, WhatsApp и письма никогда их не содержат.",
+  "Texts and email never carry them.": "SMS и письма никогда их не содержат.",
   "The API answers with the records your key's scopes allow.":
     "API отвечает записями, которые разрешают права вашего ключа.",
   "The ads connector sends hashes and click ids, never a name or a home address.":

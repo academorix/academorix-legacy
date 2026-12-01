@@ -161,7 +161,7 @@ export interface CompanyHeroSection extends SectionBase {
 
 /** A week drawn as seven days, the working ones marked by fill and outline (never colour alone). */
 export interface CompanyWeek {
-  /** The week in words, read out instead of the seven boxes ("Working days: Sunday to Thursday"). */
+  /** The week in words, read out instead of the seven boxes ("Working days: Monday to Friday"). */
   label: string;
   /** Seven short day names in the week's order; `on` marks a working day. */
   days: { name: string; on?: boolean }[];
@@ -300,7 +300,7 @@ export interface ContactHeroSection extends SectionBase {
   _type: "contactHero";
   title: string;
   body: string;
-  /** The reply promise as a chip ("We reply within one working day, Sunday to Thursday"). */
+  /** The reply promise as a chip ("We reply within one working day, Monday to Friday"). */
   reply: string;
   /** The safeguarding strip: the emergency notice and where concerns are explained. */
   notice: { text: string; link?: LinkRef };

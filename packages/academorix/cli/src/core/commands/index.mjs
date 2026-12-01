@@ -75,6 +75,12 @@ export const commands = [
     load: () => import("./check/product-boundaries.command.mjs"),
   },
   {
+    group: "check",
+    name: "test-layout",
+    summary: "fail on a test outside __tests__/, any .spec file or a root tests/ folder",
+    load: () => import("./check/test-layout.command.mjs"),
+  },
+  {
     group: "structure",
     name: "stale",
     summary:

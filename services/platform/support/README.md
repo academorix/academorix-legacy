@@ -21,6 +21,8 @@ choice, so the apps load no chat; support runs on Zoho Desk).
 | `exitSession`                                | PUT    | `/support/sessions/:id/exit`       | the session's operator, or the session itself            |
 | `help`                                       | GET    | `/support/help?route=&locale=`     | member                                                   |
 | `createTicket`                               | POST   | `/support/tickets`                 | member (mailbox notified, member copied)                 |
+| `consoleContent`                             | GET    | `/public/console-content?locale=&context=` | anyone (sign-in panel slides, ACA-757): Studio `signInSlide` over Sanity's public CDN (no token), cached 5 minutes per locale, rate-limited per network (`console-content-ip`, 600 / 10 min); empty (= the console's built-in slides) while `console.content.sanity` is off (production default), nothing is published or the CDN is down |
+| `whatsNew`                                   | GET    | `/support/whats-new?locale=`       | member: Studio `whatsNewNote` for the caller's personas, newest 10, same cache and flag; empty = the console's built-in release notes (ACA-757) |
 | `listTickets` / `getTicket`                  | GET    | `/support/tickets[/:id]`           | own tickets; owners / admins see the academy's          |
 | `postTicketMessage`                          | POST   | `/support/tickets/:id/messages`    | as above; reopens a waiting / resolved ticket           |
 | `closeTicket`                                | PUT    | `/support/tickets/:id/close`       | as above; idempotent, audited (ids + counts)             |

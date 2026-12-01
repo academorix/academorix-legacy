@@ -1,10 +1,11 @@
 /*
  * The one reader of the sign-in art panel's slides (R1-07, map section 7). The panel's content is
- * built in; a later release may serve dated announcement slides from `GET
- * /identity/public/sign-in-slides`, in the same shape (`SignInSlides`). The console never calls a
- * content service itself: everything goes through `readSignInSlides`, which drops what it cannot
- * draw (an unknown scene), what is not due yet or is over (`from` / `until`), and falls back to the
- * built-in slides when nothing usable is left.
+ * built in; the Studio's `signInSlide` documents are served by support's public read `GET
+ * /public/console-content` (ACA-757, flag `console.content.sanity`), in the same shape
+ * (`SignInSlides`), through the `useSignInSlides` hook of `@academorix/api/react`. The console
+ * never calls a content service itself: everything goes through `readSignInSlides`, which drops
+ * what it cannot draw (an unknown scene), what is not due yet or is over (`from` / `until`), and
+ * falls back to the built-in slides when nothing usable is left (an error, an empty answer).
  *
  * Pure: no React, no I/O. The words come from the caller's `translate`.
  */

@@ -158,6 +158,16 @@ const DEFS: readonly EntryDef[] = [
     ownAccount: true,
   },
   {
+    // ACA-2628: the XbotGo AI sports camera, in development (the catalogue's `soon`). No XbotGo
+    // logo: the tile carries its name until a mark from XbotGo's own press material is approved.
+    slug: "xbotgo",
+    name: "XbotGo",
+    category: "wearables",
+    source: { kind: "catalogue", id: "xbotgo" },
+    price: { kind: "free" },
+    ownAccount: true,
+  },
+  {
     slug: "meta",
     name: "Meta",
     category: "ads",

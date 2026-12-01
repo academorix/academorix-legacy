@@ -467,7 +467,8 @@ export namespace safety {
          * refused (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads and
          * shows the new words. The same yes to the same version is not recorded again (a retry, a second
          * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
-         * guardian's own act. Idempotent per Idempotency-Key.
+         * guardian's own act. Hotfix #6: never recorded by an athlete's own login for themself (linked as
+         * their own guardian). Idempotent per Idempotency-Key.
          */
         public async giveFamilyConsent(params: {
     idempotencyKey: string

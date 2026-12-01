@@ -7,7 +7,12 @@
  * the home page as `/index`); the Worker turns a retrieved chunk's key back into its public URL.
  */
 
-import { isPublicLocale, type PublicLocale } from "./locales.ts";
+import { isPublicLocale, PUBLIC_LOCALES, type PublicLocale } from "./locales.ts";
+import {
+  HELP_ARTICLE_PATHS,
+  HELP_CENTRE_LOCALES,
+  type HelpCentreLocale,
+} from "./published-pages.ts";
 
 /** The only hosts the corpus may hold: the landing and the Help Centre. */
 export const CORPUS_HOSTS = ["academorix.com", "help.academorix.com"] as const;
@@ -81,4 +86,84 @@ export function titleOfUrl(raw: string): string {
   if (!last || isPublicLocale(last)) return url.hostname;
   const words = last.replace(/-/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The landing's URL prefix for a locale: none for English, else the lowercase tag (`/ar/pricing`,
+ * `/zh-hans/pricing`, `/pt-br/pricing`), as apps/web/lib/i18n/locale.ts serves it. Every
+ * published landing page is served in all fifteen (one route tree); `__tests__/sources.test.ts`
+ * keeps this in step with the landing's locale list.
+ */
+export function landingPrefix(locale: PublicLocale): string {
+  return locale === "en" ? "" : `/${locale.toLowerCase()}`;
+}
+
+const LANDING_PREFIXES: ReadonlyMap<string, PublicLocale> = new Map(
+  PUBLIC_LOCALES.filter((l) => l !== "en").map((l) => [l.toLowerCase(), l]),
+);
+
+/** The locales the landing's link-only legal pages are written in (the legal text is en and ar). */
+const LEGAL_PAGE_LOCALES: ReadonlySet<PublicLocale> = new Set<PublicLocale>(["en", "ar"]);
+
+const HELP_HOST = "help.academorix.com";
+
+function helpHas(locale: string, path: string): boolean {
+  if (!isHelpCentreLocale(locale)) return false;
+  return HELP_ARTICLE_PATHS[locale].includes(path);
+}
+
+function isHelpCentreLocale(v: string): v is HelpCentreLocale {
+  return (HELP_CENTRE_LOCALES as readonly string[]).includes(v);
+}
+
+/**
+ * A retrieved page's link in the visitor's own language (ADR 0083 A2 corpus rule): the corpus
+ * holds English and Arabic only, but the link points to the visitor's locale when that page is
+ * published there, otherwise to the English one (the Arabic one for an Arabic visitor, when it
+ * exists). Uses the static lists only (the landing's fifteen locales, the Help Centre's generated
+ * article list), never a network call. A URL outside the allow-list is returned unchanged.
+ *
+ * @param raw - the retrieved page's public URL (from `urlOfKey`).
+ * @param visitor - the request's locale.
+ * @returns the URL to show.
+ */
+export function localizedSourceUrl(raw: string, visitor: PublicLocale): string {
+  const url = allowedUrl(raw);
+  if (!url) return raw;
+  const [, first = "", ...rest] = url.pathname.split("/");
+  if (url.hostname === HELP_HOST) {
+    if (!isHelpCentreLocale(first)) return url.href;
+    const path = rest.length ? `/${rest.join("/")}` : "/";
+    const to = [visitor, "en"].find((l) => helpHas(l, path));
+    if (!to) return url.href;
+    return `https://${HELP_HOST}/${to}${path === "/" ? "" : path}`;
+  }
+  const stripped = LANDING_PREFIXES.has(first) ? `/${rest.join("/")}` : url.pathname;
+  const path = stripped.replace(/\/+$/, "") || "/";
+  const linkOnly = isLinkOnly(`https://${url.hostname}${path}`);
+  const to = !linkOnly || LEGAL_PAGE_LOCALES.has(visitor) ? visitor : "en";
+  const prefix = landingPrefix(to);
+  return `https://${url.hostname}${prefix}${path === "/" && prefix ? "" : path}`;
+}
+
+/**
+ * The source links in the visitor's language (`localizedSourceUrl`), each URL once, best first.
+ *
+ * @param sources - the retrieved source links.
+ * @param visitor - the request's locale.
+ * @returns the links to show.
+ */
+export function localizeSources(
+  sources: readonly SourceLink[],
+  visitor: PublicLocale,
+): SourceLink[] {
+  const seen = new Set<string>();
+  const out: SourceLink[] = [];
+  for (const s of sources) {
+    const url = localizedSourceUrl(s.url, visitor);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push({ url, title: s.title });
+  }
+  return out;
 }

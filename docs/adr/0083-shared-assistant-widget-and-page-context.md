@@ -177,7 +177,8 @@ The AGENTS.md rules apply unchanged:
 
 **Choice.** The signed-out answers (landing, Help Centre, later academy sites) run on **Cloudflare AI Search**
 (Workers AI and Vectorize) on the Academorix Cloudflare account (`8c6048c0…`), paid from its startup credits
-(owner, 30 Nov 2026). All fifteen languages share one index; the embedding model is the one the retrieval eval
+(owner, 30 Nov 2026). All fifteen languages share one index (holding English and Arabic pages only, the A2
+corpus rule of 1 Dec 2026); the embedding model is the one the retrieval eval
 picks (S4 addendum, A2; the outcome, 1 Dec 2026: `@cf/baai/bge-m3`), and the answer is written by Claude through AI Gateway (A3). Answers carry links to their
 sources. The existing Encore path (`POST /assistant/public/help` on Bedrock) stays until the new path is switched
 on, then is retired; it answers under the same two-flag gate (CTO rulings, R2).
@@ -190,7 +191,7 @@ AI Search or the model directly.
 **The data boundary.**
 
 - The index holds **public pages only**: the landing (every published page, fifteen languages) and the Help Centre
-  (`apps/docs`). Its source is an R2 bucket that a build script fills from an allow-list of those two sources; no
+  (`apps/docs`); since the A2 corpus rule (1 Dec 2026), only their English and Arabic pages. Its source is an R2 bucket that a build script fills from an allow-list of those two sources; no
   crawler, so no signed-in page, no app host and no academy site can be followed into the index.
 - The script refuses a file outside the allow-list and a file carrying an email address, a phone number or a
   prefixed person id (`ath_`, `per_`, `usr_` …) before upload.
@@ -268,8 +269,8 @@ environment until Turnstile is live, so the effective state of every signed-out 
 This addendum amends section 6 for scope S4; where they differ, the addendum holds.
 
 - **A1. Retrieval: AI Search (formerly AutoRAG) over public content only.** The source is the R2 corpus of the
-  published landing pages and the Help Centre articles, in all fifteen languages, built by the existing help-corpus
-  generator from an allow-list; the legal and privacy pages enter as a title and a link only, never their text, so
+  published landing pages and the Help Centre articles, in all fifteen languages (amended 1 Dec 2026 by the A2
+  corpus rule: English and Arabic only), built by the existing help-corpus generator from an allow-list; the legal and privacy pages enter as a title and a link only, never their text, so
   an answer about them always sends the visitor to the page. The Worker uses AI Search for retrieval only; the
   instance's own answer generation is not used.
 - **A2. Embeddings: Workers AI, the model picked by a retrieval eval.** The candidates are EmbeddingGemma and
@@ -298,6 +299,21 @@ This addendum amends section 6 for scope S4; where they differ, the addendum hol
   - No Vectorize fallback is needed: the fallback sentence above is retired.
   - Ten queries per locale is a small sample: re-run the eval when the corpus grows or after the native reads of
     the query set.
+
+  **Corpus rule, 1 Dec 2026 (CTO): English and Arabic only, by design.**
+  - The corpus indexes only the source-of-truth pages: English (the source) and Arabic (the second launch
+    language, with a native reviewer).
+  - The other thirteen landing locales are machine translations awaiting native reads, so they are never in the
+    corpus and never quoted as fact.
+  - The eval measured exactly this: the thirteen locales retrieving the en and ar pages across languages, and
+    every bar passed with bge-m3.
+  - Answer side: Claude answers in the visitor's language from the en and ar passages. The source link points to
+    the visitor's own locale URL when that page is published there, otherwise to the English one (the Arabic one
+    for an Arabic visitor), from static lists in the Worker, never a network call.
+  - The corpus builder holds an explicit allow-list (`CORPUS_LOCALES = ["en", "ar"]`) and refuses a page in any
+    other locale (`locale_not_in_corpus`); retrieval drops a chunk from any other locale.
+  - Revisit when a locale has a named native reader in the readiness config: it may then join the corpus, with an
+    eval re-run (ACA-2994).
 - **A3. Answers: Claude through AI Gateway.** The Worker sends the fixed system line, the visitor's question and the
   retrieved public chunks to Claude through an AI Gateway route, with the gateway's caching, rate limits and cost
   logs on. No tools, no conversation memory beyond the open panel. Claude's tokens count toward the monthly cap

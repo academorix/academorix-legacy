@@ -11,8 +11,13 @@ Read `README.md` and ADR 0083 section 6 with the S4 addendum first.
    academy or tenant id; never log the question. The only header read is `cf-connecting-ip`, and
    only to hash it with the daily salt. `__tests__/handler.test.ts` asserts this; keep it green.
 3. **Turnstile without `remoteip`.** Siteverify gets the secret and the token only.
-4. **Public pages only.** The corpus allow-list is `src/sources.ts`; legal and privacy pages are
-   link-only; a page with an email, phone or prefixed id is refused.
+4. **Public pages only, English and Arabic only.** The corpus allow-list is `src/sources.ts`
+   (hosts) and `CORPUS_LOCALES` in `src/locales.ts` (en, ar; ADR 0083 A2 corpus rule): the other
+   thirteen locales are machine translations, never in the corpus. Adding a locale needs a named
+   native reader and an eval re-run (ACA-2994). Legal and privacy pages are link-only; a page with
+   an email, phone or prefixed id is refused. Source links go to the visitor's locale from static
+   lists only (`src/published-pages.ts` is generated: run `published:pages` after a Help Centre
+   article is added or removed).
 5. **Nothing on GCP at request time.** Flags from KV, counters in the Durable Object.
 6. **Tests use fakes.** Never call Cloudflare or Claude from a test.
 7. **No cloud writes by agents.** The KV namespace ids and AI Gateway names in `wrangler.jsonc` are

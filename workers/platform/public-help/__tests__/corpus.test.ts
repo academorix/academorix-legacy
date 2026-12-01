@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildCorpus, type CorpusPage } from "../src/corpus.ts";
+import { buildCorpus, CORPUS_LOCALES, type CorpusPage } from "../src/corpus.ts";
+import { PUBLIC_LOCALES } from "../src/locales.ts";
 import { corpusKey, isLinkOnly, urlOfKey } from "../src/sources.ts";
 
 const page = (url: string, lines: string[] = ["Plans start with a free trial."]): CorpusPage => ({
@@ -101,4 +102,34 @@ test("keys round-trip to their public URL; foreign keys do not", () => {
     "en/academorix.com/pricing.txt",
   ])
     assert.equal(urlOfKey(key), null, key);
+});
+
+test("the corpus locales are exactly en and ar (ADR 0083 A2 corpus rule)", () => {
+  // A guard: adding a locale is a deliberate, reviewed change with an eval re-run (ACA-2994).
+  assert.deepEqual([...CORPUS_LOCALES], ["en", "ar"]);
+});
+
+test("a page in any of the thirteen other locales is refused; en and ar pass", () => {
+  const others = PUBLIC_LOCALES.filter((l) => l !== "en" && l !== "ar");
+  assert.equal(others.length, 13);
+  const pages: CorpusPage[] = PUBLIC_LOCALES.map((locale) => ({
+    ...page(`https://help.academorix.com/${locale.toLowerCase()}/getting-started/owners`),
+    locale,
+  }));
+  const { objects, refused } = buildCorpus(pages);
+  assert.deepEqual(
+    objects.map((o) => o.locale),
+    ["en", "ar"],
+  );
+  assert.deepEqual(
+    refused.map((r) => r.locale),
+    others,
+  );
+  assert.ok(refused.every((r) => r.reason === "locale_not_in_corpus"));
+  // Refused before anything else, even a page that would pass every other rule.
+  const landing = buildCorpus([{ ...page("https://academorix.com/pricing"), locale: "fr" }]);
+  assert.deepEqual(landing.objects, []);
+  assert.deepEqual(landing.refused, [
+    { url: "https://academorix.com/pricing", locale: "fr", reason: "locale_not_in_corpus" },
+  ]);
 });

@@ -3,6 +3,8 @@
  * help-corpus generator reads (scripts/build-corpus.ts) become one Markdown object each, keyed for
  * the R2 bucket that AI Search indexes.
  *
+ *   - English and Arabic only (`CORPUS_LOCALES`, ADR 0083 A2 corpus rule): a page in any other
+ *     locale is refused as `locale_not_in_corpus`;
  *   - public pages only: a page outside the allow-list (sources.ts) is refused;
  *   - the legal and privacy pages enter as a title and a link only, never their text;
  *   - a page carrying an email address, a phone number or a prefixed id is refused (scrub.ts);
@@ -10,9 +12,12 @@
  * The refused list names the page and the reason, never the matched value.
  */
 
-import type { PublicLocale } from "./locales.ts";
+import { CORPUS_LOCALES, isCorpusLocale, type PublicLocale } from "./locales.ts";
 import { findPersonalData, type PersonalDataKind } from "./scrub.ts";
 import { allowedUrl, corpusKey, isLinkOnly } from "./sources.ts";
+
+/** The corpus locales (en, ar), re-exported here beside the rules that use them. */
+export { CORPUS_LOCALES };
 
 /** Where a page comes from. */
 export type CorpusSource = "landing" | "help";
@@ -39,7 +44,12 @@ export interface CorpusObject {
 }
 
 /** Why a page stayed out. */
-export type RefusalReason = "outside_allow_list" | "personal_data" | "empty" | "duplicate_key";
+export type RefusalReason =
+  | "locale_not_in_corpus"
+  | "outside_allow_list"
+  | "personal_data"
+  | "empty"
+  | "duplicate_key";
 
 /** A page that stayed out. */
 export interface CorpusRefusal {
@@ -74,6 +84,10 @@ export function buildCorpus(pages: readonly CorpusPage[]): Corpus {
   for (const page of pages) {
     const refuse = (reason: RefusalReason, kinds?: PersonalDataKind[]) =>
       refused.push({ url: page.url, locale: page.locale, reason, ...(kinds ? { kinds } : {}) });
+    if (!isCorpusLocale(page.locale)) {
+      refuse("locale_not_in_corpus");
+      continue;
+    }
     const url = allowedUrl(page.url);
     const key = url ? corpusKey(page.locale, url.href) : null;
     if (!url || !key) {

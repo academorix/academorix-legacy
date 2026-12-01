@@ -12,7 +12,9 @@
  *   - lines with special-category words dropped (`specialTerms`), as in both generators, and lines
  *     with an email address, a phone number or a prefixed id dropped (the site's own contact
  *     lines), as the Help Centre generator already does for emails.
- * src/corpus.ts then refuses any page outside the allow-list or carrying personal data.
+ * src/corpus.ts then refuses any page outside the corpus locales (en and ar only, ADR 0083 A2
+ * corpus rule; the Help Centre's other languages are listed here and refused there, so the
+ * manifest shows them), outside the allow-list or carrying personal data.
  *
  * Needs no secret and no network.
  */

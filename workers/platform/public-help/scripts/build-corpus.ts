@@ -2,7 +2,8 @@
  * Build the public help corpus for the R2 bucket that AI Search indexes (ADR 0083 A1). The pages
  * come from corpus-pages.ts (the help-corpus generator's sources and filters: the landing's
  * published pages, the Help Centre in every language it exists in, legal and privacy pages as a
- * title and a link only); src/corpus.ts then refuses any page outside the allow-list or carrying
+ * title and a link only); src/corpus.ts then refuses any page outside the corpus locales
+ * (`CORPUS_LOCALES`: en and ar, ADR 0083 A2 corpus rule), outside the allow-list or carrying
  * personal data.
  *
  *   pnpm --filter @academorix/public-help-worker corpus:build -- --out <empty folder>

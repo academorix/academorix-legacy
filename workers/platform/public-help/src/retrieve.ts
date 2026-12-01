@@ -2,10 +2,11 @@
  * Retrieval (ADR 0083 A1): AI Search over the public corpus, retrieval only. The instance's own
  * answer generation and query rewriting are not used, so the question reaches no model before
  * Claude. A chunk whose key the corpus could not have written is dropped (defence in depth: only
- * allow-listed public pages become context or a source link).
+ * allow-listed public pages in a corpus locale, en or ar, become context or a source link).
  */
 
 import type { AiSearchBinding } from "./env.ts";
+import { isCorpusLocale } from "./locales.ts";
 import { titleOfUrl, urlOfKey, type SourceLink } from "./sources.ts";
 
 /** Chunks asked for per question (recall@5 is what the A2 eval scores). */
@@ -40,7 +41,8 @@ export async function retrieve(search: AiSearchBinding, question: string): Promi
   });
   const chunks: PublicChunk[] = [];
   for (const c of res.chunks ?? []) {
-    const url = urlOfKey(c.item?.key ?? "");
+    const key = c.item?.key ?? "";
+    const url = isCorpusLocale(key.split("/", 1)[0]) ? urlOfKey(key) : null;
     if (!url || typeof c.text !== "string" || !c.text.trim()) continue;
     chunks.push({ text: c.text, url, title: titleOf(c.item.metadata, url) });
     if (chunks.length === MAX_RESULTS) break;

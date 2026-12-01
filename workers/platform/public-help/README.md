@@ -38,12 +38,29 @@ chunks (no query rewrite, no generation), Claude answers through AI Gateway (log
 
 ## The corpus
 
+**English and Arabic only, by design (ADR 0083 A2 corpus rule, 1 Dec 2026).** The corpus indexes
+only the source-of-truth pages: English (the source) and Arabic (the second launch language, with
+a native reviewer). The other thirteen landing locales are machine translations awaiting native
+reads, so they are never in the corpus and never quoted as fact; the eval measured exactly this
+(thirteen locales retrieving the en and ar pages across languages, every bar passed with bge-m3).
+Claude answers in the visitor's language from the en and ar passages. `CORPUS_LOCALES` in
+`src/locales.ts` is the allow-list; a page in any other locale is refused as
+`locale_not_in_corpus`, and retrieval drops a chunk from any other locale. A locale joins only
+once it has a named native reader in the readiness config, with an eval re-run (ACA-2994).
+
+**Source links in the visitor's language.** A retrieved en or ar page's link points to the
+visitor's own locale when that page is published there, otherwise to the English one (the Arabic
+one for an Arabic visitor): every landing page is served in all fifteen locales (the legal pages
+in English and Arabic), and the Help Centre's articles per language are a generated static list
+(`src/published-pages.ts`, from `pnpm --filter @academorix/public-help-worker published:pages`;
+a test fails when it is stale). No network call.
+
 ```bash
 pnpm --filter @academorix/public-help-worker corpus:build -- --out <empty folder>
 ```
 
 Reads the landing's published pages and the Help Centre articles (the help-corpus generator's
-sources and filters), keeps public pages only, puts legal and privacy pages in as a title and a
+sources and filters), keeps English and Arabic public pages only, puts legal and privacy pages in as a title and a
 link, drops lines with an email, phone or prefixed id (the site's own contact lines) and refuses
 any page that still carries one, and writes one Markdown object per page plus `manifest.json`. It
 uploads nothing.

@@ -32,7 +32,7 @@ import type { PublicLocale } from "./locales.ts";
 import { parseAnswerBody } from "./request.ts";
 import { retrieve } from "./retrieve.ts";
 import { scrubQuestion } from "./scrub.ts";
-import type { SourceLink } from "./sources.ts";
+import { localizeSources, type SourceLink } from "./sources.ts";
 import { verifyTurnstile, type FetchLike } from "./turnstile.ts";
 import { visitorKey } from "./visitor.ts";
 
@@ -206,7 +206,7 @@ async function answer(request: IncomingRequest, deps: Deps): Promise<Response> {
   if (reply.refused || !reply.text) return local("no_answer", locale);
   return json({
     answer: reply.text,
-    sources: found.sources,
+    sources: localizeSources(found.sources, locale),
     local: false,
     aiGenerated: true,
   } satisfies AnswerWire);

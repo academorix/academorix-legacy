@@ -73,3 +73,25 @@ export const LANGUAGE_NAME: Readonly<Record<PublicLocale, string>> = {
   de: "German",
   tr: "Turkish",
 };
+
+/** A locale the public corpus holds: English and Arabic only. */
+export type CorpusLocale = "en" | "ar";
+
+/**
+ * The locales the corpus indexes (ADR 0083 A2, the corpus rule of 1 Dec 2026): only the
+ * source-of-truth pages, English (the source) and Arabic (the second launch language, with a
+ * native reviewer). The other thirteen landing locales are machine translations awaiting native
+ * reads, so they never enter the corpus and are never quoted as fact; the A2 eval measured them
+ * retrieving the en and ar pages across languages, and every bar passed with bge-m3. Claude still
+ * answers in the visitor's language. A locale joins only once it has a named native reader in the
+ * readiness config, with an eval re-run (ACA-2994): changing this list is a reviewed change, and
+ * `__tests__/corpus.test.ts` pins it.
+ */
+export const CORPUS_LOCALES = ["en", "ar"] as const satisfies readonly CorpusLocale[];
+
+const IN_CORPUS: ReadonlySet<string> = new Set(CORPUS_LOCALES);
+
+/** Whether a value is a corpus locale (en or ar). */
+export function isCorpusLocale(v: unknown): v is CorpusLocale {
+  return typeof v === "string" && IN_CORPUS.has(v);
+}

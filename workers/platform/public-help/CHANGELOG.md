@@ -2,6 +2,13 @@
 
 ## 0.0.1
 
+- ACA-2942 e4b (ADR 0083 A2 corpus rule, 1 Dec 2026): the corpus is English and Arabic only, by
+  design. `CORPUS_LOCALES = ["en", "ar"]` (pinned by a test); a page in any other locale is
+  refused as `locale_not_in_corpus`, and retrieval drops a chunk from any other locale. Source
+  links point to the visitor's own locale when the page is published there, otherwise to the
+  English one (the Arabic one for an Arabic visitor), from static lists: the landing's fifteen
+  locales and a generated list of Help Centre articles per language (`published:pages`, checked
+  by a test).
 - ACA-2942 e4 (ADR 0083 A2 outcome, 1 Dec 2026): the embedding model is `@cf/baai/bge-m3`. AI
   Search refused the deprecated `@cf/google/embeddinggemma-300m`, and `@cf/google/embeddinggemma-2`
   missed the Urdu (and, with task prefixes, the French) bar. The eval adds `embeddinggemma-2` as a

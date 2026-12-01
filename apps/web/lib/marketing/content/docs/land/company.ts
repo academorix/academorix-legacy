@@ -840,25 +840,6 @@ const CONTACT: PageDoc = {
         },
       ],
     },
-    {
-      _type: "helpChatBand",
-      _key: "ask",
-      anchor: "ask",
-      tone: "muted",
-      eyebrow: "Quick questions",
-      title: "Ask Academorix AI",
-      lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
-      button: "Ask a question",
-      href: HELP,
-      note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
-      shot: {
-        frame: "stage",
-        src: "/shots/company/help-chat.webp",
-        width: 1422,
-        height: 987,
-        alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
-      },
-    },
   ],
 };
 
@@ -1289,7 +1270,6 @@ const PRESS: PageDoc = {
       items: [
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-console.webp",
           width: 1008,
           height: 783,
@@ -1298,7 +1278,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-academy-site.webp",
           width: 1008,
           height: 675,
@@ -1309,7 +1288,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "phone",
-          theme: "light",
           src: "/shots/company/press-family-week.webp",
           width: 963,
           height: 2079,
@@ -1318,7 +1296,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "tablet",
-          theme: "light",
           src: "/shots/company/press-coach-studio.webp",
           width: 1008,
           height: 783,
@@ -1327,7 +1304,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-station.webp",
           width: 1008,
           height: 783,
@@ -1336,7 +1312,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-coach-register.webp",
           width: 1008,
           height: 783,

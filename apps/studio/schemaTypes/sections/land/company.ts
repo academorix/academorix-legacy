@@ -551,24 +551,6 @@ export const contactDesk = defineSection(
   ],
 );
 
-export const helpChatBand = defineSection(
-  "helpChatBand",
-  "Help chat band",
-  [
-    str("button", { required: true, description: 'The button\'s words ("Ask a question").' }),
-    str("href", {
-      description: "Where the button goes while the help chat is not on (the help centre).",
-    }),
-    str("note", { description: "One quiet line beside the button." }),
-    str("status", {
-      list: SHIP_STATUSES,
-      description: "Coming: the button is replaced by the chip.",
-    }),
-    typed("shot", "productShot"),
-  ],
-  { requireTitle: true },
-);
-
 const linkRef = (name: string, description?: string, required = false) =>
   typed(name, "linkRef", { description, required });
 
@@ -874,7 +856,6 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   contactRoutes,
   contactHero,
   contactDesk,
-  helpChatBand,
   careersRoles,
   careersHiring,
   pressDownloads,

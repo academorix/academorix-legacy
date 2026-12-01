@@ -678,7 +678,6 @@ const SECURITY: PageDoc = {
       ],
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-hero-log.webp",
         width: 1600,
         height: 1710,
@@ -760,7 +759,6 @@ const SECURITY: PageDoc = {
       flip: true,
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-data-settings.webp",
         width: 1600,
         height: 753,
@@ -785,7 +783,6 @@ const SECURITY: PageDoc = {
       ],
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-roles.webp",
         width: 1600,
         height: 835,
@@ -810,7 +807,6 @@ const SECURITY: PageDoc = {
       flip: true,
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-sign-in.webp",
         width: 1600,
         height: 1001,
@@ -835,7 +831,6 @@ const SECURITY: PageDoc = {
       ],
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-staff-record.webp",
         width: 1600,
         height: 842,
@@ -862,7 +857,6 @@ const SECURITY: PageDoc = {
       flip: true,
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-access-log.webp",
         width: 1600,
         height: 942,
@@ -886,7 +880,6 @@ const SECURITY: PageDoc = {
       ],
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/security-support-access.webp",
         width: 1600,
         height: 775,
@@ -1144,7 +1137,6 @@ const DATA_RESIDENCY: PageDoc = {
       flip: true,
       shot: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/residency-data-where.webp",
         width: 1600,
         height: 1284,
@@ -1155,7 +1147,6 @@ const DATA_RESIDENCY: PageDoc = {
       captionLead: "In your settings.",
       aside: {
         frame: "browser",
-        theme: "light",
         src: "/shots/trust/residency-data-region.webp",
         width: 1260,
         height: 912,

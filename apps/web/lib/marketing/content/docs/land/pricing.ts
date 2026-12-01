@@ -376,7 +376,7 @@ const DASH_CELLS = [
 const EXAMPLE_ROWS = [
   { label: `${NAME(EXAMPLE_PLAN)} plan`, value: tok("example.plan") },
   {
-    label: `Own email sender, own WhatsApp number, ${EXTRA_BRANCHES === 1 ? "extra branch" : `${n(EXTRA_BRANCHES)} extra branches`} and ${count(EXTRA_STAFF, "staff login", "staff logins")}`,
+    label: `White label, own email sender, ${EXTRA_BRANCHES === 1 ? "extra branch" : `${n(EXTRA_BRANCHES)} extra branches`} and ${count(EXTRA_STAFF, "staff login", "staff logins")}`,
     value: tok("example.addons"),
   },
   {

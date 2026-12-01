@@ -607,8 +607,6 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout": "السعر يظهر عند الدفع",
   "Room and support": "الغرفة والدعم",
   "Premium support": "دعم متميز",
-  "4 hour response, WhatsApp line, quarterly review":
-    "استجابة خلال 4 ساعات وخط WhatsApp ومراجعة كل ربع سنة",
 
   "Data import and two trainings. Priced once": "استيراد البيانات وتدريبان. يُسعَّر مرة واحدة",
 

@@ -649,9 +649,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     ref: { kind: "addOn", id: "premium_support" },
     icon: { kind: "app", name: "premium-support" },
     name: { en: "Premium support", ar: "الدعم المميز" },
+    // No WhatsApp line: our own WhatsApp Business account is not set up (landing truth, ACA-2971).
     tagline: {
-      en: "Answers within 4 hours, a WhatsApp line and a quarterly review.",
-      ar: "ردود خلال 4 ساعات وخط واتساب ومراجعة كل ثلاثة أشهر.",
+      en: "Answers within 4 hours and a quarterly review.",
+      ar: "ردود خلال 4 ساعات ومراجعة كل ثلاثة أشهر.",
     },
     searchWords: {
       en: ["support", "priority support", "help", "premium support", "contact us"],

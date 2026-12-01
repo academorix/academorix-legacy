@@ -2252,6 +2252,18 @@ export const CAPABILITY_FLAGS = {
    */
   "finance.mileageClaims": offEverywhere("Finance: mileage claims from the staff app", true),
   /**
+   * UAE e-invoicing (ACA-28): an academy's invoices and credit notes written as PINT AE (UBL 2.1,
+   * Peppol) and handed to its Accredited Service Provider, in integer minor units
+   * (services/pay/commerce/src/modules/uae-einvoice). Money and a tax filing, so it is off
+   * everywhere, production included, in no all-on list: the only ASP adapter is the offline fake
+   * (production gets none), and the owner still has to register the UAE TRN and open the ASP
+   * account. Off: nothing is written or sent. A Platform Operator turns it on for one academy.
+   */
+  "commerce.einvoicing.uae": offEverywhere(
+    "Commerce: UAE e-invoicing (PINT AE through an accredited service provider)",
+    true,
+  ),
+  /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats
    * next to the coach's outcome, for registrations.review staff only; everyone else is blurred.

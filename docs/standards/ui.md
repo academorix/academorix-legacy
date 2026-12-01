@@ -2457,8 +2457,10 @@ Better Stack stays the one place incidents live. Boards: signin-canvas `StatusSt
   templates (`docs/runbooks/incident-annex-academorix.md` section 2), word for word in English and Arabic. Other
   languages put the service first ("{affected}: ...") so no language has to inflect it.
 - **MUST** The report's posted title shows only as secondary text: after "On the status page", muted, one line, cut
-  with an ellipsis, in the language it was posted in (`<bdi lang="en">` inside an Arabic strip). It is never the first
-  line and never the only words.
+  with an ellipsis, and only when the post carries the screen's language, so an Arabic screen never shows a Latin
+  title (the templates post English and Arabic; the Arabic title writes the product أكاديموريكس, like all Arabic
+  running text). A post without that language drops its title, and "Details on the status page" links to the post.
+  It is never the first line and never the only words (CTO ruling, 1 Dec 2026).
 - **MUST** Colour is never the only signal: every state has its icon, its word in the state chip and its line.
 - **MUST** Console anatomy: full width above the top bar, 40 px high on one line; icon, state chip, the line, the
   secondary title, then "System status" with the outward arrow (opens the report on `status.academorix.com` in a new

@@ -242,10 +242,18 @@ export function decidePickup(input: {
    * code and list release is refused (fail closed).
    */
   linkedGuardians: readonly string[] | null;
+  /**
+   * Of `linkedGuardians`, those the academy lets collect the child themself (people's `canPickUp`
+   * on the link, read at decision time; ACA-2769 d1b). A code made out to the guardian themself
+   * (no `authorisationId`) releases only when its issuer is here. The caller also keeps the guardian
+   * rows of everyone else off `authorisations`, so the list and the person path refuse them, and a
+   * code made out to such a row answers neutrally. null = people couldn't be asked: refused.
+   */
+  collectingGuardians: readonly string[] | null;
   policy: PickupPolicy;
   now: Date;
 }): PickupDecision {
-  const { presented, now, policy, linkedGuardians } = input;
+  const { presented, now, policy, linkedGuardians, collectingGuardians } = input;
   const mine = input.authorisations.filter((a) => a.athleteId === input.athleteId);
   const blocked = (
     reason: string,
@@ -266,7 +274,7 @@ export function decidePickup(input: {
       "unknown",
     );
 
-  if (linkedGuardians === null)
+  if (linkedGuardians === null || collectingGuardians === null)
     return blocked(PICKUP_CHECK_UNAVAILABLE, presented.kind === "code" ? "code" : "list");
 
   if (presented.kind === "code") {
@@ -279,12 +287,17 @@ export function decidePickup(input: {
     if (state === "cancelled" || !linkedGuardians.includes(code.issuedBy))
       return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
     if (state !== "live") return blocked(`That code is ${state}`, "code");
+    // A code made out to the guardian themself: they must be allowed to collect (canPickUp).
+    if (!code.authorisationId && !collectingGuardians.includes(code.issuedBy))
+      return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
     const auth = code.authorisationId
       ? (mine.find((a) => a.id === code.authorisationId) ?? null)
       : null;
-    if (auth && authorisationState(auth, now) === "suspended")
+    // The person it names is off the list (a guardian whose link ended or whose pickup is off) or
+    // suspended: the same neutral answer, no person attached.
+    if (code.authorisationId && (!auth || authorisationState(auth, now) === "suspended"))
       return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
-    if (code.authorisationId && (!auth || authorisationState(auth, now) !== "active"))
+    if (auth && authorisationState(auth, now) !== "active")
       return blocked("The person this code was issued for is no longer authorised", "code", auth);
     return {
       outcome: "released",

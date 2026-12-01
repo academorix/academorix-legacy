@@ -20,6 +20,7 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
+import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { ownLoginOf } from "../../lib/own-login";
@@ -41,7 +42,7 @@ import { recordSystemAudit } from "./audit-publish";
 import {
   type PickupAccessEnded,
   auditPickupAccessEnded,
-  cancelCodesIssuedBy,
+  cancelIssuedCodes,
   endGuardianPickupFor,
   linkEnded,
   recordLinkVersion,
@@ -294,12 +295,15 @@ async function linkGuardian(
  * their guardian row goes, their own pickup row is revoked, and (ACA-2769) every live code they
  * issued for the child is cancelled and every person they added to the child's list is suspended
  * (pickup-access-end.ts), with one audit line of ids and counts.
+ *
+ * @param actor - who acts (endGuardianPickup's caller), or null for an event (audited as the system).
  */
 async function unlinkGuardian(
   em: Em,
   tenantId: string,
   x: Pick<Athlete, "id" | "scopePath">,
   userId: string,
+  actor: AuthData | null = null,
 ): Promise<PickupAccessEnded> {
   const cur = await em.findOne(GuardianRow, {
     athleteId: x.id as never,
@@ -311,7 +315,7 @@ async function unlinkGuardian(
     guardianUserId: userId as never,
   });
   if (row && !row.revokedAt) row.revokedAt = new Date();
-  const ended = await endGuardianPickupFor(em, x.id, userId);
+  const ended = await endGuardianPickupFor(em, tenantId, x.id, userId, actor);
   await auditPickupAccessEnded(tenantId, x.scopePath, x.id, userId, ended);
   return ended;
 }
@@ -402,19 +406,16 @@ export const endGuardianPickup = api(
             athleteId: x.id as never,
             userId: req.userId as never,
           });
-          const ended = await unlinkGuardian(em, a.tenantID, x, req.userId);
+          const ended = await unlinkGuardian(em, a.tenantID, x, req.userId, a);
           codesCancelled += ended.codesCancelled;
           peopleSuspended += ended.peopleSuspended;
           if (had) linksEnded++;
         }
         await em.flush();
         // The hold: whatever child a live code of theirs was for, it no longer releases anyone.
-        const elsewhere = await cancelCodesIssuedBy(em, req.userId);
-        await auditPickupAccessEnded(a.tenantID, "", null, req.userId, {
-          codesCancelled: elsewhere,
-          peopleSuspended: 0,
-        });
-        await em.flush();
+        // The one cancel path (ACA-2769 d1b), the same identity's endAccess calls for every end
+        // cause (endIssuedPickupCodes): one `pickup_code.cancelled` audit per code, ids only.
+        const elsewhere = await cancelIssuedCodes(em, a.tenantID, req.userId, a);
         return { linksEnded, codesCancelled: codesCancelled + elsewhere, peopleSuspended };
       });
     }),

@@ -19,7 +19,7 @@ import {
   type EmergencyBroadcast,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { files } from "~encore/clients";
+import { files, people as peopleService } from "~encore/clients";
 import { api, type Header, type Query } from "encore.dev/api";
 
 import { warn } from "encore.dev/log";
@@ -454,6 +454,49 @@ export const revokePickupPerson = api(
     }),
 );
 
+/** The pickup row a code is made out to, as far as issuance needs it. */
+interface PickupCollector {
+  isGuardian: boolean;
+  guardianUserId?: unknown;
+}
+
+/** Refusal when people can't be asked at issuance (ACA-2769 d1b). */
+export const PICKUP_CODE_UNAVAILABLE =
+  "Pickup codes can't be issued right now. Try again in a minute.";
+/** Refusal when the person who would collect isn't allowed to (ACA-2769 d1b); neutral. */
+export const PICKUP_CODE_NOT_ALLOWED =
+  "A pickup code can't be issued for this person. Ask the academy.";
+
+/**
+ * Whether a code may be issued (ACA-2769, CTO ruling B, d1b), from people at decision time: the
+ * issuer is a CURRENTLY linked guardian of the child (else not_found, like `requireGuardian`), and
+ * the guardian who would collect with it (the issuer for a code made out to themself, the named
+ * guardian for one made out to a guardian's row) is allowed to collect (`canPickUp`). A code made
+ * out to a non-guardian person needs only the linked issuer. A failed people call refuses.
+ *
+ * @param athleteId - the child (`ath_…`).
+ * @param issuerUserId - the caller (`usr_…`).
+ * @param named - the pickup row the code is made out to, or null for the issuer themself.
+ */
+async function requireIssuableInPeople(
+  athleteId: string,
+  issuerUserId: string,
+  named: PickupCollector | null,
+): Promise<void> {
+  const answer = await peopleService.releasingGuardiansInternal({ athleteId }).catch(() => null);
+  if (!answer || !Array.isArray(answer.userIds) || !Array.isArray(answer.collectorUserIds))
+    throw coded.failedPrecondition("safety_pickup_code_unavailable", PICKUP_CODE_UNAVAILABLE);
+  if (!answer.userIds.includes(issuerUserId))
+    throw coded.notFound("safety_athlete_not_found", "athlete not found");
+  const collector = named
+    ? named.isGuardian
+      ? ((named.guardianUserId as string | null | undefined) ?? "")
+      : null
+    : issuerUserId;
+  if (collector !== null && !answer.collectorUserIds.includes(collector))
+    throw coded.failedPrecondition("safety_pickup_code_not_allowed", PICKUP_CODE_NOT_ALLOWED);
+}
+
 /**
  * A one-time code. The 6 digits are returned once, on this response; only a keyed hash is
  * stored, so neither the database nor a later read can reveal a code.
@@ -483,6 +526,7 @@ export const issuePickupCode = api(
         await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
         let forName: string | null = null;
+        let named: PickupCollector | null = null;
         if (req.authorisationId) {
           fromPublicId("pickupAuthorisation", req.authorisationId);
           const p = await em.findOne(AuthorisationRow, {
@@ -497,7 +541,13 @@ export const issuePickupCode = api(
               `${p.name}'s authorisation is ${state.replace("_", " ")} today`,
             );
           forName = p.name;
+          named = p;
         }
+        // ACA-2769 (CTO ruling B, d1b): people decides, under the athlete's lock, never safety's
+        // copy: the caller must be a CURRENTLY linked guardian, and whoever would collect with the
+        // code (the caller for a code made out to themself, or the guardian a code names) must be
+        // allowed to collect (`canPickUp`). A people call that fails refuses (fail closed).
+        await requireIssuableInPeople(req.athleteId, a.userID, named);
         const settings = await loadSettings(em, a.tenantID);
         const ttl = settings.pickupPolicy.codeTtlMinutes;
         const now = new Date();

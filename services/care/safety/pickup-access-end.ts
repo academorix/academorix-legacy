@@ -9,8 +9,9 @@
  *   - every person the guardian ADDED to the child's pickup list is suspended (kept, not deleted):
  *     off the desk list, their codes refused and cancelled, their photo not served, until a
  *     remaining guardian confirms them again (family.ts `savePickupPerson`);
- *   - at a return hold (the person's access to the academy ended) every live code they issued in
- *     the academy is cancelled, whichever child it was for;
+ *   - at a return hold or any end of the person's access to the academy, every live code they
+ *     issued there is cancelled, whichever child it was for. Every cancel of an issuer's codes goes
+ *     through ONE path, `cancelIssuedCodes` (one `pickup_code.cancelled` audit per code);
  *   - the last `guardian-linked` seq applied per child and guardian is kept, so an older or equal
  *     event is ignored and an add-only snapshot never re-links a guardian whose link ended.
  *
@@ -23,7 +24,11 @@
  * Runtime: Encore service (safety).
  * Governing contract: Linear ACA-2769, ACA-2773; AGENTS.md rule 10; services/care/safety/AGENTS.md.
  */
-import { recordSystemAudit } from "./audit-publish";
+import { fromPublicId, toPublicId } from "@academorix/db";
+
+import type { AuditInput } from "../../lib/audit";
+import type { AuthData } from "../../lib/auth-data";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
 import type { Em } from "./core";
 import { AuthorisationRow, CodeRow, GuardianLinkVersionRow } from "./entities";
 
@@ -40,29 +45,26 @@ const live = (now: Date) => ({ usedAt: null, cancelledAt: null, expiresAt: { $gt
 
 /**
  * End one guardian's pickup access for one child: cancel every live code they issued for the
- * child, suspend every person they added to the child's list and cancel those people's live codes.
- * Idempotent (a second run finds nothing live and nobody unsuspended).
+ * child (through `cancelIssuedCodes`, the one cancel path), suspend every person they added to the
+ * child's list and cancel those people's live codes. Idempotent (a second run finds nothing live
+ * and nobody unsuspended).
  *
  * @param em - the tenant-scoped entity manager (inside `withTenant`).
+ * @param tenantId - the academy (`ten_…`).
  * @param athleteId - the child (`ath_…`).
  * @param userId - the guardian whose link ended (`usr_…`).
+ * @param actor - who acts (the caller), or null for an event handler (audited as the system).
  * @returns the counts changed.
  */
 export async function endGuardianPickupFor(
   em: Em,
+  tenantId: string,
   athleteId: string,
   userId: string,
+  actor: AuthData | null = null,
 ): Promise<PickupAccessEnded> {
   const now = new Date();
-  let codesCancelled = 0;
-  for (const c of await em.find(CodeRow, {
-    athleteId: athleteId as never,
-    issuedBy: userId as never,
-    ...live(now),
-  })) {
-    c.cancelledAt = now;
-    codesCancelled++;
-  }
+  let codesCancelled = await cancelIssuedCodes(em, tenantId, userId, actor, athleteId);
   const added = await em.find(AuthorisationRow, {
     athleteId: athleteId as never,
     addedBy: userId as never,
@@ -84,18 +86,65 @@ export async function endGuardianPickupFor(
   return { codesCancelled, peopleSuspended: added.length };
 }
 
+/** Why an issuer's codes were cancelled (audit only; no table column). */
+export const END_CODES_REASON = "the person who issued it no longer has access to the academy";
+
 /**
- * Cancel every live code the person issued in the caller's academy, for any child (a return hold
- * opened, or their account was erased). Idempotent.
+ * THE one cancel path for the codes a person issued (ACA-2769 d1b): every live code (not used,
+ * not cancelled, not expired) they issued in the caller's academy, for one child or (no
+ * `athleteId`) for any child, is cancelled (`cancelled_at`, the column a guardian's own cancel
+ * writes) and each one audited as `pickup_code.cancelled` with ids only (no label, no hint), under a
+ * stable dedupe key, so whichever caller gets there first audits it once. Callers: identity's
+ * `endAccess` for every end cause (`endIssuedPickupCodes`), people's `endGuardianLinks` and a
+ * return hold opening (`endGuardianPickup`), and a link ending for one child (`unlinkGuardian`).
+ * The audit is published inside the caller's transaction: a failed publish rolls the cancel back.
+ * Idempotent: a second run finds nothing live.
  *
  * @param em - the tenant-scoped entity manager (inside `withTenant`).
+ * @param tenantId - the academy (`ten_…`).
  * @param userId - the issuer (`usr_…`).
+ * @param actor - who acts (the caller), or null for an event handler (audited as the system).
+ * @param athleteId - only this child's codes; omit for every child in the academy.
  * @returns how many codes were cancelled.
  */
-export async function cancelCodesIssuedBy(em: Em, userId: string): Promise<number> {
-  const now = new Date();
-  const rows = await em.find(CodeRow, { issuedBy: userId as never, ...live(now) });
-  for (const c of rows) c.cancelledAt = now;
+export async function cancelIssuedCodes(
+  em: Em,
+  tenantId: string,
+  userId: string,
+  actor: AuthData | null,
+  athleteId: string | null = null,
+): Promise<number> {
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const userUuid = fromPublicId("user", userId);
+  const athleteUuid = athleteId ? fromPublicId("athlete", athleteId) : null;
+  const rows = await em.execute<{ id: string; athlete_id: string; scope_path: string | null }[]>(
+    `WITH c AS (
+       UPDATE pickup_codes SET cancelled_at = now()
+        WHERE tenant_id = ?::uuid AND issued_by = ?::uuid
+          AND (?::uuid IS NULL OR athlete_id = ?::uuid)
+          AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > now()
+        RETURNING id, athlete_id)
+     SELECT c.id::text AS id, c.athlete_id::text AS athlete_id, x.scope_path
+       FROM c LEFT JOIN athletes x ON x.id = c.athlete_id`,
+    [tenantUuid, userUuid, athleteUuid, athleteUuid],
+  );
+  for (const r of rows) {
+    const codeId = toPublicId("pickupCode", r.id);
+    const entry: AuditInput = {
+      action: "pickup_code.cancelled",
+      scopePath: r.scope_path ?? actor?.grantedPaths[0] ?? "root",
+      target: {
+        type: "pickup_person",
+        id: codeId,
+        label: null,
+        athleteId: toPublicId("athlete", r.athlete_id),
+      },
+      reason: END_CODES_REASON,
+      dedupeKey: `pickup_code.cancelled:${codeId}`,
+    };
+    if (actor) await recordAudit(actor, tenantId, entry);
+    else await recordSystemAudit(tenantId, "Safety", entry);
+  }
   return rows.length;
 }
 

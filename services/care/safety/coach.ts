@@ -674,22 +674,25 @@ export const advanceSession = api(
 
 /**
  * The child's CURRENT guardians for a release (ACA-2769): people's active links, kept only where
- * the guardian's own pickup row here is unrevoked. Null when people can't be asked (the release
- * then fails closed). Ids only.
+ * the guardian's own pickup row here is unrevoked (`linked`: whose codes may release), and of those
+ * the ones people lets collect the child themself (`collecting`: `canPickUp` on the link, ACA-2769
+ * d1b). Both read from people at decision time, never from safety's copy. Null when people can't
+ * be asked (the release then fails closed). Ids only.
  */
 async function currentGuardians(
   athleteId: string,
   auths: readonly Authorisation[],
-): Promise<string[] | null> {
-  const linked = await people
-    .releasingGuardiansInternal({ athleteId })
-    .then((r) => new Set(r.userIds))
-    .catch(() => null);
-  if (!linked) return null;
-  return auths
+): Promise<{ linked: string[]; collecting: string[] } | null> {
+  const answer = await people.releasingGuardiansInternal({ athleteId }).catch(() => null);
+  if (!answer || !Array.isArray(answer.userIds) || !Array.isArray(answer.collectorUserIds))
+    return null;
+  const inPeople = new Set(answer.userIds);
+  const collectors = new Set(answer.collectorUserIds);
+  const linked = auths
     .filter((p) => p.isGuardian && !p.revokedAt && p.guardianUserId)
     .map((p) => p.guardianUserId as string)
-    .filter((u) => linked.has(u));
+    .filter((u) => inPeople.has(u));
+  return { linked, collecting: linked.filter((u) => collectors.has(u)) };
 }
 
 /** The catalogue code for a release answer the apps translate (ACA-2769); null = show the text. */
@@ -814,16 +817,22 @@ export const verifyPickup = api(
         // pickup row here is unrevoked (an erased member keeps the link but not the row). Only
         // their codes release, and only their own guardian rows stay on the list. People can't be
         // asked: nothing is released and the lead is alerted (decidePickup, fail closed).
-        const linkedGuardians = await currentGuardians(x.id, allAuths);
-        const auths = linkedGuardians
+        // ACA-2769 d1b: a guardian whose pickup is off in people (`canPickUp`) is never released,
+        // by code, from the list or on the person path: their own row stays off the list here and
+        // a code made out to them answers "Code no longer valid". Read at decision time, with the
+        // link, in the same people call; a failed call refuses everything (fail closed).
+        const current = await currentGuardians(x.id, allAuths);
+        const linkedGuardians = current?.linked ?? null;
+        const auths = current
           ? allAuths.filter(
-              (row) => !row.isGuardian || linkedGuardians.includes(row.guardianUserId as string),
+              (row) => !row.isGuardian || current.collecting.includes(row.guardianUserId as string),
             )
           : allAuths;
         const decision = decidePickup({
           athleteId: x.id as never,
           presented,
           linkedGuardians,
+          collectingGuardians: current?.collecting ?? null,
           authorisations: auths.map(toDomainAuth),
           // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
           codes: codeRows.map((c) =>

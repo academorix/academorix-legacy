@@ -18,13 +18,13 @@
  * Runtime: Encore service (safety).
  * Governing contract: Linear ACA-2769; AGENTS.md rule 10 and the PII table (pickup codes).
  */
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { recordAudit } from "./audit-publish";
 import { getOrm } from "./orm";
+import { cancelIssuedCodes } from "./pickup-access-end";
 
 /** `POST /internal/safety/pickup-codes/end` request. */
 export interface EndIssuedPickupCodesRequest {
@@ -37,13 +37,11 @@ export interface EndIssuedPickupCodesWire {
   codesCancelled: number;
 }
 
-/** Why the codes were cancelled (audit only; no table column). */
-export const END_CODES_REASON = "the person who issued it no longer has access to the academy";
-
 /**
  * Cancel every live pickup code (not used, not cancelled, not expired) the person issued in the
- * caller's academy, auditing each with ids only. The audit is published inside the transaction,
- * so a failed publish rolls the cancellation back and the caller's retry repeats it whole.
+ * caller's academy, auditing each with ids only, through the one cancel path
+ * (`cancelIssuedCodes`). The audit is published inside the transaction, so a failed publish rolls
+ * the cancellation back and the caller's retry repeats it whole.
  */
 export const endIssuedPickupCodes = api(
   {
@@ -58,37 +56,11 @@ export const endIssuedPickupCodes = api(
       const a = tenantCaller();
       const subjectUuid = tryFromPublicId("user", req.subjectUserId);
       if (!subjectUuid) throw coded.invalidArgument("safety_invalid_argument", "a user id");
-      const tenantUuid = fromPublicId("tenant", a.tenantID);
-      const cancelled = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
-        const rows = await em.execute<
-          { id: string; athlete_id: string; scope_path: string | null }[]
-        >(
-          `WITH c AS (
-             UPDATE pickup_codes SET cancelled_at = now()
-              WHERE tenant_id = ?::uuid AND issued_by = ?::uuid
-                AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > now()
-              RETURNING id, athlete_id)
-           SELECT c.id::text AS id, c.athlete_id::text AS athlete_id, x.scope_path
-             FROM c LEFT JOIN athletes x ON x.id = c.athlete_id`,
-          [tenantUuid, subjectUuid],
-        );
-        for (const r of rows) {
-          const codeId = toPublicId("pickupCode", r.id);
-          await recordAudit(a, a.tenantID, {
-            action: "pickup_code.cancelled",
-            scopePath: r.scope_path ?? a.grantedPaths[0] ?? "root",
-            target: {
-              type: "pickup_person",
-              id: codeId,
-              label: null,
-              athleteId: toPublicId("athlete", r.athlete_id),
-            },
-            reason: END_CODES_REASON,
-            dedupeKey: `pickup_code.cancelled:${codeId}`,
-          });
-        }
-        return rows.length;
-      });
+      // ACA-2769 d1b: the one cancel path (pickup-access-end.ts), shared with people's
+      // endGuardianLinks and a return hold opening (endGuardianPickup).
+      const cancelled = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
+        cancelIssuedCodes(em, a.tenantID, toPublicId("user", subjectUuid), a),
+      );
       return { codesCancelled: cancelled };
     }),
 );

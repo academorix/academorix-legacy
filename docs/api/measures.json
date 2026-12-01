@@ -4,15 +4,15 @@
  "totals": {
   "services": 51,
   "sourceFiles": 2814,
-  "sourceLines": 612900,
-  "testFiles": 1758,
-  "testLines": 430322,
+  "sourceLines": 612997,
+  "testFiles": 1759,
+  "testLines": 430549,
   "endpoints": 3087
  },
  "casts": {
   "services": {
    "asAny": 11,
-   "asNever": 3816,
+   "asNever": 3813,
    "asUnknownAs": 109
   },
   "workspaces": {
@@ -221,13 +221,13 @@
  "ceremony": {
   "apiError": 478,
   "can": 518,
-  "coded": 5317,
+  "coded": 5320,
   "defineEndpoint": 0,
-  "fromPublicId": 2173,
+  "fromPublicId": 2175,
   "guard": 2661,
   "idempotent": 827,
   "recordAudit": 735,
-  "recordSystemAudit": 121,
+  "recordSystemAudit": 122,
   "requirePermission": 443,
   "tenantCaller": 1335,
   "withTenant": 2288
@@ -275,6 +275,11 @@
     "source": "services/platform/tenancy/sample.ts:101"
    },
    {
+    "key": "safety.verifyPickup",
+    "lines": 245,
+    "source": "services/care/safety/coach.ts:714"
+   },
+   {
     "key": "commerce.reserveFunding",
     "lines": 242,
     "source": "services/money/commerce/entitlements/funding.ts:881"
@@ -283,11 +288,6 @@
     "key": "development.recordGradingResult",
     "lines": 240,
     "source": "services/coaching/development/api-gradings.ts:622"
-   },
-   {
-    "key": "safety.verifyPickup",
-    "lines": 239,
-    "source": "services/care/safety/coach.ts:711"
    }
   ]
  },
@@ -1196,7 +1196,7 @@
    }
   },
   "people": {
-   "sourceLines": 27815,
+   "sourceLines": 27829,
    "testLines": 17790,
    "casts": {
     "asAny": 1,
@@ -1341,32 +1341,32 @@
    }
   },
   "safety": {
-   "sourceLines": 15894,
-   "testLines": 12450,
+   "sourceLines": 15977,
+   "testLines": 12677,
    "casts": {
     "asAny": 0,
-    "asNever": 288,
+    "asNever": 285,
     "asUnknownAs": 4
    },
    "ceremony": {
     "apiError": 2,
     "can": 17,
-    "coded": 148,
+    "coded": 151,
     "defineEndpoint": 0,
-    "fromPublicId": 81,
+    "fromPublicId": 83,
     "guard": 99,
     "idempotent": 6,
     "recordAudit": 34,
-    "recordSystemAudit": 6,
+    "recordSystemAudit": 7,
     "requirePermission": 16,
     "tenantCaller": 92,
     "withTenant": 100
    },
    "handlers": {
     "endpoints": 112,
-    "median": 32,
+    "median": 31,
     "p90": 113,
-    "max": 239
+    "max": 245
    }
   },
   "scheduling": {

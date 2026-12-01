@@ -157,6 +157,7 @@ describe("pickup", () => {
       authorisations: [grandpa, mum],
       codes: [code],
       linkedGuardians: ["usr_sara"],
+      collectingGuardians: ["usr_sara"],
       policy: DEFAULT_PICKUP_POLICY,
       now: NOW,
     };
@@ -197,6 +198,7 @@ describe("pickup", () => {
       athleteId: "ath_adam" as const,
       authorisations: [grandpa, mum],
       codes: [code],
+      collectingGuardians: ["usr_sara"],
       policy: DEFAULT_PICKUP_POLICY,
       now: NOW,
       presented: { kind: "code" as const, code: code.code },
@@ -229,12 +231,95 @@ describe("pickup", () => {
     expect(decidePickup({ ...base, linkedGuardians: ["usr_sara"] }).outcome).toBe("released");
   });
 
+  // ACA-2769 d1b: people's canPickUp, read at decision time. A guardian whose pickup is off is
+  // never released: not by a code made out to themself, not by a code made out to their row (the
+  // caller keeps their row off the list), not from the list. Their code for someone else stands.
+  it("never releases a guardian whose pickup is off, by code or from the list", () => {
+    const self = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: null,
+      issuedBy: "usr_sara",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.42,
+    });
+    const forMum = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: "pka_sara",
+      issuedBy: "usr_khalid",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.55,
+    });
+    const forGrandpa = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: "pka_grandpa",
+      issuedBy: "usr_sara",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.66,
+    });
+    const off = {
+      athleteId: "ath_adam" as const,
+      // The caller drops Sara's own row: her pickup is off.
+      authorisations: [grandpa],
+      codes: [self, forMum, forGrandpa],
+      linkedGuardians: ["usr_sara", "usr_khalid"],
+      collectingGuardians: ["usr_khalid"],
+      policy: DEFAULT_PICKUP_POLICY,
+      now: NOW,
+    };
+    const bySelfCode = decidePickup({ ...off, presented: { kind: "code", code: self.code } });
+    expect(bySelfCode).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_CODE_NO_LONGER_VALID,
+      authorisation: null,
+      alert: true,
+    });
+    const byNamedCode = decidePickup({ ...off, presented: { kind: "code", code: forMum.code } });
+    expect(byNamedCode).toMatchObject({ reason: PICKUP_CODE_NO_LONGER_VALID, authorisation: null });
+    expect(byNamedCode.reason).not.toMatch(/Sara|pickup|off|custody/i);
+    const fromList = decidePickup({
+      ...off,
+      presented: { kind: "person", authorisationId: "pka_sara" },
+    });
+    expect(fromList).toMatchObject({ outcome: "blocked", reason: PICKUP_NOT_ON_LIST });
+    // Her code for the grandparent she added still releases him.
+    expect(
+      decidePickup({ ...off, presented: { kind: "code", code: forGrandpa.code } }).outcome,
+    ).toBe("released");
+    // Pickup on: her own code and her list row release.
+    const on = {
+      ...off,
+      authorisations: [grandpa, mum],
+      collectingGuardians: ["usr_sara", "usr_khalid"],
+    };
+    expect(decidePickup({ ...on, presented: { kind: "code", code: self.code } }).outcome).toBe(
+      "released",
+    );
+    expect(decidePickup({ ...on, presented: { kind: "code", code: forMum.code } }).outcome).toBe(
+      "released",
+    );
+    expect(
+      decidePickup({ ...on, presented: { kind: "person", authorisationId: "pka_sara" } }).outcome,
+    ).toBe("released");
+    // People couldn't say who may collect: nothing is released.
+    expect(
+      decidePickup({
+        ...on,
+        collectingGuardians: null,
+        presented: { kind: "code", code: self.code },
+      }),
+    ).toMatchObject({ outcome: "blocked", reason: PICKUP_CHECK_UNAVAILABLE });
+  });
+
   it("keeps a suspended person off the list, with no name or photo", () => {
     const r = decidePickup({
       athleteId: "ath_adam",
       authorisations: [{ ...grandpa, suspendedAt: iso(15) }, mum],
       codes: [],
       linkedGuardians: ["usr_sara"],
+      collectingGuardians: ["usr_sara"],
       policy: { ...DEFAULT_PICKUP_POLICY, requireCodeForNonGuardians: false },
       now: NOW,
       presented: { kind: "person", authorisationId: "pka_grandpa" },
@@ -256,6 +341,7 @@ describe("pickup", () => {
       authorisations: [grandpa, mum],
       codes: [],
       linkedGuardians: ["usr_sara"],
+      collectingGuardians: ["usr_sara"],
       now: NOW,
     };
     expect(

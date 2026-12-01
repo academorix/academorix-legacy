@@ -324132,14 +324132,21 @@
       "items": {
        "type": "string"
       }
+     },
+     "collectorUserIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
-     "userIds"
+     "userIds",
+     "collectorUserIds"
     ],
     "name": "ReleasingGuardiansWire"
    },
-   "source": "services/academy/people/internal.ts:995"
+   "source": "services/academy/people/internal.ts:1004"
   },
   {
    "service": "people",
@@ -325074,7 +325081,7 @@
      "links"
     ]
    },
-   "source": "services/academy/people/internal.ts:1012"
+   "source": "services/academy/people/internal.ts:1026"
   },
   {
    "service": "people",
@@ -325536,7 +325543,7 @@
      "self"
     ]
    },
-   "source": "services/academy/people/internal.ts:1076"
+   "source": "services/academy/people/internal.ts:1090"
   },
   {
    "service": "people",
@@ -363073,7 +363080,7 @@
      "written"
     ]
    },
-   "source": "services/care/safety/internal.ts:757"
+   "source": "services/care/safety/internal.ts:758"
   },
   {
    "service": "safety",
@@ -363124,7 +363131,7 @@
      "familyConsentRequired"
     ]
    },
-   "source": "services/care/safety/internal.ts:714"
+   "source": "services/care/safety/internal.ts:715"
   },
   {
    "service": "safety",
@@ -363292,7 +363299,7 @@
      "id"
     ]
    },
-   "source": "services/care/safety/internal.ts:424"
+   "source": "services/care/safety/internal.ts:425"
   },
   {
    "service": "safety",
@@ -363510,7 +363517,7 @@
     ],
     "name": "CareContextWire"
    },
-   "source": "services/care/safety/internal.ts:592"
+   "source": "services/care/safety/internal.ts:593"
   },
   {
    "service": "safety",
@@ -363576,7 +363583,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1351"
+   "source": "services/care/safety/coach.ts:1360"
   },
   {
    "service": "safety",
@@ -363948,7 +363955,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/internal.ts:1534"
+   "source": "services/care/safety/internal.ts:1535"
   },
   {
    "service": "safety",
@@ -363994,7 +364001,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/internal.ts:1512"
+   "source": "services/care/safety/internal.ts:1513"
   },
   {
    "service": "safety",
@@ -364458,7 +364465,7 @@
      "userIds"
     ]
    },
-   "source": "services/care/safety/internal.ts:515"
+   "source": "services/care/safety/internal.ts:516"
   },
   {
    "service": "safety",
@@ -364511,7 +364518,7 @@
      "members"
     ]
    },
-   "source": "services/care/safety/internal.ts:527"
+   "source": "services/care/safety/internal.ts:528"
   },
   {
    "service": "safety",
@@ -364669,7 +364676,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:973"
+   "source": "services/care/safety/internal.ts:974"
   },
   {
    "service": "safety",
@@ -364779,7 +364786,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:1007"
+   "source": "services/care/safety/internal.ts:1008"
   },
   {
    "service": "safety",
@@ -364939,7 +364946,7 @@
      "decisions"
     ]
    },
-   "source": "services/care/safety/internal.ts:1069"
+   "source": "services/care/safety/internal.ts:1070"
   },
   {
    "service": "safety",
@@ -365154,7 +365161,7 @@
      "ok"
     ]
    },
-   "source": "services/care/safety/internal.ts:491"
+   "source": "services/care/safety/internal.ts:492"
   },
   {
    "service": "safety",
@@ -365198,7 +365205,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:874"
+   "source": "services/care/safety/internal.ts:875"
   },
   {
    "service": "safety",
@@ -365314,7 +365321,7 @@
     ],
     "name": "EndGuardianPickupWire"
    },
-   "source": "services/care/safety/internal.ts:373"
+   "source": "services/care/safety/internal.ts:377"
   },
   {
    "service": "safety",
@@ -365395,7 +365402,7 @@
     ],
     "name": "RatioCheckResult"
    },
-   "source": "services/care/safety/internal.ts:1120"
+   "source": "services/care/safety/internal.ts:1121"
   },
   {
    "service": "safety",
@@ -365443,7 +365450,7 @@
      "coachedTeamIds"
     ]
    },
-   "source": "services/care/safety/internal.ts:1083"
+   "source": "services/care/safety/internal.ts:1084"
   },
   {
    "service": "safety",
@@ -365839,7 +365846,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:1033"
+   "source": "services/care/safety/internal.ts:1034"
   },
   {
    "service": "safety",
@@ -365900,7 +365907,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/internal.ts:1159"
+   "source": "services/care/safety/internal.ts:1160"
   },
   {
    "service": "safety",
@@ -365994,7 +366001,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/internal.ts:1219"
+   "source": "services/care/safety/internal.ts:1220"
   },
   {
    "service": "safety",
@@ -366065,7 +366072,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/internal.ts:1274"
+   "source": "services/care/safety/internal.ts:1275"
   },
   {
    "service": "safety",
@@ -366152,7 +366159,7 @@
      "id"
     ]
    },
-   "source": "services/care/safety/internal.ts:478"
+   "source": "services/care/safety/internal.ts:479"
   },
   {
    "service": "safety",
@@ -366193,7 +366200,7 @@
      "written"
     ]
    },
-   "source": "services/care/safety/internal.ts:818"
+   "source": "services/care/safety/internal.ts:819"
   },
   {
    "service": "safety",
@@ -366225,7 +366232,7 @@
      "withConsent"
     ]
    },
-   "source": "services/care/safety/internal.ts:933"
+   "source": "services/care/safety/internal.ts:934"
   },
   {
    "service": "safety",
@@ -366269,7 +366276,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:901"
+   "source": "services/care/safety/internal.ts:902"
   },
   {
    "service": "safety",
@@ -366408,7 +366415,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:850"
+   "source": "services/care/safety/family.ts:900"
   },
   {
    "service": "safety",
@@ -371080,7 +371087,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:1089"
+   "source": "services/care/safety/family.ts:1139"
   },
   {
    "service": "safety",
@@ -371171,7 +371178,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:1059"
+   "source": "services/care/safety/family.ts:1109"
   },
   {
    "service": "safety",
@@ -371327,7 +371334,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1221"
+   "source": "services/care/safety/coach.ts:1230"
   },
   {
    "service": "safety",
@@ -373245,7 +373252,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:624"
+   "source": "services/care/safety/family.ts:674"
   },
   {
    "service": "safety",
@@ -375155,7 +375162,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:658"
+   "source": "services/care/safety/family.ts:708"
   },
   {
    "service": "safety",
@@ -377899,7 +377906,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1448"
+   "source": "services/care/safety/coach.ts:1457"
   },
   {
    "service": "safety",
@@ -379759,7 +379766,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:935"
+   "source": "services/care/safety/family.ts:985"
   },
   {
    "service": "safety",
@@ -379815,7 +379822,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:964"
+   "source": "services/care/safety/family.ts:1014"
   },
   {
    "service": "safety",
@@ -380380,7 +380387,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:1130"
+   "source": "services/care/safety/coach.ts:1139"
   },
   {
    "service": "safety",
@@ -380668,7 +380675,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:1003"
+   "source": "services/care/safety/family.ts:1053"
   },
   {
    "service": "safety",
@@ -380937,7 +380944,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:908"
+   "source": "services/care/safety/family.ts:958"
   },
   {
    "service": "safety",
@@ -381299,7 +381306,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:969"
+   "source": "services/care/safety/coach.ts:978"
   },
   {
    "service": "safety",
@@ -381522,7 +381529,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:546"
+   "source": "services/care/safety/family.ts:596"
   },
   {
    "service": "safety",
@@ -381626,7 +381633,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:461"
+   "source": "services/care/safety/family.ts:504"
   },
   {
    "service": "safety",
@@ -382408,7 +382415,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:711"
+   "source": "services/care/safety/coach.ts:714"
   },
   {
    "service": "safety",
@@ -385171,7 +385178,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:596"
+   "source": "services/care/safety/family.ts:646"
   },
   {
    "service": "safety",

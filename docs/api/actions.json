@@ -87978,7 +87978,7 @@
    },
    "output": {
     "type": "ReleasingGuardiansWire",
-    "hash": "5e00aef604ec"
+    "hash": "0633c6f3df9e"
    },
    "source": "services/academy/people/internal.ts"
   },
@@ -95258,9 +95258,7 @@
    "risk": "L4",
    "riskSource": "unknown",
    "idempotency": "none",
-   "audit": [
-    "pickup_code.cancelled"
-   ],
+   "audit": [],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -95760,7 +95758,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireGuardian"
+    "requireGuardian",
+    "requireIssuableInPeople"
    ],
    "roleGates": [],
    "risk": "L4",

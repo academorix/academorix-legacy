@@ -38193,6 +38193,8 @@
   "status.banner.details": "स्थिति पेज पर विवरण",
   "error.code.safety_pickup_code_no_longer_valid": "यह कोड अब मान्य नहीं है।",
   "error.code.safety_pickup_check_unavailable": "अभी पिकअप की जाँच नहीं हो सकती। बच्चे को अपने पास रखें और पिकअप प्रभारी को कॉल करें।",
+  "error.code.safety_pickup_code_not_allowed": "इस व्यक्ति के लिए पिकअप कोड जारी नहीं किया जा सकता। अकादमी से संपर्क करें।",
+  "error.code.safety_pickup_code_unavailable": "अभी पिकअप कोड जारी नहीं किए जा सकते। एक मिनट बाद फिर से कोशिश करें।",
   "mobile.labels.authState.suspended": "पुष्टि ज़रूरी है",
   "console.people.guardianReturn.category.removed": "अकादमी से हटाया गया",
   "console.people.guardianReturn.category.left": "अकादमी छोड़ दी",

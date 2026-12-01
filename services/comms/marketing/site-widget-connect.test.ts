@@ -91,7 +91,7 @@ describe("asking to connect (public)", () => {
     expect(r.code).toMatch(WIDGET_CONNECT_SECRET_PATTERN);
     expect(r.poll).toMatch(WIDGET_CONNECT_SECRET_PATTERN);
     expect(r.code).not.toBe(r.poll);
-    expect(r.approveUrl).toMatch(/\/connect\/wordpress\?code=/);
+    expect(r.approveUrl).toMatch(/\/connect\/wordpress#code=/);
     expect(r.approveUrl.endsWith(`code=${r.code}`)).toBe(true);
     const minutes = (Date.parse(r.expiresAt) - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(9.5);
@@ -99,7 +99,7 @@ describe("asking to connect (public)", () => {
     expect(await poll(r)).toEqual({ state: "pending" });
     // Shopify has its own page.
     expect((await ask("shop.elitesports.example", "shopify")).approveUrl).toMatch(
-      /\/connect\/shopify\?code=/,
+      /\/connect\/shopify#code=/,
     );
   });
 

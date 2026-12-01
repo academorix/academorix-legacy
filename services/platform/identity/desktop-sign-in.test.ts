@@ -1045,7 +1045,7 @@ describe("ending the desktop session", () => {
     await identity.forgotPassword({ email: s.email, locale: "en" });
     const link = devOutboxEntry(s.email);
     expect(link?.kind).toBe("reset_password");
-    const token = new URL(link!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(link!.url).hash.slice(1)).get("token")!;
     await identity.resetPassword({
       token,
       newPassword: `${randomBytes(18).toString("base64url")} long passphrase`,

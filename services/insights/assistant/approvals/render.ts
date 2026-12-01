@@ -170,7 +170,8 @@ export function approvalLinkUrl(base: string, id: string, signature: string): st
   if (origin.username || origin.password) return null;
   const url = new URL("/ai/approve", origin.origin);
   url.searchParams.set("c", id);
-  url.searchParams.set("s", signature);
+  // ACA-2952: the signature is the credential: it rides in the fragment, never the query.
+  url.hash = new URLSearchParams({ s: signature }).toString();
   return url.toString();
 }
 

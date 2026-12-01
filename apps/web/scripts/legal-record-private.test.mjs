@@ -37,7 +37,8 @@ const RECORD = "docs/legal/v2.2/approval-record.html";
 const RECORD_BYTES = 107586;
 const RECORD_SHA256 = "11fcd0a3ff0627d1cc9063291f342df03f4bd1d197dfb4f2ca91c2d31d5f8e2b";
 
-const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
+const git = (...args) =>
+  execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
 /**
@@ -91,6 +92,11 @@ test("1: only the generator, the legal modules and the tests name the v2.2 folde
     "apps/web/scripts/company-name.test.mjs",
     "apps/web/scripts/legal-record-private.test.mjs",
     "apps/web/scripts/legal-v22.test.mjs",
+    // Two later tests name the folder only to skip or quote it, never to read or copy it: the
+    // no-VAT-claims check leaves published legal versions alone, and the DPIA surface test checks
+    // the addendum cites the folder.
+    "packages/figentra/i18n/src/check/no-vat-claims.test.ts",
+    "services/insights/assistant/security/dpia-surface.test.ts",
     "tools/scripts/legal-v22.mjs",
   ]);
   // A whole-folder copy or serve of the legal folders (CI path filters on docs/** only trigger runs).

@@ -12,6 +12,12 @@
  * RadioButtonGroup) instead of a select. The visitor's choice in the hero's picker
  * (`contact-audience.ts`) fills the topic while they have not picked one themself, with a note
  * saying so; "Worried about a child" shows the safeguarding notice above the fields.
+ *
+ * Cloudflare Turnstile (ACA-2952 wave 2): while the server hands a site key (`GET
+ * /api/forms/contact`, switch `CONTACT_TURNSTILE`, off everywhere), each send asks for one fresh
+ * single-use token (action `contact`, interaction-only, in the box above the button) and posts it
+ * as `turnstileToken`. No token (script blocked, error, timeout) means nothing is sent and the form
+ * shows its error state; without a site key nothing loads from Cloudflare.
  */
 import { Check, TriangleExclamation } from "@gravity-ui/icons";
 import {
@@ -26,7 +32,7 @@ import {
 } from "@heroui/react";
 import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { postForm } from "@/lib/forms/post";
 import { localeOfPath, localePath } from "@/lib/i18n/locale";
@@ -42,6 +48,11 @@ import { More } from "../../kit/base";
 import { clock, FieldNote, FormBanner, RetryIcon, StateTile } from "../../kit/form-states";
 import { fromAnswer, useLandForm } from "../../kit/use-land-form";
 import { Honeypot } from "../../util/honeypot";
+import {
+  contactSiteKey,
+  CONTACT_TURNSTILE_ACTION,
+  turnstileToken,
+} from "../../help-chat/turnstile";
 import { useContactAudience } from "./contact-audience";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -81,10 +92,36 @@ export function ContactForm({
   const bannerId = useId();
   const presetId = useId();
   const st = copy.states;
+  // The Turnstile site key while the check is on (null: no widget, nothing loads).
+  const [siteKey, setSiteKey] = useState<string | null>(null);
+  const checkBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let live = true;
+    void contactSiteKey().then((k) => {
+      if (live) setSiteKey(k);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const form = useLandForm<Values, keyof FormServerCopy>({
     empty: EMPTY,
     validate: (v) => validate(v, common, copy),
-    post: async (v) => fromAnswer(await postForm("/api/forms/contact", v)),
+    post: async (v) => {
+      if (!siteKey) return fromAnswer(await postForm("/api/forms/contact", v));
+      const box = checkBox.current;
+      const token = box
+        ? await turnstileToken({
+            siteKey,
+            box,
+            locale: localeOfPath(window.location.pathname),
+            action: CONTACT_TURNSTILE_ACTION,
+          })
+        : null;
+      // Fail closed: no token, nothing is sent; "try again" asks Cloudflare for a new one.
+      if (!token) return { kind: "failed", failure: "deliveryFailed" };
+      return fromAnswer(await postForm("/api/forms/contact", { ...v, turnstileToken: token }));
+    },
   });
   const { values, errors, submitted, done, pending, failure, trap } = form.state;
   const { successRef, left, limited, resting } = form;
@@ -293,6 +330,8 @@ export function ContactForm({
         <TextArea placeholder={copy.messagePlaceholder} rows={4} />
         <FieldError>{errors.message ? <FieldNote>{errors.message}</FieldNote> : null}</FieldError>
       </TextField>
+      {/* Cloudflare draws the check here only when it needs the visitor to act (ACA-2952). */}
+      {siteKey ? <div ref={checkBox} className="flex justify-center empty:hidden" /> : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/*
           Ready: the page's one lime action, always enabled (an empty submit shows the field notes).

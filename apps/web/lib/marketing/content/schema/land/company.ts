@@ -172,11 +172,15 @@ export interface CompanyWeek {
  * where personal data is stored. `strip` draws them as the About page's ruled strip under a
  * section head; `columns` as the contact page's three columns, each with an icon on its tile;
  * `grid` as cards with the title in display type (About "Where Academorix stands today": a
- * number in the title rolls once into place).
+ * number in the title rolls once into place), each with its thumbnail (ACA-2945). `flight` (the contact
+ * page, ACA-2941, board ContactMap B): the night-flight map from the visitor's time zone to our office
+ * in Dubai, its instruments and the facts under it.
  */
 export interface CompanyFactsSection extends SectionBase {
   _type: "companyFacts";
-  layout?: "strip" | "columns" | "grid" | "place";
+  layout?: "strip" | "columns" | "grid" | "place" | "flight";
+  /** The night-flight map's words (layout `flight`). */
+  flight?: CompanyFlight;
   /** The plate's caption (layout `place`): the place in words, so the drawing can stay decorative. */
   place?: {
     title: string;
@@ -193,7 +197,66 @@ export interface CompanyFactsSection extends SectionBase {
     link?: LinkRef;
     /** The working week under the body (layout `place`). */
     week?: CompanyWeek;
+    /**
+     * The card's thumbnail (layout `grid`, ACA-2945): a drawing of the brand set, decorative (the
+     * title says the fact).
+     */
+    illustration?: BrandIllustrationName;
+    /** A second, quieter line under the body (layout `flight`: the local options under "Where we work"). */
+    note?: string;
   }[];
+}
+
+/**
+ * The words of the Contact page's night-flight map (layout `flight`, ACA-2941). The map, the marks
+ * and the instruments are drawn by code (`components/land/sections/company/flight*.tsx`); every word
+ * comes from here, so it is translated like the rest of the page. `{n}`, `{origin}` and `{distance}`
+ * are filled in by code (Latin digits).
+ */
+export interface CompanyFlight {
+  /** The screen's name, read out ("Where we are: a flight map to our office in Dubai"). */
+  screenLabel: string;
+  /** The map, read out, when there is no route (a Gulf time zone, or one the map does not know). */
+  mapHome: string;
+  /** The map, read out, with a route: `{origin}` (a region's name) and `{distance}` (km). */
+  mapRoute: string;
+  /** Our office's mark: the place ("Dubai") and what it is ("Our office"). */
+  dubai: string;
+  office: string;
+  /** Academy data's mark: the place ("Doha") and what it is ("Academy data stored"). */
+  doha: string;
+  stored: string;
+  /** Under the route's start ("Your time zone"). */
+  yourZone: string;
+  /** The chip on the map ("Gulf time, GMT+4"). */
+  gulfTime: string;
+  /** The status chip: a working day, or the weekend and when we reply. */
+  working: string;
+  weekend: string;
+  /** The instruments: a term and its value each. */
+  destination: string;
+  destinationValue: string;
+  timeIn: string;
+  /** Dubai's zone under its time ("GMT+4"). */
+  zone: string;
+  yourTime: string;
+  /** The difference's term: Dubai ahead of, behind or the same as the visitor. */
+  ahead: string;
+  behind: string;
+  same: string;
+  /** The difference's value, `{n}` the signed hours ("{n} h"). */
+  hours: string;
+  distance: string;
+  /** The distance's value, `{n}` the kilometres ("{n} km"). */
+  km: string;
+  reply: string;
+  replyValue: string;
+  /** Our working week, Monday first: the reply's words and which days are working days. */
+  week: CompanyWeek;
+  /** Under the screen: where the route comes from, and that it stays on the device. */
+  privacy: string;
+  /** The quiet way to the form (a ghost button; the form keeps the page's one lime action). */
+  write: LinkRef;
 }
 
 /**

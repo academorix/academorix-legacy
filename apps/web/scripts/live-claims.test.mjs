@@ -54,6 +54,21 @@
  *      WhatsApp number reads live in staging and development, Coming in production, by the same
  *      `storeAddOnConfig` as its status). The nine Coming partner apps (the Ads connector, Meta,
  *      TikTok, QuickBooks, Xero, Odoo, Zendesk, Freshdesk, Tawk.to) are named so none can drop out;
+ *   4g. release notes (lt7, ACA-2971): a release note that names an app Coming in production carries
+ *      a dated correction line that names it; the apps and their names are generated from the
+ *      availability list (`comingInProduction`) and the catalogue's English names, never a hand list;
+ *   4h. academies in a country (ACA-2945 re-merge, ACA-2946): nothing on the landing says where
+ *      "our first academies train" with a country or region after it, in English, and no dictionary
+ *      (Arabic, Russian, the twelve) keeps such a line or the Contact page's dropped title ("From
+ *      the Emirates to the Gulf's academies"); on the About and Contact pages no served string, in
+ *      English, Arabic or Russian, puts academies in a country or region ("academies in Saudi
+ *      Arabia", "the Gulf's academies", "أكاديميات الخليج", "академиям Залива"). Nothing live shows
+ *      academies there, and the independent brand check allows KSA only as a local option; the
+ *      About place card is the approved board's, "Academies anywhere in the world" / the registered
+ *      name, United Arab Emirates, and the Contact title the board's worldwide line, "From the
+ *      Emirates to academies everywhere", in every language. Country names
+ *      are every ISO region's English, Arabic and Russian name (ICU, `Intl.DisplayNames`) plus the
+ *      short forms the landing writes (UAE, KSA, the Gulf);
  *   5. the guard fails on planted claims, and passes once production is configured or the owner
  *      allows a gate.
  *
@@ -811,6 +826,160 @@ function vatInvoiceClaims(roots, dict, lang, registered = VAT_REGISTERED) {
   return out;
 }
 
+/* ─── 4h. academies in a country (ACA-2945 re-merge, ACA-2946) ──────────────────────────────── */
+
+/** Every ISO region's name in one language (ICU), longest first; codes ICU cannot name are left out. */
+function regionNames(lang) {
+  const names = new Intl.DisplayNames([lang], { type: "region" });
+  const out = new Set();
+  const A = "A".charCodeAt(0);
+  for (let i = 0; i < 26; i++)
+    for (let j = 0; j < 26; j++) {
+      const code = String.fromCharCode(A + i, A + j);
+      let name;
+      try {
+        name = names.of(code);
+      } catch {
+        continue;
+      }
+      if (name && name !== code && !/unknown|неизвест|غير معروف/i.test(name)) out.add(name);
+    }
+  return [...out];
+}
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const alternation = (names) =>
+  [...new Set(names)]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRe)
+    .join("|");
+/** A Russian word without its case ending ("Саудовская" → "Саудовск"). */
+const ruStem = (word) => word.replace(/[аяеоыийьуюэ]+$/i, "");
+/**
+ * Russian names decline ("в Саудовской Аравии"): every word of a name without its ending, the words
+ * in order; a one-word name keeps at least four letters ("Мали", not "Мал").
+ */
+function ruName(name) {
+  const words = name.replace(/ё/g, "е").split(/\s+/).filter(Boolean);
+  if (words.length === 1) {
+    const stem = ruStem(words[0]);
+    return escapeRe(stem.length >= 4 ? stem : words[0]);
+  }
+  return words.map((w) => escapeRe(ruStem(w) || w)).join("\\S*\\s+");
+}
+
+const COUNTRY_EN = alternation([
+  ...regionNames("en"),
+  "UAE",
+  "KSA",
+  "Saudi",
+  "Emirati",
+  "the Emirates",
+  "Emirates",
+  "the Gulf",
+  "Gulf",
+  "GCC",
+  "the Middle East",
+  "Middle East",
+  "MENA",
+]);
+const COUNTRY_AR = alternation([
+  ...regionNames("ar"),
+  "الإمارات",
+  "الامارات",
+  "السعودية",
+  "الخليج",
+  "دول الخليج",
+  "الشرق الأوسط",
+]);
+/** Already patterns (stems joined by `\\S*\\s+`), so joined as they are, longest first. */
+const COUNTRY_RU = [
+  ...new Set([
+    ...regionNames("ru").map(ruName),
+    "ОАЭ",
+    "Объединенн\\S*\\s+Арабск",
+    "Эмират",
+    "Саудов",
+    "Залив",
+    "Египт",
+    "Ближн\\S*\\s+Восток",
+  ]),
+]
+  .sort((a, b) => b.length - a.length)
+  .join("|");
+
+/** "Our first academies train in <country>", anywhere on the landing (lt6's dropped line). */
+const FIRST_ACADEMIES_IN = new RegExp(
+  `\\bfirst academ(?:y|ies)\\s+(?:train|trains|play|plays|are|is|work|works|run|runs|based)\\b[^.!?;]*?\\b(?:in|across|throughout)\\s+(?:the\\s+)?(?:${COUNTRY_EN})\\b`,
+  "i",
+);
+/** Academies put in a country, per language (sentence by sentence). */
+const ACADEMIES_IN = {
+  en: [
+    new RegExp(
+      `\\bacadem(?:y|ies)\\b[^.!?;:]*?\\b(?:in|across|throughout|from|of)\\s+(?:the\\s+)?(?:${COUNTRY_EN})\\b`,
+      "i",
+    ),
+    // "UAE football academies"; never across a preposition ("From the Emirates to academies").
+    new RegExp(
+      `\\b(?:${COUNTRY_EN})(?:'s|’s)?\\s+(?:(?!(?:to|for|from|and|or|with|by)\\b)[\\w-]+\\s+)?academ(?:y|ies)\\b`,
+      "i",
+    ),
+  ],
+  ar: [
+    new RegExp(`أكاديمي[^.!؟؛:]*?\\s(?:في|عبر|من)\\s+(?:${COUNTRY_AR})`),
+    // "أكاديميات الخليج": the country as the noun's complement, no preposition.
+    new RegExp(`أكاديمي\\S*\\s+(?:${COUNTRY_AR})`),
+  ],
+  ru: [
+    new RegExp(`академи[^.!?;:]*?\\s(?:в|во|из|по|на)\\s+(?:${COUNTRY_RU})`, "i"),
+    // "к академиям Залива": the country in the genitive, no preposition.
+    new RegExp(`академи\\S*\\s+(?:${COUNTRY_RU})`, "i"),
+  ],
+};
+/**
+ * A sentence about where academy data is stored ("Academy data is stored in Qatar (Doha).") puts
+ * data in a country, not academies; the data-location guards check those words.
+ */
+const DATA_WORD = { en: /\bdata\b/i, ar: /بيانات/, ru: /данн/i };
+const sentencesOf = (text) => text.replace(/ё/g, "е").split(/(?<=[.!?؟;؛])\s+/);
+
+/** Served English strings of the landing that say where "our first academies train". */
+function firstAcademiesClaims(roots = ROOTS) {
+  const out = [];
+  for (const doc of roots)
+    for (const { path, text } of wordsOf(doc))
+      if (FIRST_ACADEMIES_IN.test(text))
+        out.push(`en ${doc?._id ?? doc?.path ?? "?"} ${path}: ${text}`);
+  return out;
+}
+
+/** Lines dropped for an academies-in-a-country claim that no dictionary may keep. */
+const DROPPED_LINES = new Set(["From the Emirates to the Gulf's academies"]);
+
+/** Dictionary entries (strings or marks, by English key) that keep a dropped line. */
+const dictionaryClaims = (dict, lang) =>
+  ["strings", "marks"].flatMap((part) =>
+    Object.keys(dict?.[part] ?? {})
+      .filter((en) => FIRST_ACADEMIES_IN.test(en) || DROPPED_LINES.has(en))
+      .map((en) => `${lang} ${part}: ${en}`),
+  );
+
+/** Served strings of a page (About, Contact) that put academies in a country, in one language. */
+function pageCountryClaims(doc, dict, lang) {
+  const shown = dict ? translate(doc, dict).value : doc;
+  const out = [];
+  for (const { path, text } of wordsOf(shown))
+    for (const sentence of sentencesOf(text))
+      if (!DATA_WORD[lang].test(sentence) && ACADEMIES_IN[lang].some((re) => re.test(sentence)))
+        out.push(`${lang} ${path}: ${text}`);
+  return out;
+}
+
+const ABOUT_DOC = ALL_DOCS.find((d) => d.path === "/about");
+const CONTACT_DOC = ALL_DOCS.find((d) => d.path === "/contact");
+/** The Contact page's worldwide title (board ContactMap B, ACA-2941). */
+const CONTACT_TITLE = "From the Emirates to academies everywhere";
+
 /* ─── tests ───────────────────────────────────────────────────────────────────────────────── */
 
 test("each gate's production values are read from env-config.ts; the allow-list is the owner's", () => {
@@ -1042,6 +1211,115 @@ test("e-invoicing: a release note that names ZATCA carries its dated correction 
     ru: e.ru,
   }));
   assert.ok(changelogClaims(ZATCA, planted).length >= 2, "no correction, and ar/ru out of step");
+});
+
+/**
+ * Release notes name store apps (lt7, ACA-2971): every app Coming in production gets a release-note
+ * gate generated from the availability list (`comingInProduction`: the generated catalogue's
+ * production availability, the status source and the not-configured list), never a hand list. Its
+ * names are the app's English name in the catalogue and that name's head before " and " ("Payroll
+ * and WPS" is named "payroll" in a note). A note that names one keeps its history and carries a
+ * dated correction line that names it, in English, Arabic and Russian (`changelogClaims`).
+ */
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function appNamePattern(entry) {
+  const name = entry?.name?.en;
+  if (typeof name !== "string" || !name.trim()) return undefined;
+  const terms = [...new Set([name, name.split(/ and | & /)[0]])].map((t) => escapeRegExp(t.trim()));
+  return new RegExp(`\\b(?:${terms.join("|")})\\b`, "i");
+}
+
+function comingAppNoteGates(catalogue = STORE_CATALOGUE, store = STORE) {
+  const coming = comingInProduction(catalogue, store);
+  const entries = new Map((catalogue.entries ?? []).map((e) => [e.id, e]));
+  return [...coming].map((id) => ({ key: id, names: appNamePattern(entries.get(id)) }));
+}
+
+test("release notes: one that names an app Coming in production carries its dated correction (lt7)", () => {
+  const gates = comingAppNoteGates();
+  for (const gate of gates)
+    assert.ok(gate.names, `${gate.key}: Coming, but no name in the catalogue`);
+  for (const id of [...NINE_COMING, "payroll"])
+    assert.ok(
+      gates.some((g) => g.key === id),
+      `${id} dropped out of the Coming set`,
+    );
+  assert.deepEqual(
+    gates.flatMap((g) => changelogClaims(g)),
+    [],
+  );
+  // The 2026-10-13 note announces Payroll: it carries "Payroll is not available yet."
+  const payroll = CHANGELOG.find((e) => e.en.slug === "payroll-pos-family-invites");
+  assert.ok(
+    payroll.en.body.some((b) =>
+      b.children
+        .map((c) => c.text)
+        .join("")
+        .endsWith("Payroll is not available yet."),
+    ),
+  );
+});
+
+test("release notes: the generated gates fail on planted notes and planted Coming apps (lt7)", () => {
+  const strip = (doc) => ({
+    ...doc,
+    body: doc.body.filter(
+      (b) => !b.children.some((c) => /^Correction|^تصحيح|^Исправление/.test(c.text)),
+    ),
+  });
+  const gates = comingAppNoteGates();
+  const payroll = gates.find((g) => g.key === "payroll");
+  // Planted: the Payroll notes without their correction lines fail (en), and ar/ru fall out of step.
+  const planted = CHANGELOG.filter((e) => payroll.names.test(JSON.stringify(e.en))).map((e) => ({
+    en: strip(e.en),
+    ar: e.ar,
+    ru: e.ru,
+  }));
+  assert.ok(planted.length >= 2, "the 2026-10-13 note and Academorix 1.0 name payroll");
+  const claims = changelogClaims(payroll, planted);
+  assert.ok(claims.some((c) => c.includes("payroll-pos-family-invites") && c.includes("no dated")));
+  assert.ok(claims.some((c) => c.includes("(ar)")) && claims.some((c) => c.includes("(ru)")));
+  // Planted: a correction line that does not name the app does not count.
+  const other = planted.map((e) => ({
+    ...e,
+    en: {
+      ...e.en,
+      body: [
+        ...e.en.body,
+        {
+          children: [
+            { text: "Correction, 1 December 2026:", marks: ["strong"] },
+            { text: " Something else is not available yet." },
+          ],
+        },
+      ],
+    },
+  }));
+  assert.ok(changelogClaims(payroll, other).some((c) => c.includes("no dated correction")));
+  // Planted: an app turns Coming in production in the availability list; its gate is generated
+  // and the notes that name it without a correction fail.
+  const catalogue = {
+    entries: [
+      ...STORE_CATALOGUE.entries,
+      {
+        id: "plant-refunds",
+        name: { en: "Refunds and credit", ar: "x" },
+        availability: { production: { status: "coming" } },
+      },
+    ],
+  };
+  const plantGate = comingAppNoteGates(catalogue).find((g) => g.key === "plant-refunds");
+  assert.ok(plantGate, "a Coming app of the availability list gets a gate");
+  assert.ok(plantGate.names.test("Refunds show clearer states."), "named by its head");
+  assert.ok(changelogClaims(plantGate).length >= 1);
+  // An app with no name in the catalogue is reported, not skipped.
+  assert.equal(
+    comingAppNoteGates({
+      entries: [{ id: "nameless", availability: { production: { status: "coming" } } }],
+    }).find((g) => g.key === "nameless").names,
+    undefined,
+  );
 });
 
 test("the Coming-line check fails on planted lines (lt6)", () => {
@@ -1458,4 +1736,138 @@ test("the guard fails on planted claims and passes Coming, a configured producti
   assert.notEqual(withGa, ENV_CONFIG, "the plant found AD_CONVERSIONS");
   assert.equal(isLive(analytics), false, "no GA4 id in production today");
   assert.equal(isLive(analytics, withGa), true);
+});
+
+test("academies in a country: no 'first academies train in' a country anywhere, no dictionary keeps it (ACA-2945)", () => {
+  assert.deepEqual(firstAcademiesClaims(), []);
+  for (const [lang, dict] of [
+    ["ar", AR],
+    ["ru", RU],
+  ])
+    assert.deepEqual(dictionaryClaims(dict, lang), [], lang);
+  for (const lang of TWELVE) assert.deepEqual(dictionaryClaims(dictionaryOf(lang), lang), [], lang);
+});
+
+test("academies in a country: the About page puts academies in no country, in English, Arabic or Russian (ACA-2945)", () => {
+  assert.ok(ABOUT_DOC, "the About page is on the landing");
+  assert.deepEqual(pageCountryClaims(ABOUT_DOC, null, "en"), []);
+  assert.deepEqual(pageCountryClaims(ABOUT_DOC, AR, "ar"), []);
+  assert.deepEqual(pageCountryClaims(ABOUT_DOC, RU, "ru"), []);
+  // The approved board's place card is there (the check reads something).
+  const words = wordsOf(ABOUT_DOC).map((w) => w.text);
+  assert.ok(words.includes("Academies anywhere in the world"), "the place card's title");
+  assert.ok(words.includes("Built in the UAE, for academies everywhere."), "the worldwide lede");
+});
+
+test("academies in a country: the Contact page puts academies in no country, and its title is the worldwide line in every language (ACA-2945)", () => {
+  assert.ok(CONTACT_DOC, "the Contact page is on the landing");
+  assert.deepEqual(pageCountryClaims(CONTACT_DOC, null, "en"), []);
+  assert.deepEqual(pageCountryClaims(CONTACT_DOC, AR, "ar"), []);
+  assert.deepEqual(pageCountryClaims(CONTACT_DOC, RU, "ru"), []);
+  // The worldwide title is there (the check reads something), and every language translates it.
+  assert.ok(
+    wordsOf(CONTACT_DOC).some((w) => w.text === CONTACT_TITLE),
+    "the Contact title",
+  );
+  for (const [lang, dict] of [["ar", AR], ["ru", RU], ...TWELVE.map((l) => [l, dictionaryOf(l)])])
+    assert.ok(dict.strings?.[CONTACT_TITLE], `${lang}: the Contact title is translated`);
+});
+
+test("academies in a country: the guard fails on planted lines and passes the worldwide ones (ACA-2945)", () => {
+  const about = (...texts) => ({
+    _id: "page-about",
+    _type: "page",
+    path: "/about",
+    sections: [{ _type: "companyFacts", _key: "facts", items: texts.map((title) => ({ title })) }],
+  });
+  const lt6 = "Our first academies train in the United Arab Emirates and Saudi Arabia.";
+  assert.equal(firstAcademiesClaims([about(lt6)]).length, 1);
+  assert.equal(firstAcademiesClaims([about("Our first academies train in Qatar.")]).length, 1);
+  assert.equal(firstAcademiesClaims([about("Our first academies play in the Gulf.")]).length, 1);
+  assert.equal(firstAcademiesClaims([about("Where our first academies train.")]).length, 0);
+  assert.equal(dictionaryClaims({ strings: { [lt6]: "x" } }, "de").length, 1);
+  assert.equal(
+    dictionaryClaims({ strings: { "Where our first academies train.": "x" } }, "de").length,
+    0,
+  );
+
+  // English: academies put in a country fail, either way round.
+  for (const text of [
+    lt6,
+    "Academies in Saudi Arabia run on Academorix.",
+    "Trusted by academies across the Gulf.",
+    "Built for the Gulf's academies.",
+    "UAE academies use it every day.",
+  ])
+    assert.equal(pageCountryClaims(about(text), null, "en").length, 1, text);
+  // The worldwide lines, the registered name and the local options pass.
+  for (const text of [
+    "Built in the UAE, for academies everywhere.",
+    "Academies anywhere in the world",
+    "Figentra Technologies FZ-LLC, United Arab Emirates.",
+    "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.",
+    "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.",
+    "Family invoices follow each academy's own VAT status.",
+  ])
+    assert.equal(pageCountryClaims(about(text), null, "en").length, 0, text);
+
+  // Arabic and Russian, as served through a dictionary.
+  const shownIn = (en, tr, lang) =>
+    pageCountryClaims(about(en), { strings: { [en]: tr }, marks: {} }, lang).length;
+  assert.equal(
+    shownIn(
+      lt6,
+      "تتدرّب أولى أكاديمياتنا في الإمارات العربية المتحدة والمملكة العربية السعودية.",
+      "ar",
+    ),
+    1,
+  );
+  assert.equal(shownIn("Academies in the Gulf", "أكاديميات في الخليج", "ar"), 1);
+  assert.equal(
+    shownIn(
+      "Built in the UAE, for academies everywhere.",
+      "بُنيت في الإمارات، لأكاديميات في كل مكان.",
+      "ar",
+    ),
+    0,
+  );
+  assert.equal(
+    shownIn("Academies anywhere in the world", "أكاديميات في أي مكان في العالم", "ar"),
+    0,
+  );
+  assert.equal(
+    shownIn(
+      lt6,
+      "Наши первые академии тренируются в Объединённых Арабских Эмиратах и Саудовской Аравии.",
+      "ru",
+    ),
+    1,
+  );
+  assert.equal(shownIn("Academies in Qatar", "Академии в Катаре", "ru"), 1);
+  assert.equal(
+    shownIn(
+      "Built in the UAE, for academies everywhere.",
+      "Создано в ОАЭ для академий по всему миру.",
+      "ru",
+    ),
+    0,
+  );
+  assert.equal(shownIn("Academies anywhere in the world", "Академии в любой точке мира", "ru"), 0);
+
+  // The Contact title: the dropped Gulf line fails in each language, the worldwide one passes.
+  const OLD_TITLE = "From the Emirates to the Gulf's academies";
+  assert.equal(pageCountryClaims(about(OLD_TITLE), null, "en").length, 1);
+  assert.equal(pageCountryClaims(about(CONTACT_TITLE), null, "en").length, 0);
+  assert.equal(shownIn(OLD_TITLE, "من الإمارات إلى أكاديميات الخليج", "ar"), 1);
+  assert.equal(shownIn(CONTACT_TITLE, "من الإمارات إلى أكاديميات العالم", "ar"), 0);
+  assert.equal(shownIn(OLD_TITLE, "Из Эмиратов к академиям Залива", "ru"), 1);
+  assert.equal(shownIn(CONTACT_TITLE, "Из Эмиратов к академиям по всему миру", "ru"), 0);
+  assert.equal(dictionaryClaims({ strings: { [OLD_TITLE]: "x" } }, "ar").length, 1);
+  assert.equal(dictionaryClaims({ strings: {}, marks: { [OLD_TITLE]: "x" } }, "ar").length, 1);
+  assert.equal(dictionaryClaims({ strings: { [CONTACT_TITLE]: "x" } }, "ar").length, 0);
+  // Where academy data is stored is a data fact, not academies in a country.
+  const DATA = "Academy data is stored in Qatar (Doha).";
+  assert.equal(pageCountryClaims(about(DATA), null, "en").length, 0);
+  assert.equal(shownIn(DATA, "تُخزَّن بيانات الأكاديميات في قطر (الدوحة).", "ar"), 0);
+  assert.equal(shownIn(DATA, "Данные академий хранятся в Катаре (Доха).", "ru"), 0);
 });

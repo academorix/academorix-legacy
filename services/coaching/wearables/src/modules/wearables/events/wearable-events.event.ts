@@ -108,6 +108,12 @@ export interface FootbarWebhookReceived {
   sessionId: number | null;
   userId: number;
   eventTime: string;
+  /**
+   * A deauthorization only, flag on (ACA-2981): the sender's rate-limit network key (an IPv4
+   * address or an IPv6 /64, from limitNetworkOf), the key the intake miss rule counts by, so a
+   * revoke claim Footbar refutes counts as a path-token miss there. Never logged or written to a table.
+   */
+  network?: string | null;
 }
 
 /** @internal-job — only this service publishes and subscribes; exempt from event versioning. */

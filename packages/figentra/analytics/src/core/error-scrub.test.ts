@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { scrubBreadcrumb, scrubErrorEvent, scrubMessage, scrubUrl } from "./error-scrub";
-import { REDACTED } from "./redact";
+import { normalizePath, REDACTED } from "./redact";
 
 describe("scrubMessage", () => {
   it("redacts emails, person ids, dates and long digit runs", () => {
@@ -147,5 +147,67 @@ describe("scrubErrorEvent", () => {
     expect(e.breadcrumbs).toEqual([
       { category: "navigation", message: undefined, data: { to: "/athletes/:id" } },
     ]);
+  });
+});
+
+describe("ACA-2952: no link credential reaches analytics or error reports", () => {
+  const TOKEN = "fake-link-token-0123456789abcdef";
+
+  it("drops the fragment and the query of every credential link", () => {
+    for (const link of [
+      `/reset-password#token=${TOKEN}`,
+      `/reset-password?token=${TOKEN}`,
+      `/invite/accept#code=K7QM-4XPA`,
+      `/ai/approve?c=ap.1#s=${TOKEN}`,
+      `/ai/brief/stop#t=bs.${TOKEN}`,
+      `/security/wasnt-me#token=wm1.${TOKEN}`,
+      `/connect/wordpress#code=${TOKEN}`,
+      `/auth/magic#token=${TOKEN}`,
+      `/magic-link?token=${TOKEN}`,
+      `/support/enter?token=${TOKEN}`,
+    ])
+      expect(normalizePath(link), link).not.toContain(TOKEN.slice(0, 12));
+  });
+
+  it("turns a token in a path segment into :id, through a language prefix too (gap G1)", () => {
+    expect(normalizePath(`/join/${TOKEN}`)).toBe("/join/:id");
+    expect(normalizePath(`/ar/join/${TOKEN}`)).toBe("/ar/join/:id");
+    expect(normalizePath(`/s/${TOKEN}`)).toBe("/s/:id");
+    expect(normalizePath(`/pay/${TOKEN}`)).toBe("/pay/:id");
+    expect(normalizePath(`/ru/c/${TOKEN}`)).toBe("/ru/c/:id");
+    expect(normalizePath(`/live/${TOKEN}`)).toBe("/live/:id");
+    expect(normalizePath(`/delete-account/${TOKEN}`)).toBe("/delete-account/:id");
+    expect(normalizePath(`/invitation/${TOKEN}`)).toBe("/invitation/:id");
+    expect(normalizePath(`/~preview/${TOKEN}`)).toBe("/~preview/:id");
+    expect(normalizePath("/i/K7QM-4XPA")).toBe("/i/:id");
+    // An ordinary page is left as it is.
+    expect(normalizePath("/ai/approve")).toBe("/ai/approve");
+    expect(normalizePath("/teams/roster")).toBe("/teams/roster");
+  });
+
+  it("navigation breadcrumbs carry routes only, never a token (gap G2: the app's crumbs go through this)", () => {
+    const crumb = scrubBreadcrumb({
+      category: "navigation",
+      message: `join/${TOKEN}`,
+      data: { from: `/magic-link?token=${TOKEN}`, to: `/join/${TOKEN}`, params: { token: TOKEN } },
+    });
+    expect(JSON.stringify(crumb)).not.toContain(TOKEN.slice(0, 12));
+    expect(crumb?.data).toEqual({ from: "/magic-link", to: "/join/:id" });
+  });
+
+  it("a credential that reached a message, a URL or an event is redacted", () => {
+    expect(scrubMessage(`failed GET /reset-password?token=${TOKEN}&x=1`)).not.toContain(
+      TOKEN.slice(0, 12),
+    );
+    expect(scrubMessage(`at https://x.test/a#code=${TOKEN}`)).not.toContain(TOKEN.slice(0, 12));
+    expect(scrubUrl(`https://console.test/ai/approve?c=ap.1#s=${TOKEN}`)).toBe(
+      "https://console.test/ai/approve",
+    );
+    const event = scrubErrorEvent({
+      request: { url: `https://site.test/join/${TOKEN}?ref=x`, query_string: `token=${TOKEN}` },
+      exception: { values: [{ value: `no invite for /pay/${TOKEN}` }] },
+      breadcrumbs: [{ category: "navigation", data: { to: `/s/${TOKEN}` } }],
+    });
+    expect(JSON.stringify(event)).not.toContain(TOKEN.slice(0, 12));
   });
 });

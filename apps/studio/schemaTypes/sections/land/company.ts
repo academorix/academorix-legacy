@@ -207,11 +207,64 @@ export const companyFacts = defineSection(
   "Company facts (strip, columns, grid or place)",
   [
     str("layout", {
-      list: ["strip", "columns", "grid", "place"],
+      list: ["strip", "columns", "grid", "place", "flight"],
       radio: true,
       description:
-        "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon. Grid: cards with the title in display type (a number in it rolls once). Place: the drawn plate of where we are beside the facts (the contact page).",
+        "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon. Grid: cards with the title in display type (a number in it rolls once). Place: the drawn plate of where we are beside the facts (the contact page). Flight: the night-flight map from the visitor's time zone to our office in Dubai, its instruments and the facts under it (the contact page, ACA-2941).",
     }),
+    obj(
+      "flight",
+      [
+        str("screenLabel", { required: true, description: "The screen's name, read out." }),
+        text("mapHome", {
+          required: true,
+          rows: 2,
+          description: "The map, read out, with no route.",
+        }),
+        text("mapRoute", {
+          required: true,
+          rows: 2,
+          description: "The map, read out, with a route: keep {origin} and {distance}.",
+        }),
+        str("dubai", { required: true }),
+        str("office", { required: true, description: '"Our office".' }),
+        str("doha", { required: true }),
+        str("stored", { required: true, description: '"Academy data stored".' }),
+        str("yourZone", { required: true, description: '"Your time zone".' }),
+        str("gulfTime", { required: true, description: '"Gulf time, GMT+4".' }),
+        str("working", { required: true }),
+        str("weekend", { required: true }),
+        str("destination", { required: true }),
+        str("destinationValue", { required: true }),
+        str("timeIn", { required: true }),
+        str("zone", { required: true, description: '"GMT+4".' }),
+        str("yourTime", { required: true }),
+        str("ahead", { required: true }),
+        str("behind", { required: true }),
+        str("same", { required: true }),
+        str("hours", { required: true, description: 'Keep {n}: "{n} h".' }),
+        str("distance", { required: true }),
+        str("km", { required: true, description: 'Keep {n}: "{n} km".' }),
+        str("reply", { required: true }),
+        str("replyValue", { required: true }),
+        obj(
+          "week",
+          [
+            str("label", { required: true, description: "The week in words, read out." }),
+            objList(
+              "days",
+              "companyFlightWeekDay",
+              [str("name", { required: true }), bool("on", { description: "A working day." })],
+              { max: 7, preview: { select: { title: "name" } } },
+            ),
+          ],
+          { required: true, description: "Our working week, Monday first." },
+        ),
+        text("privacy", { required: true, rows: 2 }),
+        typed("write", "linkRef", { required: true }),
+      ],
+      { description: "Layout flight: the night-flight map's words; the map is drawn by code." },
+    ),
     obj(
       "place",
       [
@@ -246,6 +299,14 @@ export const companyFacts = defineSection(
           ],
           { description: "Layout place: the working week drawn as seven days." },
         ),
+        str("illustration", {
+          description:
+            "Layout grid: the card's thumbnail, a drawing of @academorix/brand/illustrations (decorative; the title says the fact).",
+        }),
+        text("note", {
+          rows: 2,
+          description: "Layout flight: a quieter line under the body (the local options).",
+        }),
       ],
       { required: true, max: 6, preview: { select: { title: "title", subtitle: "body" } } },
     ),

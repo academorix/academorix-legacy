@@ -3,11 +3,12 @@
 import { Archive, TrashBin } from "@gravity-ui/icons";
 import { Button, Spinner } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Cta } from "@/components/land/kit/cta";
 import { PayNotice } from "@/components/pay/pay-notice";
 import { confirmViewOf, type ConfirmView } from "@/lib/account-deletion/state";
+import { takeFragmentToken } from "@/lib/fragment-token";
 
 /**
  * The one step of `/delete-account/<token>` (ACA-2557): what deleting does, then "Delete my
@@ -58,7 +59,11 @@ export function ConfirmDeletion({
   home,
   requestPage,
 }: {
-  token: string;
+  /**
+   * The link's token. ACA-2952: null on the fragment form (`/delete-account#token=…`), whose token
+   * the server never sees: it is read here, in the browser, and taken out of the address bar.
+   */
+  token: string | null;
   labels: ConfirmDeletionLabels;
   /** Where "Keep my account" goes (the home page in this language). */
   home: string;
@@ -68,12 +73,24 @@ export function ConfirmDeletion({
   const [view, setView] = useState<ConfirmView>("ready");
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+  const [held, setHeld] = useState<string | null>(token);
+  useEffect(() => {
+    if (token) return;
+    const found = takeFragmentToken();
+    if (found) setHeld(found);
+    else setView("gone");
+  }, [token]);
 
   const press = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     setPending(true);
-    const next = await confirm(token);
+    if (!held) {
+      inFlight.current = false;
+      setPending(false);
+      return;
+    }
+    const next = await confirm(held);
     setView(next);
     setPending(false);
     // A wait or a failure can be pressed again; every other answer is final.

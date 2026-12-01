@@ -86,6 +86,14 @@
     height: 20px;
     font-size: 11px;
   }
+  /* a provider that is Coming: dimmed, its Coming chip in words beside it (never drawn as working) */
+  .tg-tile.is-coming {
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .tg-tile.is-coming .tg-tile-i {
+    opacity: 0.6;
+  }
 
   /* ── split: the problem and what Academorix provides ─────────────────────────────────────── */
   .tg-split-t.has-rule {
@@ -1134,4 +1142,555 @@
 [data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr .mm-sx {
   width: 520px !important;
   height: 556px !important;
+}
+
+/* ── reach stage: the Marketing hero A, "One yes, every channel" (ACA-2940; boards LandHeroMktADark,
+   LandHeroMktALight, LandHeroMktAPhone; components/land/sections/tours-grow/reach.tsx) ──────────────
+   Tokens only. Product cards: the surface and one hairline ring, no shadow; the composer keeps the
+   one floating shadow. One lime action in view stays the hero's Book a demo: the stage's lime is the
+   pulses, the unread dot and the last result bar, never an action. The desktop stage is the board's
+   712 x 600 at 1:1 (text never under 12 px); a column narrower than that shows the phone composition
+   (a container query on the scene). Light and dark come from the tokens; the stage mirrors in right
+   to left, its line layer as a whole. */
+@layer components {
+  .tg-hero-grid.has-reach {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    gap: 48px;
+  }
+  .tg-hero-scene.is-reach {
+    margin-inline-end: 0;
+    container-type: inline-size;
+  }
+  .tg-rc {
+    position: relative;
+    width: 712px;
+    height: 600px;
+    margin-inline-start: auto;
+  }
+  .tg-rc-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .tg-rc-layer > .tg-rc-card,
+  .tg-rc-layer > .tg-rc-chip {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: var(--w, auto);
+  }
+  /* the lines: drawn left to right in their own layer, which mirrors as a whole in right to left */
+  .tg-rc-lines {
+    position: absolute;
+    inset: 0;
+    direction: ltr;
+    pointer-events: none;
+  }
+  [dir="rtl"] .tg-rc-lines {
+    scale: -1 1;
+  }
+  .tg-rc-ln {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: var(--len);
+    height: 1.5px;
+    margin-block-start: -0.75px;
+    background: var(--border);
+    transform-origin: 0 50%;
+    rotate: var(--a);
+  }
+  /* one lime pulse per line; it rests near the tile (74 % of the line: 822 % of its own 9 %) */
+  .tg-rc-pulse {
+    position: absolute;
+    inset-inline-start: 0;
+    top: -0.75px;
+    width: 9%;
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--mark);
+    translate: 822% 0;
+  }
+  /* a "no" line: dashed, ending short of a chip, never on a channel */
+  .tg-rc-off {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: var(--len);
+    border-block-start: 1.5px dashed var(--muted);
+    opacity: 0.7;
+  }
+  .tg-rc-off .tg-rc-x {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: -7px;
+    width: 12px;
+    height: 12px;
+    translate: -50% 0;
+    color: var(--muted);
+  }
+
+  /* a product card */
+  .tg-rc-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--border);
+    font: 400 13px/1.4 var(--font-sans);
+  }
+  .tg-rc-card.is-float {
+    z-index: 2;
+    overflow: visible;
+    box-shadow:
+      0 0 0 1px var(--border),
+      var(--overlay-shadow);
+  }
+  .tg-rc-ic {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .tg-rc-th {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding-inline: 10px;
+    border-block-end: 1px solid var(--separator);
+    color: var(--muted);
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .tg-rc-th .tg-rc-ic {
+    color: var(--foreground);
+  }
+  .tg-rc-t {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font: 500 12px/1.3 var(--font-sans);
+  }
+  .tg-rc-cb {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+  }
+  .tg-rc-b {
+    font: 600 13px/1.3 var(--font-sans);
+  }
+  .tg-rc-m {
+    color: var(--muted);
+    font: 400 12px/1.4 var(--font-sans);
+  }
+  .tg-rc-m.is-strong {
+    color: var(--foreground);
+  }
+  .tg-rc-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .tg-rc-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .tg-rc-grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .tg-rc-app {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--night);
+    color: var(--volt);
+  }
+  .tg-rc-app .tg-rc-ic {
+    width: 13px;
+    height: 13px;
+  }
+  .tg-rc-num {
+    color: var(--foreground);
+    font: italic 900 44px/0.9 var(--font-display);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .tg-rc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding-inline: 8px 10px;
+    border-radius: 9999px;
+    background: var(--default);
+    color: var(--default-foreground);
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .tg-rc-chip .tg-rc-ic {
+    width: 13px;
+    height: 13px;
+  }
+  .tg-rc-chip.is-out {
+    background: transparent;
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .tg-rc-chip.is-ok {
+    align-self: flex-start;
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .tg-rc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--foreground);
+    font: 600 12.5px/1 var(--font-sans);
+  }
+  .tg-rc-link .tg-rc-ic {
+    width: 13px;
+    height: 13px;
+    color: var(--mark);
+  }
+
+  /* the composer */
+  .tg-rc-comp .tg-rc-cb {
+    gap: 10px;
+    padding: 14px;
+  }
+  .tg-rc-title {
+    font: 600 17px/1.25 var(--font-sans);
+  }
+  .tg-rc-said {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--muted);
+    font: 500 13px/1.3 var(--font-sans);
+  }
+  .tg-rc-checks {
+    gap: 6px;
+  }
+  .tg-rc-chk {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    font: 500 12.5px/1.35 var(--font-sans);
+  }
+  .tg-rc-chk .tg-rc-ic {
+    width: 16px;
+    height: 16px;
+  }
+  .tg-rc-chk.is-ok .tg-rc-ic {
+    color: var(--success);
+  }
+  .tg-rc-chk.is-out {
+    color: var(--muted);
+  }
+  .tg-rc-chk.is-guard .tg-rc-ic {
+    color: var(--mark);
+  }
+  .tg-rc-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--foreground);
+    font: 600 13px/1 var(--font-sans);
+  }
+
+  /* the channel tiles */
+  .tg-rc-lock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 10px 2px;
+  }
+  .tg-rc-clock {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font: 600 30px/1 var(--font-sans);
+    letter-spacing: -0.02em;
+  }
+  .tg-rc-noti {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 2px 8px;
+    align-items: start;
+    margin: 8px 10px 10px;
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--surface-secondary);
+  }
+  .tg-rc-noti > :not(.tg-rc-app) {
+    grid-column: 2;
+  }
+  .tg-rc-noti .tg-rc-app {
+    grid-row: 1 / span 3;
+  }
+  .tg-rc-from {
+    font: 600 12px/1.3 var(--font-sans);
+  }
+  .tg-rc-mail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding: 8px 10px;
+    border-block-end: 1px solid var(--separator);
+  }
+  .tg-rc-mail:last-child {
+    border-block-end: 0;
+  }
+  .tg-rc-mail.is-unread {
+    background: var(--surface-secondary);
+  }
+  .tg-rc-mail-from {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .tg-rc-subj {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tg-rc-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 9999px;
+    background: var(--mark);
+  }
+  .tg-rc-bubble {
+    padding: 8px 10px;
+    border-radius: 12px;
+    border-start-start-radius: 4px;
+    background: var(--surface-secondary);
+    font: 400 12.5px/1.4 var(--font-sans);
+  }
+  .tg-rc-crow {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+    font: 500 12px/1.2 var(--font-sans);
+  }
+  .tg-rc-crow b {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 600 12px/1.2 var(--font-sans);
+  }
+  .tg-rc-crow b.is-yes .tg-rc-ic {
+    color: var(--success);
+  }
+  .tg-rc-crow b.is-no {
+    color: var(--muted);
+  }
+  .tg-rc-sitehead {
+    padding: 8px 10px;
+  }
+  .tg-rc-url {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding-inline: 10px;
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    direction: ltr;
+    font: 500 12px/1 var(--font-sans);
+  }
+  .tg-rc-url .tg-rc-ic {
+    width: 12px;
+    height: 12px;
+  }
+  .tg-rc-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    margin: 0 10px 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-secondary);
+  }
+  .tg-rc-resrow {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tg-rc-res .tg-rc-num {
+    font-size: 40px;
+  }
+  .tg-rc-money {
+    unicode-bidi: isolate;
+    font: 700 17px/1.2 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .tg-rc-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 34px;
+  }
+  .tg-rc-bars i {
+    display: block;
+    width: 14px;
+    border-radius: 2px 2px 0 0;
+    background: var(--surface-tertiary);
+  }
+  .tg-rc-bars .is-1 {
+    height: 30%;
+  }
+  .tg-rc-bars .is-2 {
+    height: 52%;
+  }
+  .tg-rc-bars .is-3 {
+    height: 70%;
+  }
+  .tg-rc-bars .is-on {
+    height: 100%;
+    background: var(--mark);
+  }
+
+  /* the phone composition: the composer, a trunk, four tiles, the rest as chips */
+  .tg-rcp {
+    display: none;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  .tg-rcp-trunk {
+    position: relative;
+    height: 24px;
+    overflow: hidden;
+  }
+  .tg-rcp-trunk::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    width: 1.5px;
+    background: var(--border);
+  }
+  .tg-rcp-pulse {
+    position: absolute;
+    inset-inline-start: calc(50% - 1px);
+    top: 0;
+    width: 3.5px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--mark);
+    translate: 0 5px;
+  }
+  .tg-rcp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1.5px var(--border);
+  }
+  /* the phone's email tile shows the whole subject, on two lines: nothing cut */
+  .tg-rcp-grid .tg-rc-subj {
+    white-space: normal;
+  }
+  .tg-rcp-more {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .tg-rcp-lab {
+    width: 100%;
+  }
+  .tg-rcp-out {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block-start: 10px;
+  }
+  @container (max-width: 711.98px) {
+    .tg-rc {
+      display: none;
+    }
+    .tg-rcp {
+      display: block;
+    }
+  }
+  @media (max-width: 1099px) {
+    .tg-hero-grid.has-reach {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Arabic: the stage's words in the Arabic face, upright */
+  [lang="ar"]
+    :is(.tg-rc, .tg-rcp)
+    :is(
+      .tg-rc-th,
+      .tg-rc-t,
+      .tg-rc-b,
+      .tg-rc-m,
+      .tg-rc-from,
+      .tg-rc-chk,
+      .tg-rc-chip,
+      .tg-rc-btn,
+      .tg-rc-title,
+      .tg-rc-said,
+      .tg-rc-bubble,
+      .tg-rc-link,
+      .tg-rc-crow,
+      .tg-rc-crow b
+    ) {
+    font-family: var(--font-arabic);
+  }
+
+  /* on load, one lime pulse runs along each line, once; under reduced motion they sit at rest */
+  @media (prefers-reduced-motion: no-preference) {
+    .tg-rc-pulse {
+      animation: tg-rc-pulse calc(var(--motion-sweep) * 2) var(--ease-sweep)
+        calc(300ms + var(--d, 0ms)) 1 both;
+    }
+    .tg-rcp-pulse {
+      animation: tg-rcp-pulse calc(var(--motion-sweep) * 2) var(--ease-sweep) 300ms 1 both;
+    }
+  }
+}
+@keyframes tg-rc-pulse {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 822% 0;
+  }
+}
+@keyframes tg-rcp-pulse {
+  from {
+    translate: 0 -14px;
+  }
+  to {
+    translate: 0 5px;
+  }
 }

@@ -193,7 +193,7 @@ const devEntry = (email: string) =>
 export function devInviteToken(email: string): string | null {
   return devEntry(email)?.token ?? null;
 }
-/** LOCAL / TEST ONLY: the code the last invite email to `email` carried (`/i/<code>`). */
+/** LOCAL / TEST ONLY: the code the last invite email to `email` carried (`/invite/accept#code=<code>`). */
 export function devInviteCode(email: string): string | null {
   return devEntry(email)?.code ?? null;
 }
@@ -201,8 +201,13 @@ export function devInviteCode(email: string): string | null {
 /** Invitations open on the no-academy console host (`app.` in production, ADR 0014 §1). */
 const consoleUrl = (): string => envConfig().consoleUrl;
 
-/** The one link an invite email carries: the short code on our own host (ACA-2144). */
-export const inviteLink = (code: string): string => `${consoleUrl()}/i/${displayInviteCode(code)}`;
+/**
+ * The one link an invite email carries: the short code on our own host (ACA-2144), in the FRAGMENT
+ * (ACA-2952: never a path or query, so no server log, proxy or `Referer` sees it). An older email's
+ * `/i/<code>` still works: the console's Worker answers it with one no-store redirect to this form.
+ */
+export const inviteLink = (code: string): string =>
+  `${consoleUrl()}/invite/accept#${new URLSearchParams({ code: displayInviteCode(code) }).toString()}`;
 
 /** The stable refusal the apps map to "verify with UAE PASS first" (16.6). */
 export const VERIFIED_IDENTITY_REQUIRED = "verified identity required";

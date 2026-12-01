@@ -1,6 +1,7 @@
 /*
  * The page an email approval link opens (ACA-2724, services/insights/assistant/approvals):
- * `/ai/approve?c=<control id>&s=<signature>` on the academy's host. The person signs in the normal
+ * `/ai/approve?c=<control id>#s=<signature>` on the academy's host (ACA-2952: the signature in the
+ * fragment, held at boot by lib/link-credentials.ts; an old `&s=` link is redirected by the Worker). The person signs in the normal
  * way (a family member has no console role: the tab is flagged so sign-in keeps their session for
  * this page), sees the change the assistant proposed and presses the link's one control. Opening
  * the link changes nothing; the server checks everything (whose link, unused, unexpired, unedited).
@@ -13,8 +14,11 @@ export const AI_APPROVE_PATH = "/ai/approve";
 const CONTROL_ID = "ap\\.[A-Za-z0-9_-]{22}";
 const SIGNATURE = "[A-Za-z0-9_-]{43}";
 
-/** A post-sign-in destination that is this page with exactly its two values, in the link's order. */
-export const AI_APPROVE_NEXT = new RegExp(`^/ai/approve\\?c=${CONTROL_ID}&s=${SIGNATURE}$`);
+/**
+ * A post-sign-in destination that is this page with exactly its control id. ACA-2952: never the
+ * signature, which the link carries in its fragment and the page holds (lib/link-credentials.ts).
+ */
+export const AI_APPROVE_NEXT = new RegExp(`^/ai/approve\\?c=${CONTROL_ID}$`);
 
 /** The link's two values from the page's query string, or null when either is missing or malformed. */
 export function approvalLinkOf(search: string): { c: string; s: string } | null {
@@ -25,9 +29,9 @@ export function approvalLinkOf(search: string): { c: string; s: string } | null 
   return { c, s };
 }
 
-/** The page's own address for a link, for sign-in's `next`. */
+/** The page's own address for a link, for sign-in's `next`: the control id only (ACA-2952). */
 export function aiApprovePath(link: { c: string; s: string }): string | null {
-  const path = `${AI_APPROVE_PATH}?c=${link.c}&s=${link.s}`;
+  const path = `${AI_APPROVE_PATH}?c=${link.c}`;
   return AI_APPROVE_NEXT.test(path) ? path : null;
 }
 

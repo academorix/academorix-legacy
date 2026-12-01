@@ -2,7 +2,7 @@ import { notify } from "@/components/platform/notify";
 import type { ArrivalRow, ReceptionSession, VerifyPickupResult } from "@academorix/api";
 import { useDeskVerifyPickup } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { parsePickupQr } from "@academorix/domain";
+import { PICKUP_CODE_NO_LONGER_VALID, parsePickupQr } from "@academorix/domain";
 import { ShieldCheck, ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Notice } from "@/components/platform/notice";
@@ -78,6 +78,9 @@ function PickupBody({
   onClose: () => void;
 }) {
   const t = useT();
+  // safety's one neutral refusal (ACA-2769) is shown in the desk's language; any other reason as sent.
+  const reasonText = (reason: string) =>
+    reason === PICKUP_CODE_NO_LONGER_VALID ? t("console.rest.reception.codeNoLongerValid") : reason;
   const verify = useDeskVerifyPickup();
   const { session, row } = target;
   const [method, setMethod] = useState<Method>(row ? "person" : "code");
@@ -133,13 +136,13 @@ function PickupBody({
           t("console.rest.reception.released", {
             name: r.athleteName ?? t("console.rest.reception.athlete"),
           }),
-          { description: r.reason },
+          { description: reasonText(r.reason) },
         );
       else
         notify.danger(t("console.rest.reception.pickupBlocked"), {
           description: r.alerted
-            ? t("console.rest.reception.leadAlerted", { reason: r.reason })
-            : r.reason,
+            ? t("console.rest.reception.leadAlerted", { reason: reasonText(r.reason) })
+            : reasonText(r.reason),
         });
     } catch (e) {
       notify.danger(t("console.rest.reception.verifyFailed"), { description: errorText(e) });
@@ -180,7 +183,7 @@ function PickupBody({
                     : t("console.rest.reception.resultReleased")
                 }
               >
-                <p>{result.reason}</p>
+                <p>{reasonText(result.reason)}</p>
                 {blocked ? (
                   <p className="mt-1 font-medium">
                     {shown.alerted

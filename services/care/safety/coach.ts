@@ -10,6 +10,8 @@ import {
   checkStaffAssignment,
   checkStageAdvance,
   concernRaisedIntents,
+  PICKUP_CODE_NO_LONGER_VALID,
+  PICKUP_NOT_ON_LIST,
   currentStage,
   decidePickup,
   incidentReportedIntents,
@@ -25,12 +27,14 @@ import {
   validateConcern,
   validateIncidentDraft,
   type MedicalCardDecision,
+  type PickupDecision,
   type PickupPresentation,
   type SessionStage,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { files } from "~encore/clients";
 import { api, type APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
@@ -91,12 +95,21 @@ import {
   RecipientRow,
   StartRow,
   AthleteRow,
+  type Authorisation,
+  type Code,
 } from "./entities";
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
 import { notifyRtp } from "./rtp-notices";
 import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
+import {
+  isLiveCode,
+  isSuspendedPerson,
+  pickupLinkInPeople,
+  standingGuardians,
+  type PeoplePickupLink,
+} from "./pickup-standing";
 import {
   alertView,
   broadcastView,
@@ -191,6 +204,8 @@ async function rosterViews(
   const auths = allIds.length
     ? await em.find(AuthorisationRow, { athleteId: { $in: allIds as never[] }, revokedAt: null })
     : [];
+  // People added by a guardian who no longer stands are suspended: off the release list (ACA-2769).
+  const standing = await standingGuardians(em, allIds);
   const now = new Date();
   // Grouped once per athlete (a busy day lists the same children in many sessions).
   const authsOf = new Map<string, typeof auths>();
@@ -226,14 +241,16 @@ async function rosterViews(
             mediaConsent: mediaConsent(r.athleteId),
             declined: s.declined.includes(r.athleteId),
             // Names and state only — never phone numbers or codes.
-            pickupList: (authsOf.get(r.athleteId) ?? []).map((p) => ({
-              authorisationId: p.id as string,
-              name: p.name,
-              relationship: p.relationship,
-              isGuardian: p.isGuardian,
-              photoRef: p.photoRef ?? null,
-              state: authorisationState(toDomainAuth(p), now),
-            })),
+            pickupList: (authsOf.get(r.athleteId) ?? [])
+              .filter((p) => !isSuspendedPerson(p, standing.get(r.athleteId)))
+              .map((p) => ({
+                authorisationId: p.id as string,
+                name: p.name,
+                relationship: p.relationship,
+                isGuardian: p.isGuardian,
+                photoRef: p.photoRef ?? null,
+                state: authorisationState(toDomainAuth(p), now),
+              })),
           };
         })
         .sort((x, y) => x.name.localeCompare(y.name)),
@@ -471,7 +488,12 @@ export const pickupPersonPhoto = api(
         if (
           !authorisation?.photoRef ||
           !tryFromPublicId("file", authorisation.photoRef) ||
-          !s.roster.some((r) => r.athleteId === authorisation.athleteId)
+          !s.roster.some((r) => r.athleteId === authorisation.athleteId) ||
+          // A person suspended with the guardian who added them: no photo is served (ACA-2769).
+          isSuspendedPerson(
+            authorisation,
+            (await standingGuardians(em, [authorisation.athleteId])).get(authorisation.athleteId),
+          )
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
@@ -671,6 +693,116 @@ interface VerifyPickupRequest {
   presented: { kind: string; code?: string; authorisationId?: string; description?: string };
 }
 
+/**
+ * Defence in depth at the gate (ACA-2769): a release stands only on the word of a guardian who is
+ * STILL linked to the child. A code whose issuer (or a person whose adder) no longer stands in
+ * safety's read model is refused at once, and a live code from a removed issuer is cancelled; a
+ * release about to happen is checked again with people, the owner of guardian links, so a late,
+ * lost or stale-overtaken "unlinked" event cannot leave a removed guardian able to collect. The
+ * same people answer carries the link's pickup switch (`canPickUp`): a guardian whose pickup is
+ * off is never released, from the list, by a code naming them, or by a code they issued that names
+ * nobody (c1), nor through someone else: a pickup person they added, from the list or named by a
+ * code, and a code they issued naming a pickup person are refused while their pickup is off (c2).
+ * A people call that fails refuses (fail closed). The refusal is neutral: no reason, no name.
+ */
+async function stillStands(
+  em: Em,
+  tenantId: string,
+  athleteId: string,
+  presented: PickupPresentation,
+  decision: PickupDecision,
+  ctx: {
+    considered: Code | null;
+    auths: readonly Authorisation[];
+    at: Date;
+  },
+): Promise<PickupDecision> {
+  const neutral = (method: PickupDecision["method"], reason: string): PickupDecision => ({
+    outcome: "blocked",
+    reason,
+    method,
+    authorisation: null,
+    code: null,
+    alert: true,
+  });
+  const standing = (await standingGuardians(em, [athleteId])).get(athleteId);
+  // people's answer for one guardian of this child, asked once per guardian per decision; null:
+  // people did not answer (the gate refuses all the same).
+  const asked = new Map<string, Promise<PeoplePickupLink | null>>();
+  const ask = async (userId: string): Promise<PeoplePickupLink | null> => {
+    try {
+      return await pickupLinkInPeople(tenantId, userId, athleteId);
+    } catch (e) {
+      warn("pickup gate: people did not answer; refusing", {
+        tenant: tenantId,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+      return null;
+    }
+  };
+  const inPeople = async (userId: string | null | undefined): Promise<PeoplePickupLink | null> => {
+    if (!userId) return { linked: false, canPickUp: false };
+    let p = asked.get(userId);
+    if (!p) asked.set(userId, (p = ask(userId)));
+    return p;
+  };
+  // A guardian whose word releases the child must be linked AND have pickup on in people right now:
+  // the guardian released themself (their own row, from the list or named by a code, c1), and the
+  // guardian who ADDED a pickup person (c2: a guardian whose pickup is off is never released, and
+  // delegation is a release path). A failed call refuses (fail closed).
+  const mayCollect = async (userId: string | null | undefined): Promise<boolean> => {
+    const l = await inPeople(userId);
+    return !!l && l.linked && l.canPickUp;
+  };
+  const { considered: c, auths, at } = ctx;
+  if (presented.kind === "code" && c) {
+    const person = c.authorisationId
+      ? (auths.find((p) => p.id === c.authorisationId) ?? null)
+      : null;
+    const live = isLiveCode(c, at);
+    const issuerStands = !!standing?.has(c.issuedBy);
+    // The person a code names stands too: a guardian's own row only while that guardian stands
+    // (a code another guardian issued FOR a removed guardian, h1v), anyone else while not suspended.
+    const personStands =
+      !person ||
+      (person.isGuardian
+        ? !!person.guardianUserId && !!standing?.has(person.guardianUserId)
+        : !isSuspendedPerson(person, standing));
+    if (c.cancelledAt || (live && (!issuerStands || !personStands))) {
+      if (live && !issuerStands) c.cancelledAt = at;
+      return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
+    }
+    if (decision.outcome !== "released") return decision;
+    const issuer = await inPeople(c.issuedBy);
+    if (!issuer?.linked) {
+      // Only people's "no" cancels the code; a failed call refuses it this once.
+      if (issuer) c.cancelledAt = at;
+      return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
+    }
+    // A code that names nobody releases to whoever holds it, the issuer included (c1), and a code
+    // naming a pickup person hands the issuer's pickup to that person (c2): either stands only
+    // while the issuer's own pickup is on in people. Not cancelled: the switch can come back.
+    if ((!person || !person.isGuardian) && !issuer.canPickUp)
+      return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
+    // people decides for the named person as well: a guardian themself, or whoever added a pickup
+    // person (c2), linked with pickup on.
+    if (person && !(await mayCollect(person.isGuardian ? person.guardianUserId : person.addedBy)))
+      return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
+    return decision;
+  }
+  if (presented.kind === "person") {
+    const auth = auths.find((p) => p.id === presented.authorisationId) ?? null;
+    if (!auth) return decision;
+    if (isSuspendedPerson(auth, standing)) return neutral("list", PICKUP_NOT_ON_LIST);
+    if (decision.outcome !== "released") return decision;
+    // The guardian released themself, or the guardian who added this person (c2): linked in people
+    // with pickup on, right now.
+    if (!(await mayCollect(auth.isGuardian ? auth.guardianUserId : auth.addedBy)))
+      return neutral("list", PICKUP_NOT_ON_LIST);
+  }
+  return decision;
+}
+
 export const verifyPickup = api(
   {
     expose: true,
@@ -714,10 +846,16 @@ export const verifyPickup = api(
         let athleteId = req.athleteId ?? null;
         if (athleteId) fromPublicId("athlete", athleteId);
         if (!athleteId && hash) {
-          const live = (
-            await em.find(CodeRow, { codeHash: hash, usedAt: null, cancelledAt: null })
-          ).find((c) => roster.has(c.athleteId) && c.expiresAt > at);
-          athleteId = live?.athleteId ?? null;
+          const unused = (
+            await em.find(
+              CodeRow,
+              { codeHash: hash, usedAt: null },
+              { orderBy: { issuedAt: "desc" } },
+            )
+          ).filter((c) => roster.has(c.athleteId) && c.expiresAt > at);
+          // A live code first; else one cancelled within its life (a removed guardian's code,
+          // ACA-2769): refused below with the neutral answer, and the lead and guardians alerted.
+          athleteId = (unused.find((c) => !c.cancelledAt) ?? unused[0])?.athleteId ?? null;
         }
         if (athleteId && !roster.has(athleteId))
           throw coded.invalidArgument(
@@ -765,23 +903,32 @@ export const verifyPickup = api(
         }
         const x = await athleteOr404(em, athleteId);
         const auths = await em.find(AuthorisationRow, { athleteId: x.id as never });
-        const codeRows = hash
-          ? await em.find(CodeRow, { athleteId: x.id as never, codeHash: hash })
+        const matched = hash
+          ? await em.find(
+              CodeRow,
+              { athleteId: x.id as never, codeHash: hash },
+              { orderBy: { issuedAt: "desc" } },
+            )
           : [];
-        const decision = decidePickup({
+        // The code this presentation is about: the live one, else the newest with these digits.
+        const considered = matched.find((c) => isLiveCode(c, at)) ?? matched[0] ?? null;
+        let decision = decidePickup({
           athleteId: x.id as never,
           presented,
           authorisations: auths.map(toDomainAuth),
           // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
-          codes: codeRows.map((c) =>
-            toDomainCode(c, presented.kind === "code" ? presented.code : null),
-          ),
+          codes: considered
+            ? [toDomainCode(considered, presented.kind === "code" ? presented.code : null)]
+            : [],
           policy: settings.pickupPolicy,
           now: at,
         });
-        const usedRow = decision.code
-          ? (codeRows.find((c) => c.issuedAt.toISOString() === decision.code!.issuedAt) ?? null)
-          : null;
+        decision = await stillStands(em, a.tenantID, x.id, presented, decision, {
+          considered,
+          auths,
+          at,
+        });
+        const usedRow = decision.code ? considered : null;
         const collectorName =
           decision.authorisation?.name ??
           (presented.kind === "unknown"

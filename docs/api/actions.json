@@ -63832,7 +63832,7 @@
    },
    "output": {
     "type": null,
-    "hash": "66395f7a9921"
+    "hash": "b8602f386c69"
    },
    "source": "services/academy/people/internal.ts"
   },
@@ -71978,7 +71978,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireGuardian"
+    "requireGuardian",
+    "requirePickupOnInPeople"
    ],
    "roleGates": [],
    "risk": null,
@@ -73594,12 +73595,14 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireGuardian"
+    "requireGuardian",
+    "requirePickupOnInPeople"
    ],
    "roleGates": [],
    "risk": null,
    "idempotency": "required",
    "audit": [
+    "pickup_person.confirmed",
     "pickup_person.saved"
    ],
    "resource": null,
@@ -74188,7 +74191,9 @@
    "roleGates": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "pickup_codes.issuer_unlinked"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,

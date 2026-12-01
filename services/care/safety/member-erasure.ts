@@ -23,7 +23,9 @@ import { files } from "~encore/clients";
  *            also REVOKED (`revoked_at` = now, owner decision 21 Nov 2026, ACA-2018): the erased
  *            person is no longer an authorised pickup. The table has no reason column, so the
  *            reason ("account erased") is in the audit event only; a later sync of the kept
- *            guardian link leaves the row revoked (`linkGuardian`).
+ *            guardian link leaves the row revoked (`linkGuardian`). Every live pickup code the
+ *            erased person issued is CANCELLED (ACA-2769), and the people they added are
+ *            suspended at the gate (pickup-standing.ts).
  *            The unlinked login is remembered as `athletes.erased_login_user_id` (an id only), so
  *            medical's handler for the same event, which runs in no fixed order, can still tell the
  *            athlete themself from a guardian (`memberErasureLinks`).
@@ -100,7 +102,16 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
               AND (name <> ? OR phone IS NOT NULL OR photo_ref IS NOT NULL OR revoked_at IS NULL)`,
           [ERASED_NAME, t, u, ERASED_NAME],
         );
-        const total = directory + logins + pickup;
+        // Every live code the erased person issued is cancelled (ACA-2769): an erased guardian's
+        // word no longer stands at the gate. The people they added are suspended by the same rule
+        // (their own row is revoked above; `isSuspendedPerson`, pickup-standing.ts).
+        const codes = await n(
+          `UPDATE pickup_codes SET cancelled_at = now()
+            WHERE tenant_id = ?::uuid AND issued_by = ?::uuid
+              AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > now()`,
+          [t, u],
+        );
+        const total = directory + logins + pickup + codes;
         if (total > 0)
           await recordSystemAudit(tenantID, "Account erasure", {
             action: "safety_member.erased",
@@ -112,6 +123,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
               { field: "pickupRowsCleared", after: pickup, class: "internal" },
               { field: "pickupPhotosRemoved", after: photos.length, class: "internal" },
               { field: "pickupRowsRevoked", after: revoking ?? 0, class: "internal" },
+              { field: "pickupCodesCancelled", after: codes, class: "internal" },
             ],
             reason: REVOKE_REASON,
             dedupeKey: `safety.erased:${tenantID}:${msg.userId}`,

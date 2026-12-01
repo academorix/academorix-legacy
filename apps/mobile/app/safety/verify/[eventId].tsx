@@ -1,6 +1,11 @@
 import type { SafetyRosterRow, VerifyPickupResult } from "@academorix/api";
 import { useSessionSafety, useVerifyPickup } from "@academorix/api/react";
-import { PICKUP_CODE_LENGTH, type Id, type PickupPresentation } from "@academorix/domain";
+import {
+  PICKUP_CODE_LENGTH,
+  PICKUP_CODE_NO_LONGER_VALID,
+  type Id,
+  type PickupPresentation,
+} from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button, Label, Radio, RadioGroup, useThemeColor } from "heroui-native";
@@ -437,6 +442,11 @@ function ResultView({
   const { t } = useI18n();
   const released = r.outcome === "released";
   const who = r.collector;
+  // safety's one neutral refusal (ACA-2769) in the coach's language; any other reason as sent.
+  const reason =
+    r.reason === PICKUP_CODE_NO_LONGER_VALID
+      ? t("mobile.safety.verify.codeNoLongerValid")
+      : r.reason;
   const state = t(released ? "mobile.safety.verify.released" : "mobile.safety.verify.blocked");
   return (
     <ScrollView
@@ -450,7 +460,7 @@ function ResultView({
         accessibilityLabel={`${t("mobile.safety.verify.resultA11y", {
           state,
           athlete: r.athleteName ?? "",
-          reason: r.reason,
+          reason,
         })}${who ? `. ${t("mobile.safety.verify.collectorA11y", { name: who.name, relation: t(RELATIONSHIP_LABEL_KEYS[who.relationship]) })}` : ""}`}
         className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
       >
@@ -466,7 +476,7 @@ function ResultView({
           {state}
         </Title>
         {r.athleteName ? <DataNum className="text-center text-xl">{r.athleteName}</DataNum> : null}
-        <Text className="text-center font-body text-base text-foreground">{r.reason}</Text>
+        <Text className="text-center font-body text-base text-foreground">{reason}</Text>
       </View>
 
       {who ? (

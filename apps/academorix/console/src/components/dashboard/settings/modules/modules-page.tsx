@@ -1,19 +1,32 @@
 import {
   MODULE_FLAGS,
   MODULE_KEYS,
+  moduleInstall,
+  registerOf,
   SETTINGS_FORM,
+  type ModuleInstall,
   type ModuleKey,
+  type ModuleRequirementStatus,
   type SettingKey,
   type SettingsScopeSelector,
 } from "@academorix/api";
 import {
   useAcademyAiFeatures,
   useEffectiveSettings,
+  useGoLiveRequirements,
   useLoadedMemberConfig,
   useSettingsScopes,
 } from "@academorix/api/react";
 import { AI_PERMISSIONS } from "@academorix/domain";
-import { CircleCheck, CircleMinus, Plus } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleMinus,
+  Clock,
+  Hourglass,
+  Persons,
+  Plus,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Label, SearchField, Switch } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, useMemo, useState } from "react";
@@ -22,6 +35,7 @@ import { Link, useParams } from "react-router";
 import { NAV_ITEMS } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { ShortcutKbd, StatusChip } from "@/components/platform";
+import type { StatusTone } from "@/components/platform/status";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useCanOpen } from "@/functions/access.function";
 import { moduleOn } from "@/functions/config.function";
@@ -44,6 +58,7 @@ import {
   moduleRows,
   moduleSettingKeys,
   moduleState,
+  requirementHref,
   type ModuleRow,
   type ModuleState,
 } from "./model";
@@ -57,6 +72,13 @@ import {
  * settings framework (`modules.<key>` and each module's keys) and the academy's AI switches. The
  * switch is a real control only for whoever the settings service lets edit `modules.<key>`
  * (Academorix operators); everyone else sees the state and why.
+ *
+ * ACA-2564: every module is installed. Its state reads the switch together with the Requirements
+ * centre (`moduleInstall` over `GET /tenancy/requirements`, owners and admins): a switched-on module
+ * that still owes a blocking requirement says "Installed, needs setup", one waiting for Academorix's
+ * own part says "Coming", and its page lists each requirement with where it stands and a link to
+ * its row in the centre. Nothing is ticked that the server did not answer done; a reader who can't
+ * see the centre sees "can't check", and the server still enforces every gate.
  */
 
 const ROW =
@@ -69,8 +91,21 @@ function useModuleLabel() {
   return (k: ModuleKey) => t.dynamic(`setting.modules.${k}`, MODULE_FLAGS[k].label);
 }
 
+/** A module's state chip: an icon and a word, never colour alone. */
 function StateChip({ state }: { state: ModuleState }) {
   const { t } = useI18n();
+  if (state === "needsSetup")
+    return (
+      <StatusChip
+        icon={TriangleExclamation}
+        label={t("console.settings.modules.state.needsSetup")}
+        tone="warning"
+      />
+    );
+  if (state === "coming")
+    return (
+      <StatusChip icon={Clock} label={t("console.settings.modules.state.coming")} tone="default" />
+    );
   return state === "on" ? (
     <StatusChip icon={CircleCheck} label={t("console.settings.modules.state.on")} tone="success" />
   ) : (
@@ -95,23 +130,39 @@ export function ModulesSettingsPage() {
   // Re-read when the live module list changes (Member Config refresh).
   useLiveModulesVersion();
   const planModules = config && config.plan.status === "ok" ? config.plan.modules : null;
+  // The Requirements centre (owners and admins): read only by whoever may open it; anyone else
+  // gets no register, so a requirement reads "can't check", never done.
+  const canOpen = useCanOpen();
+  const centre = useGoLiveRequirements(canOpen("/settings/requirements"));
+  const register = registerOf(centre.data?.items);
+  const installs = new Map<ModuleKey, ModuleInstall>(
+    MODULE_KEYS.map((k) => [
+      k,
+      moduleInstall(k, {
+        switchedOn: moduleOn(k),
+        inPlan: planModules ? planModules.includes(k) : null,
+        register,
+      }),
+    ]),
+  );
   const rows = moduleRows(
     MODULE_KEYS,
     moduleLabel,
-    (k) => moduleState(k, moduleOn(k), planModules),
+    (k) => moduleState(k, moduleOn(k), planModules, installs.get(k)?.state),
     locale,
   );
   const [query, setQuery] = useState("");
   const shown = filterModuleRows(rows, query);
   const selected = moduleFromParam(params.module, MODULE_KEYS) ?? rows[0]?.key ?? null;
   const row = rows.find((r) => r.key === selected) ?? null;
+  const install = row ? (installs.get(row.key) ?? null) : null;
 
   return (
     <SettingsPage itemId="modules" title={label("settings.item", "modules", "Modules")}>
       <div className="grid gap-4 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
         <ModuleList active={selected} query={query} rows={shown} onQuery={setQuery} />
         <div className="flex min-w-0 flex-col gap-4">
-          {row ? <ModuleDetail key={row.key} row={row} /> : null}
+          {row ? <ModuleDetail key={row.key} install={install} row={row} /> : null}
         </div>
       </div>
     </SettingsPage>
@@ -174,7 +225,7 @@ function ModuleList({
   );
 }
 
-function ModuleDetail({ row }: { row: ModuleRow }) {
+function ModuleDetail({ row, install }: { row: ModuleRow; install: ModuleInstall | null }) {
   const scopes = useSettingsScopes();
   const tenant: SettingsScopeSelector | null = (scopes.data ?? []).some(
     (o) => o.selector === "tenant",
@@ -191,6 +242,7 @@ function ModuleDetail({ row }: { row: ModuleRow }) {
     <>
       <h2 className="type-h3 m-0">{row.label}</h2>
       <SwitchCard byKey={byKey} loading={loading} row={row} scope={tenant} />
+      {install ? <RequirementsCard install={install} /> : null}
       <ModuleSettingsCard
         byKey={byKey}
         failed={scopes.isError || settings.isError}
@@ -248,7 +300,11 @@ function SwitchCard({
   return (
     <SettingsCard title={title}>
       <div className="flex flex-col gap-2 px-4 py-3">
-        <Switch aria-describedby={noteId} isDisabled isSelected={row.state === "on"}>
+        <Switch
+          aria-describedby={noteId}
+          isDisabled
+          isSelected={row.state === "on" || row.state === "needsSetup"}
+        >
           <Switch.Content>
             <Switch.Control>
               <Switch.Thumb />
@@ -271,6 +327,73 @@ function SwitchCard({
           ) : null}
         </p>
       </div>
+    </SettingsCard>
+  );
+}
+
+/** The chip of one requirement's status: an icon and a word, never colour alone. */
+const REQUIREMENT_CHIP: Readonly<
+  Record<ModuleRequirementStatus, { icon: typeof CircleCheck; tone: StatusTone }>
+> = {
+  met: { icon: CircleCheck, tone: "success" },
+  to_do: { icon: TriangleExclamation, tone: "warning" },
+  in_review: { icon: Hourglass, tone: "accent" },
+  not_owed: { icon: CircleMinus, tone: "default" },
+  coming: { icon: Clock, tone: "default" },
+  coverage: { icon: Persons, tone: "default" },
+  unknown: { icon: CircleMinus, tone: "default" },
+};
+
+/**
+ * ACA-2564: what a module waits for, each with where it stands (the server's answers only) and,
+ * while the academy still owes it, a link to its row in the Requirements centre. A requirement
+ * that doesn't hold the module back says "Optional"; the families' consents are theirs to give.
+ */
+function RequirementsCard({ install }: { install: ModuleInstall }) {
+  const { t } = useI18n();
+  const canOpen = useCanOpen();
+  const title = t("console.settings.modules.requirements.title");
+  return (
+    <SettingsCard
+      flush
+      helper={install.unverified ? t("console.settings.modules.requirements.unknown") : undefined}
+      title={title}
+    >
+      {install.requirements.length ? (
+        <SettingsRows>
+          {install.requirements.map((r) => {
+            const name = t.dynamic(
+              `console.settings.modules.requirements.item.${r.requirement.id}`,
+              r.requirement.id,
+            );
+            const chip = REQUIREMENT_CHIP[r.status];
+            const href = requirementHref(r);
+            return (
+              <SettingsRow
+                key={r.requirement.id}
+                description={
+                  r.requirement.blocks
+                    ? undefined
+                    : t("console.settings.modules.requirements.optional")
+                }
+                title={name}
+                to={href && canOpen("/settings/requirements") ? href : undefined}
+                trailing={
+                  <StatusChip
+                    icon={chip.icon}
+                    label={t(`console.settings.modules.requirements.status.${r.status}`)}
+                    tone={chip.tone}
+                  />
+                }
+              />
+            );
+          })}
+        </SettingsRows>
+      ) : (
+        <p className="type-small m-0 px-4 py-3 text-muted">
+          {t("console.settings.modules.requirements.none")}
+        </p>
+      )}
     </SettingsCard>
   );
 }

@@ -3,7 +3,12 @@ import { api, APIError } from "encore.dev/api";
 import { ai, identity } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { ConnectionGuard, guardFrames, type SocketRefusal } from "../../lib/realtime/sync-socket";
+import {
+  ConnectionGuard,
+  guardFrames,
+  guardOptionsFor,
+  type SocketRefusal,
+} from "../../lib/realtime/sync-socket";
 import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
@@ -272,7 +277,12 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
             }
           },
         },
-        new ConnectionGuard(async () => (await identity.connectionLive({ openedAt })).verdict),
+        // Under support access no outage grace: an operator's socket fails closed (g2).
+        new ConnectionGuard(
+          async () => (await identity.connectionLive({ openedAt })).verdict,
+          Date.now,
+          guardOptionsFor(a),
+        ),
       );
       stopGuard = guarded.stop;
       const agent = agentSession(a, send);

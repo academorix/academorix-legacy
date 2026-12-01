@@ -28,7 +28,9 @@ signed_out`, and the stream closes; the client stops for good, like a sign-out. 
 unreachable (an error or no answer in 15 s): a connection whose last answer was live keeps working
 for at most 2 minutes from that answer's question (asked again every 5 s, never past the 30-minute
 cap, never over a revocation); then, or with no live answer yet, `error: unavailable`, closed, the
-client reconnects. Behind
+client reconnects. Under support access (an operator acting for the member) there is no such grace,
+and the grant is read from support uncached: once it is revoked or expires the next check, at most
+60 s later, closes the socket `signed_out`. Behind
 `identity.socketRevocationCheck` (off in production until its verify).
 
 **Persistence (4.4).** Every 2 s while dirty (from an editor's own frames / heartbeats) and on

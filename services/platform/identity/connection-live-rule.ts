@@ -14,7 +14,9 @@ import {
  * Refused, in this order (the first that applies names the reason; every reason refuses):
  *
  *   account_ended     the account is gone, marked for deletion, erased or merged into another
- *   support_ended     an Impersonation Session whose support grant ended
+ *   support_ended     an Impersonation Session whose support grant ended (revoked, expired or
+ *                     exited), read from the Support Service uncached; it is answered as soon as
+ *                     support says so, without waiting on the other facts (g2)
  *   key_revoked       an API key that was revoked or expired (rotation revokes the old key)
  *   session_ended     the session the socket rides (cookie, bearer token, or the session a JWT
  *                     was minted from) is gone or expired, or its refresh family ended (sign-out,
@@ -127,6 +129,54 @@ export function stampedSince(
 ): boolean {
   if (!c.apiKey && revokedEverywhere(stamps, c.issuedAt)) return true;
   return revokedInAcademy(stamps, c.issuedAt, c.tenantUuid);
+}
+
+/**
+ * The longest identity waits for the Support Service's answer about an acting-for socket. Shorter
+ * than the socket guard's own ask timeout (15 s), so a hung support service answers "ended"
+ * (final) rather than "unavailable" (which the guard's outage grace could ride out).
+ */
+export const SUPPORT_READ_TIMEOUT_MS = 5_000;
+
+/** The part of the Support Service's answer about an Impersonation Session the rule reads. */
+export interface SupportContextRead {
+  /** The session's grant is still active (not revoked, not expired, the session not exited). */
+  active: boolean;
+  /** The Impersonated Member (`usr_…`); null when inactive. */
+  memberUserId: string | null;
+}
+
+/**
+ * The `support` fact for one connection (ACA-2769 g2): null when it is not an Impersonation
+ * Session; otherwise whether its grant still stands for this member, read through `read` (the
+ * Support Service, uncached). Fails closed: an error, or no answer within `timeoutMs`, is false.
+ *
+ * @param a - The connection's member and Acting-For Marker (from the stream's AuthData).
+ * @param read - Reads the Support Service's context for an impersonation id, now.
+ * @param timeoutMs - How long to wait for `read` (default SUPPORT_READ_TIMEOUT_MS).
+ * @returns null (not support access), true (the grant stands) or false (ended, or unknown).
+ */
+export async function supportStands(
+  a: { userID: string; actingFor?: { sessionID: string } | null },
+  read: (impersonationId: string) => Promise<SupportContextRead>,
+  timeoutMs: number = SUPPORT_READ_TIMEOUT_MS,
+): Promise<boolean | null> {
+  if (!a.actingFor) return null;
+  const impersonationId = a.actingFor.sessionID;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
+  try {
+    return await Promise.race([
+      read(impersonationId).then((ctx) => ctx.active && ctx.memberUserId === a.userID),
+      late,
+    ]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

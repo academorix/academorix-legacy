@@ -9,6 +9,7 @@ import {
   CANARY_STALE_MS,
   cachedPubsubHealth,
   canaryPing,
+  canaryPingDecision,
   canarySentAt,
   canaryState,
   deliveryOnTime,
@@ -64,6 +65,48 @@ describe("deliveryOnTime", () => {
     expect(deliveryOnTime(NOW - 30_000, NOW)).toBe(true);
     expect(deliveryOnTime(NOW - CANARY_STALE_MS, NOW)).toBe(true);
     expect(deliveryOnTime(NOW - CANARY_STALE_MS - 1, NOW)).toBe(false);
+  });
+});
+
+describe("canaryPingDecision (promotion #7 r2: Pub/Sub delivery AND safeguarding routing)", () => {
+  const onTime = NOW - 30_000;
+  const late = NOW - CANARY_STALE_MS - 1;
+
+  it("pings only when the canary is on time AND the DSL rota routing is healthy", () => {
+    expect(canaryPingDecision(onTime, NOW, { healthy: true })).toEqual({
+      ping: true,
+      withheld: null,
+    });
+  });
+
+  it("withholds the ping when the DSL rota routing is unhealthy", () => {
+    expect(canaryPingDecision(onTime, NOW, { healthy: false })).toEqual({
+      ping: false,
+      withheld: "dsl_rota_unhealthy",
+    });
+  });
+
+  it("withholds the ping when the rota state could not be read (fails closed)", () => {
+    expect(canaryPingDecision(onTime, NOW, "fail")).toEqual({
+      ping: false,
+      withheld: "dsl_rota_unreadable",
+    });
+    expect(canaryPingDecision(onTime, NOW, null).ping).toBe(false);
+  });
+
+  it("withholds the ping for a late canary, whatever the rota says", () => {
+    for (const routing of [{ healthy: true }, { healthy: false }, "fail" as const, null])
+      expect(canaryPingDecision(late, NOW, routing)).toEqual({ ping: false, withheld: "late" });
+  });
+
+  it("the withheld reason is one word, never a count, id or name", () => {
+    const words = new Set<string | null>();
+    for (const at of [onTime, late])
+      for (const routing of [{ healthy: true }, { healthy: false }, "fail" as const, null])
+        words.add(canaryPingDecision(at, NOW, routing).withheld);
+    expect([...words].sort()).toEqual(
+      [null, "dsl_rota_unhealthy", "dsl_rota_unreadable", "late"].sort(),
+    );
   });
 });
 

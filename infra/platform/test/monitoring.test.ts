@@ -127,6 +127,24 @@ describe("log alerts", () => {
     );
   });
 
+  it("safeguarding routing pages through the Pub/Sub canary heartbeat, not a log alert (ACA-2933 r2)", () => {
+    // A log alert pages nobody until the backend's logs reach Better Stack; the heartbeat does.
+    expect((cfg.logAlerts ?? []).map((a) => a.message)).not.toContain(
+      "safety.dsl_rota_routing_delayed",
+    );
+    const canary = cfg.heartbeats.find((h) => h.secret === "BetterStackHeartbeatPubsubCanary");
+    expect(canary).toMatchObject({ period: 300, grace: 600 });
+    const source = readFileSync(
+      join(repo, "services", "platform", "config", "pubsub-canary.ts"),
+      "utf8",
+    );
+    expect(source).toContain("safety.dslRotaDeliveryHealth()");
+    expect(source).toContain("canaryPingDecision(");
+    expect(readFileSync(join(repo, "docs", "runbooks", "incident.md"), "utf8")).toMatch(
+      /canary down: check the DSL rota first/i,
+    );
+  });
+
   it("the services log the line the alert matches", () => {
     for (const a of cfg.logAlerts ?? []) {
       const out = spawnSync("git", ["grep", "-l", "-F", `"${a.message}"`, "--", "services"], {

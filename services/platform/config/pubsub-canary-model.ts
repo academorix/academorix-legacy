@@ -67,12 +67,45 @@ export function canaryState(newest: number | null | undefined, now: number): Can
 }
 
 /**
- * Whether the subscriber pings its Better Stack heartbeat for this delivery: only for a canary that
- * arrived inside the stale window. A backlog flushed after an outage must not make the heartbeat
- * look healthy while the canaries it carries are old.
+ * Whether this delivery is on time: a canary that arrived inside the stale window. A backlog
+ * flushed after an outage must not make the heartbeat look healthy while the canaries it carries
+ * are old.
  */
 export function deliveryOnTime(sentAt: number, now: number): boolean {
   return now - sentAt <= CANARY_STALE_MS;
+}
+
+/**
+ * What the canary learnt about safeguarding routing (safety's internal read of the
+ * `safety-dsl-rota` delivery state, counts only): healthy or not, or "fail" when it could not be
+ * read in time.
+ */
+export type RotaRouting = { healthy: boolean } | "fail";
+
+/** How long the canary waits for safety's answer before it counts as "fail". */
+export const ROTA_READ_TIMEOUT_MS = 3_000;
+
+/** Why a ping was withheld (the value-free warn line `pubsub_canary_ping_withheld`). */
+export type WithheldReason = "late" | "dsl_rota_unhealthy" | "dsl_rota_unreadable";
+
+/**
+ * Whether the subscriber pings the heartbeat `BetterStackHeartbeatPubsubCanary` (CTO ruling,
+ * promotion #7 r2): only when BOTH hold, (i) the canary arrived on time and (ii) the
+ * `safety-dsl-rota` routing is healthy (no delay, retry or dead letter past its limit). An
+ * unreadable rota state withholds the ping too: the canary cannot vouch for what it could not
+ * read. Either way the heartbeat's grace runs out and Better Stack opens the incident (about 15
+ * minutes). `withheld` is null when it pings.
+ */
+export function canaryPingDecision(
+  sentAt: number,
+  now: number,
+  routing: RotaRouting | null,
+): { ping: boolean; withheld: WithheldReason | null } {
+  if (!deliveryOnTime(sentAt, now)) return { ping: false, withheld: "late" };
+  if (routing === null || routing === "fail")
+    return { ping: false, withheld: "dsl_rota_unreadable" };
+  if (!routing.healthy) return { ping: false, withheld: "dsl_rota_unhealthy" };
+  return { ping: true, withheld: null };
 }
 
 /**

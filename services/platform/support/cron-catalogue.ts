@@ -654,6 +654,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-dsl-rota-delivery-check",
+    title:
+      "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
+    schedule: "every 1m",
+    service: "care/safety",
+  },
+  {
     name: "safety-emergency-betterstack-heartbeat",
     title:
       "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",

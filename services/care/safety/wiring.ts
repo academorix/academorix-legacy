@@ -13,6 +13,7 @@ import {
 } from "../../platform/tenancy/events";
 import { rememberTenant, type Em } from "./core";
 import { syncRotaMember } from "./dsl-rota-check";
+import { dslRotaDeliveryTracked } from "./dsl-rota-delivery";
 import { DSL_ROLE } from "./dsl-rota-drift";
 import { AthleteRow, AthleteTeamRow } from "./entities";
 import { applyStaff, upsertAthlete, upsertTeam } from "./internal";
@@ -142,7 +143,14 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
 
 export const _staff = new Subscription(staffChanged, "safety-staff", { handler: onStaffChanged });
 export const _teams = new Subscription(teamChanged, "safety-teams", { handler: onTeamChanged });
-export const _dsl = new Subscription(grantChanged, "safety-dsl-rota", { handler: onGrantChanged });
+// ACA-2933: the delivery monitor (oldest undelivered, retrying, dead letters; dsl-rota-delivery.ts)
+// and an explicit retry policy: 10 s doubling to 5 min, 16 retries, so the last attempt lands about
+// an hour after the first (10+20+40+80+160 = 310 s, then 11 × 300 s = 3300 s: 3610 s). The same
+// literal is DSL_ROTA_RETRY_POLICY in dsl-rota-delivery-model.ts; its test pins both.
+export const _dsl = new Subscription(grantChanged, "safety-dsl-rota", {
+  handler: dslRotaDeliveryTracked(onGrantChanged),
+  retryPolicy: { minBackoff: "10s", maxBackoff: "5m", maxRetries: 16 },
+});
 export const _rosters = new Subscription(rosterChanged, "safety-rosters", {
   handler: onRosterChanged,
 });

@@ -123,7 +123,8 @@ const CATEGORY: Record<IntegrationCategory, { name: string; lede: string }> = {
   },
   messaging: {
     name: "Messaging",
-    lede: "Reach families where they read: texts, WhatsApp and email.",
+    // WhatsApp is Coming: production has no WhatsApp number yet (ACA-2971).
+    lede: "Reach families where they read: texts and email. WhatsApp is coming.",
   },
   accounting: {
     name: "Accounting",
@@ -173,15 +174,17 @@ const BLURB: Record<string, string> = {
 
 /**
  * The card's line of a provider whose add-on is not on sale yet (the Ads connector is off sale until
- * it connects something, CTO 28 Nov): Coming, in the future tense.
+ * it connects something, CTO 28 Nov), or of a Coming provider that has one (WhatsApp: production has
+ * no WhatsApp number yet, ACA-2971): Coming, in the future tense.
  */
 const COMING_BLURB: Record<string, string> = {
   meta: "Coming: Facebook and Instagram audiences, lead forms and results will reach your console.",
+  whatsapp: "Coming: families will get messages on your own WhatsApp account, billed by Meta.",
   tiktok: "Coming: TikTok will join Facebook and Instagram in the same Ads connector.",
 };
 
 function blurb(e: IntegrationEntry): string {
-  const coming = offSale(e) ? COMING_BLURB[e.slug] : undefined;
+  const coming = offSale(e) || e.status === "coming" ? COMING_BLURB[e.slug] : undefined;
   if (coming) return coming;
   return e.slug === "webhooks-api" && ADD_ONS.developer_api.minimumPlan
     ? `Signed events with retries and a delivery log, and an API from ${PLAN(ADD_ONS.developer_api.minimumPlan)}.`
@@ -244,7 +247,7 @@ const directory: PageDoc = {
   path: "/integrations",
   title: "Integrations",
   seo: {
-    title: "Integrations: Stripe, WhatsApp, accounting and more",
+    title: "Integrations: Stripe, texts, email, calendars and more",
     description:
       "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.",
   },
@@ -256,7 +259,7 @@ const directory: PageDoc = {
       anchor: "overview",
       eyebrow: "Integrations",
       summary: "{count} connections, one directory",
-      title: "Does it work with Stripe, WhatsApp, our calendar?",
+      title: "Does it work with Stripe, our texts, our calendar?",
       titleMark: "our calendar?",
       body: "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.",
       primary: { label: "Book a demo", href: DEMO_HREF },
@@ -438,6 +441,7 @@ const CONSOLE = {
       "The delivery log and campaign reports stay. Your own provider keys are deleted, never shown.",
   },
   whatsapp: {
+    // Shown only on the Coming WhatsApp page (ACA-2971): what it will do once it opens.
     does: ["Reminders and announcements on WhatsApp", "Replies land in your inbox"],
   },
   // Resend is Academorix's own email provider (owner, 2026-11-16): the page says what it does for

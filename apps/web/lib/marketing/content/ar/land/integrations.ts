@@ -11,8 +11,8 @@ export const STRINGS: Record<string, string> = {
     "WhatsApp وQuickBooks وXero وOdoo وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
     "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية، وأضف الباقي عند توفره.",
-  "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
-    "راسل العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
+  "Coming: families will get messages on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
+    "قريباً: ستصل الرسائل إلى العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.":
     "ستصل التذكيرات والإعلانات إلى العائلات على WhatsApp من حسابك، وتحاسبك Meta عليها.",
   "Invoices, reminders and messages by email": "الفواتير والتذكيرات والرسائل بالبريد الإلكتروني",
@@ -21,14 +21,14 @@ export const STRINGS: Record<string, string> = {
     "ليس بعد. Resend هو مزوّد البريد الإلكتروني لدينا ويرسل بريدك على كل الباقات. وربط حسابك الخاص في Resend قادم.",
   "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, how to connect it, and the questions academies ask.":
     "الحصص في التقويم الذي يفتحه الموظفون والعائلات أصلاً. وسيتبعه Outlook. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
-  "Integrations: Stripe, WhatsApp, accounting and more":
-    "التكاملات: Stripe وWhatsApp والمحاسبة وغيرها",
+  "Integrations: Stripe, texts, email, calendars and more":
+    "التكاملات: Stripe والرسائل النصية والبريد الإلكتروني والتقويمات وغيرها",
   "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.":
     "كل ربط تقدمه Academorix، وماذا يفعل ببياناتك، وما هو متاح اليوم وما هو قادم.",
   "Get paid by card, with the money going straight to your academy.":
     "استلم المدفوعات بالبطاقة، والمبلغ يصل مباشرة إلى أكاديميتك.",
-  "Reach families where they read: texts, WhatsApp and email.":
-    "تواصل مع العائلات حيث تقرأ: رسائل نصية وWhatsApp وبريد إلكتروني.",
+  "Reach families where they read: texts and email. WhatsApp is coming.":
+    "تواصل مع العائلات حيث تقرأ: رسائل نصية وبريد إلكتروني. وWhatsApp قادم قريباً.",
   "Keep your books in step with every invoice and payment.": "اجعل دفاترك مطابقة لكل فاتورة ودفعة.",
   Calendar: "التقويم",
   "Sessions in the calendars people already open.": "الحصص في التقويمات التي يفتحها الناس أصلاً.",
@@ -52,8 +52,8 @@ export const STRINGS: Record<string, string> = {
     "أرسل رسائل نصية باسم المرسل الخاص بك عبر حسابك في Unifonic.",
   "Send texts through your own Twilio account, billed by Twilio.":
     "أرسل رسائل نصية عبر حسابك في Twilio، وتحاسبك Twilio عليها.",
-  "Message families on your own WhatsApp account, billed by Meta.":
-    "راسل العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه.",
+  "Coming: families will get messages on your own WhatsApp account, billed by Meta.":
+    "قريباً: ستصل الرسائل إلى العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه.",
   "Email delivery for invoices, reminders and messages from your address.":
     "إرسال الفواتير والتذكيرات والرسائل بالبريد من عنوانك.",
   "Post invoices and payments to your QuickBooks books as they happen.":
@@ -85,7 +85,8 @@ export const STRINGS: Record<string, string> = {
   "By Academorix": "من Academorix",
   "{name}, {status}": "{name}، {status}",
   "{count} connections, one directory": "دليل واحد يضم {count} تكاملاً",
-  "Does it work with Stripe, WhatsApp, our calendar?": "هل يعمل مع Stripe وWhatsApp وتقويمنا؟",
+  "Does it work with Stripe, our texts, our calendar?":
+    "هل يعمل مع Stripe ورسائلنا النصية وتقويمنا؟",
   "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.":
     "نعم، وكل ربط يوضح ماذا يفعل ببياناتك وكم يكلف. اربط حساباتك من لوحة التحكم، وتعرف على ما هو متاح اليوم وما هو قادم.",
   "How Apps works": "كيف يعمل Apps",
@@ -675,7 +676,7 @@ export const STRINGS: Record<string, string> = {
 };
 
 export const MARKS: Record<string, string> = {
-  "Does it work with Stripe, WhatsApp, our calendar?": "تقويمنا؟",
+  "Does it work with Stripe, our texts, our calendar?": "تقويمنا؟",
   "Every connection is yours to read and switch off": "الاطلاع عليه وإيقافه",
   "A tool we do not list? You can still reach it": "يمكنك الوصول إليها أيضاً",
   "Your tools, connected.": "مترابطة.",

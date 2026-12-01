@@ -1,8 +1,10 @@
 /**
  * Add-on status on the site (owner, 2026-11-16: every add-on is day one, so all sixteen said Live; CTO,
  * 28 Nov: the Ads connector is off sale until it connects something, so the price book says "soon" for it
- * and its page says Coming). Order of authority: the price book's Coming first, then the Ops status record
- * (chip `/pricing/add-ons/<slug>`), the owner's Live list, the price book, the content file. Run:
+ * and its page says Coming; CTO, 1 Dec, ACA-2971: Own WhatsApp number is Coming while production has no
+ * WhatsApp number, listed with its price). Order of authority: the price book's Coming first, then an
+ * add-on production is not configured for, then the Ops status record (chip `/pricing/add-ons/<slug>`),
+ * the owner's Live list, the price book, the content file. Run:
  * `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
@@ -35,13 +37,15 @@ const { DEMO_HREF, START_TRIAL_HREF } = await import("../lib/marketing/site.ts")
 
 /** Off sale (CTO 28 Nov): the price book marks it Coming. */
 const COMING = ["ads-connector"];
-const ALL_LIVE = ADDON_SLUGS.filter((s) => !COMING.includes(s));
+/** On sale in the price book, but production has no configuration for it yet (ACA-2971). */
+const NOT_CONFIGURED = ["whatsapp-number"];
+const ALL_LIVE = ADDON_SLUGS.filter((s) => !COMING.includes(s) && !NOT_CONFIGURED.includes(s));
 const heroOf = (slug) =>
   DOCS.find((d) => d.slug === `add-on-${slug}`).sections.find((s) => s.slug === slug && s.capsule);
 
 test("every add-on on sale reads Live without any record; the sixteen are those and the Coming ones", () => {
   assert.equal(ADDON_SLUGS.length, 16);
-  assert.equal(ALL_LIVE.length + COMING.length, 16);
+  assert.equal(ALL_LIVE.length + COMING.length + NOT_CONFIGURED.length, 16);
   assert.deepEqual([...OWNER_LIVE_SLUGS].sort(), [...ALL_LIVE].sort());
   for (const slug of ALL_LIVE) {
     assert.equal(statusOf(slug, "coming"), "shipped", slug);
@@ -56,7 +60,9 @@ test("every add-on on sale reads Live without any record; the sixteen are those 
 });
 
 test("no add-on page on sale asks a visitor to wait: no Coming, no 'Tell me when it is ready'", () => {
-  const text = JSON.stringify(DOCS.filter((d) => !COMING.some((s) => d.slug === `add-on-${s}`)));
+  const text = JSON.stringify(
+    DOCS.filter((d) => ![...COMING, ...NOT_CONFIGURED].some((s) => d.slug === `add-on-${s}`)),
+  );
   for (const word of [
     "Tell me when it is ready",
     "have no date",
@@ -131,9 +137,14 @@ test("the related cards and the pricing cards are Live, and follow the record to
   const cards = page.sections.find((s) => s._type === "pricingAddOns");
   const card = (id) => cards.land.items.find((c) => c.id === id);
   const cardsIn = (d) => d.sections.find((s) => s._type === "pricingAddOns").land.items;
-  // Every card on sale is Live (no chip on a card means Live); the Ads connector's says Coming.
+  // Every card on sale is Live (no chip on a card means Live); the Ads connector's and Own WhatsApp
+  // number's say Coming.
   for (const c of cards.land.items)
-    assert.equal(c.status, c.id === "ads_connector" ? "coming" : undefined, c.id);
+    assert.equal(
+      c.status,
+      ["ads_connector", "whatsapp_number"].includes(c.id) ? "coming" : undefined,
+      c.id,
+    );
   // Shop and Workforce: no invented price. The card id is the price book's (`operations`).
   for (const id of ["shop", "operations"])
     assert.equal(card(id).facts.find((f) => f.label === "Price").value, "Price shown at checkout");
@@ -202,7 +213,10 @@ test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no pri
   const compare = PRICING_PAGES.flatMap((p) => p.sections).find(
     (s) => s._type === "pricingComparison",
   );
-  assert.deepEqual(compare.priceGroup.statuses, [{ feature: "Ads connector", status: "coming" }]);
+  assert.deepEqual(
+    compare.priceGroup.statuses.find((x) => x.feature === "Ads connector"),
+    { feature: "Ads connector", status: "coming" },
+  );
   const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === "Ads connector");
   assert.equal(row.values.length, 4);
   assert.deepEqual(
@@ -247,8 +261,9 @@ test("/product/apps 'Add-ons and prices': the Ads connector row is Coming with n
   assert.equal(ads.cells.length, 4);
   for (const c of ads.cells) assert.deepEqual(c, { kind: "not_sold", text: "Not on sale yet" });
   assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(JSON.stringify(ads)));
-  // No other row is turned Coming (each keeps its own Live or Beta).
-  for (const r of rows.filter((x) => x !== ads)) assert.notEqual(r.status.kind, "coming", r.name);
+  // No other row is turned Coming (each keeps its own Live or Beta), but Own WhatsApp number (ACA-2971).
+  for (const r of rows.filter((x) => x !== ads && x.name !== "Own WhatsApp number"))
+    assert.notEqual(r.status.kind, "coming", r.name);
 });
 
 test("/product/marketing #ads says Coming, in the future tense, with nothing to connect today (r2)", () => {
@@ -358,4 +373,77 @@ test("/integrations no longer says every connection is free on every plan or nev
     words.categories.find((c) => c.key === "ads").lede,
     /^Coming with the Ads connector: /,
   );
+});
+
+test("Own WhatsApp number is Coming until production has a WhatsApp number, and stays listed with its price (ACA-2971)", () => {
+  assert.equal(ADD_ONS.whatsapp_number.launchState, "live", "the price book still sells it");
+  assert.ok(!OWNER_LIVE_SLUGS.includes("whatsapp-number"));
+  for (const record of [null, "live", "beta_invite", "coming"])
+    assert.equal(statusOf("whatsapp-number", "live", record), "coming", String(record));
+  assert.equal(statusSource("whatsapp-number"), "production-config");
+
+  const doc = DOCS.find((d) => d.slug === "add-on-whatsapp-number");
+  const hero = heroOf("whatsapp-number");
+  assert.equal(hero.status, "coming");
+  assert.equal(hero.action, undefined);
+  assert.equal(hero.notify.list, "addon-whatsapp-number");
+  // Listed with its price: the capsule and the price table keep it.
+  assert.match(JSON.stringify(hero.capsule), /\{\{price:addon\.whatsapp_number\./);
+  assert.ok(
+    doc.sections.some((s) => s._type === "addOnPricing"),
+    "keeps its price table",
+  );
+  // Nothing switches it on and nothing offers a demo of it.
+  const need = doc.sections.find((s) => s._type === "addOnNeeds");
+  assert.equal(need.title, "What it will need");
+  assert.equal(need.steps.title, "When it opens");
+  assert.ok(!need.steps.items.some((i) => i.title === "Add it in Apps"));
+  assert.match(need.plan.text, /Nothing is charged before it opens\.$/);
+  const text = JSON.stringify(doc);
+  assert.ok(!text.includes("Book a demo"));
+  assert.ok(!text.includes("switches on Own WhatsApp number"));
+  const kept = applyAddOnStatuses(doc, new Map([[addOnChipKey("whatsapp-number"), "live"]]));
+  assert.equal(kept, doc, "a Live chip from the record never flips it");
+
+  // The pricing card: the Coming chip beside its price; the comparison rows of the add-on and of the
+  // plans' WhatsApp allowance carry the Coming chip.
+  const page = PRICING_PAGES.find((p) => p.slug === "pricing-add-ons");
+  const card = page.sections
+    .find((s) => s._type === "pricingAddOns")
+    .land.items.find((c) => c.id === "whatsapp_number");
+  assert.equal(card.status, "coming");
+  assert.match(
+    card.facts.find((f) => f.label === "Price").value,
+    /\{\{price:addon\.whatsapp_number/,
+  );
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find(
+    (s) => s._type === "pricingComparison",
+  );
+  for (const feature of ["Own WhatsApp number", "WhatsApp messages"]) {
+    assert.deepEqual(
+      compare.priceGroup.statuses.find((x) => x.feature === feature),
+      { feature, status: "coming" },
+      feature,
+    );
+    assert.ok(
+      compare.groups.flatMap((g) => g.rows).some((r) => r.feature === feature),
+      `${feature} stays listed`,
+    );
+  }
+
+  // /product/apps: the row is Coming with its price, and the WhatsApp service tile is Coming.
+  const apps = GROW_DOCS.find((d) => d.slug === "product-apps");
+  const row = apps.sections
+    .find((s) => s._type === "growPrices")
+    .groups.flatMap((g) => g.rows)
+    .find((r) => r.name === "Own WhatsApp number");
+  assert.deepEqual(row.status, { kind: "coming", label: "Coming" });
+  assert.ok(
+    row.cells.some((c) => c.kind === "price"),
+    "keeps its price",
+  );
+  assert.ok(!/free connection/.test(row.statusNote ?? ""));
+  const works = apps.sections.find((s) => s._type === "growProviders");
+  const tile = works.rows.find((r) => r.title === "WhatsApp").providers[0];
+  assert.equal(tile.coming, true);
 });

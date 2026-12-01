@@ -561,8 +561,6 @@ export const STRINGS: Record<string, string> = {
   "Own WhatsApp number": "رقم WhatsApp خاص بك",
   "On Academorix's WhatsApp account": "على حساب WhatsApp الخاص بـ Academorix",
 
-  "Set-up {{price:addon.whatsapp_number.starter.setup}} once. Your own WhatsApp account stays a free connection":
-    "رسوم إعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. ويبقى ربط حساب WhatsApp الخاص بك مجانياً",
   "500 minutes stored, 10,000 delivered": "500 دقيقة مخزنة و10,000 مُسلَّمة",
 
   "1,000 stored, 20,000 delivered": "1,000 مخزنة و20,000 مُسلَّمة",

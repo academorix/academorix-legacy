@@ -33,6 +33,7 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
+import { isAddOnNotConfigured, isChannelNotConfigured } from "../../../production-config";
 import { NOT_ON_SALE } from "./addons-prices";
 import type {
   AnyDoc,
@@ -1106,7 +1107,7 @@ const COMING: GrowPricesSection["groups"][number]["rows"][number]["status"] = {
   kind: "coming",
   label: "Coming",
 };
-const STATUS = (id: AddOnId) => (isAddOnComing(id) ? COMING : LIVE);
+const STATUS = (id: AddOnId) => (isAddOnComing(id) || isAddOnNotConfigured(id) ? COMING : LIVE);
 
 const row = (
   id: AddOnId,
@@ -1118,7 +1119,9 @@ const row = (
   name,
   note,
   cells: cells(id, sub),
-  status: isAddOnComing(id) ? COMING : (more.status ?? STATUS(id)),
+  // Coming whatever the row passes: off sale (the price book), or production is not configured for
+  // it yet (Own WhatsApp number, ACA-2971: listed with its price and the Coming chip).
+  status: isAddOnComing(id) || isAddOnNotConfigured(id) ? COMING : (more.status ?? STATUS(id)),
   statusNote: isAddOnComing(id) ? undefined : more.statusNote,
 });
 
@@ -1175,9 +1178,7 @@ const PRICE_TABLE: GrowPricesSection = {
           "Own WhatsApp number",
           "On Academorix's WhatsApp account",
           undefined,
-          {
-            statusNote: `${setupOnce("whatsapp_number")}. Your own WhatsApp account stays a free connection`,
-          },
+          { statusNote: setupOnce("whatsapp_number") },
         ),
         row(
           "live_streaming",
@@ -1433,7 +1434,8 @@ const APPS: PageDoc = {
           icon: "phone",
           title: "WhatsApp",
           body: "Your own account, billed by Meta",
-          providers: [{ name: "WhatsApp" }],
+          // Coming until production has a WhatsApp number (ACA-2971).
+          providers: [{ name: "WhatsApp", coming: isChannelNotConfigured("whatsapp") }],
         },
         {
           icon: "receipt",

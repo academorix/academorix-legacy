@@ -11,8 +11,8 @@ export const STRINGS: Record<string, string> = {
     "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии, как и подключение вашего аккаунта Resend. Напишите на hello@academorix.com, какой инструмент нужен вам.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
     "Начните пробный период, подключите Stripe и свои аккаунты для SMS, а остальное добавите, когда оно появится.",
-  "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
-    "Пишите семьям со своего аккаунта WhatsApp, оплата идёт Meta. Что он будет делать с вашими данными, что скоро появится и ответы на вопросы академий.",
+  "Coming: families will get messages on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
+    "Скоро: семьи будут получать сообщения с вашего аккаунта WhatsApp, оплата идёт Meta. Что он будет делать с вашими данными, что скоро появится и ответы на вопросы академий.",
   "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.":
     "Напоминания и объявления будут доходить до семей в WhatsApp с вашего аккаунта, оплата идёт Meta.",
   "Invoices, reminders and messages by email":
@@ -22,14 +22,14 @@ export const STRINGS: Record<string, string> = {
     "Пока нет. Resend — наш почтовый провайдер, он отправляет вашу почту на любом тарифе. Подключение вашего аккаунта Resend скоро появится.",
   "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, how to connect it, and the questions academies ask.":
     "Занятия в календаре, который сотрудники и семьи и так открывают. Outlook появится следом. Что он делает с вашими данными, как подключить и ответы на вопросы академий.",
-  "Integrations: Stripe, WhatsApp, accounting and more":
-    "Интеграции: Stripe, WhatsApp, бухгалтерия и другое",
+  "Integrations: Stripe, texts, email, calendars and more":
+    "Интеграции: Stripe, СМС, почта, календари и другое",
   "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.":
     "Все подключения Academorix: что каждое делает с вашими данными, что работает сейчас и что скоро появится.",
   "Get paid by card, with the money going straight to your academy.":
     "Принимайте оплату картой: деньги идут прямо вашей академии.",
-  "Reach families where they read: texts, WhatsApp and email.":
-    "Пишите семьям туда, где они читают: SMS, WhatsApp и почта.",
+  "Reach families where they read: texts and email. WhatsApp is coming.":
+    "Пишите семьям туда, где они читают: SMS и почта. WhatsApp скоро появится.",
   "Keep your books in step with every invoice and payment.":
     "Держите бухгалтерию в соответствии с каждым счётом и платежом.",
   Calendar: "Календарь",
@@ -56,8 +56,8 @@ export const STRINGS: Record<string, string> = {
     "Отправляйте SMS под своим именем отправителя через ваш аккаунт Unifonic.",
   "Send texts through your own Twilio account, billed by Twilio.":
     "Отправляйте SMS через свой аккаунт Twilio, оплата идёт Twilio.",
-  "Message families on your own WhatsApp account, billed by Meta.":
-    "Пишите семьям со своего аккаунта WhatsApp, оплата идёт Meta.",
+  "Coming: families will get messages on your own WhatsApp account, billed by Meta.":
+    "Скоро: семьи будут получать сообщения с вашего аккаунта WhatsApp, оплата идёт Meta.",
   "Email delivery for invoices, reminders and messages from your address.":
     "Доставка счетов, напоминаний и сообщений по почте с вашего адреса.",
   "Post invoices and payments to your QuickBooks books as they happen.":
@@ -89,8 +89,8 @@ export const STRINGS: Record<string, string> = {
   "By Academorix": "От Academorix",
   "{name}, {status}": "{name}, {status}",
   "{count} connections, one directory": "Подключений: {count}, один каталог",
-  "Does it work with Stripe, WhatsApp, our calendar?":
-    "Работает ли это со Stripe, WhatsApp, нашим календарём?",
+  "Does it work with Stripe, our texts, our calendar?":
+    "Работает ли это со Stripe, нашими СМС, нашим календарём?",
   "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.":
     "Да, и каждое подключение объясняет, что оно делает с вашими данными и сколько стоит. Подключайте свои аккаунты в панели управления и смотрите, что работает сейчас и что появится дальше.",
   "How Apps works": "Как работает Apps",
@@ -706,7 +706,7 @@ export const STRINGS: Record<string, string> = {
 };
 
 export const MARKS: Record<string, string> = {
-  "Does it work with Stripe, WhatsApp, our calendar?": "нашим календарём?",
+  "Does it work with Stripe, our texts, our calendar?": "нашим календарём?",
   "Every connection is yours to read and switch off": "проверить и отключить",
   "A tool we do not list? You can still reach it": "Подключиться всё равно можно",
   "Your tools, connected.": "связанные.",

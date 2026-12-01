@@ -75,14 +75,36 @@ When the check fails:
 | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `P`        | Opaque public id or config key: worthless without a session, or public by design                                         |
 | `S`        | Signed, short-lived storage or upload capability, never a page address                                                    |
-| `X`        | Protocol-bound: OAuth / OIDC / PKCE code, calendar subscription, RFC 8058 unsubscribe, inbound webhook, custom-scheme QR  |
-| `C2`       | Low-impact credential (a share, a preview, an opt-in) waiting on the CTO's move-or-keep decision                          |
+| `X`        | Protocol-bound value that is not a page address of ours (otpauth key URI from a body, a handshake, an inbound webhook)    |
+| `by-design` | CTO ruling: stays in the URL by design; the entry names its `ruling`, whose reason is in the allow-list's `rulings`      |
+| `capability` | CTO ruling: a capability URL that stays; the entry names its `route` in `ci/scripts/capability-urls.mjs` (below)        |
+| `C2`       | Low-impact credential the CTO has not ruled on yet (move or keep): today only the live scoreboard                         |
 | `outbound` | A request our server sends to a provider's API, whose URL the provider defines                                            |
 | `native`   | An in-app screen param of the native app that never becomes a web address                                                 |
 | `guard`    | Names the path only to protect it (headers, a validator, a scrubber); adds no route and builds no link                    |
 | `preview`  | Sample data in an email template's preview props; never sent                                                              |
 | `legacy`   | Reads an OLD link only to redirect it once to the fragment form, or keeps a third-party endpoint's own contract           |
 | `open`     | A credential still in a URL that ACA-2952 moves next. This class only shrinks: never add to it                            |
+
+### CTO rulings (1 Dec 2026)
+
+- **By design** (class `by-design`, each with its reason in the allow-list's `rulings`): OAuth / OIDC /
+  PKCE authorization codes; the `.ics` calendar feed (read-only, revocable, rotatable token); RFC 8058
+  one-click unsubscribe; short links that carry no credential; the Esri browser key
+  (referrer-restricted); the pickup QR (single use, short expiry).
+- **Capability URLs** (class `capability`): the player card share `/s/`, the certificate QR `/c/`, the
+  academy website's draft preview `~preview` and the marketing double opt-in confirm link. Each stays
+  in the path only while it is **unguessable** (at least 128 random bits), **expiring**, **revocable**,
+  served with **`Referrer-Policy: no-referrer`** and **noindex** (`X-Robots-Tag` or the robots meta).
+  `ci/scripts/capability-urls.mjs` holds the evidence for each condition, route by route, and its test
+  (`capability-urls.test.mjs`, in `pnpm ci:scripts:test`) runs it. A new capability URL needs a row
+  there before the URL check accepts its allow-list entry. What cannot be proven in this repository is
+  pinned as pending in that test, so the list only shrinks.
+- **Open**: `academorix://support/enter?token=` (audit row 14) moves to the fragment; its builder is not
+  in this repository.
+- **Legacy with an end date** (`removeAfter`): the query token on Better Auth's `/reset-password` and
+  `/verify-email` stays accepted for 30 days after the app release, then the read is removed. The date
+  is set at release; after it the check prints the entry as overdue.
 
 The list of every site and its class at the start is the audit,
 [`docs/security/url-credentials-audit-2026-12-01.md`](../security/url-credentials-audit-2026-12-01.md).

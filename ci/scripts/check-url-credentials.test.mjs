@@ -12,8 +12,10 @@ import { fileURLToPath } from "node:url";
 
 import {
   CLASSES,
+  REMOVE_AFTER_PENDING,
   compare,
   isCredentialName,
+  overdueEntries,
   readAllowList,
   scan,
   segmentsInPath,
@@ -262,6 +264,12 @@ test("refuses an allow-list entry with no reason, an unknown class, a harmless n
     [{ ...base, name: "lang" }, /name/],
     [{ ...base, kind: "path" }, /kind/],
     [{ ...base, count: 0 }, /count/],
+    // CTO rulings (1 Dec 2026): a by-design entry names its ruling, a capability entry its route.
+    [{ ...base, class: "by-design" }, /ruling/],
+    [{ ...base, class: "by-design", ruling: "nowhere" }, /ruling/],
+    [{ ...base, class: "capability" }, /route/],
+    [{ ...base, class: "capability", route: "not-a-route" }, /route/],
+    [{ ...base, class: "legacy", removeAfter: "after the release" }, /removeAfter/],
   ];
   for (const [entry, message] of bad) {
     const dir = tree({}, [entry]);
@@ -283,6 +291,77 @@ test("refuses an allow-list entry with no reason, an unknown class, a harmless n
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a ruling's reason, a capability route and a dated removal (CTO rulings, 1 Dec 2026)", () => {
+  const entry = (extra) => ({
+    file: "a.ts",
+    kind: "query-key",
+    name: "token",
+    count: 1,
+    reason: "a long enough reason here",
+    ...extra,
+  });
+  const write = (data) => {
+    const dir = mkdtempSync(join(tmpdir(), "url-credentials-"));
+    mkdirSync(join(dir, "ci/scripts"), { recursive: true });
+    writeFileSync(join(dir, "ci/scripts/url-credentials-allowlist.json"), JSON.stringify(data));
+    return dir;
+  };
+  const good = {
+    rulings: { "pickup-qr": { reason: "single use, short expiry, no page" } },
+    entries: [
+      entry({ class: "by-design", ruling: "pickup-qr" }),
+      entry({ file: "b.ts", class: "capability", route: "player-card-share" }),
+      entry({ file: "c.ts", class: "legacy", removeAfter: REMOVE_AFTER_PENDING }),
+      entry({ file: "d.ts", class: "legacy", removeAfter: "2027-01-31" }),
+    ],
+  };
+  let dir = write(good);
+  try {
+    const entries = readAllowList(join(dir, "ci/scripts/url-credentials-allowlist.json"));
+    assert.equal(entries.length, 4);
+    // A pending date is never overdue; a set date is, the day after it.
+    assert.deepEqual(overdueEntries(entries, "2027-01-31"), []);
+    assert.deepEqual(
+      overdueEntries(entries, "2027-02-01").map((e) => e.file),
+      ["d.ts"],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  dir = write({ ...good, rulings: { "pickup-qr": { reason: "" } } });
+  try {
+    assert.throws(
+      () => readAllowList(join(dir, "ci/scripts/url-credentials-allowlist.json")),
+      /ruling "pickup-qr"/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the repository's allow-list carries the CTO's rulings (1 Dec 2026)", () => {
+  const entries = readAllowList(allowPath);
+  const of = (file, name) => entries.find((e) => e.file === file && e.name === name);
+  // Row 14 is open, with the reason the CTO gave.
+  const row14 = of("apps/mobile/app/support/enter.tsx", "token");
+  assert.equal(row14.class, "open");
+  assert.match(row14.reason, /built outside this repo; to move/);
+  // F12: the Better Auth query token ends 30 days after the app release.
+  for (const file of [
+    "services/platform/identity/password-policy.ts",
+    "services/platform/identity/unproven-access.ts",
+  ]) {
+    assert.equal(of(file, "token").removeAfter, REMOVE_AFTER_PENDING, file);
+    assert.match(
+      of(file, "token").reason,
+      /remove after <app release date \+ 30d>; date set at release/,
+    );
+  }
+  // No by-design or capability flow is left waiting on a decision.
+  for (const e of entries.filter((x) => x.class === "C2"))
+    assert.match(e.reason, /Audit row 19/, `${e.file}: only the live scoreboard is unruled`);
 });
 
 test("the repository: no credential in a URL path or query beyond the reviewed allow-list", () => {

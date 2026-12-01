@@ -22,7 +22,10 @@
 // The allow-list holds the reviewed uses that stay (a public id, a config key, a protocol-bound
 // callback, the one redirect an old link gets), each with its class and reason. An entry is
 // { file, kind, name, count, class, reason }: `count` is how many such sites the file may hold, so a
-// second `?token=` in a listed file fails too. An entry that no longer matches is reported (stale),
+// second `?token=` in a listed file fails too. The CTO's rulings (1 Dec 2026) add three fields: a
+// `by-design` entry names its `ruling` (the file's `rulings` hold each reason), a `capability` entry
+// names its `route` in capability-urls.mjs (whose test proves the five conditions), and a legacy read
+// that ends says `removeAfter` (printed as overdue after that date, never failed). An entry that no longer matches is reported (stale),
 // never failed, so a fix elsewhere never breaks the gate; delete it in the change that removed it.
 //
 // Tests (*.test.*, *.spec.*, __tests__), fixtures, generated code and this script are skipped. Exit 0
@@ -32,6 +35,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
+import { CAPABILITY_ROUTE_IDS } from "./capability-urls.mjs";
 
 /** The credential words (CTO 1 Dec). Written out; the allow-list and the docs name the same list. */
 export const CREDENTIAL_WORDS = [
@@ -52,8 +57,12 @@ export const KINDS = ["route-param", "route-segment", "query-key"];
 export const CLASSES = {
   P: "opaque public id or config key: worthless without a session, or public by design",
   S: "signed, short-lived storage or upload capability, never a page address",
-  X: "protocol-bound: an OAuth / OIDC / PKCE code, a calendar subscription, RFC 8058 unsubscribe, an inbound webhook or a custom-scheme QR; the CTO reviews",
-  C2: "low-impact credential (a share, a preview, an opt-in); the CTO decides move or keep",
+  X: "protocol-bound value that is not a page address of ours (an otpauth key URI read from a response body, a provider's handshake, a form body, an inbound webhook); reviewed",
+  "by-design":
+    "CTO ruling (1 Dec 2026): stays in the URL by design; the entry names its ruling (`ruling`), whose reason is in the allow-list's `rulings`",
+  capability:
+    "CTO ruling (1 Dec 2026): a capability URL that stays in the path; the entry names its route (`route`) in ci/scripts/capability-urls.mjs, whose test proves it unguessable (128+ random bits), expiring, revocable, no-referrer and noindex",
+  C2: "low-impact credential the CTO has not ruled on yet (move or keep)",
   outbound:
     "a request our server sends to a provider's API, whose URL the provider defines; never a page address of ours",
   native:
@@ -261,11 +270,23 @@ export function scan(root, folders = SCAN) {
   return sites;
 }
 
-/** Reads and validates the allow-list. Throws on a malformed entry. */
+/** A `removeAfter` whose date is set when the app is released (F12, CTO 1 Dec 2026). */
+export const REMOVE_AFTER_PENDING = "<app release date + 30d>";
+
+/**
+ * Reads and validates the allow-list. Throws on a malformed entry. An entry of class `by-design`
+ * names its `ruling` (a key of the file's `rulings`), one of class `capability` names its `route`
+ * (ci/scripts/capability-urls.mjs), and a legacy entry with an end date says `removeAfter`: a
+ * YYYY-MM-DD date, or REMOVE_AFTER_PENDING until the release sets it.
+ */
 export function readAllowList(path) {
   const data = JSON.parse(readFileSync(path, "utf8"));
   const entries = Array.isArray(data) ? data : data.entries;
   if (!Array.isArray(entries)) throw new Error(`${path}: no "entries" array`);
+  const rulings = (!Array.isArray(data) && data.rulings) || {};
+  for (const [key, r] of Object.entries(rulings))
+    if (typeof r?.reason !== "string" || r.reason.trim().length < 12)
+      throw new Error(`${path} ruling "${key}": "reason" must say why it stays in the URL`);
   const keys = new Set();
   entries.forEach((e, i) => {
     const at = `${path} entry ${i} (${e?.file ?? "?"})`;
@@ -280,11 +301,31 @@ export function readAllowList(path) {
       throw new Error(`${at}: "class" must be one of ${Object.keys(CLASSES).join(", ")}`);
     if (typeof e.reason !== "string" || e.reason.trim().length < 12)
       throw new Error(`${at}: "reason" must say why this use is not a credential leak`);
+    if (e.class === "by-design" && !Object.hasOwn(rulings, e.ruling))
+      throw new Error(`${at}: a by-design entry names its "ruling" (a key of "rulings")`);
+    if (e.class === "capability" && !CAPABILITY_ROUTE_IDS.includes(e.route))
+      throw new Error(
+        `${at}: a capability entry names its "route" (${CAPABILITY_ROUTE_IDS.join(", ")})`,
+      );
+    if (
+      e.removeAfter !== undefined &&
+      e.removeAfter !== REMOVE_AFTER_PENDING &&
+      !/^\d{4}-\d{2}-\d{2}$/.test(e.removeAfter)
+    )
+      throw new Error(`${at}: "removeAfter" is a YYYY-MM-DD date or "${REMOVE_AFTER_PENDING}"`);
     const key = `${e.file}\0${e.kind}\0${e.name}`;
     if (keys.has(key)) throw new Error(`${at}: listed twice (${e.kind} ${e.name})`);
     keys.add(key);
   });
   return entries;
+}
+
+/** The entries whose `removeAfter` date has passed on `today` (YYYY-MM-DD): printed, never failed. */
+export function overdueEntries(entries, today = new Date().toISOString().slice(0, 10)) {
+  return entries.filter(
+    (e) =>
+      typeof e.removeAfter === "string" && /^\d{4}-/.test(e.removeAfter) && e.removeAfter < today,
+  );
 }
 
 /** Splits the sites into listed and unlisted, and names the stale entries. */
@@ -335,6 +376,10 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   const { unlisted, over, stale } = compare(sites, entries);
   for (const e of stale)
     log(`stale allow-list entry (delete it): ${e.file} ${e.kind} ${e.name} (count ${e.count})`);
+  for (const e of overdueEntries(entries))
+    log(
+      `overdue allow-list entry (remove the legacy read, then the entry): ${e.file} ${e.kind} ${e.name} (remove after ${e.removeAfter})`,
+    );
   if (unlisted.length === 0 && over.length === 0) {
     log(`url-credentials: ${sites.length} sites, every one listed with a reason.`);
     return 0;

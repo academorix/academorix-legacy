@@ -1,15 +1,19 @@
 # CI: what runs where, and why
 
-Status as of 2026-11-13. Two gate checks: **encore tests** (`.github/workflows/backend.yml`) and **verify**
+Status as of 2026-12-01. Two gate checks: **encore tests** (`.github/workflows/backend.yml`) and **verify**
 (`.github/workflows/ci.yml`). Both always report. Values are never written here, only names. When Actions itself
 is down, see `ci-fallback.md`. The human gate in front of production is the last section, "Production approval".
 
-**Nothing enforces these gates today.** This is a private repository on the GitHub Free plan, where rulesets and
-required status checks are not enforced: the `main` ruleset lists both checks, but GitHub will merge a pull request
-with them red, missing or still running, and will accept a force-push to `main`. Until the owner upgrades the
-organization to GitHub Team (or makes the repository public), enforcement is discipline: no agent or person merges
-a pull request unless **encore tests** and **verify** are green on its latest commit, nobody pushes to `main`
-directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset being enforced.
+**What GitHub enforces (since 1 Dec 2026).** The organization is on GitHub Team, so rulesets are enforced:
+- The ruleset named "main" (id 27145495) targets the **default branch, which is `development`**, not `main`. It
+  requires **verify** and **encore tests** there.
+- The owner added a **Repository-admin bypass for pull requests only**. After the CI trim, pull requests into
+  `development` no longer run encore tests, so they land through that bypass once the box gates are green.
+- `main` has **no required reviewers**: that needs GitHub Enterprise for a private repository.
+- **Production** is protected by other means: Encore manual deploys, the box approvers file, and pull requests into
+  `main` that only the owner merges. Pull requests into `main` run encore tests again.
+
+No agent edits a ruleset. Nobody pushes to `main` directly, and nobody force-pushes it.
 
 ## 0. Which workflow runs when (CI trim, owner 1 Dec 2026, FIG-88)
 

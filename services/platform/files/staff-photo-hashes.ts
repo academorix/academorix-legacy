@@ -12,6 +12,7 @@ import { careFiles, errorClass, isObjectNotFound, variantKey, variantMime } from
 import { FileRow } from "./entities";
 import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "./orm";
+import { pgArrayLiteral } from "./pg-array-literal";
 import { cleanStaffPhotoHashes, linkStaffPhotoHashRows } from "./staff-photo-hash-removal";
 import {
   hashCheckedUpload,
@@ -301,8 +302,10 @@ async function matchesOf(tenantId: string, h: ImageHashes): Promise<StaffPhotoMa
            ON f.id = h.file_id AND f.tenant_id = h.tenant_id AND f.purpose = '${STAFF_PHOTO_PURPOSE}'
         WHERE (h.pixel_sha256 = ANY(?::text[]) OR (h.byte_sha256 = ? AND h.byte_sha256 <> ''))`,
       // Every decoded form of the upload (as stored, oriented, each frame); an undecodable upload
-      // compares by its bytes only, and '' (a form with no stored file) never matches bytes.
-      [pixelCandidates(h), h.bytes],
+      // compares by its bytes only, and '' (a form with no stored file) never matches bytes. The
+      // forms go as ONE Postgres array literal: MikroORM 7.2.10 writes a JS array param as 'a', 'b'
+      // (22P02 for one element, 42601 for two or more), so the raw array never worked (#8d d6).
+      [pgArrayLiteral(pixelCandidates(h)), h.bytes],
     ),
   );
   return rows.map((r) => ({

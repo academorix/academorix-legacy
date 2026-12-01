@@ -24,12 +24,25 @@
 //     a number (inputTokens), a string enum (code: "not_found" | "expired") or a date-time never
 //     holds a credential, so they never fire.
 //
+// A bank field counts the same way (ACA-2952 s2; AGENTS.md PII "Staff bank details": full bank
+// values never leave the fixture except inside the audited bank CSV / WPS SIF exports). A field is
+// bank-shaped when one word of its name is a bank word (BANK_WORDS: iban, bic, swift, routing, wps,
+// mol) or two of its words make a bank phrase (BANK_PHRASES: accountNumber, accountHolder), and no
+// word says it is masked (MASKED_WORDS: ibanMasked, wpsPersonIdMasked never fire). So iban,
+// routingCode, wpsPersonId, molId and wpsEmployerRoutingCode fire, and a bank field is never
+// allow-listed as "not a credential": its endpoint says `sensitive: true`.
+//
 // The allow-list names the reviewed non-credentials, each with a reason:
 //   fields     { "<field path suffix>": "<reason>" }: a field that is never a credential anywhere
 //              in the API (idempotencyKey, sportKey, errors[].code). It matches a field whose path
-//              is the suffix or ends with "." + the suffix, on either side.
+//              is the suffix or ends with "." + the suffix, on either side: so the bare `key` rule
+//              covers a field named exactly `key` (settings[].key), never apiKey or streamKey.
 //   endpoints  [{ endpoint: "<METHOD> <path>", field: "request:<path>" | "response:<path>",
 //              reason }]: one field of one endpoint (a public code that is the public face by design).
+//   reviewed   [{ endpoint: "<METHOD> <path>", reason }]: an endpoint read by hand and left
+//              non-sensitive because nothing on its wire is a credential (the step-up code sender:
+//              the code goes by email only). It changes no verdict; it records the review, and goes
+//              stale when the endpoint is gone or turns sensitive.
 // An entry that matches nothing is reported as stale (delete it), never failed, so a fix elsewhere
 // never breaks the gate.
 //
@@ -46,7 +59,8 @@
 // credentials this check already covers, so its list goes and any assertion it has beyond "is
 // sensitive" becomes a test in sensitive-credential-fields.test.mjs.
 //
-// Exit 0 when every credential-shaped field is on a sensitive endpoint or allow-listed, 1 otherwise.
+// Exit 0 when every credential-shaped field is on a sensitive endpoint or allow-listed and every
+// bank-shaped field is on a sensitive endpoint, 1 otherwise.
 // The repository run is part of `pnpm ci:scripts:test` (sensitive-credential-fields.test.mjs), so
 // the existing CI gate (ci.yml) runs it.
 import { existsSync, readFileSync } from "node:fs";
@@ -105,6 +119,43 @@ export function isCredentialName(name) {
 }
 
 /**
+ * The bank words (CTO 1 Dec, ACA-2952 s2): a word of the name that makes it a bank field. iban (the
+ * account), bic / swift (the bank's code), routing (a routing code), wps (the UAE Wage Protection
+ * System ids: employer id, routing code, person id) and mol (the Ministry of Labour personal
+ * number). Written out; docs/standards/security.md names the same list.
+ */
+export const BANK_WORDS = ["iban", "bic", "swift", "routing", "wps", "mol"];
+
+/** Two words that make a bank field together: accountNumber, bankAccountHolder. */
+export const BANK_PHRASES = [
+  ["account", "number"],
+  ["account", "holder"],
+];
+
+/** A word that says the value is masked ("AE07 •••• 3456"), so the name is not a full bank value. */
+export const MASKED_WORDS = ["masked"];
+
+const BANK = new Set(BANK_WORDS);
+
+/**
+ * True when `name` is a full bank field: one word is a bank word (or its plural), or two words in a
+ * row make a bank phrase, and no word says the value is masked (ibanMasked does not fire).
+ */
+export function isBankName(name) {
+  const words = nameWords(name);
+  if (words.some((w) => MASKED_WORDS.includes(w))) return false;
+  return (
+    words.some((w) => BANK.has(w) || (w.endsWith("s") && BANK.has(w.slice(0, -1)))) ||
+    BANK_PHRASES.some(([a, b]) =>
+      words.some((w, i) => w === a && (words[i + 1] === b || words[i + 1] === `${b}s`)),
+    )
+  );
+}
+
+/** True when a field named `name` must sit on a sensitive endpoint: a credential or a bank field. */
+export const isSensitiveName = (name) => isCredentialName(name) || isBankName(name);
+
+/**
  * True when a field of this inventory schema can carry a secret: a free string (not an enum, not a
  * date-time), an array of them, or a union with one.
  */
@@ -124,7 +175,7 @@ function walk(schema, path, out, depth = 0) {
   if (schema.properties)
     for (const [name, sub] of Object.entries(schema.properties)) {
       const p = path ? `${path}.${name}` : name;
-      if (isCredentialName(name) && canCarrySecret(sub)) out.push(p);
+      if (isSensitiveName(name) && canCarrySecret(sub)) out.push(p);
       walk(sub, p, out, depth + 1);
     }
   if (schema.items) walk(schema.items, `${path}[]`, out, depth + 1);
@@ -143,9 +194,9 @@ export const endpointId = (e) => `${[e.methods ?? []].flat().join(",")} ${e.path
 export function credentialFields(endpoint) {
   const request = [];
   if (endpoint.raw)
-    for (const p of endpoint.pathParams ?? []) if (isCredentialName(p)) request.push(p);
+    for (const p of endpoint.pathParams ?? []) if (isSensitiveName(p)) request.push(p);
   for (const f of endpoint.fields ?? []) {
-    if (isCredentialName(f.name) && canCarrySecret(f.schema)) request.push(f.name);
+    if (isSensitiveName(f.name) && canCarrySecret(f.schema)) request.push(f.name);
     walk(f.schema, f.name, request);
   }
   const response = [];
@@ -156,6 +207,14 @@ export function credentialFields(endpoint) {
   ];
 }
 
+/** The last name of a field path: "response:payslips[].bank.routingCode" → routingCode. */
+export const leafOf = (field) =>
+  field
+    .slice(field.indexOf(":") + 1)
+    .split(".")
+    .pop()
+    .replace(/\[\]|\{\}/g, "");
+
 /** True when the field rule `rule` (a path suffix) covers the field `field` ("request:a.b"). */
 export function ruleCovers(rule, field) {
   const path = field.slice(field.indexOf(":") + 1);
@@ -165,20 +224,27 @@ export function ruleCovers(rule, field) {
 /**
  * Reads and validates the allow-list. Throws on a malformed entry: every reason says why (12+
  * characters), every field rule and endpoint field is credential-shaped (or it would never be
- * needed), an endpoint field names its side, and nothing is listed twice.
+ * needed) and never bank-shaped (a bank field's endpoint says `sensitive: true`), an endpoint field
+ * names its side, a reviewed endpoint is "<METHOD> <path>", and nothing is listed twice.
  */
 export function readAllowList(path) {
   const data = JSON.parse(readFileSync(path, "utf8"));
   const fields = data.fields ?? {};
   const endpoints = data.endpoints ?? [];
+  const reviewed = data.reviewed ?? [];
   if (typeof fields !== "object" || Array.isArray(fields))
     throw new Error(`${path}: "fields" is an object of { "<field path suffix>": "<reason>" }`);
   if (!Array.isArray(endpoints)) throw new Error(`${path}: "endpoints" is an array`);
+  if (!Array.isArray(reviewed)) throw new Error(`${path}: "reviewed" is an array`);
   for (const [rule, reason] of Object.entries(fields)) {
     const leaf = rule
       .split(".")
       .pop()
       .replace(/\[\]|\{\}/g, "");
+    if (isBankName(leaf))
+      throw new Error(
+        `${path} field "${rule}": a bank field is never allow-listed; its endpoints say \`sensitive: true\``,
+      );
     if (!isCredentialName(leaf))
       throw new Error(`${path} field "${rule}": not credential-shaped, so it needs no entry`);
     if (typeof reason !== "string" || reason.trim().length < 12)
@@ -196,6 +262,10 @@ export function readAllowList(path) {
       .pop()
       .replace(/^(request|response):/, "")
       .replace(/\[\]|\{\}/g, "");
+    if (isBankName(leaf))
+      throw new Error(
+        `${at}: a bank field is never allow-listed; the endpoint says \`sensitive: true\``,
+      );
     if (!isCredentialName(leaf))
       throw new Error(`${at}: "field" is not credential-shaped, so it needs no entry`);
     if (typeof e.reason !== "string" || e.reason.trim().length < 12)
@@ -204,17 +274,30 @@ export function readAllowList(path) {
     if (seen.has(key)) throw new Error(`${at}: listed twice (${e.field})`);
     seen.add(key);
   });
-  return { fields, endpoints };
+  const seenReviewed = new Set();
+  reviewed.forEach((e, i) => {
+    const at = `${path} reviewed ${i} (${e?.endpoint ?? "?"})`;
+    if (typeof e?.endpoint !== "string" || !/^[A-Z*,]+ \/\S*$/.test(e.endpoint))
+      throw new Error(`${at}: "endpoint" is "<METHOD> <path>", as the check prints it`);
+    if (typeof e.reason !== "string" || e.reason.trim().length < 12)
+      throw new Error(
+        `${at}: "reason" must say why nothing on this endpoint's wire is a credential`,
+      );
+    if (seenReviewed.has(e.endpoint)) throw new Error(`${at}: listed twice`);
+    seenReviewed.add(e.endpoint);
+  });
+  return { fields, endpoints, reviewed };
 }
 
 /**
  * Compares the inventory with the allow-list.
  *   unlisted  [{ endpoint, source, fields }]: endpoints that are not sensitive and hold
  *             credential-shaped fields no entry covers (the failures)
- *   stale     field rules and endpoint entries that cover nothing (reported, never failed)
+ *   stale     field rules and endpoint entries that cover nothing, and reviewed endpoints that are
+ *             gone or now sensitive (reported, never failed)
  *   counted   how many endpoints hold a credential-shaped field, and how many of them are sensitive
  */
-export function compare(inventory, allow = { fields: {}, endpoints: [] }) {
+export function compare(inventory, allow = { fields: {}, endpoints: [], reviewed: [] }) {
   const rules = Object.keys(allow.fields ?? {});
   const usedRules = new Set();
   const byEndpoint = new Map();
@@ -235,6 +318,11 @@ export function compare(inventory, allow = { fields: {}, endpoints: [] }) {
     const listed = byEndpoint.get(id);
     const open = [];
     for (const field of fields) {
+      // A bank field is never covered by an entry: its endpoint is sensitive or the check fails.
+      if (isBankName(leafOf(field))) {
+        open.push(field);
+        continue;
+      }
       const entry = listed?.get(field);
       if (entry) {
         usedEntries.add(entry);
@@ -255,6 +343,12 @@ export function compare(inventory, allow = { fields: {}, endpoints: [] }) {
     ...(allow.endpoints ?? [])
       .filter((e) => !usedEntries.has(e))
       .map((e) => `endpoint "${e.endpoint}" ${e.field}`),
+    ...(allow.reviewed ?? [])
+      .filter((e) => {
+        const found = (inventory.endpoints ?? []).find((x) => endpointId(x) === e.endpoint);
+        return !found || found.sensitive;
+      })
+      .map((e) => `reviewed "${e.endpoint}" (gone or now sensitive)`),
   ];
   return { unlisted, stale, counted: { withCredentials, sensitive } };
 }
@@ -276,7 +370,9 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   const allowPath =
     values.allow ?? join(root, "ci/scripts/sensitive-credential-fields-allowlist.json");
   const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
-  const allow = existsSync(allowPath) ? readAllowList(allowPath) : { fields: {}, endpoints: [] };
+  const allow = existsSync(allowPath)
+    ? readAllowList(allowPath)
+    : { fields: {}, endpoints: [], reviewed: [] };
   const result = compare(inventory, allow);
   if (values.json) {
     log(JSON.stringify(result, null, 2));
@@ -296,11 +392,11 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
     return 0;
   }
   err(
-    "A credential in a request or response means `sensitive: true` (docs/standards/security.md):",
+    "A credential or a full bank value in a request or response means `sensitive: true` (docs/standards/security.md):",
   );
   for (const u of result.unlisted) err(`  ${u.endpoint}  (${u.source})  ${u.fields.join(" ")}`);
   err(
-    "Add `sensitive: true` to the endpoint's options (Encore then keeps no request or response in its traces) and run `pnpm api:inventory`. Only a field that is not a credential goes in ci/scripts/sensitive-credential-fields-allowlist.json, with its reason.",
+    "Add `sensitive: true` to the endpoint's options (Encore then keeps no request or response in its traces) and run `pnpm api:inventory`. Only a field that is not a credential goes in ci/scripts/sensitive-credential-fields-allowlist.json, with its reason; a bank field never does.",
   );
   return 1;
 }

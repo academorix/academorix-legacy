@@ -158,3 +158,28 @@ calendar feed creator (its `.ics` URL), the chat link start, the payment provide
 the erasure certificate links, the site picture and download proxies (`X-Site-Access`), the WhatsApp
 verify handshake, the calendar push notifications and the OAuth client registration (its client
 secret).
+
+### Bank fields (ACA-2952 s2)
+
+A full bank value in a request or response means `sensitive: true` too (AGENTS.md PII "Staff bank
+details": the full IBAN, account holder, WPS routing code and MOL personal number never leave the
+service except inside the audited bank CSV / WPS SIF exports). The check reads a field as bank-shaped
+when one word of its name is `iban`, `bic`, `swift`, `routing`, `wps` or `mol` (or its plural), or two
+words in a row make `accountNumber` or `accountHolder`, unless a word says the value is `masked`
+(`ibanMasked`, `wpsPersonIdMasked` do not fire). A bank field is never allow-listed: the allow-list
+refuses one, and no entry covers one. So the payroll endpoints that return the bank details' routing
+code and account holder (pay profiles, payroll preview, pay runs, the staff file, finance settings),
+the pay-profile save (the full IBAN) and the academy entity save (its IBAN) are sensitive, and so is
+`POST /internal/files/generated`, which receives the bank CSV / WPS SIF as base64 (the repository test
+pins it: a `base64` field is not name-shaped).
+
+### Reviewed, not sensitive
+
+The allow-list's `reviewed` list names an endpoint read by hand and left non-sensitive because
+nothing on its wire is a credential, with the reason: the step-up code sender (the code goes by email
+only), the OAuth write step-up rule and the operator step-up trail. An entry goes stale when its
+endpoint is gone or turns sensitive. The step-up starts that hand out a one-time state (single
+sign-on) or a WebAuthn challenge (passkey) are sensitive.
+
+The bare `key` rule in `fields` matches a field named exactly `key` (`settings[].key`), never a camel
+part: `apiKey` and `streamKey` still fire (the test pins it).

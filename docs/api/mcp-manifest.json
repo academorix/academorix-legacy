@@ -44,10 +44,10 @@
    "unkeyed_cell": 6,
    "unknown": 55
   },
-  "notToolKind": 59,
+  "notToolKind": 58,
   "refused": {
    "ai_control": 1,
-   "argument_line": 28,
+   "argument_line": 27,
    "channel_text": 4,
    "consent": 2,
    "delete": 11,
@@ -58,7 +58,7 @@
    "risk_never": 540,
    "risk_unread": 516,
    "secret": 5,
-   "sensitive": 25,
+   "sensitive": 27,
    "service_never": 71,
    "special_category": 1,
    "tenant_argument": 13,

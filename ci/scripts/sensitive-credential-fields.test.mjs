@@ -12,11 +12,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  BANK_WORDS,
   CREDENTIAL_WORDS,
   canCarrySecret,
   compare,
   credentialFields,
   endpointId,
+  isBankName,
   isCredentialName,
   main,
   nameWords,
@@ -112,6 +114,161 @@ test("the false-positive words never fire", () => {
     "name",
   ])
     assert.ok(!isCredentialName(name), `${name} should not fire`);
+});
+
+test("the bank words and phrases fire; a masked value and a bank's name do not (ACA-2952 s2)", () => {
+  for (const name of [
+    ...BANK_WORDS,
+    "IBAN",
+    "routingCode",
+    "wpsEmployerRoutingCode",
+    "wpsEmployerId",
+    "wpsPersonId",
+    "molId",
+    "mol_personal_number",
+    "swiftCode",
+    "bicCode",
+    "accountNumber",
+    "bankAccountNumber",
+    "accountHolder",
+    "ibans",
+  ])
+    assert.ok(isBankName(name), `${name} should fire`);
+  for (const name of [
+    "ibanMasked",
+    "wpsPersonIdMasked",
+    "maskedIban",
+    "bankName",
+    "accountId",
+    "numberOfAccounts",
+    "molecule",
+    "routine",
+    "swiftly",
+    "accountHolderMasked",
+  ])
+    assert.ok(!isBankName(name), `${name} should not fire`);
+  // A full bank field on a planted endpoint is found on both sides, at any depth.
+  const e = endpoint({
+    fields: { bank: obj({ iban: STR, routingCode: { anyOf: [STR, { type: "null" }] } }) },
+    response: obj({
+      payslips: { type: "array", items: obj({ bank: obj({ ibanMasked: STR, routingCode: STR }) }) },
+    }),
+  });
+  assert.deepEqual(credentialFields(e), [
+    "request:bank.iban",
+    "request:bank.routingCode",
+    "response:payslips[].bank.routingCode",
+  ]);
+});
+
+test("a bank field is never allow-listed: only `sensitive: true` passes it", () => {
+  const planted = endpoint({
+    method: "GET",
+    path: "/finance/settings",
+    response: obj({ wpsEmployerRoutingCode: STR }),
+  });
+  const allow = {
+    fields: { wpsEmployerRoutingCode: "the employer's WPS routing code (which bank)" },
+    endpoints: [
+      {
+        endpoint: "GET /finance/settings",
+        field: "response:wpsEmployerRoutingCode",
+        reason: "the employer's WPS routing code (which bank)",
+      },
+    ],
+  };
+  assert.deepEqual(compare({ endpoints: [planted] }, allow).unlisted, [
+    {
+      endpoint: "GET /finance/settings",
+      source: "services/planted/api.ts:1",
+      fields: ["response:wpsEmployerRoutingCode"],
+    },
+  ]);
+  assert.deepEqual(compare({ endpoints: [{ ...planted, sensitive: true }] }, allow).unlisted, []);
+  const cli = runCli([planted]);
+  assert.equal(cli.status, 1);
+  assert.match(cli.out, /GET \/finance\/settings .*response:wpsEmployerRoutingCode/);
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-bank-"));
+  const write = (data) => {
+    const p = join(dir, `allow-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  assert.throws(() => readAllowList(write({ fields: allow.fields })), /bank field/);
+  assert.throws(() => readAllowList(write({ endpoints: allow.endpoints })), /bank field/);
+  assert.throws(
+    () => readAllowList(write({ fields: { "bank.iban": "a planted bank value, never listed" } })),
+    /bank field/,
+  );
+});
+
+test("the bare `key` rule is an exact-name match: key fires nothing, apiKey still fires", () => {
+  const real = readAllowList(join(root, "ci/scripts/sensitive-credential-fields-allowlist.json"));
+  assert.ok(real.fields.key, "the real allow-list keeps its bare `key` rule");
+  // A field named exactly `key`, at the top or under a parent, is covered.
+  assert.ok(ruleCovers("key", "request:key"));
+  assert.ok(ruleCovers("key", "response:settings[].key"));
+  assert.ok(ruleCovers("key", "response:page.key"));
+  // A camel part never is: apiKey, streamKey, privateKey, a `.apiKey` under a parent, `x-key`.
+  for (const field of [
+    "request:apiKey",
+    "response:streamKey",
+    "response:privateKey",
+    "response:provider.apiKey",
+    "request:x-key",
+    "request:keyValue",
+  ])
+    assert.ok(!ruleCovers("key", field), `${field} is not covered by the bare key rule`);
+  // Through the real allow-list: { key } passes, { apiKey } and { provider: { apiKey } } fail.
+  const plain = endpoint({ method: "GET", path: "/planted/key", response: obj({ key: STR }) });
+  assert.deepEqual(compare({ endpoints: [plain] }, real).unlisted, []);
+  for (const response of [obj({ apiKey: STR }), obj({ provider: obj({ apiKey: STR }) })]) {
+    const planted = endpoint({ method: "GET", path: "/planted/api-key", response });
+    const { unlisted } = compare({ endpoints: [planted] }, real);
+    assert.equal(unlisted.length, 1, JSON.stringify(response));
+    assert.match(unlisted[0].fields[0], /apiKey$/);
+  }
+});
+
+test("a reviewed endpoint goes stale when it is gone or turns sensitive; a bad entry throws", () => {
+  const reviewed = [
+    { endpoint: "POST /planted/still", reason: "the wire holds no credential at all" },
+    { endpoint: "POST /planted/gone", reason: "the wire holds no credential at all" },
+    { endpoint: "POST /planted/now-sensitive", reason: "the wire holds no credential at all" },
+  ];
+  const result = compare(
+    {
+      endpoints: [
+        endpoint({ path: "/planted/still" }),
+        endpoint({ path: "/planted/now-sensitive", sensitive: true }),
+      ],
+    },
+    { fields: {}, endpoints: [], reviewed },
+  );
+  assert.deepEqual(result.unlisted, []);
+  assert.deepEqual(result.stale, [
+    'reviewed "POST /planted/gone" (gone or now sensitive)',
+    'reviewed "POST /planted/now-sensitive" (gone or now sensitive)',
+  ]);
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-reviewed-"));
+  const write = (data) => {
+    const p = join(dir, `allow-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  assert.throws(
+    () => readAllowList(write({ reviewed: [{ endpoint: "/x", reason: "a long enough reason" }] })),
+    /METHOD/,
+  );
+  assert.throws(
+    () => readAllowList(write({ reviewed: [{ endpoint: "POST /x", reason: "short" }] })),
+    /reason/,
+  );
+  assert.throws(
+    () => readAllowList(write({ reviewed: [reviewed[0], reviewed[0]] })),
+    /listed twice/,
+  );
+  assert.doesNotThrow(() => readAllowList(write({ reviewed: [reviewed[0]] })));
 });
 
 test("names split at camel humps, acronyms, digits and separators", () => {
@@ -343,8 +500,37 @@ test("the repository: every credential-shaped field is on a sensitive endpoint o
     "POST /integrations/calendar/google/notify",
     "POST /integrations/calendar/microsoft/notify",
     "POST /oauth/register",
+    // s2: the staff file and every finance endpoint with full bank values (the check above sees
+    // them by their bank fields too), the internal store that receives the bank CSV / WPS SIF as
+    // base64, and the step-up starts that hand out a one-time state or a WebAuthn challenge.
+    "GET /finance/staff/:staffId/file",
+    "GET /finance/pay-profiles",
+    "POST /finance/pay-profiles",
+    "GET /finance/payroll/preview",
+    "POST /finance/pay-runs",
+    "GET /finance/pay-runs/:id",
+    "POST /finance/pay-runs/:id/adjustments",
+    "PUT /finance/pay-runs/:id/approve",
+    "PUT /finance/pay-runs/:id/paid",
+    "GET /finance/settings",
+    "PATCH /finance/settings",
+    "PATCH /account/entities/:id",
+    "POST /internal/files/generated",
+    "POST /identity/me/step-up/sso",
+    "POST /identity/me/step-up/passkey/options",
   ]) {
     assert.ok(byId.has(id), `${id} is in the inventory`);
     assert.equal(byId.get(id).sensitive, true, `${id} is sensitive`);
+  }
+  // s2: the step-up endpoints read by hand and left non-sensitive are recorded as reviewed.
+  const allow = readAllowList(join(root, "ci/scripts/sensitive-credential-fields-allowlist.json"));
+  const reviewed = new Set(allow.reviewed.map((e) => e.endpoint));
+  for (const id of [
+    "POST /identity/me/step-up/code",
+    "POST /internal/identity/oauth/write-step-up",
+    "POST /internal/support/trail/step-up",
+  ]) {
+    assert.ok(reviewed.has(id), `${id} is recorded as reviewed`);
+    assert.ok(byId.has(id) && !byId.get(id).sensitive, `${id} is in the inventory, not sensitive`);
   }
 });

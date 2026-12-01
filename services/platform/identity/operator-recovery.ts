@@ -168,6 +168,7 @@ const notAvailable = () => coded.notFound("identity_operator_recovery_not_availa
 export const myOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/operator-recovery",
@@ -208,6 +209,7 @@ export const myOperatorRecovery = api(
 export const requestOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/operator-recovery",
@@ -279,6 +281,7 @@ export const requestOperatorRecovery = api(
 export const cancelMyOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/operator-recovery/cancel",

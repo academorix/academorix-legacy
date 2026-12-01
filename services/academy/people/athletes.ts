@@ -159,7 +159,7 @@ interface AthleteListRequest {
 
 /** `adminAthletePage` — the console list: filters, last name order, cursor pages. `athletes.view`. */
 export const listAthletes = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/athletes" },
   async (req: AthleteListRequest): Promise<AdminAthletePageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -257,7 +257,7 @@ const PICKER_MAX = 50;
  * only (never a guardian's name, so a search cannot reveal who a guardian is), archived athletes left out, the first 50 by name.
  */
 export const athletePicker = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/picker" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/athletes/picker" },
   async (req: AthletePickerRequest): Promise<{ athletes: AthletePickerRowWire[]; more: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -331,7 +331,7 @@ async function logMedicalNotesRead(a: Caller, athlete: Athlete): Promise<void> {
 
 /** `adminAthlete` — the console athlete page. Staff with `athletes.view` on the athlete. */
 export const getAthlete = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/athletes/:id" },
   async ({ id }: { id: string }): Promise<AdminAthleteDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -411,7 +411,13 @@ export const getAthlete = api(
 
 /** The mobile athlete screen: staff, the athlete's guardians and coaches, and the athlete. */
 export const athleteProfile = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id/profile" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/athletes/:id/profile",
+  },
   async ({ id }: { id: string }): Promise<AthleteProfileWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -468,7 +474,13 @@ export const athleteProfile = api(
 
 /** Career timeline, newest first — anyone who can see the athlete. */
 export const athleteTimeline = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id/timeline" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/athletes/:id/timeline",
+  },
   async ({ id }: { id: string }): Promise<{ entries: TimelineEntryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -711,7 +723,7 @@ export async function placeChild(
  * and invoice follow from `athlete-registered` (commerce).
  */
 export const createAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes" },
   async (req: CreateAthleteRequest): Promise<CreateAthleteResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -912,7 +924,7 @@ const PROFILE_FIELDS = ["firstName", "lastName", "dateOfBirth", "gender", "medic
  * form that loaded an older version is refused instead of reverting a colleague's change.
  */
 export const updateAthlete = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
   async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1126,7 +1138,7 @@ interface SetStatusRequest {
 
 /** `setAthleteStatus`. `athletes.status` on the athlete; suspend + archive need a reason. */
 export const setAthleteStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:id/status" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/athletes/:id/status" },
   async (req: SetStatusRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1181,7 +1193,7 @@ interface BulkRequest {
 
 /** One action on many athletes; each succeeds or fails on its own. */
 export const bulkUpdateAthletes = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/bulk" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes/bulk" },
   async (req: BulkRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1317,7 +1329,7 @@ const IMPORT_LABEL = "Athlete import";
  * and the response carries `queued: true` and the job to follow in the notification centre.
  */
 export const importAthletes = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes/import" },
   async (req: ImportRequest): Promise<ImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1747,7 +1759,7 @@ interface ArchiveRequest {
  * succeeds or fails on its own; an already-archived athlete succeeds (no-op).
  */
 export const archiveAthletes = api(
-  { expose: true, auth: true, method: "POST", path: "/people/archive/athletes" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/archive/athletes" },
   async (req: ArchiveRequest): Promise<ArchiveResultWire> =>
     guard(async () => {
       const a = tenantCaller();

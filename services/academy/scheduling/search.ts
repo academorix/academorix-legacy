@@ -30,7 +30,7 @@ export interface SessionSearchHitWire {
 
 /** `GET /schedule/search?q=` — up to `limit` (1–10, default 5) sessions, latest start first. */
 export const searchSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/search" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/search" },
   async (req: {
     q: Query<"q">;
     limit?: Query<number, "limit">;

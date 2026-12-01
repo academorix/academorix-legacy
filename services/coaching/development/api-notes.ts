@@ -196,7 +196,13 @@ interface AddCoachNoteRequest {
 
 /** Add a note on one of the athlete's current teams (`playercard.assess` on that team). */
 export const addCoachNote = api(
-  { expose: true, auth: true, method: "POST", path: "/development/athletes/:athleteId/notes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/athletes/:athleteId/notes",
+  },
   async (req: AddCoachNoteRequest): Promise<CoachNoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -260,7 +266,13 @@ interface CoachNoteVisibilityRequest {
 
 /** Share with the family or take back to coach-only. Idempotent: the same value is a no-op. */
 export const setCoachNoteVisibility = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/notes/:noteId/visibility" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/notes/:noteId/visibility",
+  },
   async (req: CoachNoteVisibilityRequest): Promise<CoachNoteWire> =>
     guard(async () => {
       const a = tenantCaller();

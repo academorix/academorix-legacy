@@ -31,6 +31,7 @@ export interface SessionLockStatus {
 export const mySessionLock = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/session-lock",
@@ -55,6 +56,7 @@ interface LockSessionRequest {
 export const lockMySession = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/session-lock",

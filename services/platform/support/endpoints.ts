@@ -83,7 +83,7 @@ interface CreateGrantRequest {
 }
 
 export const createGrant = api(
-  { expose: true, auth: true, method: "POST", path: "/support/grants" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/support/grants" },
   async (req: CreateGrantRequest): Promise<SupportGrantWire> =>
     guard(async () => {
       const a = caller();
@@ -214,7 +214,7 @@ export const createGrant = api(
 );
 
 export const listGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/support/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/grants" },
   async (): Promise<{ grants: SupportGrantWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -288,7 +288,7 @@ interface RevokeGrantRequest {
 }
 
 export const revokeGrant = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/grants/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/support/grants/:id/revoke" },
   async (req: RevokeGrantRequest): Promise<SupportGrantWire> =>
     guard(async () => {
       const a = caller();
@@ -315,7 +315,13 @@ export const revokeGrant = api(
 );
 
 export const grantActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/support/grants/:id/activity" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/grants/:id/activity",
+  },
   async (req: { id: string }): Promise<SupportActivityWire> =>
     guard(async () => {
       const a = caller();
@@ -364,7 +370,14 @@ export const grantActivity = api(
 
 /** `lock-open`: Ops reads whether its session is locked here (identity/session-lock.ts). */
 export const supportSession = api(
-  { expose: true, auth: true, method: "GET", path: "/support/session", tags: ["lock-open"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/session",
+    tags: ["lock-open"],
+  },
   async (): Promise<SupportSessionWire> =>
     guard(async () => {
       const a = caller();

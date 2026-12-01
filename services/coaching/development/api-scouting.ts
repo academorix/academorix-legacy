@@ -297,7 +297,13 @@ interface AddNoteRequest {
 }
 
 export const addScoutingNote = api(
-  { expose: true, auth: true, method: "POST", path: "/development/scouting/notes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/scouting/notes",
+  },
   async (req: AddNoteRequest): Promise<ScoutingNoteViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -382,7 +388,13 @@ interface SaveProspectRequest {
 }
 
 export const saveProspect = api(
-  { expose: true, auth: true, method: "POST", path: "/development/scouting/prospects" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/scouting/prospects",
+  },
   async (req: SaveProspectRequest): Promise<ProspectViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -471,7 +483,13 @@ interface SaveWatchListRequest {
 }
 
 export const saveWatchList = api(
-  { expose: true, auth: true, method: "POST", path: "/development/scouting/watch-lists" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/scouting/watch-lists",
+  },
   async (req: SaveWatchListRequest): Promise<WatchListViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -551,6 +569,7 @@ interface WatchEntryRequest {
 export const setWatchListEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/scouting/watch-lists/:watchListId/entries",
@@ -626,6 +645,7 @@ interface InviteRequest {
 export const inviteProspectToTrial = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/development/scouting/prospects/:prospectId/invite",

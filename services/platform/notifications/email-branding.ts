@@ -40,6 +40,7 @@ function templateOf(raw: string): BrandingPreviewTemplate {
 export const emailBrandingPreview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/notifications/admin/email-branding/preview",
@@ -64,6 +65,7 @@ export const emailBrandingPreview = api(
 export const sendEmailBrandingTest = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/notifications/admin/email-branding/test-send",

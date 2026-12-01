@@ -3,7 +3,31 @@
 // docs/standards/security.md "A credential on the wire means a sensitive endpoint").
 //
 //   node ci/scripts/check-sensitive-credential-fields.mjs [--root <dir>] [--inventory <file>]
-//        [--allow <file>] [--list] [--json]
+//        [--allow <file>] [--policy <file>] [--only fields,exposed,token-paths] [--list] [--json]
+//
+// Three checks (`--only` picks some; the repository run, with no `--inventory`, runs all three; a
+// run with `--inventory`, a planted inventory, runs `fields` unless `--only` says otherwise):
+//   fields       a credential-shaped or bank-shaped field means `sensitive: true` (below).
+//   exposed      T1, sensitive by default (ACA-2952 trace leak lane 1, CTO 1 Dec 2026): Encore's
+//                TypeScript runtime records EVERY request header (Authorization, Cookie), every
+//                response header (Set-Cookie) and the payload of an endpoint that is not
+//                `sensitive`, so every exposed endpoint (typed, raw or streaming) says
+//                `sensitive: true` unless ci/scripts/sensitive-by-default.json lists it under
+//                `public` with a reason. A `public` entry is refused when its endpoint has
+//                `auth: true` (it receives Authorization or the cookie by definition), holds a
+//                credential-shaped field or a token-named path segment. The inventory is
+//                cross-checked against the source: a file with more `expose: true` declarations
+//                than the inventory has exposed endpoints from it (an alias import, a declaration
+//                the inventory parser missed) fails, so nothing exposed escapes the check.
+//   token-paths  T2: Encore records the URL path even on a sensitive endpoint, so no path segment
+//                may carry a bearer value. A path parameter is token-named when one word of its
+//                name is a strong word (TOKEN_PATH_STRONG_WORDS: token, secret, signature, otp…) or
+//                its last word is a weak word (TOKEN_PATH_WEAK_WORDS: code, key, pin, ticket; so
+//                codeId and keyId do not fire). Every endpoint (exposed or internal) is read. A
+//                token-named segment fails unless `tokenPaths.baseline` lists it (the F3 paths,
+//                each "removed by trace-leak lane 2 (F3)"; the list only shrinks: at most
+//                TOKEN_PATH_BASELINE_MAX entries) or `tokenPaths.reviewed` names it as not a
+//                credential (a weak word only: a `:key` that is a setting's name).
 //
 // Encore keeps an endpoint's request and response in its traces unless the endpoint says
 // `sensitive: true`. So every Encore endpoint whose request OR response holds a credential-shaped
@@ -63,8 +87,9 @@
 // bank-shaped field is on a sensitive endpoint, 1 otherwise.
 // The repository run is part of `pnpm ci:scripts:test` (sensitive-credential-fields.test.mjs), so
 // the existing CI gate (ci.yml) runs it.
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -353,6 +378,301 @@ export function compare(inventory, allow = { fields: {}, endpoints: [], reviewed
   return { unlisted, stale, counted: { withCredentials, sensitive } };
 }
 
+// ---- T1 sensitive by default and T2 token paths (ACA-2952 trace leak lane 1) ----------------
+
+/**
+ * A path segment word that makes a token-named parameter wherever it sits (inviteToken,
+ * tokenHash), unless the name ends in `id`: an identifier of a row (credentialId, the id of a staff
+ * licence or a WebAuthn credential) is not the secret itself.
+ */
+export const TOKEN_PATH_STRONG_WORDS = [
+  "token",
+  "secret",
+  "signature",
+  "sig",
+  "otp",
+  "password",
+  "passcode",
+  "credential",
+  "jwt",
+  "bearer",
+  "nonce",
+  "cookie",
+  "authorization",
+];
+
+/** A word that makes a token-named parameter only as the LAST word (code and resetCode fire, codeId does not). */
+export const TOKEN_PATH_WEAK_WORDS = ["code", "key", "pin", "ticket"];
+
+/**
+ * The most entries `tokenPaths.baseline` may hold: the F3 paths known on 1 Dec 2026. Lane 2 removes
+ * them one by one and lowers this number with each; it never goes up (a new token path is fixed,
+ * not baselined).
+ */
+export const TOKEN_PATH_BASELINE_MAX = 16;
+
+/** The words a baseline entry's reason must carry: who removes it. */
+export const BASELINE_OWNER = "removed by trace-leak lane 2 (F3)";
+
+const STRONG = new Set(TOKEN_PATH_STRONG_WORDS);
+const WEAK = new Set(TOKEN_PATH_WEAK_WORDS);
+const singular = (w) => (w.endsWith("s") ? w.slice(0, -1) : w);
+
+/** Whether a path parameter's name (`token`, `inviteToken`, `key`) is token-named. */
+export function isTokenParamName(name) {
+  const words = nameWords(name);
+  if (!words.length) return false;
+  const last = words[words.length - 1];
+  if (last === "id" || last === "ids") return false;
+  if (words.some((w) => STRONG.has(w) || STRONG.has(singular(w)))) return true;
+  return WEAK.has(last) || WEAK.has(singular(last));
+}
+
+/** The path parameters of a path as written (`:token`, `*rest`), with their marker. */
+export const pathParamSegments = (path) =>
+  String(path ?? "")
+    .split("/")
+    .filter((s) => s.startsWith(":") || s.startsWith("*"));
+
+/** The token-named segments of an endpoint's path: [":token"]. */
+export const tokenSegments = (endpoint) =>
+  pathParamSegments(endpoint.path).filter((s) => isTokenParamName(s.slice(1)));
+
+const ENDPOINT_ID = /^[A-Z*,]+ \/\S*$/;
+
+/**
+ * Reads and validates ci/scripts/sensitive-by-default.json. Throws on a malformed entry: a reason
+ * of 12+ characters everywhere, "<METHOD> <path>" ids, nothing listed twice, a baseline entry that
+ * names its remover (BASELINE_OWNER) and fits TOKEN_PATH_BASELINE_MAX, and a reviewed entry that
+ * covers a weak word only (a `:token` is never "not a credential").
+ */
+export function readPolicy(path) {
+  const data = JSON.parse(readFileSync(path, "utf8"));
+  const pub = data.public ?? [];
+  const baseline = data.tokenPaths?.baseline ?? [];
+  const reviewed = data.tokenPaths?.reviewed ?? [];
+  if (!Array.isArray(pub)) throw new Error(`${path}: "public" is an array`);
+  if (!Array.isArray(baseline)) throw new Error(`${path}: "tokenPaths.baseline" is an array`);
+  if (!Array.isArray(reviewed)) throw new Error(`${path}: "tokenPaths.reviewed" is an array`);
+  const seen = new Set();
+  pub.forEach((e, i) => {
+    const at = `${path} public ${i} (${e?.endpoint ?? "?"})`;
+    if (typeof e?.endpoint !== "string" || !ENDPOINT_ID.test(e.endpoint))
+      throw new Error(`${at}: "endpoint" is "<METHOD> <path>", as the check prints it`);
+    if (typeof e.reason !== "string" || e.reason.trim().length < 12)
+      throw new Error(
+        `${at}: "reason" must say why no credential, cookie or personal data is on its wire`,
+      );
+    if (seen.has(e.endpoint)) throw new Error(`${at}: listed twice`);
+    seen.add(e.endpoint);
+  });
+  if (baseline.length > TOKEN_PATH_BASELINE_MAX)
+    throw new Error(
+      `${path}: tokenPaths.baseline holds ${baseline.length} entries, more than ${TOKEN_PATH_BASELINE_MAX}: the baseline only shrinks; move the token out of the path instead`,
+    );
+  for (const [list, name] of [
+    [baseline, "baseline"],
+    [reviewed, "reviewed"],
+  ]) {
+    const seenSeg = new Set();
+    list.forEach((e, i) => {
+      const at = `${path} tokenPaths.${name} ${i} (${e?.endpoint ?? "?"})`;
+      if (typeof e?.endpoint !== "string" || !ENDPOINT_ID.test(e.endpoint))
+        throw new Error(`${at}: "endpoint" is "<METHOD> <path>", as the check prints it`);
+      if (typeof e.segment !== "string" || !/^[:*]\w+$/.test(e.segment))
+        throw new Error(`${at}: "segment" is the path parameter as written (":token")`);
+      if (!pathParamSegments(e.endpoint.split(" ")[1]).includes(e.segment))
+        throw new Error(`${at}: "${e.segment}" is not a segment of ${e.endpoint}`);
+      if (!isTokenParamName(e.segment.slice(1)))
+        throw new Error(`${at}: "${e.segment}" is not token-named, so it needs no entry`);
+      if (typeof e.reason !== "string" || e.reason.trim().length < 12)
+        throw new Error(`${at}: "reason" must say why`);
+      if (name === "baseline" && !e.reason.includes(BASELINE_OWNER))
+        throw new Error(`${at}: a baseline entry says "${BASELINE_OWNER}"`);
+      if (name === "reviewed") {
+        const words = nameWords(e.segment.slice(1));
+        if (words.some((w) => STRONG.has(w) || STRONG.has(singular(w))))
+          throw new Error(
+            `${at}: "${e.segment}" names a token, secret or signature: it is never reviewed as not a credential (move it out of the path)`,
+          );
+      }
+      const key = `${e.endpoint}\0${e.segment}`;
+      if (seenSeg.has(key)) throw new Error(`${at}: listed twice`);
+      seenSeg.add(key);
+    });
+  }
+  return { public: pub, tokenPaths: { baseline, reviewed } };
+}
+
+/**
+ * T1. Every exposed endpoint is `sensitive` or listed under `public`.
+ *   unlisted  [{ endpoint, source, reason }]: exposed, not sensitive, not listed (the failures)
+ *   refused   [{ endpoint, source, reason }]: listed, but the listing is wrong: `auth: true`, a
+ *             credential-shaped field or a token-named path segment (failures too)
+ *   stale     listed entries that match no exposed endpoint, or one that is sensitive now
+ *   counted   { exposed, sensitive, listed }
+ */
+export function compareExposed(inventory, policy = { public: [] }) {
+  const listed = new Map((policy.public ?? []).map((e) => [e.endpoint, e]));
+  const used = new Set();
+  const unlisted = [];
+  const refused = [];
+  let exposed = 0;
+  let sensitive = 0;
+  for (const endpoint of inventory.endpoints ?? []) {
+    if (endpoint.expose !== true) continue;
+    exposed++;
+    const id = endpointId(endpoint);
+    const entry = listed.get(id);
+    if (endpoint.sensitive) {
+      sensitive++;
+      continue;
+    }
+    const source = endpoint.source ?? "";
+    if (!entry) {
+      unlisted.push({ endpoint: id, source, reason: "exposed and not `sensitive`" });
+      continue;
+    }
+    used.add(id);
+    if (endpoint.auth !== false)
+      refused.push({
+        endpoint: id,
+        source,
+        reason:
+          "listed as public, but `auth: true`: it receives Authorization or the session cookie",
+      });
+    else if (credentialFields(endpoint).length)
+      refused.push({
+        endpoint: id,
+        source,
+        reason: `listed as public, but holds ${credentialFields(endpoint).join(" ")}`,
+      });
+    else if (tokenSegments(endpoint).length)
+      refused.push({
+        endpoint: id,
+        source,
+        reason: `listed as public, but its path carries ${tokenSegments(endpoint).join(" ")}`,
+      });
+  }
+  const stale = [...listed.keys()]
+    .filter((id) => !used.has(id))
+    .map((id) => `public "${id}" (gone, internal or sensitive now)`);
+  return { unlisted, refused, stale, counted: { exposed, sensitive, listed: used.size } };
+}
+
+/**
+ * T2. Every token-named path segment (any endpoint, exposed or internal) is in the baseline or
+ * reviewed.
+ *   unlisted  [{ endpoint, source, segment }]: the failures
+ *   stale     entries whose endpoint or segment is gone (lane 2 removed it: delete the entry)
+ *   counted   { tokenPaths, baseline, reviewed }
+ */
+export function compareTokenPaths(
+  inventory,
+  policy = { tokenPaths: { baseline: [], reviewed: [] } },
+) {
+  const entries = [
+    ...(policy.tokenPaths?.baseline ?? []).map((e) => ({ ...e, list: "baseline" })),
+    ...(policy.tokenPaths?.reviewed ?? []).map((e) => ({ ...e, list: "reviewed" })),
+  ];
+  const byKey = new Map(entries.map((e) => [`${e.endpoint}\0${e.segment}`, e]));
+  const used = new Set();
+  const unlisted = [];
+  let tokenPaths = 0;
+  for (const endpoint of inventory.endpoints ?? []) {
+    const id = endpointId(endpoint);
+    for (const segment of tokenSegments(endpoint)) {
+      tokenPaths++;
+      const entry = byKey.get(`${id}\0${segment}`);
+      if (entry) used.add(entry);
+      else unlisted.push({ endpoint: id, source: endpoint.source ?? "", segment });
+    }
+  }
+  const stale = entries
+    .filter((e) => !used.has(e))
+    .map((e) => `tokenPaths.${e.list} "${e.endpoint}" ${e.segment} (gone)`);
+  const count = (list) => entries.filter((e) => e.list === list && used.has(e)).length;
+  return {
+    unlisted,
+    stale,
+    counted: { tokenPaths, baseline: count("baseline"), reviewed: count("reviewed") },
+  };
+}
+
+/** The TypeScript compiler, from the services or the repository root (the source cross-check). */
+function loadTypeScript(root) {
+  for (const from of ["services/package.json", "package.json"]) {
+    try {
+      return createRequire(join(root, from))("typescript");
+    } catch {}
+  }
+  throw new Error("typescript is not installed: run `pnpm install` first");
+}
+
+/**
+ * The exposed endpoint declarations of one source file: every call, whatever its callee is named
+ * (`api`, `api.raw`, an alias), whose first argument is an object literal with `expose: true` and a
+ * `path`. Read with the TypeScript parser, so a comment or a string never counts.
+ */
+export function exposedDeclarations(ts, fileName, text) {
+  const sf = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
+  let n = 0;
+  const visit = (node) => {
+    if (ts.isCallExpression(node)) {
+      const arg = node.arguments[0];
+      if (arg && ts.isObjectLiteralExpression(arg)) {
+        const has = (key, test) =>
+          arg.properties.some(
+            (p) => ts.isPropertyAssignment(p) && p.name.getText(sf) === key && test(p.initializer),
+          );
+        if (has("expose", (v) => v.kind === ts.SyntaxKind.TrueKeyword) && has("path", () => true))
+          n++;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return n;
+}
+
+/**
+ * The cross-check of T1 against the source: every service file (not a test, not encore.gen) that
+ * declares more exposed endpoints than the inventory holds from it. Such a file has an exposed
+ * endpoint the inventory missed (an alias of `api`, a shape the inventory parser can't read),
+ * which the inventory-based check above would never see.
+ */
+export function sourceExposedGaps(root, inventory) {
+  const ts = loadTypeScript(root);
+  const fromInventory = new Map();
+  for (const e of inventory.endpoints ?? [])
+    if (e.expose === true) {
+      const file = String(e.source ?? "").replace(/:\d+$/, "");
+      fromInventory.set(file, (fromInventory.get(file) ?? 0) + 1);
+    }
+  const gaps = [];
+  const walkDir = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walkDir(p);
+      else if (name.endsWith(".ts") && !/\.(test|spec)\.ts$|\.d\.ts$/.test(name)) {
+        const text = readFileSync(p, "utf8");
+        if (!/\bexpose\s*:\s*true\b/.test(text)) continue;
+        const n = exposedDeclarations(ts, p, text);
+        if (!n) continue;
+        const file = relative(root, p).split("\\").join("/");
+        const have = fromInventory.get(file) ?? 0;
+        if (n > have) gaps.push({ file, declared: n, inventory: have });
+      }
+    }
+  };
+  const services = join(root, "services");
+  if (existsSync(services)) walkDir(services);
+  return gaps;
+}
+
+const MODES = ["fields", "exposed", "token-paths"];
+
 export function main(argv = process.argv.slice(2), log = console.log, err = console.error) {
   const here = dirname(fileURLToPath(import.meta.url));
   const { values } = parseArgs({
@@ -361,23 +681,100 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
       root: { type: "string", default: resolve(here, "..", "..") },
       inventory: { type: "string" },
       allow: { type: "string" },
+      policy: { type: "string" },
+      only: { type: "string" },
       list: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
     },
   });
+  const modes = values.only
+    ? values.only.split(",").map((m) => m.trim())
+    : values.inventory
+      ? ["fields"]
+      : MODES;
+  for (const m of modes)
+    if (!MODES.includes(m)) throw new Error(`--only: "${m}" is not one of ${MODES.join(", ")}`);
   const root = resolve(values.root);
   const inventoryPath = values.inventory ?? join(root, "tests/e2e/api/inventory.json");
+  const policyPath = values.policy ?? join(root, "ci/scripts/sensitive-by-default.json");
+  const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
+  const policy = existsSync(policyPath)
+    ? readPolicy(policyPath)
+    : { public: [], tokenPaths: { baseline: [], reviewed: [] } };
+  let code = 0;
+  const results = {};
+  if (modes.includes("fields"))
+    code = Math.max(code, fieldsMain(values, root, inventory, log, err, results));
+  if (modes.includes("exposed")) {
+    const r = compareExposed(inventory, policy);
+    // The source cross-check reads the repository the inventory was written from; a planted
+    // inventory (`--inventory`) is compared with `--root` only when the caller says so.
+    const rootGiven = argv.some((a) => a === "--root" || a.startsWith("--root="));
+    const gaps = values.inventory && !rootGiven ? [] : sourceExposedGaps(root, inventory);
+    results.exposed = { ...r, gaps };
+    if (!values.json) {
+      for (const s of r.stale) log(`stale sensitive-by-default entry (delete it): ${s}`);
+      if (!r.unlisted.length && !r.refused.length && !gaps.length)
+        log(
+          `sensitive-by-default: ${r.counted.exposed} exposed endpoints; ${r.counted.sensitive} are sensitive, ${r.counted.listed} public by a reviewed reason.`,
+        );
+      else {
+        err(
+          "Every exposed endpoint says `sensitive: true` (Encore records its Authorization, Cookie and Set-Cookie headers and its payload otherwise; docs/standards/security.md):",
+        );
+        for (const u of [...r.unlisted, ...r.refused])
+          err(`  ${u.endpoint}  (${u.source})  ${u.reason}`);
+        for (const g of gaps)
+          err(
+            `  ${g.file}: ${g.declared} \`expose: true\` declarations, ${g.inventory} in the inventory: run \`pnpm api:inventory\`, or declare the endpoint with \`api(...)\` from encore.dev/api`,
+          );
+        err(
+          "Add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`. Only an `auth: false` endpoint with no credential, no cookie and no personal data on its wire goes under `public` in ci/scripts/sensitive-by-default.json, with its reason.",
+        );
+      }
+    }
+    if (r.unlisted.length || r.refused.length || gaps.length) code = 1;
+  }
+  if (modes.includes("token-paths")) {
+    const r = compareTokenPaths(inventory, policy);
+    results.tokenPaths = r;
+    if (!values.json) {
+      for (const s of r.stale) log(`stale sensitive-by-default entry (delete it): ${s}`);
+      if (!r.unlisted.length)
+        log(
+          `token-paths: ${r.counted.tokenPaths} token-named path segments; ${r.counted.baseline} on the F3 baseline, ${r.counted.reviewed} reviewed as not a credential.`,
+        );
+      else {
+        err(
+          "A token in a URL path is recorded in every trace, sensitive or not (docs/standards/security.md): move it into the body or a header of a sensitive endpoint.",
+        );
+        for (const u of r.unlisted) err(`  ${u.endpoint}  (${u.source})  ${u.segment}`);
+      }
+    }
+    if (r.unlisted.length) code = 1;
+  }
+  // `--json` with the fields check alone prints its result as before; with more, one object per check.
+  if (values.json)
+    log(
+      JSON.stringify(
+        modes.length === 1 && modes[0] === "fields" ? results.fields : results,
+        null,
+        2,
+      ),
+    );
+  return code;
+}
+
+/** The `fields` check (the original one): returns its exit code. */
+function fieldsMain(values, root, inventory, log, err, results) {
   const allowPath =
     values.allow ?? join(root, "ci/scripts/sensitive-credential-fields-allowlist.json");
-  const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
   const allow = existsSync(allowPath)
     ? readAllowList(allowPath)
     : { fields: {}, endpoints: [], reviewed: [] };
   const result = compare(inventory, allow);
-  if (values.json) {
-    log(JSON.stringify(result, null, 2));
-    return result.unlisted.length ? 1 : 0;
-  }
+  results.fields = result;
+  if (values.json) return result.unlisted.length ? 1 : 0;
   if (values.list)
     for (const e of inventory.endpoints ?? []) {
       const fields = credentialFields(e);

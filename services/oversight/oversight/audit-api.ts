@@ -107,6 +107,7 @@ const validDay = (v: string) => DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00
 export const listAuditEntries = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/audit/entries",

@@ -197,7 +197,7 @@ function checkChannel(channel: string): FamilyConsentChannel {
  * child whether the gated features may run. A caller with no child under 18 here is `not_needed`.
  */
 export const familyConsentStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/family-consent" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/family-consent" },
   async (): Promise<FamilyConsentStatusWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -214,7 +214,7 @@ export const familyConsentStatus = api(
  * guardian's own act. Idempotent per Idempotency-Key.
  */
 export const giveFamilyConsent = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/family-consent" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/safety/family-consent" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     version: string;
@@ -260,7 +260,13 @@ export const giveFamilyConsent = api(
  * a support session (`safety_consent_not_in_support_session`), like giving it.
  */
 export const withdrawFamilyConsent = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/family-consent/withdraw" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/family-consent/withdraw",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     channel: string;
@@ -325,7 +331,13 @@ async function announceWithdrawal(tenantId: string, athleteId: string, at: strin
  * (time, version, channel) and, per child, whether the gated features may run.
  */
 export const familyConsentReport = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/admin/family-consents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/admin/family-consents",
+  },
   async (): Promise<FamilyConsentReportWire> =>
     guard(async () => {
       const a = tenantCaller();

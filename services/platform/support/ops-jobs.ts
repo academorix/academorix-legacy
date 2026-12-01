@@ -36,7 +36,7 @@ import type { OperatorJobsWire, OperatorKitPutBackRetryWire } from "./wire";
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 export const operatorJobs = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/jobs" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/jobs" },
   async (): Promise<OperatorJobsWire> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -78,6 +78,7 @@ export const operatorJobs = api(
 export const operatorRetryDeadLetter = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/jobs/dead-letters/:id/retry",
@@ -125,6 +126,7 @@ export const operatorRetryDeadLetter = api(
 export const operatorRetryKitPutBack = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/jobs/kit-put-backs/:registrationId/retry",

@@ -206,7 +206,13 @@ function decodeCursor(c: string): { at: Date; id: string } {
 }
 
 export const recordActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/activity/records/:entityType/:entityId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/activity/records/:entityType/:entityId",
+  },
   async (req: {
     entityType: string;
     entityId: string;
@@ -270,7 +276,7 @@ export const recordActivity = api(
  * users studio says can read that board.
  */
 export const mentionable = api(
-  { expose: true, auth: true, method: "GET", path: "/activity/mentionable" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/activity/mentionable" },
   async (req: {
     entityType?: Query<string, "entityType">;
     entityId?: Query<string, "entityId">;
@@ -328,6 +334,7 @@ const auditTarget = (r: Comment) => ({
 export const addComment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/activity/records/:entityType/:entityId/comments",
@@ -486,7 +493,7 @@ async function inComment<T>(
 }
 
 export const editComment = api(
-  { expose: true, auth: true, method: "PATCH", path: "/activity/comments/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/activity/comments/:id" },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;
@@ -565,7 +572,13 @@ const STATE_AUDIT = {
 } as const;
 
 export const setCommentState = api(
-  { expose: true, auth: true, method: "PUT", path: "/activity/comments/:id/state" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/activity/comments/:id/state",
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;
@@ -651,7 +664,13 @@ export const setCommentState = api(
 );
 
 export const setReaction = api(
-  { expose: true, auth: true, method: "PUT", path: "/activity/comments/:id/reactions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/activity/comments/:id/reactions",
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

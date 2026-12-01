@@ -84,6 +84,7 @@ export { authorityFacts, authorityPrincipalOf } from "./authority-principal-stor
 export const authorityMe = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/authority/me",
@@ -120,7 +121,14 @@ export interface AuthorityMemberWire {
 
 /** `GET /authority/members` — the authority's officials (administrators only). */
 export const authorityMembers = api(
-  { expose: true, auth: true, method: "GET", path: "/authority/members", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/authority/members",
+    tags: ["authority"],
+  },
   async (): Promise<{ members: AuthorityMemberWire[] }> =>
     guard(async () => {
       const a = adminCaller();
@@ -194,6 +202,7 @@ interface ChangeMemberRequest {
 export const changeAuthorityMember = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PATCH",
     path: "/authority/members/:userId",
@@ -287,6 +296,7 @@ export const changeAuthorityMember = api(
 export const removeAuthorityMember = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/authority/members/:userId",
@@ -417,6 +427,7 @@ export async function createAuthorityInvitation(
 export const inviteAuthorityMember = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/authority/invitations",

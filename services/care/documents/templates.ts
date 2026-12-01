@@ -72,7 +72,7 @@ export async function templateVersionsHandler(
 }
 
 export const saveDocumentTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/documents/templates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/documents/templates" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     templateId?: string;

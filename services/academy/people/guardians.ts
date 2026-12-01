@@ -119,7 +119,13 @@ interface UpsertGuardianLinkRequest {
 
 /** `upsertGuardianLink` — link a guardian or edit an existing link. `guardians.manage`. */
 export const upsertGuardianLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/guardians" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/guardians",
+  },
   async (req: UpsertGuardianLinkRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -262,6 +268,7 @@ interface RemoveGuardianLinkRequest {
 export const removeGuardianLink = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/people/athletes/:athleteId/guardians/:userId",
@@ -348,7 +355,13 @@ interface SetConsentsRequest {
  * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
  */
 export const setConsents = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/consents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/consents",
+  },
   async (req: SetConsentsRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -425,7 +438,13 @@ interface SetPreferencesRequest {
 
 /** Communication channels + language for one guardian ↔ athlete link. */
 export const setGuardianPreferences = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/preferences" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/athletes/:athleteId/preferences",
+  },
   async (req: SetPreferencesRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();

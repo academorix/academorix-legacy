@@ -80,7 +80,7 @@ interface SaveDrillRequest extends DrillDraftWire {
 
 /** Create or update an own / academy drill (templates are read-only; fork them). */
 export const saveStudioDrill = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/drills" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/drills" },
   async (req: SaveDrillRequest): Promise<StudioDrillViewWire> =>
     guard(async () => {
       const a = tenantCaller();

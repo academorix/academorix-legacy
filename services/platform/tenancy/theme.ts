@@ -151,7 +151,7 @@ async function cleanLogoUrl(input: TenantThemeInput | null): Promise<string | nu
 
 /** `GET /tenancy/theme` — the active academy's theme. */
 export const tenantTheme = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/theme" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/theme" },
   async (): Promise<TenantThemeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -293,7 +293,7 @@ export async function writeTheme(
 
 /** `PATCH /tenancy/theme` — save (or reset) the academy's theme. */
 export const saveTenantTheme = api(
-  { expose: true, auth: true, method: "PATCH", path: "/tenancy/theme" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/tenancy/theme" },
   async (req: SaveTenantThemeRequest): Promise<TenantThemeWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -5,7 +5,7 @@
  * `sensitive: true`, or the allow-list names the field with a reason. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -13,17 +13,24 @@ import { fileURLToPath } from "node:url";
 
 import {
   BANK_WORDS,
+  BASELINE_OWNER,
   CREDENTIAL_WORDS,
+  TOKEN_PATH_BASELINE_MAX,
   canCarrySecret,
   compare,
+  compareExposed,
+  compareTokenPaths,
   credentialFields,
   endpointId,
   isBankName,
   isCredentialName,
   main,
   nameWords,
+  isTokenParamName,
   readAllowList,
+  readPolicy,
   ruleCovers,
+  sourceExposedGaps,
 } from "./check-sensitive-credential-fields.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -522,15 +529,368 @@ test("the repository: every credential-shaped field is on a sensitive endpoint o
     assert.ok(byId.has(id), `${id} is in the inventory`);
     assert.equal(byId.get(id).sensitive, true, `${id} is sensitive`);
   }
-  // s2: the step-up endpoints read by hand and left non-sensitive are recorded as reviewed.
+  // s2: the step-up endpoints read by hand and left non-sensitive are recorded as reviewed. The
+  // exposed one (POST /identity/me/step-up/code) is sensitive by default since trace leak lane 1.
+  assert.equal(byId.get("POST /identity/me/step-up/code")?.sensitive, true);
   const allow = readAllowList(join(root, "ci/scripts/sensitive-credential-fields-allowlist.json"));
   const reviewed = new Set(allow.reviewed.map((e) => e.endpoint));
   for (const id of [
-    "POST /identity/me/step-up/code",
     "POST /internal/identity/oauth/write-step-up",
     "POST /internal/support/trail/step-up",
   ]) {
     assert.ok(reviewed.has(id), `${id} is recorded as reviewed`);
     assert.ok(byId.has(id) && !byId.get(id).sensitive, `${id} is in the inventory, not sensitive`);
   }
+});
+
+// ---- T1 sensitive by default and T2 token paths (ACA-2952 trace leak lane 1) ----------------
+
+/** An inventory endpoint for T1 / T2: exposed or internal, typed or raw, with or without auth. */
+function wire({
+  method = "GET",
+  path = "/planted",
+  expose = true,
+  auth = true,
+  raw = false,
+  sensitive = false,
+  fields = {},
+  service = "planted",
+  endpoint: name = "planted",
+}) {
+  return {
+    ...endpoint({ method, path, fields, sensitive }),
+    service,
+    endpoint: name,
+    kind: raw ? "raw" : "typed",
+    expose,
+    auth,
+    raw,
+    pathParams: path
+      .split("/")
+      .filter((s) => s.startsWith(":"))
+      .map((s) => s.slice(1)),
+  };
+}
+
+const PUBLIC_HEALTH = {
+  endpoint: "GET /health",
+  reason: "the uptime probe: no credential, no cookie, ok and a revision only",
+};
+
+test("T1: an exposed endpoint that is not sensitive fails; sensitive passes; internal is not read", () => {
+  const r = compareExposed({
+    endpoints: [
+      wire({ path: "/planted/open" }),
+      wire({ path: "/planted/raw", raw: true }),
+      wire({ path: "/planted/closed", sensitive: true }),
+      wire({ path: "/internal/planted", expose: false }),
+    ],
+  });
+  assert.deepEqual(
+    r.unlisted.map((u) => u.endpoint),
+    ["GET /planted/open", "GET /planted/raw"],
+  );
+  assert.deepEqual(r.counted, { exposed: 3, sensitive: 1, listed: 0 });
+});
+
+test("T1: an allow-listed public health endpoint passes", () => {
+  const r = compareExposed(
+    { endpoints: [wire({ path: "/health", auth: false })] },
+    { public: [PUBLIC_HEALTH] },
+  );
+  assert.deepEqual(r.unlisted, []);
+  assert.deepEqual(r.refused, []);
+  assert.deepEqual(r.counted, { exposed: 1, sensitive: 0, listed: 1 });
+});
+
+test("T1: an allow-list entry for an auth-required endpoint fails (the check reads auth from the declaration)", () => {
+  const r = compareExposed(
+    { endpoints: [wire({ path: "/health", auth: true })] },
+    { public: [PUBLIC_HEALTH] },
+  );
+  assert.equal(r.refused.length, 1);
+  assert.match(r.refused[0].reason, /auth: true/);
+});
+
+test("T1: a public entry with a credential field or a token in its path fails; a stale one is reported", () => {
+  const r = compareExposed(
+    {
+      endpoints: [
+        wire({ method: "POST", path: "/planted/login", auth: false, fields: { password: STR } }),
+        wire({ path: "/planted/l/:code", auth: false, raw: true }),
+        wire({ path: "/planted/now", auth: false, sensitive: true }),
+      ],
+    },
+    {
+      public: [
+        { endpoint: "POST /planted/login", reason: "planted: a public sign-in form" },
+        { endpoint: "GET /planted/l/:code", reason: "planted: a public short link" },
+        { endpoint: "GET /planted/now", reason: "planted: sensitive since" },
+        { endpoint: "GET /planted/gone", reason: "planted: removed endpoint" },
+      ],
+    },
+  );
+  assert.deepEqual(
+    r.refused.map((x) => x.endpoint),
+    ["POST /planted/login", "GET /planted/l/:code"],
+  );
+  assert.deepEqual(r.stale, [
+    'public "GET /planted/now" (gone, internal or sensitive now)',
+    'public "GET /planted/gone" (gone, internal or sensitive now)',
+  ]);
+});
+
+test("T1: the CLI fails on a planted exposed endpoint and passes once it is sensitive", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-exposed-"));
+  const policy = join(dir, "policy.json");
+  writeFileSync(policy, JSON.stringify({ public: [PUBLIC_HEALTH] }));
+  const run = (endpoints) => {
+    writeFileSync(join(dir, "inventory.json"), JSON.stringify({ endpoints }));
+    const r = spawnSync(
+      process.execPath,
+      [script, "--only", "exposed", "--inventory", join(dir, "inventory.json"), "--policy", policy],
+      { encoding: "utf8" },
+    );
+    return { status: r.status, out: r.stdout + r.stderr };
+  };
+  const health = wire({ path: "/health", auth: false });
+  const bad = run([health, wire({ path: "/planted/open" })]);
+  assert.equal(bad.status, 1);
+  assert.match(bad.out, /GET \/planted\/open/);
+  const good = run([health, wire({ path: "/planted/open", sensitive: true })]);
+  assert.equal(good.status, 0, good.out);
+  assert.match(good.out, /2 exposed endpoints; 1 are sensitive, 1 public/);
+});
+
+test("T1: the source cross-check finds an exposed declaration the inventory lacks (an alias of api)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-source-"));
+  mkdirSync(join(dir, "services", "planted"), { recursive: true });
+  // the repository's TypeScript, so the planted root needs no install
+  writeFileSync(
+    join(dir, "services", "package.json"),
+    JSON.stringify({ name: "planted", dependencies: {} }),
+  );
+  const file = join(dir, "services", "planted", "api.ts");
+  writeFileSync(
+    file,
+    [
+      'import { api as endpointOf } from "encore.dev/api";',
+      "// expose: true in a comment never counts",
+      'export const a = endpointOf({ expose: true, auth: true, method: "GET", path: "/a", sensitive: true }, async () => {});',
+      'export const b = endpointOf.raw({ expose: true, auth: false, method: "GET", path: "/b" }, async () => {});',
+      'export const c = endpointOf({ expose: false, method: "GET", path: "/c" }, async () => {});',
+    ].join("\n"),
+  );
+  // a planted root resolves typescript through the real repository's install
+  const ts = join(dir, "node_modules");
+  mkdirSync(ts, { recursive: true });
+  writeFileSync(
+    join(ts, "typescript.cjs"),
+    `module.exports = require(${JSON.stringify(join(root, "services", "node_modules", "typescript"))});`,
+  );
+  mkdirSync(join(ts, "typescript"), { recursive: true });
+  writeFileSync(
+    join(ts, "typescript", "package.json"),
+    JSON.stringify({ name: "typescript", main: "../typescript.cjs" }),
+  );
+  const one = {
+    endpoints: [{ ...wire({ path: "/a", sensitive: true }), source: "services/planted/api.ts:3" }],
+  };
+  assert.deepEqual(sourceExposedGaps(dir, one), [
+    { file: "services/planted/api.ts", declared: 2, inventory: 1 },
+  ]);
+  const both = {
+    endpoints: [
+      ...one.endpoints,
+      { ...wire({ path: "/b", auth: false, raw: true }), source: "services/planted/api.ts:4" },
+    ],
+  };
+  assert.deepEqual(sourceExposedGaps(dir, both), []);
+});
+
+test("T2: token-named path parameters, and the ones that are not", () => {
+  for (const name of [
+    "token",
+    "inviteToken",
+    "tokens",
+    "code",
+    "resetCode",
+    "key",
+    "apiKey",
+    "secret",
+    "signature",
+    "sig",
+    "otp",
+    "pin",
+    "jwt",
+    "nonce",
+    "tokenHash",
+  ])
+    assert.equal(isTokenParamName(name), true, name);
+  for (const name of [
+    "id",
+    "codeId",
+    "keyId",
+    "credentialId",
+    "tokenId",
+    "locale",
+    "slug",
+    "fileId",
+  ])
+    assert.equal(isTokenParamName(name), false, name);
+});
+
+const F3 = (id, segment = ":token") => ({
+  endpoint: id,
+  segment,
+  reason: `a planted F3 path; ${BASELINE_OWNER}`,
+});
+
+test("T2: a new token path fails at once; a baseline or reviewed one passes; a gone one is stale", () => {
+  const inventory = {
+    endpoints: [
+      wire({ path: "/people/invites/preview/:token", auth: false }),
+      wire({ path: "/settings/:key" }),
+      wire({ method: "POST", path: "/planted/reset/:resetCode", auth: false }),
+      wire({ method: "POST", path: "/internal/planted/:token", expose: false }),
+      wire({ path: "/planted/:credentialId" }),
+    ],
+  };
+  const policy = {
+    tokenPaths: {
+      baseline: [F3("GET /people/invites/preview/:token"), F3("GET /public/gone/:token")],
+      reviewed: [{ endpoint: "GET /settings/:key", segment: ":key", reason: "a setting's name" }],
+    },
+  };
+  const r = compareTokenPaths(inventory, policy);
+  assert.deepEqual(
+    r.unlisted.map((u) => `${u.endpoint} ${u.segment}`),
+    ["POST /planted/reset/:resetCode :resetCode", "POST /internal/planted/:token :token"],
+  );
+  assert.deepEqual(r.stale, ['tokenPaths.baseline "GET /public/gone/:token" :token (gone)']);
+  assert.deepEqual(r.counted, { tokenPaths: 4, baseline: 1, reviewed: 1 });
+});
+
+test("T2: the policy refuses a reviewed token, an unowned or oversized baseline and a bad shape", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-policy-"));
+  const write = (data) => {
+    const p = join(dir, `policy-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  const ok = {
+    endpoint: "GET /settings/:key",
+    segment: ":key",
+    reason: "a setting's name, not a credential",
+  };
+  assert.doesNotThrow(() => readPolicy(write({ tokenPaths: { reviewed: [ok] } })));
+  assert.throws(
+    () =>
+      readPolicy(
+        write({
+          tokenPaths: {
+            reviewed: [
+              { endpoint: "GET /x/:token", segment: ":token", reason: "not a credential, honest" },
+            ],
+          },
+        }),
+      ),
+    /never reviewed/,
+  );
+  assert.throws(
+    () =>
+      readPolicy(
+        write({
+          tokenPaths: {
+            baseline: [
+              { endpoint: "GET /x/:token", segment: ":token", reason: "someone else will fix it" },
+            ],
+          },
+        }),
+      ),
+    /removed by trace-leak lane 2/,
+  );
+  const many = Array.from({ length: TOKEN_PATH_BASELINE_MAX + 1 }, (_, i) =>
+    F3(`GET /x${i}/:token`),
+  );
+  assert.throws(() => readPolicy(write({ tokenPaths: { baseline: many } })), /only shrinks/);
+  assert.throws(
+    () => readPolicy(write({ tokenPaths: { reviewed: [{ ...ok, segment: ":slug" }] } })),
+    /not a segment|not token-named/,
+  );
+  assert.throws(
+    () =>
+      readPolicy(
+        write({
+          tokenPaths: { reviewed: [{ ...ok, endpoint: "GET /settings/:name", segment: ":name" }] },
+        }),
+      ),
+    /not token-named/,
+  );
+  assert.throws(
+    () => readPolicy(write({ public: [{ endpoint: "/health", reason: "a monitor probe only" }] })),
+    /METHOD/,
+  );
+  assert.throws(
+    () => readPolicy(write({ public: [{ endpoint: "GET /health", reason: "probe" }] })),
+    /reason/,
+  );
+  assert.throws(
+    () => readPolicy(write({ public: [PUBLIC_HEALTH, PUBLIC_HEALTH] })),
+    /listed twice/,
+  );
+});
+
+test("the repository: every exposed endpoint is sensitive or public by reason, and no new token path", () => {
+  const lines = [];
+  const errors = [];
+  const code = main(
+    ["--only", "exposed,token-paths"],
+    (l) => lines.push(l),
+    (l) => errors.push(l),
+  );
+  assert.equal(code, 0, errors.join("\n"));
+  assert.ok(lines.some((l) => /^sensitive-by-default: \d+ exposed endpoints/.test(l)));
+  assert.ok(lines.some((l) => /^token-paths: \d+ token-named path segments/.test(l)));
+  const policy = readPolicy(join(root, "ci/scripts/sensitive-by-default.json"));
+  // The public list stays this small: machine probes and static metadata, never `auth: true`.
+  assert.deepEqual(
+    policy.public.map((e) => e.endpoint),
+    [
+      "GET /health",
+      "GET /health/deep",
+      "GET /health/pubsub",
+      "GET /health/payments-webhook",
+      "GET /oauth/jwks",
+      "GET /oauth/metadata",
+      "GET /.well-known/oauth-protected-resource",
+      "GET /.well-known/oauth-protected-resource/mcp",
+    ],
+  );
+  // The F3 baseline is the known list of 1 Dec 2026 and only shrinks: an entry outside it fails here.
+  const KNOWN_F3 = new Set([
+    "GET /people/invites/preview/:token",
+    "* /people/leads/unsubscribe/:token",
+    "* /marketing/unsubscribe/:token",
+    "* /marketing/confirm/:token",
+    "PUT /development/shares/:token/revoke",
+    "GET /public/shares/:token",
+    "GET /commerce/pay-links/:token",
+    "POST /commerce/pay-links/:token/intent",
+    "PUT /file-uploads/:token",
+    "GET /public/authority/invitations/:token",
+    "DELETE /notifications/push-devices/:token",
+    "POST /integrations/footbar/webhook/:token",
+    "GET /go/:code",
+    "GET /go/l/:code",
+    "GET /public/marketing/l/:code",
+    "PUT /notifications/short-links/:code/revoke",
+  ]);
+  for (const e of policy.tokenPaths.baseline)
+    assert.ok(KNOWN_F3.has(e.endpoint), `${e.endpoint} is not on the known F3 list`);
+  // Encore's sign-in, session and step-up endpoints are sensitive (the cookie and the bearer).
+  const inventory = JSON.parse(readFileSync(join(root, "tests/e2e/api/inventory.json"), "utf8"));
+  const exposed = inventory.endpoints.filter((e) => e.expose === true);
+  for (const e of exposed.filter((x) => x.auth !== false))
+    assert.equal(e.sensitive, true, `${endpointId(e)} (auth: true) is sensitive`);
 });

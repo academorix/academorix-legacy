@@ -42,7 +42,7 @@ import type {
 
 /** Venues with what's left for `date`. */
 export const dayPassVenues = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/day-pass-venues" },
+  { expose: true, auth: true, method: "GET", path: "/front-desk/day-pass-venues", sensitive: true },
   async (req: { date?: Query<"date"> }): Promise<{ venues: DayPassVenueViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -55,7 +55,7 @@ export const dayPassVenues = api(
 
 /** Passes valid on `date`, newest sale first. */
 export const dayPasses = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/day-passes" },
+  { expose: true, auth: true, method: "GET", path: "/front-desk/day-passes", sensitive: true },
   async (req: { date?: Query<"date"> }): Promise<{ passes: DayPassViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -68,7 +68,7 @@ export const dayPasses = api(
 
 /** The caller's till (open or waiting for review) and what they may do. */
 export const tillState = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/till" },
+  { expose: true, auth: true, method: "GET", path: "/front-desk/till", sensitive: true },
   async (): Promise<TillStateWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -81,7 +81,14 @@ export const tillState = api(
 
 /** Open a till with the float counted into the drawer. One live till per cashier. */
 export const openTill = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/till/open", tags: ["financial"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/till/open",
+    tags: ["financial"],
+    sensitive: true,
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     floatMinor: number;
@@ -117,7 +124,7 @@ export const openTill = api(
  * plus the day's totals and the tills still waiting for a review (any day).
  */
 export const tillDay = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/till/day" },
+  { expose: true, auth: true, method: "GET", path: "/front-desk/till/day", sensitive: true },
   async (req: { date?: Query<"date"> }): Promise<TillDayWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -130,7 +137,13 @@ export const tillDay = api(
 
 /** One receipt (a desk payment), for print. */
 export const tillReceipt = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/till/receipts/:movementId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/front-desk/till/receipts/:movementId",
+    sensitive: true,
+  },
   async (req: { movementId: string }): Promise<TillReceiptWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -143,7 +156,7 @@ export const tillReceipt = api(
 
 /** Everything waiting for a decision the caller can see. `approvals.view`. */
 export const approvals = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/approvals" },
+  { expose: true, auth: true, method: "GET", path: "/front-desk/approvals", sensitive: true },
   async (req: { kind?: Query<"kind"> }): Promise<ApprovalInboxWire> =>
     guard(async () => {
       const a = tenantCaller();

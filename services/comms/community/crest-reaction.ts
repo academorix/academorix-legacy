@@ -51,7 +51,7 @@ export async function requireCommunityCrestAdd(tenantId: string): Promise<void> 
 }
 
 export const communityCrestReaction = api(
-  { expose: true, auth: true, method: "GET", path: "/community/crest-reaction" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/crest-reaction" },
   async (): Promise<CrestReactionWire> =>
     guard(async () => {
       const a = await gatedCaller();

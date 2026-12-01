@@ -490,6 +490,7 @@ export interface SendStepUpCodeResponse {
 export const sendStepUpCode = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/step-up/code",
@@ -642,6 +643,7 @@ export const sendStepUpCode = api(
 export const lockOperatorAuthority = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/operator-session/lock",

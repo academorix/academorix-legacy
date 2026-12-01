@@ -231,7 +231,7 @@ const publicationsOf = (em: Em, postId: string) =>
 
 /** Is sharing to social channels on, is Buffer connected, and which channels does it reach? */
 export const communityExternalStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/community/external" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/external" },
   async (): Promise<ExternalStatusWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -264,7 +264,13 @@ export const communityExternalStatus = api(
 
 /** Whether one post can go out, every reason it can't, and where it already went. */
 export const communityExternalCheck = api(
-  { expose: true, auth: true, method: "GET", path: "/community/posts/:postId/external" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/community/posts/:postId/external",
+  },
   async (req: {
     postId: string;
   }): Promise<{
@@ -304,7 +310,13 @@ export const communityExternalCheck = api(
  * channel whose earlier send was never answered (`unconfirmed`); without it that is refused.
  */
 export const publishPostExternal = api(
-  { expose: true, auth: true, method: "POST", path: "/community/posts/:postId/external" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/community/posts/:postId/external",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     postId: string;
@@ -508,7 +520,13 @@ export const publishPostExternal = api(
 
 /** What was shared to social channels, newest first (ids, channels, who and when; no text). */
 export const communityExternalPublications = api(
-  { expose: true, auth: true, method: "GET", path: "/community/external/publications" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/community/external/publications",
+  },
   async (): Promise<{ items: ExternalPublicationWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();

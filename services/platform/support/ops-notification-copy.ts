@@ -118,7 +118,13 @@ const canWrite = async (userID: string) =>
   (await capabilitiesOf(userID)).includes("platform_config");
 
 export const operatorNotificationCopy = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/notification-copy" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/notification-copy",
+  },
   async (): Promise<OperatorCopyOverviewWire> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -130,6 +136,7 @@ export const operatorNotificationCopy = api(
 export const operatorNotificationCopyOne = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/support/operator/notification-copy/:key/:locale",
@@ -154,6 +161,7 @@ interface DraftWrite extends Idem {
 export const saveOperatorNotificationCopyDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/notification-copy/:key/:locale/:channel/draft",
@@ -203,6 +211,7 @@ interface ChannelWrite extends Idem {
 export const discardOperatorNotificationCopyDraft = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/notification-copy/:key/:locale/:channel/discard",
@@ -242,6 +251,7 @@ export const discardOperatorNotificationCopyDraft = api(
 export const publishOperatorNotificationCopy = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/notification-copy/:key/:locale/:channel/publish",
@@ -282,6 +292,7 @@ export const publishOperatorNotificationCopy = api(
 export const withdrawOperatorNotificationCopy = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/notification-copy/:key/:locale/:channel/withdraw",

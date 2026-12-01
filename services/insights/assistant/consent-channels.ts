@@ -317,7 +317,13 @@ async function view(a: Caller, now = new Date()): Promise<AiChannelConsents> {
 }
 
 export const aiChannelConsents = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/ai/channel-consents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/ai/channel-consents",
+  },
   async (): Promise<AiChannelConsents> =>
     guard(async () => {
       const a = tenantCaller();
@@ -326,7 +332,13 @@ export const aiChannelConsents = api(
 );
 
 export const setAiChannelConsent = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/ai/channel-consents/:channel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/assistant/ai/channel-consents/:channel",
+  },
   async (req: SetAiChannelConsentRequest): Promise<AiChannelConsents> =>
     guard(async () => {
       const a = tenantCaller();
@@ -430,6 +442,7 @@ export async function unlinkIn(
 export const unlinkAiChannel = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/assistant/ai/channel-consents/:channel/link",

@@ -60,7 +60,7 @@ export async function rosterOf(userID: string) {
 }
 
 export const operatorTenants = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/tenants" },
   async (): Promise<{ tenants: OperatorTenantWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -248,7 +248,13 @@ export async function paymentsOf(
  * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
  */
 export const operatorSubscriptions = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/subscriptions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/subscriptions",
+  },
   async (): Promise<{
     subscriptions: OperatorSubscriptionWire[];
     summary: OperatorRevenueSummaryWire;
@@ -271,7 +277,7 @@ export const operatorSubscriptions = api(
  * over the last 12 (UTC). Counts only; same gate as the academy list; demo academies excluded.
  */
 export const operatorGrowth = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/growth" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/growth" },
   async (): Promise<OperatorGrowthWire> =>
     guard(async () => {
       const a = caller();
@@ -295,7 +301,7 @@ export const operatorGrowth = api(
  * holds no academy money. Same gate as the academy list; demo academies excluded.
  */
 export const operatorPayments = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/payments" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/payments" },
   async (): Promise<{ payments: OperatorPaymentsWire[]; summary: OperatorPaymentsSummaryWire }> =>
     guard(async () => {
       const a = caller();
@@ -308,7 +314,7 @@ export const operatorPayments = api(
 );
 
 export const operatorGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/grants" },
   async (): Promise<{ grants: OperatorGrantWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -435,13 +441,25 @@ async function changeTenantStatus(
 }
 
 export const suspendTenant = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/suspend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/suspend",
+  },
   async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, true)),
 );
 
 export const reinstateTenant = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/reinstate" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/reinstate",
+  },
   async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, false)),
 );
@@ -457,7 +475,13 @@ interface DunningHoldRequest extends TenantStatusRequest {
 }
 
 export const holdDunning = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/dunning-hold" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/dunning-hold",
+  },
   async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
@@ -519,6 +543,7 @@ interface BillingReviewRequest {
 export const resolveCountryReview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tenants/:id/billing-review",
@@ -761,7 +786,7 @@ export const enterGrant = api(
 );
 
 export const exitSession = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/sessions/:id/exit" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/support/sessions/:id/exit" },
   async (req: { id: string }): Promise<{ ended: boolean }> =>
     guard(async () => {
       const a = caller();

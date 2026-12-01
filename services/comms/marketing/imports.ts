@@ -120,7 +120,7 @@ async function listImports(em: EntityManager, limit: number): Promise<ContactImp
 
 /** `GET /marketing/imports` — the latest 50 imports with their confirmation counts. */
 export const contactImports = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/imports" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/imports" },
   async (): Promise<{ items: ContactImportWire[] }> =>
     guard(async () => {
       const a = me();

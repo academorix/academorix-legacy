@@ -193,7 +193,7 @@ interface DraftRequest {
 }
 
 export const handoverDraft = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/handover-draft" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/handover-draft" },
   async (req: DraftRequest): Promise<HandoverDraftWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -305,7 +305,7 @@ interface SendHandoverRequest {
 }
 
 export const sendHandover = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/handovers" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/handovers" },
   async (req: SendHandoverRequest): Promise<HandoverWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -456,7 +456,7 @@ interface ListHandoversRequest {
 }
 
 export const listHandovers = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/handovers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/handovers" },
   async (req: ListHandoversRequest): Promise<Page<HandoverWire>> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();
@@ -518,7 +518,13 @@ interface ReadHandoverRequest {
 }
 
 export const readHandover = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/handovers/:id/read" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/handovers/:id/read",
+  },
   async (req: ReadHandoverRequest): Promise<HandoverWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();

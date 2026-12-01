@@ -228,7 +228,7 @@ export function childEntitlements(
 
 /** `GET /commerce/entitlements` — the caller's children's session units (spec 058 E.23). */
 export const myEntitlements = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/entitlements" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/entitlements" },
   async (): Promise<{ children: ChildEntitlementsWire[] }> =>
     guard(async () => {
       const a = me();

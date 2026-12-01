@@ -383,7 +383,13 @@ export interface MergeDoneWire {
 
 /** `POST /identity/me/merges/:mergeId/confirm` — see the header. Called by A's own session. */
 export const confirmMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/merges/:mergeId/confirm" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/merges/:mergeId/confirm",
+  },
   async (req: MergeConfirmRequest): Promise<MergeDoneWire> =>
     guard(async () => {
       await requireAccountMerge();
@@ -469,7 +475,7 @@ export interface MyMergeWire {
 
 /** `GET /identity/me/merges` — the caller's unfinished merge, or null. */
 export const myMerge = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/merges" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/me/merges" },
   async (): Promise<{ merge: MyMergeWire | null }> =>
     guard(async () => {
       await requireAccountMerge();
@@ -500,7 +506,13 @@ export const myMerge = api(
 
 /** `POST /identity/me/merges/:mergeId/cancel` — either account, until it runs. */
 export const cancelMyMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/merges/:mergeId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/merges/:mergeId/cancel",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     mergeId: string;

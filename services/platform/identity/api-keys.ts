@@ -222,7 +222,7 @@ function mayManage(a: AuthData): boolean {
 
 /** `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included). */
 export const listApiKeys = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/api-keys" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/api-keys" },
   async (): Promise<ApiKeyList> =>
     guard(async () => {
       const a = tenantCaller();
@@ -367,7 +367,13 @@ export const createApiKey = api(
 
 /** `PUT /identity/api-keys/:keyId/revoke` — the key stops working on its next request. */
 export const revokeApiKey = api(
-  { expose: true, auth: true, method: "PUT", path: "/identity/api-keys/:keyId/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/identity/api-keys/:keyId/revoke",
+  },
   async (req: { keyId: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<ApiKeyView> =>
     guard(async () => {
       const a = manager();

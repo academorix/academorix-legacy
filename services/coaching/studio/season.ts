@@ -318,7 +318,13 @@ function seasonWire(a: AuthData, x: Loaded): StudioSeasonWire {
 
 /** GET a team's season grid: weeks, phases, themes, sessions and the plans attached to them. */
 export const studioSeason = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/teams/:teamId/season" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/studio/teams/:teamId/season",
+  },
   async (q: { teamId: string }): Promise<StudioSeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -330,7 +336,13 @@ export const studioSeason = api(
 
 /** GET one week of a team's season, day by day (StudioSeason's week view). */
 export const studioSeasonWeek = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/teams/:teamId/season/weeks/:week" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/studio/teams/:teamId/season/weeks/:week",
+  },
   async (q: { teamId: string; week: string }): Promise<StudioSeasonWeekViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -480,7 +492,13 @@ async function editSeason(
 
 /** Save one week's theme and note (both empty clears it); `copyTo` copies them to other weeks. */
 export const saveStudioSeasonWeek = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/teams/:teamId/season/weeks/:week" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/studio/teams/:teamId/season/weeks/:week",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     teamId: string;
@@ -518,7 +536,13 @@ export const saveStudioSeasonWeek = api(
 
 /** Add (no `phaseId`) or change a phase: a name over a run of weeks no other phase holds. */
 export const saveStudioSeasonPhase = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/teams/:teamId/season/phases" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/studio/teams/:teamId/season/phases",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     teamId: string;
@@ -552,6 +576,7 @@ export const saveStudioSeasonPhase = api(
 export const removeStudioSeasonPhase = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/studio/teams/:teamId/season/phases/:phaseId/remove",
@@ -583,7 +608,13 @@ export const removeStudioSeasonPhase = api(
  * replaced when `replace` is set (the editor confirms first).
  */
 export const startStudioSeason = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/teams/:teamId/season/start" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/studio/teams/:teamId/season/start",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     teamId: string;

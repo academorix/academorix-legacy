@@ -74,6 +74,7 @@ const methodOf = (m: string): StationCheckInMethod => (m === "code" || m === "st
 export const stationBoard = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -120,6 +121,7 @@ export const stationBoard = api(
 export const stationLookup = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/station/lookup",
@@ -177,6 +179,7 @@ export const stationLookup = api(
 export const stationCheckIn = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/station/check-in",

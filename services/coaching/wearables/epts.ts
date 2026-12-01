@@ -73,7 +73,7 @@ export interface EptsQuoteWire {
 
 /** Price a timeline fetch and hand out a short-lived confirmation token. */
 export const quoteEpts = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/epts/quote" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/wearables/epts/quote" },
   async (req: { wearableSessionId: string }): Promise<EptsQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();

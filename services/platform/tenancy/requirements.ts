@@ -119,7 +119,7 @@ function notNeeded(): never {
 
 /** `GET /tenancy/requirements` — the list, the agreements, the go-live gate and the coach verification. */
 export const getRequirements = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/requirements" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/requirements" },
   async (): Promise<RequirementsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -163,7 +163,7 @@ interface AcceptAgreementRequest {
  * changed, the version it replaced. All three are decided here, never sent by the client.
  */
 export const acceptAgreement = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/agreements/accept" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/agreements/accept" },
   async (req: AcceptAgreementRequest): Promise<RequirementsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -339,7 +339,13 @@ const choose = (): never => {
  * deleted. The item moves to `in_review` and the trail records the submission. Owners and admins only.
  */
 export const submitRequirement = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/requirements/:key/submit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/requirements/:key/submit",
+  },
   async (req: SubmitRequirementRequest): Promise<RequirementsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -442,6 +448,7 @@ function refuseResubmit(status: string): never {
 export const requirementDocumentUrl = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/tenancy/requirements/:key/documents/:fileId",

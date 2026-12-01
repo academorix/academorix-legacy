@@ -512,7 +512,7 @@ const isFormerLink = (l: { status: string; shared: string[] }) =>
  * athlete themself only, after their handover.
  */
 export const myFormerGuardians = api(
-  { expose: true, auth: true, method: "GET", path: "/people/me/former-guardians" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/me/former-guardians" },
   async (): Promise<{ guardians: FormerGuardianWire[] }> =>
     guard(async () => {
       await requireOwnLogin();
@@ -556,6 +556,7 @@ interface ShareRequest {
 export const shareWithFormerGuardian = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/me/former-guardians/:userId/share",
@@ -676,7 +677,13 @@ export interface WithoutLoginWire {
  * the invite needs one. Staff with `athletes.edit` at each athlete's scope; oldest handover first.
  */
 export const handedOverWithoutLogin = api(
-  { expose: true, auth: true, method: "GET", path: "/people/handover/without-login" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/handover/without-login",
+  },
   async (): Promise<{ athletes: WithoutLoginWire[] }> =>
     guard(async () => {
       await requireOwnLogin();

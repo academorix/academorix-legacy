@@ -178,7 +178,13 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
 // --- settings --------------------------------------------------------------------------------------
 
 export const playerCardSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/player-card/settings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/development/player-card/settings",
+  },
   async (): Promise<CardSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -195,7 +201,13 @@ interface SaveCardSettingsRequest {
 
 /** Owners and admins (`settings.tenant.edit`). Goals' junior privacy reads the same value. */
 export const savePlayerCardSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/player-card/settings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/player-card/settings",
+  },
   async (req: SaveCardSettingsRequest): Promise<CardSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -234,6 +246,7 @@ export const savePlayerCardSettings = api(
 export const playerCardExtras = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/development/athletes/:athleteId/card-extras",
@@ -258,6 +271,7 @@ interface AwardSpecialRequest {
 export const awardSpecialCard = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/development/athletes/:athleteId/card-specials",
@@ -342,6 +356,7 @@ const isStoredRef = (v: string): boolean => {
 export const setCardPhoto = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/athletes/:athleteId/card-photo",

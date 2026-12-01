@@ -494,6 +494,7 @@ const accessWire = (d: MedicalProfileDecision) => ({
 export const medicalCard = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -640,6 +641,7 @@ async function writeCard(
 export const updateMedicalCard = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/medical/cards/:athleteId",
@@ -781,6 +783,7 @@ async function profileView(
 export const medicalProfile = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -806,6 +809,7 @@ export const medicalProfile = api(
 export const updateMedicalProfile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/medical/profiles/:athleteId",
@@ -937,6 +941,7 @@ export const updateMedicalProfile = api(
 export const recordClearance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/medical/clearances",
@@ -1027,7 +1032,14 @@ export const recordClearance = api(
 );
 
 export const recordInjury = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/injuries",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -1097,6 +1109,7 @@ export const recordInjury = api(
 export const addInjuryEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/medical/injuries/:injuryId/entries",
@@ -1185,7 +1198,14 @@ export const addInjuryEntry = api(
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/medical/roster" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/roster",
+  },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1270,6 +1290,7 @@ export const medicalRoster = api(
 export const teamMedicalStatus = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",

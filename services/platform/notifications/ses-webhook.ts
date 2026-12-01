@@ -429,7 +429,13 @@ async function confirm(url: string): Promise<boolean> {
 
 /** `POST /notifications/webhooks/ses` — PUBLIC (SNS → us): SNS-signed and topic-checked; 401 / 403 otherwise. */
 export const sesWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/notifications/webhooks/ses" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/notifications/webhooks/ses",
+  },
   async (req, resp) => {
     let result: WebhookResult;
     try {

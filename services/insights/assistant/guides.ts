@@ -157,7 +157,7 @@ interface SaveGuideRequest {
 }
 
 export const saveGuide = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/guides" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/assistant/guides" },
   async (req: SaveGuideRequest): Promise<{ guide: SavedGuideWire }> =>
     guard(async () => {
       const a = tenantCaller() as Caller;
@@ -221,7 +221,7 @@ export const saveGuide = api(
 );
 
 export const savedGuides = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/guides" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/guides" },
   async (req: { app: Query<"app"> }): Promise<{ guides: SavedGuideWire[] }> =>
     guard(async () => {
       const a = tenantCaller() as Caller;

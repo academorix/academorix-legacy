@@ -167,7 +167,7 @@ function writtenProposal(row: ProposalRow | undefined): OpsProposalWire {
 
 /** `GET /support/operator/proposals` — open ones first, then the newest (every operator). */
 export const operatorProposals = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/proposals" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/proposals" },
   async (req: {
     /** `open` (draft or sent), `closed` or `all` (the default). */
     state?: Query<string>;
@@ -190,7 +190,13 @@ export const operatorProposals = api(
 
 /** `GET /support/operator/proposals/:id` — one proposal and its history, oldest first. */
 export const operatorProposal = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/proposals/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/proposals/:id",
+  },
   async (req: { id: string }): Promise<OpsProposalDetailWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -213,7 +219,13 @@ export const operatorProposal = api(
 
 /** `POST /support/operator/proposals` — write a proposal to a lead academy, as a draft (`billing`). */
 export const createOperatorProposal = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/proposals" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/proposals",
+  },
   async (
     req: Idem & {
       /** The lead academy (ten_…). */
@@ -316,7 +328,13 @@ export const createOperatorProposal = api(
 
 /** `POST /support/operator/proposals/:id/status` — send, record the answer, or withdraw (`billing`). */
 export const moveOperatorProposal = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/proposals/:id/status" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/proposals/:id/status",
+  },
   async (
     req: Idem & {
       id: string;

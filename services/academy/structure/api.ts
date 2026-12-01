@@ -30,7 +30,7 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 /** List the tenant's structure tree (organizations → branches → teams). */
 export const adminStructure = api(
-  { expose: true, auth: true, method: "GET", path: "/admin/structure" },
+  { expose: true, auth: true, method: "GET", path: "/admin/structure", sensitive: true },
   async (): Promise<{ organizations: OrganizationWire[]; regions: RegionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -43,7 +43,13 @@ export const adminStructure = api(
 
 /** `GET /structure/custom-attributes` — the academy's fields (bounded by MAX_CUSTOM_ATTRIBUTES). */
 export const listCustomAttributes = api(
-  { expose: true, auth: true, method: "GET", path: "/structure/custom-attributes" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/structure/custom-attributes",
+    sensitive: true,
+  },
   async (req: {
     entityType?: Query<string>;
     includeArchived?: Query<boolean>;
@@ -58,7 +64,13 @@ export const listCustomAttributes = api(
 
 /** `POST /structure/custom-attributes` — add a field. */
 export const createCustomAttribute = api(
-  { expose: true, auth: true, method: "POST", path: "/structure/custom-attributes" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/structure/custom-attributes",
+    sensitive: true,
+  },
   async (req: Idem & CustomAttributeDraftWire): Promise<CustomAttributeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -95,7 +107,13 @@ export const createCustomAttribute = api(
  * type and sport stay fixed; a change that could reject a stored value bumps `version`.
  */
 export const updateCustomAttribute = api(
-  { expose: true, auth: true, method: "PATCH", path: "/structure/custom-attributes/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "PATCH",
+    path: "/structure/custom-attributes/:id",
+    sensitive: true,
+  },
   async (
     req: Idem & {
       id: string;
@@ -139,7 +157,13 @@ export const updateCustomAttribute = api(
  * second call is a no-op. Stored values are kept and keep rendering.
  */
 export const archiveCustomAttribute = api(
-  { expose: true, auth: true, method: "PUT", path: "/structure/custom-attributes/:id/archive" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/structure/custom-attributes/:id/archive",
+    sensitive: true,
+  },
   async (req: Idem & { id: string }): Promise<CustomAttributeWire> =>
     guard(async () => {
       const a = tenantCaller();

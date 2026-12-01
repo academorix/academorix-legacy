@@ -83,6 +83,7 @@ async function chargeableAccount(
 export const deskSavedCards = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/orders/:id/saved-cards",
@@ -151,6 +152,7 @@ interface DeskCardRequest extends Idem {
 export const chargeDeskCardOnFile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/orders/:id/card-on-file",

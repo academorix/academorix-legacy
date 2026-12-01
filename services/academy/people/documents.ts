@@ -127,7 +127,13 @@ interface AddDocumentRequest {
 
 /** `addDocument` — a guardian for their child, or staff (`documents.manage`). */
 export const addDocument = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/:athleteId/documents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/athletes/:athleteId/documents",
+  },
   async (req: AddDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -219,7 +225,13 @@ interface UpdateDocumentRequest {
 
 /** Editing clears verification (and a rejection: it goes back to the review queue). */
 export const updateDocument = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/documents/:documentId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/people/documents/:documentId",
+  },
   async (req: UpdateDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -311,7 +323,13 @@ interface DocumentActionRequest {
 
 /** Mark verified (staff). A second call is a no-op. */
 export const verifyDocument = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/documents/:documentId/verify" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/documents/:documentId/verify",
+  },
   async (req: DocumentActionRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -374,7 +392,13 @@ interface RejectDocumentRequest extends DocumentActionRequest {
 
 /** Return the record for a new copy (staff); clears any verification. */
 export const rejectDocument = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/documents/:documentId/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/documents/:documentId/reject",
+  },
   async (req: RejectDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -446,7 +470,13 @@ interface ArchiveDocumentRequest extends DocumentActionRequest {
 
 /** Archive (or restore) a record: it stays in the history but stops counting (staff). */
 export const archiveDocument = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/documents/:documentId/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/documents/:documentId/archive",
+  },
   async (req: ArchiveDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -519,7 +549,13 @@ interface ReplaceDocumentRequest {
  * A guardian for their child, or staff.
  */
 export const replaceDocument = api(
-  { expose: true, auth: true, method: "POST", path: "/people/documents/:documentId/replace" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/documents/:documentId/replace",
+  },
   async (req: ReplaceDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -622,7 +658,13 @@ export function replacementProblem(draft: DocumentDraft, on: IsoDate): string | 
 
 /** Delete a record for good: staff, or the guardian who added it until it is verified. */
 export const deleteDocument = api(
-  { expose: true, auth: true, method: "DELETE", path: "/people/documents/:documentId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/people/documents/:documentId",
+  },
   async (req: DocumentActionRequest): Promise<{ deleted: true }> =>
     guard(async () => {
       const a = tenantCaller();

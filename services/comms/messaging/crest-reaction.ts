@@ -51,7 +51,7 @@ export async function requireMessagingCrestAdd(tenantId: string): Promise<void> 
 }
 
 export const messagingCrestReaction = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/crest-reaction" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/crest-reaction" },
   async (): Promise<CrestReactionWire> =>
     guard(async () => {
       const a = await gatedCaller();

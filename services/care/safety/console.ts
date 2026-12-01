@@ -173,6 +173,7 @@ async function readableCases(em: Em, a: Caller): Promise<Case[]> {
 export const safeguardingCases = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -248,6 +249,7 @@ async function detail(em: Em, c: Case, hours: TriageHours): Promise<Safeguarding
 export const safeguardingCase = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -308,6 +310,7 @@ async function caseReporter(
 export const caseEvidenceUrl = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -350,6 +353,7 @@ export const caseEvidenceUrl = api(
 export const updateSafeguardingCase = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PATCH",
     path: "/safety/safeguarding/cases/:caseId",
@@ -487,7 +491,14 @@ export const updateSafeguardingCase = api(
 // --- credentials --------------------------------------------------------------------------------
 
 export const credentialBoard = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/credentials" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/credentials",
+  },
   async (): Promise<CredentialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -515,7 +526,7 @@ export const credentialBoard = api(
 );
 
 export const saveCredential = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/credentials" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/safety/credentials" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     staffId: string;
@@ -611,7 +622,7 @@ async function settingsView(em: Em, a: Caller): Promise<SafetySettingsWire> {
 }
 
 export const safetySettings = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/settings" },
   async (): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -622,7 +633,7 @@ export const safetySettings = api(
 );
 
 export const saveRatioRules = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/ratio" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/ratio" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     rules: RatioRuleWire[];
@@ -658,7 +669,7 @@ export const saveRatioRules = api(
 );
 
 export const savePickupPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/pickup" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/pickup" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     policy: PickupPolicyWire;
@@ -701,7 +712,7 @@ export const savePickupPolicy = api(
 );
 
 export const saveAutonomyPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/autonomy" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/autonomy" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     policy: AutonomyPolicyWire;
@@ -885,6 +896,7 @@ export const adminPickupEvents = api(
 export const consentReport = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -939,6 +951,7 @@ export const consentReport = api(
 export const adminAccessLog = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -988,6 +1001,7 @@ export const adminAccessLog = api(
 export const adminIncidentReporting = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1008,6 +1022,7 @@ export const adminIncidentReporting = api(
 export const adminIncidents = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1042,6 +1057,7 @@ export const adminIncidents = api(
 export const recordRtpClearance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/clearance",
@@ -1170,6 +1186,7 @@ async function recipientsFor(em: Em, sessions: readonly Session[]) {
 export const emergencyCandidates = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1252,6 +1269,7 @@ async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
 export const emergencyBroadcasts = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1320,6 +1338,7 @@ async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyB
 export const sendEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/emergency-broadcasts",
@@ -1443,6 +1462,7 @@ const isUniqueViolation = (e: unknown) =>
 export const resendEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/resend",
@@ -1476,6 +1496,7 @@ export const resendEmergencyBroadcast = api(
 export const discardEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/discard",
@@ -1589,6 +1610,7 @@ async function unconfirmedUndelivered(em: Em, broadcastId: string): Promise<numb
 export const confirmEmergencyReached = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/reached",
@@ -1671,6 +1693,7 @@ export const confirmEmergencyReached = api(
 export const closeEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/close",

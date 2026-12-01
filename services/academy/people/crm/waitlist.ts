@@ -156,7 +156,7 @@ async function entryViewOf(
 
 /** `adminWaitlist` — per team: places, window, the ordered queue (waiting first) with offers. */
 export const waitlistBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/people/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/waitlist" },
   async (req: { teamId?: Query<"teamId"> }): Promise<WaitlistBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -236,7 +236,7 @@ interface JoinWaitlistRequest {
 
 /** `joinWaitlist` — staff add a known child (or a new one) for a known guardian. */
 export const joinWaitlist = api(
-  { expose: true, auth: true, method: "POST", path: "/people/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/waitlist" },
   async (req: JoinWaitlistRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -361,7 +361,13 @@ interface RemoveEntryRequest {
 
 /** `removeFromWaitlist` — a live offer is withdrawn with it. */
 export const removeFromWaitlist = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/waitlist/:entryId/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/waitlist/:entryId/remove",
+  },
   async (req: RemoveEntryRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -436,7 +442,13 @@ interface SendOfferRequest {
 
 /** `sendOffer` — offer a free place now; out of turn needs a reason. */
 export const sendOffer = api(
-  { expose: true, auth: true, method: "POST", path: "/people/waitlist/:entryId/offer" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/waitlist/:entryId/offer",
+  },
   async (req: SendOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -529,7 +541,7 @@ export const sendOffer = api(
 
 /** `runWaitlist` — the sweep on demand: expire due offers, then offer every free place. */
 export const runWaitlist = api(
-  { expose: true, auth: true, method: "POST", path: "/people/waitlist/run" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/waitlist/run" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     teamId?: string;
@@ -573,7 +585,7 @@ interface OfferQueryRequest {
 
 /** `adminOffers`, newest first. */
 export const listOffers = api(
-  { expose: true, auth: true, method: "GET", path: "/people/offers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/offers" },
   async (req: OfferQueryRequest): Promise<{ offers: OfferViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -607,7 +619,13 @@ interface WithdrawOfferRequest {
 
 /** `withdrawOffer` — the child goes back to waiting. */
 export const withdrawOffer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/offers/:offerId/withdraw" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/offers/:offerId/withdraw",
+  },
   async (req: WithdrawOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -660,7 +678,13 @@ export const withdrawOffer = api(
 
 /** `extendOffer` — a new deadline (a day to two weeks from now). */
 export const extendOffer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/offers/:offerId/extend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/offers/:offerId/extend",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     offerId: string;
@@ -737,7 +761,13 @@ interface RespondOfferRequest {
  * the child; declining frees the place and the next family is offered it at once.
  */
 export const respondOffer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/offers/:offerId/respond" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/offers/:offerId/respond",
+  },
   async (req: RespondOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -887,7 +917,7 @@ export const respondOffer = api(
 
 /** `familyEnrollment` — the caller's requests, waitlist places and offers. */
 export const familyEnrollment = api(
-  { expose: true, auth: true, method: "GET", path: "/people/family/enrollment" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/family/enrollment" },
   async (): Promise<FamilyEnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();

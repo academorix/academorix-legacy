@@ -149,7 +149,7 @@ const TOO_MANY_TEXT =
 
 /** `GET /go/:code` — PUBLIC by design (people tap it in SMS / WhatsApp or scan it). */
 export const goRedirect = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/go/:code" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/go/:code" },
   async (req, resp) => {
     try {
       await hitIp(goLimits, RESOLVE_LIMIT);
@@ -203,7 +203,7 @@ export interface ShortLinkWire {
 
 /** `POST /notifications/short-links` — a short link (e.g. for a printed QR). */
 export const createShortLink = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/short-links" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/notifications/short-links" },
   async (req: CreateShortLinkRequest): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -242,7 +242,13 @@ export const createShortLink = api(
 
 /** `PUT /notifications/short-links/:code/revoke` — stops a link; a second call is a no-op. */
 export const revokeShortLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/notifications/short-links/:code/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/notifications/short-links/:code/revoke",
+  },
   async (req: Idem & { code: string }): Promise<{ revoked: true }> =>
     guard(async () => {
       const a = tenantCaller();

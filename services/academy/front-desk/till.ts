@@ -251,6 +251,7 @@ export async function openTillHandler(
 export const recordTillMovement = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/till/movements",
@@ -345,6 +346,7 @@ export const recordTillMovement = api(
 export const takeTillPayment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/till/orders/:orderId/payment",
@@ -500,7 +502,14 @@ export const takeTillPayment = api(
  * over it → waits for a second person's review. Any variance needs a reason.
  */
 export const closeTill = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/till/close", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/till/close",
+    tags: ["financial"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     countedMinor: number;
@@ -568,6 +577,7 @@ export const closeTill = api(
 export const reviewTill = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/front-desk/till/:sessionId/review",

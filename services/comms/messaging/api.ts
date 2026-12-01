@@ -1061,7 +1061,7 @@ async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; ove
 // --- endpoints ---------------------------------------------------------------------------------------
 
 export const messageInbox = api(
-  { expose: true, auth: true, method: "GET", path: "/messages" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages" },
   async (q: {
     folder?: Query<string>;
     scope?: Query<string>;
@@ -1153,7 +1153,7 @@ export const messageInbox = api(
  * the caller's delivery mark only; a repeat is a no-op. Never a read.
  */
 export const markDelivered = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/delivered" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/messages/delivered" },
   async (req: { threadId?: string | null }): Promise<{ threads: number }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1176,7 +1176,7 @@ export const markDelivered = api(
 
 /** Opening a thread marks it read for the caller. */
 export const messageThread = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/threads/:threadId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/threads/:threadId" },
   async ({ threadId }: { threadId: string }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1198,7 +1198,7 @@ export const messageThread = api(
 );
 
 export const messageContacts = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/contacts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/contacts" },
   async (q: { q?: Query<string> }): Promise<{ contacts: ContactWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1210,7 +1210,7 @@ export const messageContacts = api(
 );
 
 export const previewThread = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/preview" },
   async (req: {
     userIds: string[];
     /** Plan a group conversation (2.70) instead of a direct thread. */
@@ -1247,7 +1247,7 @@ export const previewThread = api(
 );
 
 export const startThread = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/threads" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/threads" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     subject: string;
@@ -1437,7 +1437,7 @@ async function namedSubject(
  * rules kept in front of the subject (a channel prefix for a team, a chat-group prefix for people).
  */
 export const startGroup = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/groups" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/groups" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     subject: string;
@@ -1525,7 +1525,7 @@ export const startGroup = api(
 );
 
 export const sendBroadcast = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/broadcasts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/broadcasts" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     subject: string;
@@ -1563,7 +1563,13 @@ export const sendBroadcast = api(
 );
 
 export const sendMessage = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/threads/:threadId/messages" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/messages/threads/:threadId/messages",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -1647,7 +1653,13 @@ export const sendMessage = api(
 
 /** A broadcast recipient answers the sender only (a new direct thread, guardian rules apply). */
 export const replyPrivately = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/threads/:threadId/reply-privately" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/messages/threads/:threadId/reply-privately",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -1709,7 +1721,13 @@ export const replyPrivately = api(
 );
 
 export const markThreadRead = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/read" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/read",
+  },
   async ({ threadId }: { threadId: string }): Promise<{ unread: number }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1736,7 +1754,13 @@ export const markThreadRead = api(
 
 /** The caller mutes (8 h / 1 week / forever) or unmutes one thread; a repeat is a no-op. */
 export const muteThread = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/mute" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/mute",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -1778,7 +1802,7 @@ export const muteThread = api(
 
 /** Guardians / athletes only: removes it from their own view. Staff can't delete. */
 export const hideMessage = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/hide" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/messages/:messageId/hide" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -1836,6 +1860,7 @@ export const hideMessage = api(
 export const reportMessage = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/messages/:messageId/report",
@@ -1994,7 +2019,13 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
  * a crest (`crest-reaction.ts`); taking it back always works.
  */
 export const reactToMessage = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/reactions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/:messageId/reactions",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -2064,7 +2095,7 @@ export const reactToMessage = api(
  * the original stays on the message and each edit is a new revision (safeguarding evidence).
  */
 export const editMessage = api(
-  { expose: true, auth: true, method: "PATCH", path: "/messages/:messageId" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/messages/:messageId" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -2162,7 +2193,13 @@ function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
 }
 
 export const pinThread = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/pin" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/pin",
+  },
   (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -2175,7 +2212,13 @@ export const pinThread = api(
  * in the thread brings it back for every member who archived it (`unarchiveForNewMessage`).
  */
 export const archiveThread = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/archive",
+  },
   (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -2201,7 +2244,7 @@ export interface MessageSearchResponse {
 
 /** Full-text search across messages in threads the caller belongs to. */
 export const searchMessages = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/search" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/search" },
   async (q: {
     /** Search query (2–80 chars). */
     q: Query<string>;

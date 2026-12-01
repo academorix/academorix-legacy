@@ -83,7 +83,7 @@ function ownCaller(): AuthData {
 }
 
 export const oauthGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/oauth/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/oauth/grants" },
   async (): Promise<{ grants: OAuthGrantWire[] }> =>
     guard(async () => {
       const a = ownCaller();
@@ -112,7 +112,13 @@ export async function revokeOwnGrant(
 }
 
 export const revokeOAuthGrant = api(
-  { expose: true, auth: true, method: "DELETE", path: "/identity/oauth/grants/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/identity/oauth/grants/:id",
+  },
   async (req: { id: string }): Promise<{ grant: OAuthGrantWire }> =>
     guard(async () => ({ grant: await revokeOwnGrant(ownCaller(), req.id) })),
 );

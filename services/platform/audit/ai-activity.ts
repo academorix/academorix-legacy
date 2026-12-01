@@ -179,7 +179,7 @@ interface AiActivityRequest {
 
 /** The academy's AI activity, newest first, within the caller's scopes (`audit.view`). */
 export const aiActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/ai-activity" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/ai-activity" },
   async (req: AiActivityRequest): Promise<AiActivityPageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -250,7 +250,7 @@ interface MyAiActivityRequest {
  * membership is needed, and nobody else's row is ever read.
  */
 export const myAiActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/ai-activity/mine" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/ai-activity/mine" },
   async (req: MyAiActivityRequest): Promise<MyAiActivityPageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -289,7 +289,7 @@ interface AiActivityExportRequest {
  * the row count, never a row.
  */
 export const exportAiActivity = api(
-  { expose: true, auth: true, method: "POST", path: "/audit/ai-activity/export" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/audit/ai-activity/export" },
   async (req: AiActivityExportRequest): Promise<AiActivityExportWire> =>
     guard(async () => {
       const a: Caller = tenantCaller();

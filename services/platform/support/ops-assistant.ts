@@ -74,7 +74,13 @@ export interface OpsAssistantWire {
 }
 
 export const operatorAssistant = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/assistant" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/assistant",
+  },
   async (req: {
     question: string;
     academyId?: string;

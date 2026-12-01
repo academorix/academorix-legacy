@@ -62,7 +62,13 @@ async function source<T>(name: string, read: () => Promise<T>): Promise<T | null
 
 /** `GET /reports/analytics/engagement` — `reports.view`. */
 export const engagementStats = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/analytics/engagement" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/analytics/engagement",
+  },
   async (): Promise<EngagementStatsWire> =>
     guard(async () => {
       const a = tenantCaller();

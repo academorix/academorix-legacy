@@ -343,7 +343,13 @@ interface RaiseRequest {
  * decides it, and approving applies it in the owning module.
  */
 export const raiseApprovalRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/approvals/requests",
+  },
   async (req: RaiseRequest): Promise<ApprovalWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -740,7 +746,13 @@ async function decideOne(
 
 /** Decide up to 50 requests; each through its owning module. `approvals.view`. */
 export const decideApprovals = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/decide" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/approvals/decide",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     approvalIds: string[];

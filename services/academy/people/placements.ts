@@ -117,7 +117,7 @@ interface EnrollRequest {
 
 /** `enrollAthlete`. `athletes.enroll` on the team; capacity, duplicates, jersey and age. */
 export const enrollAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/people/enrollments" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/enrollments" },
   async (req: EnrollRequest): Promise<EnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -208,7 +208,13 @@ interface EndEnrollmentRequest {
 
 /** `endEnrollment` (not for transfers). Refused while a transfer out of it is open. */
 export const endEnrollment = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/enrollments/:enrollmentId/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/enrollments/:enrollmentId/end",
+  },
   async (req: EndEnrollmentRequest): Promise<EnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -295,7 +301,13 @@ interface EligibilityPreviewRequest {
 
 /** Create-flow step "Enrollment": age + documents + medical for a placement. No writes. */
 export const eligibilityPreview = api(
-  { expose: true, auth: true, method: "POST", path: "/people/eligibility-preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/eligibility-preview",
+  },
   async (req: EligibilityPreviewRequest): Promise<EligibilityPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -422,7 +434,7 @@ const kindOf = (from: TeamRef, to: TeamRef) =>
 
 /** Transfer-flow steps "To" / "What carries over". No writes. */
 export const transferPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/people/transfer-preview" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/transfer-preview" },
   async (req: TransferPreviewRequest): Promise<TransferPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -488,7 +500,7 @@ interface TransfersRequest {
 
 /** `adminTransfers` — the approval queue (`open` = requested + approved), newest first. */
 export const listTransfers = api(
-  { expose: true, auth: true, method: "GET", path: "/people/transfers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/transfers" },
   async (req: TransfersRequest): Promise<{ transfers: TransferViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -579,7 +591,7 @@ async function publishTransferChanged(
 
 /** `requestTransfer`. `transfers.request` on the source team; approval always follows. */
 export const requestTransfer = api(
-  { expose: true, auth: true, method: "POST", path: "/people/transfers" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/transfers" },
   async (req: RequestTransferRequest): Promise<TransferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -675,7 +687,13 @@ interface DecideTransferRequest {
 
 /** approve / reject: `transfers.approve`; cancel: the requester or an approver. */
 export const decideTransfer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/transfers/:transferId/decision" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/transfers/:transferId/decision",
+  },
   async (req: DecideTransferRequest): Promise<TransferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -859,7 +877,13 @@ export async function afterTransferCompleted(
 
 /** `completeTransfer` — approved + effective date reached. `transfers.approve`. */
 export const completeTransfer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/transfers/:transferId/complete" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/transfers/:transferId/complete",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     transferId: string;

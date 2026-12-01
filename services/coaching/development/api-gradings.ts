@@ -425,7 +425,7 @@ interface CreateGradingRequest {
 }
 
 export const createGrading = api(
-  { expose: true, auth: true, method: "POST", path: "/development/gradings" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/gradings" },
   async (req: CreateGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -507,7 +507,7 @@ interface UpdateGradingRequest {
 
 /** Rename, move the date, enter or take out students — while the grading is planned. */
 export const updateGrading = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/gradings/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/development/gradings/:id" },
   async (req: UpdateGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -622,6 +622,7 @@ async function gradingTemplate(em: Em, tenantId: string, sportKey: string, ladde
 export const recordGradingResult = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/gradings/:id/candidates/:candidateId/result",
@@ -870,7 +871,13 @@ interface CloseGradingRequest {
 
 /** Close the grading once every student has a result. */
 export const completeGrading = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/gradings/:id/complete" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/gradings/:id/complete",
+  },
   async (req: CloseGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -918,7 +925,13 @@ export const completeGrading = api(
 
 /** Call off a planned grading. Refused once a student has passed (the card already moved). */
 export const cancelGrading = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/gradings/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/gradings/:id/cancel",
+  },
   async (req: CloseGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();

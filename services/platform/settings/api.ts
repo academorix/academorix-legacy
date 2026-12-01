@@ -42,7 +42,7 @@ interface EffectiveResponse extends EffectiveSetWire {
  * `If-None-Match` equal to the current ETag answers `notModified: true` with no entries.
  */
 export const effective = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/effective" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/settings/effective" },
   async (req: EffectiveRequest): Promise<EffectiveResponse> =>
     guard(async () => {
       const a = caller();
@@ -67,7 +67,7 @@ export const effective = api(
 
 /** One Effective Entry. */
 export const effectiveValue = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/effective/:key" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/settings/effective/:key" },
   async (req: { key: string; scope?: Query<"scope"> }): Promise<EffectiveEntryWire> =>
     guard(async () => {
       const a = caller();
@@ -138,7 +138,7 @@ interface ResetValueRequest {
  * `resetValueWithReason` below.
  */
 export const resetValue = api(
-  { expose: true, auth: true, method: "DELETE", path: "/settings/values" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/settings/values" },
   async (req: ResetValueRequest): Promise<EffectiveEntryWire> =>
     guard(async () =>
       writeValue(caller(), {
@@ -185,7 +185,7 @@ export const resetValueWithReason = api(
  * caller ("Me"), and the platform for operators. `canEdit` = `settings.tenant.edit` there.
  */
 export const scopes = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/scopes" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/settings/scopes" },
   async (): Promise<{ items: ScopeOptionWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -256,7 +256,7 @@ export interface HistoryEntryWire {
  * live operator session), with each change's reason. Values are stored masked by sensitivity.
  */
 export const history = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/history/:key" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/settings/history/:key" },
   async (req: { key: string; scope?: Query<"scope"> }): Promise<{ items: HistoryEntryWire[] }> =>
     guard(async () => {
       const a = caller();

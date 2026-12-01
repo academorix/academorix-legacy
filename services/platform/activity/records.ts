@@ -98,7 +98,7 @@ export async function ensureRefs(
 }
 
 export const recordRefs = api(
-  { expose: true, auth: true, method: "PUT", path: "/records/refs" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/records/refs" },
   async (req: { publicIds: string[] }): Promise<{ refs: RecordRefWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -114,7 +114,7 @@ export const recordRefs = api(
 );
 
 export const resolveRecordRef = api(
-  { expose: true, auth: true, method: "GET", path: "/records/refs/:displayId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/records/refs/:displayId" },
   async ({ displayId }: { displayId: string }): Promise<RecordRefWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -190,7 +190,7 @@ const qrWire = (t: string, r: RecordQr, displayId: string): RecordQrWire => ({
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
 
 export const recordQrTokens = api(
-  { expose: true, auth: true, method: "GET", path: "/records/qr-tokens" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/records/qr-tokens" },
   async (q: { publicId: Query<string, "publicId"> }): Promise<{ tokens: RecordQrWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -209,7 +209,7 @@ export const recordQrTokens = api(
 );
 
 export const issueRecordQr = api(
-  { expose: true, auth: true, method: "POST", path: "/records/qr-tokens" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/records/qr-tokens" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     publicId: string;
@@ -256,7 +256,13 @@ export const issueRecordQr = api(
 );
 
 export const revokeRecordQr = api(
-  { expose: true, auth: true, method: "PUT", path: "/records/qr-tokens/:id/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/records/qr-tokens/:id/revoke",
+  },
   async (req: { id: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<RecordQrWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -302,7 +308,7 @@ export const revokeRecordQr = api(
 );
 
 export const resolveRecordQr = api(
-  { expose: true, auth: true, method: "POST", path: "/records/qr-resolve" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/records/qr-resolve" },
   async (req: { token: string }): Promise<RecordRefWire> =>
     guard(async () => {
       const a = tenantCaller();

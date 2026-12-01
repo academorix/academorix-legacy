@@ -178,7 +178,13 @@ const invalid = (problems: string[]) =>
 // --- list / get / history ------------------------------------------------------------------------
 
 export const websitePromotions = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/promotions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/promotions",
+  },
   async (req: {
     /** draft | submitted | approved | rejected | paused | ended | scheduled | live */
     state?: Query<string>;
@@ -211,7 +217,13 @@ export const websitePromotions = api(
 );
 
 export const websitePromotion = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/promotions/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/promotions/:id",
+  },
   async (req: { id: string }): Promise<PromotionWire> =>
     guard(async () => {
       const o = await operatorToRead();
@@ -259,7 +271,13 @@ export const changeWire = (c: ChangeLike): ChangeWire => ({
 });
 
 export const websitePromotionHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/promotions/:id/history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/promotions/:id/history",
+  },
   async (req: { id: string }): Promise<{ key: string; changes: ChangeWire[] }> =>
     guard(async () => {
       await operatorToRead();
@@ -374,7 +392,13 @@ function apply(r: PromotionEntity, input: PromotionInput): string[] {
 }
 
 export const createWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions",
+  },
   async (req: Idem & PromotionInput & { key: string }): Promise<PromotionWire> =>
     guard(async () => {
       const o = await operatorToWrite();
@@ -459,7 +483,13 @@ export interface PromotionUpdateResult {
 }
 
 export const updateWebsitePromotion = api(
-  { expose: true, auth: true, method: "PUT", path: "/website/operator/promotions/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/website/operator/promotions/:id",
+  },
   async (req: Idem & PromotionInput & { id: string }): Promise<PromotionUpdateResult> =>
     guard(async () => {
       const o = await operatorToWrite();
@@ -684,32 +714,68 @@ async function transition(
 }
 
 export const submitWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions/:id/submit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions/:id/submit",
+  },
   async (req: Idem & { id: string }): Promise<PromotionWire> =>
     guard(() => transition("submit", req, { stepUp: false, reason: "none" })),
 );
 export const approveWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions/:id/approve",
+  },
   async (req: Idem & { id: string; reason: string }): Promise<PromotionWire> =>
     guard(() => transition("approve", req, { stepUp: true, reason: "required" })),
 );
 export const rejectWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions/:id/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions/:id/reject",
+  },
   async (req: Idem & { id: string; reason: string }): Promise<PromotionWire> =>
     guard(() => transition("reject", req, { stepUp: false, reason: "required" })),
 );
 export const pauseWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions/:id/pause" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions/:id/pause",
+  },
   async (req: Idem & { id: string; reason: string }): Promise<PromotionWire> =>
     guard(() => transition("pause", req, { stepUp: true, reason: "required" })),
 );
 export const resumeWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions/:id/resume" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions/:id/resume",
+  },
   async (req: Idem & { id: string; reason: string }): Promise<PromotionWire> =>
     guard(() => transition("resume", req, { stepUp: true, reason: "required" })),
 );
 export const endWebsitePromotion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/promotions/:id/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/promotions/:id/end",
+  },
   async (req: Idem & { id: string; reason: string }): Promise<PromotionWire> =>
     guard(() => transition("end", req, { stepUp: true, reason: "required" })),
 );
@@ -730,7 +796,13 @@ export interface PlaceholderPreview {
 }
 
 export const websitePlaceholders = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/placeholders" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/placeholders",
+  },
   async (req: {
     offerKey?: Query<string>;
     locale?: Query<string>;

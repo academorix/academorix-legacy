@@ -213,7 +213,13 @@ async function proxy(req: IncomingMessage, resp: ServerResponse): Promise<void> 
 
 /** The proxied Esri imagery style for the academy's custom domain: every address rewritten to the routes below, no token. */
 export const venueImageryStyle = api.raw(
-  { expose: true, auth: true, method: "GET", path: "/facilities/map/imagery/style" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/map/imagery/style",
+  },
   proxy,
 );
 
@@ -221,6 +227,7 @@ export const venueImageryStyle = api.raw(
 export const venueImageryTile = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/facilities/map/imagery/tiles/:source/:z/:x/:y",
@@ -230,7 +237,13 @@ export const venueImageryTile = api.raw(
 
 /** The style's sprite sheet (`sprite.json`, `sprite.png`, `@2x`) through the proxy. */
 export const venueImagerySprite = api.raw(
-  { expose: true, auth: true, method: "GET", path: "/facilities/map/imagery/sprite/:id/:file" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/map/imagery/sprite/:id/:file",
+  },
   proxy,
 );
 
@@ -238,6 +251,7 @@ export const venueImagerySprite = api.raw(
 export const venueImageryGlyphs = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/facilities/map/imagery/glyphs/:fontstack/:range",

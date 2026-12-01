@@ -117,7 +117,7 @@ interface LeadQueryRequest {
 
 /** `adminLeads` — the board: leads (newest activity first), attribution, follow-ups due. */
 export const leadBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/people/leads" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/leads" },
   async (req: LeadQueryRequest): Promise<LeadBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -157,7 +157,7 @@ export const leadBoard = api(
 
 /** `adminLead` — one lead with its activity history and registration. */
 export const getLead = api(
-  { expose: true, auth: true, method: "GET", path: "/people/leads/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/leads/:id" },
   async ({ id }: { id: string }): Promise<LeadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -199,7 +199,7 @@ function refuseStaffMarketingConsent(value: boolean | undefined): void {
 
 /** `createLead`. The lead lands on its branch (when given) or the caller's top node. */
 export const createLead = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/leads" },
   async (req: CreateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -323,7 +323,7 @@ interface UpdateLeadRequest {
 
 /** `updateLead`. Marketing-consent changes are logged on the lead. */
 export const updateLead = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/leads/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/people/leads/:id" },
   async (req: UpdateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -461,7 +461,7 @@ interface MoveLeadRequest {
 
 /** `moveLead` — the stage machine; lost needs a reason, trial stages follow the booking. */
 export const moveLead = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/leads/:id/stage" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/leads/:id/stage" },
   async (req: MoveLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -526,7 +526,13 @@ interface LogActivityRequest {
 
 /** `logLeadActivity`. The first real touch moves a new lead to Contacted. */
 export const logLeadActivity = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads/:id/activities" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/leads/:id/activities",
+  },
   async (req: LogActivityRequest): Promise<LeadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -602,7 +608,7 @@ interface MessageLeadsRequest {
  * are skipped with a reason. Notifications delivers (`lead-message-requested`).
  */
 export const messageLeads = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads/message" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/leads/message" },
   async (req: MessageLeadsRequest): Promise<MessageLeadsResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -745,7 +751,7 @@ async function bookedOn(em: EntityManager, eventIds: readonly string[]) {
 
 /** Trial sessions from a week ago on (scheduling owns them; this is people's read model). */
 export const trialSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/people/trial-sessions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/trial-sessions" },
   async (): Promise<{ sessions: TrialSessionViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -783,7 +789,7 @@ interface BookTrialRequest {
 
 /** `bookTrial` — rebooking cancels the previous booking; the lead moves to Trial booked. */
 export const bookTrial = api(
-  { expose: true, auth: true, method: "POST", path: "/people/leads/:id/trial" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/leads/:id/trial" },
   async (req: BookTrialRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -888,7 +894,13 @@ interface RecordTrialRequest {
 
 /** `recordTrial` — attended moves the lead to Trial done; a no-show stays for rebooking. */
 export const recordTrial = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/trial-bookings/:bookingId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/trial-bookings/:bookingId",
+  },
   async (req: RecordTrialRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();

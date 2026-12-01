@@ -80,7 +80,13 @@ export async function signatureRequestHandler(
 }
 
 export const sendForSignature = api(
-  { expose: true, auth: true, method: "POST", path: "/documents/signature-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/documents/signature-requests",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     templateId: string;
@@ -206,6 +212,7 @@ export const sendForSignature = api(
 export const signDocument = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/documents/signature-requests/:requestId/sign",
@@ -332,6 +339,7 @@ export const signDocument = api(
 export const declineSignature = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/documents/signature-requests/:requestId/decline",
@@ -401,6 +409,7 @@ export const declineSignature = api(
 export const cancelSignatureRequest = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/documents/signature-requests/:requestId/cancel",

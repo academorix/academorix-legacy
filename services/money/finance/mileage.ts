@@ -148,7 +148,7 @@ const claimWire = (m: ExpenseMileage): MileageClaimWire => ({
 
 /** `GET /finance/mileage` */
 export const mileagePolicy = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/mileage" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/mileage" },
   async (): Promise<MileagePolicyWire> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -160,7 +160,7 @@ export const mileagePolicy = api(
 
 /** `PUT /finance/mileage` — the rate a km and the category (expenses.manage). */
 export const setMileagePolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/finance/mileage" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/finance/mileage" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** Whole minor units a km, 0 (closed) to 100,000. */
@@ -269,7 +269,7 @@ const venueRef = (v: string | null | undefined): string | null => {
 
 /** `POST /finance/mileage/claims` */
 export const submitMileageClaim = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/mileage/claims" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/finance/mileage/claims" },
   async (
     req: SubmitMileageRequest,
   ): Promise<{ expense: ExpenseViewWire; mileage: MileageClaimWire }> =>
@@ -394,7 +394,13 @@ export const submitMileageClaim = api(
 
 /** `GET /finance/mileage/claims/:expenseId` — the claimant, or expenses.view within its branch. */
 export const mileageClaim = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/mileage/claims/:expenseId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/finance/mileage/claims/:expenseId",
+  },
   async (req: { expenseId: string }): Promise<MileageClaimWire> =>
     guard(async () => {
       const a = await expensesCaller();

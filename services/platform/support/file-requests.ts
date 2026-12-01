@@ -68,6 +68,7 @@ export interface FileRequestAskWire {
 export const operatorRequestFile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tickets/:id/file-requests",
@@ -187,6 +188,7 @@ export const operatorRequestFile = api(
 export const sendRequestedFile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/tickets/:id/file-requests/:requestId/send",
@@ -288,6 +290,7 @@ export const sendRequestedFile = api(
 export const operatorRequestedFile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/support/operator/tickets/:id/file-requests/:requestId/file",

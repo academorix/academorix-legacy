@@ -43,7 +43,13 @@ export interface EndOrganizationSessionsWire {
 }
 
 export const endOrganizationSessions = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/sessions/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/sessions/end",
+  },
   async (req: EndSessionsRequest): Promise<EndOrganizationSessionsWire> =>
     guard(async () => {
       // The organization guard first (owner / admin, `rename` in orgCan), before any read; a

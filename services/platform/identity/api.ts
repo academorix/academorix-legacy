@@ -164,7 +164,7 @@ interface LookupResult {
  * not the address exists (no enumeration). The real workspace list goes to the inbox.
  */
 export const lookup = api(
-  { expose: true, auth: false, method: "POST", path: "/identity/lookup" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/identity/lookup" },
   async (req: LookupRequest): Promise<LookupResult> =>
     guard(async () => {
       const email = normalizeEmail(req.email ?? "");

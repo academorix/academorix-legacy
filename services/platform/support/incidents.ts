@@ -124,7 +124,7 @@ function incidentUuid(id: string): string {
 
 /** `GET /support/operator/incidents` — open ones first, then the newest (every operator). */
 export const operatorIncidents = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/incidents" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/incidents" },
   async (req: {
     /** `open`, `resolved` or `all` (the default). */
     state?: Query<string>;
@@ -151,7 +151,13 @@ export const operatorIncidents = api(
 
 /** `GET /support/operator/incidents/:id` — one incident and its updates, oldest first. */
 export const operatorIncident = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/incidents/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/incidents/:id",
+  },
   async (req: { id: string }): Promise<PlatformIncidentDetailWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -174,7 +180,13 @@ export const operatorIncident = api(
 
 /** `POST /support/operator/incidents` — declare a platform incident (roster `support`). */
 export const declareOperatorIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/incidents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/incidents",
+  },
   async (
     req: Idem & {
       title: string;
@@ -249,7 +261,13 @@ export const declareOperatorIncident = api(
 
 /** `POST /support/operator/incidents/:id/updates` — post an update (roster `support`). */
 export const postOperatorIncidentUpdate = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/incidents/:id/updates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/incidents/:id/updates",
+  },
   async (
     req: Idem & {
       id: string;

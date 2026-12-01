@@ -166,7 +166,7 @@ const countsOf = (content: unknown) => {
 
 /** GET a board's versions, newest first (no content: open one to see it). Its readers. */
 export const studioBoardVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards/:id/versions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/boards/:id/versions" },
   async (q: { id: string }): Promise<{ versions: StudioBoardVersionWire[]; canRestore: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -199,7 +199,13 @@ export const studioBoardVersions = api(
 
 /** GET one version with its content (the read-only preview). Its readers. */
 export const studioBoardVersion = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards/:id/versions/:versionId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/studio/boards/:id/versions/:versionId",
+  },
   async (q: { id: string; versionId: string }): Promise<StudioBoardVersionViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -238,6 +244,7 @@ export const studioBoardVersion = api(
 export const restoreStudioBoardVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/studio/boards/:id/versions/:versionId/restore",

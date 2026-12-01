@@ -130,7 +130,7 @@ async function liveAcademy(a: AuthData & { tenantID: string }): Promise<Tenant> 
 
 /** `GET /tenancy/sandbox` */
 export const sandboxStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/sandbox" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/sandbox" },
   async (): Promise<SandboxStatusWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -160,7 +160,7 @@ export const sandboxStatus = api(
 
 /** `POST /tenancy/sandbox` — create the live academy's sandbox, or return the one it has. */
 export const createSandbox = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/sandbox" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/sandbox" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<SandboxAcademyWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -268,7 +268,13 @@ async function provisionSandbox(
 
 /** `POST /tenancy/sandbox/copy-to-live` — the sandbox's settings onto the live academy. */
 export const copySandboxToLive = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/sandbox/copy-to-live" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/sandbox/copy-to-live",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<CopyToLiveWire> =>
     guard(async () => {
       const a = tenantCaller();

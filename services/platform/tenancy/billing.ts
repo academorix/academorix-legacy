@@ -169,7 +169,7 @@ const rootPath = (paths: readonly string[]) =>
 
 /** `GET /tenancy/billing` — the academy's Academorix subscription and invoices. */
 export const academyBilling = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/billing" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/billing" },
   async (): Promise<AcademyBillingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -316,6 +316,7 @@ export interface SubscribeResponse {
 export const subscribeAcademyPlan = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/tenancy/billing/subscribe",
@@ -709,6 +710,7 @@ async function billingAndPlan(a: AuthData, checkoutUrl: string | null): Promise<
 export const billingPortal = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/tenancy/billing/portal",
@@ -1045,7 +1047,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
  * Applying an event twice stores the same state, and an older event never overwrites a newer one.
  */
 export const stripeBillingWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/webhooks/stripe/billing" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/webhooks/stripe/billing" },
   async (req, resp) => {
     let result: BillingWebhookOutcome;
     try {

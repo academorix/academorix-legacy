@@ -144,7 +144,7 @@ export async function hasAddOn(tenantId: string, id: AddOnId): Promise<boolean> 
 
 /** `GET /tenancy/add-ons` — the caller's academy's add-ons. */
 export const academyAddOns = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/add-ons" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/add-ons" },
   async (): Promise<{ addOns: AcademyAddOnWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

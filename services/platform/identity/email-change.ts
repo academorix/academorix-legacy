@@ -257,7 +257,7 @@ export interface MyEmailChangeWire {
 
 /** `GET /identity/me/email/change` — see the header. */
 export const myEmailChange = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/email/change" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/me/email/change" },
   async (): Promise<MyEmailChangeWire> =>
     guard(async () => {
       await requireAccountChanges();
@@ -303,7 +303,7 @@ export interface EmailChangeStartedWire {
 
 /** `POST /identity/me/email/change` — see the header. */
 export const changeMyEmail = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/email/change" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/me/email/change" },
   async (req: ChangeMyEmailRequest): Promise<EmailChangeStartedWire> =>
     guard(async () => {
       await requireAccountChanges();
@@ -543,7 +543,13 @@ export interface CancelMyEmailChangeRequest {
 
 /** `DELETE /identity/me/email/change` — see the header. */
 export const cancelMyEmailChange = api(
-  { expose: true, auth: true, method: "DELETE", path: "/identity/me/email/change" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/identity/me/email/change",
+  },
   async (req: CancelMyEmailChangeRequest): Promise<{ cancelled: boolean }> =>
     guard(async () => {
       await requireAccountChanges();

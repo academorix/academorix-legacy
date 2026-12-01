@@ -349,7 +349,7 @@ interface CreateGoalRequest {
 
 /** Coaches create `active` (up to the limit); the athlete and guardians of under-12s propose. */
 export const createGoal = api(
-  { expose: true, auth: true, method: "POST", path: "/development/goals" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/goals" },
   async (req: CreateGoalRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -576,7 +576,13 @@ interface DecideGoalRequest {
 
 /** Approve (blocked at the active-goal limit) or decline with a reason. */
 export const decideGoal = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/decision" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/decision",
+  },
   async (req: DecideGoalRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -636,7 +642,13 @@ interface CheckInRequest {
 
 /** The athlete, or a coach on their behalf. May auto-achieve a check-in commitment. */
 export const checkInGoal = api(
-  { expose: true, auth: true, method: "POST", path: "/development/goals/:goalId/check-ins" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/goals/:goalId/check-ins",
+  },
   async (req: CheckInRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -755,7 +767,13 @@ interface CheerRequest {
 
 /** Guardians only — a short encouragement (no replies, no DMs to children). */
 export const cheerGoal = api(
-  { expose: true, auth: true, method: "POST", path: "/development/goals/:goalId/cheers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/goals/:goalId/cheers",
+  },
   async (req: CheerRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -850,7 +868,13 @@ export const cheerGoal = api(
 );
 
 export const confirmMilestone = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/confirm" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/confirm",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     goalId: string;
@@ -871,7 +895,13 @@ export const confirmMilestone = api(
 );
 
 export const extendGoal = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/extend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/extend",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     goalId: string;
@@ -914,7 +944,13 @@ export const extendGoal = api(
 );
 
 export const dropGoal = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/drop" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/drop",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     goalId: string;
@@ -975,7 +1011,7 @@ interface SaveGoalSettingsRequest {
 
 /** Owners and admins (`goals.settings`): the active-goal limit, 1–10. */
 export const saveGoalSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/settings/goals" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/development/settings/goals" },
   async (req: SaveGoalSettingsRequest): Promise<GoalSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1171,7 +1207,7 @@ export async function settleAfterWrite(
  * have built development's read models.
  */
 export const seedGoals = api(
-  { expose: true, auth: false, method: "POST", path: "/dev/seed-goals" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/dev/seed-goals" },
   async (): Promise<{ tenants: number; goals: number; alreadySeeded: number }> => {
     // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
     if (!openDevSeedAllowed(appMeta().environment))

@@ -299,7 +299,7 @@ async function kick(tenantId: string) {
 
 /** `GET /marketing/overview` — counts, the latest three campaigns, consented people, channels. */
 export const marketingOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/overview" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/overview" },
   async (): Promise<OverviewWire> =>
     guard(async () => {
       const a = me();
@@ -372,7 +372,7 @@ interface CampaignQueryWire {
 
 /** `GET /marketing/campaigns` — newest first, cursor-paginated (≤ 100). */
 export const campaigns = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/campaigns" },
   async (
     req: CampaignQueryWire,
   ): Promise<{ items: CampaignSummaryWire[]; nextCursor: string | null }> =>
@@ -421,7 +421,13 @@ export const campaigns = api(
 
 /** `GET /marketing/campaigns/:campaignId` */
 export const campaign = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/campaigns/:campaignId",
+  },
   async ({ campaignId }: { campaignId: string }): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
@@ -433,7 +439,13 @@ export const campaign = api(
 
 /** `GET /marketing/campaigns/:campaignId/results` — measures + the latest 50 rows (names only). */
 export const campaignResults = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId/results" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/campaigns/:campaignId/results",
+  },
   async ({ campaignId }: { campaignId: string }): Promise<CampaignResultsViewWire> =>
     guard(async () => {
       const a = me();
@@ -548,7 +560,7 @@ async function templateExists(em: EntityManager, id: string | null | undefined) 
 
 /** `POST /marketing/campaigns` — a draft (bulk, or single for a household). */
 export const createCampaign = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/campaigns" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/campaigns" },
   async (req: CampaignInputWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
@@ -656,7 +668,13 @@ interface CampaignPatchWire extends Idem {
 
 /** `PATCH /marketing/campaigns/:campaignId` — draft / awaiting approval only (back to draft). */
 export const updateCampaign = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/campaigns/:campaignId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/campaigns/:campaignId",
+  },
   async (req: CampaignPatchWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
@@ -791,7 +809,13 @@ export const updateCampaign = api(
 
 /** `GET /marketing/campaigns/:campaignId/validation` — the explicit validation stage: a dry run of what scheduling checks. */
 export const validateCampaignReadiness = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/campaigns/:campaignId/validation" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/campaigns/:campaignId/validation",
+  },
   async ({ campaignId }: { campaignId: string }): Promise<ReadinessWire> =>
     guard(async () => {
       const a = me();
@@ -832,7 +856,13 @@ function firstSend(schedule: CampaignSchedule, settings: MarketingSettings, now:
  * `scheduled` at the first send time outside quiet hours (2.5). "Now" dispatches at once.
  */
 export const scheduleCampaign = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/campaigns/:campaignId/schedule" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/campaigns/:campaignId/schedule",
+  },
   async (req: ScheduleWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
@@ -948,7 +978,13 @@ interface TransitionWire extends Idem {
 
 /** `PUT /marketing/campaigns/:campaignId/approve` — `marketing.approve`, not the requester. */
 export const approveCampaign = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/campaigns/:campaignId/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/campaigns/:campaignId/approve",
+  },
   async (req: TransitionWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
@@ -1019,7 +1055,13 @@ export const approveCampaign = api(
 
 /** `PUT /marketing/campaigns/:campaignId/cancel` — before sending only; nothing is sent (2.8). */
 export const cancelCampaign = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/campaigns/:campaignId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/campaigns/:campaignId/cancel",
+  },
   async (req: TransitionWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
@@ -1091,7 +1133,13 @@ interface TestSendWire extends Idem {
 
 /** `POST /marketing/campaigns/:campaignId/test-send` — to the requester's own address only (2.4). */
 export const testSendCampaign = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/campaigns/:campaignId/test-send" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/campaigns/:campaignId/test-send",
+  },
   async (
     req: TestSendWire,
   ): Promise<{

@@ -597,7 +597,7 @@ async function placeOrders(
 
 /** `GET /private-sessions` — coaches with availability and every booking (a coach: his own). */
 export const privateSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/private-sessions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/private-sessions" },
   async (): Promise<PrivateSessionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -689,7 +689,7 @@ interface CreateBookingRequest extends Idem {
  * the athlete's paying guardian (the price split evenly); never charges.
  */
 export const createPrivateBooking = api(
-  { expose: true, auth: true, method: "POST", path: "/private-sessions/bookings" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/private-sessions/bookings" },
   async (req: CreateBookingRequest): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -824,7 +824,13 @@ export const createPrivateBooking = api(
  * Anyone else gets `not_found` (no existence leak).
  */
 export const cancelPrivateBooking = api(
-  { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/private-sessions/bookings/:id/cancel",
+  },
   async (req: Idem & { id: string; reason: string }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -943,7 +949,7 @@ interface RequestSessionRequest extends Idem {
  * someone else's child is `permission_denied`.
  */
 export const requestPrivateSession = api(
-  { expose: true, auth: true, method: "POST", path: "/private-sessions/requests" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/private-sessions/requests" },
   async (req: RequestSessionRequest): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1090,7 +1096,13 @@ export const requestPrivateSession = api(
  * family accepts it first. A proposal can be re-proposed.
  */
 export const proposePrivateSession = api(
-  { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/propose" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/private-sessions/bookings/:id/propose",
+  },
   async (req: Idem & { id: string; startsAt: string }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1174,7 +1186,13 @@ export const proposePrivateSession = api(
  * commerce orders are placed (as a staff booking would). Anyone else gets `not_found`.
  */
 export const acceptPrivateSession = api(
-  { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/accept" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/private-sessions/bookings/:id/accept",
+  },
   async (req: Idem & { id: string; priceSeen?: MoneyWire }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1297,7 +1315,13 @@ export const acceptPrivateSession = api(
  * Marking twice is a no-op.
  */
 export const markPrivateNoShow = api(
-  { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/no-show" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/private-sessions/bookings/:id/no-show",
+  },
   async (req: Idem & { id: string }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1386,7 +1410,13 @@ interface SaveCoachRequest extends Idem {
 
 /** `PUT /private-sessions/coaches/:staffId` — weekly windows + hourly rate. facilities.book. */
 export const savePrivateCoach = api(
-  { expose: true, auth: true, method: "PUT", path: "/private-sessions/coaches/:staffId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/private-sessions/coaches/:staffId",
+  },
   async (req: SaveCoachRequest): Promise<PrivateCoachViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1497,6 +1527,7 @@ interface SaveAvailabilityRequest extends Idem {
 export const savePrivateAvailability = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/private-sessions/coaches/:staffId/availability",
@@ -1643,6 +1674,7 @@ function liveCoach(a: Caller, coach: CoachRef) {
 export const availabilityExceptions = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/private-sessions/coaches/:staffId/exceptions",
@@ -1674,6 +1706,7 @@ interface AddExceptionRequest extends Idem {
 export const addAvailabilityException = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/private-sessions/coaches/:staffId/exceptions",
@@ -1737,6 +1770,7 @@ export const addAvailabilityException = api(
 export const removeAvailabilityException = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/private-sessions/coaches/:staffId/exceptions/:id",

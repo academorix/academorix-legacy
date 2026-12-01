@@ -482,7 +482,7 @@ async function summaries(a: Caller): Promise<SitePoliciesView> {
 }
 
 export const sitePolicies = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/policies" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/policies" },
   async (): Promise<SitePoliciesView> => guard(async () => summaries(editor())),
 );
 
@@ -510,7 +510,13 @@ const kindOf = (v: unknown): SitePolicyRecordKind => {
 };
 
 export const sitePolicyDetail = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/policies/detail" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/policies/detail",
+  },
   async (req: { kind: Query<"kind"> }): Promise<SitePolicyDetail> =>
     guard(async () => {
       const a = editor();
@@ -660,7 +666,13 @@ export interface StartSitePolicyRequest extends Idem {
 }
 
 export const startSitePolicy = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/policies/start" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/policies/start",
+  },
   async (req: StartSitePolicyRequest): Promise<{ version: number }> =>
     guard(async () => {
       const a = editor();
@@ -709,7 +721,13 @@ export interface SaveSitePolicyRequest extends Idem {
 }
 
 export const saveSitePolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/policies/draft" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/site/v2/policies/draft",
+  },
   async (req: SaveSitePolicyRequest): Promise<{ version: number }> =>
     guard(async () => {
       const a = editor();
@@ -763,7 +781,13 @@ export interface SitePolicyKindRequest extends Idem {
 }
 
 export const publishSitePolicy = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/policies/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/policies/publish",
+  },
   async (req: SitePolicyKindRequest): Promise<{ version: number }> =>
     guard(async () => {
       const a = editor();
@@ -832,7 +856,13 @@ export const publishSitePolicy = api(
 );
 
 export const discardSitePolicyDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/policies/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/policies/discard",
+  },
   async (req: SitePolicyKindRequest): Promise<{ discarded: boolean }> =>
     guard(async () => {
       const a = editor();
@@ -864,7 +894,13 @@ export interface RestoreSitePolicyRequest extends SitePolicyKindRequest {
 }
 
 export const restoreSitePolicy = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/policies/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/policies/restore",
+  },
   async (req: RestoreSitePolicyRequest): Promise<{ version: number }> =>
     guard(async () => {
       const a = editor();
@@ -904,7 +940,13 @@ export interface ReviewSitePolicyRequest extends SitePolicyKindRequest {
 }
 
 export const reviewSitePolicy = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/policies/review" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/policies/review",
+  },
   async (req: ReviewSitePolicyRequest): Promise<{ version: number }> =>
     guard(async () => {
       const a = editor();
@@ -977,7 +1019,13 @@ export interface SaveSiteTermsRequest extends Idem {
 }
 
 export const saveSiteTerms = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/trial-terms" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/site/v2/trial-terms",
+  },
   async (req: SaveSiteTermsRequest): Promise<SiteTermsView> =>
     guard(async () => {
       const a = editor();
@@ -1065,7 +1113,13 @@ export interface OpsPolicyTemplatesView {
 }
 
 export const opsPolicyTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-policy-templates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-policy-templates",
+  },
   async (): Promise<OpsPolicyTemplatesView> =>
     opsGuard(async () => {
       await websiteOperator();
@@ -1091,7 +1145,13 @@ export interface PublishPolicyTemplateRequest extends Idem {
 }
 
 export const opsPublishPolicyTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-policy-templates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-policy-templates",
+  },
   async (
     req: PublishPolicyTemplateRequest,
   ): Promise<{ kind: SitePolicyRecordKind; version: number }> =>

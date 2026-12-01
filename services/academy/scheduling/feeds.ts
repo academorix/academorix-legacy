@@ -181,7 +181,7 @@ function feedWire(f: Feed, ownerName: string): CalendarFeedWire {
 
 /** The caller's feeds and what they may subscribe to. */
 export const calendarFeeds = api(
-  { expose: true, auth: true, method: "GET", path: "/calendar/feeds" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/calendar/feeds" },
   async (): Promise<CalendarFeedListWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -314,7 +314,7 @@ async function syncRevokedTokens(a: AuthData & { tenantID: string }) {
 
 /** Revoke one of the caller's feeds (idempotent). */
 export const revokeCalendarFeed = api(
-  { expose: true, auth: true, method: "PUT", path: "/calendar/feeds/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/calendar/feeds/:id/revoke" },
   async ({ id }: { id: string }): Promise<CalendarFeedWire> =>
     guard(async () => {
       const a = tenantCaller();

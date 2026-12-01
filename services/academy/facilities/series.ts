@@ -278,7 +278,7 @@ async function seriesOr404(em: EntityManager, a: AuthData, seriesId: string) {
 
 /** Recurring hires with their occurrences, newest first. `facilities.view`. */
 export const facilityHireSeries = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/series" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/series" },
   async (q: {
     /** active | cancelled; omit for both. */
     status?: Query<string>;
@@ -319,7 +319,7 @@ export const facilityHireSeries = api(
 
 /** What a recurring hire would book, clash with and cost (no writes). `facilities.book`. */
 export const previewFacilityHireSeries = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/series/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/series/preview" },
   async (d: HireSeriesDraftWire): Promise<HireSeriesPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -366,7 +366,7 @@ export const previewFacilityHireSeries = api(
  * fits. The deposit is taken once, with the first occurrence. `facilities.book`.
  */
 export const createFacilityHireSeries = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/series" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/series" },
   async (
     req: HireSeriesDraftWire & {
       idempotencyKey: Header<"Idempotency-Key">;
@@ -536,6 +536,7 @@ export const createFacilityHireSeries = api(
 export const skipFacilityHireOccurrence = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/series/:seriesId/occurrences/:bookingId/skip",
@@ -625,7 +626,13 @@ export const skipFacilityHireOccurrence = api(
  * can be settled at once after that. `facilities.book`.
  */
 export const cancelFacilityHireSeries = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/series/:seriesId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/series/:seriesId/cancel",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     seriesId: string;
@@ -748,7 +755,13 @@ async function packageInvoiceRef(a: Caller, bookingId: string): Promise<string |
  * charged on an order — and `keep` records why the academy keeps it. `facilities.manage`.
  */
 export const settleFacilityDeposit = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/bookings/:bookingId/deposit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/bookings/:bookingId/deposit",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     bookingId: string;

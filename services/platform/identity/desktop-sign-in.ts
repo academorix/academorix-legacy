@@ -682,7 +682,7 @@ export const exchangeDesktop = api(
  * the mobile app sign out through Better Auth as before.
  */
 export const signOutDesktop = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/desktop/sign-out" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/desktop/sign-out" },
   async (): Promise<{ ok: true }> =>
     guard(async () => {
       const a = caller();

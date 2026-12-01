@@ -377,6 +377,7 @@ async function withdrawUnsent(a: Caller, inviteId: string, now: Date): Promise<v
 export const helpAthleteLogin = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/people/athletes/:athleteId/own-login/help",

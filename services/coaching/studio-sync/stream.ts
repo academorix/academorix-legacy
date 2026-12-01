@@ -36,7 +36,7 @@ interface DocInFrame {
  * come from studio as the signed-in Member; another tenant's board is `not_found` (5.3).
  */
 export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame>(
-  { expose: true, auth: true, path: "/studio/sync/:boardId" },
+  { expose: true, sensitive: true, auth: true, path: "/studio/sync/:boardId" },
   async (handshake, stream) => {
     const a = tenantCaller();
     await gate.requireModule("studio", a.tenantID);

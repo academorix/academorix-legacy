@@ -131,7 +131,7 @@ function wireOf(
 
 /** `GET /marketing/site/visibility` */
 export const siteVisibility = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/visibility" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/visibility" },
   async (): Promise<SiteVisibilityWire> =>
     guard(async () => {
       const a = await visibilityEditor();
@@ -329,7 +329,7 @@ const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"];
  * host and for a live site, which `/sites/resolve` serves.
  */
 export const siteHolding = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/holding" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/sites/holding" },
   async (req: { host: Query<"host"> }): Promise<SiteHoldingWire> =>
     guard(async () => {
       await hitIp(sendLimits, HOLDING_IP);

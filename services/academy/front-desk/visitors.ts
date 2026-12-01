@@ -86,7 +86,14 @@ async function escortName(a: AuthData, userId: string): Promise<string> {
 
 /** On site, today's and recent entries (within retention), escorts and the next badge. */
 export const visitorLog = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/visitors" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/front-desk/visitors",
+  },
   async (q: { date?: Query<"date"> }): Promise<VisitorLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -140,6 +147,7 @@ interface CheckInVisitorRequest {
 export const checkInVisitor = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/visitors",
@@ -239,6 +247,7 @@ async function visitorWrite(
 export const checkOutVisitor = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/front-desk/visitors/:visitorId/check-out",
@@ -289,6 +298,7 @@ export const checkOutVisitor = api(
 export const assignVisitorEscort = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/front-desk/visitors/:visitorId/escort",

@@ -118,6 +118,7 @@ interface SaveAssessmentRequest {
 export const saveAssessment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/development/cards/:enrollmentId/assessments",

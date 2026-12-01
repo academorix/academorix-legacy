@@ -258,7 +258,7 @@ export async function staffInvitesHandler({ a, em }: ActionContext): Promise<{
 
 /** `POST /iam/invites` — invite a coach / head coach (on teams) or front desk (academy-wide). */
 export const createStaffInvite = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/invites" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/invites" },
   async (
     req: Idem & {
       email: string;
@@ -482,7 +482,13 @@ export async function academyFor(
 
 /** `PUT /iam/invites/:inviteId/revoke` — a pending invite can no longer be accepted. */
 export const revokeStaffInvite = api(
-  { expose: true, auth: true, method: "PUT", path: "/iam/invites/:inviteId/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/iam/invites/:inviteId/revoke",
+  },
   async (req: Idem & { inviteId: string }): Promise<StaffInviteWire> =>
     guard(async () => {
       const a = tenantCaller();

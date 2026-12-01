@@ -195,7 +195,7 @@ async function myCredits(a: Tenant): Promise<MyAiCreditsWire> {
 }
 
 export const myAiCredits = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/credits/me" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/credits/me" },
   async (): Promise<MyAiCreditsWire> => guard(() => myCredits(tenantCaller())),
 );
 
@@ -296,7 +296,7 @@ export function canSeeAcademy(a: Tenant): boolean {
 }
 
 export const academyAiCredits = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/credits/academy" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/credits/academy" },
   async (): Promise<AcademyAiCreditsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -381,7 +381,13 @@ export interface MemberCapWire {
 }
 
 export const setMemberAiCap = api(
-  { expose: true, auth: true, method: "PUT", path: "/ai/credits/member-caps/:userId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/ai/credits/member-caps/:userId",
+  },
   async (req: SetMemberCapRequest): Promise<MemberCapWire> =>
     guard(async () => {
       const a = tenantCaller();

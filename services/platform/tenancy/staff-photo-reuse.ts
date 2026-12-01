@@ -192,7 +192,13 @@ async function previewOf(a: Caller, s: Source) {
  * here (only staff add an official photo).
  */
 export const photosElsewhere = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo/elsewhere" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/staff/me/photo/elsewhere",
+  },
   async (): Promise<StaffPhotosElsewhereWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -229,7 +235,13 @@ export const photosElsewhere = api(
  * here as it is now (a retry included).
  */
 export const reuseMyStaffPhoto = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/staff/me/photo/reuse" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/staff/me/photo/reuse",
+  },
   async (
     req: Idem & { fromAcademyId: string; consent: boolean; consentVersion?: string },
   ): Promise<MyStaffPhotoWire> =>

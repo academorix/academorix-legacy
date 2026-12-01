@@ -143,13 +143,25 @@ async function list(a: AuthData, id: string): Promise<HubDomainList> {
 
 /** `GET /organizations/:id/website-hub/domains` */
 export const orgHubDomains = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/website-hub/domains" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/organizations/:id/website-hub/domains",
+  },
   async ({ id }: { id: string }): Promise<HubDomainList> => guard(async () => list(caller(), id)),
 );
 
 /** `POST /organizations/:id/website-hub/domains` — add a hostname for the hub (pending). */
 export const addOrgHubDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/website-hub/domains" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/website-hub/domains",
+  },
   async (
     req: Idem & {
       id: string;
@@ -254,6 +266,7 @@ async function ownRow(a: AuthData, id: string, domainId: string, academies: { id
 export const verifyOrgHubDomain = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/organizations/:id/website-hub/domains/:domainId/verify",
@@ -294,6 +307,7 @@ export const verifyOrgHubDomain = api(
 export const setOrgHubDomainMain = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/organizations/:id/website-hub/domains/:domainId/main",
@@ -346,6 +360,7 @@ export const setOrgHubDomainMain = api(
 export const emailOrgHubDomainSteps = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/organizations/:id/website-hub/domains/:domainId/email-steps",
@@ -367,6 +382,7 @@ export const emailOrgHubDomainSteps = api(
 export const removeOrgHubDomain = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/organizations/:id/website-hub/domains/:domainId",

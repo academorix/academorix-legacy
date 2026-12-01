@@ -147,7 +147,7 @@ export async function slugAvailability(raw: string): Promise<SlugAvailabilityWir
 export const workspaceSlugAvailability = api(
   // Public on purpose: the sign-up form checks the address as you type. Rate-limited per IP;
   // it only says whether a public workspace address is in use.
-  { expose: true, auth: false, method: "GET", path: "/signup/slug-availability" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/signup/slug-availability" },
   async (req: { slug: Query<"slug"> }): Promise<SlugAvailabilityWire> =>
     guard(async () => {
       await hitIp(signupCounters, RULES.slugIp);
@@ -171,7 +171,7 @@ export interface SignupDataRegionsWire {
  * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
  */
 export const signupDataRegions = api(
-  { expose: true, auth: true, method: "GET", path: "/signup/data-regions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/signup/data-regions" },
   async (): Promise<SignupDataRegionsWire> =>
     guard(async () => {
       caller();

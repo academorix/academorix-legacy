@@ -69,7 +69,13 @@ async function passesOn(em: EntityManager, venueIds: string[], on: string) {
 
 /** Add or edit a day-pass venue on a branch. `visitors.manage` on the branch. */
 export const saveDayPassVenue = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/day-pass-venues" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/day-pass-venues",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id?: string;
@@ -232,7 +238,7 @@ async function walkInPayer(em: EntityManager, tenantId: string): Promise<string>
 
 /** Sell passes as one commerce order under the venue's daily capacity. `visitors.manage`. */
 export const sellDayPass = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/day-passes" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/front-desk/day-passes" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     venueId: string;
@@ -352,7 +358,13 @@ export const sellDayPass = api(
 
 /** Scan a pass in (once, on its day). */
 export const redeemDayPass = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/day-passes/:passId/redeem" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/day-passes/:passId/redeem",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     passId: string;

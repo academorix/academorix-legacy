@@ -46,7 +46,13 @@ export interface MaintenanceDecisionWire {
 }
 
 export const operatorMaintenanceSwitch = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/maintenance-switch" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/maintenance-switch",
+  },
   async (
     req: Idem & { on: boolean; until?: string | null; reason: string },
   ): Promise<MaintenanceDecisionWire> =>
@@ -89,6 +95,7 @@ export const operatorMaintenanceSwitch = api(
 export const operatorMaintenanceJournal = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/maintenance-switch/journal",

@@ -21,7 +21,7 @@ interface PresenceInFrame {
  * mobile); the tenant is AuthData's — a frame never names one.
  */
 export const presence = api.streamInOut<PresenceInFrame, PresenceOutFrame>(
-  { expose: true, auth: true, path: "/presence" },
+  { expose: true, sensitive: true, auth: true, path: "/presence" },
   async (stream) => {
     const a = tenantCaller();
     const id = randomUUID();

@@ -148,7 +148,7 @@ async function academyFacts(tenantId: string): Promise<AcademyFacts> {
 
 /** `GET /policies` — settings.tenant.view. */
 export const policies = api(
-  { expose: true, auth: true, method: "GET", path: "/policies" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/policies" },
   async (): Promise<PoliciesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -179,7 +179,7 @@ export const policies = api(
 
 /** `GET /policies/:kind/versions` — settings.tenant.view. */
 export const policyVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/policies/:kind/versions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/policies/:kind/versions" },
   async ({ kind }: { kind: string }): Promise<{ versions: PolicyVersionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -198,7 +198,7 @@ export const policyVersions = api(
 
 /** `PUT /policies/:kind/draft` — settings.tenant.edit. An empty text is a valid (empty) draft. */
 export const savePolicyDraft = api(
-  { expose: true, auth: true, method: "PUT", path: "/policies/:kind/draft" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/policies/:kind/draft" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -244,7 +244,7 @@ export const savePolicyDraft = api(
 
 /** `DELETE /policies/:kind/draft` — settings.tenant.edit. */
 export const discardPolicyDraft = api(
-  { expose: true, auth: true, method: "DELETE", path: "/policies/:kind/draft" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/policies/:kind/draft" },
   async (req: { kind: string }): Promise<{ ok: true }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -259,7 +259,7 @@ export const discardPolicyDraft = api(
 
 /** `POST /policies/:kind/starter` — settings.tenant.edit; only while the platform flag is on. */
 export const startPolicyFromStarter = api(
-  { expose: true, auth: true, method: "POST", path: "/policies/:kind/starter" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/policies/:kind/starter" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -311,7 +311,7 @@ export const startPolicyFromStarter = api(
  * published as written: the academy decides, and the notice line stays in the text until removed.
  */
 export const publishPolicy = api(
-  { expose: true, auth: true, method: "POST", path: "/policies/:kind/publish" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/policies/:kind/publish" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;

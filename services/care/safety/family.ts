@@ -132,7 +132,14 @@ const read = async <T>(a: Caller, fn: (em: Em) => Promise<T>) => withTenant(awai
  * same as a quiet day, so the home never shows what the module's own endpoints refuse.
  */
 export const familySafety = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/family" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/family",
+  },
   async (): Promise<FamilySafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -283,6 +290,7 @@ async function attachPhoto(em: Em, athleteId: string, ownerId: string, photoRef:
 export const savePickupPerson = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/pickup-people",
@@ -398,6 +406,7 @@ export const savePickupPerson = api(
 export const revokePickupPerson = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/pickup-people/:id/revoke",
@@ -574,6 +583,7 @@ export const cancelPickupCode = api(
 export const sessionTracker = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -602,6 +612,7 @@ export const sessionTracker = api(
 export const consentCenter = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -636,6 +647,7 @@ const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>([
 export const setConsent = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/consents/:athleteId",
@@ -828,6 +840,7 @@ export async function accessEntries(em: Em, where: Record<string, unknown>, limi
 export const accessLog = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -884,7 +897,14 @@ export async function incidentViews(
 }
 
 export const incidents = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/incidents",
+  },
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -911,7 +931,14 @@ export const incidents = api(
 );
 
 export const incident = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/incidents/:id",
+  },
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -942,6 +969,7 @@ export const incident = api(
 export const incidentAttachmentUrl = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -981,6 +1009,7 @@ export const incidentAttachmentUrl = api(
 export const signOffIncident = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/sign-off",
@@ -1035,7 +1064,14 @@ export const signOffIncident = api(
 // --- emergency alerts -----------------------------------------------------------------------------
 
 export const myEmergencyAlerts = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/alerts/mine" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/alerts/mine",
+  },
   async (): Promise<{ alerts: EmergencyAlertWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1067,6 +1103,7 @@ export const myEmergencyAlerts = api(
 export const acknowledgeEmergency = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/alerts/:broadcastId/ack",

@@ -25,7 +25,7 @@ interface SiteInFrame {
  * `not_found` and the stream closes.
  */
 export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
-  { expose: true, auth: true, path: "/website/sync" },
+  { expose: true, sensitive: true, auth: true, path: "/website/sync" },
   async (stream) => {
     const a = tenantCaller();
     const conn = {

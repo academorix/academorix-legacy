@@ -54,7 +54,13 @@ export interface PieceOutputsWire {
 }
 
 export const pieceOutputs = api(
-  { expose: true, auth: true, method: "GET", path: "/showcase/pieces/:id/outputs" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/showcase/pieces/:id/outputs",
+  },
   async ({ id }: { id: string }): Promise<PieceOutputsWire> =>
     guard(async () => {
       const a = editCaller();
@@ -104,7 +110,13 @@ export const pieceOutputs = api(
 );
 
 export const publishRender = api(
-  { expose: true, auth: true, method: "POST", path: "/showcase/renders/:id/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/showcase/renders/:id/publish",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

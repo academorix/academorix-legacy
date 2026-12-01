@@ -98,6 +98,7 @@ interface RecordPaperFormRequest {
 export const recordPaperConsentForm = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/admin/consents/:athleteId/paper-forms",

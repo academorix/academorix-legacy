@@ -15,9 +15,14 @@ Read `README.md` and ADR 0083 section 6 with the S4 addendum first.
    link-only; a page with an email, phone or prefixed id is refused.
 5. **Nothing on GCP at request time.** Flags from KV, counters in the Durable Object.
 6. **Tests use fakes.** Never call Cloudflare or Claude from a test.
-7. **No cloud writes by agents.** Ids in `wrangler.jsonc` are placeholders the CTO fills.
+7. **No cloud writes by agents.** The KV namespace ids and AI Gateway names in `wrangler.jsonc` are
+   the ones the CTO created (1 Dec 2026); the Turnstile site key is the one placeholder left (the
+   owner's). `__tests__/config.test.ts` keeps the Worker dark (no route, no workers.dev) and
+   fails on any other placeholder.
 8. **The retrieval eval runs on the CTO's login.** Agents run `eval:retrieval -- --check` or
    `-- --fake` only (no cloud call); the eval Worker (`eval/`) is never deployed.
+9. **The embedding model is `@cf/baai/bge-m3`** (ADR 0083 A2 outcome, 1 Dec 2026), set on the AI
+   Search instances. Changing it means a new eval run and an ADR note, not a config edit.
 
 ## PII
 

@@ -2,6 +2,14 @@
 
 ## 0.0.1
 
+- ACA-2942 e4 (ADR 0083 A2 outcome, 1 Dec 2026): the embedding model is `@cf/baai/bge-m3`. AI
+  Search refused the deprecated `@cf/google/embeddinggemma-300m`, and `@cf/google/embeddinggemma-2`
+  missed the Urdu (and, with task prefixes, the French) bar. The eval adds `embeddinggemma-2` as a
+  third candidate with an optional `--prefixes` run, so the CTO's numbers can be reproduced.
+  `wrangler.jsonc` carries the CTO's flag KV namespace ids and AI Gateway names (the Turnstile site
+  key stays the owner's placeholder); a config test keeps the Worker dark and guards the
+  placeholders. The README apply steps mark the KV, R2 and gateway steps done and give the owner's
+  AI Search settings.
 - ACA-2942 eval boot fix: the eval Worker booted under `wrangler dev` with "Incorrect type for map
   entry MAX_TEXTS", because its main module exported constants. `eval/worker.ts` now exports only
   its handler; the routes, limits and types move to `eval/handler.ts`. A test checks every

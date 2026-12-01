@@ -10,10 +10,14 @@ import { specialTerms } from "../../../../services/lib/special-terms.ts";
 import { fakeEmbed, fakeVector } from "../eval/fake-embed.ts";
 import { EVAL_INTENTS, evalQueries, missingExpectedKeys } from "../eval/queries.ts";
 import {
+  EMBEDDING_MODEL_KEYS,
   EMBEDDING_MODELS,
+  EMBEDDINGGEMMA_PREFIXES,
+  PICKED_MODEL,
   chunkCorpus,
   cosine,
   evaluateModel,
+  isEmbeddingModelKey,
   pickModel,
   rankPages,
   reportMarkdown,
@@ -67,6 +71,68 @@ test("the bars are the addendum's: 0.8 for ar, ur, ml, zh-Hans; 0.7 for the rest
   for (const l of PUBLIC_LOCALES) assert.equal(thresholdFor(l), strict.includes(l) ? 0.8 : 0.7, l);
   assert.equal(EMBEDDING_MODELS.embeddinggemma.id, "@cf/google/embeddinggemma-300m");
   assert.equal(EMBEDDING_MODELS["bge-m3"].id, "@cf/baai/bge-m3");
+});
+
+test("the candidates: the addendum's two plus EmbeddingGemma 2, and the pick is bge-m3", () => {
+  assert.deepEqual([...EMBEDDING_MODEL_KEYS], ["embeddinggemma", "bge-m3", "embeddinggemma-2"]);
+  assert.deepEqual(Object.keys(EMBEDDING_MODELS).sort(), [...EMBEDDING_MODEL_KEYS].sort());
+  for (const key of EMBEDDING_MODEL_KEYS) {
+    assert.equal(EMBEDDING_MODELS[key].key, key);
+    assert.ok(isEmbeddingModelKey(key), key);
+  }
+  assert.equal(isEmbeddingModelKey("embeddinggemma-3"), false);
+  assert.equal(EMBEDDING_MODELS["embeddinggemma-2"].id, "@cf/google/embeddinggemma-2");
+  assert.deepEqual(EMBEDDING_MODELS["embeddinggemma-2"].taskPrefixes, EMBEDDINGGEMMA_PREFIXES);
+  assert.equal(EMBEDDING_MODELS["bge-m3"].taskPrefixes, undefined);
+  assert.equal(EMBEDDING_MODELS.embeddinggemma.taskPrefixes, undefined);
+  assert.equal(PICKED_MODEL, "bge-m3");
+});
+
+test("task prefixes go before every query and chunk only when the run asks for them", async () => {
+  const chunks = [{ key: "en/academorix.com/pricing.md", text: "# Pricing\nplans" }];
+  const queries = evalQueries(["en"]).slice(0, 2);
+  const seen: string[] = [];
+  const recording: Embedder = async (model, texts) => {
+    seen.push(...texts);
+    return fakeEmbed(model, texts);
+  };
+  const gemma2 = EMBEDDING_MODELS["embeddinggemma-2"];
+
+  const plain = await evaluateModel(gemma2, chunks, queries, recording);
+  assert.equal(plain.prefixed, false);
+  assert.deepEqual(seen, [chunks[0]!.text, ...queries.map((q) => q.text)]);
+
+  seen.length = 0;
+  const prefixed = await evaluateModel(gemma2, chunks, queries, recording, undefined, {
+    prefixes: true,
+  });
+  assert.equal(prefixed.prefixed, true);
+  assert.deepEqual(seen, [
+    `title: none | text: ${chunks[0]!.text}`,
+    ...queries.map((q) => `task: search result | query: ${q.text}`),
+  ]);
+  assert.equal(
+    prefixed.embedded.characters,
+    seen.reduce((s, t) => s + t.length, 0),
+  );
+  assert.match(
+    reportMarkdown([plain, prefixed], pickModel([plain, prefixed])),
+    /embeddinggemma-2 \+ prefixes recall@5/,
+  );
+
+  seen.length = 0;
+  const bge = await evaluateModel(
+    EMBEDDING_MODELS["bge-m3"],
+    chunks,
+    queries,
+    recording,
+    undefined,
+    {
+      prefixes: true,
+    },
+  );
+  assert.equal(bge.prefixed, false);
+  assert.deepEqual(seen, [chunks[0]!.text, ...queries.map((q) => q.text)]);
 });
 
 test("chunks keep their page's title and stay near the length", () => {
@@ -137,7 +203,7 @@ test("a model passes only when every locale reaches its bar", () => {
   assert.match(reportMarkdown([gemma, bge], pick), /\| ml \| 0\.8 \| 0\.80 pass \| 0\.70 UNDER \|/);
 });
 
-test("both passing: the higher mean recall@5 is picked; none passing: nothing is switched on", () => {
+test("several passing: the higher mean recall@5 is picked; none passing: nothing is switched on", () => {
   const gemma = scoreModel(
     EMBEDDING_MODELS.embeddinggemma,
     run(() => 8),
@@ -149,6 +215,16 @@ test("both passing: the higher mean recall@5 is picked; none passing: nothing is
     embedded,
   );
   assert.equal(pickModel([gemma, bge]).model, "bge-m3");
+  // The CTO's 1 Dec run: EmbeddingGemma 2 under on ur (plain) and on ur and fr (prefixes).
+  const gemma2 = scoreModel(
+    EMBEDDING_MODELS["embeddinggemma-2"],
+    run((l) => (l === "ur" ? 7 : 9)),
+    embedded,
+  );
+  assert.deepEqual(gemma2.failing, ["ur"]);
+  const three = pickModel([gemma2, bge, gemma]);
+  assert.equal(three.model, "bge-m3");
+  assert.match(three.reason, /^2 pass; bge-m3/);
   const low = scoreModel(
     EMBEDDING_MODELS["bge-m3"],
     run(() => 7),
@@ -216,7 +292,7 @@ function fakeAi(data: (texts: string[]) => unknown = (t) => t.map(() => [0.1, 0.
 const post = (body: unknown) =>
   new Request("http://127.0.0.1:8799/embed", { method: "POST", body: JSON.stringify(body) });
 
-test("the eval Worker embeds with the two candidates only", async () => {
+test("the eval Worker embeds with the candidates only", async () => {
   const { env, seen } = fakeAi();
   assert.equal((await handleEval(new Request("http://127.0.0.1:8799/health"), env)).status, 200);
   const ok = await handleEval(post({ model: "@cf/baai/bge-m3", text: ["a", "b"] }), env);
@@ -247,6 +323,15 @@ test("the eval Worker embeds with the two candidates only", async () => {
   );
   assert.equal(notFound.status, 404);
   assert.equal(seen.length, 1);
+
+  for (const key of EMBEDDING_MODEL_KEYS) {
+    const res = await handleEval(post({ model: EMBEDDING_MODELS[key].id, text: ["a"] }), env);
+    assert.equal(res.status, 200, key);
+  }
+  assert.deepEqual(
+    seen.slice(1).map((s) => s.model),
+    ["@cf/google/embeddinggemma-300m", "@cf/baai/bge-m3", "@cf/google/embeddinggemma-2"],
+  );
 });
 
 test("the eval Worker refuses a malformed model answer", async () => {

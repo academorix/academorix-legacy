@@ -1,7 +1,7 @@
 # 0083 — The shared Assistant widget: one package `@academorix/assistant`, the page-context contract (ids only, re-checked by the server), signed-out answers from public pages on Cloudflare AI Search
 
 - Status: Accepted (2026-12-01, CTO, under the owner's 25 Nov "AI day 1, all on"), with the CTO's rulings and the
-  S4 addendum below. Nothing is built by this ADR; the build waves follow the e3 plan in the ruled order, every
+  S4 addendum below (its A2 outcome, 1 Dec 2026: the embedding model is `@cf/baai/bge-m3`). Nothing is built by this ADR; the build waves follow the e3 plan in the ruled order, every
   flag off in production.
 - Date: 2026-11-30; accepted 2026-12-01
 - Deciders: owner (30 Nov 2026: "do all"; yes to public-page search on Cloudflare), CTO (addendum ~23:45Z; acceptance
@@ -178,7 +178,7 @@ The AGENTS.md rules apply unchanged:
 **Choice.** The signed-out answers (landing, Help Centre, later academy sites) run on **Cloudflare AI Search**
 (Workers AI and Vectorize) on the Academorix Cloudflare account (`8c6048c0…`), paid from its startup credits
 (owner, 30 Nov 2026). All fifteen languages share one index; the embedding model is the one the retrieval eval
-picks (S4 addendum, A2), and the answer is written by Claude through AI Gateway (A3). Answers carry links to their
+picks (S4 addendum, A2; the outcome, 1 Dec 2026: `@cf/baai/bge-m3`), and the answer is written by Claude through AI Gateway (A3). Answers carry links to their
 sources. The existing Encore path (`POST /assistant/public/help` on Bedrock) stays until the new path is switched
 on, then is retired; it answers under the same two-flag gate (CTO rulings, R2).
 
@@ -279,8 +279,25 @@ This addendum amends section 6 for scope S4; where they differ, the addendum hol
   Malayalam and Chinese (zh-Hans), and at least 0.7 for every other locale. The CTO picks among the models that
   pass, the higher mean recall@5 first. If neither passes, nothing is switched on and the revival trigger applies.
   Agents cannot call Workers AI, so the harness and the dataset are committed and the CTO runs it (one command)
-  for both models; the scores are logged on ACA-2942. If AI Search cannot take the picked model, the Worker embeds
-  the query itself and queries the same Vectorize index.
+  for both models; the scores are logged on ACA-2942. ~~If AI Search cannot take the picked model, the Worker embeds
+  the query itself and queries the same Vectorize index.~~ (Retired 1 Dec 2026: AI Search takes the picked model,
+  bge-m3, so no Vectorize fallback is built; see the outcome below.)
+
+  **Outcome, 1 Dec 2026 (CTO; scores and every query's top five on ACA-2942).**
+  - The eval (10 queries in each of the fifteen locales, 156 public pages, 663 chunks): EmbeddingGemma
+    (`@cf/google/embeddinggemma-300m`) mean recall@5 **0.940**, bge-m3 (`@cf/baai/bge-m3`) **0.893**; both passed
+    every locale's bar, so the rule above first picked EmbeddingGemma.
+  - AI Search then refused `@cf/google/embeddinggemma-300m` for new instances: it is deprecated, pointing to
+    `@cf/google/embeddinggemma-2`.
+  - The same eval on `@cf/google/embeddinggemma-2`: **0.813** with plain input (Urdu 0.70, under its 0.8 bar) and
+    **0.833** with the model's recommended task prefixes (Urdu 0.70 and French 0.60, both under their bars). It
+    fails A2.
+  - **Pick: `@cf/baai/bge-m3`**, the only model AI Search accepts that passes every locale's bar (lowest: Bengali
+    0.70, at its bar). The AI Search instances are created with it; the harness keeps all three candidates
+    (`embeddinggemma-2` with an optional `--prefixes`) so the run can be repeated.
+  - No Vectorize fallback is needed: the fallback sentence above is retired.
+  - Ten queries per locale is a small sample: re-run the eval when the corpus grows or after the native reads of
+    the query set.
 - **A3. Answers: Claude through AI Gateway.** The Worker sends the fixed system line, the visitor's question and the
   retrieved public chunks to Claude through an AI Gateway route, with the gateway's caching, rate limits and cost
   logs on. No tools, no conversation memory beyond the open panel. Claude's tokens count toward the monthly cap
@@ -355,5 +372,6 @@ stored by us) in the S4 build. All cloud resources are apply steps for the CTO o
 
 Revisit if AI Search cannot keep query text out of retained logs, if a host needs page context beyond ids (that
 needs a privacy review first), if the monthly cap is reached in two months running, when academy sites need an
-index per academy beyond a folder filter, if neither embedding model passes the A2 threshold, or if AI Gateway
+index per academy beyond a folder filter, if neither embedding model passes the A2 threshold, if AI Search
+deprecates or stops accepting `@cf/baai/bge-m3` (re-run the A2 eval on what it offers), or if AI Gateway
 cannot turn its request logs off or keep its cache to 24 hours.

@@ -5,11 +5,14 @@
 // No route and no workers.dev: the landing's /api/help and the Help Centre reach it through a
 // service binding only, so the browser never reaches AI Search or the model directly.
 //
-// PLACEHOLDERS the CTO fills before the first deploy (README.md "Apply steps"; no agent makes a
-// cloud write): the KV namespace ids (FLAGS), the AI Gateway id inside AI_GATEWAY_URL, the AI
-// Search instance names (each must exist at deploy time), and the three secrets
-// (`wrangler secret put`): TURNSTILE_SECRET_KEY (owner), AI_GATEWAY_TOKEN, VISITOR_SALT.
-// The rate-limit namespace ids are ours to choose (unique on the account; apps/web uses 2001-2005).
+// Cloudflare resources (README.md "Apply steps"; no agent makes a cloud write): the KV namespaces
+// and the AI Gateways were created by the CTO on 1 Dec 2026 and their ids and names are below
+// (KV namespace ids and gateway names are identifiers, not secrets). Still open: the AI Search
+// instances (the owner creates them; each must exist at deploy time), the Turnstile site key
+// (owner; TURNSTILE_SITE_KEY is the one placeholder left, __tests__/config.test.ts guards that) and
+// the three secrets (`wrangler secret put`): TURNSTILE_SECRET_KEY (owner), AI_GATEWAY_TOKEN,
+// VISITOR_SALT. The rate-limit namespace ids are ours to choose (unique on the account; apps/web
+// uses 2001-2005).
 //
 // wrangler does not inherit vars, bindings, observability or secrets into an env: staging repeats
 // every block.
@@ -26,8 +29,8 @@
   "observability": { "enabled": false },
   "vars": {
     "PUBLIC_HELP_ENV": "production",
-    // PLACEHOLDER gateway id: https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/anthropic
-    "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/8c6048c0174bc3ae148c88792e7db5a9/PLACEHOLDER-public-help-gateway/anthropic",
+    // AI Gateway `academorix-public-help`: https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/anthropic
+    "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/8c6048c0174bc3ae148c88792e7db5a9/academorix-public-help/anthropic",
     // The CTO confirms the model and its prices against the measured test run (ACA-2942).
     "CLAUDE_MODEL": "claude-opus-5-5",
     "CLAUDE_INPUT_USD_PER_MTOK": "4",
@@ -40,9 +43,12 @@
     "TURNSTILE_SITE_KEY": "PLACEHOLDER-turnstile-site-key",
   },
   "secrets": { "required": ["TURNSTILE_SECRET_KEY", "AI_GATEWAY_TOKEN", "VISITOR_SALT"] },
-  // A5: the flag mirror the config service writes (key `public-help/flags`). PLACEHOLDER id.
-  "kv_namespaces": [{ "binding": "FLAGS", "id": "00000000000000000000000000000001" }],
-  // A1: retrieval only, over the R2 corpus (scripts/build-corpus.ts). Must exist at deploy time.
+  // A5: the flag mirror the config service writes (key `public-help/flags`): KV namespace
+  // `academorix-public-help-flags`.
+  "kv_namespaces": [{ "binding": "FLAGS", "id": "8c4285e915a543b8b9483d0af3a5517b" }],
+  // A1: retrieval only, over the R2 corpus (scripts/build-corpus.ts), embedded with
+  // @cf/baai/bge-m3 (ADR 0083 A2 outcome). The owner creates the instance; it must exist at
+  // deploy time.
   "ai_search": [{ "binding": "SEARCH", "instance_name": "academorix-public-help" }],
   // Section 6 step 3: the bursts (per visitor, and for all visitors, per 60 seconds).
   "ratelimits": [
@@ -64,7 +70,7 @@
       "observability": { "enabled": false },
       "vars": {
         "PUBLIC_HELP_ENV": "staging",
-        "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/8c6048c0174bc3ae148c88792e7db5a9/PLACEHOLDER-public-help-gateway-staging/anthropic",
+        "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/8c6048c0174bc3ae148c88792e7db5a9/academorix-public-help-staging/anthropic",
         "CLAUDE_MODEL": "claude-opus-5-5",
         "CLAUDE_INPUT_USD_PER_MTOK": "4",
         "CLAUDE_OUTPUT_USD_PER_MTOK": "20",
@@ -73,7 +79,8 @@
         "TURNSTILE_SITE_KEY": "PLACEHOLDER-turnstile-site-key-staging",
       },
       "secrets": { "required": ["TURNSTILE_SECRET_KEY", "AI_GATEWAY_TOKEN", "VISITOR_SALT"] },
-      "kv_namespaces": [{ "binding": "FLAGS", "id": "00000000000000000000000000000002" }],
+      // KV namespace `academorix-public-help-flags-staging`.
+      "kv_namespaces": [{ "binding": "FLAGS", "id": "a44abeae17224c0f9dfe90b0b94c3786" }],
       "ai_search": [{ "binding": "SEARCH", "instance_name": "academorix-public-help-staging" }],
       "ratelimits": [
         { "name": "RL_VISITOR", "namespace_id": "2111", "simple": { "limit": 5, "period": 60 } },

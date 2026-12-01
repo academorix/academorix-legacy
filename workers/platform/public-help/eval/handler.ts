@@ -7,8 +7,9 @@
  *   GET  /health                          -> 200 "ok"
  *   POST /embed { model, text: string[] } -> { data: number[][] }
  *
- * Only the two candidate models are accepted, at most 100 texts a call, each at most 8,000
- * characters. The texts are the public corpus and the fixed query set; nothing personal.
+ * Only the candidate models in EMBEDDING_MODELS (eval/score.ts) are accepted, at most 100 texts a
+ * call, each at most 8,000 characters. The texts are the public corpus and the fixed query set
+ * (with a model's task prefixes when the run asks for them); nothing personal.
  *
  * This lives apart from eval/worker.ts because a Worker's main module may export only handlers:
  * workerd refuses to boot a main module that exports a constant such as MAX_TEXTS (ACA-2942).

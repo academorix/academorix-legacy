@@ -11,26 +11,62 @@ import { PUBLIC_LOCALES, type PublicLocale } from "../src/locales.ts";
 import type { EvalQuery } from "./queries.ts";
 
 /** A candidate embedding model, by its short name. */
-export type EmbeddingModelKey = "embeddinggemma" | "bge-m3";
+export type EmbeddingModelKey = "embeddinggemma" | "bge-m3" | "embeddinggemma-2";
+
+/**
+ * The task prefixes a model is trained with: prepended to every query and every corpus chunk
+ * when the run asks for them (`--prefixes`), never otherwise.
+ */
+export interface TaskPrefixes {
+  /** Put before each query. */
+  query: string;
+  /** Put before each corpus chunk. */
+  document: string;
+}
 
 /** A candidate embedding model on Workers AI. */
 export interface EmbeddingModel {
   key: EmbeddingModelKey;
   /** The Workers AI model id. */
   id: string;
+  /** The model's recommended task prefixes, when it has them. */
+  taskPrefixes?: TaskPrefixes;
 }
 
-/** The two candidates the addendum names. */
+/**
+ * EmbeddingGemma's retrieval prompts from its model card: "task: search result | query: " before
+ * a query, "title: none | text: " before a document (the chunk already starts with its title).
+ */
+export const EMBEDDINGGEMMA_PREFIXES: TaskPrefixes = {
+  query: "task: search result | query: ",
+  document: "title: none | text: ",
+};
+
+/**
+ * The candidates. The addendum named the first two; AI Search then refused
+ * `@cf/google/embeddinggemma-300m` for new instances (deprecated, pointing to
+ * `@cf/google/embeddinggemma-2`), so the third reproduces the CTO's run of its successor, plain
+ * and with `--prefixes`. The outcome (ADR 0083 A2, 1 Dec 2026): `@cf/baai/bge-m3`.
+ */
 export const EMBEDDING_MODELS: Readonly<Record<EmbeddingModelKey, EmbeddingModel>> = {
   embeddinggemma: { key: "embeddinggemma", id: "@cf/google/embeddinggemma-300m" },
   "bge-m3": { key: "bge-m3", id: "@cf/baai/bge-m3" },
+  "embeddinggemma-2": {
+    key: "embeddinggemma-2",
+    id: "@cf/google/embeddinggemma-2",
+    taskPrefixes: EMBEDDINGGEMMA_PREFIXES,
+  },
 };
 
 /** Every candidate's short name, in the order the report lists them. */
 export const EMBEDDING_MODEL_KEYS = [
   "embeddinggemma",
   "bge-m3",
+  "embeddinggemma-2",
 ] as const satisfies readonly EmbeddingModelKey[];
+
+/** The model the CTO picked from the eval (ADR 0083 A2 outcome, 1 Dec 2026). */
+export const PICKED_MODEL: EmbeddingModelKey = "bge-m3";
 
 /** Whether a value is a candidate's short name. */
 export function isEmbeddingModelKey(v: unknown): v is EmbeddingModelKey {
@@ -197,6 +233,8 @@ export interface LocaleScore {
 export interface ModelReport {
   model: EmbeddingModelKey;
   modelId: string;
+  /** Whether the model's task prefixes were put before the queries and chunks. */
+  prefixed: boolean;
   locales: LocaleScore[];
   /** The mean of the per-locale recall@5. */
   meanRecall: number;
@@ -207,6 +245,12 @@ export interface ModelReport {
   queries: QueryResult[];
   /** What was embedded, for the cost line logged on ACA-2942. */
   embedded: { chunks: number; queries: number; characters: number; calls: number };
+}
+
+/** How a model run embeds. */
+export interface EvaluateOptions {
+  /** Put the model's task prefixes before every query and chunk (models without any: ignored). */
+  prefixes?: boolean;
 }
 
 /** The batch size per embedding call (Workers AI takes up to 100 texts a call). */
@@ -237,12 +281,14 @@ async function embedAll(
  * @param model - the model the outcomes are for.
  * @param queries - every query's outcome.
  * @param embedded - what was embedded.
+ * @param prefixed - whether the run used the model's task prefixes.
  * @returns the model's report.
  */
 export function scoreModel(
   model: EmbeddingModel,
   queries: readonly QueryResult[],
   embedded: ModelReport["embedded"],
+  prefixed = false,
 ): ModelReport {
   const locales: LocaleScore[] = [];
   for (const locale of PUBLIC_LOCALES) {
@@ -267,6 +313,7 @@ export function scoreModel(
   return {
     model: model.key,
     modelId: model.id,
+    prefixed,
     locales,
     meanRecall,
     pass: locales.length > 0 && failing.length === 0,
@@ -284,6 +331,8 @@ export function scoreModel(
  * @param queries - the query set.
  * @param embed - the embedder (the eval Worker for the real run, a fake in tests).
  * @param batch - texts per embedding call.
+ * @param options - `prefixes`: put the model's task prefixes (if it has any) before every query
+ *   and chunk.
  * @returns the model's report.
  */
 export async function evaluateModel(
@@ -292,23 +341,15 @@ export async function evaluateModel(
   queries: readonly EvalQuery[],
   embed: Embedder,
   batch = EMBED_BATCH,
+  options: EvaluateOptions = {},
 ): Promise<ModelReport> {
   const count = { calls: 0 };
-  const chunkVectors = await embedAll(
-    embed,
-    model,
-    chunks.map((c) => c.text),
-    batch,
-    count,
-  );
+  const prefixes = options.prefixes ? model.taskPrefixes : undefined;
+  const chunkTexts = chunks.map((c) => (prefixes?.document ?? "") + c.text);
+  const queryTexts = queries.map((q) => (prefixes?.query ?? "") + q.text);
+  const chunkVectors = await embedAll(embed, model, chunkTexts, batch, count);
   const embeddedChunks = chunks.map((c, i) => ({ key: c.key, vector: chunkVectors[i]! }));
-  const queryVectors = await embedAll(
-    embed,
-    model,
-    queries.map((q) => q.text),
-    batch,
-    count,
-  );
+  const queryVectors = await embedAll(embed, model, queryTexts, batch, count);
   const results = queries.map((q, i): QueryResult => {
     const top = rankPages(queryVectors[i]!, embeddedChunks);
     return {
@@ -320,13 +361,13 @@ export async function evaluateModel(
     };
   });
   const characters =
-    chunks.reduce((s, c) => s + c.text.length, 0) + queries.reduce((s, q) => s + q.text.length, 0);
-  return scoreModel(model, results, {
-    chunks: chunks.length,
-    queries: queries.length,
-    characters,
-    calls: count.calls,
-  });
+    chunkTexts.reduce((s, t) => s + t.length, 0) + queryTexts.reduce((s, t) => s + t.length, 0);
+  return scoreModel(
+    model,
+    results,
+    { chunks: chunks.length, queries: queries.length, characters, calls: count.calls },
+    prefixes !== undefined,
+  );
 }
 
 /** The pick the CTO confirms. */
@@ -359,9 +400,14 @@ export function pickModel(reports: readonly ModelReport[]): Pick {
     model: first.model,
     reason:
       passing.length > 1
-        ? `both pass; ${first.model} has the higher mean recall@5 (${first.meanRecall.toFixed(3)})`
+        ? `${passing.length} pass; ${first.model} has the higher mean recall@5 (${first.meanRecall.toFixed(3)})`
         : `${first.model} is the only model that passes (mean recall@5 ${first.meanRecall.toFixed(3)})`,
   };
+}
+
+/** A report's name in the table: the model's short name, with "+ prefixes" when they were used. */
+export function modelLabel(report: { model: EmbeddingModelKey; prefixed: boolean }): string {
+  return report.prefixed ? `${report.model} + prefixes` : report.model;
 }
 
 /**
@@ -373,7 +419,7 @@ export function pickModel(reports: readonly ModelReport[]): Pick {
  * @returns the Markdown.
  */
 export function reportMarkdown(reports: readonly ModelReport[], pick: Pick): string {
-  const head = ["Locale", "Bar", ...reports.map((r) => `${r.model} recall@5`)];
+  const head = ["Locale", "Bar", ...reports.map((r) => `${modelLabel(r)} recall@5`)];
   const rows = [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`];
   for (const locale of PUBLIC_LOCALES) {
     const cells = reports.map((r) => {
@@ -388,7 +434,7 @@ export function reportMarkdown(reports: readonly ModelReport[], pick: Pick): str
   );
   const cost = reports.map(
     (r) =>
-      `- ${r.model} (\`${r.modelId}\`): ${r.embedded.chunks} chunks + ${r.embedded.queries} queries, ${r.embedded.characters} characters, ${r.embedded.calls} calls`,
+      `- ${modelLabel(r)} (\`${r.modelId}\`): ${r.embedded.chunks} chunks + ${r.embedded.queries} queries, ${r.embedded.characters} characters, ${r.embedded.calls} calls`,
   );
   return [
     ...rows,

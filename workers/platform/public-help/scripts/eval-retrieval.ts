@@ -1,5 +1,6 @@
 /**
- * The retrieval eval (ADR 0083, S4 addendum A2): EmbeddingGemma vs bge-m3 on Workers AI, over the
+ * The retrieval eval (ADR 0083, S4 addendum A2): the candidate embedding models on Workers AI
+ * (EmbeddingGemma 300m, bge-m3 and EmbeddingGemma 2; the outcome on 1 Dec 2026 was bge-m3), over the
  * public corpus AI Search will index, with the fixed query set (eval/queries.ts: 10 questions x 15
  * languages). Scores recall@5 per model and per locale against the addendum's bars (0.8 for ar,
  * ur, ml, zh-Hans; 0.7 for the rest) and prints the pick.
@@ -10,7 +11,7 @@
  *
  * It builds the corpus in memory (scripts/corpus-pages.ts, the same pages as corpus:build), starts
  * the eval Worker under `wrangler dev` (eval/wrangler.jsonc; its AI binding is remote, so the run
- * is billed to the account, a few cents), embeds the corpus and the queries with both models,
+ * is billed to the account, a few cents), embeds the corpus and the queries with each model,
  * stops the Worker, prints a Markdown table for ACA-2942 and writes every query's top five to a
  * JSON file. Nothing is deployed and nothing is stored on Cloudflare.
  *
@@ -18,7 +19,9 @@
  *   --check              check the query set against the corpus and stop (no embedding, offline)
  *   --fake               run the whole pipeline with an offline fake embedder (no cloud call)
  *   --endpoint <url>     use an eval Worker that is already running instead of starting one
- *   --models a,b         embeddinggemma, bge-m3 (default: both)
+ *   --models a,b         embeddinggemma, bge-m3, embeddinggemma-2 (default: all three)
+ *   --prefixes           put each model's task prefixes before queries and chunks (only
+ *                        embeddinggemma-2 has them; the others run plain)
  *   --port <n>           the wrangler dev port (default 8799)
  *   --chunk-chars <n>    chunk length (default 1000)
  *   --out <file>         where the JSON goes (default: a fresh folder under the system temp)
@@ -69,6 +72,7 @@ const models: EmbeddingModelKey[] = (option("models")?.split(",") ?? [...EMBEDDI
   (m) =>
     isEmbeddingModelKey(m) ? m : fail(`unknown model ${m}; use ${EMBEDDING_MODEL_KEYS.join(", ")}`),
 );
+const prefixes = flag("prefixes");
 const port = Number(option("port") ?? 8799);
 const chunkChars = Number(option("chunk-chars") ?? CHUNK_CHARS);
 if (!Number.isInteger(port) || port < 1024) fail("--port must be a number from 1024");
@@ -155,8 +159,11 @@ const reports: ModelReport[] = [];
 try {
   for (const key of models) {
     const model = EMBEDDING_MODELS[key];
-    process.stdout.write(`embedding with ${model.id} ...\n`);
-    reports.push(await evaluateModel(model, chunks, queries, embed));
+    const prefixed = prefixes && model.taskPrefixes !== undefined;
+    process.stdout.write(`embedding with ${model.id}${prefixed ? " (task prefixes)" : ""} ...\n`);
+    reports.push(
+      await evaluateModel(model, chunks, queries, embed, undefined, { prefixes: prefixed }),
+    );
   }
 } finally {
   child?.kill("SIGTERM");
@@ -173,6 +180,7 @@ writeFileSync(
     {
       ranAt: new Date().toISOString(),
       fake: flag("fake"),
+      prefixes,
       chunkChars,
       corpus: {
         objects: corpus.objects.length,

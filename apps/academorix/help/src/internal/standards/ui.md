@@ -3372,7 +3372,7 @@ address and the help centre had none, so both showed a blank file icon.
   body in Barlow / Tajawal, the wordmark below; brand tokens only.
 - **MUST** No person, child, amount or document in a card; a share link's own card (`/s/<token>`) follows the
   privacy table in AGENTS.md.
-- **MUST** The release smoke checks it (`apps/academorix/journeys/src/__tests__/smoke/og-images.spec.ts`).
+- **MUST** The release smoke checks it (`apps/academorix/journeys/src/__tests__/smoke/og-images.test.ts`).
 
 ### 5g.16 Links: one rule (ADR, owner 23 Nov 2026)
 

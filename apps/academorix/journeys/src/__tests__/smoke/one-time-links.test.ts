@@ -19,7 +19,7 @@ import { smokeAcademy, smokeEnv, statePath, writesAllowed } from "./support/env"
  *   SMOKE_USER_EMAIL=… SMOKE_USER_PASSWORD=… SMOKE_COACH_EMAIL=… SMOKE_COACH_PASSWORD=… \
  *   SMOKE_ALLOW_WRITES=1 E2E_INBOX_RESEND_KEY=… E2E_INBOX_DOMAIN=<a domain that receives through Resend> \
  *   LINKS_MAGIC_EMAIL=<an existing staging account at that domain> \
- *   E2E_ONLY=smoke pnpm exec playwright test src/__tests__/smoke/one-time-links.spec.ts --project=smoke
+ *   E2E_ONLY=smoke pnpm exec playwright test src/__tests__/smoke/one-time-links.test.ts --project=smoke
  *
  * Skips (with the reason) when the inbox, the magic-link account or SMOKE_ALLOW_WRITES is missing, so the
  * regular smoke runs are unchanged. @mutating: the verification test creates an athlete with a new guardian in

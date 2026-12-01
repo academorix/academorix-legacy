@@ -608,7 +608,7 @@ export const listOperators = api(
 /**
  * `POST /dev/support/roster` — LOCAL ONLY (lib/dev-only.ts; `not_found` anywhere but Encore's
  * local cloud). Puts a user on the roster with `support` so the operator step-up gate can be
- * exercised end to end (apps/academorix/journeys/src/__tests__/api/scenarios/support.spec.ts). No caller session on purpose:
+ * exercised end to end (apps/academorix/journeys/src/__tests__/api/scenarios/support.test.ts). No caller session on purpose:
  * identity caches the Operator Flag per user for a minute, so the user joins before making any
  * authenticated call (the id comes from `POST /dev/sign-in`). Grants no second factor: the
  * operator still has to sign in with TOTP, a backup code or a passkey.

@@ -195,6 +195,10 @@ naming; it is still placed under a product (section 11).
   `src/__tests__/<journey>/` (`console/`, `api/`, `smoke/`, `journeys/` …), with the helpers in the `support/` folder of that
   journey tree, and `playwright.config.ts` points every project's `testDir` there. The shell scripts that start the backend
   are in `scripts/ci/`. Every other unit keeps tests in `__tests__/` beside the subject.
+- **The test layout guard holds it.** `pnpm academorix check test-layout` (a blocking `ci.yml` step, ACA-2958) fails on a
+  test file outside a `__tests__/` folder (`*.test.*`, `*.tftest.hcl`, `*_test.py`, `test_*.py`), on any `*.spec.*` file and
+  on a root `tests/` folder. Its only allow-list is the vendored `.agents/skills/` (`TEST_LAYOUT_ALLOW` in
+  `packages/academorix/cli/src/core/scripts/ci/test-layout.script.mjs`); our hooks under `.agents/hooks/` are checked.
 - **`index.ts` is the only barrel name, and it never uses `export *`.**
 
 ## 8. Repo-level homes

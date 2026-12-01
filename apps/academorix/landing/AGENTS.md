@@ -434,7 +434,7 @@ only for a file listed in `scripts/check-pickers-allow.json` with a reason and `
 written in the file are counted and must fit; or `exception: true`, today the footer language and currency pill only), and a
 listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
 a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/__tests__/category-picker.test.mjs`). The findings it was built from are in `cbc6fc6270:docs/plans/landing-states-pickers-2026-11-17.md`.
-The axe scan (`apps/academorix/journeys/src/__tests__/landing/a11y.spec.ts`) is report only.
+The axe scan (`apps/academorix/journeys/src/__tests__/landing/a11y.test.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`lighthouse.config.json`; `pnpm academorix ci local` runs it, no workflow does); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
 

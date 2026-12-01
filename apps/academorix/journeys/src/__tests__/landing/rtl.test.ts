@@ -72,7 +72,7 @@ for (const width of [1440, 375] as const) {
       await card.getByRole("button", { name: "خيارات" }).click(); // consent.choose (ar)
       // The preferences are a modal dialog. By name, not position: the always-on "Essential" row is
       // not a switch. The whole row is the switch's label, so its name is the label then the
-      // description (a prefix match, as navigation.spec.ts does with /^Analytics/).
+      // description (a prefix match, as navigation.test.ts does with /^Analytics/).
       const sheet = page.getByRole("dialog", { name: "خياراتك" });
       const analytics = sheet.getByRole("switch", { name: /^التحليلات/ });
       const thumbSide = () =>

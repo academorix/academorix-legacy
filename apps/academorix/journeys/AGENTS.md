@@ -14,7 +14,7 @@ and the others). Read `README.md` and the header of `playwright.config.ts` first
 3. **No fixtures.** The console journeys run against the real local API (`encore run`, seeded); a test that
    needs a backend says so in its project, and CI rows without one skip it with a reason.
 4. **Tenant and scope are never request parameters**; the API journeys check the isolation rules instead of
-   passing a tenant (`src/__tests__/api/isolation.spec.ts`).
+   passing a tenant (`src/__tests__/api/isolation.test.ts`).
 5. **Plain-Node unit tests** (`*.unit.mjs`, `pnpm --filter @academorix/journeys test:unit`) cover the support code.
 6. **Secrets:** none here. Staging and production URLs are public; a token comes from the environment.
 7. **Reports and auth state** (`playwright-report/`, `test-results/`, `.auth/`) are gitignored and never committed.

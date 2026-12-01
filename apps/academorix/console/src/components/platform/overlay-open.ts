@@ -7,7 +7,7 @@
  * Assistant and every OverlaySheet), HeroUI's Modal, Drawer and AlertDialog render a react-aria
  * Dialog without `aria-modal`. "What's new" then opened over the Assistant a moment after its
  * reply, took focus and made the drawer inert, and the next Escape closed "What's new" instead of
- * the Assistant (assistant.spec.ts:92). The data-slot names are the libraries' own, present only
+ * the Assistant (assistant.test.ts:92). The data-slot names are the libraries' own, present only
  * while the overlay is mounted.
  */
 export const MODAL_OVERLAY_SELECTOR = [

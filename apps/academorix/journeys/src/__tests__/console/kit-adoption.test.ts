@@ -4,7 +4,7 @@ import { expect, openConsole, test } from "../support/console-test";
 /*
  * Row 12.35 (console kit adoption): KPI groups on the log pages and Activity on campaigns.
  * The phone-only pieces (language in the nav sheet header, the account sheet's brand banner)
- * are in mobile-smoke.spec.ts.
+ * are in mobile-smoke.test.ts.
  */
 
 test.beforeEach(async ({ page }) => {

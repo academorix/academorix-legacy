@@ -434,7 +434,7 @@ const steps = [
       if (extra.length) return;
       run(
         "pnpm",
-        ["--filter", "@academorix/journeys", "e2e", "--project=console", "console/a11y.spec.ts"],
+        ["--filter", "@academorix/journeys", "e2e", "--project=console", "console/a11y.test.ts"],
         { env },
       );
     },

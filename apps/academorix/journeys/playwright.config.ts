@@ -183,7 +183,7 @@ const pilotProjects: Project[] = [
   {
     name: "pilot",
     testDir: "./src/__tests__/pilot",
-    testMatch: /import\.spec\.ts/,
+    testMatch: /import\.test\.ts/,
     dependencies: ["console-setup"],
     use: {
       ...devices["Desktop Chrome"],
@@ -194,7 +194,7 @@ const pilotProjects: Project[] = [
   {
     name: "pilot-api",
     testDir: "./src/__tests__/pilot",
-    testMatch: /family-billing-view\.spec\.ts/,
+    testMatch: /family-billing-view\.test\.ts/,
     timeout: 120_000,
     retries: 0,
     use: { baseURL: API_URL, trace: "off", screenshot: "off" },
@@ -267,7 +267,7 @@ const smokeProjects: Project[] = [
     // The launch journeys again at phone width (row 1.4).
     name: "smoke-phone",
     testDir: "./src/__tests__/smoke",
-    testMatch: /journeys\.spec\.ts/,
+    testMatch: /journeys\.test\.ts/,
     dependencies: ["smoke-setup"],
     retries: 1,
     use: {
@@ -281,6 +281,9 @@ const smokeProjects: Project[] = [
 
 export default defineConfig({
   testDir: "./src/__tests__",
+  // The Stackra test standard: every test is a *.test.ts inside __tests__ (no *.spec files). A project with
+  // its own testMatch (the *.setup.ts projects, the single-file ones) overrides this.
+  testMatch: /\.test\.ts$/,
   outputDir: "test-results",
   fullyParallel: true,
   forbidOnly: CI,
@@ -364,7 +367,7 @@ export default defineConfig({
     {
       name: "console",
       testDir: "./src/__tests__/console",
-      testIgnore: /mobile-smoke\.spec\.ts/,
+      testIgnore: /mobile-smoke\.test\.ts/,
       dependencies: ["console-setup"],
       use: {
         ...devices["Desktop Chrome"],
@@ -375,7 +378,7 @@ export default defineConfig({
     {
       name: "console-firefox",
       testDir: "./src/__tests__/console",
-      testIgnore: /mobile-smoke\.spec\.ts/,
+      testIgnore: /mobile-smoke\.test\.ts/,
       dependencies: ["console-setup"],
       use: {
         ...devices["Desktop Firefox"],
@@ -386,7 +389,7 @@ export default defineConfig({
     {
       name: "console-webkit",
       testDir: "./src/__tests__/console",
-      testIgnore: /mobile-smoke\.spec\.ts/,
+      testIgnore: /mobile-smoke\.test\.ts/,
       dependencies: ["console-setup"],
       use: {
         ...devices["Desktop Safari"],
@@ -397,7 +400,7 @@ export default defineConfig({
     {
       name: "console-mobile",
       testDir: "./src/__tests__/console",
-      testMatch: /mobile-smoke\.spec\.ts/,
+      testMatch: /mobile-smoke\.test\.ts/,
       dependencies: ["console-setup"],
       use: {
         ...devices["Desktop Chrome"],

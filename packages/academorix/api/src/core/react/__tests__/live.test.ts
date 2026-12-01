@@ -107,7 +107,7 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("invoice", queryKeys.adminAthletePage({}))).toBe(false);
   });
 
-  it("an invoice change reaches the console's Refine invoice list (live-tables.spec, ACA-1997)", () => {
+  it("an invoice change reaches the console's Refine invoice list (live-tables.test, ACA-1997)", () => {
     // Refine v5 keys a list ["data", <provider>, <resource>, "list", params]; the table of
     // Finance › Invoices is that list, so a void in another window must invalidate it.
     expect(hits("invoice", ["data", "default", "invoices", "list", { filters: [] }])).toBe(true);

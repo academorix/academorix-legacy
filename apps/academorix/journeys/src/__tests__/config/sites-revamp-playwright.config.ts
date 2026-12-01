@@ -1,9 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
-/* Standalone config for sites-revamp-axe.spec.ts: no web server (the sites dev server is already up). */
+/* Standalone config for sites-revamp-axe.test.ts: no web server (the sites dev server is already up). */
 export default defineConfig({
   testDir: "../a11y",
-  testMatch: /\/sites-revamp-[^/]*\.spec\.ts$/,
+  testMatch: /\/sites-revamp-[^/]*\.test\.ts$/,
   timeout: 90_000,
   workers: 1,
   reporter: [["list"]],

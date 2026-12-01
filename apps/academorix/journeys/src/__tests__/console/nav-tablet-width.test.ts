@@ -10,7 +10,7 @@ test.describe("navigation at a tablet width (owner)", () => {
 
   test("700 px: the menu toggle opens the navigation and a page in it opens", async ({ page }) => {
     // Not openConsole: under 769 px the Sidebar root (the "Console navigation" aside) is hidden.
-    // Start inside Schedule so its group is open in the rail (as matches.spec does).
+    // Start inside Schedule so its group is open in the rail (as matches.test does).
     await page.goto("/schedule/calendar");
     const toggle = page.getByTestId("top-bar").getByRole("button", { name: "Open navigation" });
     await expect(toggle).toBeVisible();

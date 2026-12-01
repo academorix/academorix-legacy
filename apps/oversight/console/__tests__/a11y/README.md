@@ -25,4 +25,4 @@ node apps/oversight/console/__tests__/a11y/run.mjs --base http://localhost:3402 
 The scan is not part of `lint` or `build` (it needs a browser and a server). For CI, add
 a Playwright project in `apps/academorix/journeys`
 that starts `pnpm --filter @academorix/oversight-console preview` and runs this file's routes, as
-`apps/academorix/journeys/src/__tests__/a11y/console.spec.ts` does for the console; until then run it by hand before a release.
+`apps/academorix/journeys/src/__tests__/a11y/console.test.ts` does for the console; until then run it by hand before a release.

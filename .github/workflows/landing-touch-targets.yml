@@ -1,5 +1,5 @@
 # landing-touch-targets — the phone-width measurement of the landing's touch targets (feature audit WB-9,
-# apps/academorix/journeys/src/__tests__/landing/touch-targets.spec.ts): every visible control under 44 x 44 CSS px on six pages at 375 x 812.
+# apps/academorix/journeys/src/__tests__/landing/touch-targets.test.ts): every visible control under 44 x 44 CSS px on six pages at 375 x 812.
 #
 #   By hand only (workflow_dispatch). Test only: nothing here deploys, no environment, no secret beyond the
 #   HeroUI / Uniwind licence tokens every build needs. No backend: the landing builds and starts by itself

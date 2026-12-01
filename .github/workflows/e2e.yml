@@ -5,7 +5,7 @@
 #
 # What runs (one matrix row per project shard, `--workers=2` each, Chromium only):
 #   journeys         the apps against the live backend (console dev server on :3200)
-#   console          apps/academorix/journeys/src/__tests__/console incl. studio-*.spec.ts (built console preview on :4200)
+#   console          apps/academorix/journeys/src/__tests__/console incl. studio-*.test.ts (built console preview on :4200)
 #   a11y, a11y-rtl   axe over the public console routes, English and Arabic
 #   console-mocked   the console against a mocked API and chat socket: the Assistant streams (a11y row)
 #   landing          apps/academorix/landing built and served on :4100

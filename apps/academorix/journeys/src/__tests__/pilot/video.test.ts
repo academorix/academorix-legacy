@@ -15,8 +15,8 @@ import { toast } from "../support/ui";
  * or push. The file skips itself against a deployed API.
  *
  * PLAYWRIGHT PROJECT: apps/academorix/journeys/playwright.config.ts has no project whose testDir is ./pilot
- * today (the build lane adds one, see pilot/coach-day.spec.ts for the entry). Run:
- *   pnpm --filter @academorix/journeys exec playwright test --project=pilot src/__tests__/pilot/video.spec.ts
+ * today (the build lane adds one, see pilot/coach-day.test.ts for the entry). Run:
+ *   pnpm --filter @academorix/journeys exec playwright test --project=pilot src/__tests__/pilot/video.test.ts
  *
  * PRECONDITION (the journey skips itself, with the reason, when it does not hold): the flag
  * `video.analysis` is ON for Elite Sports Academy. In a local run it is off by default (on in

@@ -8,7 +8,7 @@
 # REPORTS FIRST. The default run passes and prints one table line per finding (`ui-measure | <route> |
 # <viewport> | L16 ... / L17 ...`), writes the same lines to the job's step summary, and uploads one JSON
 # report per route. Run it with `enforce` ticked to make a finding fail the run (UI_MEASURE_ENFORCE=1).
-# The spec is apps/academorix/journeys/src/__tests__/console/ui-measure.spec.ts, the measuring code apps/academorix/journeys/src/__tests__/support/measure.ts.
+# The spec is apps/academorix/journeys/src/__tests__/console/ui-measure.test.ts, the measuring code apps/academorix/journeys/src/__tests__/support/measure.ts.
 #
 # Why a backend: the console project signs its personas in through the real API (apps/academorix/journeys/src/__tests__/console/
 # auth.setup.ts; the console has no fixture mode), so this job does what e2e.yml's `e2e-world` and

@@ -125,9 +125,9 @@ cd services && encore run                                    # terminal 1, seede
 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/journeys e2e:platform   # builds + serves the console on :4200
 ```
 
-`platform.spec.ts` (shell, preferences, ⌘K, shortcuts, table page size), `platform-a11y.spec.ts` (axe on ten
+`platform.test.ts` (shell, preferences, ⌘K, shortcuts, table page size), `platform-a11y.test.ts` (axe on ten
 top-level routes × light/dark × LTR/RTL; fails on any critical violation, `A11Y_FAIL_ON_VIOLATION=1` also on serious)
-and `platform-rail.spec.ts` (rail row names + hover tooltips, EN and AR). Local-only auth origins `:4200` / `:4201`
+and `platform-rail.test.ts` (rail row names + hover tooltips, EN and AR). Local-only auth origins `:4200` / `:4201`
 are trusted by the dev backend (`services/platform/identity/accounts/src/modules/identity/services/better-auth.service.ts`, `services/encore.app`) so the preview build can
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
@@ -145,8 +145,8 @@ on the support roster. Staging and production never select the fakes: the proces
 E2E_PREVIEW_PR=123 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/journeys e2e:preview
 ```
 
-`inbox.spec.ts` reads a phone code and a magic link from the inbox (`GET /ops/test/outbox`, operator only) and types
-them in; `webhooks.spec.ts` posts the recorded callbacks in `apps/academorix/journeys/src/__tests__/preview/webhooks/` (Stripe
+`inbox.test.ts` reads a phone code and a magic link from the inbox (`GET /ops/test/outbox`, operator only) and types
+them in; `webhooks.test.ts` posts the recorded callbacks in `apps/academorix/journeys/src/__tests__/preview/webhooks/` (Stripe
 `payment_intent.succeeded`, WhatsApp `delivered` / `read`, Twilio `failed`, Resend `bounced`, Footbar session upload)
 with a valid signature, and a forged copy of each that must be refused. The password is the preview's
 `DemoAccountPassword` secret (Encore, development type); without it the operator account is passwordless and the
@@ -223,7 +223,7 @@ deploy picks it up.
 | --- | --- |
 | `POST /dev/expire-trial` (`services/platform/identity/tenancy/src/modules/tenancy/actions/plans.action.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
 | `POST /dev/tenancy/founding-choice` (`services/platform/identity/tenancy/src/modules/founding/actions/founding-places.action.ts`): the next self-serve academy an address founds is founding (`founding: true`) or on the standard 15-day trial (`false`), once, whatever founding places remain; the Ops setting is never written | `journeys/01-signup-trial` (both paths), `journeys/05-trial-expiry` and `console/sign-up` (the 15-day trial) |
-| `POST /dev/support/roster` (`services/platform/support/src/modules/support/actions/operator.action.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
+| `POST /dev/support/roster` (`services/platform/support/src/modules/support/actions/operator.action.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.test.ts` — operator step-up gate |
 
 ## Seed gaps (found while writing the suite)
 
@@ -241,4 +241,4 @@ deploy picks it up.
 The five stale reports (mission, QA, coverage, accessibility and cross-browser trackers) were deleted; they held
 "TBD" tables and no unique facts. What stays true: the fixture projects run Chromium, Firefox and WebKit plus a 375 px
 mobile pass (`console-firefox`, `console-webkit`, `console-mobile`, `landing-*`); axe-core accessibility specs live in
-`console/a11y.spec.ts` and `landing/a11y.spec.ts`; WCAG 2.2 AA is the bar.
+`console/a11y.test.ts` and `landing/a11y.test.ts`; WCAG 2.2 AA is the bar.

@@ -40,7 +40,7 @@ docked panels that push the surface, details in the aside, controls at the botto
 
 ## Tests
 
-Pure helpers have `node:test` files beside them (`*.test.ts`); the page behaviour is in `apps/academorix/journeys/src/__tests__/console/venue-*.spec.ts`
+Pure helpers have `node:test` files beside them (`*.test.ts`); the page behaviour is in `apps/academorix/journeys/src/__tests__/console/venue-*.test.ts`
 (live, bench, editor, wall, speed). The engine's own tests are in `packages/shared/venue-geometry`.
 
 ## Test ids the specs and the bench use

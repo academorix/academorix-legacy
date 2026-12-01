@@ -185,7 +185,7 @@ test("a port held by another process is a machine fault only when no test ran (A
   );
   // The same port line next to a real test failure: real, never retried.
   const failed = [
-    "##[error]  1) [console] › console/rsvp.spec.ts:11:3 › RSVP status (owner) › RSVP status shown on session detail ",
+    "##[error]  1) [console] › console/rsvp.test.ts:11:3 › RSVP status (owner) › RSVP status shown on session detail ",
     "  2 failed",
     "  74 passed (5.9m)",
   ].join("\n");

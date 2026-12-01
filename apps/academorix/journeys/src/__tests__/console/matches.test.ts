@@ -40,7 +40,7 @@ async function ready(page: Page) {
   ).toBeVisible();
 }
 
-// No pinned clock (as in rsvp.spec): the demo world is built around the real date (eight weeks
+// No pinned clock (as in rsvp.test): the demo world is built around the real date (eight weeks
 // back, four ahead), and "Past" / "Upcoming" are measured against the browser's clock. Pinned to
 // FIXED_NOW (28 Sep 2026) there is nothing played before it, so Past was an empty list.
 

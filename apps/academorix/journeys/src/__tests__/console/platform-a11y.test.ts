@@ -8,7 +8,7 @@ import { expect, test } from "../support/console-test";
  * burnt down. Set A11Y_FAIL_ON_VIOLATION=1 to fail on serious as well.
  *
  * Needs `encore run` + the dev seed (see playwright.config.ts). Run:
- *   pnpm --filter @academorix/journeys exec playwright test src/__tests__/console/platform-a11y.spec.ts --project=console
+ *   pnpm --filter @academorix/journeys exec playwright test src/__tests__/console/platform-a11y.test.ts --project=console
  */
 const FAIL_ON_SERIOUS = process.env.A11Y_FAIL_ON_VIOLATION === "1";
 

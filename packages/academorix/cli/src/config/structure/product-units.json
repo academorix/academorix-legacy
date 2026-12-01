@@ -2065,7 +2065,7 @@
       "unit": "apps/e2e",
       "match": "^api/scenarios/(assistant|attendance|commerce|development|enrollment|finance|marketing|messaging|people|reports|scheduling)\\.spec\\.ts$",
       "product": "academorix",
-      "note": "the core's API scenarios (commerce.spec.ts also covers Stripe and shop orders; finance.spec.ts payroll)"
+      "note": "the core's API scenarios (commerce.test.ts also covers Stripe and shop orders; finance.test.ts payroll)"
     },
     {
       "unit": "apps/e2e",

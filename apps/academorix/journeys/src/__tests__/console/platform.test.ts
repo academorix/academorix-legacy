@@ -9,11 +9,11 @@ import { picker, setChecked } from "../support/ui";
  * language in Preferences (UX backlog B1-B6: the header switch left, the account menu became
  * the account drawer), breadcrumbs, ⌘K (recent / create / commands), the "?" shortcuts sheet,
  * table page size + density, and the sidebar mode surviving a reload. Rail tooltips
- * live in platform-rail.spec.ts and the full Arabic layout pass in rtl.spec.ts; the Arabic
+ * live in platform-rail.test.ts and the full Arabic layout pass in rtl.test.ts; the Arabic
  * block at the end covers the 051 surfaces themselves in RTL.
  *
  * Needs `encore run` + the dev seed. Run:
- *   pnpm --filter @academorix/journeys exec playwright test src/__tests__/console/platform.spec.ts --project=console
+ *   pnpm --filter @academorix/journeys exec playwright test src/__tests__/console/platform.test.ts --project=console
  */
 
 const accountButton = (page: Page) => page.getByRole("button", { name: /^Account: / });

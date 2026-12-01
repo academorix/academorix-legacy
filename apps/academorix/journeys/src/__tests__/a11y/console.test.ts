@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 /*
  * Blocking axe scan (WCAG 2.0/2.1 A+AA, 2.2 AA) of the console's public routes — the `a11y` and
  * `a11y-rtl` Playwright projects that run in CI. Signed-in pages are
- * scanned, report-only, by src/__tests__/console/a11y.spec.ts against the real backend.
+ * scanned, report-only, by src/__tests__/console/a11y.test.ts against the real backend.
  */
 const routes = ["/sign-in", "/sign-up", "/forgot-password"];
 

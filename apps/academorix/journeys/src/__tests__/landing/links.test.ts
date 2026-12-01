@@ -10,7 +10,7 @@ import { expect, test } from "@playwright/test";
  *   - a malformed external URL (external sites are not fetched: tests stay offline).
  *
  * Runs against the e2e landing server (SANITY_DISABLED=1, the local snapshot). To check a dev
- * server instead: LINKS_BASE_URL=http://localhost:3100 pnpm academorix e2e landing links.spec.ts
+ * server instead: LINKS_BASE_URL=http://localhost:3100 pnpm academorix e2e landing links.test.ts
  */
 
 const START = ["/", "/ar"];

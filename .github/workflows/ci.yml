@@ -188,6 +188,11 @@ jobs:
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
         run: pnpm academorix test ci && pnpm academorix check tailwind-variants && pnpm academorix check illustrations && pnpm academorix check glass && pnpm academorix check links && pnpm academorix check migrations && pnpm academorix check lint-budget
+      - name: Test layout (blocking; tests only in __tests__/, no .spec file, no root tests/)
+        # ACA-2958: the Stackra test layout. The allow-list (vendored .agents/skills) is TEST_LAYOUT_ALLOW in
+        # packages/academorix/cli/src/core/scripts/ci/test-layout.script.mjs. Runs before the layout report so a red
+        # layout rule never hides it. Locally: pnpm academorix check test-layout
+        run: pnpm academorix check test-layout
       - name: Repository layout (strict, blocking; apps/academorix/help/src/internal/standards/repo-layout.md)
         # ACA-2841 (Window B): names, layout, product placement, kind suffixes, stale paths and shims all read zero; any finding fails the job.
         # The per-rule counts print first. Locally: pnpm academorix structure check --strict

@@ -7,7 +7,7 @@ import { expect, test } from "../support/console-test";
  * (the HeroUI Pro Sidebar's tooltip trigger) shows the label in a tooltip.
  *
  * Needs `encore run` + the dev seed. Run:
- *   pnpm --filter @academorix/journeys exec playwright test src/__tests__/console/platform-rail.spec.ts --project=console
+ *   pnpm --filter @academorix/journeys exec playwright test src/__tests__/console/platform-rail.test.ts --project=console
  */
 test.use({ viewport: { width: 1440, height: 900 } });
 

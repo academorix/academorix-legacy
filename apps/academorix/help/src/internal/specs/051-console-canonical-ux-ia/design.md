@@ -56,7 +56,7 @@ apps/academorix/console/src/styles/styles.css                  density tokens (D
 apps/academorix/console/scripts/check-platform.mjs      D15 (+ lint script)
 services/platform/identity/accounts/src/modules/identity/functions/settings.function.ts                new user keys (D4) → pnpm academorix gen settings
 packages/figentra/i18n/assets/lang/{en,ar,ru}.json        every new string
-apps/academorix/journeys/src/__tests__/console/platform.spec.ts           Phase 1 e2e (prefs, language, crumbs, ⌘K, table)
+apps/academorix/journeys/src/__tests__/console/platform.test.ts           Phase 1 e2e (prefs, language, crumbs, ⌘K, table)
 ```
 
 ## Nav classification (§2)

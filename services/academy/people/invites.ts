@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { isEmail, isIsoDate } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { emailLocale, renderEmail } from "@academorix/emails";
+import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
@@ -317,6 +317,7 @@ async function notify(
   }
 }
 
+/** The family-invite notices per language, all fifteen (LANG-L04: the twelve beyond en / ar / ru stay Beta until read). */
 const NOTICE = {
   en: {
     newGuardian: (name: string, child: string) => ({
@@ -348,14 +349,134 @@ const NOTICE = {
       body: "Владелец указанного адреса сообщает, что это не он. Проверьте email опекуна.",
     }),
   },
-} as const;
+  hi: {
+    newGuardian: (name: string, child: string) => ({
+      title: "नया अभिभावक जोड़ा गया",
+      body: `${name} अब ${child} के अभिभावक हैं।`,
+    }),
+    declined: () => ({
+      title: "परिवार का एक आमंत्रण अस्वीकार हुआ",
+      body: "आपके दर्ज किए गए पते वाले व्यक्ति का कहना है कि यह वे नहीं हैं। अभिभावक का ईमेल जाँचें।",
+    }),
+  },
+  ur: {
+    newGuardian: (name: string, child: string) => ({
+      title: "نیا سرپرست شامل کیا گیا",
+      body: `${name} اب ${child} کے سرپرست ہیں۔`,
+    }),
+    declined: () => ({
+      title: "خاندان کی ایک دعوت مسترد ہو گئی",
+      body: "آپ کے درج کردہ پتے والے شخص کا کہنا ہے کہ یہ وہ نہیں ہیں۔ سرپرست کی ای میل چیک کریں۔",
+    }),
+  },
+  bn: {
+    newGuardian: (name: string, child: string) => ({
+      title: "নতুন অভিভাবক যোগ হয়েছে",
+      body: `${name} এখন ${child}-এর অভিভাবক।`,
+    }),
+    declined: () => ({
+      title: "একটি পারিবারিক আমন্ত্রণ প্রত্যাখ্যাত হয়েছে",
+      body: "আপনার দেওয়া ঠিকানার মানুষটি বলছেন এটি তিনি নন। অভিভাবকের ইমেল যাচাই করুন।",
+    }),
+  },
+  ml: {
+    newGuardian: (name: string, child: string) => ({
+      title: "പുതിയ രക്ഷിതാവിനെ ചേർത്തു",
+      body: `${name} ഇപ്പോൾ ${child}-ന്റെ രക്ഷിതാവാണ്.`,
+    }),
+    declined: () => ({
+      title: "ഒരു കുടുംബ ക്ഷണം നിരസിച്ചു",
+      body: "നിങ്ങൾ നൽകിയ വിലാസത്തിലെ വ്യക്തി അത് താനല്ലെന്ന് പറയുന്നു. രക്ഷിതാവിന്റെ ഇമെയിൽ പരിശോധിക്കുക.",
+    }),
+  },
+  fil: {
+    newGuardian: (name: string, child: string) => ({
+      title: "May bagong guardian",
+      body: `Guardian na ngayon si ${name} ni ${child}.`,
+    }),
+    declined: () => ({
+      title: "Tinanggihan ang isang family invite",
+      body: "Sinasabi ng tao sa address na inilagay mo na hindi siya iyon. Tingnan ang email ng guardian.",
+    }),
+  },
+  fa: {
+    newGuardian: (name: string, child: string) => ({
+      title: "سرپرست جدید افزوده شد",
+      body: `${name} اکنون سرپرست ${child} است.`,
+    }),
+    declined: () => ({
+      title: "یک دعوت خانوادگی رد شد",
+      body: "صاحب نشانی‌ای که وارد کردید می‌گوید او نیست. ایمیل سرپرست را بررسی کنید.",
+    }),
+  },
+  "zh-Hans": {
+    newGuardian: (name: string, child: string) => ({
+      title: "已添加新监护人",
+      body: `${name} 现在是 ${child} 的监护人。`,
+    }),
+    declined: () => ({
+      title: "一份家庭邀请被拒绝",
+      body: "您填写的地址的主人表示不是本人。请检查监护人的邮箱。",
+    }),
+  },
+  fr: {
+    newGuardian: (name: string, child: string) => ({
+      title: "Nouveau responsable ajouté",
+      body: `${name} est désormais responsable de ${child}.`,
+    }),
+    declined: () => ({
+      title: "Une invitation famille a été refusée",
+      body: "La personne à l'adresse saisie indique que ce n'est pas elle. Vérifiez l'e-mail du responsable.",
+    }),
+  },
+  es: {
+    newGuardian: (name: string, child: string) => ({
+      title: "Nuevo tutor añadido",
+      body: `${name} es ahora tutor de ${child}.`,
+    }),
+    declined: () => ({
+      title: "Se rechazó una invitación familiar",
+      body: "La persona de la dirección que indicó dice que no es ella. Revise el correo del tutor.",
+    }),
+  },
+  "pt-BR": {
+    newGuardian: (name: string, child: string) => ({
+      title: "Novo responsável adicionado",
+      body: `${name} agora é responsável por ${child}.`,
+    }),
+    declined: () => ({
+      title: "Um convite de família foi recusado",
+      body: "A pessoa no endereço informado diz que não é ela. Confira o e-mail do responsável.",
+    }),
+  },
+  de: {
+    newGuardian: (name: string, child: string) => ({
+      title: "Neuer Erziehungsberechtigter hinzugefügt",
+      body: `${name} ist jetzt erziehungsberechtigt für ${child}.`,
+    }),
+    declined: () => ({
+      title: "Eine Familieneinladung wurde abgelehnt",
+      body: "Die Person unter der eingegebenen Adresse sagt, dass sie es nicht ist. Prüfen Sie die E-Mail-Adresse des Erziehungsberechtigten.",
+    }),
+  },
+  tr: {
+    newGuardian: (name: string, child: string) => ({
+      title: "Yeni veli eklendi",
+      body: `${name} artık ${child} için veli.`,
+    }),
+    declined: () => ({
+      title: "Bir aile daveti reddedildi",
+      body: "Girdiğiniz adresteki kişi kendisi olmadığını söylüyor. Velinin e-posta adresini kontrol edin.",
+    }),
+  },
+} as const satisfies Record<EmailLocale, unknown>;
 
 async function localesOf(userIds: string[]): Promise<Map<string, keyof typeof NOTICE>> {
   const out = new Map<string, keyof typeof NOTICE>();
   if (!userIds.length) return out;
   const { contacts } = await identity.contacts({ userIds }).catch(() => ({ contacts: [] }));
   for (const c of contacts as { userId: string; locale: string | null }[])
-    out.set(c.userId, c.locale === "ar" ? "ar" : c.locale === "ru" ? "ru" : "en");
+    out.set(c.userId, emailLocale(c.locale));
   return out;
 }
 

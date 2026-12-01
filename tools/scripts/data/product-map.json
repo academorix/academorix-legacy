@@ -356,10 +356,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 683,
-   "source": 392,
-   "tests": 279,
-   "lines": 158672,
+   "files": 685,
+   "source": 393,
+   "tests": 280,
+   "lines": 159383,
    "database": null,
    "tables": []
   },
@@ -940,7 +940,7 @@
    "files": 182,
    "source": 89,
    "tests": 63,
-   "lines": 43679,
+   "lines": 43800,
    "database": "people",
    "tables": [
     "athlete_consents",
@@ -2080,10 +2080,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 211,
-   "source": 100,
-   "tests": 79,
-   "lines": 43105,
+   "files": 214,
+   "source": 102,
+   "tests": 80,
+   "lines": 44948,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2233,7 +2233,7 @@
    "files": 163,
    "source": 84,
    "tests": 62,
-   "lines": 28392,
+   "lines": 28610,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2483,10 +2483,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 7884,
-    "source": 3970,
-    "tests": 1597,
-    "lines": 1161404
+    "files": 7887,
+    "source": 3972,
+    "tests": 1598,
+    "lines": 1163086
    },
    "care": {
     "files": 493,
@@ -2537,10 +2537,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4816,
-    "source": 2542,
-    "tests": 1352,
-    "lines": 699282
+    "files": 4818,
+    "source": 2543,
+    "tests": 1353,
+    "lines": 700493
    },
    "shop": {
     "files": 69,
@@ -2599,10 +2599,10 @@
     "lines": 165553
    },
    "notify": {
-    "files": 452,
-    "source": 265,
-    "tests": 132,
-    "lines": 95754
+    "files": 455,
+    "source": 267,
+    "tests": 133,
+    "lines": 97597
    },
    "os:access": {
     "files": 126,
@@ -2698,7 +2698,7 @@
     "files": 188,
     "source": 100,
     "tests": 67,
-    "lines": 30990
+    "lines": 31208
    },
    "os:tasks-approvals": {
     "files": 61,
@@ -2713,10 +2713,10 @@
     "lines": 79070
    },
    "os:unknown": {
-    "files": 14174,
-    "source": 7356,
-    "tests": 2839,
-    "lines": 2063589
+    "files": 14179,
+    "source": 7359,
+    "tests": 2841,
+    "lines": 2066264
    },
    "os:verification": {
     "files": 58,
@@ -2759,8 +2759,8 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2426,
-    "sites": 3710
+    "links": 2427,
+    "sites": 3711
    },
    "unplaced": {
     "links": 98,
@@ -2825,8 +2825,8 @@
   },
   "platform": {
    "platform": {
-    "links": 2208,
-    "sites": 3495
+    "links": 2210,
+    "sites": 3497
    },
    "unplaced": {
     "links": 73,
@@ -39345,9 +39345,9 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 330,
+   "line": 331,
    "lines": [
-    330
+    331
    ],
    "from": "services/platform/notifications",
    "to": "services/insights/assistant",
@@ -39371,10 +39371,10 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 1164,
+   "line": 1200,
    "lines": [
-    1164,
-    1185
+    1200,
+    1221
    ],
    "from": "services/platform/notifications",
    "to": "services/money/commerce",
@@ -124286,9 +124286,9 @@
   },
   {
    "path": "packages/academorix/domain/src/commerce/entitlement-notices.ts",
-   "line": 3,
+   "line": 9,
    "lines": [
-    3
+    9
    ],
    "from": "packages/academorix/domain",
    "to": "packages/academorix/domain",
@@ -134525,10 +134525,10 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 75,
+   "line": 76,
    "lines": [
-    75,
-    85
+    76,
+    86
    ],
    "from": "services/platform/notifications",
    "to": "services/platform/notifications",
@@ -134548,6 +134548,7 @@
     "familyCopy",
     "hasFamilyCopy",
     "inLocale",
+    "localeTag",
     "FamilyContext",
     "financeEmailPolicyFrom"
    ],
@@ -134956,6 +134957,32 @@
    "toPaths": [
     "services/platform/notifications/core",
     "services/platform/notifications/subscriptions"
+   ]
+  },
+  {
+   "path": "services/platform/notifications/staff-copy-languages.ts",
+   "line": 3,
+   "lines": [
+    3
+   ],
+   "from": "services/platform/notifications",
+   "to": "services/platform/notifications",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "notify",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "notify",
+    "os:unknown"
+   ],
+   "names": [
+    "MoreLocale"
+   ],
+   "toPaths": [
+    "services/platform/notifications/family-copy-languages"
    ]
   },
   {
@@ -137325,7 +137352,7 @@
    "linksIn": 1247,
    "sitesIn": 1439,
    "shellIn": 0,
-   "kernelOut": 2426,
+   "kernelOut": 2427,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -138059,8 +138086,8 @@
    ],
    "linksOut": 116,
    "sitesOut": 142,
-   "linksIn": 225,
-   "sitesIn": 306,
+   "linksIn": 226,
+   "sitesIn": 307,
    "shellIn": 0,
    "kernelOut": 231,
    "worst": [

@@ -6,7 +6,7 @@
  * Governing contract: notification centre spec; ACA-379 (academy wording).
  */
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailCopy, EmailLocale, EmailTemplateName } from "@academorix/emails";
+import type { EmailLocale, EmailTemplateName, FullCopy } from "@academorix/emails";
 import {
   STAFF_PUSH_COPY,
   type AnnouncementPersona,
@@ -14,6 +14,7 @@ import {
 } from "@academorix/domain";
 
 import { inLocale } from "./family-copy";
+import { STAFF_COPY_MORE } from "./staff-copy-languages";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -730,11 +731,13 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
  * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
  * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
  * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
- * email carries the same words. An academy's published override (2.47) still wins.
+ * email carries the same words. An academy's published override (2.47) still wins. All fifteen
+ * languages: en / ar / ru here, the twelve others from `staff-copy-languages.ts` (LANG-L04).
  */
-export const STAFF_TEMPLATE_COPY: EmailCopy<
+export const STAFF_TEMPLATE_COPY: FullCopy<
   Partial<Record<StaffNotificationKind, { title: string; body: string }>>
 > = {
+  ...STAFF_COPY_MORE,
   en: STAFF_PUSH_COPY,
   ar: {
     approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },
@@ -757,6 +760,12 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     card_suggestion_proposed: {
       title: "اقتراح للبطاقة",
       body: "هناك اقتراح على بطاقة لاعب بانتظار المراجعة.",
+    },
+    showcase_render_ready: { title: "اكتمل إنتاج عملك", body: "افتح المعرض لمشاهدته." },
+    showcase_render_failed: { title: "تعذّر إنتاج أحد الأعمال", body: "افتح المعرض وحاول مرة أخرى." },
+    showcase_taken_down: {
+      title: "أُزيل عمل من المعرض",
+      body: "أُزيل عمل من المعرض لأن إحدى الموافقات تغيّرت.",
     },
     message_reported: {
       title: "تم الإبلاغ عن رسالة",
@@ -822,6 +831,18 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     card_suggestion_proposed: {
       title: "Предложение по карточке",
       body: "Для карточки игрока есть предложение на проверку.",
+    },
+    showcase_render_ready: {
+      title: "Рендер готов",
+      body: "Откройте Витрину, чтобы посмотреть его.",
+    },
+    showcase_render_failed: {
+      title: "Рендер не удался",
+      body: "Откройте Витрину и повторите попытку.",
+    },
+    showcase_taken_down: {
+      title: "Работа снята с Витрины",
+      body: "Работа снята с Витрины, потому что изменилось согласие.",
     },
     message_reported: {
       title: "Жалоба на сообщение",

@@ -1,0 +1,13 @@
+# Maestro workspace for the cloud simulators (.eas/workflows/simulators.yml): the sign-in smoke
+# first, then the tab screenshots. Not part of ../config.yaml (the journeys) or the e2e workflow.
+# Run by hand on your own simulator (never the shared dev one), a Release build of the `e2e`
+# profile installed, values from your shell (never in a file):
+#   maestro --device <udid> test -e EMAIL_SARA=… -e DEMO_PASSWORD=… apps/academorix/mobile/__tests__/maestro/simulators
+flows:
+  - "sign-in-smoke.yaml"
+  - "tab-screenshots.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - sign-in-smoke
+    - tab-screenshots

@@ -197,8 +197,7 @@ const nextConfig = {
     // The token pages (a family invite, a sign link, a sign-in link, an account deletion link): never
     // cached, never indexed. A
     // share page (`/s/:token`) is a public snapshot cached a minute by the page itself: noindex and no
-    // Referer only. The pay link keeps its own caching: noindex and no Referer (its metadata says
-    // noindex too; the header holds when a client or a crawler never reads the page, ACA-2874).
+    // Referer only. An older pay link (`/pay/<token>`) is never cached either since ACA-2952 v2.
     const tokenHeaders = private_.filter((h) => h.key !== "Cache-Control");
     return LOCALE_ROOTS.flatMap((l) => [
       ...[
@@ -219,9 +218,11 @@ const nextConfig = {
         "/pay",
         "/live",
         "/live/:token",
+        // ACA-2952 v2: an older pay link is only ONE redirect to `/pay#token=…` now (`/pay/inv_…` is
+        // the app's open-in-app page): never cached, like the live score's older path.
+        "/pay/:token",
       ].map((path) => ({ source: `${l}${path}`, headers: private_ })),
       { source: `${l}/s/:token`, headers: tokenHeaders },
-      { source: `${l}/pay/:token`, headers: tokenHeaders },
     ]);
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.

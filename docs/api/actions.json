@@ -37,7 +37,7 @@
   "withResource": 1140,
   "withApp": 20,
   "live": 255,
-  "sensitive": 181,
+  "sensitive": 185,
   "tools": 0
  },
  "actions": [
@@ -80593,7 +80593,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "notifications_unregister_push_device",
     "default": false
@@ -80637,7 +80637,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "notifications_unregister_push_device_by_path",
     "default": false
@@ -86716,7 +86716,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "people_preview_family_invite",
     "default": false
@@ -86760,7 +86760,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "people_preview_family_invite_by_path",
     "default": false

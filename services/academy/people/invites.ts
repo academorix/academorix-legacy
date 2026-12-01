@@ -661,10 +661,10 @@ async function inviteByToken(token: string): Promise<InvitePreviewWire> {
  * masked address. The token travels in the BODY, never the path (ACA-2952 R1: an API path lands in
  * request logs and traces). Public by design (the invitee has no account yet); rate-limited per
  * network; never a child's data. A read: it changes nothing. Unknown, expired, revoked or used →
- * not_found.
+ * not_found. `sensitive`: the token is redacted from the request's trace (ACA-2952 v2).
  */
 export const previewFamilyInvite = api(
-  { expose: true, auth: false, method: "POST", path: "/people/invites/preview" },
+  { expose: true, auth: false, method: "POST", path: "/people/invites/preview", sensitive: true },
   async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
     guard(() => inviteByToken(token)),
 );
@@ -686,7 +686,13 @@ export const PREVIEW_MOVED =
  * release (allow-list `removeAfter`, set at release).
  */
 export const previewFamilyInviteByPath = api(
-  { expose: true, auth: false, method: "GET", path: "/people/invites/preview/:token" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/people/invites/preview/:token",
+    sensitive: true,
+  },
   async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
     guard(async () => {
       if (await appLinksInFragment())

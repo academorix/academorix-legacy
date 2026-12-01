@@ -127,7 +127,7 @@
    "files": 738,
    "source": 445,
    "tests": 110,
-   "lines": 121018,
+   "lines": 121030,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 3036,
    "source": 1099,
    "tests": 162,
-   "lines": 304201,
+   "lines": 304236,
    "database": null,
    "tables": []
   },
@@ -954,7 +954,7 @@
    "files": 184,
    "source": 90,
    "tests": 64,
-   "lines": 43898,
+   "lines": 43904,
    "database": "people",
    "tables": [
     "athlete_consents",
@@ -2097,7 +2097,7 @@
    "files": 217,
    "source": 104,
    "tests": 81,
-   "lines": 45250,
+   "lines": 45253,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2458,7 +2458,7 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 262,
+   "files": 260,
    "source": 0,
    "tests": 236,
    "lines": 71486,
@@ -2502,7 +2502,7 @@
     "files": 8064,
     "source": 4083,
     "tests": 1654,
-    "lines": 1208521
+    "lines": 1208540
    },
    "care": {
     "files": 496,
@@ -2538,13 +2538,13 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249806
+    "lines": 249818
    },
    "pay": {
     "files": 106,
     "source": 47,
     "tests": 13,
-    "lines": 12323
+    "lines": 12345
    },
    "planner": {
     "files": 16,
@@ -2553,10 +2553,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4870,
+    "files": 4868,
     "source": 2570,
     "tests": 1372,
-    "lines": 713824
+    "lines": 713827
    },
    "shop": {
     "files": 69,
@@ -2618,7 +2618,7 @@
     "files": 458,
     "source": 269,
     "tests": 134,
-    "lines": 97962
+    "lines": 97965
    },
    "os:access": {
     "files": 128,
@@ -2729,10 +2729,10 @@
     "lines": 82337
    },
    "os:unknown": {
-    "files": 14371,
+    "files": 14369,
     "source": 7475,
     "tests": 2904,
-    "lines": 2116056
+    "lines": 2116112
    },
    "os:verification": {
     "files": 58,
@@ -39538,7 +39538,7 @@
    "lines": [
     108,
     110,
-    1138
+    1141
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/people",
@@ -39563,9 +39563,9 @@
   },
   {
    "path": "services/platform/notifications/api.ts",
-   "line": 1033,
+   "line": 1036,
    "lines": [
-    1033
+    1036
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/scheduling",

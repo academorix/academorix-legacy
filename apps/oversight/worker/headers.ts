@@ -161,8 +161,9 @@ export const NO_REFERRER_PAGES: readonly string[] = ["/confirm-visit", "/invitat
  * into the path or the query cannot leak it either.
  */
 export function referrerPolicyFor(pathname: string): string {
-  const route = pathname.replace(/\/+$/, "") || "/";
-  // ACA-2952 u5: the invitation page (`/invitation#token=…`) and an older `/invitation/<token>`.
+  const route = pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  // ACA-2952 u5: the invitation page (`/invitation#token=…`) and an older `/invitation/<token>`,
+  // in any letter case (v2: the app's router matches any case).
   return NO_REFERRER_PAGES.includes(route) || route.startsWith("/invitation/")
     ? "no-referrer"
     : (SECURITY_HEADERS["Referrer-Policy"] as string);

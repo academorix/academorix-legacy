@@ -255,6 +255,16 @@ describe("an older invitation link /invitation/<token> (ACA-2952 u5)", () => {
     assert.equal(legacyInvitationRedirect("/invitation"), null);
     assert.equal(legacyInvitationRedirect("/invitations/x"), null);
   });
+  it("is redirected in any letter case, as the app's router matches it (ACA-2952 v2)", () => {
+    for (const path of ["/Invitation/fake-invitation-0002", "/INVITATION/fake-invitation-0002/"]) {
+      const res = legacyInvitationRedirect(path)!;
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get("location"), "/invitation#token=fake-invitation-0002");
+      assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    }
+    assert.equal(referrerPolicyFor("/Invitation/abc"), "no-referrer");
+    assert.equal(referrerPolicyFor("/INVITATION"), "no-referrer");
+  });
   it("the invitation pages send no referrer", () => {
     assert.equal(referrerPolicyFor("/invitation"), "no-referrer");
     assert.equal(referrerPolicyFor("/invitation/abc"), "no-referrer");

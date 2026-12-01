@@ -90,6 +90,15 @@ describe("referrer policy response headers", () => {
     }
   });
 
+  it("an older pay or live score link's one redirect is never cached (ACA-2952 v2)", () => {
+    for (const root of ROOTS) {
+      for (const path of ["/pay/tok_123", "/live/live-token", "/pay", "/live"]) {
+        assert.equal(headerFor(`${root}${path}`, "Cache-Control"), "private, no-store, max-age=0");
+        assert.equal(headerFor(`${root}${path}`, "X-Robots-Tag"), "noindex, nofollow");
+      }
+    }
+  });
+
   it("marketing routes do not get the header by accident", () => {
     for (const root of ROOTS) {
       for (const path of ["", "/pricing", "/product", "/documents"]) {

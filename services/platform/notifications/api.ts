@@ -757,7 +757,8 @@ function revokeOwnPushDevice(token: string): Promise<{ devices: number }> {
  * `POST /notifications/push-devices/revoke` — revoke the caller's push device (sign-out,
  * spec 050 14.2). The push token travels in the BODY, never the path (ACA-2952 G5: an API path
  * lands in request logs and traces, and push tokens are never logged). Owner-scoped: another
- * user's token is a silent no-op. Naturally idempotent.
+ * user's token is a silent no-op. Naturally idempotent. `sensitive`: the token is redacted from
+ * the request's trace too (ACA-2952 v2).
  */
 export const unregisterPushDevice = api(
   {
@@ -765,6 +766,7 @@ export const unregisterPushDevice = api(
     auth: true,
     method: "POST",
     path: "/notifications/push-devices/revoke",
+    sensitive: true,
     tags: ["safety-always"],
   },
   async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
@@ -783,6 +785,7 @@ export const unregisterPushDeviceByPath = api(
     auth: true,
     method: "DELETE",
     path: "/notifications/push-devices/:token",
+    sensitive: true,
     tags: ["safety-always"],
   },
   async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),

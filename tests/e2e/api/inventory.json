@@ -308266,7 +308266,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1696"
+   "source": "services/platform/notifications/api.ts:1699"
   },
   {
    "service": "notifications",
@@ -308588,7 +308588,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1720"
+   "source": "services/platform/notifications/api.ts:1723"
   },
   {
    "service": "notifications",
@@ -308921,7 +308921,7 @@
      "delivered"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1680"
+   "source": "services/platform/notifications/api.ts:1683"
   },
   {
    "service": "notifications",
@@ -309046,7 +309046,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1632"
+   "source": "services/platform/notifications/api.ts:1635"
   },
   {
    "service": "notifications",
@@ -313789,7 +313789,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1195"
+   "source": "services/platform/notifications/api.ts:1198"
   },
   {
    "service": "notifications",
@@ -313895,7 +313895,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:1077"
+   "source": "services/platform/notifications/api.ts:1080"
   },
   {
    "service": "notifications",
@@ -313978,7 +313978,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1155"
+   "source": "services/platform/notifications/api.ts:1158"
   },
   {
    "service": "notifications",
@@ -314109,7 +314109,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1552"
+   "source": "services/platform/notifications/api.ts:1555"
   },
   {
    "service": "notifications",
@@ -314306,7 +314306,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1442"
+   "source": "services/platform/notifications/api.ts:1445"
   },
   {
    "service": "notifications",
@@ -315372,7 +315372,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:904"
+   "source": "services/platform/notifications/api.ts:907"
   },
   {
    "service": "notifications",
@@ -315740,7 +315740,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:928"
+   "source": "services/platform/notifications/api.ts:931"
   },
   {
    "service": "notifications",
@@ -316382,7 +316382,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1340"
+   "source": "services/platform/notifications/api.ts:1343"
   },
   {
    "service": "notifications",
@@ -317335,6 +317335,7 @@
    "tags": [
     "safety-always"
    ],
+   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -317361,7 +317362,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:780"
+   "source": "services/platform/notifications/api.ts:782"
   },
   {
    "service": "notifications",
@@ -317377,6 +317378,7 @@
    "tags": [
     "safety-always"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -317401,7 +317403,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:762"
+   "source": "services/platform/notifications/api.ts:763"
   },
   {
    "service": "notifications",
@@ -327186,7 +327188,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1742"
+   "source": "services/academy/people/invites.ts:1748"
   },
   {
    "service": "people",
@@ -327254,7 +327256,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1730"
+   "source": "services/academy/people/invites.ts:1736"
   },
   {
    "service": "people",
@@ -327764,7 +327766,7 @@
      "guardians"
     ]
    },
-   "source": "services/academy/people/invites.ts:1127"
+   "source": "services/academy/people/invites.ts:1133"
   },
   {
    "service": "people",
@@ -337419,7 +337421,7 @@
     ],
     "name": "InviteAcceptedWire"
    },
-   "source": "services/academy/people/invites.ts:769"
+   "source": "services/academy/people/invites.ts:775"
   },
   {
    "service": "people",
@@ -337468,7 +337470,7 @@
      "declined"
     ]
    },
-   "source": "services/academy/people/invites.ts:1015"
+   "source": "services/academy/people/invites.ts:1021"
   },
   {
    "service": "people",
@@ -337605,7 +337607,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1450"
+   "source": "services/academy/people/invites.ts:1456"
   },
   {
    "service": "people",
@@ -337724,7 +337726,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1572"
+   "source": "services/academy/people/invites.ts:1578"
   },
   {
    "service": "people",
@@ -337834,7 +337836,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1217"
+   "source": "services/academy/people/invites.ts:1223"
   },
   {
    "service": "people",
@@ -337944,7 +337946,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1392"
+   "source": "services/academy/people/invites.ts:1398"
   },
   {
    "service": "people",
@@ -338050,7 +338052,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:714"
+   "source": "services/academy/people/invites.ts:720"
   },
   {
    "service": "people",
@@ -338064,6 +338066,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -338126,6 +338129,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -338227,7 +338231,7 @@
     ],
     "name": "SendHeldInvitesResultWire"
    },
-   "source": "services/academy/people/invites.ts:1297"
+   "source": "services/academy/people/invites.ts:1303"
   },
   {
    "service": "people",
@@ -338327,7 +338331,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:1178"
+   "source": "services/academy/people/invites.ts:1184"
   },
   {
    "service": "people",

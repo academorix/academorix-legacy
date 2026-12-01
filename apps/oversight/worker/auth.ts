@@ -175,10 +175,11 @@ export async function startInvitation(
 /**
  * An older invitation link's page (`/invitation/<token>`): ONE redirect to the fragment form
  * (`/invitation#token=…`), no-store and no-referrer, before the app (or anything it loads) sees the
- * address. Null for any other path. ACA-2952 u5.
+ * address. Null for any other path. ACA-2952 u5. In any letter case (v2): the app's router matches
+ * `/Invitation/<token>` too, so the Worker must not let that form reach the page with its token.
  */
 export function legacyInvitationRedirect(pathname: string): Response | null {
-  const m = /^\/invitation\/([^/]+)\/?$/.exec(pathname);
+  const m = /^\/invitation\/([^/]+)\/?$/i.exec(pathname);
   if (!m) return null;
   let token = m[1]!;
   try {

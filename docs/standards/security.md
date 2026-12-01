@@ -147,5 +147,14 @@ When the check fails:
   `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`
   `response:code`, a referral code made to be passed on). The reviewer of the change checks the reason.
 
-Raw and streaming endpoints and a credential inside a whole `url` field are out of the check's reach:
-such an endpoint says `sensitive: true` by hand (the pay link and scoreboard link creators do).
+A name whose last word is `access` fires too (`siteAccess`, the signed access value of a
+password-mode site), while `accessEndsAt` does not. A raw endpoint's path parameters are read as
+request fields (`PUT /file-uploads/:token` fires).
+
+A credential a raw or streaming endpoint reads from a header, the query or the body, and a credential
+inside a whole `url` field, are out of the check's reach: such an endpoint says `sensitive: true` by
+hand, and the repository test pins it. They are the pay link and scoreboard link creators, the
+calendar feed creator (its `.ics` URL), the chat link start, the payment provider's onboarding link,
+the erasure certificate links, the site picture and download proxies (`X-Site-Access`), the WhatsApp
+verify handshake, the calendar push notifications and the OAuth client registration (its client
+secret).

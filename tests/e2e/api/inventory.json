@@ -11687,7 +11687,7 @@
     ],
     "name": "ChannelLinks"
    },
-   "source": "services/insights/assistant/channels/link.ts:1290"
+   "source": "services/insights/assistant/channels/link.ts:1296"
   },
   {
    "service": "assistant",
@@ -11755,7 +11755,7 @@
     ],
     "name": "ChatStartStatus"
    },
-   "source": "services/insights/assistant/channels/link.ts:1266"
+   "source": "services/insights/assistant/channels/link.ts:1272"
   },
   {
    "service": "assistant",
@@ -11769,6 +11769,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -28126,6 +28127,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -28163,11 +28165,12 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/calendar-sync/workers.ts:98"
+   "source": "services/academy/calendar-sync/workers.ts:104"
   },
   {
    "service": "calendar-sync",
@@ -28468,7 +28471,7 @@
      "failed"
     ]
    },
-   "source": "services/academy/calendar-sync/workers.ts:319"
+   "source": "services/academy/calendar-sync/workers.ts:331"
   },
   {
    "service": "calendar-sync",
@@ -31046,7 +31049,7 @@
      "stripe"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:1239"
+   "source": "services/money/commerce/api-connect.ts:1240"
   },
   {
    "service": "commerce",
@@ -31253,7 +31256,7 @@
     ],
     "name": "ConnectStatusWire"
    },
-   "source": "services/money/commerce/api-connect.ts:687"
+   "source": "services/money/commerce/api-connect.ts:688"
   },
   {
    "service": "commerce",
@@ -31293,7 +31296,7 @@
      "url"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:553"
+   "source": "services/money/commerce/api-connect.ts:554"
   },
   {
    "service": "commerce",
@@ -31309,6 +31312,7 @@
    "tags": [
     "financial"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -31675,7 +31679,7 @@
      "hasMore"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:936"
+   "source": "services/money/commerce/api-connect.ts:937"
   },
   {
    "service": "commerce",
@@ -31714,7 +31718,7 @@
     ],
     "name": "ConnectPayoutsCsvWire"
    },
-   "source": "services/money/commerce/api-connect.ts:854"
+   "source": "services/money/commerce/api-connect.ts:855"
   },
   {
    "service": "commerce",
@@ -31990,7 +31994,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-connect.ts:830"
+   "source": "services/money/commerce/api-connect.ts:831"
   },
   {
    "service": "commerce",
@@ -58488,7 +58492,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/money/commerce/api-connect.ts:650"
+   "source": "services/money/commerce/api-connect.ts:651"
   },
   {
    "service": "commerce",
@@ -139335,6 +139339,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -140823,7 +140828,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/erasure-certificate.ts:128"
+   "source": "services/platform/files/erasure-certificate.ts:133"
   },
   {
    "service": "files",
@@ -140837,6 +140842,7 @@
    "expose": false,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -184871,6 +184877,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -222921,6 +222928,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -281636,6 +281644,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -282469,6 +282478,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -282799,6 +282809,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -286524,6 +286535,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "key"
    ],
@@ -288489,6 +288501,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -288507,6 +288520,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -289349,6 +289363,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -292723,6 +292738,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -295975,6 +295991,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -296090,6 +296107,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -296313,6 +296331,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -317444,6 +317463,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -317466,7 +317486,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/notifications/whatsapp.ts:296"
+   "source": "services/platform/notifications/whatsapp.ts:302"
   },
   {
    "service": "notifications",
@@ -340402,6 +340422,7 @@
    "expose": true,
    "raw": true,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "token"
    ],
@@ -384580,6 +384601,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -445703,6 +445725,7 @@
    "expose": false,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -445776,7 +445799,7 @@
      "deleted"
     ]
    },
-   "source": "services/platform/tenancy/erasure-certificate.ts:235"
+   "source": "services/platform/tenancy/erasure-certificate.ts:240"
   },
   {
    "service": "tenancy",

@@ -37,7 +37,7 @@
   "withResource": 1141,
   "withApp": 20,
   "live": 255,
-  "sensitive": 257,
+  "sensitive": 280,
   "tools": 0
  },
  "actions": [
@@ -9004,7 +9004,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_start_channel_link",
     "default": false
@@ -12104,7 +12104,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "calendar_sync_google_notify",
     "default": false
@@ -12194,7 +12194,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "calendar_sync_microsoft_notify",
     "default": false
@@ -23069,7 +23069,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_start_connect_onboarding",
     "default": false
@@ -42892,7 +42892,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "files_erasure_certificate_url",
     "default": false
@@ -45290,7 +45290,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "files_upload_content",
     "default": false
@@ -57896,7 +57896,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_oauth_register",
     "default": false
@@ -63380,7 +63380,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_confirm_marketing_consent",
     "default": false
@@ -67929,7 +67929,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_public_news_list",
     "default": false
@@ -67973,7 +67973,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_public_news_post_by_slug",
     "default": false
@@ -68017,7 +68017,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_public_site_tours",
     "default": false
@@ -68701,7 +68701,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_resolve_site",
     "default": false
@@ -70883,7 +70883,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_site_data",
     "default": false
@@ -70927,7 +70927,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_site_download",
     "default": false
@@ -71245,7 +71245,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_site_image",
     "default": false
@@ -71847,7 +71847,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_site_search",
     "default": false
@@ -72127,7 +72127,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_site_words",
     "default": false
@@ -72884,7 +72884,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_unsubscribe",
     "default": false
@@ -73428,7 +73428,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_website_bar",
     "default": false
@@ -80793,7 +80793,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "notifications_whatsapp_webhook_verify",
     "default": false
@@ -89588,7 +89588,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "people_unsubscribe_lead_link",
     "default": false
@@ -98846,7 +98846,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "scheduling_create_calendar_feed",
     "default": false
@@ -118269,7 +118269,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "tenancy_certificate_link_for_owner",
     "default": false

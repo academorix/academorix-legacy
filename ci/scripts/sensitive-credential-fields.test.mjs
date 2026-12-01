@@ -82,6 +82,7 @@ test("the credential words and their plurals fire, as a whole name or one camel 
     "codeVerifier",
     "accessTokens",
     "x2Token",
+    "siteAccess",
   ])
     assert.ok(isCredentialName(name), `${name} should fire`);
 });
@@ -103,6 +104,10 @@ test("the false-positive words never fire", () => {
     "encoded",
     "passwordless",
     "signatureless",
+    "access",
+    "accessEndsAt",
+    "accessLevel",
+    "accessible",
     "id",
     "name",
   ])
@@ -151,6 +156,27 @@ test("request fields and response fields at any depth are found, with their side
     "response:byId{}.password",
   ]);
   assert.equal(endpointId(e), "POST /planted");
+});
+
+test("a raw endpoint's credential-shaped path parameter is a request field", () => {
+  const raw = (pathParams, sensitive) => ({
+    service: "planted",
+    endpoint: "planted",
+    kind: "raw",
+    raw: true,
+    methods: ["PUT"],
+    path: `/planted/${pathParams.map((p) => `:${p}`).join("/")}`,
+    pathParams,
+    ...(sensitive ? { sensitive: true } : {}),
+    source: "services/planted/api.ts:1",
+  });
+  assert.deepEqual(credentialFields(raw(["token"])), ["request:token"]);
+  assert.deepEqual(credentialFields(raw(["fileId", "z"])), []);
+  assert.equal(compare({ endpoints: [raw(["token"])] }).unlisted.length, 1);
+  assert.deepEqual(compare({ endpoints: [raw(["token"], true)] }).unlisted, []);
+  // A typed endpoint's path parameters are already among its fields: never counted twice.
+  const typed = { ...endpoint({ fields: { token: STR } }), pathParams: ["token"] };
+  assert.deepEqual(credentialFields(typed), ["request:token"]);
 });
 
 test("a planted endpoint with a credential and no `sensitive` fails", () => {
@@ -304,6 +330,19 @@ test("the repository: every credential-shaped field is on a sensitive endpoint o
     "POST /commerce/internal/invoices/reminder-pay-link",
     "POST /internal/commerce/guest-invoices",
     "POST /competition/fixtures/:fixtureId/scoreboard-links",
+    // s1v: a credential the field names don't show (a token URL in the response, a header, the
+    // query or a raw body), so the check above can't see it and this list keeps it sensitive.
+    "POST /calendar/feeds",
+    "POST /assistant/channel-links/starts",
+    "POST /commerce/admin/connect/onboarding",
+    "POST /internal/tenancy/erasure/certificate-link",
+    "POST /internal/files/erasure-certificate/url",
+    "GET /sites/image",
+    "GET /sites/download/:key",
+    "GET /notifications/webhooks/whatsapp",
+    "POST /integrations/calendar/google/notify",
+    "POST /integrations/calendar/microsoft/notify",
+    "POST /oauth/register",
   ]) {
     assert.ok(byId.has(id), `${id} is in the inventory`);
     assert.equal(byId.get(id).sensitive, true, `${id} is sensitive`);

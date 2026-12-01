@@ -18,6 +18,8 @@
 //   - one word of its name is a credential word (CREDENTIAL_WORDS, or its plural): the name is split
 //     into words at camelCase humps, digits-to-letters and `_` / `-`, so inviteToken, api_key,
 //     backupCodes and setCookie fire, and postcode, keyboard, pinned, spinner and secretary do not;
+//     or its last word is `access` (TRAILING_CREDENTIAL_WORDS: siteAccess, a password-mode site's
+//     signed access value), while accessEndsAt does not fire;
 //   - and its type can carry a secret: a free string (or an array of them). A boolean (hasPassword),
 //     a number (inputTokens), a string enum (code: "not_found" | "expired") or a date-time never
 //     holds a credential, so they never fire.
@@ -31,8 +33,11 @@
 // An entry that matches nothing is reported as stale (delete it), never failed, so a fix elsewhere
 // never breaks the gate.
 //
-// Raw and streaming endpoints have no typed fields in the inventory, so they are out of this check's
-// reach: a raw endpoint that reads a credential says `sensitive: true` by hand. A credential carried
+// A raw endpoint has no typed fields in the inventory, but its path parameters are read as request
+// fields (`PUT /file-uploads/:token` fires). A credential a raw or streaming endpoint reads from a
+// header, the query or the body is out of this check's reach: such an endpoint says
+// `sensitive: true` by hand (the WhatsApp verify token, the calendar channel token, the site access
+// header, the OAuth client registration's secret). A credential carried
 // in a whole URL field (a `url` holding a token) is not name-shaped either; such endpoints (the pay
 // link and live scoreboard link creators) say `sensitive: true` by hand too.
 //
@@ -73,6 +78,12 @@ export const CREDENTIAL_WORDS = [
 
 const WORDS = new Set(CREDENTIAL_WORDS);
 
+/**
+ * Words that make a credential only as the LAST word of a longer name: siteAccess (the signed access
+ * value a password-mode site's visitor sends in X-Site-Access) fires; accessEndsAt and access do not.
+ */
+export const TRAILING_CREDENTIAL_WORDS = ["access"];
+
 /** The lower-case words of a field name: inviteToken → invite, token; api_key → api, key. */
 export function nameWords(name) {
   return String(name)
@@ -86,8 +97,10 @@ export function nameWords(name) {
 
 /** True when one word of `name` is a credential word or its plural (backupCodes, keys). */
 export function isCredentialName(name) {
-  return nameWords(name).some(
-    (w) => WORDS.has(w) || (w.endsWith("s") && WORDS.has(w.slice(0, -1))),
+  const words = nameWords(name);
+  return (
+    words.some((w) => WORDS.has(w) || (w.endsWith("s") && WORDS.has(w.slice(0, -1)))) ||
+    (words.length > 1 && TRAILING_CREDENTIAL_WORDS.includes(words[words.length - 1]))
   );
 }
 
@@ -124,11 +137,13 @@ export const endpointId = (e) => `${[e.methods ?? []].flat().join(",")} ${e.path
 
 /**
  * The credential-shaped fields of one inventory endpoint: ["request:<path>", "response:<path>"].
- * Request fields are the endpoint's `fields` (body, query, path and header alike); the response is
- * walked at every depth.
+ * Request fields are the endpoint's `fields` (body, query, path and header alike) and, for a raw
+ * endpoint (no typed fields), its path parameters; the response is walked at every depth.
  */
 export function credentialFields(endpoint) {
   const request = [];
+  if (endpoint.raw)
+    for (const p of endpoint.pathParams ?? []) if (isCredentialName(p)) request.push(p);
   for (const f of endpoint.fields ?? []) {
     if (isCredentialName(f.name) && canCarrySecret(f.schema)) request.push(f.name);
     walk(f.schema, f.name, request);

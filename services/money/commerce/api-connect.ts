@@ -427,6 +427,7 @@ export const startConnectOnboarding = api(
     method: "POST",
     path: "/commerce/admin/connect/onboarding",
     tags: ["financial"],
+    sensitive: true,
   },
   async (
     req: OnboardingRequest,

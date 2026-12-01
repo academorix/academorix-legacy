@@ -1226,7 +1226,13 @@ async function refuseStartClosed(a: Caller, channel: ChatStartChannel): Promise<
 }
 
 export const startChannelLink = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/channel-links/starts" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/channel-links/starts",
+    sensitive: true,
+  },
   async (req: ChatStartRequest): Promise<ChatStartWire> =>
     guard(async () => {
       const a = tenantCaller();

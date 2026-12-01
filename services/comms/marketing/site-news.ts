@@ -814,7 +814,7 @@ async function publicAuthor(
  * redesigned renderer. Rate-limited per IP and per academy.
  */
 export const publicNewsList = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/news" },
+  { expose: true, auth: false, method: "GET", path: "/sites/news", sensitive: true },
   async (req: {
     host: Query<"host">;
     topic?: Query<"topic">;
@@ -858,7 +858,7 @@ const meta = (r: Row) => ({ slug: r.slug, publishedAt: iso(r.published_at) });
  * for every miss (unknown host, no such live post).
  */
 export const publicNewsPostBySlug = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/news/post" },
+  { expose: true, auth: false, method: "GET", path: "/sites/news/post", sensitive: true },
   async (req: {
     host: Query<"host">;
     slug: Query<"slug">;

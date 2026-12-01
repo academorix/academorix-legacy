@@ -214,7 +214,7 @@ export interface CreatedAcademyWire {
 }
 
 export const createAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/signup/academy" },
+  { expose: true, auth: true, method: "POST", path: "/signup/academy", sensitive: true },
   async (req: CreateAcademyRequest): Promise<CreatedAcademyWire> =>
     guard(async () => {
       const a = caller();

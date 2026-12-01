@@ -387,6 +387,7 @@ export const onboardZatca = api(
     method: "POST",
     path: "/commerce/admin/zatca/onboarding/:entityId",
     tags: ["financial"],
+    sensitive: true,
   },
   async (req: OnboardZatcaRequest): Promise<InvoicingSettingsViewWire> =>
     guard(async () => {

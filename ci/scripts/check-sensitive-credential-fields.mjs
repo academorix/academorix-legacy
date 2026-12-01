@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+// A credential in a request or response means `sensitive: true` (ACA-2952, CTO 1 Dec 2026;
+// docs/standards/security.md "A credential on the wire means a sensitive endpoint").
+//
+//   node ci/scripts/check-sensitive-credential-fields.mjs [--root <dir>] [--inventory <file>]
+//        [--allow <file>] [--list] [--json]
+//
+// Encore keeps an endpoint's request and response in its traces unless the endpoint says
+// `sensitive: true`. So every Encore endpoint whose request OR response holds a credential-shaped
+// field must say it, or the token, code, password or secret lands in a trace. This check reads the
+// endpoint inventory (tests/e2e/api/inventory.json: every `api(...)`, its `sensitive` flag, its
+// request fields and its response schema, written by tools/scripts/api-inventory.mjs and kept fresh
+// by `pnpm api:inventory --check` in tools/scripts/full-checks.sh), walks every request field and
+// every response field at any depth, and fails on an endpoint that holds a credential-shaped field,
+// is not `sensitive`, and is not covered by ci/scripts/sensitive-credential-fields-allowlist.json.
+//
+// A field is credential-shaped when
+//   - one word of its name is a credential word (CREDENTIAL_WORDS, or its plural): the name is split
+//     into words at camelCase humps, digits-to-letters and `_` / `-`, so inviteToken, api_key,
+//     backupCodes and setCookie fire, and postcode, keyboard, pinned, spinner and secretary do not;
+//   - and its type can carry a secret: a free string (or an array of them). A boolean (hasPassword),
+//     a number (inputTokens), a string enum (code: "not_found" | "expired") or a date-time never
+//     holds a credential, so they never fire.
+//
+// The allow-list names the reviewed non-credentials, each with a reason:
+//   fields     { "<field path suffix>": "<reason>" }: a field that is never a credential anywhere
+//              in the API (idempotencyKey, sportKey, errors[].code). It matches a field whose path
+//              is the suffix or ends with "." + the suffix, on either side.
+//   endpoints  [{ endpoint: "<METHOD> <path>", field: "request:<path>" | "response:<path>",
+//              reason }]: one field of one endpoint (a public code that is the public face by design).
+// An entry that matches nothing is reported as stale (delete it), never failed, so a fix elsewhere
+// never breaks the gate.
+//
+// Raw and streaming endpoints have no typed fields in the inventory, so they are out of this check's
+// reach: a raw endpoint that reads a credential says `sensitive: true` by hand. A credential carried
+// in a whole URL field (a `url` holding a token) is not name-shaped either; such endpoints (the pay
+// link and live scoreboard link creators) say `sensitive: true` by hand too.
+//
+// fix/no-secrets-in-urls (u5) adds ci/scripts/credential-body-sensitive.test.mjs for its moved body
+// endpoints. When both have landed, that file folds into this one: its endpoints are request-body
+// credentials this check already covers, so its list goes and any assertion it has beyond "is
+// sensitive" becomes a test in sensitive-credential-fields.test.mjs.
+//
+// Exit 0 when every credential-shaped field is on a sensitive endpoint or allow-listed, 1 otherwise.
+// The repository run is part of `pnpm ci:scripts:test` (sensitive-credential-fields.test.mjs), so
+// the existing CI gate (ci.yml) runs it.
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+/**
+ * The credential words (CTO 1 Dec: token, password, secret, code, otp, pin, key, signature), plus
+ * the words this API also uses for a bearer value: credential (the camera credential), cookie and
+ * setCookie, authorization (a bearer header), ticket (a live-view ticket, a merge ticket) and
+ * passcode. Written out; docs/standards/security.md names the same list.
+ */
+export const CREDENTIAL_WORDS = [
+  "token",
+  "password",
+  "secret",
+  "code",
+  "otp",
+  "pin",
+  "key",
+  "signature",
+  "credential",
+  "cookie",
+  "authorization",
+  "ticket",
+  "passcode",
+];
+
+const WORDS = new Set(CREDENTIAL_WORDS);
+
+/** The lower-case words of a field name: inviteToken → invite, token; api_key → api, key. */
+export function nameWords(name) {
+  return String(name)
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/([0-9])([A-Za-z])/g, "$1 $2")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase());
+}
+
+/** True when one word of `name` is a credential word or its plural (backupCodes, keys). */
+export function isCredentialName(name) {
+  return nameWords(name).some(
+    (w) => WORDS.has(w) || (w.endsWith("s") && WORDS.has(w.slice(0, -1))),
+  );
+}
+
+/**
+ * True when a field of this inventory schema can carry a secret: a free string (not an enum, not a
+ * date-time), an array of them, or a union with one.
+ */
+export function canCarrySecret(schema) {
+  if (!schema || typeof schema !== "object") return false;
+  if (schema.type === "string") return !schema.enum && !schema.format;
+  if (schema.type === "array") return canCarrySecret(schema.items);
+  if (Array.isArray(schema.anyOf)) return schema.anyOf.some(canCarrySecret);
+  return false;
+}
+
+const MAX_DEPTH = 12;
+
+/** Pushes the credential-shaped field paths under `schema` (prefixed by `path`) into `out`. */
+function walk(schema, path, out, depth = 0) {
+  if (!schema || typeof schema !== "object" || depth > MAX_DEPTH) return;
+  if (schema.properties)
+    for (const [name, sub] of Object.entries(schema.properties)) {
+      const p = path ? `${path}.${name}` : name;
+      if (isCredentialName(name) && canCarrySecret(sub)) out.push(p);
+      walk(sub, p, out, depth + 1);
+    }
+  if (schema.items) walk(schema.items, `${path}[]`, out, depth + 1);
+  if (Array.isArray(schema.anyOf)) for (const s of schema.anyOf) walk(s, path, out, depth + 1);
+  if (schema.additionalProperties) walk(schema.additionalProperties, `${path}{}`, out, depth + 1);
+}
+
+/** The endpoint's id in reports and in the allow-list: "<METHOD[,METHOD]> <path>". */
+export const endpointId = (e) => `${[e.methods ?? []].flat().join(",")} ${e.path}`;
+
+/**
+ * The credential-shaped fields of one inventory endpoint: ["request:<path>", "response:<path>"].
+ * Request fields are the endpoint's `fields` (body, query, path and header alike); the response is
+ * walked at every depth.
+ */
+export function credentialFields(endpoint) {
+  const request = [];
+  for (const f of endpoint.fields ?? []) {
+    if (isCredentialName(f.name) && canCarrySecret(f.schema)) request.push(f.name);
+    walk(f.schema, f.name, request);
+  }
+  const response = [];
+  walk(endpoint.response, "", response);
+  return [
+    ...[...new Set(request)].map((p) => `request:${p}`),
+    ...[...new Set(response)].map((p) => `response:${p}`),
+  ];
+}
+
+/** True when the field rule `rule` (a path suffix) covers the field `field` ("request:a.b"). */
+export function ruleCovers(rule, field) {
+  const path = field.slice(field.indexOf(":") + 1);
+  return path === rule || path.endsWith(`.${rule}`);
+}
+
+/**
+ * Reads and validates the allow-list. Throws on a malformed entry: every reason says why (12+
+ * characters), every field rule and endpoint field is credential-shaped (or it would never be
+ * needed), an endpoint field names its side, and nothing is listed twice.
+ */
+export function readAllowList(path) {
+  const data = JSON.parse(readFileSync(path, "utf8"));
+  const fields = data.fields ?? {};
+  const endpoints = data.endpoints ?? [];
+  if (typeof fields !== "object" || Array.isArray(fields))
+    throw new Error(`${path}: "fields" is an object of { "<field path suffix>": "<reason>" }`);
+  if (!Array.isArray(endpoints)) throw new Error(`${path}: "endpoints" is an array`);
+  for (const [rule, reason] of Object.entries(fields)) {
+    const leaf = rule
+      .split(".")
+      .pop()
+      .replace(/\[\]|\{\}/g, "");
+    if (!isCredentialName(leaf))
+      throw new Error(`${path} field "${rule}": not credential-shaped, so it needs no entry`);
+    if (typeof reason !== "string" || reason.trim().length < 12)
+      throw new Error(`${path} field "${rule}": the reason must say why it is never a credential`);
+  }
+  const seen = new Set();
+  endpoints.forEach((e, i) => {
+    const at = `${path} endpoint ${i} (${e?.endpoint ?? "?"})`;
+    if (typeof e?.endpoint !== "string" || !/^[A-Z*,]+ \/\S*$/.test(e.endpoint))
+      throw new Error(`${at}: "endpoint" is "<METHOD> <path>", as the check prints it`);
+    if (typeof e.field !== "string" || !/^(request|response):\S+$/.test(e.field))
+      throw new Error(`${at}: "field" is "request:<path>" or "response:<path>"`);
+    const leaf = e.field
+      .split(".")
+      .pop()
+      .replace(/^(request|response):/, "")
+      .replace(/\[\]|\{\}/g, "");
+    if (!isCredentialName(leaf))
+      throw new Error(`${at}: "field" is not credential-shaped, so it needs no entry`);
+    if (typeof e.reason !== "string" || e.reason.trim().length < 12)
+      throw new Error(`${at}: "reason" must say why this field is not a credential`);
+    const key = `${e.endpoint}\0${e.field}`;
+    if (seen.has(key)) throw new Error(`${at}: listed twice (${e.field})`);
+    seen.add(key);
+  });
+  return { fields, endpoints };
+}
+
+/**
+ * Compares the inventory with the allow-list.
+ *   unlisted  [{ endpoint, source, fields }]: endpoints that are not sensitive and hold
+ *             credential-shaped fields no entry covers (the failures)
+ *   stale     field rules and endpoint entries that cover nothing (reported, never failed)
+ *   counted   how many endpoints hold a credential-shaped field, and how many of them are sensitive
+ */
+export function compare(inventory, allow = { fields: {}, endpoints: [] }) {
+  const rules = Object.keys(allow.fields ?? {});
+  const usedRules = new Set();
+  const byEndpoint = new Map();
+  for (const e of allow.endpoints ?? []) {
+    if (!byEndpoint.has(e.endpoint)) byEndpoint.set(e.endpoint, new Map());
+    byEndpoint.get(e.endpoint).set(e.field, e);
+  }
+  const usedEntries = new Set();
+  const unlisted = [];
+  let withCredentials = 0;
+  let sensitive = 0;
+  for (const endpoint of inventory.endpoints ?? []) {
+    const fields = credentialFields(endpoint);
+    if (!fields.length) continue;
+    withCredentials++;
+    if (endpoint.sensitive) sensitive++;
+    const id = endpointId(endpoint);
+    const listed = byEndpoint.get(id);
+    const open = [];
+    for (const field of fields) {
+      const entry = listed?.get(field);
+      if (entry) {
+        usedEntries.add(entry);
+        continue;
+      }
+      const rule = rules.find((r) => ruleCovers(r, field));
+      if (rule) {
+        usedRules.add(rule);
+        continue;
+      }
+      open.push(field);
+    }
+    if (open.length && !endpoint.sensitive)
+      unlisted.push({ endpoint: id, source: endpoint.source ?? "", fields: open });
+  }
+  const stale = [
+    ...rules.filter((r) => !usedRules.has(r)).map((r) => `field "${r}"`),
+    ...(allow.endpoints ?? [])
+      .filter((e) => !usedEntries.has(e))
+      .map((e) => `endpoint "${e.endpoint}" ${e.field}`),
+  ];
+  return { unlisted, stale, counted: { withCredentials, sensitive } };
+}
+
+export function main(argv = process.argv.slice(2), log = console.log, err = console.error) {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      root: { type: "string", default: resolve(here, "..", "..") },
+      inventory: { type: "string" },
+      allow: { type: "string" },
+      list: { type: "boolean", default: false },
+      json: { type: "boolean", default: false },
+    },
+  });
+  const root = resolve(values.root);
+  const inventoryPath = values.inventory ?? join(root, "tests/e2e/api/inventory.json");
+  const allowPath =
+    values.allow ?? join(root, "ci/scripts/sensitive-credential-fields-allowlist.json");
+  const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
+  const allow = existsSync(allowPath) ? readAllowList(allowPath) : { fields: {}, endpoints: [] };
+  const result = compare(inventory, allow);
+  if (values.json) {
+    log(JSON.stringify(result, null, 2));
+    return result.unlisted.length ? 1 : 0;
+  }
+  if (values.list)
+    for (const e of inventory.endpoints ?? []) {
+      const fields = credentialFields(e);
+      if (fields.length)
+        log(`${e.sensitive ? "sensitive" : "-        "}  ${endpointId(e)}  ${fields.join(" ")}`);
+    }
+  for (const s of result.stale) log(`stale allow-list entry (delete it): ${s}`);
+  if (!result.unlisted.length) {
+    log(
+      `sensitive-credential-fields: ${result.counted.withCredentials} endpoints hold a credential-shaped field; ${result.counted.sensitive} are sensitive, the rest allow-listed with a reason.`,
+    );
+    return 0;
+  }
+  err(
+    "A credential in a request or response means `sensitive: true` (docs/standards/security.md):",
+  );
+  for (const u of result.unlisted) err(`  ${u.endpoint}  (${u.source})  ${u.fields.join(" ")}`);
+  err(
+    "Add `sensitive: true` to the endpoint's options (Encore then keeps no request or response in its traces) and run `pnpm api:inventory`. Only a field that is not a credential goes in ci/scripts/sensitive-credential-fields-allowlist.json, with its reason.",
+  );
+  return 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  process.exit(main());

@@ -67,7 +67,13 @@ async function setScim(kind: "organization" | "authority", id: string, on: boole
  * into every academy of the organization.
  */
 export const organizationScim = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/sso/scim" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/sso/scim",
+    sensitive: true,
+  },
   async (req: {
     id: string;
     enabled: boolean;
@@ -85,7 +91,14 @@ export const organizationScim = api(
 );
 
 export const authorityScim = api(
-  { expose: true, auth: true, method: "POST", path: "/authority/sso/scim", tags: ["authority"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/authority/sso/scim",
+    tags: ["authority"],
+    sensitive: true,
+  },
   async (req: { enabled: boolean }): Promise<{ enabled: boolean; token: string | null }> =>
     guard(async () => {
       const a = authorityCaller();

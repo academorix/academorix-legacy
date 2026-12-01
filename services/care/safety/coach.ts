@@ -683,6 +683,7 @@ export const verifyPickup = api(
     method: "POST",
     path: "/safety/pickup-verify",
     tags: ["safety-always"],
+    sensitive: true,
   },
   async (req: VerifyPickupRequest): Promise<VerifyPickupResultWire> =>
     guard(async () => {

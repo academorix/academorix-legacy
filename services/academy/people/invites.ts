@@ -641,7 +641,13 @@ function tenantOfToken(token: string): string {
  * network; never a child's data. Unknown, expired, revoked or used → not_found.
  */
 export const previewFamilyInvite = api(
-  { expose: true, auth: false, method: "GET", path: "/people/invites/preview/:token" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/people/invites/preview/:token",
+    sensitive: true,
+  },
   async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
     guard(async () => {
       const tenantId = tenantOfToken(token);

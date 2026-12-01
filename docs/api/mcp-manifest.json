@@ -6,41 +6,41 @@
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
   "catalogue": 3071,
-  "tools": 426,
-  "generated": 421,
+  "tools": 425,
+  "generated": 420,
   "hand": 5,
   "byKind": {
-   "action": 267,
+   "action": 266,
    "query": 159
   },
   "byRisk": {
    "L0": 105,
    "L1": 105,
-   "L2": 216
+   "L2": 215
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 421
+   "wire": 420
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 98,
    "hand": 5,
-   "handler": 258
+   "handler": 257
   },
   "outputBySource": {
-   "derived": 421
+   "derived": 420
   },
   "outputDropped": {
    "bank": 1,
    "contact": 108,
    "free_text": 391,
    "health": 9,
-   "media": 74,
+   "media": 73,
    "person_name": 936,
    "personal": 56,
    "safety_line": 46,
-   "secret": 13,
+   "secret": 12,
    "unkeyed_cell": 6,
    "unknown": 55
   },
@@ -55,12 +55,11 @@
    "export": 4,
    "message_send": 2,
    "not_member_endpoint": 1345,
-   "pickup": 1,
    "risk_never": 540,
    "risk_unread": 516,
    "secret": 5,
-   "sensitive": 20,
-   "service_never": 73,
+   "sensitive": 24,
+   "service_never": 71,
    "special_category": 1,
    "tenant_argument": 13,
    "write_unread": 17
@@ -4842,76 +4841,6 @@
      "players[].played",
      "players[].position",
      "players[].won"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "competition.createScoreboardLink",
-   "kind": "action",
-   "source": "generated",
-   "module": "competition",
-   "class": "createScoreboardLink",
-   "permission": "competitions.match.score",
-   "permissions": [
-    "competitions.match.score",
-    "teams.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "A coach or scorer of the match's team (`competitions.match.score`) makes a link. Refused for a cancelled match, a team under 9, a team whose scores the website rule hides (switched off, or an unreadable age group not shown by hand), a match over for more than three hours, or a sixth live link.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "fixtureId": {
-      "type": "string"
-     },
-     "ttlHours": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "showOpponent": {
-      "type": "boolean"
-     },
-     "locale": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "fixtureId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/competition/fixtures/:fixtureId/scoreboard-links"
-   },
-   "tool": {
-    "name": "competition_create_scoreboard_link",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "link.createdAt",
-     "link.createdByYou",
-     "link.expiresAt",
-     "link.fixtureId",
-     "link.id",
-     "link.showOpponent"
     ],
     "outputSource": "derived"
    },

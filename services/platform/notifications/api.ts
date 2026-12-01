@@ -681,6 +681,7 @@ export const registerPushDevice = api(
     method: "POST",
     path: "/notifications/push-devices",
     tags: ["safety-always"],
+    sensitive: true,
   },
   async (
     req: Idem & { platform: "ios" | "android" | "web"; token: string },
@@ -741,6 +742,7 @@ export const unregisterPushDevice = api(
     method: "DELETE",
     path: "/notifications/push-devices/:token",
     tags: ["safety-always"],
+    sensitive: true,
   },
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {

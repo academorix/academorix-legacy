@@ -691,6 +691,7 @@ export const completeConnectOAuth = api(
     method: "POST",
     path: "/commerce/admin/connect/oauth-complete",
     tags: ["financial"],
+    sensitive: true,
   },
   async (req: Idem & { code: string; state: string }): Promise<ConnectStatusWire> =>
     guard(async () => {

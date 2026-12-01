@@ -341,7 +341,13 @@ function validated(req: CreateAcademyBody) {
  * plan, one branch); the organization's members who reach every academy get access to it.
  */
 export const createOrganizationAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/academies" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/academies",
+    sensitive: true,
+  },
   async (req: CreateAcademyBody & { id: string }): Promise<CreatedAcademyWire> =>
     guard(async () => {
       const a = caller();
@@ -371,7 +377,7 @@ export const createOrganizationAcademy = api(
  * Shares the sign-up's idempotency namespace and per-user limit.
  */
 export const createStandaloneAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/academies" },
+  { expose: true, auth: true, method: "POST", path: "/academies", sensitive: true },
   async (req: CreateAcademyBody): Promise<CreatedAcademyWire> =>
     guard(async () => {
       const a = caller();

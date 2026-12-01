@@ -150,6 +150,7 @@ export const passkeyStepUpVerify = api(
     method: "POST",
     path: "/identity/me/step-up/passkey/verify",
     tags: ["personal", "lock-open"],
+    sensitive: true,
   },
   async (req: PasskeyStepUpVerifyRequest): Promise<StepUpResponse> =>
     guard(async () => {

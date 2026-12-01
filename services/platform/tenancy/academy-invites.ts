@@ -169,7 +169,7 @@ interface IssueRequest {
 }
 
 export const opsIssueAcademyInvite = api(
-  { expose: false, method: "POST", path: "/internal/ops/tenancy/academy-invites" },
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/academy-invites", sensitive: true },
   async (req: IssueRequest): Promise<{ invite: AcademyInviteWire; code: string }> =>
     guard(async () => {
       const email = req.email ? normalizeEmail(req.email) : null;

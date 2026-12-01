@@ -171,6 +171,7 @@ export const createInvoicePaymentLink = api(
     method: "POST",
     path: "/commerce/admin/invoices/:id/payment-link",
     tags: ["financial"],
+    sensitive: true,
   },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
@@ -259,6 +260,7 @@ export const createMyInvoicePayLink = api(
     method: "POST",
     path: "/commerce/invoices/:id/pay-link",
     tags: ["financial", "read-only-exempt"],
+    sensitive: true,
   },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
@@ -374,7 +376,12 @@ export interface ReminderPayLinkWire {
  * on paid / void / expiry like any other.
  */
 export const reminderPayLink = api(
-  { expose: false, method: "POST", path: "/commerce/internal/invoices/reminder-pay-link" },
+  {
+    expose: false,
+    method: "POST",
+    path: "/commerce/internal/invoices/reminder-pay-link",
+    sensitive: true,
+  },
   async (req: { invoiceId: string; payerUserId: string }): Promise<ReminderPayLinkWire> =>
     guard(async () => {
       const a = me();

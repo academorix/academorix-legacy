@@ -841,7 +841,13 @@ async function liveLinkHere(
 }
 
 export const viewChannelLinkRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/channel-links/requests/view" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/channel-links/requests/view",
+    sensitive: true,
+  },
   async (req: ChannelLinkTokenRequest): Promise<ChannelLinkRequestView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -884,7 +890,13 @@ async function phoneCheckFor(a: AuthData, r: LinkRequest): Promise<PhoneCheck> {
 }
 
 export const confirmChannelLinkRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/channel-links/requests/confirm" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/channel-links/requests/confirm",
+    sensitive: true,
+  },
   async (req: ChannelLinkTokenRequest): Promise<ChannelLinkCode> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1104,7 +1116,13 @@ async function openStepUp(a: Caller, token: unknown, now: number) {
 }
 
 export const viewChannelStepUp = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/channel-links/step-up/view" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/channel-links/step-up/view",
+    sensitive: true,
+  },
   async (req: ChannelLinkTokenRequest): Promise<ChannelStepUpView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1122,7 +1140,13 @@ export const viewChannelStepUp = api(
 );
 
 export const confirmChannelStepUp = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/channel-links/step-up/confirm" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/channel-links/step-up/confirm",
+    sensitive: true,
+  },
   async (req: ChannelLinkTokenRequest): Promise<ChannelStepUpDone> =>
     guard(async () => {
       const a = tenantCaller();

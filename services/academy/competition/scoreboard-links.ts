@@ -171,6 +171,7 @@ export const createScoreboardLink = api(
     auth: true,
     method: "POST",
     path: "/competition/fixtures/:fixtureId/scoreboard-links",
+    sensitive: true,
   },
   async (req: CreateScoreboardLinkRequest): Promise<ScoreboardLinkCreatedWire> =>
     guard(async () => {

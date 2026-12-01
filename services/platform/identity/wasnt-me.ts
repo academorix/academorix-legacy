@@ -60,6 +60,7 @@ export const wasntMe = api(
     method: "POST",
     path: "/identity/me/wasnt-me",
     tags: ["personal"],
+    sensitive: true,
   },
   async (req: WasntMeRequest): Promise<WasntMeResponse> =>
     guard(async () => {

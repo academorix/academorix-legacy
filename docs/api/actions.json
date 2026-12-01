@@ -37,7 +37,7 @@
   "withResource": 1141,
   "withApp": 20,
   "live": 255,
-  "sensitive": 178,
+  "sensitive": 257,
   "tools": 0
  },
  "actions": [
@@ -4840,7 +4840,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_confirm_channel_link_request",
     "default": false
@@ -4934,7 +4934,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_confirm_channel_step_up",
     "default": false
@@ -5178,7 +5178,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_create_connector_grant",
     "default": false
@@ -5511,7 +5511,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_docs_help",
     "default": false
@@ -6377,7 +6377,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_public_help",
     "default": false
@@ -9410,7 +9410,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_view_channel_link_request",
     "default": false
@@ -9454,7 +9454,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "assistant_view_channel_step_up",
     "default": false
@@ -15179,7 +15179,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_complete_connect_oauth",
     "default": false
@@ -15606,7 +15606,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_create_card_setup",
     "default": false
@@ -15750,7 +15750,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_create_guest_invoice",
     "default": false
@@ -15796,7 +15796,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_create_guest_invoice_for_tenant",
     "default": false
@@ -15843,7 +15843,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_create_invoice_payment_link",
     "default": false
@@ -15887,7 +15887,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_create_my_invoice_pay_link",
     "default": false
@@ -18902,7 +18902,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_onboard_zatca",
     "default": false
@@ -19318,7 +19318,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_pay_with_split",
     "default": false
@@ -20791,7 +20791,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_reminder_pay_link",
     "default": false
@@ -23166,7 +23166,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_start_terminal_payment",
     "default": false
@@ -23492,7 +23492,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "commerce_terminal_connection_token",
     "default": false
@@ -26849,7 +26849,7 @@
    "invalidates": [],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "community_start_live_session",
     "default": false
@@ -27733,7 +27733,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "competition_create_scoreboard_link",
     "default": false
@@ -31789,7 +31789,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "development_create_share_link",
     "default": false
@@ -33962,7 +33962,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "development_revoke_share_link",
     "default": false
@@ -39603,7 +39603,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "facilities_recorder_report",
     "default": false
@@ -39695,7 +39695,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "facilities_recording_uploaded",
     "default": false
@@ -48804,7 +48804,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "frontdesk_desk_verify_pickup",
     "default": false
@@ -51520,7 +51520,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "iam_invite_academy",
     "default": false
@@ -53255,7 +53255,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_accept_authority_invitation",
     "default": false
@@ -53743,7 +53743,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_authority_scim",
     "default": false
@@ -53878,7 +53878,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_authorize_custom_host",
     "default": false
@@ -53968,7 +53968,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_authorize_realm_host_code",
     "default": false
@@ -54566,7 +54566,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_confirm_my_email",
     "default": false
@@ -54748,7 +54748,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_create_console_handoff",
     "default": false
@@ -54794,7 +54794,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_create_user",
     "default": false
@@ -55697,7 +55697,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_forget_my_trusted_device",
     "default": false
@@ -55743,7 +55743,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_forget_my_trusted_devices",
     "default": false
@@ -57352,7 +57352,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_my_trusted_devices",
     "default": false
@@ -57398,7 +57398,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_native_passkey_options",
     "default": false
@@ -57490,7 +57490,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_native_passkey_sign_in_verify",
     "default": false
@@ -57536,7 +57536,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_native_passkey_verify",
     "default": false
@@ -57764,7 +57764,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_oauth_introspect",
     "default": false
@@ -58126,7 +58126,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_organization_scim",
     "default": false
@@ -58402,7 +58402,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_passkey_step_up_verify",
     "default": false
@@ -58635,7 +58635,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_prove_merge",
     "default": false
@@ -59912,7 +59912,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_rotate_my_session",
     "default": false
@@ -60002,7 +60002,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_save_academy_sso",
     "default": false
@@ -60046,7 +60046,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_save_authority_sso",
     "default": false
@@ -60230,7 +60230,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_save_organization_sso",
     "default": false
@@ -61128,7 +61128,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_start_merge",
     "default": false
@@ -61220,7 +61220,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_step_up",
     "default": false
@@ -61404,7 +61404,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_switch_tenant",
     "default": false
@@ -61944,7 +61944,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_verify_device_proof",
     "default": false
@@ -62034,7 +62034,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_wasnt_me",
     "default": false
@@ -62450,7 +62450,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_approve_widget_connect",
     "default": false
@@ -64134,7 +64134,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_decline_widget_connect",
     "default": false
@@ -67699,7 +67699,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_poll_widget_connect",
     "default": false
@@ -67885,7 +67885,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_preview_widget_connect",
     "default": false
@@ -72411,7 +72411,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_start_widget_connect",
     "default": false
@@ -73564,7 +73564,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "marketing_widget_seen",
     "default": false
@@ -78806,7 +78806,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "notifications_register_push_device",
     "default": false
@@ -80463,7 +80463,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "notifications_unregister_push_device",
     "default": false
@@ -86542,7 +86542,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "people_preview_family_invite",
     "default": false
@@ -93350,7 +93350,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "safety_admin_pickup_events",
     "default": false
@@ -93591,7 +93591,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "safety_cancel_pickup_code",
     "default": false
@@ -95084,7 +95084,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "safety_issue_pickup_code",
     "default": false
@@ -95674,7 +95674,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "safety_pickup_overview",
     "default": false
@@ -98078,7 +98078,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "safety_verify_pickup",
     "default": false
@@ -109783,7 +109783,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "support_invite_sales_lead",
     "default": false
@@ -109874,7 +109874,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "support_issue_academy_invite",
     "default": false
@@ -112536,7 +112536,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "support_operator_status_notice_preview",
     "default": false
@@ -112584,7 +112584,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "support_operator_status_notice_send",
     "default": false
@@ -118752,7 +118752,7 @@
    ],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "tenancy_create_academy",
     "default": false
@@ -118942,7 +118942,7 @@
    "invalidates": [],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "tenancy_create_organization_academy",
     "default": false
@@ -119092,7 +119092,7 @@
    "invalidates": [],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "tenancy_create_standalone_academy",
     "default": false
@@ -122198,7 +122198,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "tenancy_ops_issue_academy_invite",
     "default": false
@@ -137013,7 +137013,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "wallet_issue_own_pass",
     "default": false
@@ -137062,7 +137062,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "wallet_issue_pass",
     "default": false
@@ -137150,7 +137150,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "wallet_resolve_pass",
     "default": false
@@ -138262,7 +138262,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "webhooks_create_endpoint",
     "default": false
@@ -138497,7 +138497,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "webhooks_rotate_secret",
     "default": false

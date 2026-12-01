@@ -97,7 +97,7 @@ export const CAPABILITY_URLS = [
       revocable: [
         {
           file: SHARES,
-          has: /method: "PUT", path: "\/development\/shares\/:token\/revoke"/,
+          has: /method: "PUT",\s*path: "\/development\/shares\/:token\/revoke"/,
           says: "the sharer or academy managers revoke it; resolveShare refuses a revoked one",
         },
       ],

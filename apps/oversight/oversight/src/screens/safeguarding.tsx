@@ -18,9 +18,15 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
-import { EmptyState, StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import {
+  EmptyState,
+  StatusChip,
+  PageHeader,
+  PageShell,
+  SummaryTable,
+  type SummaryColumn,
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ExportMenu } from "@/components/export-menu/export-menu";
 import { LeadContactSheet } from "@/components/lead-contact-sheet/lead-contact-sheet";

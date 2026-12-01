@@ -22,9 +22,8 @@ import { useEffect, useMemo } from "react";
 
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { Panel, QueryState } from "@/components/kit/kit";
-import { StatusChip } from "@academorix/console-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { StatusChip, SummaryTable, type SummaryColumn } from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { useReportWords } from "@/components/report-words/report-words";
 import { useWriteFail } from "@/components/settings/write-fail";
 import {

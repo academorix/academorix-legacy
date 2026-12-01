@@ -1,19 +1,8 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/academorix/console/src/components/platform/summary-table.tsx)
-import { Table } from "@heroui/react";
-import { clsx } from "clsx";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-
-import { LoadMoreFoot } from "./load-more-foot";
-import type { CursorPaging } from "./use-cursor-list";
-
-import { CardRow } from "@/components/card-row/card-row";
-import { useIsDesktopTable } from "@academorix/console-kit";
-
 /*
  * `SummaryTable`, the console's name and props (apps/academorix/docs/src/internal/standards/ui.md §3 "fixed tables are
  * `SummaryTable`", spec 051 D16): a read-only table of fixed shape, no search, selection or paging
- * (a list of records the person works through is `ResourceTable`). Oversight's copy keeps its two
- * additions: a row that opens something (`onRowAction`) and the phone-scroll mode.
+ * (a list of records the person works through is `ResourceTable`). The kit's part adds two things
+ * to the console's: a row that opens something (`onRowAction`) and the phone-scroll mode.
  *
  * A small fixed table (ui.md §3: never a raw <table>): the HeroUI Table from 768 px. On a phone
  * (below 768 px) each row becomes a card, as ResourceTable does for a list: the first column is
@@ -23,7 +12,19 @@ import { useIsDesktopTable } from "@academorix/console-kit";
  * `phone="scroll"` keeps the table as a table on a phone for the few that are read across
  * (a comparison of academies side by side): it scrolls in its own box with a fade at each edge
  * that still has columns and the first column fixed.
+ *
+ * Moved from apps/oversight/oversight/src/components/kit-console/summary-table.tsx (ACA-1292); the
+ * console's `platform/summary-table.tsx` is the original. The app's stylesheet gives
+ * `table__row--action` and `data-table--phone-scroll` their look.
  */
+import { Table } from "@heroui/react";
+import { clsx } from "clsx";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { CardRow } from "./card-row";
+import type { CursorPaging } from "./core/react/use-cursor-list";
+import { useIsDesktopTable } from "./core/react/use-media-query";
+import { LoadMoreFoot } from "./load-more-foot";
 
 /** The share of its `minWidth` a table needs from its box to stay a table. */
 export const TABLE_GIVES = 0.85;
@@ -62,6 +63,21 @@ type RowTarget<T> =
       rowTitle: (row: T) => string;
     };
 
+/**
+ * A read-only table of fixed shape; a card per row on a phone.
+ *
+ * @param props.caption - the table's accessible name
+ * @param props.columns - the columns, the first one the row header and the card's title
+ * @param props.rows - the rows
+ * @param props.getRowId - a row's id
+ * @param props.minWidth - the width the table needs to stay a table
+ * @param props.phone - a card per row (default) or the table scrolling in its own box
+ * @param props.totals - lines under the table (subtotal, discount, tax, total)
+ * @param props.paging - a list read a cursor page at a time: the foot loads more
+ * @param props.onRowAction - what the whole row opens
+ * @param props.rowOpens - rows for which this is false have no row target
+ * @param props.rowTitle - names a row's target on a phone's card
+ */
 export function SummaryTable<T>({
   caption,
   columns,

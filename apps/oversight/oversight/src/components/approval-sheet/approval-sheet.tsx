@@ -15,7 +15,7 @@ import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
 import { CountedText } from "@/components/fields/fields";
 import { Fact, Facts, Loading } from "@/components/kit/kit";
 import { StatusChip } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";

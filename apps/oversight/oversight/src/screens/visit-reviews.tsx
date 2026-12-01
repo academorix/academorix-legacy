@@ -7,14 +7,17 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { OfficialLine } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
-import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import {
+  StatusChip,
+  PageHeader,
+  PageShell,
+  ALL,
+  type ResourceFilter,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { ReviewSheet } from "@/components/visit-mode/review-sheet";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

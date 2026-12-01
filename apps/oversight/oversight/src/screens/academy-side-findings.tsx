@@ -22,12 +22,17 @@ import {
   useAcademyLine,
   useAcademySideContext,
 } from "@/components/academy-side-kit/academy-side-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  EmptyState,
+  IconButton,
+  PageHeader,
+} from "@academorix/console-kit";
 import { SeverityChip, useFieldWords } from "@/components/field-kit/field-kit";
 import { CountedText } from "@/components/fields/fields";
 import { FileUpload } from "@/components/file-upload/file-upload";
 import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit/kit";
-import { EmptyState, IconButton, PageHeader } from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { Pressable } from "@/components/pressable/pressable";

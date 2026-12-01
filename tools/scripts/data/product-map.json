@@ -108,10 +108,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 399,
-   "source": 268,
-   "tests": 115,
-   "lines": 78987,
+   "files": 405,
+   "source": 272,
+   "tests": 117,
+   "lines": 79872,
    "database": null,
    "tables": []
   },
@@ -2483,10 +2483,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 7879,
-    "source": 3968,
-    "tests": 1595,
-    "lines": 1160780
+    "files": 7885,
+    "source": 3972,
+    "tests": 1597,
+    "lines": 1161593
    },
    "care": {
     "files": 493,
@@ -2540,7 +2540,7 @@
     "files": 4818,
     "source": 2544,
     "tests": 1352,
-    "lines": 699392
+    "lines": 699464
    },
    "shop": {
     "files": 69,
@@ -2713,10 +2713,10 @@
     "lines": 79618
    },
    "os:unknown": {
-    "files": 14169,
-    "source": 7354,
-    "tests": 2837,
-    "lines": 2063057
+    "files": 14175,
+    "source": 7358,
+    "tests": 2839,
+    "lines": 2063942
    },
    "os:verification": {
     "files": 58,
@@ -2759,8 +2759,8 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2424,
-    "sites": 3708
+    "links": 2425,
+    "sites": 3709
    },
    "unplaced": {
     "links": 98,
@@ -21864,9 +21864,9 @@
   },
   {
    "path": "apps/operator/src/screens/releases.tsx",
-   "line": 11,
+   "line": 12,
    "lines": [
-    11
+    12
    ],
    "from": "apps/operator",
    "to": "packages/academorix/api",
@@ -21880,9 +21880,12 @@
     "os:unknown"
    ],
    "names": [
+    "useOperatorPlatformGuides",
     "useSetOperatorRelease"
    ],
-   "toPaths": []
+   "toPaths": [
+    "packages/academorix/api/src/generated/hooks/assistant.ts"
+   ]
   },
   {
    "path": "apps/operator/src/screens/tenant-detail.tsx",
@@ -103470,6 +103473,30 @@
    ]
   },
   {
+   "path": "apps/operator/src/components/about-page.tsx",
+   "line": 3,
+   "lines": [
+    3
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
    "path": "apps/operator/src/components/academy-add-ons.tsx",
    "line": 12,
    "lines": [
@@ -103544,13 +103571,13 @@
   },
   {
    "path": "apps/operator/src/components/app-shell.tsx",
-   "line": 52,
+   "line": 54,
    "lines": [
-    52,
-    59,
-    60,
+    54,
+    61,
     62,
-    75
+    65,
+    78
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -103799,6 +103826,30 @@
    ],
    "names": [
     "useT"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/operator/src/components/rail-counts.tsx",
+   "line": 12,
+   "lines": [
+    12
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n"
    ],
    "toPaths": [
     "apps/operator/src/lib/i18n"
@@ -105653,9 +105704,10 @@
   },
   {
    "path": "apps/operator/src/screens/releases.tsx",
-   "line": 24,
+   "line": 25,
    "lines": [
-    24
+    25,
+    28
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -105669,10 +105721,12 @@
     "os:unknown"
    ],
    "names": [
-    "useEntryWords"
+    "useEntryWords",
+    "pastAnnouncements"
    ],
    "toPaths": [
-    "apps/operator/src/components/release-words"
+    "apps/operator/src/components/release-words",
+    "apps/operator/src/lib/whats-new"
    ]
   },
   {
@@ -137355,7 +137409,7 @@
    "linksIn": 1248,
    "sitesIn": 1440,
    "shellIn": 0,
-   "kernelOut": 2424,
+   "kernelOut": 2425,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",

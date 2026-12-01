@@ -478,6 +478,35 @@ export const STRINGS: Record<string, string> = {
   "Within one working day. Our working week is Monday to Friday.":
     "خلال يوم عمل واحد. أسبوع عملنا من الاثنين إلى الجمعة.",
   "Working days: Monday to Friday": "أيام العمل: من الاثنين إلى الجمعة",
+  // ACA-2941: the night-flight map on the Contact page (board ContactMap B).
+  "From the Emirates to academies everywhere": "من الإمارات إلى أكاديميات العالم",
+  "Academies anywhere in the world, with the apps and this site in 15 languages.":
+    "أكاديميات في أي مكان في العالم، والتطبيقات وهذا الموقع بـ 15 لغة.",
+  "Where we are: a flight map to our office in Dubai": "أين نحن: خريطة رحلة إلى مكتبنا في دبي",
+  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
+    "خريطة الخليج: مكتبنا في دبي، وبيانات الأكاديميات المخزّنة في الدوحة بقطر.",
+  "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
+    "خريطة رحلة من {origin}، منطقتك الزمنية، إلى مكتبنا في دبي، على بُعد {distance} كم.",
+  "Our office": "مكتبنا",
+  Doha: "الدوحة",
+  "Academy data stored": "تُخزَّن هنا بيانات الأكاديميات",
+  "Your time zone": "منطقتك الزمنية",
+  "Gulf time, GMT+4": "توقيت الخليج، GMT+4",
+  "Working day in Dubai": "يوم عمل في دبي",
+  "Weekend in Dubai: we reply on Monday": "عطلة نهاية الأسبوع في دبي: نردّ يوم الاثنين",
+  Destination: "الوجهة",
+  "Dubai, United Arab Emirates": "دبي، الإمارات العربية المتحدة",
+  "Time in Dubai": "الوقت في دبي",
+  "Your time": "وقتك",
+  "Ahead of you": "نسبقك بـ",
+  "Behind you": "نتأخر عنك بـ",
+  "Same time as you": "التوقيت نفسه",
+  "{n} h": "{n} س",
+  "{n} km": "{n} كم",
+  "Our reply": "ردّنا",
+  "Within one working day": "خلال يوم عمل واحد",
+  "The route starts from your device's time zone. It stays on your device.":
+    "يبدأ المسار من المنطقة الزمنية في جهازك، ولا يغادر جهازك.",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
   Night: "ليلي",
@@ -589,6 +618,7 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "From the Emirates to academies everywhere": "الإمارات",
   "Safety and privacy, whatever you asked": "أياً كان",
   "From the Emirates to the Gulf's academies": "الإمارات",
   "Building with our first academies in the Gulf": "الخليج",

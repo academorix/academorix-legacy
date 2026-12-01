@@ -79,7 +79,7 @@
    "files": 32,
    "source": 10,
    "tests": 8,
-   "lines": 5103,
+   "lines": 5301,
    "database": null,
    "tables": []
   },
@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21882,
+   "lines": 22058,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3019,
-   "source": 1087,
-   "tests": 158,
-   "lines": 300757,
+   "files": 3029,
+   "source": 1093,
+   "tests": 161,
+   "lines": 303454,
    "database": null,
    "tables": []
   },
@@ -1363,10 +1363,10 @@
     "os:integrations"
    ],
    "shell": false,
-   "files": 64,
-   "source": 46,
-   "tests": 13,
-   "lines": 8654,
+   "files": 67,
+   "source": 47,
+   "tests": 14,
+   "lines": 9753,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8046,
-    "source": 4073,
-    "tests": 1648,
-    "lines": 1203630
+    "files": 8059,
+    "source": 4080,
+    "tests": 1652,
+    "lines": 1207601
    },
    "care": {
     "files": 496,
@@ -2538,7 +2538,7 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249594
+    "lines": 249595
    },
    "pay": {
     "files": 103,
@@ -2556,7 +2556,7 @@
     "files": 4868,
     "source": 2570,
     "tests": 1372,
-    "lines": 713580
+    "lines": 713778
    },
    "shop": {
     "files": 69,
@@ -2675,10 +2675,10 @@
     "lines": 95486
    },
    "os:integrations": {
-    "files": 64,
-    "source": 46,
-    "tests": 13,
-    "lines": 8654
+    "files": 67,
+    "source": 47,
+    "tests": 14,
+    "lines": 9753
    },
    "os:marketing": {
     "files": 233,
@@ -2729,10 +2729,10 @@
     "lines": 82337
    },
    "os:unknown": {
-    "files": 14351,
-    "source": 7463,
-    "tests": 2899,
-    "lines": 2111704
+    "files": 14361,
+    "source": 7469,
+    "tests": 2902,
+    "lines": 2114775
    },
    "os:verification": {
     "files": 58,
@@ -2783,8 +2783,8 @@
     "sites": 107
    },
    "academorix": {
-    "links": 1795,
-    "sites": 2454
+    "links": 1796,
+    "sites": 2455
    },
    "care": {
     "links": 123,
@@ -110601,9 +110601,9 @@
   },
   {
    "path": "apps/web/components/land/shell/product-bar-client.tsx",
-   "line": 25,
+   "line": 24,
    "lines": [
-    25
+    24
    ],
    "from": "apps/web",
    "to": "apps/web",

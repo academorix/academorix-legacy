@@ -498919,7 +498919,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:150"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:173"
   },
   {
    "service": "wearables",

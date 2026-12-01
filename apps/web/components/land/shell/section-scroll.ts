@@ -15,7 +15,7 @@
  * the next Tab starts there.
  */
 
-import { STACK_EVENT, hideAfterFor, stackVar } from "./top-stack-state";
+import { STACK_EVENT, barRoom, hideAfterFor, pillGap, stackVar } from "./top-stack-state";
 
 /** Sent on `window` when a sub-nav scroll has ended (arrived or given up to the visitor). */
 export const NAV_SCROLL_END = "land:nav-scroll-end";
@@ -37,11 +37,13 @@ export function endNavScroll() {
 }
 
 /**
- * The height of the bar that stays stuck under the header while the page scrolls (the product bar,
- * an add-on page's navigation once it shows), else 0. A section reached by a link lands below it.
+ * The room of the bar that stays stuck under the header while the page scrolls (the product bar,
+ * an add-on page's navigation once it shows), else 0: the floating pill and the gap above and below
+ * it (`barRoom`, ACA-2939). A section reached by a link lands below it.
  */
 export function stuckStackHeight(): number {
-  return document.querySelector<HTMLElement>(".lk-pbar:not([aria-hidden])")?.offsetHeight ?? 0;
+  const bar = document.querySelector<HTMLElement>(".lk-pbar:not([aria-hidden])");
+  return bar ? barRoom(bar.offsetHeight, pillGap(bar)) : 0;
 }
 
 /** Whether a sub-nav scroll is running (the header's headroom and the scroll-spies hold still). */

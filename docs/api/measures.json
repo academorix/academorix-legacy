@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 51,
-  "sourceFiles": 2798,
-  "sourceLines": 607507,
-  "testFiles": 1733,
-  "testLines": 423561,
+  "sourceFiles": 2799,
+  "sourceLines": 607990,
+  "testFiles": 1734,
+  "testLines": 424175,
   "endpoints": 3071
  },
  "casts": {
@@ -223,14 +223,14 @@
   "can": 518,
   "coded": 5299,
   "defineEndpoint": 0,
-  "fromPublicId": 2141,
+  "fromPublicId": 2143,
   "guard": 2646,
   "idempotent": 828,
   "recordAudit": 727,
   "recordSystemAudit": 116,
   "requirePermission": 443,
   "tenantCaller": 1326,
-  "withTenant": 2257
+  "withTenant": 2259
  },
  "handlers": {
   "endpoints": 3071,
@@ -1718,8 +1718,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 5614,
-   "testLines": 2981,
+   "sourceLines": 6097,
+   "testLines": 3595,
    "casts": {
     "asAny": 0,
     "asNever": 84,
@@ -1730,14 +1730,14 @@
     "can": 2,
     "coded": 30,
     "defineEndpoint": 0,
-    "fromPublicId": 34,
+    "fromPublicId": 36,
     "guard": 13,
     "idempotent": 3,
     "recordAudit": 3,
     "recordSystemAudit": 6,
     "requirePermission": 1,
     "tenantCaller": 13,
-    "withTenant": 34
+    "withTenant": 36
    },
    "handlers": {
     "endpoints": 20,

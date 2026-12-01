@@ -14,6 +14,7 @@ const KEYS: ReadonlySet<string> = new Set([
   "auth.sign_out",
   "badge.set",
   "launcher.set_today",
+  "menu.set_commands",
   "menu.set_state",
   "menu.set_text",
   "menu.set_typing",
@@ -38,6 +39,7 @@ const EVENTS: ReadonlySet<string> = new Set([
   "desktop:navigate",
   "desktop:palette",
   "desktop:welcome",
+  "menu:command",
   "peripherals.scan",
 ]);
 

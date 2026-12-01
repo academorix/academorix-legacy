@@ -56,11 +56,13 @@ import { sessionKeychain } from "./functions/keychain.function.ts";
 import { guardStart, openThenSettle } from "./functions/pending-end.function.ts";
 import {
   appMenu,
+  dockRows,
   menuCommand,
   nextZoom,
   SIGNED_OUT,
   type MenuModel,
 } from "./functions/app-menu.function.ts";
+import { placed } from "./functions/command-list.function.ts";
 import { createLauncher, type LauncherPorts } from "./functions/launcher.function.ts";
 import {
   notifyMarker,
@@ -84,7 +86,7 @@ import {
   windowLabelOf,
   type KeyRelay,
 } from "./peripherals/index.ts";
-import type { MenuRow, MenuState, ShellPrefs } from "./types/shell.type.ts";
+import type { MenuRow, MenuState, ShellCommand, ShellPrefs } from "./types/shell.type.ts";
 import type { TrayEntry } from "./types/today.type.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -416,6 +418,8 @@ async function start(): Promise<void> {
 
   let menuLabels: Readonly<Record<string, string>> = {};
   let menuState: MenuState = SIGNED_OUT;
+  /** The commands the console's modules declared (ACA-2856), checked; dropped at sign-out. */
+  let commands: readonly ShellCommand[] = [];
   let typing = false;
   const menuModel = (): MenuModel => ({
     platform: process.platform,
@@ -424,6 +428,7 @@ async function start(): Promise<void> {
     labels: menuLabels,
     typing,
     testing,
+    commands,
   });
   const nativeRow = (row: MenuRow): MenuItemConstructorOptions => {
     switch (row.kind) {
@@ -449,6 +454,19 @@ async function start(): Promise<void> {
     }));
     Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   };
+  /** The window menu, then the menu bar and the Dock menu from the same command list (signed in only). */
+  const applyCommands = () => {
+    applyMenu();
+    const model = menuModel();
+    launcher.setCommands(
+      placed(model.commands, "tray", model.state.signedIn).map((c) => ({
+        id: c.id,
+        label: c.label,
+      })),
+    );
+    if (process.platform === "darwin")
+      app.dock?.setMenu(Menu.buildFromTemplate(dockRows(model).map(nativeRow)));
+  };
   function runMenu(id: string): void {
     const command = menuCommand(id, menuModel());
     const contents = main && !main.isDestroyed() ? main.webContents : null;
@@ -456,6 +474,11 @@ async function start(): Promise<void> {
       case "page":
         reveal();
         send("desktop:menu", command.id);
+        return;
+      case "command":
+        // Only the id goes back; the console runs the command (or nothing, for an id it no longer has).
+        reveal();
+        send("menu:command", command.id);
         return;
       case "reload":
         contents?.reload();
@@ -559,8 +582,9 @@ async function start(): Promise<void> {
           launcher.clear();
           // Signed out, the menu offers nothing that needs a session and the badge clears, even if the page reloads.
           menuState = SIGNED_OUT;
+          commands = [];
           unread = 0;
-          applyMenu();
+          applyCommands();
           showBadge();
         },
       }),
@@ -596,10 +620,15 @@ async function start(): Promise<void> {
           setState: (state) => {
             menuState = state;
             if (!state.signedIn) {
+              commands = [];
               unread = 0;
               showBadge();
             }
-            applyMenu();
+            applyCommands();
+          },
+          setCommands: (list) => {
+            commands = list;
+            applyCommands();
           },
           setTyping: (now) => {
             if (now === typing) return;

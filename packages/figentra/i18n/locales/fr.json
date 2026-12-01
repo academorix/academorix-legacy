@@ -12845,6 +12845,7 @@
   "console.shortcuts.singleKeyOff.open": "Ouvrir les préférences",
   "console.shortcuts.singleKeyOff.title": "Les raccourcis à une touche sont désactivés",
   "console.shortcuts.title": "Raccourcis clavier",
+  "console.commands.today": "Programme du jour",
   "console.signIn.chooseAnAcademy": "Choisir une académie",
   "console.signup.academy.country": "Pays",
   "console.signup.academy.countryGroup.gcc": "Autres pays du CCG",

@@ -33,6 +33,7 @@ pnpm --filter @academorix/desktop lint
 | Data | Where | Notes |
 | --- | --- | --- |
 | Session token (bearer) + "to be ended" marker | OS keychain: service = app id (`app.academorix.desktop.staging`, at cutover `app.academorix.console`), accounts `session-token`, `session-ending` | never on disk; deleted on sign-out (ended or wiped under the sign-out rule); sent only as the bearer to the build's API origin |
+| Modules' commands (`menu.set_commands`: id, catalogue label, placement, shortcut id) | main-process memory only | catalogue words, never a name; dropped at sign-out and quit |
 | Menu bar "today" model (session times + team names, counts of what waits for you) | main-process memory only | from the console's existing API reads; never a child's name; dropped at sign-out, when the flag is off, and at quit |
 | First-run welcome marker (`welcomed`, empty), notifications marker (`notify-asked`, empty) and shell preferences (`shell-prefs.json`: tray, badge, sounds) | Electron userData dir | no personal data; same names and defaults as the Tauri shell; never in web storage |
 | Desk device settings (`peripherals.json`: which devices, drivers, printer addresses, drawer pin, scanner timing) | Electron userData dir | device-local settings, no personal data and no secret; all off when missing or malformed |

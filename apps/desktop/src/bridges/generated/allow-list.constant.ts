@@ -14,6 +14,7 @@ export type BridgeKey =
   | "auth.sign_out"
   | "badge.set"
   | "launcher.set_today"
+  | "menu.set_commands"
   | "menu.set_state"
   | "menu.set_text"
   | "menu.set_typing"
@@ -41,6 +42,7 @@ export const BRIDGE_KEYS: readonly BridgeKey[] = [
   "auth.sign_out",
   "badge.set",
   "launcher.set_today",
+  "menu.set_commands",
   "menu.set_state",
   "menu.set_text",
   "menu.set_typing",
@@ -69,6 +71,7 @@ export const BRIDGE_WINDOWS: Readonly<Record<BridgeKey, readonly WindowLabel[]>>
   "auth.sign_out": ["main"],
   "badge.set": ["main"],
   "launcher.set_today": ["main"],
+  "menu.set_commands": ["main"],
   "menu.set_state": ["main"],
   "menu.set_text": ["main"],
   "menu.set_typing": ["main"],
@@ -94,6 +97,7 @@ export type DesktopEvent =
   | "desktop:navigate"
   | "desktop:palette"
   | "desktop:welcome"
+  | "menu:command"
   | "peripherals.scan";
 
 export const DESKTOP_EVENTS: Readonly<Record<DesktopEvent, readonly WindowLabel[]>> = {
@@ -101,5 +105,6 @@ export const DESKTOP_EVENTS: Readonly<Record<DesktopEvent, readonly WindowLabel[
   "desktop:navigate": ["main"],
   "desktop:palette": ["main"],
   "desktop:welcome": ["main"],
+  "menu:command": ["main"],
   "peripherals.scan": ["main"],
 };

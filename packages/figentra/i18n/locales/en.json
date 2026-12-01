@@ -15479,6 +15479,7 @@
   "console.shortcuts.selectAll": "Select every row in the list",
   "console.shortcuts.sidebar": "Collapse or expand the sidebar",
   "console.shortcuts.title": "Keyboard shortcuts",
+  "console.commands.today": "Today's schedule",
   "console.shortcuts.group.general": "General",
   "console.shortcuts.group.navigation": "Go to",
   "console.shortcuts.group.lists": "Lists and rows",

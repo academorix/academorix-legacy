@@ -1,11 +1,14 @@
 // Academorix file contract:
 // Purpose: the desktop layer in the Electron app: each Tauri shell command the console sends becomes its Electron bridge key
 //          (`invokeShell`), the commands whose answer the console reads have typed helpers that check main's answer, and
-//          the shell's events (menu clicks, "show welcome again", links) reach the console the same way as in Tauri.
+//          the shell's events (menu clicks, "show welcome again", links) reach the console the same way as in Tauri; the
+//          modules' commands go to the native menus through `menu.set_commands` and come back as `menu:command` (ACA-2856).
 // Boundary: desktop-only (build/desktop.ts DESKTOP_ONLY_SOURCES); callers guard with __DESKTOP__ so the web build drops it.
 //           Names come from desktop-bridge.generated.ts; main checks every call again (sender, window, input).
 // Runtime: the console inside the Electron desktop app.
 // Governing contract: apps/desktop/README.md ("The desktop layer", "The bridge"); ACA-1201; ACA-2835.
+
+import type { NativeCommand } from "@academorix/domain";
 
 import type { DesktopBridgeKey } from "./desktop-bridge.generated";
 import { navigatePath } from "./electron-launcher-model";
@@ -157,6 +160,25 @@ export function listenElectronMenu(onItem: (id: string) => void): () => void {
   if (!shell) return () => {};
   return shell.on("desktop:menu", (payload) => {
     if (typeof payload === "string") onItem(payload);
+  });
+}
+
+/**
+ * The modules' commands for the native menus (ACA-2856, `menu.set_commands`): the list the command registry built, already
+ * checked with the contract's zod schema; main checks it again and answers a click with `menu:command`.
+ */
+export function electronSetCommands(items: readonly NativeCommand[]): void {
+  void electronShell()
+    ?.invoke("menu.set_commands", { items })
+    .catch(() => undefined);
+}
+
+/** A click on one of those commands (`menu:command`): its id, nothing else; the returned function stops listening. */
+export function listenElectronCommands(onCommand: (id: string) => void): () => void {
+  const shell = electronShell();
+  if (!shell) return () => {};
+  return shell.on("menu:command", (payload) => {
+    if (typeof payload === "string") onCommand(payload);
   });
 }
 

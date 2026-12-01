@@ -167,6 +167,13 @@ GitHub-hosted runners remain only for:
 - the staging secrets presence check (`secrets-doctor.yml` `staging`), the infra drift plan, `content-import`,
   `seed-staging`, and changesets `version` when `CI_RUNNER` is unset.
 
+**The help centre deploy (t5d, ACA-2696).** `frontends.yml` `deploy` also builds the help centre (target `docs`, and
+`all`). Its checkout takes the whole history (`fetch-depth: 0`): the help centre's review gate proves each excused
+page on main's history (`apps/academorix/docs/src/functions/publish-excused.json`, CTO ruling 29 Nov 2026). This land
+does that on `ubuntu-latest`. The `acx-deploy` switch pull request moves the docs deploy with the other deploys (it is
+the same job) and keeps `fetch-depth: 0`; the ephemeral runner wipes its workspace, so every deploy clones the full
+history there too. `deploy-runner.test.mjs` pins the checkout.
+
 **Security rules (binding; `packages/academorix/cli/__tests__/ci/deploy-runner.test.mjs` pins them):**
 
 1. Only a deploy job may target `acx-deploy`. No test, e2e, scan, lint, pull-request or Dependabot job ever does: not

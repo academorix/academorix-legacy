@@ -184,6 +184,11 @@ jobs:
       # Dev follows integrate/launch only once the box gate passed on the commit (the box-gate job above; t5: no
       # wait for ci.yml "verify", which runs by hand on our runners only).
       - uses: actions/checkout@v7
+        with:
+          # The help centre (target docs, and all) is built in this job: its review gate reads each excused page's
+          # history (apps/academorix/docs/src/functions/publish-excused.json, CTO ruling 29 Nov 2026) and proves it on main,
+          # so the job needs the whole history (CI trim t5d, ACA-2696). The acx-deploy switch pull request keeps it.
+          fetch-depth: 0
       - id: guard
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then

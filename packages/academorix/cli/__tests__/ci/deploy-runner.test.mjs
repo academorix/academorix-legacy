@@ -294,3 +294,15 @@ test("the runbook: dedicated user, ephemeral, label only, token never in a file,
   // The unit and the scripts read the token from a file; no token-shaped value is ever written in the runbook.
   assert.doesNotMatch(s, /--token [A-Z0-9]{20,}/);
 });
+
+test("t5d: the frontends deploy, which builds the help centre, checks out the whole history on either state of the line", () => {
+  // The help centre's review gate (ACA-2696; CTO ruling 29 Nov 2026) proves each excused page on main's history, so a
+  // shallow clone would refuse every excuse. The job takes the deploy line, so the acx-deploy switch moves it as is.
+  const job = wf["frontends.yml"].jobs.deploy;
+  assert.equal(job["runs-on"], DEPLOY_RUNNER_EXPR);
+  const checkouts = job.steps.filter((st) => String(st.uses ?? "").startsWith("actions/checkout@"));
+  assert.equal(checkouts.length, 1);
+  assert.equal(checkouts[0].with?.["fetch-depth"], 0);
+  const md = readFileSync(join(repo, "apps/academorix/docs/src/internal/runbooks/ci.md"), "utf8");
+  assert.match(md, /The help centre deploy \(t5d, ACA-2696\)/);
+});

@@ -330,6 +330,7 @@ preconditions.
 | P8 | **A new legal and consent version for the UAE, and the 14-day notice (ruling R1).** The storage words of the family consent, the privacy policy, the DPA and the trust page do not follow the profile, so moving production's storage from Doha to the UAE needs the UAE legal set (`uae-draft`, written by r1 from v2.2 with only the storage facts changed, pending review) approved and made live as a new version, a new family consent version, and the academies' 14-day written notice sent before the move starts. Whether guardians re-consent or get notice is decided at switch time | the new versions are live, the notice was sent at least 14 days before the window, the re-consent or notice decision is recorded | the owner and the privacy lead (Qossai reviews the UAE diff list); r1 writes the draft set | FIG-92 |
 | P9 | **Hotfix #6 merged on `main`** (consent given by an athlete's own login; CTO cutover rule, ~15:25Z). Production does not restart on AWS or on Google Cloud before it | merged on `main` and in the commit deployed in step 3 | the hotfix lane; landed by Lukas | hotfix #6 |
 | P10 | **The residency profile (FIG-92 r1) landed.** `staging-aws` and `prod-aws` carry the AWS profile (me-central-1, "United Arab Emirates" / "UAE", no city), `production-gcp` and `staging-gcp` the GCP profile ("Doha, Qatar"); every non-legal place that states where data is stored reads it; the planted test proves a wrong profile cannot state the wrong country; the residency-switch runbook (both directions) exists | landed on `development` and in the commit deployed in step 3 | FIG-92 r1 (HIGH; its flag is named by r1) | FIG-92 |
+| P11 | **The production AI provider matches legal v2.2.** Before production serves traffic again, read the production AI provider setting (ACA-2391: GLM-5 on Bedrock, set by a direct DB write on 26 Nov) and set it to a route that matches legal v2.2 (Bedrock in eu-west-1, Ireland), or switch AI off. The CTO runs that production read and change with the owner's word, at cutover (CTO 1 Dec ~21:20Z) | the production setting read and recorded (provider, model, region; no personal data), and either an eu-west-1 route or AI off | the CTO, owner's word | ACA-2391, FIG-92 |
 
 #### 4.2 Steps
 
@@ -345,7 +346,7 @@ preconditions.
    bucket copy, the journal replay (P2), the URL rewrite (P7). The rehearsal's timings set the production
    window.
 3. **Production, in a write-freeze window** announced in advance (status page, academies; the academies'
-   14-day written notice of P8 sent first), once P1 to P10 are done:
+   14-day written notice of P8 sent first), once P1 to P11 are done:
    - maintenance mode on for the console, Ops and Oversight hosts (the edge switch, ACA-2928), and the API
      write freeze on for production-gcp (P2); the status page says that everyone signs in again afterwards;
    - Pub/Sub backlogs at zero; crons paused except the safety crons (P2);

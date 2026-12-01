@@ -1,0 +1,53 @@
+// Academorix file contract:
+// Purpose: the Android build of the `DeskReceiptPrinter` Expo module: it compiles the module and only the vendor
+//          families the config plugin links (`academorix.receiptPrinter.vendors` in gradle.properties), and declares
+//          only their SDKs, fetched from the vendor at build time.
+// Boundary: build configuration only. No vendor binary or source lives in this repository. Star and Sunmi come from
+//           Maven Central at the pinned versions below (provenance in the commit that pinned them); Epson and PAX from
+//           the coordinate and repository the plugin options give (the vendors' portals, under their terms: owner
+//           steps). A linked family without an artefact fails the build loudly. No family linked (every build but the
+//           desk printer profile) compiles the module alone, and every call rejects.
+// Runtime: android
+// Governing contract: ACA-2792 wave h4 (pinned native deps with provenance); ADR 0052 (copied from Stackra
+//                     native-receipt-printer `android/build.gradle`, see NOTICE).
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'app.academorix.receiptprinter'
+version = '1.0.0'
+
+/** The families the app links, from the config plugin. */
+def vendors = (findProperty('academorix.receiptPrinter.vendors') ?: '')
+  .toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+
+/** Each family's SDK: the plugin's coordinate, else the pinned Maven Central default. Not certified on a device. */
+def defaultArtifacts = [
+  star: 'com.starmicronics:stario10:1.8.0',
+  sunmi: 'com.sunmi:printerlibrary:1.0.23',
+]
+def artifactOf = { String vendor ->
+  def coordinate = findProperty("academorix.receiptPrinter.${vendor}Artifact") ?: defaultArtifacts[vendor]
+  if (coordinate == null) {
+    throw new GradleException("DeskReceiptPrinter: set android.${vendor}.coordinate in the plugin options to link ${vendor}")
+  }
+  return coordinate.toString()
+}
+
+android {
+  namespace "app.academorix.receiptprinter"
+  // expo-module-gradle-plugin reads these; without them Gradle fails configuring the project.
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets {
+    main {
+      vendors.each { vendor -> java.srcDirs += "src/${vendor}/java" }
+    }
+  }
+}
+
+dependencies {
+  vendors.each { vendor -> implementation artifactOf(vendor) }
+}

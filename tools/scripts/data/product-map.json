@@ -30,10 +30,24 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2335,
-   "source": 1719,
-   "tests": 500,
-   "lines": 420410,
+   "files": 2439,
+   "source": 1787,
+   "tests": 534,
+   "lines": 431843,
+   "database": null,
+   "tables": []
+  },
+  {
+   "id": "apps/desktop",
+   "kind": "app",
+   "name": "@academorix/desktop",
+   "product": null,
+   "labels": [],
+   "shell": false,
+   "files": 117,
+   "source": 64,
+   "tests": 35,
+   "lines": 10658,
    "database": null,
    "tables": []
   },
@@ -46,10 +60,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 223,
-   "source": 48,
-   "tests": 3,
-   "lines": 4132,
+   "files": 232,
+   "source": 56,
+   "tests": 4,
+   "lines": 5190,
    "database": null,
    "tables": []
   },
@@ -62,10 +76,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 25,
-   "source": 6,
-   "tests": 6,
-   "lines": 2623,
+   "files": 29,
+   "source": 8,
+   "tests": 7,
+   "lines": 3545,
    "database": null,
    "tables": []
   },
@@ -78,10 +92,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 1567,
-   "source": 1069,
-   "tests": 301,
-   "lines": 157673,
+   "files": 1699,
+   "source": 1125,
+   "tests": 337,
+   "lines": 165670,
    "database": null,
    "tables": []
   },
@@ -94,10 +108,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 356,
-   "source": 243,
-   "tests": 97,
-   "lines": 71278,
+   "files": 394,
+   "source": 265,
+   "tests": 113,
+   "lines": 78613,
    "database": null,
    "tables": []
   },
@@ -124,7 +138,7 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 89,
+   "files": 90,
    "source": 69,
    "tests": 11,
    "lines": 7922,
@@ -188,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2928,
-   "source": 1024,
-   "tests": 138,
-   "lines": 275891,
+   "files": 2932,
+   "source": 1026,
+   "tests": 140,
+   "lines": 276233,
    "database": null,
    "tables": []
   },
@@ -202,7 +216,7 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 6,
+   "files": 7,
    "source": 0,
    "tests": 0,
    "lines": 0,
@@ -234,7 +248,7 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 25,
+   "files": 26,
    "source": 2,
    "tests": 2,
    "lines": 747,
@@ -264,7 +278,7 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 16,
+   "files": 17,
    "source": 0,
    "tests": 0,
    "lines": 0,
@@ -283,7 +297,7 @@
    "files": 44,
    "source": 22,
    "tests": 4,
-   "lines": 6045,
+   "lines": 6050,
    "database": null,
    "tables": []
   },
@@ -296,10 +310,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 699,
-   "source": 320,
+   "files": 714,
+   "source": 329,
    "tests": 105,
-   "lines": 82202,
+   "lines": 85160,
    "database": null,
    "tables": []
   },
@@ -342,10 +356,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 628,
-   "source": 368,
-   "tests": 248,
-   "lines": 145387,
+   "files": 645,
+   "source": 374,
+   "tests": 259,
+   "lines": 151572,
    "database": null,
    "tables": []
   },
@@ -359,10 +373,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 66,
-   "source": 55,
+   "files": 67,
+   "source": 56,
    "tests": 5,
-   "lines": 20570,
+   "lines": 20809,
    "database": null,
    "tables": []
   },
@@ -392,7 +406,7 @@
    "files": 32,
    "source": 15,
    "tests": 12,
-   "lines": 4144,
+   "lines": 4225,
    "database": null,
    "tables": []
   },
@@ -409,6 +423,20 @@
    "source": 274,
    "tests": 119,
    "lines": 124194,
+   "database": null,
+   "tables": []
+  },
+  {
+   "id": "packages/academorix/peripherals",
+   "kind": "package",
+   "name": "@academorix/peripherals",
+   "product": null,
+   "labels": [],
+   "shell": false,
+   "files": 166,
+   "source": 100,
+   "tests": 59,
+   "lines": 6090,
    "database": null,
    "tables": []
   },
@@ -484,7 +512,7 @@
    "files": 25,
    "source": 16,
    "tests": 4,
-   "lines": 4926,
+   "lines": 5142,
    "database": null,
    "tables": []
   },
@@ -500,7 +528,7 @@
    "files": 29,
    "source": 19,
    "tests": 5,
-   "lines": 1554,
+   "lines": 1569,
    "database": null,
    "tables": []
   },
@@ -594,7 +622,7 @@
    "files": 88,
    "source": 36,
    "tests": 25,
-   "lines": 9705,
+   "lines": 9428,
    "database": null,
    "tables": []
   },
@@ -703,10 +731,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 113,
+   "files": 114,
    "source": 35,
-   "tests": 35,
-   "lines": 9541,
+   "tests": 36,
+   "lines": 9588,
    "database": null,
    "tables": []
   },
@@ -738,7 +766,7 @@
    "files": 11,
    "source": 1,
    "tests": 0,
-   "lines": 42,
+   "lines": 55,
    "database": null,
    "tables": []
   },
@@ -902,10 +930,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 165,
-   "source": 80,
+   "files": 166,
+   "source": 81,
    "tests": 58,
-   "lines": 39210,
+   "lines": 39323,
    "database": "people",
    "tables": [
     "athlete_consents",
@@ -1001,7 +1029,7 @@
    "files": 30,
    "source": 17,
    "tests": 8,
-   "lines": 2181,
+   "lines": 2182,
    "database": "structure",
    "tables": [
     "structure_branches",
@@ -1052,7 +1080,7 @@
    "files": 41,
    "source": 24,
    "tests": 10,
-   "lines": 5420,
+   "lines": 5422,
    "database": "documents",
    "tables": [
     "doc_records",
@@ -1072,10 +1100,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 50,
-   "source": 25,
+   "files": 51,
+   "source": 26,
    "tests": 15,
-   "lines": 5383,
+   "lines": 5413,
    "database": "medical",
    "tables": [
     "card_prompts",
@@ -1097,10 +1125,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 119,
-   "source": 49,
-   "tests": 51,
-   "lines": 24329,
+   "files": 122,
+   "source": 51,
+   "tests": 52,
+   "lines": 24583,
    "database": "safety",
    "tables": [
     "access_log",
@@ -1139,7 +1167,7 @@
    "files": 125,
    "source": 76,
    "tests": 26,
-   "lines": 21662,
+   "lines": 21506,
    "database": "development",
    "tables": [
     "assessments",
@@ -1307,10 +1335,10 @@
     "os:integrations"
    ],
    "shell": false,
-   "files": 59,
-   "source": 43,
-   "tests": 11,
-   "lines": 7517,
+   "files": 61,
+   "source": 44,
+   "tests": 12,
+   "lines": 7899,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1369,7 +1397,7 @@
    "files": 226,
    "source": 107,
    "tests": 64,
-   "lines": 64017,
+   "lines": 64018,
    "database": "marketing",
    "tables": [
     "audiences",
@@ -1446,10 +1474,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 62,
-   "source": 32,
+   "files": 63,
+   "source": 33,
    "tests": 18,
-   "lines": 9657,
+   "lines": 9685,
    "database": "messaging",
    "tables": [
     "inbound_dead_letters",
@@ -1514,16 +1542,28 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 223,
-   "source": 118,
-   "tests": 69,
-   "lines": 36174,
+   "files": 403,
+   "source": 210,
+   "tests": 140,
+   "lines": 88247,
    "database": "assistant",
    "tables": [
     "ai_drafts",
     "ai_feedback",
+    "assistant_ai_client_blocks",
+    "assistant_ai_policies",
+    "assistant_ai_policy_ceilings",
+    "assistant_approval_sets",
+    "assistant_brief_runs",
+    "assistant_brief_schedules",
+    "assistant_channel_consents",
+    "assistant_channel_links",
+    "assistant_channel_providers",
+    "assistant_channel_routes",
     "assistant_connector_grants",
+    "assistant_connector_switches",
     "assistant_messages",
+    "assistant_outside_approvals",
     "assistant_platform_guides",
     "assistant_requests",
     "assistant_saved_guides",
@@ -1578,10 +1618,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 218,
-   "source": 117,
-   "tests": 80,
-   "lines": 33873,
+   "files": 221,
+   "source": 119,
+   "tests": 81,
+   "lines": 34229,
    "database": null,
    "tables": []
   },
@@ -1595,10 +1635,10 @@
     "os:pricing"
    ],
    "shell": false,
-   "files": 320,
-   "source": 152,
-   "tests": 109,
-   "lines": 72402,
+   "files": 327,
+   "source": 156,
+   "tests": 111,
+   "lines": 73918,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -1671,6 +1711,7 @@
     "shop_stocktakes",
     "stripe_customers",
     "stripe_events",
+    "terminal_locations",
     "walk_in_payers",
     "zatca_credentials",
     "zatca_profiles",
@@ -1785,16 +1826,18 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 134,
-   "source": 51,
-   "tests": 51,
-   "lines": 24390,
+   "files": 143,
+   "source": 55,
+   "tests": 55,
+   "lines": 26824,
    "database": "ai",
    "tables": [
+    "ai_channel_costs",
     "ai_credit_alerts",
     "ai_credit_holds",
     "ai_external_usage",
     "ai_member_caps",
+    "ai_outside_calls",
     "ai_platform_budget_alerts",
     "ai_platform_spend",
     "ai_platform_usage",
@@ -1814,10 +1857,10 @@
     "os:audit"
    ],
    "shell": false,
-   "files": 30,
-   "source": 17,
-   "tests": 9,
-   "lines": 3040,
+   "files": 34,
+   "source": 19,
+   "tests": 11,
+   "lines": 4955,
    "database": "audit",
    "tables": [
     "audit_events",
@@ -1833,10 +1876,10 @@
     "os:settings"
    ],
    "shell": false,
-   "files": 70,
-   "source": 30,
-   "tests": 32,
-   "lines": 14396,
+   "files": 73,
+   "source": 32,
+   "tests": 33,
+   "lines": 14787,
    "database": "config",
    "tables": [
     "deploy_roll_retires",
@@ -1861,10 +1904,10 @@
     "os:files"
    ],
    "shell": false,
-   "files": 129,
+   "files": 130,
    "source": 64,
-   "tests": 49,
-   "lines": 23044,
+   "tests": 50,
+   "lines": 23142,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -1886,7 +1929,7 @@
    "files": 25,
    "source": 15,
    "tests": 6,
-   "lines": 2694,
+   "lines": 2696,
    "database": "forms",
    "tables": [
     "form_assignments",
@@ -1928,10 +1971,10 @@
     "os:security-center"
    ],
    "shell": false,
-   "files": 295,
-   "source": 143,
-   "tests": 108,
-   "lines": 52086,
+   "files": 319,
+   "source": 159,
+   "tests": 114,
+   "lines": 60025,
    "database": "identity",
    "tables": [
     "account",
@@ -1951,6 +1994,10 @@
     "jwks",
     "known_devices",
     "memberships",
+    "oauth_clients",
+    "oauth_codes",
+    "oauth_grants",
+    "oauth_tokens",
     "operator_recovery_requests",
     "operator_sign_in_requests",
     "passkey",
@@ -2003,15 +2050,17 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 193,
-   "source": 91,
-   "tests": 71,
-   "lines": 37781,
+   "files": 205,
+   "source": 96,
+   "tests": 77,
+   "lines": 42534,
    "database": "notifications",
    "tables": [
     "academy_defaults",
     "announcement_reads",
     "announcements",
+    "assistant_whatsapp_contacts",
+    "assistant_whatsapp_inbound",
     "background_jobs",
     "contact_members",
     "deliveries",
@@ -2074,7 +2123,7 @@
    "files": 27,
    "source": 17,
    "tests": 6,
-   "lines": 2866,
+   "lines": 2868,
    "database": "onboarding",
    "tables": [
     "journey_runs",
@@ -2130,7 +2179,7 @@
    "files": 48,
    "source": 23,
    "tests": 18,
-   "lines": 6789,
+   "lines": 6816,
    "database": "settings",
    "tables": [
     "global_history",
@@ -2151,10 +2200,10 @@
     "os:support-onboarding"
    ],
    "shell": false,
-   "files": 142,
-   "source": 73,
-   "tests": 53,
-   "lines": 24297,
+   "files": 155,
+   "source": 80,
+   "tests": 58,
+   "lines": 26348,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2169,6 +2218,7 @@
     "ops_proposals",
     "platform_incident_updates",
     "platform_incidents",
+    "sales_leads",
     "support_file_requests",
     "support_grants",
     "support_ticket_messages",
@@ -2186,10 +2236,10 @@
     "os:compliance-privacy"
    ],
    "shell": false,
-   "files": 382,
-   "source": 186,
-   "tests": 125,
-   "lines": 85606,
+   "files": 395,
+   "source": 193,
+   "tests": 130,
+   "lines": 87420,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2257,10 +2307,10 @@
     "os:verification"
    ],
    "shell": false,
-   "files": 52,
-   "source": 31,
-   "tests": 12,
-   "lines": 8922,
+   "files": 58,
+   "source": 34,
+   "tests": 14,
+   "lines": 11770,
    "database": "verification",
    "tables": [
     "requirement_decisions",
@@ -2286,7 +2336,7 @@
    "files": 29,
    "source": 18,
    "tests": 7,
-   "lines": 2176,
+   "lines": 2178,
    "database": "wallet",
    "tables": [
     "wallet_passes"
@@ -2345,10 +2395,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 24,
-   "source": 17,
-   "tests": 4,
-   "lines": 2658,
+   "files": 28,
+   "source": 20,
+   "tests": 5,
+   "lines": 3914,
    "database": null,
    "tables": []
   },
@@ -2375,7 +2425,7 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 22,
+   "files": 23,
    "source": 9,
    "tests": 6,
    "lines": 2328,
@@ -2402,16 +2452,16 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 7269,
-    "source": 3633,
-    "tests": 1392,
-    "lines": 1061555
+    "files": 7752,
+    "source": 3888,
+    "tests": 1554,
+    "lines": 1142248
    },
    "care": {
-    "files": 471,
-    "source": 256,
-    "tests": 115,
-    "lines": 76181
+    "files": 476,
+    "source": 259,
+    "tests": 117,
+    "lines": 76613
    },
    "community": {
     "files": 220,
@@ -2426,10 +2476,10 @@
     "lines": 26468
    },
    "desk": {
-    "files": 331,
-    "source": 130,
-    "tests": 58,
-    "lines": 31256
+    "files": 338,
+    "source": 134,
+    "tests": 61,
+    "lines": 32638
    },
    "id": {
     "files": 39,
@@ -2444,10 +2494,10 @@
     "lines": 250240
    },
    "pay": {
-    "files": 100,
-    "source": 42,
-    "tests": 12,
-    "lines": 11812
+    "files": 103,
+    "source": 44,
+    "tests": 13,
+    "lines": 12139
    },
    "planner": {
     "files": 16,
@@ -2456,10 +2506,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4492,
-    "source": 2370,
-    "tests": 1230,
-    "lines": 613535
+    "files": 4609,
+    "source": 2435,
+    "tests": 1273,
+    "lines": 649495
    },
    "shop": {
     "files": 69,
@@ -2471,13 +2521,13 @@
     "files": 179,
     "source": 121,
     "tests": 25,
-    "lines": 25354
+    "lines": 25355
    },
    "sites": {
     "files": 742,
     "source": 393,
     "tests": 112,
-    "lines": 135941
+    "lines": 135942
    },
    "studio": {
     "files": 313,
@@ -2486,10 +2536,10 @@
     "lines": 62722
    },
    "unplaced": {
-    "files": 471,
-    "source": 273,
-    "tests": 108,
-    "lines": 59122
+    "files": 758,
+    "source": 437,
+    "tests": 202,
+    "lines": 75951
    },
    "venue": {
     "files": 350,
@@ -2498,10 +2548,10 @@
     "lines": 79648
    },
    "vision": {
-    "files": 401,
-    "source": 157,
+    "files": 399,
+    "source": 155,
     "tests": 93,
-    "lines": 60943
+    "lines": 60767
    },
    "workforce": {
     "files": 33,
@@ -2512,16 +2562,16 @@
   },
   "labels": {
    "billing": {
-    "files": 715,
-    "source": 347,
-    "tests": 238,
-    "lines": 160358
+    "files": 735,
+    "source": 358,
+    "tests": 245,
+    "lines": 163688
    },
    "notify": {
-    "files": 410,
-    "source": 243,
-    "tests": 116,
-    "lines": 85871
+    "files": 424,
+    "source": 250,
+    "tests": 122,
+    "lines": 90889
    },
    "os:access": {
     "files": 108,
@@ -2536,10 +2586,10 @@
     "lines": 8815
    },
    "os:audit": {
-    "files": 55,
-    "source": 33,
-    "tests": 13,
-    "lines": 7966
+    "files": 59,
+    "source": 35,
+    "tests": 15,
+    "lines": 10097
    },
    "os:collaboration": {
     "files": 47,
@@ -2548,10 +2598,10 @@
     "lines": 5452
    },
    "os:compliance-privacy": {
-    "files": 341,
-    "source": 165,
-    "tests": 105,
-    "lines": 75985
+    "files": 351,
+    "source": 170,
+    "tests": 109,
+    "lines": 77392
    },
    "os:devices": {
     "files": 70,
@@ -2563,37 +2613,37 @@
     "files": 292,
     "source": 151,
     "tests": 76,
-    "lines": 71170
+    "lines": 71173
    },
    "os:files": {
-    "files": 129,
+    "files": 130,
     "source": 64,
-    "tests": 49,
-    "lines": 23044
+    "tests": 50,
+    "lines": 23142
    },
    "os:identity": {
-    "files": 332,
-    "source": 164,
-    "tests": 118,
-    "lines": 55691
+    "files": 356,
+    "source": 180,
+    "tests": 124,
+    "lines": 63630
    },
    "os:integrations": {
-    "files": 59,
-    "source": 43,
-    "tests": 11,
-    "lines": 7517
+    "files": 61,
+    "source": 44,
+    "tests": 12,
+    "lines": 7899
    },
    "os:marketing": {
     "files": 226,
     "source": 107,
     "tests": 64,
-    "lines": 64017
+    "lines": 64018
    },
    "os:pricing": {
-    "files": 281,
-    "source": 127,
-    "tests": 97,
-    "lines": 65379
+    "files": 288,
+    "source": 131,
+    "tests": 99,
+    "lines": 66895
    },
    "os:scheduling-calendar": {
     "files": 252,
@@ -2602,22 +2652,22 @@
     "lines": 52369
    },
    "os:security-center": {
-    "files": 295,
-    "source": 143,
-    "tests": 108,
-    "lines": 52086
+    "files": 319,
+    "source": 159,
+    "tests": 114,
+    "lines": 60025
    },
    "os:settings": {
-    "files": 135,
-    "source": 62,
-    "tests": 53,
-    "lines": 22696
+    "files": 138,
+    "source": 64,
+    "tests": 54,
+    "lines": 23114
    },
    "os:support-onboarding": {
-    "files": 167,
-    "source": 89,
-    "tests": 58,
-    "lines": 26893
+    "files": 180,
+    "source": 96,
+    "tests": 63,
+    "lines": 28946
    },
    "os:tasks-approvals": {
     "files": 59,
@@ -2626,22 +2676,22 @@
     "lines": 9473
    },
    "os:tenancy": {
-    "files": 341,
-    "source": 165,
-    "tests": 105,
-    "lines": 75985
+    "files": 351,
+    "source": 170,
+    "tests": 109,
+    "lines": 77392
    },
    "os:unknown": {
-    "files": 13428,
-    "source": 6952,
-    "tests": 2581,
-    "lines": 1931719
+    "files": 13946,
+    "source": 7223,
+    "tests": 2759,
+    "lines": 2023664
    },
    "os:verification": {
-    "files": 52,
-    "source": 31,
-    "tests": 12,
-    "lines": 8922
+    "files": 58,
+    "source": 34,
+    "tests": 14,
+    "lines": 11770
    },
    "os:webhooks": {
     "files": 27,
@@ -2656,42 +2706,42 @@
     "lines": 847
    },
    "registry": {
-    "files": 127,
-    "source": 78,
-    "tests": 30,
-    "lines": 17051
+    "files": 133,
+    "source": 81,
+    "tests": 32,
+    "lines": 19899
    },
    "tamo": {
-    "files": 508,
-    "source": 294,
-    "tests": 144,
-    "lines": 88209
+    "files": 716,
+    "source": 402,
+    "tests": 226,
+    "lines": 149936
    },
    "ui": {
-    "files": 141,
-    "source": 106,
-    "tests": 35,
-    "lines": 14165
+    "files": 144,
+    "source": 108,
+    "tests": 36,
+    "lines": 14420
    }
   }
  },
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2154,
-    "sites": 3314
+    "links": 2343,
+    "sites": 3594
    },
    "unplaced": {
-    "links": 76,
-    "sites": 77
+    "links": 97,
+    "sites": 105
    },
    "academorix": {
-    "links": 1677,
-    "sites": 2313
+    "links": 1726,
+    "sites": 2380
    },
    "care": {
-    "links": 113,
-    "sites": 212
+    "links": 116,
+    "sites": 215
    },
    "workforce": {
     "links": 9,
@@ -2706,8 +2756,8 @@
     "sites": 38
    },
    "showcase": {
-    "links": 26,
-    "sites": 26
+    "links": 27,
+    "sites": 27
    },
    "studio": {
     "links": 14,
@@ -2726,8 +2776,8 @@
     "sites": 10
    },
    "desk": {
-    "links": 16,
-    "sites": 35
+    "links": 17,
+    "sites": 36
    },
    "id": {
     "links": 4,
@@ -2744,16 +2794,16 @@
   },
   "platform": {
    "platform": {
-    "links": 1952,
-    "sites": 3045
+    "links": 2024,
+    "sites": 3173
    },
    "unplaced": {
     "links": 70,
     "sites": 71
    },
    "academorix": {
-    "links": 419,
-    "sites": 478
+    "links": 437,
+    "sites": 501
    },
    "care": {
     "links": 24,
@@ -2806,8 +2856,8 @@
   },
   "desk": {
    "academorix": {
-    "links": 50,
-    "sites": 61
+    "links": 51,
+    "sites": 62
    },
    "desk": {
     "links": 55,
@@ -2818,8 +2868,8 @@
     "sites": 129
    },
    "unplaced": {
-    "links": 3,
-    "sites": 4
+    "links": 5,
+    "sites": 6
    },
    "care": {
     "links": 7,
@@ -2840,8 +2890,8 @@
     "sites": 189
    },
    "platform": {
-    "links": 215,
-    "sites": 328
+    "links": 220,
+    "sites": 338
    },
    "academorix": {
     "links": 86,
@@ -3084,16 +3134,16 @@
   },
   "vision": {
    "vision": {
-    "links": 71,
-    "sites": 101
+    "links": 70,
+    "sites": 100
    },
    "platform": {
     "links": 132,
     "sites": 195
    },
    "academorix": {
-    "links": 51,
-    "sites": 57
+    "links": 50,
+    "sites": 56
    },
    "studio": {
     "links": 3,
@@ -3139,21 +3189,21 @@
    }
   },
   "unplaced": {
+   "unplaced": {
+    "links": 17,
+    "sites": 21
+   },
    "oversight": {
     "links": 24,
     "sites": 26
    },
    "platform": {
     "links": 160,
-    "sites": 247
+    "sites": 248
    },
    "academorix": {
     "links": 36,
     "sites": 37
-   },
-   "unplaced": {
-    "links": 3,
-    "sites": 3
    },
    "venue": {
     "links": 3,
@@ -9091,9 +9141,9 @@
   },
   {
    "path": "apps/console/src/components/dashboard/settings/staff-photos-panel.tsx",
-   "line": 14,
+   "line": 15,
    "lines": [
-    14
+    15
    ],
    "from": "apps/console",
    "to": "packages/academorix/domain",
@@ -9109,6 +9159,7 @@
    "names": [
     "checkRejectReason",
     "staffPhotoMode",
+    "staffPhotoRequiresAcknowledgement",
     "STAFF_PHOTO_MODES",
     "StaffPhotoMode"
    ],
@@ -10633,9 +10684,9 @@
   },
   {
    "path": "apps/console/src/components/platform/command-center/command-center.tsx",
-   "line": 1,
+   "line": 6,
    "lines": [
-    1
+    6
    ],
    "from": "apps/console",
    "to": "packages/academorix/api",
@@ -10658,9 +10709,9 @@
   },
   {
    "path": "apps/console/src/components/platform/command-center/command-center.tsx",
-   "line": 3,
+   "line": 8,
    "lines": [
-    3
+    8
    ],
    "from": "apps/console",
    "to": "packages/academorix/domain",
@@ -16120,9 +16171,9 @@
   },
   {
    "path": "apps/mobile/app/ai/settings.tsx",
-   "line": 20,
+   "line": 21,
    "lines": [
-    20
+    21
    ],
    "from": "apps/mobile",
    "to": "packages/academorix/api",
@@ -18429,7 +18480,7 @@
    "line": 1,
    "lines": [
     1,
-    16
+    17
    ],
    "from": "apps/mobile",
    "to": "packages/academorix/api",
@@ -18461,9 +18512,9 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/payment.tsx",
-   "line": 27,
+   "line": 28,
    "lines": [
-    27
+    28
    ],
    "from": "apps/mobile",
    "to": "packages/academorix/domain",
@@ -18492,9 +18543,9 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/payment.tsx",
-   "line": 27,
+   "line": 28,
    "lines": [
-    27
+    28
    ],
    "from": "apps/mobile",
    "to": "packages/academorix/domain",
@@ -19624,6 +19675,31 @@
    ]
   },
   {
+   "path": "apps/mobile/components/front-desk/desk-tap-to-pay.tsx",
+   "line": 2,
+   "lines": [
+    2
+   ],
+   "from": "apps/mobile",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "desk",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "formatMoney",
+    "Money"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/billing.ts"
+   ]
+  },
+  {
    "path": "apps/mobile/components/front-desk/desk-walk-in-match.tsx",
    "line": 3,
    "lines": [
@@ -20632,28 +20708,6 @@
    "toPaths": [
     "packages/academorix/domain/src/role-avatars.ts"
    ]
-  },
-  {
-   "path": "apps/mobile/components/video/confirm-number.tsx",
-   "line": 15,
-   "lines": [
-    15
-   ],
-   "from": "apps/mobile",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "vision",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useSetTrackIdentity"
-   ],
-   "toPaths": []
   },
   {
    "path": "apps/mobile/components/video/identity-review.tsx",
@@ -21762,9 +21816,9 @@
   },
   {
    "path": "apps/operator/src/screens/tenant-detail.tsx",
-   "line": 19,
+   "line": 20,
    "lines": [
-    19
+    20
    ],
    "from": "apps/operator",
    "to": "packages/academorix/api",
@@ -23494,9 +23548,9 @@
   },
   {
    "path": "packages/academorix/api/src/ai-credits.ts",
-   "line": 18,
+   "line": 21,
    "lines": [
-    18
+    21
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/domain",
@@ -28873,9 +28927,9 @@
   },
   {
    "path": "services/care/safety/late-pickup.ts",
-   "line": 95,
+   "line": 96,
    "lines": [
-    95
+    96
    ],
    "from": "services/care/safety",
    "to": "services/academy/scheduling",
@@ -31606,11 +31660,11 @@
   },
   {
    "path": "services/comms/marketing/site-asks.ts",
-   "line": 554,
+   "line": 555,
    "lines": [
-    554,
-    638,
-    651
+    555,
+    639,
+    652
    ],
    "from": "services/comms/marketing",
    "to": "services/academy/people",
@@ -33488,17 +33542,17 @@
   },
   {
    "path": "services/comms/messaging/api.ts",
-   "line": 108,
+   "line": 109,
    "lines": [
-    108,
-    229,
-    261,
-    263,
-    265,
-    867,
-    1362,
-    1630,
-    1837
+    109,
+    230,
+    262,
+    264,
+    266,
+    868,
+    1363,
+    1631,
+    1838
    ],
    "from": "services/comms/messaging",
    "to": "services/care/safety",
@@ -33796,6 +33850,31 @@
    "toPaths": []
   },
   {
+   "path": "services/insights/assistant/agent/tools/frontdesk.ts",
+   "line": 106,
+   "lines": [
+    106
+   ],
+   "from": "services/insights/assistant",
+   "to": "services/academy/front-desk",
+   "via": "client",
+   "fromProduct": "academorix",
+   "toProduct": "desk",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:tasks-approvals"
+   ],
+   "names": [
+    "stationBoard"
+   ],
+   "toPaths": [
+    "services/academy/front-desk/station.ts"
+   ]
+  },
+  {
    "path": "services/insights/assistant/agent/tools/studio.ts",
    "line": 36,
    "lines": [
@@ -33976,6 +34055,31 @@
    ],
    "toPaths": [
     "services/care/safety/internal.ts"
+   ]
+  },
+  {
+   "path": "services/insights/assistant/brief/facts.ts",
+   "line": 100,
+   "lines": [
+    100
+   ],
+   "from": "services/insights/assistant",
+   "to": "services/care/safety",
+   "via": "client",
+   "fromProduct": "academorix",
+   "toProduct": "care",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "credentialBoard"
+   ],
+   "toPaths": [
+    "services/care/safety/console.ts"
    ]
   },
   {
@@ -34190,11 +34294,11 @@
   },
   {
    "path": "services/insights/assistant/match-reports.ts",
-   "line": 178,
+   "line": 181,
    "lines": [
-    178,
-    439,
-    464
+    181,
+    442,
+    467
    ],
    "from": "services/insights/assistant",
    "to": "services/academy/competition",
@@ -34361,10 +34465,10 @@
   },
   {
    "path": "services/insights/assistant/stories/generator.ts",
-   "line": 263,
+   "line": 267,
    "lines": [
-    263,
-    384
+    267,
+    388
    ],
    "from": "services/insights/assistant",
    "to": "services/care/safety",
@@ -35594,10 +35698,10 @@
   },
   {
    "path": "services/platform/ai/api.ts",
-   "line": 483,
+   "line": 485,
    "lines": [
-    483,
-    1159
+    485,
+    1180
    ],
    "from": "services/platform/ai",
    "to": "services/platform/tenancy",
@@ -35621,10 +35725,10 @@
   },
   {
    "path": "services/platform/ai/api.ts",
-   "line": 994,
+   "line": 1012,
    "lines": [
-    994,
-    995
+    1012,
+    1013
    ],
    "from": "services/platform/ai",
    "to": "services/care/safety",
@@ -35708,9 +35812,9 @@
   },
   {
    "path": "services/platform/ai/credits-api.ts",
-   "line": 83,
+   "line": 85,
    "lines": [
-    83
+    85
    ],
    "from": "services/platform/ai",
    "to": "services/platform/tenancy",
@@ -35758,9 +35862,9 @@
   },
   {
    "path": "services/platform/ai/platform-rule.ts",
-   "line": 22,
+   "line": 23,
    "lines": [
-    22
+    23
    ],
    "from": "services/platform/ai",
    "to": "packages/academorix/domain",
@@ -35886,6 +35990,36 @@
    ]
   },
   {
+   "path": "services/platform/ai/residency-rule.ts",
+   "line": 8,
+   "lines": [
+    8
+   ],
+   "from": "services/platform/ai",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "LEGAL_VERSION",
+    "PROCESSOR_CATALOGUE",
+    "ProcessorEntry",
+    "ErrorCode"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/requirements.ts",
+    "packages/academorix/domain/src/processors.ts",
+    "packages/academorix/domain/src/error-codes.ts"
+   ]
+  },
+  {
    "path": "services/platform/ai/routing.ts",
    "line": 19,
    "lines": [
@@ -35936,6 +36070,30 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/assistant.ts"
+   ]
+  },
+  {
+   "path": "services/platform/audit/ai-activity.ts",
+   "line": 16,
+   "lines": [
+    16
+   ],
+   "from": "services/platform/audit",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:audit"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "parseIsoDateTime"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/ids.ts"
    ]
   },
   {
@@ -37130,6 +37288,28 @@
    ]
   },
   {
+   "path": "services/platform/identity/member-auth.ts",
+   "line": 4,
+   "lines": [
+    4
+   ],
+   "from": "services/platform/identity",
+   "to": "services/insights/assistant",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [],
+   "toPaths": []
+  },
+  {
    "path": "services/platform/identity/member-avatars.ts",
    "line": 2,
    "lines": [
@@ -37153,6 +37333,143 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/avatar-config.ts"
+   ]
+  },
+  {
+   "path": "services/platform/identity/oauth/client-origins.ts",
+   "line": 23,
+   "lines": [
+    23
+   ],
+   "from": "services/platform/identity",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "redirectUriRegistrable"
+   ],
+   "toPaths": [
+    "services/insights/assistant/security/deputy-rules"
+   ]
+  },
+  {
+   "path": "services/platform/identity/oauth/grants.ts",
+   "line": 9,
+   "lines": [
+    9
+   ],
+   "from": "services/platform/identity",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "audienceMatches"
+   ],
+   "toPaths": [
+    "services/insights/assistant/security/deputy-rules"
+   ]
+  },
+  {
+   "path": "services/platform/identity/oauth/rules.ts",
+   "line": 10,
+   "lines": [
+    10
+   ],
+   "from": "services/platform/identity",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "canonicalResource",
+    "redirectUriAllowed",
+    "redirectUriRegistrable"
+   ],
+   "toPaths": [
+    "services/insights/assistant/security/deputy-rules"
+   ]
+  },
+  {
+   "path": "services/platform/identity/oauth/standing.ts",
+   "line": 70,
+   "lines": [
+    70,
+    81,
+    92
+   ],
+   "from": "services/platform/identity",
+   "to": "services/insights/assistant",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "connectorConsent",
+    "connectorScopesNow",
+    "aiClientBlockCheck"
+   ],
+   "toPaths": [
+    "services/insights/assistant/connectors.ts",
+    "services/insights/assistant/policy/client-blocks.ts"
+   ]
+  },
+  {
+   "path": "services/platform/identity/oauth/token.ts",
+   "line": 41,
+   "lines": [
+    41
+   ],
+   "from": "services/platform/identity",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "canonicalResource"
+   ],
+   "toPaths": [
+    "services/insights/assistant/security/deputy-rules"
    ]
   },
   {
@@ -37421,9 +37738,9 @@
   },
   {
    "path": "services/platform/notifications/channels.ts",
-   "line": 16,
+   "line": 23,
    "lines": [
-    16
+    23
    ],
    "from": "services/platform/notifications",
    "to": "services/lib",
@@ -37553,9 +37870,9 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 320,
+   "line": 323,
    "lines": [
-    320
+    323
    ],
    "from": "services/platform/notifications",
    "to": "services/insights/assistant",
@@ -37579,10 +37896,10 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 1154,
+   "line": 1157,
    "lines": [
-    1154,
-    1175
+    1157,
+    1178
    ],
    "from": "services/platform/notifications",
    "to": "services/money/commerce",
@@ -37933,6 +38250,32 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/stories/notices.ts"
+   ]
+  },
+  {
+   "path": "services/platform/notifications/ses-webhook.ts",
+   "line": 448,
+   "lines": [
+    448
+   ],
+   "from": "services/platform/notifications",
+   "to": "services/insights/assistant",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "notify",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "receiveAssistantEmail"
+   ],
+   "toPaths": [
+    "services/insights/assistant/channels/email.ts"
    ]
   },
   {
@@ -38299,6 +38642,57 @@
    ]
   },
   {
+   "path": "services/platform/notifications/whatsapp-interactive.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "services/platform/notifications",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "notify",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "isStopKeyword"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/marketing.ts"
+   ]
+  },
+  {
+   "path": "services/platform/notifications/whatsapp-interactive.ts",
+   "line": 5,
+   "lines": [
+    5
+   ],
+   "from": "services/platform/notifications",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "notify",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "replayVerdict"
+   ],
+   "toPaths": [
+    "services/insights/assistant/security/channel-rules"
+   ]
+  },
+  {
    "path": "services/platform/notifications/whatsapp.ts",
    "line": 1,
    "lines": [
@@ -38322,6 +38716,32 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/marketing.ts"
+   ]
+  },
+  {
+   "path": "services/platform/notifications/whatsapp.ts",
+   "line": 16,
+   "lines": [
+    16
+   ],
+   "from": "services/platform/notifications",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "notify",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "whatsappSenderFor"
+   ],
+   "toPaths": [
+    "services/insights/assistant/security/channel-rules"
    ]
   },
   {
@@ -39131,10 +39551,10 @@
    "line": 71,
    "lines": [
     71,
-    164,
-    220,
-    242,
-    280
+    167,
+    230,
+    252,
+    290
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -39208,9 +39628,9 @@
   },
   {
    "path": "services/platform/support/ai-assist.ts",
-   "line": 200,
+   "line": 202,
    "lines": [
-    200
+    202
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -39317,17 +39737,18 @@
   },
   {
    "path": "services/platform/support/operator-console.ts",
-   "line": 301,
+   "line": 315,
    "lines": [
-    301,
-    335,
-    501,
-    540,
-    619,
-    801,
-    850,
-    1034,
-    1352
+    315,
+    349,
+    363,
+    530,
+    569,
+    648,
+    830,
+    879,
+    1063,
+    1381
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -39343,24 +39764,25 @@
    "names": [
     "opsSubscriptions",
     "opsFoundingOfferStatus",
+    "opsBillingCard",
     "opsExtendTrial",
     "opsMarkLive",
     "opsChangePlan",
     "opsApplyCredit",
-    "opsApplyCoupon",
-    "latestReviewRun"
+    "opsApplyCoupon"
    ],
    "toPaths": [
     "services/platform/tenancy/ops.ts",
     "services/platform/tenancy/founding-offer-ops.ts",
+    "services/platform/tenancy/ops-billing-card.ts",
     "services/platform/tenancy/demo-ops.ts"
    ]
   },
   {
    "path": "services/platform/support/operator-console.ts",
-   "line": 407,
+   "line": 436,
    "lines": [
-    407
+    436
    ],
    "from": "services/platform/support",
    "to": "services/money/commerce",
@@ -39383,63 +39805,15 @@
   },
   {
    "path": "services/platform/support/operator.ts",
-   "line": 114,
+   "line": 118,
    "lines": [
-    114
-   ],
-   "from": "services/platform/support",
-   "to": "services/care/safety",
-   "via": "client",
-   "fromProduct": "platform",
-   "toProduct": "care",
-   "fromLabels": [
-    "os:support-onboarding"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "leadlessTenants"
-   ],
-   "toPaths": [
-    "services/care/safety/no-lead.ts"
-   ]
-  },
-  {
-   "path": "services/platform/support/operator.ts",
-   "line": 160,
-   "lines": [
-    160
-   ],
-   "from": "services/platform/support",
-   "to": "services/money/commerce",
-   "via": "client",
-   "fromProduct": "platform",
-   "toProduct": "pay",
-   "fromLabels": [
-    "os:support-onboarding"
-   ],
-   "toLabels": [
-    "billing",
-    "os:pricing"
-   ],
-   "names": [
-    "opsPayments"
-   ],
-   "toPaths": [
-    "services/money/commerce/ops-payments.ts"
-   ]
-  },
-  {
-   "path": "services/platform/support/operator.ts",
-   "line": 197,
-   "lines": [
-    197,
-    219,
-    331,
-    332,
-    412,
-    477
+    118,
+    259,
+    281,
+    393,
+    394,
+    474,
+    539
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -39462,6 +39836,55 @@
    "toPaths": [
     "services/platform/tenancy/ops.ts",
     "services/platform/tenancy/dunning.ts"
+   ]
+  },
+  {
+   "path": "services/platform/support/operator.ts",
+   "line": 171,
+   "lines": [
+    171
+   ],
+   "from": "services/platform/support",
+   "to": "services/care/safety",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "care",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "leadlessTenants"
+   ],
+   "toPaths": [
+    "services/care/safety/no-lead.ts"
+   ]
+  },
+  {
+   "path": "services/platform/support/operator.ts",
+   "line": 222,
+   "lines": [
+    222
+   ],
+   "from": "services/platform/support",
+   "to": "services/money/commerce",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "pay",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "names": [
+    "opsPayments"
+   ],
+   "toPaths": [
+    "services/money/commerce/ops-payments.ts"
    ]
   },
   {
@@ -39510,6 +39933,30 @@
    ],
    "toPaths": [
     "services/academy/people/crm/registration-kit-retry.ts"
+   ]
+  },
+  {
+   "path": "services/platform/support/sales-leads.ts",
+   "line": 77,
+   "lines": [
+    77
+   ],
+   "from": "services/platform/support",
+   "to": "services/platform/tenancy",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "billing"
+   ],
+   "names": [
+    "opsListAcademyInvites"
+   ],
+   "toPaths": [
+    "services/platform/tenancy/academy-invites.ts"
    ]
   },
   {
@@ -41827,10 +42274,10 @@
    ]
   },
   {
-   "path": "services/platform/tenancy/requirements-ops.ts",
-   "line": 25,
+   "path": "services/platform/tenancy/requirements-adopt.ts",
+   "line": 2,
    "lines": [
-    25
+    2
    ],
    "from": "services/platform/tenancy",
    "to": "packages/academorix/domain",
@@ -41846,14 +42293,40 @@
     "os:unknown"
    ],
    "names": [
-    "DECISION_STATUS",
-    "REQUIREMENT_KEYS",
+    "RequirementStatus"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/requirements.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/requirements-ops.ts",
+   "line": 12,
+   "lines": [
+    12
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
     "REVIEW_DECISIONS",
-    "canDecide",
     "decisionNeedsReason",
     "isReviewKey",
     "maskedLast4",
-    "requirementRows"
+    "requirementsKindOf",
+    "RequirementStatus",
+    "RequirementsKind",
+    "ReviewDecision"
    ],
    "toPaths": [
     "packages/academorix/domain/src/requirements.ts"
@@ -41894,9 +42367,9 @@
   },
   {
    "path": "services/platform/tenancy/requirements-store.ts",
-   "line": 130,
+   "line": 137,
    "lines": [
-    130
+    137
    ],
    "from": "services/platform/tenancy",
    "to": "services/money/commerce",
@@ -41921,9 +42394,9 @@
   },
   {
    "path": "services/platform/tenancy/requirements-store.ts",
-   "line": 140,
+   "line": 147,
    "lines": [
-    140
+    147
    ],
    "from": "services/platform/tenancy",
    "to": "services/care/safety",
@@ -41946,10 +42419,10 @@
    ]
   },
   {
-   "path": "services/platform/tenancy/requirements-view.ts",
-   "line": 29,
+   "path": "services/platform/tenancy/requirements-sync.ts",
+   "line": 2,
    "lines": [
-    29
+    2
    ],
    "from": "services/platform/tenancy",
    "to": "packages/academorix/domain",
@@ -41965,14 +42438,42 @@
     "os:unknown"
    ],
    "names": [
+    "isReviewKey",
+    "isVerified",
+    "ReviewKey"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/requirements.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/requirements-view.ts",
+   "line": 30,
+   "lines": [
+    30
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "isOwedRow",
     "AGREEMENT_KINDS",
     "LEGAL_LOCALES",
     "LEGAL_REGISTRY",
     "agreementStanding",
     "documentsInForce",
     "gateGroupOf",
-    "goLiveGate",
-    "isSha256"
+    "goLiveGate"
    ],
    "toPaths": [
     "packages/academorix/domain/src/requirements.ts",
@@ -42368,9 +42869,9 @@
   },
   {
    "path": "services/platform/tenancy/settings.ts",
-   "line": 19,
+   "line": 21,
    "lines": [
-    19
+    21
    ],
    "from": "services/platform/tenancy",
    "to": "packages/academorix/domain",
@@ -42454,6 +42955,34 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/site-v2.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/staff-photo-notice-gate.ts",
+   "line": 5,
+   "lines": [
+    5
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "staffPhotoNoticeAcknowledged",
+    "staffPhotoRequiresAcknowledgement",
+    "staffPhotoVisible"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/staff-photos.ts"
    ]
   },
   {
@@ -42562,6 +43091,63 @@
    "toPaths": [
     "packages/academorix/domain/src/structure.ts",
     "packages/academorix/domain/src/ids.ts"
+   ]
+  },
+  {
+   "path": "services/platform/verification/register-domain.ts",
+   "line": 7,
+   "lines": [
+    7
+   ],
+   "from": "services/platform/verification",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "registry",
+    "os:verification"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "isOwedRow",
+    "REVIEW_KEYS",
+    "REVIEW_REQUESTER",
+    "RequirementStatus",
+    "ReviewKey"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/requirements.ts"
+   ]
+  },
+  {
+   "path": "services/platform/verification/register.ts",
+   "line": 14,
+   "lines": [
+    14
+   ],
+   "from": "services/platform/verification",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "registry",
+    "os:verification"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "REVIEW_KEYS",
+    "submissionProblem",
+    "RequirementStatus",
+    "ReviewKey"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/requirements.ts"
    ]
   },
   {
@@ -42722,10 +43308,11 @@
   },
   {
    "path": "services/scripts/help-corpus-gen.ts",
-   "line": 19,
+   "line": 24,
    "lines": [
-    19,
-    26
+    24,
+    25,
+    32
    ],
    "from": "services/scripts",
    "to": "services/insights/assistant",
@@ -42741,6 +43328,7 @@
    ],
    "names": [
     "specialTerms",
+    "buildDocsHelpCorpus",
     "HELP_CORPUS_LEFT_OUT",
     "HELP_LOCALES",
     "planHelpCorpus",
@@ -42749,6 +43337,7 @@
    ],
    "toPaths": [
     "services/insights/assistant/checks",
+    "services/insights/assistant/docs-help-build",
     "services/insights/assistant/help-corpus-build"
    ]
   },
@@ -42863,13 +43452,15 @@
    ]
   }
  ],
- "shellMounts": 140,
+ "shellMounts": 162,
  "unplaced": [
+  "apps/desktop",
   "apps/oversight-mobile",
   "infra/build-box",
   "infra/gcp-vision",
   "packages/academorix/console-notice",
   "packages/academorix/iam",
+  "packages/academorix/peripherals",
   "packages/academorix/ui",
   "packages/academorix/web-ui",
   "packages/figentra/console-kit",
@@ -43223,10 +43814,10 @@
    "line": 147,
    "lines": [
     147,
-    562,
-    567,
-    570,
-    573
+    571,
+    576,
+    579,
+    582
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43250,9 +43841,9 @@
    "line": 161,
    "lines": [
     161,
-    623,
-    627,
-    630
+    632,
+    636,
+    639
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43278,7 +43869,7 @@
    "line": 176,
    "lines": [
     176,
-    549
+    553
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43377,12 +43968,12 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 426,
+   "line": 430,
    "lines": [
-    426,
-    428,
+    430,
     432,
-    443
+    436,
+    447
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43405,11 +43996,11 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 501,
+   "line": 505,
    "lines": [
-    501,
-    657,
-    660
+    505,
+    666,
+    669
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43431,18 +44022,18 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 517,
+   "line": 521,
    "lines": [
-    517,
-    518,
-    519,
-    520,
     521,
-    575,
-    578,
-    580,
-    582,
-    586
+    522,
+    523,
+    524,
+    525,
+    584,
+    587,
+    589,
+    591,
+    595
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43465,10 +44056,10 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 560,
+   "line": 569,
    "lines": [
-    560,
-    653
+    569,
+    662
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43489,15 +44080,15 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 591,
+   "line": 600,
    "lines": [
-    591,
-    599,
-    602,
-    606,
-    610,
-    613,
-    617
+    600,
+    608,
+    611,
+    615,
+    619,
+    622,
+    626
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43520,12 +44111,12 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 647,
+   "line": 656,
    "lines": [
-    647,
-    648,
-    649,
-    650
+    656,
+    657,
+    658,
+    659
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44334,6 +44925,7 @@
    ],
    "names": [
     "isDesktop",
+    "isTauriShell",
     "openKiosk",
     "openScheduleWindow",
     "stationOwner"
@@ -44417,12 +45009,54 @@
    ]
   },
   {
-   "path": "apps/console/src/components/dashboard/apps/get-apps.tsx",
-   "line": 26,
+   "path": "apps/console/src/components/dashboard/apps/connected-chats.tsx",
+   "line": 7,
    "lines": [
-    26,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "relativeTime",
+    "ConfirmDialog",
+    "formatDate",
+    "ErrorNote",
+    "RowsSkeleton",
+    "stableCodeOf",
+    "notify",
+    "useConsoleSession"
+   ],
+   "toPaths": [
+    "apps/console/src/components/auth/session-device",
+    "apps/console/src/components/dashboard/crud",
+    "apps/console/src/components/dashboard/datetime",
+    "apps/console/src/components/dashboard/ui"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/apps/get-apps.tsx",
+   "line": 27,
+   "lines": [
     27,
-    30
+    28,
+    35,
+    37
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44438,12 +45072,14 @@
    "names": [
     "isDesktop",
     "useI18n",
+    "ExternalMark",
     "getAppsRead",
     "FirstRunCard"
    ],
    "toPaths": [
     "apps/console/src/lib/desktop-env",
     "apps/console/src/lib/i18n",
+    "apps/console/src/components/platform/external-link",
     "apps/console/src/components/dashboard/studio/first-run-model"
    ]
   },
@@ -44953,6 +45589,70 @@
    ]
   },
   {
+   "path": "apps/console/src/components/dashboard/assistant/outside-approvals.tsx",
+   "line": 14,
+   "lines": [
+    14,
+    15,
+    16,
+    17,
+    19,
+    21,
+    22
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "formatTime",
+    "errorSentence",
+    "notify",
+    "EmptyState",
+    "StatePage",
+    "useI18n",
+    "useT",
+    "PageShell"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/datetime",
+    "apps/console/src/components/platform/notify",
+    "apps/console/src/components/platform/empty-state",
+    "apps/console/src/components/platform/state-page"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/assistant/outside-approvals.tsx",
+   "line": 18,
+   "lines": [
+    18
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "sites",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ConfirmItsYou"
+   ],
+   "toPaths": [
+    "apps/console/src/components/website/widgets/confirm-its-you"
+   ]
+  },
+  {
    "path": "apps/console/src/components/dashboard/assistant/settings/academy-autonomy.tsx",
    "line": 6,
    "lines": [
@@ -45012,6 +45712,66 @@
     "apps/console/src/components/platform/notify",
     "apps/console/src/lib/i18n",
     "apps/console/src/components/dashboard/format"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/assistant/settings/morning-brief-card.tsx",
+   "line": 6,
+   "lines": [
+    6,
+    7,
+    8
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "SelectField",
+    "errorSentence",
+    "notify",
+    "useI18n",
+    "useT"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/pickers/select-field",
+    "apps/console/src/components/platform/notify",
+    "apps/console/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/assistant/settings/outside-approval-mode.tsx",
+   "line": 6,
+   "lines": [
+    6,
+    7
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "errorSentence",
+    "notify",
+    "useT"
+   ],
+   "toPaths": [
+    "apps/console/src/components/platform/notify",
+    "apps/console/src/lib/i18n"
    ]
   },
   {
@@ -45086,11 +45846,39 @@
    ]
   },
   {
+   "path": "apps/console/src/components/dashboard/assistant/settings/staff-connectors.tsx",
+   "line": 4,
+   "lines": [
+    4,
+    5
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "errorSentence",
+    "notify",
+    "useT"
+   ],
+   "toPaths": [
+    "apps/console/src/components/platform/notify",
+    "apps/console/src/lib/i18n"
+   ]
+  },
+  {
    "path": "apps/console/src/components/dashboard/assistant/settings/usage-tab.tsx",
    "line": 3,
    "lines": [
     3,
-    5
+    6
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -50340,6 +51128,32 @@
    ]
   },
   {
+   "path": "apps/console/src/components/dashboard/desktop-menu-lazy.tsx",
+   "line": 4,
+   "lines": [
+    4,
+    18
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "desk",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "electronShell"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/electron-shell",
+    "apps/console/src/components/dashboard/electron-launcher"
+   ]
+  },
+  {
    "path": "apps/console/src/components/dashboard/desktop-menu.tsx",
    "line": 6,
    "lines": [
@@ -50348,8 +51162,8 @@
     8,
     9,
     10,
-    26,
-    27
+    27,
+    28
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -51251,6 +52065,60 @@
    ],
    "toPaths": [
     "apps/console/src/lib/use-latest"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/electron-launcher.tsx",
+   "line": 4,
+   "lines": [
+    4,
+    5,
+    17
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "OPEN_PALETTE_EVENT",
+    "useCanOpen",
+    "formatTime"
+   ],
+   "toPaths": [
+    "apps/console/src/components/platform/events",
+    "apps/console/src/lib/access",
+    "apps/console/src/components/dashboard/datetime"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/electron-launcher.tsx",
+   "line": 6,
+   "lines": [
+    6
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "desk",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useDesktopT"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/desktop-i18n"
    ]
   },
   {
@@ -58042,10 +58910,12 @@
     1,
     8,
     9,
-    11,
-    13,
-    16,
-    19
+    10,
+    12,
+    14,
+    15,
+    18,
+    21
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -58064,22 +58934,22 @@
     "areaKey",
     "areaWhat",
     "useRoleCanOpen",
+    "useConsoleSession",
     "isKioskPath",
-    "moduleForPath",
-    "pathEnabled"
+    "moduleForPath"
    ],
    "toPaths": [
     "apps/console/src/lib/i18n",
     "apps/console/src/lib/access",
-    "apps/console/src/lib/desktop-env",
-    "apps/console/src/lib/modules"
+    "apps/console/src/lib/console-session",
+    "apps/console/src/lib/desktop-env"
    ]
   },
   {
    "path": "apps/console/src/components/dashboard/route-gate.tsx",
-   "line": 15,
+   "line": 17,
    "lines": [
-    15
+    17
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -58101,10 +58971,10 @@
   },
   {
    "path": "apps/console/src/components/dashboard/route-gate.tsx",
-   "line": 17,
+   "line": 19,
    "lines": [
-    17,
-    18
+    19,
+    20
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -58415,8 +59285,8 @@
     2,
     3,
     10,
-    13,
-    14
+    14,
+    15
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -58448,9 +59318,10 @@
   },
   {
    "path": "apps/console/src/components/dashboard/safety/incident-report-drawer.tsx",
-   "line": 12,
+   "line": 11,
    "lines": [
-    12
+    11,
+    13
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -58464,9 +59335,11 @@
     "os:unknown"
    ],
    "names": [
+    "useOfferedIncidentKinds",
     "Bound"
    ],
    "toPaths": [
+    "apps/console/src/lib/use-offered-incident-kinds",
     "apps/console/src/components/dashboard/commerce/kit"
    ]
   },
@@ -59811,6 +60684,64 @@
    ]
   },
   {
+   "path": "apps/console/src/components/dashboard/settings/ai-channel-usage.tsx",
+   "line": 11,
+   "lines": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AiMark",
+    "PageState",
+    "useI18n",
+    "SettingsRow",
+    "SettingsRows"
+   ],
+   "toPaths": [
+    "apps/console/src/components/platform/ai-mark",
+    "apps/console/src/components/platform/page-states",
+    "apps/console/src/lib/i18n",
+    "apps/console/src/components/dashboard/settings/kit"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/settings/ai-credits-card.tsx",
+   "line": 11,
+   "lines": [
+    11
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "MyAiChannelUsage"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/settings/ai-channel-usage"
+   ]
+  },
+  {
    "path": "apps/console/src/components/dashboard/settings/ai-own-key-card.tsx",
    "line": 14,
    "lines": [
@@ -59849,11 +60780,12 @@
   },
   {
    "path": "apps/console/src/components/dashboard/settings/ai-page.tsx",
-   "line": 31,
+   "line": 30,
    "lines": [
-    31,
+    30,
     32,
-    33
+    33,
+    34
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -59867,12 +60799,14 @@
     "os:unknown"
    ],
    "names": [
+    "AiChannelPreviewCard",
     "readAiSettings",
     "AiVideoOutsideUsCard",
     "AiSkewGuard",
     "AiSkewNote"
    ],
    "toPaths": [
+    "apps/console/src/components/dashboard/settings/ai/channel-preview",
     "apps/console/src/components/dashboard/settings/ai-settings-model",
     "apps/console/src/components/dashboard/settings/ai-video-outside-us-card",
     "apps/console/src/components/dashboard/settings/ai-skew-note"
@@ -59938,6 +60872,36 @@
     "apps/console/src/components/platform",
     "apps/console/src/components/platform/notify",
     "apps/console/src/components/platform/setting-switch",
+    "apps/console/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/settings/ai/channel-preview.tsx",
+   "line": 7,
+   "lines": [
+    7,
+    8,
+    9
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ViewSegment",
+    "AiMark",
+    "useI18n"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/layout/view-segment",
+    "apps/console/src/components/platform/ai-mark",
     "apps/console/src/lib/i18n"
    ]
   },
@@ -61223,8 +62187,8 @@
     26,
     27,
     33,
-    38,
-    39
+    39,
+    40
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -61427,7 +62391,8 @@
    "lines": [
     11,
     12,
-    18
+    13,
+    19
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -61442,6 +62407,7 @@
    ],
    "names": [
     "AddOnRows",
+    "AiChannelRows",
     "AiCreditRows",
     "InvoiceRows",
     "SubscriptionRows",
@@ -61450,16 +62416,17 @@
    ],
    "toPaths": [
     "apps/console/src/components/dashboard/plan/add-on-rows",
+    "apps/console/src/components/dashboard/settings/ai-channel-usage",
     "apps/console/src/components/dashboard/settings/billing-cards",
     "apps/console/src/components/dashboard/settings/website-link"
    ]
   },
   {
    "path": "apps/console/src/components/dashboard/settings/specs.tsx",
-   "line": 13,
+   "line": 14,
    "lines": [
-    13,
-    14
+    14,
+    15
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -61511,13 +62478,14 @@
   },
   {
    "path": "apps/console/src/components/dashboard/settings/staff-photos-panel.tsx",
-   "line": 37,
+   "line": 38,
    "lines": [
-    37,
-    43,
+    38,
     44,
     45,
-    46
+    46,
+    47,
+    48
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -61544,14 +62512,14 @@
     "apps/console/src/lib/staff-photo",
     "apps/console/src/components/dashboard/staff-avatar",
     "apps/console/src/components/dashboard/staff/official-photo-panel",
-    "apps/console/src/components/dashboard/staff/staff-photo"
+    "apps/console/src/components/dashboard/staff/photo-notice"
    ]
   },
   {
    "path": "apps/console/src/components/dashboard/settings/staff-photos-panel.tsx",
-   "line": 42,
+   "line": 43,
    "lines": [
-    42
+    43
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -63007,6 +63975,36 @@
    ]
   },
   {
+   "path": "apps/console/src/components/dashboard/staff/photo-notice.tsx",
+   "line": 5,
+   "lines": [
+    5,
+    6,
+    7
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "Notice",
+    "notify",
+    "useT"
+   ],
+   "toPaths": [
+    "apps/console/src/components/platform",
+    "apps/console/src/components/platform/notify",
+    "apps/console/src/lib/i18n"
+   ]
+  },
+  {
    "path": "apps/console/src/components/dashboard/staff/reuse-photo-step.tsx",
    "line": 7,
    "lines": [
@@ -63871,16 +64869,17 @@
   },
   {
    "path": "apps/console/src/components/dashboard/teams/team-create-flow.tsx",
-   "line": 12,
+   "line": 17,
    "lines": [
-    12,
-    13,
-    15,
-    16,
     17,
     18,
     19,
-    20
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -63894,20 +64893,20 @@
     "os:unknown"
    ],
    "names": [
+    "clearTeamNameHandOff",
+    "peekTeamNameHandOff",
+    "TeamNamePrefill",
     "notify",
     "useT",
     "coachesOf",
     "teamDraft",
-    "withCoach",
-    "useRouteRecordMove",
-    "CreateFlow",
-    "defineCreateFlow"
+    "withCoach"
    ],
    "toPaths": [
+    "apps/console/src/components/platform/command-center/form-handoff",
     "apps/console/src/components/platform/notify",
     "apps/console/src/lib/i18n",
-    "apps/console/src/components/dashboard/bulk",
-    "apps/console/src/components/dashboard/drawer"
+    "apps/console/src/components/dashboard/bulk"
    ]
   },
   {
@@ -66217,33 +67216,6 @@
    ]
   },
   {
-   "path": "apps/console/src/components/onboarding/academy-chip.tsx",
-   "line": 4,
-   "lines": [
-    4,
-    5
-   ],
-   "from": "apps/console",
-   "to": "apps/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "BrandLogo",
-    "useI18n"
-   ],
-   "toPaths": [
-    "apps/console/src/components/appearance/brand-logo",
-    "apps/console/src/lib/i18n"
-   ]
-  },
-  {
    "path": "apps/console/src/components/onboarding/academy-journey.tsx",
    "line": 20,
    "lines": [
@@ -66377,9 +67349,9 @@
   },
   {
    "path": "apps/console/src/components/onboarding/desktop-welcome.tsx",
-   "line": 56,
+   "line": 61,
    "lines": [
-    56
+    61
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -66536,10 +67508,10 @@
   },
   {
    "path": "apps/console/src/components/onboarding/journey-runner.tsx",
-   "line": 20,
+   "line": 23,
    "lines": [
-    20,
-    21
+    23,
+    24
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -66639,15 +67611,39 @@
   },
   {
    "path": "apps/console/src/components/onboarding/personal-journey.tsx",
-   "line": 29,
+   "line": 42,
    "lines": [
-    29,
-    30,
-    31,
-    32,
-    33,
-    34,
-    35
+    42
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "showcase",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AvatarPicker"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/avatar-picker"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/onboarding/personal-journey.tsx",
+   "line": 45,
+   "lines": [
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -66661,20 +67657,20 @@
     "os:unknown"
    ],
    "names": [
-    "Mark",
+    "SHORTCUTS",
+    "ShortcutKbd",
+    "AiMark",
     "ChoiceCards",
     "ModePreview",
-    "ClockField",
-    "LockedReason",
+    "LanguageMenu",
     "useConsoleSession",
-    "useDigitsPreference",
     "useI18n"
    ],
    "toPaths": [
-    "apps/console/src/components/platform/mark",
+    "apps/console/src/components/platform",
+    "apps/console/src/components/platform/ai-mark",
     "apps/console/src/components/platform/choice-cards",
-    "apps/console/src/components/platform/clock-field",
-    "apps/console/src/components/platform/inline-help"
+    "apps/console/src/components/platform/language-menu"
    ]
   },
   {
@@ -66750,9 +67746,11 @@
   },
   {
    "path": "apps/console/src/components/onboarding/security-cards.tsx",
-   "line": 1,
+   "line": 5,
    "lines": [
-    1
+    5,
+    6,
+    7
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -66766,10 +67764,16 @@
     "os:unknown"
    ],
    "names": [
+    "RowsSkeleton",
+    "useI18n",
     "PasskeysCard",
-    "TwoFactorCard"
+    "TwoFactorCard",
+    "useAddPasskey",
+    "usePasskeyList"
    ],
    "toPaths": [
+    "apps/console/src/components/dashboard/ui",
+    "apps/console/src/lib/i18n",
     "apps/console/src/routes/me-security"
    ]
   },
@@ -66980,11 +67984,13 @@
   },
   {
    "path": "apps/console/src/components/onboarding/wizard-frame.tsx",
-   "line": 15,
+   "line": 18,
    "lines": [
-    15,
-    17,
-    18
+    18,
+    19,
+    20,
+    22,
+    23
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -66998,16 +68004,18 @@
     "os:unknown"
    ],
    "names": [
-    "SpotIllustration",
-    "SpotName",
+    "BrandLogo",
+    "formatTime",
+    "WorkspaceLogo",
     "useI18n",
     "Notice",
     "StepProgress"
    ],
    "toPaths": [
-    "apps/console/src/components/dashboard/spot-illustration",
-    "apps/console/src/lib/i18n",
-    "apps/console/src/components/platform"
+    "apps/console/src/components/appearance/brand-logo",
+    "apps/console/src/components/dashboard/format",
+    "apps/console/src/components/dashboard/workspace/workspace-picker",
+    "apps/console/src/lib/i18n"
    ]
   },
   {
@@ -67090,9 +68098,9 @@
   },
   {
    "path": "apps/console/src/components/platform/command-center/command-center.tsx",
-   "line": 27,
+   "line": 33,
    "lines": [
-    27
+    33
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -67114,9 +68122,9 @@
   },
   {
    "path": "apps/console/src/components/platform/command-center/desktop-shortcuts.tsx",
-   "line": 3,
+   "line": 4,
    "lines": [
-    3
+    4
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -67569,7 +68577,8 @@
    "line": 17,
    "lines": [
     17,
-    23
+    23,
+    27
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -67585,7 +68594,8 @@
    "names": [],
    "toPaths": [
     "apps/console/src/components/dashboard/my-profile-view",
-    "apps/console/src/components/dashboard/apps/apps-page"
+    "apps/console/src/components/dashboard/apps/apps-page",
+    "apps/console/src/components/dashboard/apps/connected-chats"
    ]
   },
   {
@@ -73222,12 +74232,18 @@
   },
   {
    "path": "apps/console/src/lib/console-session.tsx",
-   "line": 35,
+   "line": 27,
    "lines": [
-    35,
+    27,
+    28,
+    29,
+    30,
+    38,
     39,
-    41,
-    573
+    48,
+    52,
+    54,
+    655
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73241,25 +74257,53 @@
     "os:unknown"
    ],
    "names": [
-    "clearConsoleJourneys",
-    "sessionLock",
-    "orgSsoRefusal",
-    "safeNext"
+    "AI_APPROVE_PATH",
+    "aiApprovePending",
+    "AI_BRIEF_STOP_PATH",
+    "aiBriefStopPending",
+    "OAUTH_AUTHORIZE_PATH",
+    "oauthConnectPending",
+    "CHAT_LINK_PATH",
+    "chatLinkPending"
    ],
    "toPaths": [
-    "apps/console/src/components/onboarding/local-cache",
-    "apps/console/src/lib/session-lock",
-    "apps/console/src/lib/sign-in-realm",
-    "apps/console/src/lib/safe-next"
+    "apps/console/src/lib/ai-approve",
+    "apps/console/src/lib/ai-brief-stop",
+    "apps/console/src/lib/oauth-authorize",
+    "apps/console/src/lib/chat-link"
    ]
   },
   {
    "path": "apps/console/src/lib/console-session.tsx",
-   "line": 201,
+   "line": 32,
    "lines": [
-    201,
-    208,
-    215
+    32
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "desk",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "desktopText"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/desktop-i18n"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/console-session.tsx",
+   "line": 244,
+   "lines": [
+    244,
+    251,
+    258
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73299,6 +74343,33 @@
    ],
    "toPaths": [
     "apps/console/src/lib/console-session"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/desktop-env.ts",
+   "line": 1,
+   "lines": [
+    1,
+    2
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "electronCommand",
+    "isElectronShell"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/electron-commands",
+    "apps/console/src/lib/electron-shell"
    ]
   },
   {
@@ -73356,7 +74427,8 @@
    "path": "apps/console/src/lib/desktop-welcome.ts",
    "line": 3,
    "lines": [
-    3
+    3,
+    12
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73372,10 +74444,42 @@
    "names": [
     "invokeShell",
     "isDesktop",
-    "tauriGlobal"
+    "isTauriShell",
+    "tauriGlobal",
+    "SUPPORT_SESSION_AT_LOAD"
    ],
    "toPaths": [
-    "apps/console/src/lib/desktop-env"
+    "apps/console/src/lib/desktop-env",
+    "apps/console/src/lib/support-session"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/desktop-welcome.ts",
+   "line": 8,
+   "lines": [
+    8,
+    9
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "desk",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "electronWelcomeStatus",
+    "listenElectronNavigate",
+    "listenElectronWelcome",
+    "isElectronShell"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/electron-commands",
+    "apps/console/src/lib/electron-shell"
    ]
   },
   {
@@ -73383,8 +74487,8 @@
    "line": 6,
    "lines": [
     6,
-    15,
-    21
+    16,
+    33
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73411,6 +74515,112 @@
     "apps/console/src/components/platform/command-center/shortcuts",
     "apps/console/src/lib/desktop-env",
     "apps/console/src/components/platform/events"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/desktop.ts",
+   "line": 26,
+   "lines": [
+    26,
+    27
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "desk",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "electronAllowNotifications",
+    "electronNotificationState",
+    "electronOpensAtLogin",
+    "electronSetOpensAtLogin",
+    "electronSetShellPrefs",
+    "electronShellPrefs",
+    "listenElectronMenu",
+    "listenElectronShell"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/electron-commands",
+    "apps/console/src/lib/electron-shell"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/electron-commands.ts",
+   "line": 10,
+   "lines": [
+    10
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "desk",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "DesktopBridgeKey"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/desktop-bridge.generated"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/electron-session.ts",
+   "line": 8,
+   "lines": [
+    8
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "desk",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "DesktopKey"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/desktop-i18n"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/electron-shell.ts",
+   "line": 8,
+   "lines": [
+    8
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "desk",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "DesktopBridgeKey",
+    "DesktopEventName"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/desktop-bridge.generated"
    ]
   },
   {
@@ -73610,7 +74820,7 @@
    "lines": [
     10,
     11,
-    12
+    13
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73637,10 +74847,10 @@
   },
   {
    "path": "apps/console/src/lib/staff-photo.ts",
-   "line": 9,
+   "line": 11,
    "lines": [
-    9,
-    10
+    11,
+    12
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73711,6 +74921,30 @@
    ]
   },
   {
+   "path": "apps/console/src/lib/use-desk-scanner.ts",
+   "line": 6,
+   "lines": [
+    6
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "isDesktop"
+   ],
+   "toPaths": [
+    "apps/console/src/lib/desktop-env"
+   ]
+  },
+  {
    "path": "apps/console/src/main.tsx",
    "line": 42,
    "lines": [
@@ -73768,12 +75002,14 @@
    ]
   },
   {
-   "path": "apps/console/src/routes/athletes.tsx",
-   "line": 13,
+   "path": "apps/console/src/routes/ai-approve.tsx",
+   "line": 7,
    "lines": [
-    13,
-    18,
-    19
+    7,
+    8,
+    9,
+    17,
+    18
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -73787,11 +75023,81 @@
     "os:unknown"
    ],
    "names": [
+    "AuthFrame",
+    "formatTime",
+    "StatePage",
+    "useConsoleSession",
+    "useI18n"
+   ],
+   "toPaths": [
+    "apps/console/src/components/auth/auth-frame",
+    "apps/console/src/components/dashboard/datetime",
+    "apps/console/src/components/platform/state-page",
+    "apps/console/src/lib/console-session"
+   ]
+  },
+  {
+   "path": "apps/console/src/routes/ai-brief-stop.tsx",
+   "line": 7,
+   "lines": [
+    7,
+    8,
+    16,
+    17
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AuthFrame",
+    "StatePage",
+    "useConsoleSession",
+    "useI18n"
+   ],
+   "toPaths": [
+    "apps/console/src/components/auth/auth-frame",
+    "apps/console/src/components/platform/state-page",
+    "apps/console/src/lib/console-session",
+    "apps/console/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/console/src/routes/athletes.tsx",
+   "line": 16,
+   "lines": [
+    16,
+    17,
+    22,
+    23
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "clearAthleteNameHandOff",
+    "peekAthleteNameHandOff",
     "notify",
     "CreateFlow",
     "useT"
    ],
    "toPaths": [
+    "apps/console/src/components/platform/command-center/form-handoff",
     "apps/console/src/components/platform/notify",
     "apps/console/src/components/dashboard/flows",
     "apps/console/src/lib/i18n"
@@ -73885,6 +75191,49 @@
    ]
   },
   {
+   "path": "apps/console/src/routes/link-chat.tsx",
+   "line": 14,
+   "lines": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    37,
+    38
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AuthFrame",
+    "useConfirmThenRetry",
+    "SelectField",
+    "Notice",
+    "copyText",
+    "stableCodeOf",
+    "notify",
+    "StatePage"
+   ],
+   "toPaths": [
+    "apps/console/src/components/auth/auth-frame",
+    "apps/console/src/components/dashboard/security/confirm-then-retry",
+    "apps/console/src/components/dashboard/pickers/select-field",
+    "apps/console/src/components/platform"
+   ]
+  },
+  {
    "path": "apps/console/src/routes/me-security.tsx",
    "line": 73,
    "lines": [
@@ -73906,6 +75255,71 @@
    ],
    "toPaths": [
     "apps/console/src/components/dashboard/settings-r178/model"
+   ]
+  },
+  {
+   "path": "apps/console/src/routes/oauth-authorize.tsx",
+   "line": 9,
+   "lines": [
+    9,
+    10,
+    11,
+    12,
+    13,
+    19,
+    20
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AuthFrame",
+    "SelectField",
+    "Notice",
+    "stableCodeOf",
+    "StatePage",
+    "useConsoleSession",
+    "useI18n"
+   ],
+   "toPaths": [
+    "apps/console/src/components/auth/auth-frame",
+    "apps/console/src/components/dashboard/pickers/select-field",
+    "apps/console/src/components/platform",
+    "apps/console/src/components/platform/errors"
+   ]
+  },
+  {
+   "path": "apps/console/src/routes/oauth-authorize.tsx",
+   "line": 18,
+   "lines": [
+    18
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "sites",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ConfirmItsYou",
+    "forgetConfirmation",
+    "recentlyConfirmed"
+   ],
+   "toPaths": [
+    "apps/console/src/components/website/widgets/confirm-its-you"
    ]
   },
   {
@@ -74271,7 +75685,8 @@
    "path": "apps/mobile/app/+native-intent.tsx",
    "line": 5,
    "lines": [
-    5
+    5,
+    6
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -74285,17 +75700,19 @@
     "os:unknown"
    ],
    "names": [
-    "noteIncomingLink"
+    "noteIncomingLink",
+    "oauthConnectPathOf"
    ],
    "toPaths": [
-    "apps/mobile/lib/opening-model"
+    "apps/mobile/lib/opening-model",
+    "apps/mobile/lib/oauth-connect"
    ]
   },
   {
    "path": "apps/mobile/app/+native-intent.tsx",
-   "line": 6,
+   "line": 7,
    "lines": [
-    6
+    7
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -74602,21 +76019,66 @@
    ]
   },
   {
-   "path": "apps/mobile/app/ai/connect.tsx",
-   "line": 11,
+   "path": "apps/mobile/app/ai/approvals.tsx",
+   "line": 20,
    "lines": [
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+   ],
+   "from": "apps/mobile",
+   "to": "apps/mobile",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "ui"
+   ],
+   "names": [
+    "toastFailure",
+    "ButtonSpinner",
+    "Empty",
+    "FormField",
+    "Icon",
+    "Rise",
+    "QueryPending",
+    "DataNum"
+   ],
+   "toPaths": [
+    "apps/mobile/components/commerce/feedback",
+    "apps/mobile/components/ui/button-spinner",
+    "apps/mobile/components/ui/empty",
+    "apps/mobile/components/ui/form-field"
+   ]
+  },
+  {
+   "path": "apps/mobile/app/ai/connect.tsx",
+   "line": 19,
+   "lines": [
     19,
     20,
     21,
-    22
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -74635,9 +76097,9 @@
     "CodeDisplay",
     "Empty",
     "ERROR_COPY",
-    "Rise",
-    "QueryPending",
-    "SuccessTick"
+    "Icon",
+    "Notice",
+    "Rise"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
@@ -74648,20 +76110,20 @@
   },
   {
    "path": "apps/mobile/app/ai/connected-apps.tsx",
-   "line": 10,
+   "line": 20,
    "lines": [
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
     20,
-    22
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -74678,17 +76140,17 @@
     "toastFailure",
     "ButtonSpinner",
     "Empty",
+    "errorKind",
     "Icon",
     "Rise",
     "QueryPending",
-    "Eyebrow",
-    "useIsOnline"
+    "Eyebrow"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
     "apps/mobile/components/ui/button-spinner",
     "apps/mobile/components/ui/empty",
-    "apps/mobile/components/ui/icon"
+    "apps/mobile/components/ui/error-kind"
    ]
   },
   {
@@ -74736,12 +76198,10 @@
   },
   {
    "path": "apps/mobile/app/ai/settings.tsx",
-   "line": 35,
+   "line": 37,
    "lines": [
-    35,
-    36,
+    37,
     38,
-    39,
     40,
     41,
     42,
@@ -74749,7 +76209,9 @@
     44,
     45,
     46,
-    48
+    47,
+    48,
+    50
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -74781,11 +76243,8 @@
   },
   {
    "path": "apps/mobile/app/ai/usage.tsx",
-   "line": 14,
+   "line": 17,
    "lines": [
-    14,
-    15,
-    16,
     17,
     18,
     19,
@@ -74793,7 +76252,10 @@
     21,
     22,
     23,
-    24
+    24,
+    25,
+    26,
+    27
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -78875,10 +80337,10 @@
     "Empty",
     "FormField",
     "Icon",
-    "Pill",
-    "Tone",
-    "Rise",
-    "QueryState"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
+    "Pill"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
@@ -78902,7 +80364,7 @@
     25,
     26,
     27,
-    36
+    28
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -78920,10 +80382,10 @@
     "toastFailure",
     "Empty",
     "MessageScreen",
-    "Icon",
-    "Pill",
-    "QueryState",
-    "Screen"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
+    "Icon"
    ],
    "toPaths": [
     "apps/mobile/lib/haptics",
@@ -78934,9 +80396,9 @@
   },
   {
    "path": "apps/mobile/app/front-desk/gate.tsx",
-   "line": 35,
+   "line": 37,
    "lines": [
-    35
+    37
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -78971,7 +80433,9 @@
     19,
     20,
     21,
-    24
+    22,
+    23,
+    26
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -78988,17 +80452,17 @@
     "toastFailure",
     "Empty",
     "MessageScreen",
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
     "Rise",
-    "QueryState",
-    "Screen",
-    "Section",
-    "useIsOnline"
+    "QueryState"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
     "apps/mobile/components/ui/empty",
     "apps/mobile/components/ui/message-screen",
-    "apps/mobile/components/ui/rise"
+    "apps/mobile/components/ui/permission-gate"
    ]
   },
   {
@@ -79035,9 +80499,9 @@
     "Empty",
     "HeroPoster",
     "Icon",
-    "Pill",
-    "Rise",
-    "QueryState"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits"
    ],
    "toPaths": [
     "apps/mobile/components/coach/use-now",
@@ -82263,16 +83727,16 @@
    "lines": [
     4,
     9,
-    10,
     11,
-    31,
+    12,
     32,
     33,
     34,
     35,
     36,
-    39,
-    40
+    37,
+    40,
+    41
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -82304,13 +83768,14 @@
   },
   {
    "path": "apps/mobile/app/safety/report-incident.tsx",
-   "line": 19,
+   "line": 10,
    "lines": [
-    19,
+    10,
     20,
-    37,
+    21,
     38,
-    41
+    39,
+    42
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -82324,6 +83789,7 @@
     "os:unknown"
    ],
    "names": [
+    "useOfferedIncidentKinds",
     "errorText",
     "PhotoField",
     "attemptKey",
@@ -82332,10 +83798,10 @@
     "optionalUpload"
    ],
    "toPaths": [
+    "apps/mobile/lib/use-offered-incident-kinds",
     "apps/mobile/lib/error-text",
     "apps/mobile/components/shared/photo-field",
-    "apps/mobile/lib/idempotency",
-    "apps/mobile/lib/staff-task"
+    "apps/mobile/lib/idempotency"
    ]
   },
   {
@@ -82950,11 +84416,12 @@
     17,
     18,
     19,
-    23,
-    24,
+    20,
+    21,
     25,
     26,
-    27
+    27,
+    28
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -82970,26 +84437,27 @@
    "names": [
     "ConflictRow",
     "MessageScreen",
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
     "Icon",
     "Rise",
-    "QueryState",
-    "Screen",
-    "Section",
-    "*"
+    "QueryState"
    ],
    "toPaths": [
     "apps/mobile/components/sync/conflict-row",
     "apps/mobile/components/ui/message-screen",
-    "apps/mobile/components/ui/icon",
-    "apps/mobile/components/ui/rise"
+    "apps/mobile/components/ui/permission-gate",
+    "apps/mobile/components/ui/permission-gate-model"
    ]
   },
   {
    "path": "apps/mobile/app/staff/(desk)/payment.tsx",
-   "line": 35,
+   "line": 36,
    "lines": [
-    35,
-    66
+    36,
+    70,
+    71
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83004,21 +84472,21 @@
    ],
    "names": [
     "parseMinor",
-    "useStaffTaskDone"
+    "useStaffTaskDone",
+    "useDeskPeripherals"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/amount",
-    "apps/mobile/lib/staff-task"
+    "apps/mobile/lib/staff-task",
+    "apps/mobile/lib/use-desk-peripherals"
    ]
   },
   {
    "path": "apps/mobile/app/staff/(desk)/payment.tsx",
-   "line": 36,
+   "line": 37,
    "lines": [
-    36,
     37,
-    46,
-    47,
+    38,
     48,
     49,
     50,
@@ -83026,7 +84494,9 @@
     52,
     53,
     54,
-    55
+    55,
+    56,
+    57
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83058,9 +84528,9 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/payment.tsx",
-   "line": 45,
+   "line": 47,
    "lines": [
-    45
+    47
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83152,10 +84622,10 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/pickup.tsx",
-   "line": 34,
+   "line": 36,
    "lines": [
-    34,
-    36
+    36,
+    38
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83179,9 +84649,9 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/pickup.tsx",
-   "line": 35,
+   "line": 37,
    "lines": [
-    35
+    37
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83212,9 +84682,9 @@
     15,
     16,
     17,
-    27,
-    31,
-    32,
+    18,
+    19,
+    29,
     33,
     34
    ],
@@ -83236,8 +84706,8 @@
     "Empty",
     "FormField",
     "FormScreen",
-    "Eyebrow",
-    "Title"
+    "PermissionGateState",
+    "usePermissionGate"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
@@ -83251,7 +84721,7 @@
    "line": 14,
    "lines": [
     14,
-    29
+    31
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83283,7 +84753,9 @@
     12,
     13,
     14,
-    17
+    15,
+    16,
+    19
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83301,16 +84773,16 @@
     "ERROR_COPY",
     "errorKind",
     "FormScreen",
-    "Rise",
-    "useIsOnline",
-    "useI18n",
-    "FormField"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
+    "Rise"
    ],
    "toPaths": [
     "apps/mobile/components/ui/empty",
     "apps/mobile/components/ui/error-kind",
     "apps/mobile/components/ui/form-screen",
-    "apps/mobile/components/ui/rise"
+    "apps/mobile/components/ui/permission-gate"
    ]
   },
   {
@@ -90487,6 +91959,48 @@
    ]
   },
   {
+   "path": "apps/mobile/components/front-desk/desk-tap-to-pay.tsx",
+   "line": 8,
+   "lines": [
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    16,
+    17,
+    18
+   ],
+   "from": "apps/mobile",
+   "to": "apps/mobile",
+   "via": "relative",
+   "fromProduct": "desk",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "ui"
+   ],
+   "names": [
+    "toastFailure",
+    "toastSuccess",
+    "ButtonSpinner",
+    "Icon",
+    "Notice",
+    "BigNum",
+    "Eyebrow",
+    "confirmWithBiometrics"
+   ],
+   "toPaths": [
+    "apps/mobile/components/commerce/feedback",
+    "apps/mobile/components/ui/button-spinner",
+    "apps/mobile/components/ui/icon",
+    "apps/mobile/components/ui/notice"
+   ]
+  },
+  {
    "path": "apps/mobile/components/front-desk/desk-walk-in-match.tsx",
    "line": 9,
    "lines": [
@@ -97357,45 +98871,6 @@
    ]
   },
   {
-   "path": "apps/mobile/components/video/confirm-number.tsx",
-   "line": 20,
-   "lines": [
-    20,
-    21,
-    22,
-    23,
-    24,
-    25
-   ],
-   "from": "apps/mobile",
-   "to": "apps/mobile",
-   "via": "relative",
-   "fromProduct": "vision",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "ui"
-   ],
-   "names": [
-    "toastFailure",
-    "toastSuccess",
-    "ButtonSpinner",
-    "SearchableSelect",
-    "SearchableOption",
-    "useIsOnline",
-    "useI18n",
-    "useToast"
-   ],
-   "toPaths": [
-    "apps/mobile/components/commerce/feedback",
-    "apps/mobile/components/ui/button-spinner",
-    "apps/mobile/components/ui/searchable-select",
-    "apps/mobile/lib/connectivity"
-   ]
-  },
-  {
    "path": "apps/mobile/components/video/identity-review.tsx",
    "line": 8,
    "lines": [
@@ -97497,36 +98972,6 @@
     "apps/mobile/components/ui/button-spinner",
     "apps/mobile/components/ui/icon",
     "apps/mobile/components/ui/pill"
-   ]
-  },
-  {
-   "path": "apps/mobile/components/video/metric-row.tsx",
-   "line": 11,
-   "lines": [
-    11,
-    12,
-    13
-   ],
-   "from": "apps/mobile",
-   "to": "apps/mobile",
-   "via": "relative",
-   "fromProduct": "vision",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "ui"
-   ],
-   "names": [
-    "CountUp",
-    "DataNum",
-    "formatNumber"
-   ],
-   "toPaths": [
-    "apps/mobile/components/ui/count-up",
-    "apps/mobile/components/ui/typography",
-    "apps/mobile/lib/format"
    ]
   },
   {
@@ -98759,6 +100204,31 @@
    ]
   },
   {
+   "path": "apps/mobile/lib/desk-devices.ts",
+   "line": 5,
+   "lines": [
+    5
+   ],
+   "from": "apps/mobile",
+   "to": "apps/mobile",
+   "via": "relative",
+   "fromProduct": "desk",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "MOBILE_DESK_DEVICES_KEY",
+    "withSavedDevice"
+   ],
+   "toPaths": [
+    "apps/mobile/peripherals"
+   ]
+  },
+  {
    "path": "apps/mobile/lib/domain-labels.ts",
    "line": 14,
    "lines": [
@@ -98957,6 +100427,30 @@
    ],
    "toPaths": [
     "apps/mobile/lib/deep-link"
+   ]
+  },
+  {
+   "path": "apps/mobile/lib/oauth-connect.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "apps/mobile",
+   "to": "apps/mobile",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AcademorixMessageKey"
+   ],
+   "toPaths": [
+    "apps/mobile/lib/message"
    ]
   },
   {
@@ -99382,6 +100876,30 @@
    ]
   },
   {
+   "path": "apps/mobile/lib/use-desk-peripherals.ts",
+   "line": 11,
+   "lines": [
+    11
+   ],
+   "from": "apps/mobile",
+   "to": "apps/mobile",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "desk",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useSavedDeskDevices"
+   ],
+   "toPaths": [
+    "apps/mobile/lib/desk-devices"
+   ]
+  },
+  {
    "path": "apps/mobile/lib/validation-messages.ts",
    "line": 3,
    "lines": [
@@ -99444,7 +100962,7 @@
     34,
     35,
     36,
-    38
+    39
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -99476,9 +100994,9 @@
   },
   {
    "path": "apps/operator/src/app.tsx",
-   "line": 56,
+   "line": 58,
    "lines": [
-    56
+    58
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -99573,13 +101091,13 @@
   },
   {
    "path": "apps/operator/src/components/app-shell.tsx",
-   "line": 37,
+   "line": 52,
    "lines": [
-    37,
-    38,
-    39,
-    41,
-    42
+    52,
+    59,
+    60,
+    62,
+    75
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -99626,6 +101144,30 @@
    ],
    "names": [
     "useT"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/operator/src/components/command-menu.tsx",
+   "line": 9,
+   "lines": [
+    9
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n"
    ],
    "toPaths": [
     "apps/operator/src/lib/i18n"
@@ -99804,6 +101346,30 @@
    ],
    "names": [
     "useT"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/operator/src/components/release-words.ts",
+   "line": 3,
+   "lines": [
+    3
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n"
    ],
    "toPaths": [
     "apps/operator/src/lib/i18n"
@@ -100426,6 +101992,63 @@
    ]
   },
   {
+   "path": "apps/operator/src/lib/academies-view.ts",
+   "line": 18,
+   "lines": [
+    18
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "billingOf",
+    "lifecycleOf",
+    "Billing",
+    "BillingInput",
+    "Lifecycle",
+    "LifecycleInput",
+    "SubscriptionLike"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/lifecycle.ts"
+   ]
+  },
+  {
+   "path": "apps/operator/src/lib/academies-views.ts",
+   "line": 11,
+   "lines": [
+    11
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "BILLINGS",
+    "LIFECYCLES",
+    "Billing",
+    "Lifecycle"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/lifecycle.ts"
+   ]
+  },
+  {
    "path": "apps/operator/src/lib/assistant.ts",
    "line": 13,
    "lines": [
@@ -100449,6 +102072,31 @@
    ],
    "toPaths": [
     "apps/operator/src/lib/go-live.ts"
+   ]
+  },
+  {
+   "path": "apps/operator/src/lib/command-menu.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "matchesAcademy",
+    "matchesText"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/filter.ts"
    ]
   },
   {
@@ -100526,6 +102174,30 @@
    ],
    "toPaths": [
     "apps/operator/src/lib/reason-rule.ts"
+   ]
+  },
+  {
+   "path": "apps/operator/src/lib/maintenance-api.ts",
+   "line": 4,
+   "lines": [
+    4
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "stepUpOptions"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/backend"
    ]
   },
   {
@@ -100700,6 +102372,39 @@
    ]
   },
   {
+   "path": "apps/operator/src/screens/ai-clients.tsx",
+   "line": 13,
+   "lines": [
+    13,
+    14
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n",
+    "Empty",
+    "LoadError",
+    "Loading",
+    "PageHeader",
+    "ReasonDialog",
+    "RefreshAction",
+    "Section"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n",
+    "apps/operator/src/ui"
+   ]
+  },
+  {
    "path": "apps/operator/src/screens/ai-feedback.tsx",
    "line": 7,
    "lines": [
@@ -100854,18 +102559,18 @@
   },
   {
    "path": "apps/operator/src/screens/dashboard.tsx",
-   "line": 25,
+   "line": 27,
    "lines": [
-    25,
-    26,
     27,
     28,
-    29,
-    30,
-    45,
-    46,
-    54,
-    55
+    31,
+    32,
+    33,
+    34,
+    48,
+    50,
+    59,
+    60
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -100941,7 +102646,8 @@
     3,
     21,
     22,
-    60
+    54,
+    61
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -100959,10 +102665,10 @@
     "OpsGrid",
     "useReasonRule",
     "reasonOkFor",
-    "attestationPayload",
-    "attestationStatusKey",
-    "attestationTone",
-    "needsConfirmation"
+    "allStopped",
+    "startAllList",
+    "stopAllList",
+    "attestationPayload"
    ],
    "toPaths": [
     "apps/operator/src/components/ops-dialog",
@@ -101100,7 +102806,7 @@
     10,
     11,
     12,
-    20
+    21
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -101154,6 +102860,38 @@
    "toPaths": [
     "apps/operator/src/lib/backend",
     "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/operator/src/screens/maintenance.tsx",
+   "line": 5,
+   "lines": [
+    5,
+    16
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n",
+    "ActionError",
+    "LoadError",
+    "Loading",
+    "PageHeader",
+    "Section",
+    "StatusNote"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n",
+    "apps/operator/src/ui"
    ]
   },
   {
@@ -101427,6 +103165,30 @@
    ]
   },
   {
+   "path": "apps/operator/src/screens/releases.tsx",
+   "line": 24,
+   "lines": [
+    24
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useEntryWords"
+   ],
+   "toPaths": [
+    "apps/operator/src/components/release-words"
+   ]
+  },
+  {
    "path": "apps/operator/src/screens/requirement-review.tsx",
    "line": 38,
    "lines": [
@@ -101500,6 +103262,48 @@
     "apps/operator/src/components/tone-chip",
     "apps/operator/src/lib/i18n",
     "apps/operator/src/ui"
+   ]
+  },
+  {
+   "path": "apps/operator/src/screens/sales-leads.tsx",
+   "line": 21,
+   "lines": [
+    21,
+    22,
+    26,
+    27,
+    28,
+    29,
+    36,
+    59,
+    61
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "DetailDrawer",
+    "KpiTile",
+    "KpiTiles",
+    "Picker",
+    "ToneChip",
+    "ChipTone",
+    "grantableKeys",
+    "placesLine"
+   ],
+   "toPaths": [
+    "apps/operator/src/components/detail-drawer",
+    "apps/operator/src/components/kpi-tiles",
+    "apps/operator/src/components/picker",
+    "apps/operator/src/components/tone-chip"
    ]
   },
   {
@@ -101695,10 +103499,11 @@
   },
   {
    "path": "apps/operator/src/screens/support.tsx",
-   "line": 7,
+   "line": 8,
    "lines": [
-    7,
-    8
+    8,
+    9,
+    13
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -101713,27 +103518,32 @@
    ],
    "names": [
     "ListScreen",
-    "OpsGrid"
+    "OpsGrid",
+    "endsSoon",
+    "supportAccess"
    ],
    "toPaths": [
     "apps/operator/src/components/list-screen",
-    "apps/operator/src/components/ops-grid"
+    "apps/operator/src/components/ops-grid",
+    "apps/operator/src/lib/support-view"
    ]
   },
   {
    "path": "apps/operator/src/screens/tenant-detail.tsx",
-   "line": 7,
+   "line": 8,
    "lines": [
-    7,
     8,
     9,
-    46,
-    50,
+    10,
+    49,
     51,
-    53,
-    54,
+    55,
     56,
-    60
+    58,
+    59,
+    66,
+    67,
+    68
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -101750,17 +103560,17 @@
     "TagChip",
     "OpsGrid",
     "useReasonRule",
+    "CountChip",
     "OpsDialogFrame",
     "OpsReasonField",
     "StackingSection",
-    "AcademyAddOnsSection",
-    "SafeguardingLeadConfirmations"
+    "AcademyAddOnsSection"
    ],
    "toPaths": [
     "apps/operator/src/components/tag-chip",
     "apps/operator/src/components/ops-grid",
     "apps/operator/src/components/reason-rule",
-    "apps/operator/src/components/ops-dialog"
+    "apps/operator/src/components/count-chip"
    ]
   },
   {
@@ -101771,7 +103581,9 @@
     3,
     4,
     5,
-    6
+    6,
+    52,
+    76
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -101789,7 +103601,10 @@
     "OpsDialogFrame",
     "OpsGrid",
     "reasonOkFor",
-    "useReasonRule"
+    "useReasonRule",
+    "ACADEMIES_PAGE_SIZE",
+    "academiesCsv",
+    "academyFigures"
    ],
    "toPaths": [
     "apps/operator/src/components/list-screen",
@@ -109571,10 +111386,10 @@
   },
   {
    "path": "packages/academorix/api/src/assistant.ts",
-   "line": 41,
+   "line": 52,
    "lines": [
-    41,
-    42
+    52,
+    53
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110103,15 +111918,15 @@
     5,
     6,
     7,
-    9,
-    16,
-    23,
+    11,
+    18,
     25,
-    41,
-    42,
-    48,
-    54,
-    57
+    27,
+    43,
+    45,
+    51,
+    57,
+    60
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110143,9 +111958,9 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 14,
+   "line": 16,
    "lines": [
-    14
+    16
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110167,10 +111982,10 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 15,
+   "line": 17,
    "lines": [
-    15,
-    38
+    17,
+    40
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110194,11 +112009,11 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 19,
+   "line": 21,
    "lines": [
-    19,
-    39,
-    51
+    21,
+    41,
+    54
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110224,9 +112039,9 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 21,
+   "line": 23,
    "lines": [
-    21
+    23
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110248,10 +112063,10 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 26,
+   "line": 28,
    "lines": [
-    26,
-    27
+    28,
+    29
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110275,12 +112090,12 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 31,
+   "line": 33,
    "lines": [
-    31,
-    67,
-    73,
-    75
+    33,
+    70,
+    76,
+    78
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110308,9 +112123,9 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 46,
+   "line": 49,
    "lines": [
-    46
+    49
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110332,11 +112147,11 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 47,
+   "line": 50,
    "lines": [
-    47,
-    59,
-    61
+    50,
+    62,
+    64
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -110362,9 +112177,9 @@
   },
   {
    "path": "packages/academorix/api/src/generated/academorix-client.ts",
-   "line": 69,
+   "line": 72,
    "lines": [
-    69
+    72
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115307,11 +117122,11 @@
     18,
     19,
     24,
-    37,
-    46,
+    40,
     49,
-    66,
-    68
+    52,
+    69,
+    71
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115346,7 +117161,7 @@
    "line": 14,
    "lines": [
     14,
-    38
+    41
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115445,9 +117260,9 @@
   },
   {
    "path": "packages/academorix/api/src/http/routes.ts",
-   "line": 45,
+   "line": 48,
    "lines": [
-    45
+    48
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115469,9 +117284,9 @@
   },
   {
    "path": "packages/academorix/api/src/http/routes.ts",
-   "line": 48,
+   "line": 51,
    "lines": [
-    48
+    51
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115493,12 +117308,12 @@
   },
   {
    "path": "packages/academorix/api/src/http/routes.ts",
-   "line": 62,
+   "line": 65,
    "lines": [
-    62,
-    63,
-    64,
-    65
+    65,
+    66,
+    67,
+    68
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115562,8 +117377,8 @@
     25,
     26,
     27,
-    30,
-    31
+    33,
+    34
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115590,11 +117405,11 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 44,
+   "line": 47,
    "lines": [
-    44,
-    90,
-    94
+    47,
+    93,
+    97
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115616,12 +117431,12 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 49,
+   "line": 52,
    "lines": [
-    49,
-    50,
+    52,
     53,
-    54
+    56,
+    57
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115644,11 +117459,11 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 51,
+   "line": 54,
    "lines": [
-    51,
-    95,
-    107
+    54,
+    98,
+    110
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115670,9 +117485,9 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 55,
+   "line": 58,
    "lines": [
-    55
+    58
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115692,10 +117507,10 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 57,
+   "line": 60,
    "lines": [
-    57,
-    58
+    60,
+    61
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115716,10 +117531,10 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 70,
+   "line": 73,
    "lines": [
-    70,
-    71
+    73,
+    74
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115740,9 +117555,9 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 74,
+   "line": 77,
    "lines": [
-    74
+    77
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115762,9 +117577,9 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 77,
+   "line": 80,
    "lines": [
-    77
+    80
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -115784,9 +117599,9 @@
   },
   {
    "path": "packages/academorix/api/src/index.ts",
-   "line": 89,
+   "line": 92,
    "lines": [
-    89
+    92
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -116222,6 +118037,36 @@
    ]
   },
   {
+   "path": "packages/academorix/api/src/react/assistant-approvals.tsx",
+   "line": 3,
+   "lines": [
+    3,
+    4,
+    5
+   ],
+   "from": "packages/academorix/api",
+   "to": "packages/academorix/api",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "EndpointSpec",
+    "useApi",
+    "useEndpointQuery"
+   ],
+   "toPaths": [
+    "packages/academorix/api/src/endpoint-registry",
+    "packages/academorix/api/src/react/api-context",
+    "packages/academorix/api/src/react/endpoint-hooks"
+   ]
+  },
+  {
    "path": "packages/academorix/api/src/react/assistant-attachments.tsx",
    "line": 11,
    "lines": [
@@ -116250,13 +118095,44 @@
    ]
   },
   {
-   "path": "packages/academorix/api/src/react/assistant.tsx",
-   "line": 16,
+   "path": "packages/academorix/api/src/react/assistant-brief.tsx",
+   "line": 4,
    "lines": [
-    16,
-    29,
-    30,
-    31
+    4,
+    5,
+    6
+   ],
+   "from": "packages/academorix/api",
+   "to": "packages/academorix/api",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "EndpointSpec",
+    "useApi",
+    "useEndpointMutation",
+    "useEndpointQuery"
+   ],
+   "toPaths": [
+    "packages/academorix/api/src/endpoint-registry",
+    "packages/academorix/api/src/react/api-context",
+    "packages/academorix/api/src/react/endpoint-hooks"
+   ]
+  },
+  {
+   "path": "packages/academorix/api/src/react/assistant.tsx",
+   "line": 25,
+   "lines": [
+    25,
+    38,
+    39,
+    40
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -116286,9 +118162,9 @@
   },
   {
    "path": "packages/academorix/api/src/react/audit.tsx",
-   "line": 11,
+   "line": 16,
    "lines": [
-    11
+    16
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -116908,9 +118784,9 @@
    "line": 310,
    "lines": [
     310,
-    405,
-    414,
-    417
+    408,
+    417,
+    420
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -116936,8 +118812,8 @@
    "line": 313,
    "lines": [
     313,
-    412,
-    416
+    415,
+    419
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -116990,7 +118866,7 @@
    "line": 339,
    "lines": [
     339,
-    373
+    376
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -117033,9 +118909,9 @@
   },
   {
    "path": "packages/academorix/api/src/react/index.tsx",
-   "line": 385,
+   "line": 388,
    "lines": [
-    385
+    388
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -117055,9 +118931,9 @@
   },
   {
    "path": "packages/academorix/api/src/react/index.tsx",
-   "line": 392,
+   "line": 395,
    "lines": [
-    392
+    395
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -117077,10 +118953,10 @@
   },
   {
    "path": "packages/academorix/api/src/react/index.tsx",
-   "line": 407,
+   "line": 410,
    "lines": [
-    407,
-    408
+    410,
+    411
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -117101,9 +118977,9 @@
   },
   {
    "path": "packages/academorix/api/src/react/index.tsx",
-   "line": 411,
+   "line": 414,
    "lines": [
-    411
+    414
    ],
    "from": "packages/academorix/api",
    "to": "packages/academorix/api",
@@ -117252,6 +119128,37 @@
    "toPaths": [
     "packages/academorix/api/src/client",
     "packages/academorix/api/src/generated/query-keys"
+   ]
+  },
+  {
+   "path": "packages/academorix/api/src/react/oauth.tsx",
+   "line": 3,
+   "lines": [
+    3,
+    4,
+    5
+   ],
+   "from": "packages/academorix/api",
+   "to": "packages/academorix/api",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "EndpointSpec",
+    "useApi",
+    "useEndpointMutation",
+    "useEndpointQuery"
+   ],
+   "toPaths": [
+    "packages/academorix/api/src/endpoint-registry",
+    "packages/academorix/api/src/react/api-context",
+    "packages/academorix/api/src/react/endpoint-hooks"
    ]
   },
   {
@@ -119339,6 +121246,55 @@
    ]
   },
   {
+   "path": "packages/academorix/domain/src/ai-channel-forms.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "packages/academorix/domain",
+   "to": "packages/academorix/domain",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "formatMoney",
+    "Money"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/billing"
+   ]
+  },
+  {
+   "path": "packages/academorix/domain/src/ai-mcp-cards.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "packages/academorix/domain",
+   "to": "packages/academorix/domain",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "tamo"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ID_PREFIX"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/ids"
+   ]
+  },
+  {
    "path": "packages/academorix/domain/src/assistant-attachments.ts",
    "line": 1,
    "lines": [
@@ -121366,7 +123322,11 @@
    "line": 6,
    "lines": [
     6,
-    8
+    8,
+    9,
+    10,
+    12,
+    13
    ],
    "from": "packages/academorix/domain",
    "to": "packages/academorix/domain",
@@ -121382,7 +123342,9 @@
    "names": [],
    "toPaths": [
     "packages/academorix/domain/src/assistant-ask",
-    "packages/academorix/domain/src/assistant-blocks"
+    "packages/academorix/domain/src/ai-channel-forms",
+    "packages/academorix/domain/src/assistant-blocks",
+    "packages/academorix/domain/src/ai-mcp-cards"
    ]
   },
   {
@@ -124820,11 +126782,11 @@
     37,
     41,
     45,
-    53,
-    57,
     58,
-    70,
-    75
+    62,
+    63,
+    75,
+    80
    ],
    "from": "packages/academorix/emails",
    "to": "packages/academorix/emails",
@@ -124858,11 +126820,11 @@
   },
   {
    "path": "packages/academorix/emails/src/index.ts",
-   "line": 62,
+   "line": 67,
    "lines": [
-    62,
-    66,
-    139
+    67,
+    71,
+    144
    ],
    "from": "packages/academorix/emails",
    "to": "packages/academorix/emails",
@@ -128383,12 +130345,12 @@
   },
   {
    "path": "services/money/commerce/internal.ts",
-   "line": 56,
+   "line": 57,
    "lines": [
-    56,
     57,
     58,
-    60
+    59,
+    61
    ],
    "from": "services/money/commerce",
    "to": "services/money/commerce",
@@ -128693,6 +130655,68 @@
     "services/money/commerce/figentra-pay",
     "services/money/commerce/payment-processor",
     "services/money/commerce/processor-switch"
+   ]
+  },
+  {
+   "path": "services/money/commerce/terminal.ts",
+   "line": 12,
+   "lines": [
+    12,
+    15,
+    19
+   ],
+   "from": "services/money/commerce",
+   "to": "services/money/commerce",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "pay",
+   "fromLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "toLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "names": [
+    "chargeAccount",
+    "connectRow",
+    "chargeIntent",
+    "createIntentRow",
+    "ChargeParams",
+    "paymentProviderFor",
+    "TerminalLocationAddress"
+   ],
+   "toPaths": [
+    "services/money/commerce/api-connect",
+    "services/money/commerce/intents",
+    "services/money/commerce/stripe"
+   ]
+  },
+  {
+   "path": "services/money/commerce/webhook-health.ts",
+   "line": 15,
+   "lines": [
+    15
+   ],
+   "from": "services/money/commerce",
+   "to": "services/money/commerce",
+   "via": "relative",
+   "fromProduct": "pay",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "toLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "names": [
+    "db"
+   ],
+   "toPaths": [
+    "services/money/commerce/db"
    ]
   },
   {
@@ -129497,9 +131521,9 @@
   },
   {
    "path": "services/platform/notifications/copy.ts",
-   "line": 10,
+   "line": 11,
    "lines": [
-    10
+    11
    ],
    "from": "services/platform/notifications",
    "to": "services/platform/notifications",
@@ -129695,9 +131719,9 @@
   },
   {
    "path": "services/platform/notifications/fanout.ts",
-   "line": 37,
+   "line": 46,
    "lines": [
-    37
+    46
    ],
    "from": "services/platform/notifications",
    "to": "services/platform/notifications",
@@ -130119,6 +132143,7 @@
    ],
    "names": [
     "growthSeries",
+    "monthlyRevenueMinor",
     "paymentsSummary",
     "revenueSummary"
    ],
@@ -131202,6 +133227,37 @@
    ]
   },
   {
+   "path": "services/platform/tenancy/ops-billing-card.ts",
+   "line": 8,
+   "lines": [
+    8,
+    15
+   ],
+   "from": "services/platform/tenancy",
+   "to": "services/platform/tenancy",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "billing"
+   ],
+   "toLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "names": [
+    "getOrm",
+    "livePlanOf",
+    "priceNow",
+    "pricingQuoteOf"
+   ],
+   "toPaths": [
+    "services/platform/tenancy/orm",
+    "services/platform/tenancy/plans"
+   ]
+  },
+  {
    "path": "services/platform/tenancy/ops.ts",
    "line": 17,
    "lines": [
@@ -131456,7 +133512,7 @@
     "getOrm",
     "readStoredTheme",
     "planOf",
-    "loadRequirementsInput",
+    "loadRequirementsInputAdopted",
     "requirementRowsOf"
    ],
    "toPaths": [
@@ -131467,10 +133523,10 @@
    ]
   },
   {
-   "path": "services/platform/tenancy/requirements-ops.ts",
-   "line": 35,
+   "path": "services/platform/tenancy/requirements-sync.ts",
+   "line": 8,
    "lines": [
-    35
+    8
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -131885,7 +133941,9 @@
     39,
     40,
     41,
-    42
+    42,
+    43,
+    44
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -131908,9 +133966,9 @@
     "idempotencyStore",
     "ScopeRow",
     "getOrm",
-    "noticePhotoDecided",
-    "noticePhotoWaiting",
-    "gate"
+    "initialsOnlyOwners",
+    "staffPhotoNoticeReaders",
+    "noticePhotoDecided"
    ],
    "toPaths": [
     "services/platform/tenancy/audit-publish",
@@ -132286,12 +134344,12 @@
     "services/platform/wallet",
     "services/platform/website"
    ],
-   "linksOut": 365,
-   "sitesOut": 599,
-   "linksIn": 1189,
-   "sitesIn": 1370,
+   "linksOut": 391,
+   "sitesOut": 632,
+   "linksIn": 1207,
+   "sitesIn": 1393,
    "shellIn": 0,
-   "kernelOut": 2154,
+   "kernelOut": 2343,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -132514,7 +134572,7 @@
    "sitesOut": 65,
    "linksIn": 45,
    "sitesIn": 45,
-   "shellIn": 16,
+   "shellIn": 17,
    "kernelOut": 82,
    "worst": [
     {
@@ -132601,10 +134659,10 @@
    "units": [
     "services/academy/front-desk"
    ],
-   "linksOut": 62,
-   "sitesOut": 77,
-   "linksIn": 14,
-   "sitesIn": 33,
+   "linksOut": 65,
+   "sitesOut": 80,
+   "linksIn": 15,
+   "sitesIn": 34,
    "shellIn": 7,
    "kernelOut": 86,
    "worst": [
@@ -132700,8 +134758,8 @@
     "services/coaching/video-analysis",
     "workers/video-analysis"
    ],
-   "linksOut": 66,
-   "sitesOut": 83,
+   "linksOut": 65,
+   "sitesOut": 82,
    "linksIn": 30,
    "sitesIn": 46,
    "shellIn": 2,
@@ -132794,10 +134852,10 @@
    ],
    "linksOut": 100,
    "sitesOut": 111,
-   "linksIn": 148,
-   "sitesIn": 266,
-   "shellIn": 28,
-   "kernelOut": 215,
+   "linksIn": 149,
+   "sitesIn": 267,
+   "shellIn": 30,
+   "kernelOut": 220,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -132973,13 +135031,34 @@
     "services/platform/person-registry",
     "services/platform/verification"
    ],
-   "linksOut": 10,
-   "sitesOut": 11,
-   "linksIn": 17,
-   "sitesIn": 23,
+   "linksOut": 12,
+   "sitesOut": 13,
+   "linksIn": 21,
+   "sitesIn": 34,
    "shellIn": 0,
-   "kernelOut": 100,
+   "kernelOut": 107,
    "worst": [
+    {
+     "from": "services/platform/tenancy/requirements-adopt.ts:11",
+     "to": "services/platform/verification",
+     "sites": 4,
+     "names": [
+      "RegisterLedgerWire",
+      "LegacyItem",
+      "LegacyReview",
+      "registerAdopt"
+     ]
+    },
+    {
+     "from": "services/platform/tenancy/requirements-ops.ts:194",
+     "to": "services/platform/verification",
+     "sites": 4,
+     "names": [
+      "opsRegisterQueue",
+      "opsRegisterItem",
+      "opsRegisterDecide"
+     ]
+    },
     {
      "from": "apps/console/src/components/platform/files/ocr-review.tsx:1",
      "to": "packages/academorix/api",
@@ -132989,26 +135068,6 @@
       "OcrKind",
       "ocrReading",
       "useFlag"
-     ]
-    },
-    {
-     "from": "apps/console/src/components/dashboard/people/verification-checks.tsx:8",
-     "to": "packages/academorix/api",
-     "sites": 2,
-     "names": [
-      "BUSINESS_PARTY_ROLES",
-      "BusinessPartyRole",
-      "BusinessVerificationParty",
-      "VerificationCaseSummary"
-     ]
-    },
-    {
-     "from": "apps/console/src/components/dashboard/people/verification.tsx:1",
-     "to": "packages/academorix/api",
-     "sites": 2,
-     "names": [
-      "RequestablePurpose",
-      "useVerifiedBadge"
      ]
     }
    ]
@@ -133020,12 +135079,12 @@
     "services/comms/messaging",
     "services/platform/notifications"
    ],
-   "linksOut": 106,
-   "sitesOut": 132,
-   "linksIn": 202,
-   "sitesIn": 281,
+   "linksOut": 110,
+   "sitesOut": 136,
+   "linksIn": 207,
+   "sitesIn": 287,
    "shellIn": 0,
-   "kernelOut": 202,
+   "kernelOut": 208,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-platform.ts:411",
@@ -133050,7 +135109,7 @@
      ]
     },
     {
-     "from": "services/comms/messaging/api.ts:108",
+     "from": "services/comms/messaging/api.ts:109",
      "to": "services/care/safety",
      "sites": 9,
      "names": [
@@ -133067,12 +135126,12 @@
     "services/money/commerce",
     "services/platform/tenancy"
    ],
-   "linksOut": 293,
-   "sitesOut": 707,
-   "linksIn": 284,
-   "sitesIn": 482,
+   "linksOut": 297,
+   "sitesOut": 711,
+   "linksIn": 296,
+   "sitesIn": 500,
    "shellIn": 0,
-   "kernelOut": 705,
+   "kernelOut": 722,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-development.ts:237",
@@ -133126,12 +135185,12 @@
     "services/insights/assistant",
     "services/platform/ai"
    ],
-   "linksOut": 188,
-   "sitesOut": 249,
-   "linksIn": 48,
-   "sitesIn": 80,
+   "linksOut": 226,
+   "sitesOut": 303,
+   "linksIn": 75,
+   "sitesIn": 116,
    "shellIn": 0,
-   "kernelOut": 234,
+   "kernelOut": 350,
    "worst": [
     {
      "from": "services/platform/support/ai-provider-switch.ts:12",
@@ -133155,14 +135214,14 @@
      ]
     },
     {
-     "from": "services/insights/assistant/agent/tools/billing.ts:63",
-     "to": "services/academy/scheduling",
-     "sites": 4,
+     "from": "services/platform/support/operator-console.ts:28",
+     "to": "services/platform/ai",
+     "sites": 5,
      "names": [
-      "sessionBookingQuote",
-      "sessionBookingAthlete",
-      "bookSession",
-      "cancelSessionBooking"
+      "SWITCH_ONLY_WRITE",
+      "bedrockLayerRefusal",
+      "switchOnlyWrite",
+      "tierWriteRefusal"
      ]
     }
    ]
@@ -133196,11 +135255,11 @@
   {
    "processor": "stripe",
    "path": "services/platform/tenancy/billing-provider.ts",
-   "line": 603,
+   "line": 619,
    "inSeam": false,
    "test": false,
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 609
+ "testRows": 629
 }

@@ -41,6 +41,7 @@ import {
   PlanRow,
   type Membership,
 } from "./entities";
+import { afterReconcile } from "./cron-heartbeats";
 import { backfillFxFor } from "./fx-backfill";
 import { raiseIssuingBlockedAlert, resolveIssuer } from "./issuer";
 import { runLateFeesFor } from "./late-fee";
@@ -1013,10 +1014,10 @@ export const runReconcile = api(
   },
 );
 
-/** Cron target (no parameters): today's reconciliation. */
+/** Cron target (no parameters): today's reconciliation, then its heartbeat (ACA-2933). */
 export const reconcileDaily = api(
   { expose: false, method: "POST", path: "/internal/commerce/reconcile/daily" },
-  async (): Promise<{ drifted: number }> => runReconcile({}),
+  async (): Promise<{ drifted: number }> => afterReconcile(() => runReconcile({})),
 );
 
 export const _reconcile = new CronJob("commerce-reconcile", {

@@ -22,6 +22,8 @@ import type { CodeStatus } from "@/components/ui/code-field-logic";
 import { Empty } from "@/components/ui/empty";
 import { FormScreen } from "@/components/ui/form-screen";
 import { MessageScreen } from "@/components/ui/message-screen";
+import { PermissionGateState, usePermissionGate } from "@/components/ui/permission-gate";
+import { gateWaits } from "@/components/ui/permission-gate-model";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
 import { SuccessTick } from "@/components/ui/success-tick";
@@ -47,7 +49,10 @@ export default function DeskPickupScreen() {
   const { t } = useI18n();
   const online = useIsOnline();
   const allowedHere = deskActionAllowed(useSharedDesk(), "pickupRelease");
-  const allowed = useCan("reception.checkin") && allowedHere;
+  const permitted = useCan("reception.checkin");
+  const allowed = permitted && allowedHere;
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(permitted);
   const board = useReceptionBoard(undefined, allowed);
   // The "user" Effective Set carries the academy's values and is what the shared-desk policy reads.
   const settings = useEffectiveSettings("user");
@@ -74,6 +79,8 @@ export default function DeskPickupScreen() {
         title={t("mobile.sharedDesk.actionOff")}
       />
     );
+  if (gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.pickup")} />;
   if (!allowed)
     return (
       <MessageScreen

@@ -68,6 +68,7 @@ const AUTH_PATHS = new Set([
   "/session-expired",
   "/signed-out",
   "/invite/accept",
+  "/link/chat",
 ]);
 
 const subscribeOnline = (onChange: () => void) => {

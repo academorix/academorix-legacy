@@ -974,3 +974,109 @@ test("the public build keys the wrapper takes are exactly deploy-frontends.sh's 
   assert.deepEqual(wrapperKeys, scriptKeys);
   assert.ok(!wrapperKeys.includes("CRM_HANDOFF"));
 });
+
+// --- deploy split (owner yes "split", FIG-88, 30 Nov 2026; ACA-2928) ------------------------------------------------
+// The deploy tool decides WHEN these two may skip the backend match (tools/box/academorix-deploy.test.mjs); the wrapper
+// decides WHAT they deploy and refuses them in the wrong environment.
+
+test("deploy split, dry run: staging frontends-only lists every front end and the edge, exactly like everything", () => {
+  setup();
+  const r = run({ target: "frontends-only", dry: true });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(plans(r.lines), [
+    ...PLAN_ALL,
+    { target: "edge", steps: ["edge", "edge route step"] },
+  ]);
+  assert.deepEqual(plans(r.lines), plans(run({ target: "everything", dry: true }).lines));
+  assert.equal(r.calls, "");
+});
+
+test("deploy split, dry run: production edge-maintenance lists the edge deploy alone, no route step", () => {
+  setup();
+  const r = run({ env: "prod", target: "edge-maintenance", dry: true });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(plans(r.lines), [{ target: "edge", steps: ["edge"] }]);
+  assert.equal(
+    r.lines[0],
+    `frontends[prod] plan ${sha1} target=edge-maintenance secrets=infisical (PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)`,
+  );
+  assert.equal(r.calls, "");
+});
+
+test("deploy split: production edge-maintenance deploys academorix-edge alone, with ZERO route commands", () => {
+  setup();
+  const r = run({ env: "prod", target: "edge-maintenance" });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(r.lines, [
+    `frontends[prod] plan ${sha1} target=edge-maintenance secrets=infisical (PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)`,
+    PROD_KEYS,
+    PROD_NOTE,
+    "frontends[prod] install all",
+    "frontends[prod] edge wrangler deploy (prod, edge-maintenance: academorix-edge alone, deploy only: no route step)",
+    "frontends[prod] edge rc=0",
+    `frontends[prod] end ${sha1} rc=0`,
+  ]);
+  assert.match(r.calls, /^edge pnpm exec wrangler deploy --env $/m);
+  assert.equal(r.calls.match(/wrangler/g).length, 1, r.calls);
+  // Nothing but the edge: no console, landing, help centre, Ops, sites, and no route command of any kind.
+  assert.doesNotMatch(r.calls, /^(console|web|docs|operator|oversight|sites) /m);
+  assert.doesNotMatch(r.calls, /cf-edge-routes|cf-host-routes|--check-only|--env staging/);
+  noValueIn(r.out + r.log + r.calls + r.callEnv, "the run's output, log or argv");
+});
+
+test("deploy split: staging frontends-only runs all, sites, then the edge with its route step", () => {
+  setup();
+  const r = run({ target: "frontends-only" });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(
+    r.lines.filter((l) => / rc=\d+$/.test(l)),
+    [
+      "frontends[staging] all rc=0",
+      "frontends[staging] sites rc=0",
+      "frontends[staging] edge rc=0",
+      `frontends[staging] end ${sha1} rc=0`,
+    ],
+  );
+  assert.match(r.calls, /^edge pnpm exec wrangler deploy --env staging$/m);
+  assert.match(
+    r.calls,
+    /^wt-frontends node tools\/scripts\/cf-edge-routes\.mjs staging --check-only$/m,
+  );
+  noValueIn(r.out + r.log + r.callEnv, "the run's output or log");
+  argvHoldsNoSecret(r.calls, "the argv of every command");
+});
+
+test("deploy split w2: production frontends-only (gated, switched and approved by the deploy tool) runs all, then sites, never the edge", () => {
+  setup();
+  const dry = run({ env: "prod", target: "frontends-only", dry: true });
+  assert.equal(dry.rc, 0, dry.out);
+  assert.deepEqual(plans(dry.lines), plans(run({ env: "prod", target: "all", dry: true }).lines));
+  assert.ok(!plans(dry.lines).some((p) => p.target === "edge"), JSON.stringify(plans(dry.lines)));
+  const r = run({ env: "prod", target: "frontends-only" });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(
+    r.lines.filter((l) => / rc=\d+$/.test(l)),
+    ["frontends[prod] all rc=0", "frontends[prod] sites rc=0", `frontends[prod] end ${sha1} rc=0`],
+  );
+  assert.doesNotMatch(r.calls, /^edge |cf-edge-routes/m); // the edge Worker is edge-maintenance's alone
+  noValueIn(r.out + r.log + r.callEnv, "the run's output or log");
+});
+
+test("deploy split: edge-maintenance is refused on staging, and both split targets need the tool's lock", () => {
+  setup();
+  for (const dry of [false, true]) {
+    refused(
+      { env: "staging", target: "edge-maintenance", dry },
+      /edge-maintenance is production only/,
+    );
+  }
+  refused(
+    { env: "prod", target: "edge-maintenance", lock: "none" },
+    /not started by academorix-deploy/,
+  );
+  refused({ target: "frontends-only", lock: "none" }, /not started by academorix-deploy/);
+  refused(
+    { env: "prod", target: "frontends-only", lock: "none" },
+    /not started by academorix-deploy/,
+  );
+});

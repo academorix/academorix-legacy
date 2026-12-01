@@ -122,6 +122,9 @@ const STAGING_ONLY = new Set([
   // Live Board participant that renders only in it.
   "studio.layout.v2",
   "ai.studio.liveParticipant",
+  // Unheld ideas (owner 28 Nov late): every new feature is off by default per academy in production.
+  "palette.actions",
+  "desktop.launcher",
 ]);
 /**
  * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
@@ -300,6 +303,19 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp", "tenant", true)).toBe(
       "not_overridable",
     );
+  });
+
+  it("keeps the Help Centre Assistant off in every environment, global only (ACA-2732)", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["ai.publicHelp.docs"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(AI_DAY1_ON).not.toContain("ai.publicHelp.docs");
   });
 });
 
@@ -510,6 +526,43 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
+describe("generated AI tools (ACA-2721)", () => {
+  const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+    "development",
+    "staging",
+    "production",
+  ];
+  it("are off in every environment; only an operator or one academy (the staging demo) turns them on", () => {
+    for (const env of envs)
+      expect([env, defaultFlags(env)["ai.tools.generated"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "user", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
+describe("the hand-written role tool set (ACA-2722)", () => {
+  it("is off in every environment; only an operator or one academy (the staging demo) turns it on", () => {
+    const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+      "development",
+      "staging",
+      "production",
+    ];
+    const keys: readonly (keyof ReturnType<typeof defaultFlags>)[] = [
+      "ai.tools.roleSet",
+      "ai.personas.frontdesk",
+    ];
+    for (const key of keys) {
+      for (const env of envs) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+});
+
 describe("sign-up region picker (ADR 0046 Phase 0)", () => {
   it("is off everywhere and only a platform operator can turn it on", () => {
     for (const env of ["development", "staging", "production"] as const)
@@ -567,6 +620,10 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.video.ask": "tenant",
     "video.highlights": "tenant",
     "video.trialDay": "tenant",
+    // K1 (ACA-703): an operator turns it on per academy.
+    "palette.actions": "tenant",
+    // K2 (ACA-1201): the desktop launcher, per academy.
+    "desktop.launcher": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<
@@ -823,6 +880,20 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
 
   it("SVG logos stay off until the independent security review of the sanitiser is signed", () => {
     for (const env of ENVS) expect(at(env, "branding.svgLogo")).toBe(false);
+  });
+
+  it("desk hardware switches stay off everywhere until an operator turns one on for one academy (ACA-2792)", () => {
+    for (const key of [
+      "peripherals.barcodeScanner",
+      "peripherals.receiptPrinter",
+      "peripherals.cashDrawer",
+      "peripherals.labelPrinter",
+      "peripherals.cardTerminal",
+    ]) {
+      for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
   });
 
   it("walkthroughs and early access are not part of the launch scope change", () => {

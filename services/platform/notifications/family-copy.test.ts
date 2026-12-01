@@ -199,3 +199,21 @@ describe("family copy: built-in wording", () => {
     expect(r.body).toBe("U12 vs Lions · Pitch 2");
   });
 });
+
+describe("family copy: an outside assistant waiting for approval (ACA-2723)", () => {
+  const d = { approvalId: "aap_00000000000000000000000000", expiresAt: AT };
+
+  it("says only that something waits, in the recipient's language", () => {
+    const en = familyCopy("account", "ai_approval_waiting", d, ctx("en"));
+    expect(en?.title).toBe("An assistant is waiting for your approval");
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("ar"))?.title).toBe(
+      "مساعد ينتظر موافقتك",
+    );
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("ru"))?.title).toBe(
+      "Ассистент ждёт вашего одобрения",
+    );
+    // A language the table is not written in reads English (ACA-2072).
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("fr"))).toEqual(en);
+    expect(`${en?.title} ${en?.body}`).not.toMatch(/aap_|Adam|AED|Book/);
+  });
+});

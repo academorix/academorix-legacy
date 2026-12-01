@@ -2,12 +2,12 @@
 /* Tests for check-runway.mjs (node:test, temp-directory fixture trees; the real tree is not asserted green). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 
 import { pnpmFilterCalls, runCheck, secretLooking, stripJsonComments } from "./check-runway.mjs";
 
@@ -517,11 +517,50 @@ test("the real repository tree: no errors (warnings are the drift the owner shou
 
 test("the real repository tree: the owner's cut-off for Encore Cloud is before the go or no-go (30 Nov)", () => {
   const day = (d) => runCheck({ root: repo, today: new Date(`${d}T12:00:00Z`) });
-  assert.equal(day("2026-11-28").errors.filter((f) => f.id === "A5").length, 0);
   // errorAfter (2026-11-29) is the first day of the error, a day before the go or no-go.
-  for (const d of ["2026-11-29", "2026-11-30", "2026-12-01"]) {
-    const late = day(d).errors.filter((f) => f.id === "A5");
-    assert.ok(late.length >= 2, `${d}: staging and production of the backend are errors`);
-    assert.ok(late.every((f) => f.file === "services/runway.yaml"));
+  const root = readFileSync(join(repo, "runway.yaml"), "utf8");
+  assert.match(root, /errorAfter: "2026-11-29"/);
+  // The cut-over is done (ACA-96 fix-forward, 30 Nov): staging and production of the backend run in the Google
+  // Cloud projects gcp-staging and gcp-prod, so no environment is on Encore Cloud's own hosting any more and the
+  // date passes without an A5 error or warning.
+  for (const d of ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"]) {
+    const r = day(d);
+    assert.deepEqual(
+      r.errors.filter((f) => f.id === "A5"),
+      [],
+      `${d}: no backend environment is on the legacy path`,
+    );
+    assert.deepEqual(
+      r.warnings.filter((f) => f.id === "A5"),
+      [],
+    );
   }
+});
+
+test("the real repository tree: residency follows the owner's decisions (Doha today, AWS UAE planned)", () => {
+  const root = parse(readFileSync(join(repo, "runway.yaml"), "utf8"));
+  // Personal and special data live in GCP me-central1 (Doha); AWS me-central-1 stays listed as the planned UAE option (ACA-96).
+  for (const cls of ["personal", "special"]) {
+    assert.ok(root.regions.data[cls].includes("me-central1"), `${cls}: GCP Doha`);
+    assert.ok(root.regions.data[cls].includes("me-central-1"), `${cls}: AWS UAE (planned)`);
+  }
+  assert.equal(root.accounts["gcp-prod"].provider, "gcp");
+  assert.equal(root.accounts["figentra-ops"].provider, "gcp");
+  assert.deepEqual(root.environments.production.gcp, ["gcp-prod"]);
+  // Venue recorders keep video on the academy's premises, as a named exception.
+  const premises = root.regions.exceptions.find((x) => x.id === "venue-premises");
+  assert.deepEqual(premises?.regions, ["on-premises"]);
+  const unit = (p) => parse(readFileSync(join(repo, p), "utf8"));
+  const backend = unit("services/runway.yaml").environments;
+  assert.equal(backend.production.region, "me-central1");
+  assert.equal(backend.production.account, "gcp-prod");
+  assert.equal(backend["production-aws"].state, "planned");
+  // infra/figentra-ops is part of the infra-gcp unit (infra/gcp-app/runway.yaml, ACA-2504's units).
+  const gcp = unit("infra/gcp-app/runway.yaml");
+  assert.ok(gcp.paths.own.includes("infra/figentra-ops"));
+  assert.equal(gcp.environments.production.region, "me-central1");
+  assert.equal(unit("infra/gcp-vision/runway.yaml").environments.production.region, "me-central1");
+  const recorder = unit("workers/venue-recorder/runway.yaml").environments.production;
+  assert.equal(recorder.region, "on-premises");
+  assert.equal(recorder.exception, "venue-premises");
 });

@@ -48,3 +48,38 @@ export function onAnswer(m: NotifyModel, answer: NotificationAnswer): NotifyMode
 
 /** Whether the page still has a question open (then Return asks, and "Not now" is offered). */
 export const isAsking = (m: NotifyModel): boolean => notifyView(m) === "ask";
+
+/*
+ * Where the first-run welcome may appear (ACA-2835, CTO refinements of 29 Nov). Never on a shared
+ * or special surface: the check-in station (its route, or a device held as a station), the Ops
+ * console's own page, or a support session (someone acting for a member). A link always wins: a
+ * page opened at a task (an invite, a magic link, any route but the start) skips it, and the
+ * shell records it as seen. Pure, so it is unit-tested (`scripts/desktop-welcome.test.mjs`).
+ */
+
+/** What the page knows when it loads. */
+export interface WelcomeSurface {
+  pathname: string;
+  search: string;
+  /** This tab loaded with a support (impersonation) credential (`lib/support-session.ts`). */
+  supportSession: boolean;
+  /** Whoever the device's "station open" flag names, or null (`lib/kiosk-guard.ts`). */
+  stationOwner: string | null;
+}
+
+/** The pages the welcome never covers (the station's, the Ops console's, the desktop sign-in's). */
+const NEVER_ON = /^\/(front-desk\/kiosk|operator|desktop\/authorize)(\/|$)/;
+
+/** The app's start page (the shells load "/"; a webview may name the file). */
+const START = /^\/?(index\.html)?$/;
+
+/** Why the welcome is not shown here, or null when it may be. */
+export function welcomeBlocked(s: WelcomeSurface): "surface" | "link" | null {
+  if (s.supportSession || s.stationOwner !== null || NEVER_ON.test(s.pathname)) return "surface";
+  // The app opens at "/"; anything else (an invite, a magic link, a deep link) is a task.
+  if (!START.test(s.pathname) || s.search !== "") return "link";
+  return null;
+}
+
+/** How the welcome ended, for the catalogued events (`welcome_seen`, `welcome_skipped`). */
+export type WelcomeEnd = "finished" | "skipped" | "link";

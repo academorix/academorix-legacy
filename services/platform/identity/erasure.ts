@@ -1,3 +1,4 @@
+import { fromPublicId } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
@@ -6,6 +7,7 @@ import {
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
+import { db } from "./db";
 import { getOrm } from "./orm";
 
 /*
@@ -15,10 +17,15 @@ import { getOrm } from "./orm";
  * (persons, users, sessions, factors: global by design — the person may belong to other
  * academies); only the link to the erased academy is removed. `requested` / `cancelled` change
  * nothing. Idempotent: a redelivery deletes zero rows.
+ *
+ * The outside assistants' OAuth grants for the academy go too (ACA-2755), with their codes and
+ * tokens (ON DELETE CASCADE): `oauth_grants` is a global sign-in table keyed by the academy's
+ * public id, which the shared global-table delete (a uuid match) can't reach.
  */
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
+  if (msg.version === 1 && msg.kind === "due") await eraseAcademyOauthGrants(msg.tenantId);
   return handleTenantErasure(
     (m) => tenantErasureHandled.publish(m),
     "identity",
@@ -32,6 +39,17 @@ export async function onTenantErasure(
       },
     },
   );
+}
+
+/** Delete every OAuth grant of one academy (its public id, or its uuid form); the count. */
+export async function eraseAcademyOauthGrants(tenantId: string): Promise<number> {
+  const uuid = fromPublicId("tenant", tenantId);
+  const row = await db.queryRow<{ n: number }>`
+    WITH gone AS (
+      DELETE FROM oauth_grants WHERE tenant_id = ${tenantId} OR tenant_id = ${uuid} RETURNING 1
+    )
+    SELECT count(*)::int AS n FROM gone`;
+  return row?.n ?? 0;
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "identity-tenant-erasure", {

@@ -11,7 +11,7 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Checkbox, Label, Switch } from "@heroui/react";
+import { Checkbox, Label } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -301,20 +301,21 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         title={t("console.ops.notifications.settings.quietTitle")}
       >
         <div className="space-y-4">
-          <Switch
+          {/* A choice that waits for Save is a checkbox, never a switch (ACA-2627). */}
+          <Checkbox
             isDisabled={readOnly}
             isSelected={draft.quietHours.enabled}
             onChange={(on) =>
               setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, enabled: on } }))
             }
           >
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
               <Label>{t("console.ops.notifications.settings.quietDefault")}</Label>
-            </Switch.Content>
-          </Switch>
+            </Checkbox.Content>
+          </Checkbox>
           <div className="grid gap-3 sm:grid-cols-3">
             {(
               [

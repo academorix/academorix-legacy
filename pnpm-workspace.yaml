@@ -141,6 +141,7 @@ catalog:
   country-flag-icons: 1.6.20
   cspell: 10.5.1
   date-fns: 4.4.0
+  eas-cli: 27.11.0
   encore.dev: 1.58.8
   expo: 58.0.25
   expo-apple-authentication: 58.0.3
@@ -400,6 +401,13 @@ catalogs:
     "@commitlint/config-conventional": 21.2.4
   build:
     turbo: 2.11.11
+  # The Electron desktop app (apps/desktop, ACA-1201; plan desktop-stackra-electron-plan.md, CTO grant 28 Nov): exact pins,
+  # each at least 14 days old when added. electron 45.3.2 (13 Nov), electron-builder 26.18.0 (npm latest, 20 Oct),
+  # @napi-rs/keyring 2.1.2 (19 Oct; prebuilt per-platform binaries, the session token's OS keychain store).
+  desktop:
+    "@napi-rs/keyring": 2.1.2
+    electron: 45.3.2
+    electron-builder: 26.18.0
 catalogMode: strict
 # Not strict (ACA-2086): Encore Cloud builds the backend on Node 22, and one dev-only tool (@stackra/commitlint-config)
 # declares node >=24, which made every staging deploy fail at install. The root engines field holds the real minimum
@@ -414,6 +422,11 @@ engineStrict: false
 # shared hub hooks (ACA-2864). The binary comes from its platform package and needs no build; `prepare` (tools/scripts/git-hooks.mjs
 # install) installs the hooks, and skips that on a shared hub or with ACADEMORIX_SKIP_HOOK_INSTALL=1.
 allowBuilds:
+  # The desktop app (CTO grant 28 Nov): electron's binary download and the keyring's native build only.
+  electron: true
+  "@napi-rs/keyring": true
+  # electron-builder > electron-winstaller runs a 7-Zip picker at install; denied (packaging resolves it in CI).
+  electron-winstaller: false
   esbuild: true
   lefthook: false
   workerd: true

@@ -2,7 +2,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { breachRecheck } from "./breach-check";
 import { purgeExpiredExportsNow } from "./data-export";
-import { eraseDeletedAccounts } from "./account-erase-job";
+import { eraseDeletedAccountsCron } from "./cron-heartbeats";
 import { pendingReconcile } from "./pending-reconcile";
 import { purgeSignInResidue } from "./sign-in-residue";
 import { checkVerifyCodeLength } from "./verify-code-length";
@@ -18,11 +18,12 @@ export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
  * Erase deleted accounts within 30 days of the request (App Store guideline 5.1.1(v), Legal v2.2).
  * Hourly: an account is erased by the first run after its request is 28 days old, two days before
  * the deadline (account-erase-job.ts). account-erase-job.test.ts fails if this goes back to daily.
+ * The endpoint runs the job, then pings the Better Stack heartbeat (cron-heartbeats.ts, ACA-2933).
  */
 export const _eraseDeletedAccountsHourly = new CronJob("identity-erase-deleted-accounts", {
   title: "Erase deleted accounts within 30 days of the deletion request",
   schedule: "3 * * * *", // Every hour at :03 UTC
-  endpoint: eraseDeletedAccounts,
+  endpoint: eraseDeletedAccountsCron,
 });
 
 /** Re-publish identity.email-verified for verified users still holding a pending membership. */

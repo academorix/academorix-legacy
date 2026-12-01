@@ -27,7 +27,9 @@ The site's own words (`lib/copy.ts`: `COPY` and `UI_TRANSLATIONS`) and the secti
 Page not found, Contact support, Light / Dark …) their wording is reused; the rest was written for this site and
 **needs a native review** before launch. The theme switch's words (Appearance, Light, Dark, System) are the app's
 Appearance settings (`mobile.settings.appearance.*`), except Russian System: «Системная» (the Fumadocs wording already
-here) replaces «Как в системе» so three choices fit the sidebar; native review owed.
+here) replaces «Как в системе» so three choices fit the sidebar; native review owed. The Help Centre Assistant's words
+(`COPY.*.assistant`, ACA-2732) were written for this site in Arabic and Russian and need the same native review; its
+declined lines come from the backend (`services/insights/assistant/docs-help-rule.ts`, marked "DRAFT for native read").
 
 ## Articles
 

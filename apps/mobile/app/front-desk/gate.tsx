@@ -18,6 +18,8 @@ import { toastFailure } from "@/components/commerce/feedback";
 import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
+import { PermissionGateState, usePermissionGate } from "@/components/ui/permission-gate";
+import { gateWaits } from "@/components/ui/permission-gate-model";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -54,6 +56,8 @@ const HAPTIC: Record<ScanSound, Haptics.NotificationFeedbackType> = {
 export default function GateCheckInScreen() {
   const { t } = useI18n();
   const allowed = useCan("reception.checkin");
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const permissionGate = usePermissionGate(allowed);
   const gates = useCheckInGates(allowed);
   // The desk's default branch (spec 057 V.28): its gates are the ones offered.
   const { selectable } = useActiveScope();
@@ -87,6 +91,8 @@ export default function GateCheckInScreen() {
   // Leaving the screen stops a pending Android reader-mode wait.
   useEffect(() => () => void cancelNfcRead(), []);
 
+  if (gateWaits(permissionGate.view))
+    return <PermissionGateState gate={permissionGate} title={t("mobile.queryState.title.gates")} />;
   if (!allowed)
     return (
       <MessageScreen

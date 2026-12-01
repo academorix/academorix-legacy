@@ -2,7 +2,7 @@
 #
 # What it is: a workflow_dispatch-only check with ONE echo job per production Environment. Every job only
 # prints the environment name, the ref and the sha. There is no checkout, no secret, no variable other than
-# CI_RUNNER and no deploy command, so a green run changes nothing anywhere. Only the owner starts it
+# CI_RUNNER (the summary job only; the echo jobs run on GitHub-hosted runners, ACA-2115) and no deploy command, so a green run changes nothing anywhere. Only the owner starts it
 # (Actions -> environment-gate-check -> Run workflow); no agent, schedule or other workflow does.
 # NOTE: this is an interpretation. No written design of this workflow exists; it follows the owner's words
 # of 17 Nov ("workflow_dispatch only, one echo job per production environment, plus the approve job").
@@ -70,7 +70,7 @@ jobs:
       !cancelled() &&
       (github.ref != 'refs/heads/main' || needs.approve.result == 'success') &&
       (inputs.which == 'all' || inputs.which == 'production')
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: a production Environment job, so GitHub-hosted only
     timeout-minutes: 5
     environment: production
     steps:
@@ -86,7 +86,7 @@ jobs:
       !cancelled() &&
       (github.ref != 'refs/heads/main' || needs.approve.result == 'success') &&
       (inputs.which == 'all' || inputs.which == 'mobile-production')
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: a production Environment job, so GitHub-hosted only
     timeout-minutes: 5
     environment: mobile-production
     steps:
@@ -102,7 +102,7 @@ jobs:
       !cancelled() &&
       (github.ref != 'refs/heads/main' || needs.approve.result == 'success') &&
       (inputs.which == 'all' || inputs.which == 'desktop-production')
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: a production Environment job, so GitHub-hosted only
     timeout-minutes: 5
     environment: desktop-production
     steps:

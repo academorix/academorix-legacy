@@ -803,6 +803,47 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The safeguarding minimum of document types and incident kinds (ACA-2708, carried from ACA-1938;
+   * `services/academy/people/document-type-gate.ts`, `services/care/safety/incident-kind-gate.ts`).
+   * With it on: an academy's `documents.hiddenTypes` can no longer hide the medical form, the photo
+   * consent or "Other document"; the people service refuses a new document (or a type changed to one)
+   * of a type the academy hides (`people_document_type_off`); the academy's `incidents.hiddenKinds`
+   * (Ops sets the platform default, an academy its own) is honoured and a new incident report of a
+   * switched-off kind is refused (`safety_incident_kind_off`), never injury, illness or other. Off,
+   * or a store that cannot be read, and everything stays as before: nothing is refused and stored
+   * hidden types apply as they are. Read per request by people and safety and by the console and
+   * mobile lists. On in development and staging; OFF in production (HIGH: safeguarding, FIG-88
+   * ship-first rule) until its staging run, then a Platform Operator turns it on. Global only.
+   */
+  "care.safeguardingTypeMinimum": {
+    label: "Document and incident types: academy lists with a safeguarding minimum",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The from-18 rule for the Footbar data-sharing consent (ACA-2674;
+   * `services/coaching/wearables/src/modules/wearables/access/consent-giver.policy.ts`). With it on,
+   * `connectFootbar` records the "Share Footbar data with <academy>" consent only from the person
+   * the athlete's age says decides: the athlete themself from 18 (`wearables_adult_athlete_decides`
+   * for anyone else), a guardian under 18 (`wearables_guardian_decides` for staff, coaches or the
+   * child); an adult athlete may then connect and disconnect their own Footbar, and the connection
+   * view's `canConnect` / `blockedReason` say who decides. Off, or a store that cannot be read, and
+   * everything stays as before: whoever holds `wearables.connect` records it. On in development
+   * and staging; OFF in production (HIGH: consent, FIG-88 ship-first rule) until its staging run,
+   * then a Platform Operator turns it on. Global only.
+   */
+  "wearables.footbarConsentFromEighteen": {
+    label: "Footbar consent: from 18 only the athlete gives it",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.
@@ -846,6 +887,26 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Desk hardware (ACA-2792): the academy's Ops switch per device, read by the desktop app's Electron main process
+   * (`apps/desktop/src/peripherals`, through `GET /me/config`) and later by the tablet. A device works only while its
+   * switch here and the desk's own setting are both on; otherwise every call refuses and no device is reached. Off in
+   * every environment, development included, until a Platform Operator turns it on for one academy; never in an all-on
+   * list. No customer display switch yet: that device has no driver.
+   */
+  "peripherals.barcodeScanner": offEverywhere("Desk hardware: barcode and QR scanner", true),
+  "peripherals.receiptPrinter": offEverywhere("Desk hardware: receipt printer", true),
+  "peripherals.cashDrawer": offEverywhere("Desk hardware: cash drawer", true),
+  "peripherals.labelPrinter": offEverywhere("Desk hardware: label printer", true),
+  /**
+   * The card terminal (ACA-2792 wave h5): Stripe Terminal on the staff app, a Bluetooth reader or Tap to Pay on the
+   * phone. Read twice: by commerce (`services/money/commerce/terminal.ts`), which refuses a connection token, the
+   * reader's location and a card-present payment while it is off, and by the mobile app's desk hardware home, which
+   * keeps the card terminal port refusing. Off in every environment until a Platform Operator turns it on for one
+   * academy; never in an all-on list. Even when on, commerce refuses while Stripe does not offer Terminal in the
+   * academy's Stripe account country (`stripeTerminalAvailability`, domain): today neither the UAE nor Qatar.
+   */
+  "peripherals.cardTerminal": offEverywhere("Desk hardware: card terminal (Stripe Terminal)", true),
   /**
    * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
    * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a
@@ -1309,12 +1370,103 @@ export const CAPABILITY_FLAGS = {
   "ai.permissions": onFromLaunch("Academorix AI: AI permissions", true),
   /** The consent screen and Connected apps list before a guardian connects an outside assistant (§14). */
   "ai.connectors.consent": onFromLaunch("Academorix AI: outside assistant consent", true),
+  /**
+   * The OAuth 2.1 authorization server on the sign-in host (ACA-2714, services/platform/identity/oauth):
+   * Claude, ChatGPT, Cursor and Codex connect through a consent screen instead of a pasted token.
+   * Off in every environment and out of every all-on list; staging turns it on for the demo academy
+   * only (a tenant override). Production waits for the switch-on gates (Oryx live, legal v1.0.2,
+   * the role-gate fixes, the privacy sign-off). Read on every use of a grant: off = every code,
+   * token and refresh for that academy is refused at once (threat model R-6).
+   */
+  "ai.oauth": offEverywhere("Academorix AI: outside assistants connect with OAuth", true),
+  /**
+   * The MCP server for outside assistants at mcp.<apex>/mcp (ACA-2725,
+   * services/insights/assistant/mcp): Claude, ChatGPT, Cursor and Codex call every role's tools
+   * with an OAuth token for that resource. Off in every environment and out of every all-on list;
+   * staging turns it on for the demo academy only (a tenant override). Production also stays dark
+   * in code (`MCP_SERVER_ON`) until the switch-on gates (Oryx live, legal v1.0.2, the role-gate
+   * fixes, the privacy sign-off). Read on every message: off = 403 for that academy at once.
+   */
+  "ai.mcp.server": offEverywhere("Academorix AI: MCP server for outside assistants", true),
+  /**
+   * Cards inside outside assistants (ACA-2727, services/insights/assistant/mcp/apps): tools that
+   * opt in name a ui:// resource (MCP Apps), and Claude and ChatGPT draw the tool's answer as a
+   * card built from the Stackra UI parts (KPIs, table, chart, approval preview). Needs
+   * `ai.mcp.server` too. Off in every environment and out of every all-on list; staging turns it
+   * on for the demo academy only. Off: no tool names a card, resources/list is empty and
+   * resources/read refuses, at once.
+   */
+  "ai.mcp.apps": offEverywhere("Academorix AI: cards inside outside assistants (MCP Apps)", true),
+  /**
+   * The academy admin's AI policies (ACA-2744) and where AI data goes (ACA-2747,
+   * services/insights/assistant/policy/residency-api.ts: the data-flow view and the chat channel
+   * provider records). Off in every environment and out of every all-on list; staging turns it on
+   * for the demo academy only. The residency CHECK is never behind this flag.
+   */
+  "ai.policies": offEverywhere("Academorix AI: AI policies and where AI data goes", true),
+  /**
+   * The academy's ceiling for each assistant chat channel and the morning brief (ACA-2755,
+   * services/insights/assistant/consent-channels-rule.ts `CHANNEL_FLAG`): with the academy's AI
+   * switch, a member may switch the channel on for themself only while its flag is on, and nothing
+   * goes to the channel while it is off. Off in every environment and out of every all-on list;
+   * staging turns them on for the demo academy only. Switching off, STOP and unlink never need
+   * a flag.
+   */
+  "ai.channels.whatsapp": offEverywhere("Academorix AI: the Assistant on WhatsApp", true),
+  "ai.channels.telegram": offEverywhere("Academorix AI: the Assistant on Telegram", true),
+  "ai.channels.email": offEverywhere("Academorix AI: the Assistant by email", true),
+  "ai.channels.apple": offEverywhere("Academorix AI: the Assistant on Apple Messages", true),
+  "ai.morningBrief": offEverywhere("Academorix AI: the morning brief", true),
+  /**
+   * Connector grants v2 for staff (ACA-2716, services/insights/assistant/connectors): coaches,
+   * owners and admins, finance and front desk may connect an outside assistant with the staff area
+   * scopes (attendance.write, people.read, finance.read, finance.remind, reports.read,
+   * drafts.write). Needs this flag AND the academy owner's own switch (off by default). Off in every
+   * environment and out of every all-on list; staging turns it on for the demo academy only.
+   * Production waits for the switch-on gates. Read on every use: off = every staff scope stops.
+   */
+  "ai.connectors.staff": offEverywhere("Academorix AI: staff connect outside assistants", true),
+  /**
+   * Approvals the model can't fake (ACA-2723, services/insights/assistant/approvals/outside-*): a
+   * write an outside assistant previews opens one pending approval bound to that exact preview; the
+   * person approves it in Academorix (console `/ai/approvals`, the app's Approvals screen, opened
+   * from the "waiting for your approval" push) or, where the academy's `ai.approvals.mode` allows
+   * it, in the host's MCP elicitation form. Off = outside writes stay at the preview, exactly as
+   * before. Off in every environment and out of every all-on list; staging turns it on for the demo
+   * academy only. Production waits for the switch-on gates.
+   */
+  "ai.approvals.outside": offEverywhere("Academorix AI: approvals for outside assistants", true),
+  /**
+   * Generated AI tools (ACA-2721, services/insights/assistant/agent/tools/generated.ts): the
+   * catalogue actions the safety lines allow (L0-L1 reads, L2 acts behind the person's approval),
+   * each with an output allow-list and an eval case. With this flag on an academy still offers none
+   * until its owner or admin switches each tool on (tenant setting `ai.tools.generated.on`, empty
+   * by default). Off in every environment and out of every all-on list; staging turns it on for the
+   * demo academy only (a tenant override). Production waits for the switch-on gates (Oryx live,
+   * legal v1.0.2, the role-gate fixes, the privacy sign-off). Read on every use: off = no generated
+   * tool is offered or runs anywhere (threat model R-6).
+   */
+  "ai.tools.generated": offEverywhere("Academorix AI: tools generated from the catalogue", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),
   "ai.personas.athlete": onFromLaunch("Academorix AI: adult athlete additions (phase 4)", true),
   "ai.personas.owner": onFromLaunch("Academorix AI: owner / admin additions (phase 4)", true),
   "ai.personas.finance": onFromLaunch("Academorix AI: finance / front desk additions", true),
+  /**
+   * The front desk persona (ACA-2722): today's sessions, trials, the check-in list, booking a
+   * trial and registering a lead. Every tool it adds is in the role tool set, so it also needs
+   * `ai.tools.roleSet`. Off in every environment and out of every all-on list.
+   */
+  "ai.personas.frontdesk": offEverywhere("Academorix AI: front desk additions", true),
+  /**
+   * The hand-written role tool set (ACA-2722, plan ai-surface §5): the owner / admin, front desk,
+   * finance and coach tools it adds, each also behind its persona's flag. Off in every environment
+   * and out of every all-on list; staging turns it on for the demo academy only (a tenant
+   * override). Production waits for the AI day-1 switch-on gates (Oryx live, legal v1.0.2, the
+   * role-gate fixes, the privacy sign-off). Read on every question: off = none of its tools.
+   */
+  "ai.tools.roleSet": offEverywhere("Academorix AI: the hand-written role tool set", true),
   /** Term report drafts as a scheduled batch with "Ready to review" (§11; plan item 9). */
   "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
@@ -1360,6 +1512,14 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/insights/assistant/
+   * docs-help.ts): answers from the public Help Centre articles only and cites them, with no
+   * sign-in. It also needs `ai.publicHelp` on, and spends from that chat's daily cap. Off in every
+   * environment and out of every all-on list: production waits for the AI day-1 switch-on gates
+   * (Oryx live, legal v1.0.2, the role-gate fixes, the privacy sign-off). Global only.
+   */
+  "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
@@ -1922,6 +2082,22 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * K1 (ACA-703): ⌘K starts a form with what was typed filled in ("New athlete: Sara Ali", "New
+   * team", "Send an announcement"). The form opens empty of everything else and nothing is saved
+   * until the person finishes it; each row is offered only where the person may open that form.
+   * On in staging, off in development and production until a Platform Operator turns it on for an
+   * academy (unheld ideas, owner 28 Nov late: every new feature off by default per academy).
+   */
+  "palette.actions": onInStagingOnly("Command center: start a form from what was typed", true),
+  /**
+   * K2 (ACA-1201): the desktop app's launcher. A global shortcut (⌥ Space, Ctrl+Alt+Space) brings
+   * the Electron app forward on the K1 palette and the menu bar lists today's sessions (time and
+   * team, never a child's name) and what waits for the person. Desktop only; the web console reads
+   * nothing of it. On in staging, off in development and production until a Platform Operator
+   * turns it on for an academy.
+   */
+  "desktop.launcher": onInStagingOnly("Desktop app: launcher shortcut and menu bar", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

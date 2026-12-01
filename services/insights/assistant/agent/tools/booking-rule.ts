@@ -1,7 +1,7 @@
 import { formatMoney, money, type Money } from "@academorix/domain";
 
 /*
- * The booking write's pure rules (agent/tools/billing.ts, mcp.ts): what the approval card shows
+ * The booking write's pure rules (agent/tools/billing.ts, mcp/billing-tools.ts): what the approval card shows
  * from scheduling's quote, and what a confirmation is bound to. The amount the card showed is
  * part of the binding, and the write compares it with a fresh quote (PRICE_CHANGED), so a press
  * approves that price only. Pure.

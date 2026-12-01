@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# box1-ro — run ONE read-only command on box 1 from the Mac, through the box1-ro key (ACA-2955).
+#
+#   tools/box/box1-ro git --git-dir=/work/git/academorix.git log --oneline -5
+#   tools/box/box1-ro cat /work/state/idris-box/reports/aca2955/ACA-2955.r1.build.json
+#   tools/box/box1-ro df -i /work
+#
+# Box 1 runs every login with this key through its forced command, /home/build/bin/box1-ro-shell
+# (tools/box/box1-ro-shell), which allows only read commands and refuses the rest with exit 126. Words are joined
+# with spaces and checked there, so quote nothing and use no shell metacharacters. The key and the box-side install
+# come from tools/box/box1-ro-setup.sh, run once by the owner. Runbook: docs/runbooks/box.md.
+exec ssh -i ~/.ssh/academorix_box1_ro -o IdentitiesOnly=yes -o BatchMode=yes -o RequestTTY=no build@academorix-box1 -- "$@"

@@ -115,11 +115,14 @@ export type FrontDeskAction =
 
 /**
  * What the front-desk card offers: the pages that are on in this academy (`enabled`, the module
- * gate) and, inside the desktop app, the schedule in a window of its own instead of the page.
- * The check-in station is a browser page for now: the desktop app does not offer it.
+ * gate) and, inside a desktop app that opens windows of its own (`ownWindows`, the Tauri shell),
+ * the schedule in a window of its own instead of the page. The Electron app has no second window,
+ * so there the schedule is the page. The check-in station is a browser page for now: neither
+ * desktop app offers it.
  */
 export function frontDeskActions(input: {
   inDesktopApp: boolean;
+  ownWindows: boolean;
   enabled: (path: string) => boolean;
 }): FrontDeskAction[] {
   const out: FrontDeskAction[] = [];
@@ -129,7 +132,7 @@ export function frontDeskActions(input: {
   // browser-only for launch; DESKTOP-SHELL-REQUEST-STATION.md).
   if (input.enabled(FRONT_DESK_PATHS.station) && !input.inDesktopApp) out.push("station");
   if (input.enabled(FRONT_DESK_PATHS.schedule))
-    out.push(input.inDesktopApp ? "scheduleWindow" : "schedule");
+    out.push(input.inDesktopApp && input.ownWindows ? "scheduleWindow" : "schedule");
   return out;
 }
 

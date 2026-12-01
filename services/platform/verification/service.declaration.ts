@@ -23,7 +23,9 @@ import { defineService } from "../../lib/kit/declaration";
  * endpoints (kyb.ts), the reviewer console (review.ts: operator gate, cross-academy reads), the
  * public webhook (webhook.ts: raw), the internal cron endpoint (retention.ts) and the requirement
  * register (requirements.ts, ACA-2444: the review gate, cross-academy reads, signed links and the
- * audited reveal, as review.ts).
+ * audited reveal, as review.ts), which since ACA-2586 is the ONE requirements register: register.ts
+ * holds its internal endpoints (tenancy's Requirements centre, the go-live gate and the Ops review
+ * queue of ACA-2165 read and write through them) and register-kyb.ts mirrors the KYB case into it.
  */
 export const declaration = defineService({
   name: "verification",
@@ -91,6 +93,8 @@ academy's business check — newest first, so they can consent and start each on
       response: "{ items: VerificationCaseWire[] }",
       typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
       handler: { file: "./cases", export: "myCasesHandler" },
+      // the caller's own checks: status, attempts and a reason code, never evidence or provider detail
+      meta: { risk: "L0" },
     },
     {
       kind: "query",
@@ -102,6 +106,8 @@ academy's business check — newest first, so they can consent and start each on
       response: "VerificationCaseWire",
       typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
       handler: { file: "./cases", export: "getCaseHandler" },
+      // one check, the caller's own or one an admin asked of someone: another person's status
+      meta: { risk: "L1" },
     },
     {
       kind: "action",
@@ -161,6 +167,15 @@ APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the cas
       { export: "decideRequirementReview", file: "./requirements" },
       { export: "askRequirement", file: "./requirements" },
       { export: "decidedRequirements", file: "./requirements" },
+      // ACA-2586, the one register (register.ts): the internal door tenancy reads and writes it through.
+      { export: "registerItems", file: "./register" },
+      { export: "registerSubmit", file: "./register" },
+      { export: "registerDocumentUrl", file: "./register" },
+      { export: "opsRegisterQueue", file: "./register" },
+      { export: "opsRegisterItem", file: "./register" },
+      { export: "opsRegisterDecide", file: "./register" },
+      { export: "registerAdopt", file: "./register" },
+      { export: "registerLedger", file: "./register" },
     ],
   },
 });

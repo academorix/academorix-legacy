@@ -154,6 +154,30 @@ describe("the scan", () => {
     expect(problems[1]).toContain('b.tsx "consent.title"');
   });
 
+  it("adds up the entries one file makes for one key (one per sink and reason)", () => {
+    const inv = parseFallbackIsolation({
+      scanned: ["apps/x"],
+      plainCalls: [
+        {
+          file: "a.tsx",
+          key: "consent.title",
+          calls: 1,
+          sinks: ["marked-at-render"],
+          why: "heading",
+        },
+        { file: "a.tsx", key: "consent.title", calls: 1, sinks: ["native-header"], why: "header" },
+      ],
+    });
+    const two = [
+      { key: "consent.title", line: 3 },
+      { key: "consent.title", line: 9 },
+    ];
+    expect(isolationProblems(new Map([["a.tsx", two]]), inv)).toEqual([]);
+    const three = [...two, { key: "consent.title", line: 12 }];
+    expect(isolationProblems(new Map([["a.tsx", three]]), inv)).toHaveLength(1);
+    expect(isolationProblems(new Map([["a.tsx", two.slice(0, 1)]]), inv)).toHaveLength(1);
+  });
+
   it("refuses an entry without a reason or with an unknown sink", () => {
     expect(() =>
       parseFallbackIsolation({

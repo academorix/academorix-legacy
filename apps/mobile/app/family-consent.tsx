@@ -98,7 +98,13 @@ export default function FamilyConsentScreen() {
   if (!status.data)
     return (
       <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-        <QueryPending query={status} rows={3} title={t("familyConsent.settings.row")} />
+        {/* The heading of a failed load draws the key marked when it falls back (ACA-3020). */}
+        <QueryPending
+          query={status}
+          rows={3}
+          title={t("familyConsent.settings.row")}
+          titleKey="familyConsent.settings.row"
+        />
       </SafeAreaView>
     );
   const s = status.data;

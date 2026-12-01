@@ -130,6 +130,8 @@ export function parseFallbackIsolation(json: unknown): FallbackIsolationInventor
  * What differs between the plain calls found and the inventory: a call the inventory does not
  * count (a listed key drawn as plain text: draw it through `useTn` / `<T>`, or list it with its
  * sink when it really is an attribute or a string-only sink), and an entry that no longer matches.
+ * One file may list a key in several entries (one per sink and reason, e.g. a heading drawn marked
+ * and a native header title): their calls add up.
  *
  * @param found - per repo-relative file, its plain calls of listed keys.
  * @param inventory - `fallback-isolation.json`.
@@ -140,7 +142,10 @@ export function isolationProblems(
   inventory: FallbackIsolationInventory,
 ): string[] {
   const allowed = new Map<string, number>();
-  for (const e of inventory.plainCalls) allowed.set(`${e.file}\u0000${e.key}`, e.calls);
+  for (const e of inventory.plainCalls) {
+    const id = `${e.file}\u0000${e.key}`;
+    allowed.set(id, (allowed.get(id) ?? 0) + e.calls);
+  }
   const seen = new Map<string, { calls: number; lines: number[] }>();
   for (const [file, calls] of found)
     for (const c of calls) {

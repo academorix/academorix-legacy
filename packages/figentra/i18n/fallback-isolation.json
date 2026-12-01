@@ -29,14 +29,14 @@
       "key": "console.setup.requirements.centre.accept.done",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "console toast, staff only (owner / admin set-up or staff notice): notify takes a node and draws it visibly, so it is not string only; left plain and listed for ACA-3023 (ACA-3020 d2 audit)"
     },
     {
       "file": "apps/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
       "key": "console.setup.requirements.centre.accept.doneBody",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "console toast, staff only (owner / admin set-up or staff notice): notify takes a node and draws it visibly, so it is not string only; left plain and listed for ACA-3023 (ACA-3020 d2 audit)"
     },
     {
       "file": "apps/console/src/components/dashboard/staff/photo-notice.tsx",
@@ -50,14 +50,7 @@
       "key": "console.staffPhoto.notice.saved",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
-    },
-    {
-      "file": "apps/console/src/components/family-consent/family-consent-step.tsx",
-      "key": "familyConsent.agree.saved",
-      "calls": 1,
-      "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "console toast, staff only (owner / admin set-up or staff notice): notify takes a node and draws it visibly, so it is not string only; left plain and listed for ACA-3023 (ACA-3020 d2 audit)"
     },
     {
       "file": "apps/console/src/components/platform/privacy-choices.tsx",
@@ -288,7 +281,7 @@
       "key": "familyConsent.agree.saved",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
     },
     {
       "file": "apps/mobile/app/family-consent.tsx",
@@ -307,9 +300,16 @@
     {
       "file": "apps/mobile/app/family-consent.tsx",
       "key": "familyConsent.settings.row",
-      "calls": 2,
-      "sinks": ["string-prop"],
-      "why": "QueryPending title is the loading skeleton's accessible label; Stack.Screen title is the native header title (string only)"
+      "calls": 1,
+      "sinks": ["marked-at-render"],
+      "why": "QueryPending title: the heading of the failed / offline load, drawn marked via titleKey (QueryState -> Empty -> IllustrationPanel -> FallbackText); the plain string is only the screen-reader announcement (Announce)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.settings.row",
+      "calls": 1,
+      "sinks": ["native-header"],
+      "why": "Stack.Screen title: the native stack header title (string only)"
     },
     {
       "file": "apps/mobile/app/family-consent.tsx",
@@ -337,7 +337,7 @@
       "key": "familyConsent.withdraw.done",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
     },
     {
       "file": "apps/mobile/app/family-consent.tsx",
@@ -470,7 +470,7 @@
       "key": "mobile.seasonReel.consent.failed",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
     },
     {
       "file": "apps/mobile/app/season-reel/[athleteId]/consent.tsx",
@@ -526,7 +526,7 @@
       "key": "mobile.seasonReel.withdraw.done",
       "calls": 1,
       "sinks": ["toast"],
-      "why": "toast or notification text (string only)"
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
     },
     {
       "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
@@ -540,7 +540,7 @@
       "key": "mobile.seasonReel.withdraw.title",
       "calls": 2,
       "sinks": ["native-alert", "toast"],
-      "why": "Alert.alert title, message or button (native dialog, string only); toast or notification text (string only)"
+      "why": "Alert.alert title (native dialog, string only); the failure toast's heroui-native label (typed string, cannot take a node)"
     },
     {
       "file": "apps/mobile/app/settings.tsx",

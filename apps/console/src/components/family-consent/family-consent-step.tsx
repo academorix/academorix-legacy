@@ -97,7 +97,8 @@ export function FamilyConsentStep({
     give.mutate(
       { version: FAMILY_CONSENT_VERSION, channel: "console" },
       {
-        onSuccess: () => notify.success(t("familyConsent.agree.saved")),
+        // The toast takes a node: the saved line is drawn marked when it falls back (ACA-3020).
+        onSuccess: () => notify.success(tn("familyConsent.agree.saved")),
         onError: (e) => {
           notify.apiError(e);
           // The words moved on while the step was open: nothing was recorded; the fresh answer

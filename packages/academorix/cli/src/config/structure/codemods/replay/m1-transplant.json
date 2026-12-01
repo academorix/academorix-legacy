@@ -67,14 +67,14 @@
         },
         {
           "file": "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
-          "from": "34bbf63557b07c34c43f91ac0ea27f9beb076ac5",
-          "to": "28a958b73c4a843e7f23059be035863e66df7105",
+          "from": "077113190695be26f9f2eafe3b95ccb41655a8da",
+          "to": "209071b3d279aa9958a95ad20b584b7a2419280f",
           "why": "the runbook pins academorix-mobile-build by its git blob; the carried tool (its paths re-pointed into the m1 layout) is a new blob"
         },
         {
           "file": "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
-          "from": "34bbf63557b0",
-          "to": "28a958b73c4a",
+          "from": "077113190695",
+          "to": "209071b3d279",
           "why": "the installed file name carries the first 12 characters of the tool's blob id"
         },
         {

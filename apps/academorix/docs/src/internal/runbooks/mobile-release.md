@@ -700,7 +700,7 @@ Nothing is installed yet. If a line prints nothing, Lukas has not landed the bra
 CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 077113190695be26f9f2eafe3b95ccb41655a8da && echo ok tool is on development
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 209071b3d279aa9958a95ad20b584b7a2419280f && echo ok tool is on development
 ```
 
 ```bash
@@ -713,22 +713,22 @@ cd /work/git/academorix.git && test "$(git rev-parse development:packages/academ
 
 **Step 1. The tool, root-owned, in its own versioned file**
 
-The file name carries the first 12 characters of the tool's git blob id (`077113190695`), so a changed tool is a new file and the old one stays.
+The file name carries the first 12 characters of the tool's git blob id (`209071b3d279`), so a changed tool is a new file and the old one stays.
 
 Paste:
 
 ```bash
-cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 && git cat-file blob 077113190695be26f9f2eafe3b95ccb41655a8da | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 >/dev/null
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 && git cat-file blob 209071b3d279aa9958a95ad20b584b7a2419280f | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 >/dev/null
 ```
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279
 ```
 
 CHECK, expect `ok root:root 755`:
 
 ```bash
-cd /work/git/academorix.git && git cat-file blob 077113190695be26f9f2eafe3b95ccb41655a8da | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695
+cd /work/git/academorix.git && git cat-file blob 209071b3d279aa9958a95ad20b584b7a2419280f | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279
 ```
 
 **Step 2. Switch the symlinks to that version**
@@ -736,14 +736,14 @@ cd /work/git/academorix.git && git cat-file blob 077113190695be26f9f2eafe3b95ccb
 Paste:
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695 /usr/local/lib/academorix-deploy/academorix-mobile-build
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 /usr/local/lib/academorix-deploy/academorix-mobile-build
 ```
 
 ```bash
 cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
 ```
 
-CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-077113190695`:
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279`:
 
 ```bash
 cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build

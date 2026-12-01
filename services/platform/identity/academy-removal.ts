@@ -248,10 +248,13 @@ export async function endAccess(
         AND "activeTenantId" = ${tenantId}`;
 
   // 4. API keys the person made in the academy (dead already: their creator is no longer a member).
+  // `created_by` and `revoked_by` are text (Better Auth's user id, the bare uuid, as api-keys.ts
+  // writes them): compared and written as text. A `::uuid` cast here made the statement fail for
+  // every removal ("operator does not exist: text = uuid", ACA-2769), after steps 1 to 3 had run.
   const keys = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ id: string; name: string }[]>(
-      `UPDATE api_keys SET revoked_at = now(), revoked_by = ?::uuid
-        WHERE created_by = ?::uuid AND revoked_at IS NULL RETURNING id::text AS id, name`,
+      `UPDATE api_keys SET revoked_at = now(), revoked_by = ?::text
+        WHERE created_by = ?::text AND revoked_at IS NULL RETURNING id::text AS id, name`,
       [tryFromPublicId("user", a.userID), userUuid],
     ),
   );

@@ -1,10 +1,12 @@
 # 0083 — The shared Assistant widget: one package `@academorix/assistant`, the page-context contract (ids only, re-checked by the server), signed-out answers from public pages on Cloudflare AI Search
 
-- Status: Proposed (ACA-2942, wave e2). Nothing is built by this ADR; the build waves follow the e3 plan, every
+- Status: Accepted (2026-12-01, CTO, under the owner's 25 Nov "AI day 1, all on"), with the CTO's rulings and the
+  S4 addendum below. Nothing is built by this ADR; the build waves follow the e3 plan in the ruled order, every
   flag off in production.
-- Date: 2026-11-30
-- Deciders: owner (30 Nov 2026: "do all"; yes to public-page search on Cloudflare), CTO (addendum ~23:45Z); drafted
-  by Claude
+- Date: 2026-11-30; accepted 2026-12-01
+- Deciders: owner (30 Nov 2026: "do all"; yes to public-page search on Cloudflare), CTO (addendum ~23:45Z; acceptance
+  and rulings 1 Dec ~06:40Z); drafted by Claude
+- Amends: ADR 0021 §10 (one line: its Turnstile opt-in covers website forms only, never a public AI answer)
 - Builds on: ADR 0037 (client UI tools, the typed route registry), ADR 0054 (writes behind approval cards, tools a
   closed list, never special-category), ADR 0014 (tenant from the session and the host, never the client), ADR 0021
   (academy sites), ADR 0050 (Turnstile exception), ADR 0067 (the landing's styling layer), `docs/standards/ui.md`
@@ -61,7 +63,7 @@ What stays outside the package:
 | Oversight's wire | `@academorix/oversight-api` | ADR 0060; Oversight plugs in its own transport |
 | The host's adapter (its routes, its session, its transport, where the launcher sits) | each app, one file `assistant-host.ts` | the widget knows nothing about a host's router or session |
 | Tools, context builders, scope checks | `services/insights/assistant` | the brain stays one service |
-| The signed-out answer path | `workers/assistant-public` (section 6) | runs at the edge beside Turnstile and AI Search |
+| The signed-out answer path | `workers/platform/public-help` (section 6, the S4 addendum) | runs at the edge beside Turnstile and AI Search |
 
 Guards (built with the package): a check that `.` and `./react` import neither `react-dom` nor `react-native`,
 that `./web` never imports `react-native` and `./native` never imports `react-dom`, and that no app imports a
@@ -80,7 +82,9 @@ launchers on one page (ui.md).
   widget uses tokens only, inside ADR 0067's styling layer.
 - **Native** (`./native`): HeroUI Native and Native Pro, the header AI button on the tab screens and a native
   `formSheet`; `expo-haptics` on a confirmation; the platform's own sheet motion. Metro reads the subpath exports
-  as it already does for `@academorix/ui/feedback`.
+  as it already does for `@academorix/ui/feedback`. The phone app and the Oversight mobile app
+  (`apps/oversight-mobile`) both take this build; Oversight mobile is a **signed-in host only**, with no public
+  widget and no signed-out mode (CTO, 1 Dec).
 - **Hosts** pass an `AssistantHost`: `app` (the page-context app id), `signedIn`, `canApprove` (false on the
   landing, the Help Centre and the sites), `approveUrl(id)` (the console's approval page, opened in a new tab) or
   `openApp()` on the phone, `launcher` placement, and the `AssistantTransport`. On a host with `canApprove: false`
@@ -95,7 +99,7 @@ widget never reads the URL, the DOM, the screen, a form or the clipboard.
 /** What a page may register (the full contract; nothing else is accepted). */
 interface PageContext {
   v: 1;
-  /** Which host: "landing" | "help" | "site" | "console" | "ops" | "oversight" | "mobile". */
+  /** Which host: "landing" | "help" | "site" | "console" | "ops" | "oversight" | "oversight-mobile" | "mobile". */
   app: AssistantApp;
   /** A stable route id from the registry ("people.athletes", "landing.pricing"), never a path or query. */
   route: string;
@@ -173,13 +177,15 @@ The AGENTS.md rules apply unchanged:
 
 **Choice.** The signed-out answers (landing, Help Centre, later academy sites) run on **Cloudflare AI Search**
 (Workers AI and Vectorize) on the Academorix Cloudflare account (`8c6048c0…`), paid from its startup credits
-(owner, 30 Nov 2026). Embeddings use EmbeddingGemma (100+ languages), so all fifteen languages share one index.
-Answers carry links to their sources. The existing Encore path (`POST /assistant/public/help` on Bedrock) stays
-until the new path is switched on, then is retired.
+(owner, 30 Nov 2026). All fifteen languages share one index; the embedding model is the one the retrieval eval
+picks (S4 addendum, A2), and the answer is written by Claude through AI Gateway (A3). Answers carry links to their
+sources. The existing Encore path (`POST /assistant/public/help` on Bedrock) stays until the new path is switched
+on, then is retired; it answers under the same two-flag gate (CTO rulings, R2).
 
-**Where it runs.** A Worker, `workers/assistant-public`, bound to the AI Search instance, a Workers rate-limiting
-binding, a Durable Object for the monthly counter and the Turnstile secret. The landing's `/api/help` route and the
-Help Centre call it through a service binding; the browser never reaches AI Search directly.
+**Where it runs.** A Worker, `workers/platform/public-help`, bound to the AI Search instance, the AI Gateway route,
+the Workers rate-limiting namespaces, a Durable Object for the hourly and monthly counters and the Turnstile secret.
+The landing's `/api/help` route and the Help Centre call it through a service binding; the browser never reaches
+AI Search or the model directly.
 
 **The data boundary.**
 
@@ -192,7 +198,8 @@ Help Centre call it through a service binding; the browser never reaches AI Sear
   question, the retrieved public chunks and a fixed system line; no tools.
 - **Academy sites later**: each academy's own public pages only, in its own folder of the index (or its own
   instance), with the filter set by the Worker from the host name, never from the request; the academy switches it
-  on and it is paid from the academy's AI credits (plan item 5).
+  on and it is paid from the academy's AI credits (plan item 5). Turnstile runs before every answer there too,
+  whatever the site's form bot-check setting says (R3; ADR 0021 §10 covers forms only).
 - Query logs: the instance's request logging (AI Gateway) is off, or kept at the shortest retention Cloudflare
   allows if it cannot be off; the visitor's question is never written to our logs.
 - A health or safeguarding question is answered locally with the fixed line and no model call, as the Encore path
@@ -200,22 +207,25 @@ Help Centre call it through a service binding; the browser never reaches AI Sear
 
 **Before any answer, in this order** (any failure answers before a model is called):
 
-1. the flags: `ai.publicHelp` and `ai.widget.publicSearch` both on (read from the config service, cached at most
-   60 seconds, off when it cannot be read);
-2. the Turnstile check (siteverify with the secret; invisible unless it needs the visitor, shown in the panel
-   above the composer; ADR 0050);
-3. the per-visitor limit: 10 questions an hour per visitor, keyed on a salted hash of the address that changes
-   every day (the address itself is never stored), and 600 an hour for all visitors;
+1. the flags: `ai.publicHelp` **and** `ai.publicHelp.turnstile` both on (CTO, 1 Dec; R2), with
+   `ai.widget.publicSearch` choosing this path over the Encore fallback; read from the Worker's flag mirror (A5),
+   off when it cannot be read;
+2. the Turnstile check (siteverify with the secret and the token only, **no `remoteip`**: data minimisation, CTO
+   1 Dec; invisible unless it needs the visitor, shown in the panel above the composer; ADR 0050);
+3. the edge limits: the Workers rate-limiting namespaces take the burst (per visitor and for all visitors, per
+   60 seconds), and the Durable Object keeps 10 questions an hour per visitor and 600 an hour for all visitors,
+   keyed on a salted hash of the address that changes every day (the address itself is never stored);
 4. the caps: the existing 200 credits a day (`ai.publicHelp.dailyCapCredits`) and a new **monthly cap of 6,000
    credits (US$60)** (`ai.publicHelp.monthlyCapCredits`, global, 0 = no model call), the daily cap times thirty.
    Each answer reserves its cost before the call and settles after; the reserve per answer is set from the
    measured test run (logged on ACA-2942) and starts at 3 credits. A Cloudflare billing notification on the
    account backs the counter up. Reached: the panel shows its fixed over-the-limit line with Contact us.
 
-**Provisioning** (the AI Search instance, the R2 bucket, the Vectorize index it creates, the bindings, the Turnstile
-widget and secret, the billing notification) is a cloud write. The build wave writes `workers/assistant-public/
-wrangler.jsonc` and the corpus script and lists the apply steps; the CTO runs them. Box agents make no cloud write.
-The Turnstile keys are the owner's.
+**Provisioning** (the AI Search instance, the R2 bucket, the Vectorize index it creates, the AI Gateway, the
+rate-limit namespaces, the flag mirror, the bindings, the Durable Object migration, the Turnstile widget and secret,
+the billing notification) is a cloud write. The build wave writes `workers/platform/public-help/wrangler.jsonc`
+(ids as placeholders the CTO fills) and the corpus script and lists the apply steps; the CTO runs them. Box agents
+make no cloud write. The Turnstile keys are the owner's.
 
 **Done when** (owner's comment): the widget answers a public question in English, Arabic and one more language,
 with a source link, and the cost of the test run is logged on ACA-2942.
@@ -226,13 +236,85 @@ All off in production until each host's move is verified; staging may turn them 
 
 | Flag | Turns on |
 | --- | --- |
-| `ai.widget.console`, `ai.widget.ops`, `ai.widget.mobile`, `ai.widget.oversight`, `ai.widget.help`, `ai.widget.landing` | that host's launcher on the shared widget (its old build is deleted in the same change, so the flag picks between the widget and no launcher) |
+| `ai.widget.console`, `ai.widget.ops`, `ai.widget.mobile`, `ai.widget.oversight`, `ai.widget.oversightMobile`, `ai.widget.help`, `ai.widget.landing` | that host's launcher on the shared widget (its old build is deleted in the same change, so the flag picks between the widget and no launcher); `ai.widget.oversightMobile` is signed in only |
 | `ai.widget.sites` | the platform switch for academy sites; each academy still switches its own on |
-| `ai.widget.publicSearch` | the Cloudflare path for signed-out answers (with `ai.publicHelp`) |
+| `ai.publicHelp` + `ai.publicHelp.turnstile` | together, any signed-out answer at all (R2): either one off, no public answer on any path |
+| `ai.widget.publicSearch` | which path answers signed out: on, the Cloudflare Worker; off, the Encore fallback (both behind the two flags above) |
 | `ai.publicHelp.monthlyCapCredits` | the monthly cap (6,000 credits; not a switch) |
 
-`ai.publicHelp` itself is not changed here: its code default is on in staging and production (owner, 28 Nov), so
-the new path needs its own flag, off in production, before Turnstile and the monthly cap are live.
+`ai.publicHelp` itself is not changed here: its code default stays on in staging and production (owner, 28 Nov;
+"AI day 1, all on", 25 Nov). What changes is the gate around it (R2): `ai.publicHelp.turnstile` is off in every
+environment until Turnstile is live, so the effective state of every signed-out answer is off.
+
+## CTO rulings (1 Dec 2026, on acceptance)
+
+- **R1. The build order** of the e3 scopes: S2a, S3, S2b, S2d, S2c, S2e, S2f, S2g, S4, S5, S6.
+- **R2. The public answer needs both flags.** The owner's 25 Nov "AI day 1, all on" holds for `ai.publicHelp`, but
+  a signed-out answer runs **only** when `ai.publicHelp.turnstile` is also on. The public answer path, on the
+  Worker and on the Encore fallback alike, is off unless both flags are on. Turnstile is not live until billing
+  returns, so today the effective state is off. Each path tests the gate (both on answers; either off refuses
+  before any model call; an unreadable flag means no public answer, so it fails closed).
+- **R3. S5: this ADR wins over ADR 0021.** Turnstile comes before any public AI answer, academy sites included.
+  ADR 0021 is amended with one line: its Turnstile opt-in (§10, `sites.forms.botCheck`) covers forms only, not
+  public AI answers.
+- **R4. S4's Worker lives at `workers/platform/public-help`** (the Window C path, layer then service), and
+  `pnpm-workspace.yaml` gains a workers glob that matches it (`workers/*/*`; the existing one-level folders under
+  `workers/` keep their own tooling). The S4 build adds the glob.
+- **R5. Oversight mobile** (`apps/oversight-mobile`) is in the host list as a **signed-in host only**: the native
+  build, no public widget, no signed-out mode.
+
+## Addendum, 1 Dec 2026: S4 amended (the public help Worker)
+
+This addendum amends section 6 for scope S4; where they differ, the addendum holds.
+
+- **A1. Retrieval: AI Search (formerly AutoRAG) over public content only.** The source is the R2 corpus of the
+  published landing pages and the Help Centre articles, in all fifteen languages, built by the existing help-corpus
+  generator from an allow-list; the legal and privacy pages enter as a title and a link only, never their text, so
+  an answer about them always sends the visitor to the page. The Worker uses AI Search for retrieval only; the
+  instance's own answer generation is not used.
+- **A2. Embeddings: Workers AI, the model picked by a retrieval eval.** The candidates are EmbeddingGemma and
+  bge-m3. The eval is a fixed set of 10 queries per language across the fifteen locales (en, ar, hi, ur, bn, ml,
+  fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr), each with its expected document ids from the public corpus, scored
+  as recall@5 per model and per locale. **Pass threshold:** recall@5 of at least 0.8 for each of Arabic, Urdu,
+  Malayalam and Chinese (zh-Hans), and at least 0.7 for every other locale. The CTO picks among the models that
+  pass, the higher mean recall@5 first. If neither passes, nothing is switched on and the revival trigger applies.
+  Agents cannot call Workers AI, so the harness and the dataset are committed and the CTO runs it (one command)
+  for both models; the scores are logged on ACA-2942. If AI Search cannot take the picked model, the Worker embeds
+  the query itself and queries the same Vectorize index.
+- **A3. Answers: Claude through AI Gateway.** The Worker sends the fixed system line, the visitor's question and the
+  retrieved public chunks to Claude through an AI Gateway route, with the gateway's caching, rate limits and cost
+  logs on. No tools, no conversation memory beyond the open panel. Claude's tokens count toward the monthly cap
+  (section 6) whether or not the Cloudflare credits cover them.
+- **A4. Turnstile and the edge limits** run before any retrieval or model call, in the order of section 6
+  (flags, Turnstile with no `remoteip`, the rate-limit namespaces and the Durable Object counters, the caps).
+- **A5. It works while GCP is down.** The Worker calls nothing on GCP at request time: no Encore service, no config
+  service. Its flags come from a mirror in Cloudflare (Workers KV) that the config service writes on every change
+  and an operator can set directly in an emergency; a missing or unreadable value means no public answer (R2). The
+  corpus is in R2, the counters in the Durable Object. The Worker itself has no GCP dependency; a
+  calling host's own hosting is its own.
+- **A6. No personal data and no signed-in context.** The Worker reads no `Authorization` header and no cookie,
+  accepts no user, member, academy or tenant id, and is never given a session; the S4 tests assert it. Before the
+  question leaves the Worker, an email address, a phone number or a prefixed id (`ath_`, `per_`, `usr_` …) in it is
+  replaced with a placeholder. A health or safeguarding question gets the fixed line with no model call (section 6).
+  The signed-in assistant stays in Encore (`services/insights/assistant`); nothing signed in reaches this path.
+- **A7. Data flow and retention.**
+
+| Data | From → to | Kept |
+| --- | --- | --- |
+| The visitor's question (scrubbed, A6) | browser → Worker → AI Search (query) → AI Gateway → Claude | not stored by us; Worker memory only for the request |
+| AI Gateway request logs | AI Gateway | **off**; if it cannot be off for this route, the shortest retention Cloudflare offers |
+| AI Gateway cache (question, chunks and answer as one entry) | AI Gateway | the cache TTL, at most 24 hours; a health or safeguarding question never reaches it |
+| AI Gateway cost and usage analytics | AI Gateway | counts, tokens, cost and cache hits only, no request or answer text |
+| The model call | Anthropic (Claude API) | under Anthropic's commercial API terms, recorded in the DPIA before switch-on |
+| The Turnstile token | browser → Worker → Cloudflare siteverify | not stored; no `remoteip` sent |
+| The rate-limit key (salted hash of the address, salt changed daily) | Worker → rate-limit namespaces and the Durable Object | the limit window (at most an hour); the address itself never |
+| Credit counters (day, month) | Durable Object | the counting period, numbers only |
+| The corpus (public pages; legal and privacy as links) | generator → R2 → AI Search / Vectorize | until the next corpus build replaces it |
+| The answer and its source links | Claude → Worker → browser | not stored by us |
+| Analytics | widget → `@academorix/analytics` | the catalogued events of section 5 only, never the question or the answer |
+
+The root AGENTS.md PII table gains a row for signed-out questions (processed at Cloudflare and Anthropic, never
+stored by us) in the S4 build. All cloud resources are apply steps for the CTO or the owner, not agent writes.
 
 ## Consequences
 
@@ -241,9 +323,12 @@ the new path needs its own flag, off in production, before Turnstile and the mon
 - `@academorix/domain` gains the page-context contract and `specialTerms`; `@academorix/api` keeps the wire. The
   console registry drops the label from anything it sends.
 - The Help Centre (`apps/docs`) and academy sites (`apps/sites`) gain `@heroui/react` for the OSS shell only.
-- A new Worker and a new Cloudflare bill line (Workers AI, Vectorize, R2), inside the credits and the monthly cap.
-  The root AGENTS.md PII table gains a row for signed-out questions on Cloudflare (processed, never stored) in the
-  build wave, and the DPIA notes the question passes through Cloudflare.
+- A new Worker and a new Cloudflare bill line (Workers AI, Vectorize, R2, AI Gateway), inside the credits and the
+  monthly cap, plus Claude's tokens through AI Gateway, inside the monthly cap.
+  The root AGENTS.md PII table gains a row for signed-out questions on Cloudflare and Anthropic (processed, never
+  stored by us) in the build wave, and the DPIA notes the question passes through Cloudflare and Anthropic.
+- Today no signed-out answer runs anywhere until Turnstile is live (R2); the Encore fallback takes the same
+  two-flag gate.
 - Generated read tools stay off until their privacy review (plan item 6); the widget changes nothing about which
   tools run.
 
@@ -261,9 +346,14 @@ the new path needs its own flag, off in production, before Turnstile and the mon
   an allow-listed R2 corpus cannot.
 - **Keep signed-out answers on Bedrock through Encore.** Rejected by the owner's choice of Cloudflare (credits, the
   edge beside Turnstile); the Encore path remains the fallback until the switch.
+- **Answers from AI Search's own generation (a Workers AI model).** Rejected by the S4 addendum: answers come from
+  Claude through AI Gateway, which gives caching, rate limits and cost logs in one place.
+- **Fix EmbeddingGemma without measuring.** Rejected by the S4 addendum: Arabic, Urdu, Malayalam and Chinese must
+  pass a stated recall@5 before a model is chosen.
 
 ## Revival trigger
 
 Revisit if AI Search cannot keep query text out of retained logs, if a host needs page context beyond ids (that
-needs a privacy review first), if the monthly cap is reached in two months running, or when academy sites need an
-index per academy beyond a folder filter.
+needs a privacy review first), if the monthly cap is reached in two months running, when academy sites need an
+index per academy beyond a folder filter, if neither embedding model passes the A2 threshold, or if AI Gateway
+cannot turn its request logs off or keep its cache to 24 hours.

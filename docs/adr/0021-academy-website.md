@@ -6,6 +6,7 @@
 - Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
 - Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
 - Amended: 2026-11-26 §8 (the form bot check is a setting; Turnstile is an opt-in residency exception, ACA-1059)
+- Amended: 2026-12-01 §10 by ADR 0083 (CTO, ACA-2942): the Turnstile opt-in covers website forms only, not public AI answers; Turnstile runs before every public AI answer, academy sites included.
 
 ## Context
 

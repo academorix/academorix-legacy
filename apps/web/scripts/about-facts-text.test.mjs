@@ -7,27 +7,29 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { LEGAL_FORM, LEGAL_NAME } from "../../../packages/academorix/domain/src/company-facts.ts";
 import { factRuns, legalNameSplit } from "../components/land/sections/company/facts-text.ts";
 
-const legal = { name: "Figentra Technologies FZ-LLC", form: "FZ-LLC" };
+// The registered name and its form, read from the company facts (never typed: the company-name rule).
+const legal = { name: LEGAL_NAME, form: LEGAL_FORM };
 const join = (runs) => runs.map((r) => r.text).join("");
 
 describe("factRuns", () => {
   it("isolates the registered name in English, and leaves other Latin words as text", () => {
-    const text = "Figentra Technologies FZ-LLC, United Arab Emirates.";
+    const text = `${LEGAL_NAME}, United Arab Emirates.`;
     const runs = factRuns(text, { rtl: false, legal });
     assert.deepEqual(runs, [
-      { kind: "legal", text: "Figentra Technologies FZ-LLC" },
+      { kind: "legal", text: LEGAL_NAME },
       { kind: "text", text: ", United Arab Emirates." },
     ]);
     assert.equal(join(runs), text);
   });
 
   it("isolates the registered name in Arabic and keeps the Arabic around it as text", () => {
-    const text = "Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.";
+    const text = `${LEGAL_NAME}، الإمارات العربية المتحدة.`;
     const runs = factRuns(text, { rtl: true, legal });
     assert.deepEqual(runs, [
-      { kind: "legal", text: "Figentra Technologies FZ-LLC" },
+      { kind: "legal", text: LEGAL_NAME },
       { kind: "text", text: "، الإمارات العربية المتحدة." },
     ]);
   });
@@ -65,12 +67,16 @@ describe("factRuns", () => {
 
 describe("legalNameSplit", () => {
   it("splits the legal form off, so only the words before it may wrap", () => {
-    assert.deepEqual(legalNameSplit(legal), { head: "Figentra Technologies ", form: "FZ-LLC" });
+    assert.ok(LEGAL_NAME.endsWith(` ${LEGAL_FORM}`), "the registered name ends in its form");
+    assert.deepEqual(legalNameSplit(legal), {
+      head: LEGAL_NAME.slice(0, -LEGAL_FORM.length),
+      form: LEGAL_FORM,
+    });
   });
 
   it("keeps a name that does not end in its form whole", () => {
-    assert.deepEqual(legalNameSplit({ name: "Figentra Technologies", form: "LLC" }), {
-      head: "Figentra Technologies",
+    assert.deepEqual(legalNameSplit({ name: "Example Sports", form: "Ltd" }), {
+      head: "Example Sports",
       form: "",
     });
   });

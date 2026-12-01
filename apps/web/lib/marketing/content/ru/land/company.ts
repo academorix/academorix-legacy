@@ -127,14 +127,6 @@ export const STRINGS: Record<string, string> = {
   "How concerns are handled": "Как рассматриваются обращения",
   "Interviews, partnerships and pictures of the product for articles.":
     "Интервью, партнёрства и изображения продукта для статей.",
-  "Quick questions": "Быстрые вопросы",
-  "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.":
-    "Вопросы о продукте, тарифах или о том, как что-то работает: ответы берутся из наших открытых страниц, со ссылками на источники. Ассистент никогда не видит данные вашей академии.",
-  "Ask a question": "Задать вопрос",
-  "Health or safeguarding questions get a fixed answer that points you to the right person.":
-    "На вопросы о здоровье или защите детей даётся стандартный ответ, который направляет вас к нужному человеку.",
-  'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.':
-    "Чат помощи «Вопросы об Academorix» отвечает на вопрос «Платят ли семьи за приложение?»: нет, подписку оформляют академии, а родители и спортсмены пользуются приложением бесплатно, на английском, арабском или русском. Ответ помечен как написанный ИИ Academorix по нашим открытым страницам.",
   "Where we work": "Где мы работаем",
   "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
     "Местные варианты для ОАЭ и Саудовской Аравии: счета в AED или SAR; НДС добавляется там, где этого требует закон.",

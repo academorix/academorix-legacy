@@ -509,6 +509,30 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-product-marketing",
     "page-product-shop",
   ],
+  // ACA-2941 (owner, 30 Nov 2026): the contact page no longer carries the "Ask Academorix AI" band
+  // (`helpChatBand`, gone from the Studio schema and the landing); the site-wide launcher stays.
+  // Until this is imported the landing serves the snapshot contact page (a dataset page with a
+  // section it cannot draw is not served). Diff page-contact first: `--replace` discards Studio edits.
+  "change-2026-11-30-contact-no-ask-band.ndjson": ["page-contact"],
+  // ACA-2608 (CTO, 30 Nov 2026): one integrations entry everywhere. The footer drops its injected
+  // "Integrations" item (the phone footer picks "Apps and integrations" instead). /product/apps is
+  // the appsLanding page (change-apps-landing-a5 above): its store band opens the Apps store and its
+  // works strip links to /integrations. Import after the landing-truth sets above; diff
+  // page-product-apps and navigation-en first: `--replace` discards Studio edits.
+  "change-2026-11-30-apps-one-integrations-entry.ndjson": ["page-product-apps", "navigation-en"],
+  // ACA-2971 / ACA-2946 lt6 (dev44d, CTO 1 Dec 2026, landing truth, risk normal): About's fact
+  // card "United Arab Emirates, Saudi Arabia, across the Gulf" left for the ACA-2946 worldwide line;
+  // its "AED, SAR or USD" card stays (the product bills in USD outside its listed markets). The card
+  // itself is the approved board's (ACA-2945 re-merge, 1 Dec 2026): "Academies anywhere in the world"
+  // / the registered name, United Arab Emirates, with the venue drawing; lt6's "Our first academies
+  // train in the United Arab Emirates and Saudi Arabia." is dropped (no academies-in-a-country claim;
+  // KSA only as a local option, the live-claims guard), so this set and
+  // change-2026-12-01-about-today.ndjson carry the same page-about. English, Arabic and Russian
+  // rewritten; the twelve languages carry the lede. The 2026-10-13 release's dated ZATCA correction line is in
+  // library.ndjson. The Apps store's Coming lines are code, not Sanity. Import after
+  // change-2026-12-01-landing-truth-lt5.ndjson; diff the live document first: `--replace` discards
+  // Studio edits made since the last import.
+  "change-2026-12-01-landing-truth-lt6.ndjson": ["page-about"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

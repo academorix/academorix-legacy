@@ -6,9 +6,10 @@
  *   surface) and data and privacy (legal@ with a copy button, the Trust centre, a DPA), painted with
  *   the page whatever is chosen, never collapsed, never animated;
  * - `contactRoutes` — one card per kind of question, its action, links and address at the foot
- *   (the board's grid; kept for a dataset page still in that shape);
- * - `helpChatBand` — "Ask Academorix AI": what the public help chat answers, a picture of it and
- *   the button that opens it (where the chat is off, the button goes to the help centre).
+ *   (the board's grid; kept for a dataset page still in that shape).
+ *
+ * The former `helpChatBand` ("Ask Academorix AI") is gone from the contact page (ACA-2941, owner);
+ * the site-wide launcher (`components/land/help-chat`) stays.
  */
 import { TriangleExclamation } from "@gravity-ui/icons";
 
@@ -17,14 +18,11 @@ import type {
   ContactDeskSection,
   ContactHeroSection,
   ContactRoutesSection,
-  HelpChatBandSection,
 } from "@/lib/marketing/content";
 
 import { Eyebrow, Head, More, Section, Status, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { Shot } from "../../kit/shot";
+import { Cta } from "../../kit/cta";
 import type { SectionProps } from "../types";
-import { AskButton } from "./ask-button";
 import { ContactForm } from "./contact-form";
 import { ContactRoutePanel } from "./contact-route-panel";
 import { CopyButton } from "./copy-button";
@@ -216,48 +214,6 @@ export function ContactRoutes({ section, site }: SectionProps<ContactRoutesSecti
           );
         })}
       </ul>
-    </Section>
-  );
-}
-
-export function HelpChatBand({ section, site }: SectionProps<HelpChatBandSection>) {
-  const id = section.anchor ?? section._key;
-  const coming = section.status === "coming";
-  return (
-    <Section
-      bare
-      head={false}
-      id={id}
-      labelledBy={`${id}-heading`}
-      tight
-      tone={section.tone === "night" ? "night" : "muted"}
-      wrapClassName="grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
-    >
-      <div className="flex min-w-0 flex-col items-start gap-4">
-        {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-        <Title id={`${id}-heading`} mark={section.titleMark}>
-          {section.title}
-        </Title>
-        {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-        <Actions className="mt-2">
-          {coming ? (
-            <Status kind="coming">{site.settings.land.status.coming}</Status>
-          ) : (
-            <AskButton href={section.href}>{section.button}</AskButton>
-          )}
-          {section.status === "beta" ? (
-            <Status kind="beta">{site.settings.land.status.beta}</Status>
-          ) : null}
-          {section.note ? <span className="ld-small text-muted">{section.note}</span> : null}
-        </Actions>
-      </div>
-      {section.shot ? (
-        <Shot
-          shot={section.shot}
-          sizes="(max-width: 899px) 92vw, 480px"
-          words={site.settings.land.status}
-        />
-      ) : null}
     </Section>
   );
 }

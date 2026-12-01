@@ -465,6 +465,12 @@ const ABOUT: PageDoc = {
           illustration: "sample-data",
         },
         {
+          // Kept as written (lt6, ACA-2971): the product bills academies in USD today. A billing
+          // country outside the listed markets, and MA, TN, DZ, IQ and PK, is quoted and charged in
+          // USD: packages/academorix/domain/src/price-books.ts:55-63 (MARKET_CURRENCY,
+          // FOREIGN_CURRENCY), :127 and :156 (the low and Gulf books' USD prices), :278-280
+          // (priceQuote picks USD); services/platform/tenancy/plans.ts:273 (the academy's quote);
+          // services/platform/tenancy/billing.ts:456-463 (the Stripe price in quote.currency).
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
           illustration: "fees",
@@ -477,6 +483,9 @@ const ABOUT: PageDoc = {
           illustration: "security",
         },
         {
+          // The approved board card (ACA-2945, ACA-2946): worldwide, the registered name and its
+          // country. Never a country where academies train: nothing live shows academies there,
+          // and the brand check allows KSA only as a local option (the live-claims guard).
           title: "Academies anywhere in the world",
           body: `${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
           illustration: "venue",
@@ -848,25 +857,6 @@ const CONTACT: PageDoc = {
           link: { label: "About us", href: "/about" },
         },
       ],
-    },
-    {
-      _type: "helpChatBand",
-      _key: "ask",
-      anchor: "ask",
-      tone: "muted",
-      eyebrow: "Quick questions",
-      title: "Ask Academorix AI",
-      lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
-      button: "Ask a question",
-      href: HELP,
-      note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
-      shot: {
-        frame: "stage",
-        src: "/shots/company/help-chat.webp",
-        width: 1422,
-        height: 987,
-        alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
-      },
     },
   ],
 };
@@ -1298,7 +1288,6 @@ const PRESS: PageDoc = {
       items: [
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-console.webp",
           width: 1008,
           height: 783,
@@ -1307,7 +1296,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-academy-site.webp",
           width: 1008,
           height: 675,
@@ -1318,7 +1306,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "phone",
-          theme: "light",
           src: "/shots/company/press-family-week.webp",
           width: 963,
           height: 2079,
@@ -1327,7 +1314,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "tablet",
-          theme: "light",
           src: "/shots/company/press-coach-studio.webp",
           width: 1008,
           height: 783,
@@ -1336,7 +1322,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-station.webp",
           width: 1008,
           height: 783,
@@ -1345,7 +1330,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-coach-register.webp",
           width: 1008,
           height: 783,

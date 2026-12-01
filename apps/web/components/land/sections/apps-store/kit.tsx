@@ -29,7 +29,7 @@ import {
   type StoreStatus,
 } from "@/lib/marketing/content/apps-store";
 import { storeAvailabilityIn } from "@/lib/apps-store/catalogue";
-import type { StoreAppEntry } from "@/lib/apps-store/catalogue-model";
+import { storeTagline, type StoreAppEntry } from "@/lib/apps-store/catalogue-model";
 import type { StoreSearchIndex } from "@/lib/apps-store/search";
 import { storeAppLine, storeSearchExamples, storeSearchIndex } from "@/lib/apps-store/search-data";
 
@@ -205,7 +205,7 @@ export function makeStoreKit({
       more={fill(section.appPage.see, { name: appName(app) })}
       name={appName(app)}
       status={status === "live" ? undefined : statusOf(status)}
-      tagline={app.tagline[lang]}
+      tagline={storeTagline(app, status)[lang]}
       tile={tileOf(app, 56)}
       worksWith={<WorksWith label={cardWords.worksWith} partners={partnersOf(app)} />}
     />
@@ -230,7 +230,7 @@ export function makeStoreKit({
         return {
           id,
           name: app ? appName(app) : entry.kind === "connection" ? entry.name : id,
-          tagline: storeAppLine(id, locale),
+          tagline: storeAppLine(id, locale, entry.status),
           status: statusOf(entry.status),
         };
       },
@@ -245,7 +245,7 @@ export function makeStoreKit({
       searchable.push({
         id: app.id,
         name: appName(app),
-        tagline: storeAppLine(app.id, locale),
+        tagline: storeAppLine(app.id, locale, status),
         status: statusOf(status),
       });
     }

@@ -370,24 +370,6 @@ export interface ContactDeskSection extends SectionBase {
   };
 }
 
-/**
- * `helpChatBand` — the public help chat ("Ask Academorix AI"): what it answers, a picture of it,
- * and the button that opens it. Where the chat is off, the button goes to `href` (the help
- * centre) instead. `status: "coming"` replaces the button by the chip.
- */
-export interface HelpChatBandSection extends SectionBase {
-  _type: "helpChatBand";
-  title: string;
-  /** The button's words ("Ask a question"). */
-  button: string;
-  /** Where the button goes while the help chat is not on (the help centre). */
-  href?: string;
-  /** One quiet line beside the button. */
-  note?: string;
-  status?: ShipStatus;
-  shot?: ProductShot;
-}
-
 /** A salary range in integer minor units of one currency (formatted with the shared formatter). */
 export interface SalaryRange {
   /** ISO 4217 code, e.g. `AED`. */
@@ -764,7 +746,6 @@ export type LandCompanySection =
   | ContactRoutesSection
   | ContactHeroSection
   | ContactDeskSection
-  | HelpChatBandSection
   | CareersRolesSection
   | CareersHiringSection
   | PressDownloadsSection

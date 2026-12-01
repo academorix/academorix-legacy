@@ -15,6 +15,7 @@ import type { CSSProperties } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 import type { ProductShot, RoleArt, RoleArtLayer } from "@/lib/marketing/content";
+import { frameTheme } from "@/lib/marketing/frame-theme";
 import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
 
 import { Cap } from "../../kit/base";
@@ -63,7 +64,8 @@ export function Framed({
   sizes: string;
   priority?: boolean;
 }) {
-  const theme = shot.theme ?? SHOT_THEMES[shot.src];
+  // A live screen's frame follows the page with it; a picture's frame keeps the picture's theme.
+  const theme = frameTheme(shot.theme, liveShotKey(shot.src) !== null, SHOT_THEMES[shot.src]);
   const screen = <Screen priority={priority} shot={shot} sizes={sizes} />;
   switch (shot.frame) {
     case "browser":

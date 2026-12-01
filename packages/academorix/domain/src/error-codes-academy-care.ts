@@ -951,6 +951,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_own_login_guardian_own_act",
   "people_share_area_invalid",
   "people_share_after_handover",
+  "people_return_confirmed_by_staff_themself",
   "safety_adult_decides_consents",
   // a guardian helps a minor back into their own login (people own-login-help.ts, safety
   // login-help-access.ts; ACA-2776)

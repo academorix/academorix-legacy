@@ -652,6 +652,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "guardian_link",
     "transition",
   ),
+  // ACA-2769 b1: the person's access to the academy ended; the link is kept for the record
+  // (category only, never a detail).
+  "guardian_link.ended": a("Guardian link ended", "athletes", "guardian_link", "transition"),
   "family_invite.sent": a("Family invite sent", "athletes", "family_invite", "create", "security"),
   "family_invite.accepted": a(
     "Family invite accepted",
@@ -683,6 +686,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "family_invite.paper_confirmed": a(
     "Family confirmed on paper",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2769 b1: an invite for a guardian whose access ended waits for staff; staff confirmed the
+  // return after seeing the earlier end's date and category (who confirmed; no detail).
+  "family_invite.awaiting_readmission": a(
+    "Family invite waiting for the academy",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "family_invite.readmission_confirmed": a(
+    "Guardian's return confirmed",
     "athletes",
     "family_invite",
     "transition",

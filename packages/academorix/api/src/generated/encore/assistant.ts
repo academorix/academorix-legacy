@@ -1644,7 +1644,7 @@ export namespace assistant {
         /**
          * ACA-2769: a chat socket can run agent tools that write as the member, so it follows the sync
          * sockets' rules (lib/realtime/sync-socket.ts): it closes after 30 minutes, and identity is asked
-         * before the first frame, before each later one and once a minute while quiet (at most every 60 s)
+         * before the first frame, before each later one and while quiet on each expiry (at most every 60 s)
          * whether the credential still stands; revoked = the frame is dropped, `error` `unauthenticated`,
          * closed.
          */

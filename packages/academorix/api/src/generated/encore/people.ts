@@ -584,6 +584,18 @@ export namespace people {
         canEdit: boolean
     }
 
+    /**
+     * The earlier end, as the confirmation shows it: a date (YYYY-MM-DD, UTC) and a category.
+     */
+    export interface EarlierEndView {
+        /**
+         * The day the access ended (YYYY-MM-DD, UTC); never a time.
+         */
+        on: string
+
+        category: GuardianEndCause
+    }
+
     export interface EffectiveConsentWire {
         granted: boolean
         by: string | null
@@ -824,6 +836,13 @@ export namespace people {
         }
     }
 
+    /**
+     * Why the person's access ended: the category staff see, never the detail behind it.
+     * `account_deleted` (ACA-2769 c1, CTO ruling 1 Dec 2026) is its own category, never folded into
+     * `left` or `deprovisioned`: staff confirming a later return see the truth.
+     */
+    export type GuardianEndCause = "removed" | "left" | "deprovisioned" | "account_deleted"
+
     export interface GuardianImportResultWire {
         dryRun: boolean
         total: number
@@ -875,6 +894,35 @@ export namespace people {
         linkStatus: string
 
         invite: FamilyInviteWire | null
+    }
+
+    /**
+     * A guardian's return as staff see it before confirming: the earlier end of the person's access to
+     * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned | account_deleted),
+     * never a time, a
+     * reason or anything about why.
+     */
+    export interface GuardianReturnWire {
+        inviteId: string
+        /**
+         * The person the invite is for (`usr_…`).
+         */
+        guardianUserId: string
+
+        /**
+         * The earlier end of their access here.
+         */
+        earlierEnd: EarlierEndView
+
+        /**
+         * `awaiting_readmission` until staff confirm; then the invite's own status.
+         */
+        status: string
+
+        /**
+         * When staff confirmed the return (ISO), or null.
+         */
+        confirmedAt: string | null
     }
 
     export interface GuardianUserWire {
@@ -2228,6 +2276,7 @@ export namespace people {
             this.changeFamilyInviteEmail = this.changeFamilyInviteEmail.bind(this)
             this.completeTransfer = this.completeTransfer.bind(this)
             this.confirmFamilyInviteOnPaper = this.confirmFamilyInviteOnPaper.bind(this)
+            this.confirmGuardianReturn = this.confirmGuardianReturn.bind(this)
             this.convertTrialCandidate = this.convertTrialCandidate.bind(this)
             this.createAthlete = this.createAthlete.bind(this)
             this.createLead = this.createLead.bind(this)
@@ -2248,6 +2297,7 @@ export namespace people {
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
             this.getRegistrationKit = this.getRegistrationKit.bind(this)
+            this.guardianReturn = this.guardianReturn.bind(this)
             this.handOutRegistrationKit = this.handOutRegistrationKit.bind(this)
             this.handedOverWithoutLogin = this.handedOverWithoutLogin.bind(this)
             this.heldInviteCount = this.heldInviteCount.bind(this)
@@ -2674,6 +2724,26 @@ export namespace people {
         }
 
         /**
+         * `PUT /people/invites/:id/readmission/confirm` — staff confirm the return of a guardian whose
+         * access to the academy ended, after seeing the earlier end's date and category. The invite goes
+         * out with a fresh link (held instead while the academy is not live); only the person's acceptance
+         * of it brings them back (invites.ts `acceptFamilyInvite` closes the hold, identity then lets the
+         * family membership become active). Audited: who confirmed, never a detail. Idempotent.
+         */
+        public async confirmGuardianReturn(id: string, params: {
+    idempotencyKey: string
+}): Promise<GuardianReturnWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/readmission/confirm`, undefined, {headers})
+            return await resp.json() as GuardianReturnWire
+        }
+
+        /**
          * `convertTrialCandidate` — an offered candidate → a registration request (front desk channel,
          * preferred team = the trial's team). Once: a second call returns the same registration.
          */
@@ -3017,6 +3087,17 @@ export namespace people {
             return await resp.json() as {
     kit: RegistrationKitLineWire[]
 }
+        }
+
+        /**
+         * `GET /people/invites/:id/readmission` — what the confirmation shows: the earlier end's date and
+         * category. `guardians.manage` on every child the invite names; an invite that was not made for a
+         * held person is not_found.
+         */
+        public async guardianReturn(id: string): Promise<GuardianReturnWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/${encodeURIComponent(id)}/readmission`)
+            return await resp.json() as GuardianReturnWire
         }
 
         /**

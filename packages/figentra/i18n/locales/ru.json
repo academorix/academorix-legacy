@@ -38485,5 +38485,9 @@
   "status.banner.open": "Состояние системы",
   "status.banner.close": "Закрыть баннер состояния",
   "status.banner.postedOn": "На странице состояния",
-  "status.banner.details": "Подробности на странице состояния"
+  "status.banner.details": "Подробности на странице состояния",
+  "console.people.guardianReturn.category.removed": "Исключение из академии",
+  "console.people.guardianReturn.category.left": "Уход из академии",
+  "console.people.guardianReturn.category.deprovisioned": "Доступ отозван организацией",
+  "console.people.guardianReturn.category.account_deleted": "Аккаунт удалён"
 }
